@@ -1,0 +1,783 @@
+export type ProjectType = 'WEB';
+
+export interface ProjectSummary {
+  id: string;
+  name: string;
+  description: string | null;
+  projectType: ProjectType;
+  path: string;
+  createdAt: string;
+}
+
+export interface ProjectDescriptor {
+  schemaVersion: string;
+  name: string;
+  description?: string;
+  projectType: string;
+  createdAt: string;
+}
+
+export interface ProjectDetails {
+  id: string;
+  name: string;
+  description: string | null;
+  projectType: ProjectType;
+  path: string;
+  createdAt: string;
+  updatedAt: string;
+  folders: string[];
+  descriptor: ProjectDescriptor | null;
+  valid: boolean;
+}
+
+export type GitInitOption = 'INIT_LOCAL' | 'CONNECT_REMOTE' | 'DEFERRED';
+
+export interface CreateProjectPayload {
+  name: string;
+  description?: string;
+  projectType: ProjectType;
+  location?: string;
+  gitOption?: GitInitOption;
+  remoteUrl?: string;
+  remoteName?: string;
+  initialBranch?: string;
+  syncUsername?: string;
+  syncToken?: string;
+  saveCredentials?: boolean;
+}
+
+export interface GitImportPayload {
+  name: string;
+  location?: string;
+  remoteUrl: string;
+  branchOrTag?: string;
+  username?: string;
+  token?: string;
+  saveCredentials?: boolean;
+  reuseExisting?: boolean;
+}
+
+export interface WorkspaceConfig {
+  defaultLocation: string;
+  allowedLocations?: string[];
+}
+
+export interface ApiError {
+  status: number;
+  error: string;
+  message: string;
+  timestamp: string;
+  validationErrors?: Record<string, string>;
+}
+
+// Stage 2: Object Repository Types
+
+export type LocatorStrategy =
+  | 'TEST_ID'
+  | 'ROLE'
+  | 'LABEL'
+  | 'PLACEHOLDER'
+  | 'TEXT'
+  | 'ALT_TEXT'
+  | 'CSS'
+  | 'XPATH';
+
+export interface TestObjectLocator {
+  id?: string;
+  strategy: LocatorStrategy;
+  value: string;
+  priority: number;
+  enabled: boolean;
+  exact?: boolean;
+}
+
+export interface TestObjectSummary {
+  id: string;
+  name: string;
+  description: string | null;
+  category: string | null;
+  locatorsCount: number;
+  primaryStrategy: LocatorStrategy | null;
+  primaryValue: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface TestObject {
+  schemaVersion: string;
+  id: string;
+  name: string;
+  description: string | null;
+  category: string | null;
+  locators: TestObjectLocator[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CreateTestObjectPayload {
+  name: string;
+  description?: string;
+  category?: string;
+  locators: TestObjectLocator[];
+}
+
+export interface UpdateTestObjectPayload {
+  name: string;
+  description?: string;
+  category?: string;
+  locators: TestObjectLocator[];
+}
+
+// Stage 3: Test Case Types
+
+export type ActionType =
+  | 'OPEN_URL'
+  | 'CLICK'
+  | 'SET_TEXT'
+  | 'CLEAR_TEXT'
+  | 'VERIFY_ELEMENT_VISIBLE'
+  | 'VERIFY_TEXT'
+  | 'VERIFY_TEXT_EQUALS';
+
+export interface TestStep {
+  id: string;
+  name?: string;
+  action: ActionType;
+  objectId?: string;
+  parameters: Record<string, any>;
+}
+
+export interface TestCase {
+  schemaVersion: string;
+  id: string;
+  name: string;
+  description?: string;
+  tags: string[];
+  steps: TestStep[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface TestCaseSummary {
+  id: string;
+  name: string;
+  description?: string;
+  tags: string[];
+  stepCount: number;
+  createdAt: string;
+  updatedAt: string;
+  valid?: boolean;
+}
+
+export interface CreateTestCasePayload {
+  name: string;
+  description?: string;
+  tags?: string[];
+  steps?: TestStep[];
+}
+
+export interface UpdateTestCasePayload {
+  name: string;
+  description?: string;
+  tags?: string[];
+  steps?: TestStep[];
+}
+
+export type ValidationSeverity = 'ERROR' | 'WARNING';
+
+export interface ValidationIssue {
+  stepId?: string;
+  stepIndex?: number;
+  field?: string;
+  message: string;
+  severity: ValidationSeverity;
+}
+
+export interface TestCaseValidationResult {
+  valid: boolean;
+  errorCount: number;
+  warningCount: number;
+  issues: ValidationIssue[];
+}
+
+export type ExecutionStatus = 'RUNNING' | 'PASSED' | 'FAILED' | 'ERROR';
+export type StepExecutionStatus = 'PASSED' | 'FAILED' | 'SKIPPED' | 'ERROR';
+
+export interface LocatorAttempt {
+  priority: number;
+  strategy: string;
+  locatorValue: string;
+  status: string;
+  message?: string;
+}
+
+export interface StepFailureDetails {
+  errorCategory?: string;
+  message?: string;
+  targetObjectId?: string;
+  targetObjectName?: string;
+  attemptedLocatorCount?: number;
+  locatorAttempts?: LocatorAttempt[];
+  expectedValue?: string;
+  actualValue?: string;
+  technicalDetails?: string;
+}
+
+export interface StepExecutionResult {
+  stepId: string;
+  stepIndex: number;
+  stepName: string;
+  action: ActionType;
+  status: StepExecutionStatus;
+  resolvedObjectId?: string;
+  resolvedObjectName?: string;
+  matchedLocatorStrategy?: LocatorStrategy;
+  matchedLocatorValue?: string;
+  durationMs: number;
+  errorMessage?: string;
+  diagnostic?: string;
+  failureDetails?: StepFailureDetails;
+  screenshotFilename?: string;
+}
+
+export interface ScreenshotArtifact {
+  id?: string;
+  stepIndex: number;
+  phase: 'FAILURE' | 'BEFORE_STEP' | 'AFTER_STEP';
+  filename: string;
+  storageKey: string;
+  capturedAt?: string;
+  fileSizeBytes?: number;
+}
+
+export interface TraceArtifact {
+  filename?: string;
+  storageKey?: string;
+  status: 'RECORDED' | 'DISCARDED' | 'DISABLED' | 'FAILED';
+  capturedAt?: string;
+  fileSizeBytes?: number;
+  errorMessage?: string;
+}
+
+export interface ExecutionResult {
+  executionId: string;
+  projectId: string;
+  testCaseId: string;
+  testCaseName: string;
+  status: ExecutionStatus;
+  startTime?: string;
+  endTime?: string;
+  durationMs: number;
+  totalSteps?: number;
+  errorMessage?: string;
+  failedStepIndex?: number;
+  failureDetails?: StepFailureDetails;
+  stepResults: StepExecutionResult[];
+  traceArtifact?: TraceArtifact;
+  screenshots?: ScreenshotArtifact[];
+  screenshotArtifacts?: ScreenshotArtifact[];
+  jsonReportPath?: string;
+  htmlReportPath?: string;
+  screenshotOnFailure?: boolean;
+  screenshotBeforeStep?: boolean;
+  screenshotAfterStep?: boolean;
+  fullPageScreenshot?: boolean;
+  traceMode?: 'OFF' | 'ON_FAILURE' | 'ALL';
+  gitCommitSha?: string;
+}
+
+export interface ExecutionSummary {
+  executionId: string;
+  projectId: string;
+  testCaseId: string;
+  testCaseName: string;
+  status: ExecutionStatus;
+  startTime?: string;
+  endTime?: string;
+  durationMs: number;
+  totalSteps: number;
+  passedSteps: number;
+  failedSteps: number;
+  errorMessage?: string;
+  gitCommitSha?: string;
+}
+
+export type TraceRecordingMode = 'OFF' | 'ON_FAILURE' | 'ALL';
+
+export interface ExecutionRequest {
+  headless?: boolean;
+  timeoutMs?: number;
+  slowMoMs?: number;
+  screenshotOnFailure?: boolean;
+  screenshotBeforeStep?: boolean;
+  screenshotAfterStep?: boolean;
+  fullPageScreenshot?: boolean;
+  traceMode?: TraceRecordingMode;
+  captureScreenshotsOnFailure?: boolean;
+  captureScreenshotsBeforeStep?: boolean;
+  captureScreenshotsAfterStep?: boolean;
+  captureFullPageScreenshots?: boolean;
+  traceRecordingMode?: TraceRecordingMode;
+  gitRevision?: string;
+}
+
+// Stage 5: Web Spy / Object Spy Types
+
+export type WebSpySessionStatus = 'STARTING' | 'ACTIVE' | 'ELEMENT_SELECTED' | 'CLOSED' | 'ERROR';
+
+export interface InspectedElementMetadata {
+  tagName: string;
+  id: string;
+  name: string;
+  type: string;
+  value: string;
+  placeholder: string;
+  title: string;
+  alt: string;
+  testId: string;
+  role: string;
+  ariaLabel: string;
+  ariaLabelledBy: string;
+  labelText: string;
+  innerText: string;
+  className: string;
+  visible: boolean;
+  enabled: boolean;
+  xpath: string;
+  cssSelector: string;
+}
+
+export interface LocatorCandidate {
+  strategy: LocatorStrategy;
+  value: string;
+  exact: boolean;
+  priority: number;
+  enabled: boolean;
+  matchCount: number;
+  unique: boolean;
+  valid: boolean;
+  description?: string;
+}
+
+export interface WebSpySessionResponse {
+  sessionId: string;
+  projectId: string;
+  status: WebSpySessionStatus;
+  currentUrl: string;
+  pageTitle: string;
+  inspectModeActive: boolean;
+  selectedElement: InspectedElementMetadata | null;
+  locatorCandidates: LocatorCandidate[];
+  errorMessage?: string;
+  createdAt: string;
+  lastActivityAt: string;
+}
+
+export interface StartWebSpySessionPayload {
+  url: string;
+  headless?: boolean;
+}
+
+export interface NavigateSessionPayload {
+  url: string;
+}
+
+export interface ToggleInspectModePayload {
+  enabled: boolean;
+}
+
+export interface SelectElementPayload {
+  selector?: string;
+  x?: number;
+  y?: number;
+}
+
+export interface ValidateLocatorPayload {
+  strategy: LocatorStrategy;
+  value: string;
+  exact?: boolean;
+}
+
+export interface ValidateLocatorResult {
+  strategy: LocatorStrategy;
+  value: string;
+  matchCount: number;
+  unique: boolean;
+  valid: boolean;
+  errorMessage?: string;
+}
+
+export interface SaveInspectedObjectPayload {
+  name: string;
+  description?: string;
+  category?: string;
+  locators: TestObjectLocator[];
+}
+
+// Stage 6: Web Recorder Types
+
+export type WebRecorderSessionStatus = 'INITIALIZING' | 'RECORDING' | 'PAUSED' | 'STOPPED' | 'CLOSED' | 'ERROR';
+
+export interface RecordedStep {
+  id: string;
+  sequence: number;
+  actionType: ActionType;
+  name: string;
+  targetObjectId?: string | null;
+  targetObjectName?: string | null;
+  parameters: Record<string, unknown>;
+  elementMetadata?: InspectedElementMetadata | null;
+  status: 'VALID' | 'WARNING' | 'NEEDS_REVIEW';
+  timestamp: string;
+  clientSequence?: number;
+  clientTimestamp?: number;
+}
+
+export interface WebRecorderSessionResponse {
+  sessionId: string;
+  projectId: string;
+  status: WebRecorderSessionStatus;
+  targetUrl: string;
+  currentUrl: string;
+  pageTitle: string;
+  createdAt: string;
+  lastActivityAt: string;
+  stoppedAt?: string | null;
+  errorMessage?: string | null;
+  steps: RecordedStep[];
+  capturedObjectsCount: number;
+  capturedObjects?: TestObject[];
+}
+
+export interface StartRecorderSessionPayload {
+  url: string;
+  headless?: boolean;
+}
+
+export interface AddRecorderAssertionPayload {
+  actionType: ActionType;
+  targetObjectId?: string;
+  expectedText?: string;
+  name?: string;
+}
+
+export interface UpdateRecordedStepsPayload {
+  steps: RecordedStep[];
+}
+
+export interface SaveRecordedTestCasePayload {
+  name: string;
+  description?: string;
+  tags?: string[];
+  steps?: RecordedStep[];
+}
+
+// Stage 7: Test Suites & Sequential Suite Execution Types
+
+export type FailurePolicy = 'CONTINUE_ON_FAILURE' | 'STOP_ON_FAILURE';
+
+export type SuiteBrowserMode = 'ISOLATED' | 'SHARED_SESSION';
+
+export interface TestSuiteTestCaseLink {
+  id: string;
+  testCaseId: string;
+  testCaseName?: string;
+  order: number;
+  exists?: boolean;
+}
+
+export interface TestSuite {
+  schemaVersion: string;
+  id: string;
+  name: string;
+  description?: string | null;
+  tags: string[];
+  failurePolicy: FailurePolicy;
+  browserMode: SuiteBrowserMode;
+  testCases: TestSuiteTestCaseLink[];
+  testCasesCount: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CreateTestSuitePayload {
+  name: string;
+  description?: string;
+  tags?: string[];
+  failurePolicy?: FailurePolicy;
+  browserMode?: SuiteBrowserMode;
+  testCaseIds?: string[];
+}
+
+export interface UpdateTestSuitePayload {
+  name: string;
+  description?: string;
+  tags?: string[];
+  failurePolicy?: FailurePolicy;
+  browserMode?: SuiteBrowserMode;
+  testCases: { id?: string; testCaseId: string; order: number }[];
+}
+
+export interface ReorderTestCasesPayload {
+  orderedLinkIds: string[];
+}
+
+export interface StartSuiteExecutionPayload {
+  headless?: boolean;
+  slowMoMs?: number;
+  timeoutMs?: number;
+  browserMode?: SuiteBrowserMode;
+  screenshotOnFailure?: boolean;
+  screenshotBeforeStep?: boolean;
+  screenshotAfterStep?: boolean;
+  fullPageScreenshot?: boolean;
+  traceMode?: TraceRecordingMode;
+  captureScreenshotsOnFailure?: boolean;
+  captureScreenshotsBeforeStep?: boolean;
+  captureScreenshotsAfterStep?: boolean;
+  captureFullPageScreenshots?: boolean;
+  traceRecordingMode?: TraceRecordingMode;
+  gitRevision?: string;
+}
+
+export type SuiteExecutionStatus = 'QUEUED' | 'RUNNING' | 'PASSED' | 'FAILED' | 'CANCELLED';
+
+export type TestCaseExecutionSummaryStatus = 'QUEUED' | 'RUNNING' | 'PASSED' | 'FAILED' | 'ERROR' | 'NOT_RUN';
+
+export interface TestCaseExecutionSummary {
+  order: number;
+  testCaseId: string;
+  testCaseName: string;
+  executionId?: string | null;
+  status: TestCaseExecutionSummaryStatus;
+  durationMs: number;
+  errorMessage?: string | null;
+  traceArtifact?: TraceArtifact | null;
+}
+
+export interface SuiteExecutionResult {
+  suiteExecutionId: string;
+  projectId: string;
+  suiteId: string;
+  suiteName: string;
+  status: SuiteExecutionStatus;
+  failurePolicy: FailurePolicy;
+  browserMode: SuiteBrowserMode;
+  startTime?: string | null;
+  endTime?: string | null;
+  durationMs: number;
+  totalTestCases: number;
+  passedCount: number;
+  failedCount: number;
+  notRunCount: number;
+  currentTestCaseIndex: number;
+  currentTestCaseName?: string | null;
+  currentTestCaseId?: string | null;
+  testCaseResults: TestCaseExecutionSummary[];
+  failureSummary?: string | null;
+  stopReason?: string | null;
+  screenshotOnFailure?: boolean;
+  screenshotBeforeStep?: boolean;
+  screenshotAfterStep?: boolean;
+  fullPageScreenshot?: boolean;
+  traceMode?: TraceRecordingMode;
+}
+
+export interface SuiteValidationResult {
+  valid: boolean;
+  errorCount: number;
+  warningCount: number;
+  issues: {
+    field: string;
+    message: string;
+    severity: 'ERROR' | 'WARNING';
+  }[];
+}
+
+// Stage 8C: Git Collaboration Types
+
+export interface GitStatusResponse {
+  initialized?: boolean;
+  branch: string | null;
+  upstreamBranch?: string | null;
+  aheadCount?: number;
+  behindCount?: number;
+  headCommitSha: string | null;
+  clean: boolean;
+  modifiedFiles: string[];
+  untrackedFiles: string[];
+  stagedFiles?: string[];
+  conflictingFiles?: string[];
+  hasConflicts?: boolean;
+  totalCommits: number;
+  latestCommitMessage?: string | null;
+  latestCommitAuthor?: string | null;
+  latestCommitAt?: string | null;
+}
+
+export interface GitCommitSummary {
+  sha: string;
+  shortMessage: string;
+  fullMessage?: string;
+  authorName: string;
+  authorEmail: string;
+  committedAt: string;
+}
+
+export interface GitRevertRequest {
+  commitMessage?: string;
+}
+
+export interface GitRestoreRequest {
+  commitMessage?: string;
+}
+
+export interface GitDiffEntry {
+  relativePath: string;
+  oldPath?: string;
+  changeType: 'ADD' | 'MODIFY' | 'DELETE' | 'RENAME' | 'COPY';
+  patchDiff?: string;
+  oldContent?: string;
+  newContent?: string;
+}
+
+export interface GitCommitDetail {
+  sha: string;
+  shortMessage: string;
+  fullMessage: string;
+  authorName: string;
+  authorEmail: string;
+  committedAt: string;
+  parentShas: string[];
+  changedFiles: GitDiffEntry[];
+}
+
+export interface GitBranch {
+  name: string;
+  refName?: string;
+  current: boolean;
+  remote: boolean;
+  upstreamBranch?: string;
+  commitSha?: string;
+  commitMessage?: string;
+  commitAuthor?: string;
+  committedAt?: string;
+}
+
+export interface GitRemote {
+  name: string;
+  fetchUrl?: string;
+  pushUrl?: string;
+}
+
+export interface GitPullResponse {
+  success: boolean;
+  status: 'FAST_FORWARD' | 'ALREADY_UP_TO_DATE' | 'MERGED' | 'CONFLICT' | 'ERROR';
+  statusText?: string;
+  message: string;
+  headCommitSha?: string;
+  updatedFiles?: string[];
+  conflictingFiles?: string[];
+}
+
+export interface GitPushResponse {
+  success: boolean;
+  status: 'SUCCESS' | 'UP_TO_DATE' | 'REJECTED_NON_FAST_FORWARD' | 'ERROR';
+  message: string;
+  remoteRef?: string;
+  rejectedNonFastForward?: boolean;
+}
+
+export interface GitConflictFile {
+  relativePath: string;
+  conflictType: string;
+  localContent?: string;
+  remoteContent?: string;
+  resolved: boolean;
+}
+
+export interface ResolveConflictPayload {
+  relativePath: string;
+  strategy: 'OURS' | 'THEIRS' | 'BOTH' | 'MANUAL';
+  manualContent?: string;
+}
+
+export interface GitCredentialsPreview {
+  hasSavedCredentials: boolean;
+  authType?: string;
+  usernamePreview?: string;
+  tokenPreview?: string;
+}
+
+export interface SaveGitCredentialsPayload {
+  authType?: string;
+  username?: string;
+  token: string;
+}
+
+export interface ProjectDeletionCheckResponse {
+  projectId: string;
+  projectName: string;
+  projectPath: string;
+  gitRepo: boolean;
+  hasUncommittedChanges: boolean;
+  uncommittedFiles: string[];
+  hasUnpushedCommits: boolean;
+  unpushedCommitCount: number;
+  branch?: string;
+  upstreamBranch?: string;
+  pushStatus: 'PUSHED' | 'UNPUSHED' | 'NO_UPSTREAM' | 'NO_REMOTE' | 'UNREACHABLE_REMOTE' | 'DIVERGED' | 'NOT_GIT' | 'EMPTY_REPO' | string;
+  remoteUrl?: string;
+  unpushedCommitSummary: string[];
+  canPush: boolean;
+}
+
+export interface DeleteProjectPayload {
+  deleteFromDisk?: boolean;
+  pushBeforeDelete?: boolean;
+  confirmDeleteUncommitted?: boolean;
+  confirmDeleteUnpushed?: boolean;
+  remote?: string;
+  branch?: string;
+  username?: string;
+  token?: string;
+}
+
+export interface GitHeadComparisonResult {
+  status: 'MATCH' | 'DIFFER' | 'REMOTE_UNAVAILABLE' | 'NOT_GIT' | 'EMPTY_REPO' | 'UNKNOWN' | string;
+  localHeadSha?: string;
+  localHeadAbbreviated?: string;
+  remoteHeadSha?: string;
+  remoteHeadAbbreviated?: string;
+  message?: string;
+}
+
+export interface InspectDestinationPayload {
+  name: string;
+  location?: string;
+  remoteUrl?: string;
+  branchOrTag?: string;
+  username?: string;
+  token?: string;
+}
+
+export interface InspectDestinationResponse {
+  targetPath: string;
+  directoryExists: boolean;
+  registered: boolean;
+  registeredProjectId?: string;
+  registeredProjectName?: string;
+  validProject: boolean;
+  gitRepo: boolean;
+  projectDescription?: string;
+  headComparison?: GitHeadComparisonResult;
+}
+
+export interface RegisterExistingProjectPayload {
+  path: string;
+  name?: string;
+  description?: string;
+}
+
+export * from './auth';
+

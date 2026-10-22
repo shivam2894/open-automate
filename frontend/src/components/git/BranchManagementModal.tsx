@@ -1,0 +1,451 @@
+import React, { useState } from 'react';
+import {
+  X,
+  GitBranch as GitBranchIcon,
+  Plus,
+  Check,
+  Trash2,
+  ArrowRightCircle,
+  AlertCircle,
+  Globe,
+  Radio,
+  CheckCircle2,
+} from 'lucide-react';
+import { GitBranch } from '../../types';
+import { api } from '../../api/client';
+
+interface BranchManagementModalProps {
+  isOpen: boolean;
+  projectId: string;
+  branches: GitBranch[];
+  currentBranch: string;
+  onClose: () => void;
+  onRefresh: () => Promise<void>;
+}
+
+interface RemoteActionPrompt {
+  remoteBranch: string;
+  candidateLocalName: string;
+  alreadyExists: boolean;
+}
+
+export const BranchManagementModal: React.FC<BranchManagementModalProps> = ({
+  isOpen,
+  projectId,
+  branches,
+  currentBranch,
+  onClose,
+  onRefresh,
+}) => {
+  const [newBranchName, setNewBranchName] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [successMessage, setSuccessMessage] = useState<string | null>(null);
+
+  // Modal / prompt state when selecting a remote branch
+  const [remotePrompt, setRemotePrompt] = useState<RemoteActionPrompt | null>(null);
+  const [customTrackingLocalName, setCustomTrackingLocalName] = useState('');
+
+  if (!isOpen) return null;
+
+  // Separate local and remote-tracking branches (filtering out /HEAD pointers)
+  const localBranches = branches.filter((b) => !b.remote);
+  const remoteBranches = branches.filter((b) => b.remote && !b.name.endsWith('/HEAD'));
+
+  // The actual current branch is identified directly by JGit's isCurrent flag or matching prop
+  const activeBranchName = localBranches.find((b) => b.current)?.name || currentBranch;
+
+  const handleCreateBranch = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newBranchName.trim()) return;
+
+    setIsSubmitting(true);
+    setErrorMessage(null);
+    setSuccessMessage(null);
+    try {
+      await api.createGitBranch(projectId, newBranchName.trim());
+      setSuccessMessage(`Branch '${newBranchName.trim()}' created successfully.`);
+      setNewBranchName('');
+      await onRefresh();
+    } catch (err: any) {
+      setErrorMessage(err.message || 'Failed to create branch');
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleLocalCheckout = async (branchName: string) => {
+    if (branchName === activeBranchName) return;
+
+    setIsSubmitting(true);
+    setErrorMessage(null);
+    setSuccessMessage(null);
+    try {
+      await api.checkoutGitBranch(projectId, branchName);
+      setSuccessMessage(`Switched to branch '${branchName}'.`);
+      await onRefresh();
+    } catch (err: any) {
+      setErrorMessage(err.message || 'Failed to switch branch');
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleRemoteClick = (remoteBranchName: string) => {
+    setErrorMessage(null);
+    setSuccessMessage(null);
+
+    // Extract default local candidate name: "origin/main" -> "main"
+    const candidate = remoteBranchName.includes('/')
+      ? remoteBranchName.substring(remoteBranchName.indexOf('/') + 1)
+      : remoteBranchName;
+
+    const exists = localBranches.some((lb) => lb.name === candidate);
+    setRemotePrompt({
+      remoteBranch: remoteBranchName,
+      candidateLocalName: candidate,
+      alreadyExists: exists,
+    });
+    setCustomTrackingLocalName(candidate);
+  };
+
+  const handleConfirmRemoteAction = async () => {
+    if (!remotePrompt) return;
+
+    setIsSubmitting(true);
+    setErrorMessage(null);
+    setSuccessMessage(null);
+
+    try {
+      if (remotePrompt.alreadyExists) {
+        // Switch to the existing local branch
+        await api.checkoutGitBranch(projectId, remotePrompt.candidateLocalName);
+        setSuccessMessage(`Switched to existing local branch '${remotePrompt.candidateLocalName}'.`);
+      } else {
+        // Create local tracking branch from remote
+        const targetLocal = customTrackingLocalName.trim() || remotePrompt.candidateLocalName;
+        await api.checkoutGitBranch(projectId, targetLocal, true, remotePrompt.remoteBranch);
+        setSuccessMessage(`Created and checked out local branch '${targetLocal}' tracking '${remotePrompt.remoteBranch}'.`);
+      }
+      setRemotePrompt(null);
+      await onRefresh();
+    } catch (err: any) {
+      setErrorMessage(err.message || 'Failed to process remote branch action');
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleDelete = async (branchName: string) => {
+    if (branchName === activeBranchName) return;
+    if (!window.confirm(`Are you sure you want to delete branch '${branchName}'?`)) return;
+
+    setIsSubmitting(true);
+    setErrorMessage(null);
+    setSuccessMessage(null);
+    try {
+      await api.deleteGitBranch(projectId, branchName, true);
+      setSuccessMessage(`Deleted branch '${branchName}'.`);
+      await onRefresh();
+    } catch (err: any) {
+      setErrorMessage(err.message || 'Failed to delete branch');
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm animate-fadeIn"
+      role="dialog"
+      aria-modal="true"
+    >
+      <div className="relative w-full max-w-xl bg-slate-900 border border-slate-700/80 rounded-2xl shadow-2xl overflow-hidden text-slate-100 flex flex-col max-h-[85vh]">
+        {/* Header */}
+        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-800 bg-slate-900/90 flex-shrink-0">
+          <div className="flex items-center gap-2.5">
+            <div className="p-2 rounded-xl bg-brand-500/10 border border-brand-500/20 text-brand-400">
+              <GitBranchIcon className="w-5 h-5" />
+            </div>
+            <div>
+              <h2 className="text-base font-bold text-white leading-tight">Branch Management</h2>
+              <p className="text-xs text-slate-400">Switch, track, create, or delete Git branches</p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+
+        {/* Scrollable Body */}
+        <div className="p-6 space-y-5 overflow-y-auto flex-1">
+          {/* Notifications */}
+          {errorMessage && (
+            <div className="p-3 rounded-xl bg-red-950/40 border border-red-800/50 text-red-200 text-xs flex items-center gap-2">
+              <AlertCircle className="w-4 h-4 text-red-400 shrink-0" />
+              <span>{errorMessage}</span>
+            </div>
+          )}
+
+          {successMessage && (
+            <div className="p-3 rounded-xl bg-emerald-950/40 border border-emerald-800/50 text-emerald-200 text-xs flex items-center gap-2">
+              <Check className="w-4 h-4 text-emerald-400 shrink-0" />
+              <span>{successMessage}</span>
+            </div>
+          )}
+
+          {/* Remote Action Modal / Confirmation Dialog */}
+          {remotePrompt && (
+            <div className="p-4 rounded-xl bg-slate-950 border border-brand-500/40 space-y-3 animate-fadeIn">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-bold text-brand-300 flex items-center gap-1.5">
+                  <Globe className="w-3.5 h-3.5" />
+                  {remotePrompt.alreadyExists
+                    ? `Switch to Local Branch '${remotePrompt.candidateLocalName}'?`
+                    : `Track Remote Branch '${remotePrompt.remoteBranch}'`}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setRemotePrompt(null)}
+                  className="text-slate-400 hover:text-white text-xs"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              </div>
+
+              {remotePrompt.alreadyExists ? (
+                <p className="text-xs text-slate-300">
+                  A corresponding local branch <code className="text-brand-300 font-mono font-semibold">{remotePrompt.candidateLocalName}</code> already exists. Would you like to switch to it and configure tracking to <code className="text-slate-400 font-mono">{remotePrompt.remoteBranch}</code>?
+                </p>
+              ) : (
+                <div className="space-y-2">
+                  <p className="text-xs text-slate-300">
+                    No local branch tracks <code className="text-brand-300 font-mono font-semibold">{remotePrompt.remoteBranch}</code> yet. Specify a local branch name to create and checkout:
+                  </p>
+                  <div>
+                    <label className="text-[11px] text-slate-400 block mb-1">Local Branch Name</label>
+                    <input
+                      type="text"
+                      value={customTrackingLocalName}
+                      onChange={(e) => setCustomTrackingLocalName(e.target.value)}
+                      placeholder={remotePrompt.candidateLocalName}
+                      disabled={isSubmitting}
+                      className="w-full px-3 py-1.5 bg-slate-900 border border-slate-700 rounded-lg text-xs font-mono text-white focus:outline-none focus:border-brand-500"
+                    />
+                  </div>
+                </div>
+              )}
+
+              <div className="flex items-center justify-end gap-2 pt-1">
+                <button
+                  type="button"
+                  onClick={() => setRemotePrompt(null)}
+                  disabled={isSubmitting}
+                  className="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs rounded-lg transition-colors"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  onClick={handleConfirmRemoteAction}
+                  disabled={isSubmitting || (!remotePrompt.alreadyExists && !customTrackingLocalName.trim())}
+                  className="px-3.5 py-1.5 bg-brand-600 hover:bg-brand-500 text-white text-xs font-semibold rounded-lg flex items-center gap-1.5 transition-colors disabled:opacity-50"
+                >
+                  <CheckCircle2 className="w-3.5 h-3.5" />
+                  <span>
+                    {remotePrompt.alreadyExists
+                      ? `Switch to '${remotePrompt.candidateLocalName}'`
+                      : `Create & Checkout '${customTrackingLocalName.trim() || remotePrompt.candidateLocalName}'`}
+                  </span>
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* Create Branch Form */}
+          <form onSubmit={handleCreateBranch} className="space-y-2">
+            <label className="text-xs font-semibold text-slate-300 block">Create New Branch</label>
+            <div className="flex gap-2">
+              <input
+                type="text"
+                value={newBranchName}
+                onChange={(e) => setNewBranchName(e.target.value)}
+                placeholder="e.g. feature/checkout-flow"
+                disabled={isSubmitting}
+                className="flex-1 px-3 py-2 bg-slate-950 border border-slate-700 rounded-lg text-xs text-white placeholder-slate-500 focus:outline-none focus:border-brand-500"
+              />
+              <button
+                type="submit"
+                disabled={isSubmitting || !newBranchName.trim()}
+                className="px-4 py-2 bg-brand-600 hover:bg-brand-500 disabled:opacity-50 text-white text-xs font-semibold rounded-lg flex items-center gap-1.5 transition-colors"
+              >
+                <Plus className="w-4 h-4" />
+                <span>Create</span>
+              </button>
+            </div>
+          </form>
+
+          {/* Section 1: Local Branches */}
+          <div className="space-y-2 pt-1">
+            <div className="flex items-center justify-between">
+              <label className="text-xs font-semibold text-slate-300 flex items-center gap-1.5">
+                <GitBranchIcon className="w-3.5 h-3.5 text-brand-400" />
+                <span>Local Branches ({localBranches.length})</span>
+              </label>
+              <span className="text-[10px] text-slate-400">Current checkout active</span>
+            </div>
+
+            <div className="divide-y divide-slate-800 border border-slate-800 rounded-xl overflow-hidden bg-slate-950/60">
+              {localBranches.length === 0 ? (
+                <div className="p-3 text-center text-xs text-slate-500">No local branches found</div>
+              ) : (
+                localBranches.map((b) => {
+                  const isCurrent = b.current || b.name === activeBranchName;
+                  const isProtected = b.name.toLowerCase() === 'main' || b.name.toLowerCase() === 'master';
+
+                  return (
+                    <div
+                      key={b.name}
+                      className={`p-3 flex items-center justify-between gap-3 transition-colors ${
+                        isCurrent ? 'bg-brand-950/20' : 'hover:bg-slate-800/40'
+                      }`}
+                    >
+                      <div className="flex items-center gap-2 min-w-0">
+                        <GitBranchIcon
+                          className={`w-4 h-4 shrink-0 ${isCurrent ? 'text-emerald-400' : 'text-slate-500'}`}
+                        />
+                        <span
+                          className={`font-mono text-xs truncate ${isCurrent ? 'font-bold text-white' : 'text-slate-300'}`}
+                        >
+                          {b.name}
+                        </span>
+                        {isCurrent && (
+                          <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+                            CURRENT
+                          </span>
+                        )}
+                        {b.upstreamBranch && (
+                          <span
+                            className="px-1.5 py-0.5 rounded text-[10px] font-mono text-slate-400 bg-slate-900 border border-slate-700 flex items-center gap-1"
+                            title={`Tracks remote branch ${b.upstreamBranch}`}
+                          >
+                            <Globe className="w-2.5 h-2.5 text-brand-400" />
+                            <span>tracks {b.upstreamBranch}</span>
+                          </span>
+                        )}
+                      </div>
+
+                      <div className="flex items-center gap-2 shrink-0">
+                        {!isCurrent && (
+                          <button
+                            type="button"
+                            onClick={() => handleLocalCheckout(b.name)}
+                            disabled={isSubmitting}
+                            className="px-2.5 py-1 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium rounded transition-colors flex items-center gap-1"
+                            title="Switch to this local branch"
+                          >
+                            <ArrowRightCircle className="w-3.5 h-3.5 text-brand-400" />
+                            <span>Switch</span>
+                          </button>
+                        )}
+
+                        {!isCurrent && !isProtected && (
+                          <button
+                            type="button"
+                            onClick={() => handleDelete(b.name)}
+                            disabled={isSubmitting}
+                            className="p-1 text-slate-400 hover:text-rose-400 transition-colors rounded hover:bg-rose-950/30"
+                            title="Delete branch"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })
+              )}
+            </div>
+          </div>
+
+          {/* Section 2: Remote-Tracking Branches */}
+          <div className="space-y-2 pt-2">
+            <div className="flex items-center justify-between">
+              <label className="text-xs font-semibold text-slate-300 flex items-center gap-1.5">
+                <Globe className="w-3.5 h-3.5 text-indigo-400" />
+                <span>Remote-Tracking Branches ({remoteBranches.length})</span>
+              </label>
+              <span className="text-[10px] text-slate-400">Click to track or switch</span>
+            </div>
+
+            <div className="divide-y divide-slate-800 border border-slate-800 rounded-xl overflow-hidden bg-slate-950/60">
+              {remoteBranches.length === 0 ? (
+                <div className="p-3 text-center text-xs text-slate-500">
+                  No remote branches fetched. Run 'Fetch' or 'Pull' from remote.
+                </div>
+              ) : (
+                remoteBranches.map((b) => {
+                  const candidate = b.name.includes('/') ? b.name.substring(b.name.indexOf('/') + 1) : b.name;
+                  const matchingLocal = localBranches.find((lb) => lb.name === candidate);
+                  const isTrackedAndCurrent = matchingLocal && (matchingLocal.current || matchingLocal.name === activeBranchName);
+
+                  return (
+                    <div
+                      key={b.name}
+                      className="p-3 flex items-center justify-between gap-3 hover:bg-slate-800/40 transition-colors"
+                    >
+                      <div className="flex items-center gap-2 min-w-0">
+                        <Globe className="w-4 h-4 shrink-0 text-indigo-400" />
+                        <span className="font-mono text-xs text-slate-200 truncate">{b.name}</span>
+                        <span className="px-1.5 py-0.5 rounded text-[10px] font-medium bg-indigo-950/40 text-indigo-300 border border-indigo-800/50">
+                          REMOTE
+                        </span>
+                        {isTrackedAndCurrent && (
+                          <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+                            TRACKED (CURRENT)
+                          </span>
+                        )}
+                      </div>
+
+                      <div className="flex items-center gap-2 shrink-0">
+                        {matchingLocal ? (
+                          !isTrackedAndCurrent && (
+                            <button
+                              type="button"
+                              onClick={() => handleRemoteClick(b.name)}
+                              disabled={isSubmitting}
+                              className="px-2.5 py-1 bg-slate-800 hover:bg-slate-700 text-brand-300 text-xs font-medium rounded transition-colors flex items-center gap-1"
+                              title={`Local branch '${candidate}' exists. Click to switch.`}
+                            >
+                              <ArrowRightCircle className="w-3.5 h-3.5 text-brand-400" />
+                              <span>Switch to '{candidate}'</span>
+                            </button>
+                          )
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => handleRemoteClick(b.name)}
+                            disabled={isSubmitting}
+                            className="px-2.5 py-1 bg-indigo-950/50 hover:bg-indigo-900/60 text-indigo-200 text-xs font-semibold rounded border border-indigo-700/60 transition-colors flex items-center gap-1.5"
+                            title={`Create local tracking branch for ${b.name}`}
+                          >
+                            <Radio className="w-3.5 h-3.5 text-indigo-400" />
+                            <span>Checkout / Track</span>
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })
+              )}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};

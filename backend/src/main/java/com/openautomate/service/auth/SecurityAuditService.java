@@ -1,0 +1,84 @@
+package com.openautomate.service.auth;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.openautomate.repository.SecurityAuditEventJpaRepository;
+import com.openautomate.repository.UserJpaRepository;
+import com.openautomate.repository.entity.SecurityAuditEventEntity;
+import com.openautomate.repository.entity.UserEntity;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.Duration;
+import java.time.Instant;
+import java.util.Map;
+import java.util.UUID;
+
+/**
+ * Service managing security audit logging and account lockout failure tracking.
+ * Operations run with Propagation.REQUIRES_NEW so security audit events and lockout
+ * state are committed even when the calling transaction rolls back due to an authentication failure.
+ */
+@Service
+public class SecurityAuditService {
+
+    private static final Logger log = LoggerFactory.getLogger(SecurityAuditService.class);
+    private static final int MAX_FAILED_ATTEMPTS = 5;
+    private static final Duration LOCKOUT_DURATION = Duration.ofMinutes(15);
+
+    private final SecurityAuditEventJpaRepository auditRepository;
+    private final UserJpaRepository userRepository;
+    private final ObjectMapper objectMapper = new ObjectMapper();
+
+    public SecurityAuditService(SecurityAuditEventJpaRepository auditRepository,
+                                UserJpaRepository userRepository) {
+        this.auditRepository = auditRepository;
+        this.userRepository = userRepository;
+    }
+
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public void recordLoginFailure(UUID userId, String email, String ip, String userAgent, String reason) {
+        if (userId != null) {
+            userRepository.findById(userId).ifPresent(user -> {
+                int failed = user.getFailedLoginAttempts() + 1;
+                user.setFailedLoginAttempts(failed);
+                if (failed >= MAX_FAILED_ATTEMPTS) {
+                    user.setLockedUntil(Instant.now().plus(LOCKOUT_DURATION));
+                    log.warn("Account '{}' locked until {} after {} consecutive failed login attempts",
+                            email, user.getLockedUntil(), failed);
+                }
+                user.setUpdatedAt(Instant.now());
+                userRepository.saveAndFlush(user);
+            });
+        }
+        recordAuditEvent("LOGIN_FAILURE", userId, email, ip, userAgent, Map.of("reason", reason));
+    }
+
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public void recordAuditEvent(String eventType, UUID userId, String email, String ip, String userAgent, Map<String, Object> details) {
+        try {
+            String detailsJson = objectMapper.writeValueAsString(details != null ? details : Map.of());
+            SecurityAuditEventEntity entity = new SecurityAuditEventEntity(
+                    eventType, userId, email, ip, userAgent, null, detailsJson
+            );
+            auditRepository.saveAndFlush(entity);
+        } catch (Exception ex) {
+            log.error("Failed to record security audit event for type '{}': {}", eventType, ex.getMessage());
+        }
+    }
+
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public void recordProjectAuditEvent(String eventType, UUID userId, String email, String projectId, Map<String, Object> details) {
+        try {
+            String detailsJson = objectMapper.writeValueAsString(details != null ? details : Map.of());
+            SecurityAuditEventEntity entity = new SecurityAuditEventEntity(
+                    eventType, userId, email, null, null, projectId, detailsJson
+            );
+            auditRepository.saveAndFlush(entity);
+        } catch (Exception ex) {
+            log.error("Failed to record security audit event for type '{}': {}", eventType, ex.getMessage());
+        }
+    }
+}

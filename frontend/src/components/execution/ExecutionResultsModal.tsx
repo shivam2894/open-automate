@@ -1,0 +1,1088 @@
+import React, { useState, useEffect, useMemo } from 'react';
+import {
+  X,
+  Play,
+  CheckCircle2,
+  AlertCircle,
+  AlertTriangle,
+  Clock,
+  Layers,
+  RefreshCw,
+  Target,
+  ChevronDown,
+  ChevronUp,
+  Copy,
+  Check,
+  Terminal,
+  Download,
+  FileText,
+  FileCode,
+  Camera,
+  Film,
+  Eye,
+  Sliders,
+} from 'lucide-react';
+import { api } from '../../api/client';
+import { ExecutionResult, LocatorAttempt, ScreenshotArtifact } from '../../types';
+import { TraceViewerModal } from './TraceViewerModal';
+
+interface ExecutionResultsModalProps {
+  isOpen: boolean;
+  projectId: string;
+  executionId: string | null;
+  onClose: () => void;
+  onReRun?: (testCaseId: string, execution?: ExecutionResult) => void;
+}
+
+/**
+ * Masks sensitive values like passwords or authorization tokens from error text.
+ */
+function maskSensitive(text: string): string {
+  if (!text) return '';
+  return text
+    .replace(/(password['"]?\s*[:=]\s*['"])([^'"]+)(['"])/gi, '$1[PROTECTED]$3')
+    .replace(/(token['"]?\s*[:=]\s*['"])([^'"]+)(['"])/gi, '$1[PROTECTED]$3');
+}
+
+/**
+ * Deduplicates repeated error text blocks (e.g. when identical paragraphs appear back-to-back).
+ */
+function deduplicateErrorText(text: string): string {
+  if (!text) return '';
+  const trimmed = text.trim();
+  const len = trimmed.length;
+  if (len > 40 && len % 2 === 0) {
+    const half = len / 2;
+    const firstHalf = trimmed.substring(0, half).trim();
+    const secondHalf = trimmed.substring(half).trim();
+    if (firstHalf === secondHalf) {
+      return firstHalf;
+    }
+  }
+  const paragraphs = trimmed.split(/\n\s*\n/).map((p) => p.trim());
+  if (paragraphs.length === 2 && paragraphs[0] === paragraphs[1]) {
+    return paragraphs[0];
+  }
+  return trimmed;
+}
+
+/**
+ * Parses structured locator attempt entries from raw diagnostic strings if structured
+ * objects were not populated directly by the backend.
+ */
+function parseLocatorAttempts(raw: string): LocatorAttempt[] {
+  if (!raw) return [];
+  const attempts: LocatorAttempt[] = [];
+  const regex = /\[Priority\s+(\d+)\]\s+([A-Z_]+):\s+"([^"]+)"\s+->\s+([^;]+)/g;
+  let match: RegExpExecArray | null;
+  while ((match = regex.exec(raw)) !== null) {
+    const priority = parseInt(match[1], 10);
+    const strategy = match[2];
+    const locatorValue = match[3];
+    const message = match[4].trim();
+    let status = 'ERROR';
+    if (message.includes('Timed out')) status = 'TIMEOUT';
+    else if (message.includes('0 elements')) status = 'NOT_FOUND';
+    else if (message.includes('Ambiguous')) status = 'AMBIGUOUS';
+
+    attempts.push({
+      priority,
+      strategy,
+      locatorValue,
+      status,
+      message,
+    });
+  }
+  return attempts;
+}
+
+/**
+ * Produces a concise, human-readable summary message for enterprise error banners.
+ */
+function cleanErrorMessage(raw?: string, targetName?: string): string {
+  if (!raw) return 'An error occurred during step execution.';
+  let clean = raw.replace(/^Step\s+\d+\s+\('[^']*'\)\s+(?:failed|encountered error):\s*/i, '');
+
+  if (clean.includes('Failed to resolve object') || clean.includes('locator(s)')) {
+    const obj = targetName || clean.match(/Failed to resolve object\s+['"]([^'"]+)['"]/i)?.[1] || 'target element';
+    return `The target element '${obj}' could not be located on the page using any configured locator.`;
+  }
+
+  if (clean.toLowerCase().includes('expected text')) {
+    return clean.split(';')[0].trim();
+  }
+
+  if (clean.includes(';') && clean.length > 80) {
+    return clean.split(';')[0].trim();
+  }
+
+  return clean;
+}
+
+export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
+  isOpen,
+  projectId,
+  executionId,
+  onClose,
+  onReRun,
+}) => {
+  const [execution, setExecution] = useState<ExecutionResult | null>(null);
+  const [isLoading, setIsLoading] = useState(false);
+  const [fetchError, setFetchError] = useState<string | null>(null);
+  const [expandedDiagnostics, setExpandedDiagnostics] = useState<Record<number, boolean>>({});
+  const [showTopTechnicalDetails, setShowTopTechnicalDetails] = useState(false);
+  const [copiedTop, setCopiedTop] = useState(false);
+  const [copiedStepIdx, setCopiedStepIdx] = useState<number | null>(null);
+  const [previewScreenshotUrl, setPreviewScreenshotUrl] = useState<string | null>(null);
+  const [previewScreenshotTitle, setPreviewScreenshotTitle] = useState<string | null>(null);
+  const [showTraceViewer, setShowTraceViewer] = useState(false);
+  const [failedImages, setFailedImages] = useState<Record<string, boolean>>({});
+
+  const activeExecutionId = execution?.executionId || (execution as any)?.id || executionId || '';
+
+  useEffect(() => {
+    if (!isOpen || !executionId) {
+      setExecution(null);
+      setFetchError(null);
+      setExpandedDiagnostics({});
+      setShowTopTechnicalDetails(false);
+      setShowTraceViewer(false);
+      setFailedImages({});
+      return;
+    }
+
+    let isMounted = true;
+    let pollTimer: ReturnType<typeof setTimeout> | null = null;
+
+    const fetchStatus = async () => {
+      try {
+        const res = await api.getExecution(projectId, executionId);
+        if (isMounted) {
+          setExecution(res);
+          setIsLoading(false);
+
+          if (res.status === 'RUNNING') {
+            pollTimer = setTimeout(fetchStatus, 800);
+          }
+        }
+      } catch (err: any) {
+        if (isMounted) {
+          setIsLoading(false);
+          setFetchError(err.message || 'Failed to fetch execution status');
+        }
+      }
+    };
+
+    setIsLoading(true);
+    setFetchError(null);
+    fetchStatus();
+
+    return () => {
+      isMounted = false;
+      if (pollTimer) clearTimeout(pollTimer);
+    };
+  }, [isOpen, projectId, executionId]);
+
+  const toggleDiagnostic = (index: number) => {
+    setExpandedDiagnostics((prev) => ({
+      ...prev,
+      [index]: !prev[index],
+    }));
+  };
+
+  const handleCopy = (text: string, isTop: boolean, stepIdx?: number) => {
+    if (!navigator.clipboard) return;
+    navigator.clipboard.writeText(text);
+    if (isTop) {
+      setCopiedTop(true);
+      setTimeout(() => setCopiedTop(false), 2000);
+    } else if (typeof stepIdx === 'number') {
+      setCopiedStepIdx(stepIdx);
+      setTimeout(() => setCopiedStepIdx(null), 2000);
+    }
+  };
+
+  const isRunning = execution?.status === 'RUNNING';
+  const isPassed = execution?.status === 'PASSED';
+  const isFailed = execution?.status === 'FAILED';
+  const isError = execution?.status === 'ERROR';
+
+  // Authoritative total step count: preserves original plan count even while running or when failed
+  const totalSteps = execution?.totalSteps ?? execution?.stepResults?.length ?? 0;
+  const passedSteps = execution?.stepResults?.filter((s) => s.status === 'PASSED').length || 0;
+
+  // Resolved failed step & failure details
+  const errorInfo = useMemo(() => {
+    if (!execution || (!isFailed && !isError && !execution.errorMessage)) return null;
+
+    const failedStep =
+      execution.stepResults?.find(
+        (s) => s.stepIndex === execution.failedStepIndex || s.status === 'FAILED' || s.status === 'ERROR'
+      ) || null;
+
+    const failure = execution.failureDetails || failedStep?.failureDetails;
+    const failedStepIndex = execution.failedStepIndex || failedStep?.stepIndex || (failedStep ? execution.stepResults.indexOf(failedStep) + 1 : 1);
+
+    const targetObjectName =
+      failure?.targetObjectName ||
+      failedStep?.resolvedObjectName ||
+      execution.errorMessage?.match(/object\s+['"]([^'"]+)['"]/)?.[1];
+
+    const actionName = failedStep?.action || 'Action';
+    const stepName = failedStep?.stepName;
+
+    const humanMessage = failure?.message
+      ? failure.message
+      : cleanErrorMessage(execution.errorMessage || failedStep?.errorMessage, targetObjectName);
+
+    let locatorAttempts: LocatorAttempt[] = failure?.locatorAttempts && failure.locatorAttempts.length > 0
+      ? failure.locatorAttempts
+      : [];
+
+    if (locatorAttempts.length === 0) {
+      locatorAttempts = parseLocatorAttempts(
+        failure?.technicalDetails ||
+        failedStep?.diagnostic ||
+        execution.errorMessage ||
+        failedStep?.errorMessage ||
+        ''
+      );
+    }
+
+    let technicalDetails = maskSensitive(
+      deduplicateErrorText(
+        failure?.technicalDetails ||
+        failedStep?.diagnostic ||
+        execution.errorMessage ||
+        failedStep?.errorMessage ||
+        ''
+      )
+    );
+
+    return {
+      failedStep,
+      failedStepIndex,
+      actionName,
+      stepName,
+      targetObjectName,
+      humanMessage,
+      locatorAttempts,
+      technicalDetails,
+      expectedValue: failure?.expectedValue,
+      actualValue: failure?.actualValue,
+    };
+  }, [execution, isFailed, isError]);
+
+  if (!isOpen) return null;
+
+  return (
+    <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+      <div className="bg-slate-900 border border-slate-700/80 rounded-2xl w-full max-w-4xl shadow-2xl flex flex-col max-h-[90vh] overflow-hidden animate-fadeIn">
+        {/* Header */}
+        <div className="p-5 border-b border-slate-800 flex items-center justify-between gap-4 bg-slate-900/90 shrink-0">
+          <div className="flex items-center gap-3">
+            <div
+              className={`p-2 rounded-xl border ${
+                isRunning
+                  ? 'bg-brand-500/10 border-brand-500/30 text-brand-400'
+                  : isPassed
+                  ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-400'
+                  : isFailed
+                  ? 'bg-rose-500/10 border-rose-500/30 text-rose-400'
+                  : 'bg-amber-500/10 border-amber-500/30 text-amber-400'
+              }`}
+            >
+              {isRunning && <RefreshCw className="w-5 h-5 animate-spin" />}
+              {isPassed && <CheckCircle2 className="w-5 h-5" />}
+              {isFailed && <AlertCircle className="w-5 h-5" />}
+              {isError && <AlertTriangle className="w-5 h-5" />}
+            </div>
+            <div>
+              <div className="flex items-center gap-2.5">
+                <h3 className="text-base font-bold text-white tracking-tight">
+                  {execution ? execution.testCaseName : 'Executing Test Case...'}
+                </h3>
+                {execution && (
+                  <span
+                    className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold ${
+                      isRunning
+                        ? 'bg-blue-500/20 text-blue-300 border border-blue-500/30 animate-pulse'
+                        : isPassed
+                        ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
+                        : isFailed
+                        ? 'bg-rose-500/20 text-rose-300 border border-rose-500/30'
+                        : 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
+                    }`}
+                  >
+                    {isRunning && 'Running in Chromium'}
+                    {isPassed && 'PASSED'}
+                    {isFailed && 'FAILED'}
+                    {isError && 'ERROR'}
+                  </span>
+                )}
+              </div>
+              <p className="text-xs text-slate-400 mt-0.5">
+                Execution ID: <span className="font-mono text-slate-300">{executionId}</span>
+              </p>
+            </div>
+          </div>
+
+          <button
+            onClick={onClose}
+            className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
+            title="Close modal"
+          >
+            <X className="w-5 h-5" />
+          </button>
+        </div>
+
+        {/* Content Body */}
+        <div className="p-5 overflow-y-auto space-y-4 flex-1">
+          {/* Loading Indicator */}
+          {isLoading && !execution && (
+            <div className="py-16 text-center space-y-3">
+              <RefreshCw className="w-8 h-8 text-brand-400 animate-spin mx-auto" />
+              <p className="text-sm font-medium text-slate-300">Launching isolated browser session...</p>
+            </div>
+          )}
+
+          {/* Fetch Error */}
+          {fetchError && (
+            <div className="p-4 rounded-xl bg-red-950/40 border border-red-800/50 text-red-200 text-xs">
+              <div className="flex items-center gap-2 font-semibold mb-1">
+                <AlertCircle className="w-4 h-4 text-red-400" />
+                <span>Error Loading Execution</span>
+              </div>
+              <p>{fetchError}</p>
+            </div>
+          )}
+
+          {/* Execution Overview Stats */}
+          {execution && (
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              <div className="p-3 rounded-xl bg-slate-800/60 border border-slate-700/60 flex items-center gap-3">
+                <div className="p-2 rounded-lg bg-slate-700 text-slate-300">
+                  <Clock className="w-4 h-4" />
+                </div>
+                <div>
+                  <span className="text-[10px] font-medium text-slate-400 uppercase tracking-wider block">Duration</span>
+                  <span className="text-sm font-bold text-white">
+                    {execution.durationMs > 0 ? `${(execution.durationMs / 1000).toFixed(2)}s` : 'In progress...'}
+                  </span>
+                </div>
+              </div>
+
+              <div className="p-3 rounded-xl bg-slate-800/60 border border-slate-700/60 flex items-center gap-3">
+                <div className="p-2 rounded-lg bg-slate-700 text-slate-300">
+                  <Layers className="w-4 h-4" />
+                </div>
+                <div>
+                  <span className="text-[10px] font-medium text-slate-400 uppercase tracking-wider block">Steps</span>
+                  <span className="text-sm font-bold text-white">
+                    {passedSteps} / {totalSteps} Passed
+                  </span>
+                </div>
+              </div>
+
+              <div className="p-3 rounded-xl bg-slate-800/60 border border-slate-700/60 flex items-center gap-3 col-span-2">
+                <div className="p-2 rounded-lg bg-slate-700 text-slate-300">
+                  <Target className="w-4 h-4" />
+                </div>
+                <div className="truncate">
+                  <span className="text-[10px] font-medium text-slate-400 uppercase tracking-wider block">Engine</span>
+                  <span className="text-xs font-semibold text-slate-200 truncate block">Playwright Chromium (Headless)</span>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Effective Execution Settings Bar */}
+          {execution && (
+            <div className="p-3 rounded-xl bg-slate-800/40 border border-slate-700/60 flex flex-wrap items-center justify-between gap-2 text-xs">
+              <div className="flex items-center gap-2 text-slate-300 flex-wrap">
+                <Sliders className="w-3.5 h-3.5 text-brand-400 shrink-0" />
+                <span className="font-semibold text-slate-200">Execution Settings:</span>
+                {execution.traceMode || execution.screenshotOnFailure !== undefined ? (
+                  <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+                    <span className="px-2 py-0.5 rounded bg-indigo-950/70 text-indigo-300 border border-indigo-700/50 font-mono">
+                      Tracing: {execution.traceMode || 'ON_FAILURE'}
+                    </span>
+                    <span className="px-2 py-0.5 rounded bg-rose-950/60 text-rose-300 border border-rose-800/50 font-mono">
+                      Fail Shot: {execution.screenshotOnFailure !== false ? 'ON' : 'OFF'}
+                    </span>
+                    {(execution.screenshotBeforeStep || execution.screenshotAfterStep) && (
+                      <span className="px-2 py-0.5 rounded bg-emerald-950/60 text-emerald-300 border border-emerald-800/50 font-mono">
+                        Step Shots: {execution.screenshotBeforeStep && execution.screenshotAfterStep ? 'Before & After' : execution.screenshotBeforeStep ? 'Before' : 'After'}
+                      </span>
+                    )}
+                    {execution.fullPageScreenshot && (
+                      <span className="px-2 py-0.5 rounded bg-amber-950/60 text-amber-300 border border-amber-800/50 font-mono">
+                        Full Page
+                      </span>
+                    )}
+                    {execution.gitCommitSha && (
+                      <span className="px-2 py-0.5 rounded bg-brand-950/70 text-brand-300 border border-brand-700/50 font-mono" title={`Git revision: ${execution.gitCommitSha}`}>
+                        Git: {execution.gitCommitSha.substring(0, 7)}
+                      </span>
+                    )}
+                  </div>
+                ) : (
+                  <span className="text-slate-400 italic text-[11px]">
+                    Historical execution (settings not recorded)
+                  </span>
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* Stage 8 Evidence Artifacts & Downloads Bar */}
+          {execution && !isRunning && (() => {
+            const currentExecId = execution.executionId || (execution as any).id || executionId || '';
+            const screenshotList = execution.screenshotArtifacts || execution.screenshots || [];
+
+            return (
+              <>
+                <div className="p-3.5 rounded-xl bg-slate-800/40 border border-slate-700/60 space-y-3">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div className="flex items-center gap-2 text-xs font-semibold text-slate-300">
+                      <FileText className="w-4 h-4 text-brand-400" />
+                      <span>Execution Evidence & Reports</span>
+                    </div>
+
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <a
+                        href={api.getExecutionHtmlReportUrl ? api.getExecutionHtmlReportUrl(projectId, currentExecId) : '#'}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium border border-slate-700 transition-colors"
+                        title="Download standalone HTML execution report"
+                      >
+                        <Download className="w-3 h-3 text-brand-400" />
+                        <span>HTML Report</span>
+                      </a>
+
+                      <a
+                        href={api.getExecutionJsonReportUrl ? api.getExecutionJsonReportUrl(projectId, currentExecId) : '#'}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium border border-slate-700 transition-colors"
+                        title="Download structured JSON execution report"
+                      >
+                        <FileCode className="w-3 h-3 text-emerald-400" />
+                        <span>JSON Report</span>
+                      </a>
+
+                      {execution.traceArtifact?.status === 'RECORDED' && (
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => setShowTraceViewer(true)}
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold shadow-md shadow-indigo-500/20 transition-colors"
+                            title="Open official Playwright Trace Viewer directly inside OpenAutomate"
+                          >
+                            <Eye className="w-3.5 h-3.5" />
+                            <span>View Trace</span>
+                          </button>
+
+                          <a
+                            href={api.getExecutionTraceUrl ? api.getExecutionTraceUrl(projectId, currentExecId, execution.traceArtifact.filename || 'trace.zip') : '#'}
+                            download={execution.traceArtifact.filename || 'trace.zip'}
+                            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-indigo-950/60 hover:bg-indigo-900/60 text-indigo-300 text-xs font-medium border border-indigo-700/60 transition-colors"
+                            title="Download Playwright trace archive (.zip)"
+                          >
+                            <Film className="w-3 h-3 text-indigo-400" />
+                            <span>Trace (.zip)</span>
+                          </a>
+                        </>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Playwright Tracing Status Card */}
+                  {execution.traceArtifact && (
+                    <div className="p-3 rounded-xl bg-slate-900/90 border border-slate-800">
+                      <div className="flex items-center gap-2 flex-wrap text-xs">
+                        <Film className="w-3.5 h-3.5 text-indigo-400 shrink-0" />
+                        <span className="text-slate-400 font-medium">Playwright Tracing:</span>
+                        {execution.traceArtifact.status === 'RECORDED' && (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+                            <Check className="w-2.5 h-2.5" /> RECORDED ({Math.max(1, Math.round((execution.traceArtifact.fileSizeBytes || 0) / 1024))} KB)
+                          </span>
+                        )}
+                        {execution.traceArtifact.status === 'DISCARDED' && (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-semibold bg-slate-800 text-slate-400 border border-slate-700">
+                            DISCARDED (Passed in ON_FAILURE mode)
+                          </span>
+                        )}
+                        {execution.traceArtifact.status === 'DISABLED' && (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-semibold bg-slate-800 text-slate-400 border border-slate-700">
+                            DISABLED (Tracing switched off)
+                          </span>
+                        )}
+                        {execution.traceArtifact.status === 'FAILED' && (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-semibold bg-rose-500/20 text-rose-300 border border-rose-500/30">
+                            FAILED ({execution.traceArtifact.errorMessage || 'Capture failed'})
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                {/* Evidence Screenshots Gallery */}
+                {screenshotList.length > 0 && (
+                  <div className="p-3.5 rounded-xl bg-slate-800/40 border border-slate-700/60 space-y-3">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-2 text-xs font-semibold text-slate-300">
+                        <Camera className="w-4 h-4 text-rose-400" />
+                        <span>Execution Screenshots ({screenshotList.length})</span>
+                      </div>
+                      <span className="text-[11px] text-slate-400">Click thumbnail to expand</span>
+                    </div>
+
+                    <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
+                      {screenshotList.map((shot: ScreenshotArtifact, sIdx: number) => {
+                        const shotUrl = api.getExecutionScreenshotUrl ? api.getExecutionScreenshotUrl(projectId, currentExecId, shot.filename) : '#';
+                        const isFailPhase = shot.phase === 'FAILURE';
+                        const isImageFailed = Boolean(failedImages[shotUrl]);
+
+                        return (
+                          <div
+                            key={sIdx}
+                            onClick={() => {
+                              setPreviewScreenshotUrl(shotUrl);
+                              setPreviewScreenshotTitle(`Step ${shot.stepIndex} (${shot.phase}) - ${shot.filename}`);
+                            }}
+                            className="group cursor-pointer rounded-lg overflow-hidden border border-slate-700/80 bg-slate-900 hover:border-brand-500 transition-all flex flex-col"
+                          >
+                            <div className="h-24 bg-slate-950 overflow-hidden relative flex items-center justify-center">
+                              {isImageFailed ? (
+                                <div className="flex flex-col items-center justify-center p-2 text-center text-slate-500">
+                                  <AlertTriangle className="w-5 h-5 text-amber-500/70 mb-1" />
+                                  <span className="text-[10px] text-slate-400">Image unavailable</span>
+                                </div>
+                              ) : (
+                                <>
+                                  <img
+                                    src={shotUrl}
+                                    alt={`Step ${shot.stepIndex} screenshot`}
+                                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-200"
+                                    loading="lazy"
+                                    onError={() => setFailedImages((prev) => ({ ...prev, [shotUrl]: true }))}
+                                  />
+                                  <div className="absolute inset-0 bg-slate-950/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                                    <Eye className="w-5 h-5 text-white" />
+                                  </div>
+                                </>
+                              )}
+                            </div>
+                            <div className="p-2 text-[10px] flex items-center justify-between border-t border-slate-800 bg-slate-900/90">
+                              <span className="font-semibold text-slate-300">Step #{shot.stepIndex}</span>
+                              <span
+                                className={`px-1.5 py-0.2 rounded font-semibold text-[9px] uppercase ${
+                                  isFailPhase
+                                    ? 'bg-rose-500/20 text-rose-300 border border-rose-500/30'
+                                    : 'bg-blue-500/20 text-blue-300 border border-blue-500/30'
+                                }`}
+                              >
+                                {shot.phase}
+                              </span>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+              </>
+            );
+          })()}
+
+          {/* Enterprise Failure Summary & Diagnostics Banner */}
+          {errorInfo && (
+            <div
+              className={`rounded-xl border text-xs p-4 space-y-3 ${
+                isFailed
+                  ? 'bg-rose-950/25 border-rose-800/60 text-rose-200'
+                  : 'bg-amber-950/25 border-amber-800/60 text-amber-200'
+              }`}
+            >
+              {/* Top Failure Header */}
+              <div className="flex items-start justify-between gap-3">
+                <div className="flex items-start gap-2.5">
+                  <div className="p-1.5 rounded-lg bg-rose-500/10 border border-rose-500/30 text-rose-400 shrink-0 mt-0.5">
+                    {isFailed ? <AlertCircle className="w-4 h-4" /> : <AlertTriangle className="w-4 h-4" />}
+                  </div>
+                  <div>
+                    <span className="text-xs font-bold uppercase tracking-wider text-rose-400 block mb-0.5">
+                      {isFailed ? 'Test Execution Failed' : 'Infrastructure / Browser Error'}
+                    </span>
+                    <h4 className="text-sm font-bold text-white tracking-tight">
+                      <span>Step {errorInfo.failedStepIndex} of {totalSteps} failed</span>
+                    </h4>
+                    <p className="text-xs text-rose-300/90 font-medium mt-0.5">
+                      {errorInfo.stepName ? `Step ${errorInfo.failedStepIndex} ('${errorInfo.stepName}') failed: ` : ''}
+                      {errorInfo.actionName} {errorInfo.targetObjectName ? `— ${errorInfo.targetObjectName}` : ''}
+                    </p>
+                  </div>
+                </div>
+
+                <span className="px-2 py-0.5 rounded text-[10px] font-semibold uppercase tracking-wider bg-rose-500/20 text-rose-300 border border-rose-500/30 shrink-0">
+                  {isFailed ? 'Execution Failure' : 'System Error'}
+                </span>
+              </div>
+
+              {/* Human-Readable Message */}
+              <div className="p-3 rounded-lg bg-slate-900/80 border border-rose-900/40 text-slate-200 text-xs leading-relaxed">
+                {errorInfo.humanMessage}
+              </div>
+
+              {/* Assertion Mismatch Comparison */}
+              {(errorInfo.expectedValue || errorInfo.actualValue) && (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px] font-mono">
+                  <div className="p-2.5 rounded-lg bg-slate-950/80 border border-slate-800">
+                    <span className="text-slate-400 block text-[10px] uppercase font-sans font-semibold mb-0.5">Expected Value</span>
+                    <span className="text-emerald-400 break-all">{errorInfo.expectedValue || '<none>'}</span>
+                  </div>
+                  <div className="p-2.5 rounded-lg bg-slate-950/80 border border-slate-800">
+                    <span className="text-slate-400 block text-[10px] uppercase font-sans font-semibold mb-0.5">Actual Value</span>
+                    <span className="text-rose-400 break-all">{errorInfo.actualValue || '<none>'}</span>
+                  </div>
+                </div>
+              )}
+
+              {/* Structured Locator Attempts Table */}
+              {errorInfo.locatorAttempts.length > 0 && (
+                <div className="rounded-lg border border-slate-800 bg-slate-950/70 overflow-hidden">
+                  <div className="px-3 py-2 bg-slate-900/80 border-b border-slate-800 flex items-center justify-between text-[11px] font-semibold text-slate-300">
+                    <span>Evaluated Locator Candidates ({errorInfo.locatorAttempts.length})</span>
+                    <span className="text-[10px] text-slate-400 font-normal">Cascaded in priority order</span>
+                  </div>
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-left text-[11px] font-mono">
+                      <thead className="bg-slate-900/90 text-slate-400 border-b border-slate-800 text-[10px] uppercase tracking-wider">
+                        <tr>
+                          <th className="px-3 py-1.5 w-16">Priority</th>
+                          <th className="px-3 py-1.5 w-28">Strategy</th>
+                          <th className="px-3 py-1.5">Locator Value</th>
+                          <th className="px-3 py-1.5 w-60">Result</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-850">
+                        {errorInfo.locatorAttempts.map((att) => (
+                          <tr key={att.priority} className="hover:bg-slate-900/50 transition-colors">
+                            <td className="px-3 py-2 text-slate-400 font-bold">#{att.priority}</td>
+                            <td className="px-3 py-2">
+                              <span className="px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700 text-[10px] font-semibold">
+                                {att.strategy}
+                              </span>
+                            </td>
+                            <td className="px-3 py-2 text-slate-200 break-all select-all">
+                              <code className="text-brand-300 bg-slate-900 px-1.5 py-0.5 rounded border border-slate-800 text-[10.5px]">
+                                {att.locatorValue}
+                              </code>
+                            </td>
+                            <td className="px-3 py-2 text-rose-300 text-[10.5px] leading-snug">
+                              {att.message || att.status}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              )}
+
+              {/* Collapsible Technical Details */}
+              {errorInfo.technicalDetails && (
+                <div className="rounded-lg border border-slate-800 bg-slate-950/60 overflow-hidden">
+                  <div className="w-full px-3 py-2 flex items-center justify-between text-xs text-slate-300 bg-slate-900/50">
+                    <button
+                      type="button"
+                      onClick={() => setShowTopTechnicalDetails(!showTopTechnicalDetails)}
+                      className="flex items-center gap-1.5 font-semibold text-slate-300 hover:text-white transition-colors"
+                    >
+                      <Terminal className="w-3.5 h-3.5 text-slate-400" />
+                      <span>Technical details</span>
+                      {showTopTechnicalDetails ? (
+                        <ChevronUp className="w-3.5 h-3.5 text-slate-400 ml-1" />
+                      ) : (
+                        <ChevronDown className="w-3.5 h-3.5 text-slate-400 ml-1" />
+                      )}
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => handleCopy(errorInfo.technicalDetails, true)}
+                      className="inline-flex items-center gap-1 px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white text-[11px] font-medium border border-slate-700 transition-colors"
+                      title="Copy raw diagnostics to clipboard"
+                    >
+                      {copiedTop ? (
+                        <>
+                          <Check className="w-3 h-3 text-emerald-400" />
+                          <span className="text-emerald-400">Copied</span>
+                        </>
+                      ) : (
+                        <>
+                          <Copy className="w-3 h-3 text-slate-400" />
+                          <span>Copy Diagnostics</span>
+                        </>
+                      )}
+                    </button>
+                  </div>
+
+                  {showTopTechnicalDetails && (
+                    <div className="p-3 border-t border-slate-800 max-h-52 overflow-y-auto font-mono text-[11px] text-slate-300 whitespace-pre-wrap break-all bg-slate-950/90 leading-relaxed">
+                      {errorInfo.technicalDetails}
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Ordered Steps Execution List */}
+          {execution && execution.stepResults && execution.stepResults.length > 0 && (
+            <div className="space-y-2">
+              <div className="flex items-center justify-between">
+                <h4 className="text-xs font-bold uppercase tracking-wider text-slate-400">Step Results</h4>
+                <span className="text-xs text-slate-500 font-mono">
+                  {execution.stepResults.length} / {totalSteps} steps recorded
+                </span>
+              </div>
+
+              <div className="border border-slate-800 rounded-xl overflow-hidden divide-y divide-slate-800/80 bg-slate-900/60">
+                {execution.stepResults.map((step, idx) => {
+                  const isStepPassed = step.status === 'PASSED';
+                  const isStepFailed = step.status === 'FAILED';
+                  const isStepSkipped = step.status === 'SKIPPED';
+                  const isStepError = step.status === 'ERROR';
+                  const hasDiagnostic = Boolean(step.errorMessage || step.diagnostic || step.failureDetails);
+
+                  const stepFailure = step.failureDetails;
+                  let stepAttempts = stepFailure?.locatorAttempts && stepFailure.locatorAttempts.length > 0
+                    ? stepFailure.locatorAttempts
+                    : parseLocatorAttempts(stepFailure?.technicalDetails || step.diagnostic || step.errorMessage || '');
+
+                  const stepCleanMsg = cleanErrorMessage(stepFailure?.message || step.errorMessage, step.resolvedObjectName);
+                  const stepTechnical = deduplicateErrorText(
+                    maskSensitive(stepFailure?.technicalDetails || step.diagnostic || step.errorMessage || '')
+                  );
+
+                  return (
+                    <div
+                      key={step.stepId || idx}
+                      className={`p-3 transition-colors ${
+                        isStepFailed
+                          ? 'bg-rose-950/20 border-l-4 border-rose-500'
+                          : isStepError
+                          ? 'bg-amber-950/20 border-l-4 border-amber-500'
+                          : isStepSkipped
+                          ? 'opacity-60 hover:opacity-85'
+                          : 'hover:bg-slate-850'
+                      }`}
+                    >
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="flex items-start gap-2.5 min-w-0">
+                          {/* Step Index & Status Icon */}
+                          <div className="flex items-center gap-1.5 shrink-0 pt-0.5">
+                            <span className="text-[11px] font-mono font-bold text-slate-400">#{step.stepIndex}</span>
+                            {isStepPassed && <CheckCircle2 className="w-4 h-4 text-emerald-400" />}
+                            {isStepFailed && <AlertCircle className="w-4 h-4 text-rose-400" />}
+                            {isStepError && <AlertTriangle className="w-4 h-4 text-amber-400" />}
+                            {isStepSkipped && (
+                              <div className="w-3.5 h-3.5 rounded-full border border-slate-600/70 bg-slate-800/80 flex items-center justify-center">
+                                <div className="w-1.5 h-1.5 rounded-full bg-slate-500/50" />
+                              </div>
+                            )}
+                          </div>
+
+                          {/* Action Badge & Name */}
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-2 flex-wrap">
+                              <span
+                                className={`px-2 py-0.5 rounded text-[10px] font-mono font-semibold border ${
+                                  isStepFailed
+                                    ? 'bg-rose-950/60 text-rose-300 border-rose-800/60'
+                                    : isStepError
+                                    ? 'bg-amber-950/60 text-amber-300 border-amber-800/60'
+                                    : isStepSkipped
+                                    ? 'bg-slate-800/50 text-slate-400 border-slate-700/50'
+                                    : 'bg-slate-800 text-slate-200 border-slate-700'
+                                }`}
+                              >
+                                {step.action}
+                              </span>
+                              <span
+                                className={`text-xs truncate ${
+                                  isStepSkipped ? 'text-slate-400 font-normal' : 'text-white font-semibold'
+                                }`}
+                              >
+                                {step.stepName || `Step ${step.stepIndex}`}
+                              </span>
+                            </div>
+
+                            {/* Object & Locator details */}
+                            {(step.resolvedObjectName || step.matchedLocatorStrategy) && (
+                              <div className="flex items-center gap-2 mt-1 flex-wrap text-[11px] text-slate-400">
+                                {step.resolvedObjectName && (
+                                  <span>
+                                    Target:{' '}
+                                    <strong className="text-slate-300 font-mono">{step.resolvedObjectName}</strong>
+                                  </span>
+                                )}
+                                {step.matchedLocatorStrategy && (
+                                  <span className="inline-flex items-center gap-1 px-1.5 py-0.2 rounded bg-brand-500/10 text-brand-300 border border-brand-500/20 font-mono text-[10px]">
+                                    {step.matchedLocatorStrategy}: {step.matchedLocatorValue}
+                                  </span>
+                                )}
+                              </div>
+                            )}
+                          </div>
+                        </div>
+
+                        {/* Timing, Status & Diagnostic Toggle */}
+                        <div className="flex items-center gap-2 shrink-0">
+                          {isStepSkipped ? (
+                            <span className="px-2 py-0.5 rounded text-[10px] font-semibold bg-slate-800 text-slate-400 border border-slate-700">
+                              Skipped
+                            </span>
+                          ) : (
+                            <span className="text-[11px] font-mono text-slate-400">
+                              {step.durationMs}ms
+                            </span>
+                          )}
+
+                          {step.screenshotFilename && execution && (
+                            <button
+                              type="button"
+                              aria-label="View step screenshot"
+                              onClick={() => {
+                                const currentExecId = execution.executionId || (execution as any).id || executionId || '';
+                                const shotUrl = api.getExecutionScreenshotUrl ? api.getExecutionScreenshotUrl(projectId, currentExecId, step.screenshotFilename!) : '#';
+                                setPreviewScreenshotUrl(shotUrl);
+                                setPreviewScreenshotTitle(`Step ${step.stepIndex}: ${step.action} - ${step.resolvedObjectName || step.stepName || 'Screenshot'}`);
+                              }}
+                              className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-semibold bg-rose-500/10 text-rose-300 hover:bg-rose-500/20 border border-rose-500/30 transition-colors"
+                              title="View step screenshot"
+                            >
+                              <Camera className="w-3 h-3" />
+                              <span>Screenshot</span>
+                            </button>
+                          )}
+
+                          {hasDiagnostic && (
+                            <button
+                              type="button"
+                              onClick={() => toggleDiagnostic(idx)}
+                              className="p-1 rounded text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
+                              title="Toggle step diagnostic"
+                            >
+                              {expandedDiagnostics[idx] ? (
+                                <ChevronUp className="w-3.5 h-3.5" />
+                              ) : (
+                                <ChevronDown className="w-3.5 h-3.5" />
+                              )}
+                            </button>
+                          )}
+                        </div>
+                      </div>
+
+                      {/* Expandable Step Failure Details */}
+                      {hasDiagnostic && expandedDiagnostics[idx] && (
+                        <div className="mt-2.5 p-3 rounded-lg bg-slate-950/80 border border-slate-800 text-xs space-y-2.5">
+                          {/* Concise Summary */}
+                          <div className="text-rose-400 font-medium">
+                            {stepCleanMsg}
+                          </div>
+
+                          {/* Assertion expected vs actual */}
+                          {(stepFailure?.expectedValue || stepFailure?.actualValue) && (
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px] font-mono">
+                              <div className="p-2 rounded bg-slate-900 border border-slate-800">
+                                <span className="text-slate-400 text-[10px] uppercase font-sans font-semibold block">Expected</span>
+                                <span className="text-emerald-400 break-all">{stepFailure.expectedValue}</span>
+                              </div>
+                              <div className="p-2 rounded bg-slate-900 border border-slate-800">
+                                <span className="text-slate-400 text-[10px] uppercase font-sans font-semibold block">Actual</span>
+                                <span className="text-rose-400 break-all">{stepFailure.actualValue}</span>
+                              </div>
+                            </div>
+                          )}
+
+                          {/* Locator attempts table */}
+                          {stepAttempts.length > 0 && (
+                            <div className="rounded border border-slate-800 overflow-hidden">
+                              <table className="w-full text-left text-[10.5px] font-mono">
+                                <thead className="bg-slate-900 text-slate-400 border-b border-slate-800 text-[10px] uppercase">
+                                  <tr>
+                                    <th className="px-2.5 py-1 w-14">Priority</th>
+                                    <th className="px-2.5 py-1 w-24">Strategy</th>
+                                    <th className="px-2.5 py-1">Locator</th>
+                                    <th className="px-2.5 py-1 w-48">Result</th>
+                                  </tr>
+                                </thead>
+                                <tbody className="divide-y divide-slate-850">
+                                  {stepAttempts.map((att) => (
+                                    <tr key={att.priority}>
+                                      <td className="px-2.5 py-1 text-slate-400 font-bold">#{att.priority}</td>
+                                      <td className="px-2.5 py-1 text-slate-300 font-semibold">{att.strategy}</td>
+                                      <td className="px-2.5 py-1 text-brand-300 break-all font-sans">
+                                        <code className="text-brand-300 font-mono text-[10px] bg-slate-900 px-1 py-0.5 rounded">
+                                          {att.locatorValue}
+                                        </code>
+                                      </td>
+                                      <td className="px-2.5 py-1 text-rose-300 text-[10px]">
+                                        {att.message || att.status}
+                                      </td>
+                                    </tr>
+                                  ))}
+                                </tbody>
+                              </table>
+                            </div>
+                          )}
+
+                          {/* Technical details with copy action */}
+                          {stepTechnical && (
+                            <div className="pt-1">
+                              <div className="flex items-center justify-between mb-1">
+                                <span className="text-[10px] uppercase font-semibold text-slate-400 flex items-center gap-1">
+                                  <Terminal className="w-3 h-3" /> Technical details
+                                </span>
+                                <button
+                                  type="button"
+                                  onClick={() => handleCopy(stepTechnical, false, idx)}
+                                  className="text-[10px] text-slate-400 hover:text-white inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-slate-900 hover:bg-slate-800 border border-slate-800"
+                                >
+                                  {copiedStepIdx === idx ? (
+                                    <>
+                                      <Check className="w-2.5 h-2.5 text-emerald-400" />
+                                      <span className="text-emerald-400">Copied</span>
+                                    </>
+                                  ) : (
+                                    <>
+                                      <Copy className="w-2.5 h-2.5" />
+                                      <span>Copy</span>
+                                    </>
+                                  )}
+                                </button>
+                              </div>
+                              <pre className="p-2.5 rounded bg-slate-950 border border-slate-800 font-mono text-[10.5px] text-slate-400 max-h-36 overflow-y-auto whitespace-pre-wrap break-all leading-snug">
+                                {stepTechnical}
+                              </pre>
+                            </div>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* Footer Actions */}
+        <div className="p-4 border-t border-slate-800 bg-slate-900/90 flex items-center justify-between gap-3 shrink-0">
+          <div className="text-xs text-slate-400">
+            {isRunning ? (
+              <span className="flex items-center gap-1.5 text-brand-400">
+                <RefreshCw className="w-3 h-3 animate-spin" /> Polling execution status...
+              </span>
+            ) : (
+              <span>Execution finished</span>
+            )}
+          </div>
+
+          <div className="flex items-center gap-2">
+            {!isRunning && onReRun && execution && (
+              <button
+                type="button"
+                onClick={() => onReRun(execution.testCaseId, execution)}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-lg text-xs font-semibold transition-colors border border-slate-700"
+              >
+                <Play className="w-3.5 h-3.5 text-brand-400" />
+                <span>Re-run</span>
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={onClose}
+              className="px-4 py-2 bg-brand-600 hover:bg-brand-500 text-white rounded-lg text-xs font-semibold transition-colors shadow-sm"
+            >
+              Close
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* Screenshot Lightbox Modal */}
+      {previewScreenshotUrl && (
+        <div
+          className="fixed inset-0 z-[60] bg-slate-950/90 backdrop-blur-md flex items-center justify-center p-4 animate-fadeIn"
+          onClick={() => setPreviewScreenshotUrl(null)}
+        >
+          <div
+            className="relative max-w-5xl w-full bg-slate-900 border border-slate-700 rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="px-5 py-3 border-b border-slate-800 flex items-center justify-between bg-slate-900/95">
+              <div className="flex items-center gap-2 text-xs font-semibold text-white truncate">
+                <Camera className="w-4 h-4 text-rose-400 shrink-0" />
+                <span className="truncate">{previewScreenshotTitle || 'Execution Screenshot'}</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <a
+                  href={previewScreenshotUrl}
+                  download
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
+                  title="Download image"
+                >
+                  <Download className="w-4 h-4" />
+                </a>
+                <button
+                  type="button"
+                  onClick={() => setPreviewScreenshotUrl(null)}
+                  className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+
+            <div className="p-4 overflow-auto flex items-center justify-center bg-slate-950/60 max-h-[calc(90vh-60px)]">
+              {failedImages[previewScreenshotUrl] ? (
+                <div className="py-16 text-center space-y-2 text-slate-400">
+                  <AlertTriangle className="w-8 h-8 text-amber-400 mx-auto" />
+                  <p className="text-sm font-medium text-slate-200">Unable to load screenshot</p>
+                  <p className="text-xs text-slate-500">The screenshot file could not be retrieved from the server.</p>
+                </div>
+              ) : (
+                <img
+                  src={previewScreenshotUrl}
+                  alt="Execution Screenshot"
+                  className="max-h-[75vh] max-w-full rounded-lg shadow-xl object-contain border border-slate-800"
+                  onError={() => setFailedImages((prev) => ({ ...prev, [previewScreenshotUrl]: true }))}
+                />
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Official Embedded Playwright Trace Viewer Modal */}
+      {showTraceViewer && execution && (
+        <TraceViewerModal
+          isOpen={showTraceViewer}
+          projectId={projectId}
+          executionId={activeExecutionId}
+          testCaseName={execution.testCaseId}
+          traceArtifact={execution.traceArtifact}
+          onClose={() => setShowTraceViewer(false)}
+        />
+      )}
+    </div>
+  );
+};

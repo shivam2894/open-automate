@@ -1,0 +1,15 @@
+package com.openautomate.model.execution;
+
+/**
+ * High-level execution status of a test case run in OpenAutomate.
+ */
+public enum ExecutionStatus {
+    RUNNING,
+    PASSED,
+    FAILED,
+    ERROR;
+
+    public boolean isTerminal() {
+        return this == PASSED || this == FAILED || this == ERROR;
+    }
+}

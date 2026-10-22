@@ -1,0 +1,481 @@
+import React, { useState, useEffect } from 'react';
+import {
+  X,
+  Play,
+  CheckCircle2,
+  AlertCircle,
+  Clock,
+  RefreshCw,
+  MinusCircle,
+  ExternalLink,
+  ShieldAlert,
+  ShieldCheck,
+  Layers,
+  StopCircle,
+  Globe,
+  Download,
+  FileCode,
+  Eye,
+} from 'lucide-react';
+import { api } from '../../api/client';
+import { SuiteExecutionResult, TestCaseExecutionSummary, TraceArtifact } from '../../types';
+import { ExecutionResultsModal } from '../execution/ExecutionResultsModal';
+import { TraceViewerModal } from '../execution/TraceViewerModal';
+
+interface SuiteExecutionModalProps {
+  isOpen: boolean;
+  projectId: string;
+  suiteId: string;
+  executionId: string | null;
+  onClose: () => void;
+  onReRun?: (execution?: SuiteExecutionResult) => void;
+}
+
+export const SuiteExecutionModal: React.FC<SuiteExecutionModalProps> = ({
+  isOpen,
+  projectId,
+  suiteId,
+  executionId,
+  onClose,
+  onReRun,
+}) => {
+  const [execution, setExecution] = useState<SuiteExecutionResult | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+  // Inspector for individual test case results
+  const [inspectedTcExecutionId, setInspectedTcExecutionId] = useState<string | null>(null);
+  const [viewingTraceTc, setViewingTraceTc] = useState<{
+    executionId: string;
+    testCaseName: string;
+    traceArtifact?: TraceArtifact | null;
+  } | null>(null);
+
+  useEffect(() => {
+    if (!isOpen || !executionId) {
+      setExecution(null);
+      return;
+    }
+
+    let isMounted = true;
+    let pollTimeout: any = null;
+
+    const pollExecution = async () => {
+      try {
+        const res = await api.getSuiteExecution(projectId, suiteId, executionId);
+        if (!isMounted) return;
+        setExecution(res);
+        setIsLoading(false);
+
+        // Keep polling if not in terminal state
+        if (res.status === 'RUNNING' || res.status === 'QUEUED') {
+          pollTimeout = setTimeout(pollExecution, 600);
+        }
+      } catch (err: any) {
+        if (!isMounted) return;
+        setErrorMessage(err.message || 'Failed to poll suite execution status');
+        setIsLoading(false);
+      }
+    };
+
+    setIsLoading(true);
+    setErrorMessage(null);
+    pollExecution();
+
+    return () => {
+      isMounted = false;
+      if (pollTimeout) clearTimeout(pollTimeout);
+    };
+  }, [isOpen, projectId, suiteId, executionId]);
+
+  if (!isOpen) return null;
+
+  const total = execution?.totalTestCases || 0;
+  const passed = execution?.passedCount || 0;
+  const failed = execution?.failedCount || 0;
+  const notRun = execution?.notRunCount || 0;
+  const completed = passed + failed;
+  const percentComplete = total > 0 ? Math.round((completed / total) * 100) : 0;
+  const isRunning = execution?.status === 'RUNNING' || execution?.status === 'QUEUED';
+
+  const renderStatusBadge = (status?: string) => {
+    switch (status) {
+      case 'PASSED':
+        return (
+          <span className="flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-950/80 text-emerald-300 border border-emerald-800">
+            <CheckCircle2 className="w-3.5 h-3.5" />
+            PASSED
+          </span>
+        );
+      case 'FAILED':
+        return (
+          <span className="flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-rose-950/80 text-rose-300 border border-rose-800">
+            <AlertCircle className="w-3.5 h-3.5" />
+            FAILED
+          </span>
+        );
+      case 'ERROR':
+        return (
+          <span className="flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-rose-950/80 text-rose-300 border border-rose-800">
+            <AlertCircle className="w-3.5 h-3.5" />
+            ERROR
+          </span>
+        );
+      case 'RUNNING':
+        return (
+          <span className="flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-brand-950/80 text-brand-300 border border-brand-800 animate-pulse">
+            <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+            RUNNING
+          </span>
+        );
+      case 'NOT_RUN':
+        return (
+          <span className="flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-800 text-slate-400 border border-slate-700">
+            <MinusCircle className="w-3.5 h-3.5" />
+            NOT RUN
+          </span>
+        );
+      default:
+        return (
+          <span className="flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-800 text-slate-400 border border-slate-700">
+            <Clock className="w-3.5 h-3.5" />
+            QUEUED
+          </span>
+        );
+    }
+  };
+
+  return (
+    <>
+      <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm overflow-y-auto">
+        <div className="relative w-full max-w-4xl bg-slate-900 border border-slate-800 rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[92vh]">
+          {/* Header */}
+          <div className="flex items-center justify-between px-6 py-4 border-b border-slate-800 bg-slate-900/60">
+            <div className="flex items-center gap-3">
+              <div className="p-2 bg-brand-500/10 text-brand-400 rounded-lg">
+                <Layers className="w-5 h-5" />
+              </div>
+              <div>
+                <div className="flex items-center gap-2.5">
+                  <h2 className="text-lg font-bold text-white">
+                    {execution ? execution.suiteName : 'Suite Execution'}
+                  </h2>
+                  {renderStatusBadge(execution?.status)}
+                </div>
+                <div className="flex items-center gap-3 text-xs text-slate-400 mt-0.5">
+                  <span className="font-mono">ID: {executionId}</span>
+                  {execution?.failurePolicy && (
+                    <span className="flex items-center gap-1">
+                      {execution.failurePolicy === 'STOP_ON_FAILURE' ? (
+                        <>
+                          <ShieldAlert className="w-3.5 h-3.5 text-rose-400" />
+                          <span className="text-rose-300 font-medium">Stop on Failure</span>
+                        </>
+                      ) : (
+                        <>
+                          <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
+                          <span className="text-emerald-300 font-medium">Continue on Failure</span>
+                        </>
+                      )}
+                    </span>
+                  )}
+                  {execution?.browserMode && (
+                    <span className="flex items-center gap-1">
+                      {execution.browserMode === 'SHARED_SESSION' ? (
+                        <>
+                          <Globe className="w-3.5 h-3.5 text-cyan-400" />
+                          <span className="text-cyan-300 font-medium">Shared Session</span>
+                        </>
+                      ) : (
+                        <>
+                          <Layers className="w-3.5 h-3.5 text-slate-400" />
+                          <span className="text-slate-300 font-medium">Isolated</span>
+                        </>
+                      )}
+                    </span>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            <button
+              onClick={onClose}
+              className="p-1.5 text-slate-400 hover:text-slate-200 hover:bg-slate-800 rounded-lg transition-colors"
+            >
+              <X className="w-5 h-5" />
+            </button>
+          </div>
+
+          {/* Modal Content */}
+          <div className="flex-1 overflow-y-auto p-6 space-y-6">
+            {isLoading && !execution && (
+              <div className="flex items-center justify-center p-12 text-slate-400">
+                <RefreshCw className="w-6 h-6 animate-spin mr-2 text-brand-400" />
+                <span className="text-sm">Initializing suite execution...</span>
+              </div>
+            )}
+
+            {errorMessage && (
+              <div className="flex items-start gap-3 p-3.5 bg-red-950/40 border border-red-800/60 rounded-xl text-red-200 text-sm">
+                <AlertCircle className="w-5 h-5 text-red-400 shrink-0 mt-0.5" />
+                <div>{errorMessage}</div>
+              </div>
+            )}
+
+            {/* Stop Reason Alert */}
+            {execution?.stopReason && (
+              <div className="flex items-start gap-3 p-4 bg-rose-950/40 border border-rose-800/80 rounded-xl text-rose-200 text-sm">
+                <StopCircle className="w-5 h-5 text-rose-400 shrink-0 mt-0.5" />
+                <div>
+                  <div className="font-semibold text-rose-100">Execution Aborted Early</div>
+                  <div className="text-xs text-rose-300 mt-0.5">{execution.stopReason}</div>
+                </div>
+              </div>
+            )}
+
+            {/* Metrics & Progress Bar */}
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              <div className="p-3.5 bg-slate-950/70 border border-slate-800 rounded-xl text-center">
+                <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider">Total</span>
+                <div className="text-xl font-bold text-white mt-1">{total}</div>
+              </div>
+              <div className="p-3.5 bg-emerald-950/20 border border-emerald-900/40 rounded-xl text-center">
+                <span className="text-xs font-semibold text-emerald-400 uppercase tracking-wider">Passed</span>
+                <div className="text-xl font-bold text-emerald-300 mt-1">{passed}</div>
+              </div>
+              <div className="p-3.5 bg-rose-950/20 border border-rose-900/40 rounded-xl text-center">
+                <span className="text-xs font-semibold text-rose-400 uppercase tracking-wider">Failed</span>
+                <div className="text-xl font-bold text-rose-300 mt-1">{failed}</div>
+              </div>
+              <div className="p-3.5 bg-slate-950/70 border border-slate-800 rounded-xl text-center">
+                <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider">Not Run</span>
+                <div className="text-xl font-bold text-slate-400 mt-1">{notRun}</div>
+              </div>
+            </div>
+
+            {/* Effective Execution Settings */}
+            {execution && (
+              <div className="p-3 bg-slate-950/70 border border-slate-800 rounded-xl flex flex-wrap items-center justify-between gap-2 text-xs">
+                <div className="flex items-center gap-2 text-slate-300 flex-wrap">
+                  <span className="font-semibold text-slate-200">Execution Settings:</span>
+                  {execution.traceMode || execution.screenshotOnFailure !== undefined ? (
+                    <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+                      <span className="px-2 py-0.5 rounded bg-indigo-950/70 text-indigo-300 border border-indigo-700/50 font-mono">
+                        Tracing: {execution.traceMode || 'ON_FAILURE'}
+                      </span>
+                      <span className="px-2 py-0.5 rounded bg-rose-950/60 text-rose-300 border border-rose-800/50 font-mono">
+                        Fail Shot: {execution.screenshotOnFailure !== false ? 'ON' : 'OFF'}
+                      </span>
+                      {(execution.screenshotBeforeStep || execution.screenshotAfterStep) && (
+                        <span className="px-2 py-0.5 rounded bg-emerald-950/60 text-emerald-300 border border-emerald-800/50 font-mono">
+                          Step Shots: {execution.screenshotBeforeStep && execution.screenshotAfterStep ? 'Before & After' : execution.screenshotBeforeStep ? 'Before' : 'After'}
+                        </span>
+                      )}
+                      {execution.fullPageScreenshot && (
+                        <span className="px-2 py-0.5 rounded bg-amber-950/60 text-amber-300 border border-amber-800/50 font-mono">
+                          Full Page
+                        </span>
+                      )}
+                    </div>
+                  ) : (
+                    <span className="text-slate-400 italic text-[11px]">
+                      Historical suite execution (settings not recorded)
+                    </span>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {/* Live Progress Bar */}
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between text-xs font-medium text-slate-300">
+                <span>
+                  {isRunning
+                    ? `Running Test Case ${execution?.currentTestCaseIndex || completed + 1} of ${total}: ${execution?.currentTestCaseName || 'Initializing...'}`
+                    : `Completed ${completed} of ${total} test cases (${execution?.durationMs ? `${(execution.durationMs / 1000).toFixed(1)}s` : ''})`}
+                </span>
+                <span>{percentComplete}%</span>
+              </div>
+              <div className="w-full h-2.5 bg-slate-800 rounded-full overflow-hidden flex">
+                <div
+                  className="bg-emerald-500 transition-all duration-300"
+                  style={{ width: `${total > 0 ? (passed / total) * 100 : 0}%` }}
+                />
+                <div
+                  className="bg-rose-500 transition-all duration-300"
+                  style={{ width: `${total > 0 ? (failed / total) * 100 : 0}%` }}
+                />
+              </div>
+            </div>
+
+            {/* Sequential Test Cases List */}
+            <div className="space-y-3">
+              <h3 className="text-sm font-bold text-slate-200">
+                Sequential Test Cases Run Breakdown
+              </h3>
+
+              <div className="space-y-2">
+                {execution?.testCaseResults?.map((tcSummary: TestCaseExecutionSummary) => (
+                  <div
+                    key={tcSummary.order}
+                    className={`flex items-center justify-between p-3.5 rounded-xl border transition-all ${
+                      tcSummary.status === 'RUNNING'
+                        ? 'bg-brand-950/20 border-brand-500/40 shadow-sm'
+                        : tcSummary.status === 'FAILED' || tcSummary.status === 'ERROR'
+                        ? 'bg-rose-950/10 border-rose-900/30'
+                        : 'bg-slate-950/50 border-slate-800/80'
+                    }`}
+                  >
+                    <div className="flex items-center gap-3 min-w-0 flex-1 mr-4">
+                      <div className="w-6 h-6 rounded-md bg-slate-800 text-slate-300 text-xs font-bold flex items-center justify-center shrink-0">
+                        {tcSummary.order}
+                      </div>
+
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center gap-2 min-w-0">
+                          <span className="text-sm font-semibold text-slate-200 truncate">
+                            {tcSummary.testCaseName}
+                          </span>
+                          <span className="text-xs text-slate-500 font-mono shrink-0">
+                            {tcSummary.testCaseId}
+                          </span>
+                        </div>
+
+                        {tcSummary.errorMessage && (
+                          <div className="text-xs text-rose-400 mt-1 truncate" title={tcSummary.errorMessage}>
+                            {tcSummary.errorMessage}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-3 shrink-0">
+                      {tcSummary.durationMs > 0 && (
+                        <span className="text-xs text-slate-400 font-mono whitespace-nowrap">
+                          {(tcSummary.durationMs / 1000).toFixed(2)}s
+                        </span>
+                      )}
+
+                      <div className="shrink-0">
+                        {renderStatusBadge(tcSummary.status)}
+                      </div>
+
+                      {tcSummary.executionId && (
+                        <>
+                          {(tcSummary.traceArtifact?.status === 'RECORDED' || tcSummary.status === 'FAILED' || tcSummary.status === 'ERROR') && (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setViewingTraceTc({
+                                  executionId: tcSummary.executionId!,
+                                  testCaseName: tcSummary.testCaseName,
+                                  traceArtifact: tcSummary.traceArtifact,
+                                })
+                              }
+                              className="flex items-center gap-1.5 px-3 py-1 text-xs font-semibold text-indigo-300 bg-indigo-950/60 hover:bg-indigo-900/70 hover:text-white rounded-lg border border-indigo-700/60 transition-colors shrink-0 whitespace-nowrap"
+                              title="View official Playwright trace for this test case"
+                            >
+                              <Eye className="w-3.5 h-3.5 text-indigo-400" />
+                              <span>View Trace</span>
+                            </button>
+                          )}
+
+                          <button
+                            type="button"
+                            onClick={() => setInspectedTcExecutionId(tcSummary.executionId!)}
+                            className="flex items-center gap-1.5 px-3 py-1 text-xs font-medium text-slate-300 bg-slate-800 hover:bg-slate-700 hover:text-white rounded-lg border border-slate-700 transition-colors shrink-0 whitespace-nowrap"
+                            title="View step execution breakdown & structured diagnostics"
+                          >
+                            <ExternalLink className="w-3.5 h-3.5" />
+                            <span>Inspect Result</span>
+                          </button>
+                        </>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          {/* Modal Footer */}
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-6 py-4 border-t border-slate-800 bg-slate-900/60">
+            <div className="flex items-center gap-3 flex-wrap">
+              <span className="text-xs text-slate-400">
+                {isRunning ? 'Execution in progress...' : 'Sequential execution finished'}
+              </span>
+
+              {!isRunning && executionId && (
+                <div className="flex items-center gap-2">
+                  <a
+                    href={api.getSuiteHtmlReportUrl(projectId, suiteId, executionId)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium border border-slate-700 transition-colors"
+                    title="Download standalone HTML suite execution report"
+                  >
+                    <Download className="w-3 h-3 text-brand-400" />
+                    <span>HTML Report</span>
+                  </a>
+
+                  <a
+                    href={api.getSuiteJsonReportUrl(projectId, suiteId, executionId)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium border border-slate-700 transition-colors"
+                    title="Download structured JSON suite execution report"
+                  >
+                    <FileCode className="w-3 h-3 text-emerald-400" />
+                    <span>JSON Report</span>
+                  </a>
+                </div>
+              )}
+            </div>
+
+            <div className="flex items-center gap-2">
+              {onReRun && !isRunning && (
+                <button
+                  type="button"
+                  onClick={() => onReRun(execution || undefined)}
+                  className="flex items-center gap-1.5 px-4 py-2 bg-brand-600 hover:bg-brand-500 text-white text-sm font-semibold rounded-xl transition-colors shadow-lg shadow-brand-500/20"
+                >
+                  <Play className="w-4 h-4 fill-white" />
+                  <span>Re-run Suite</span>
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={onClose}
+                className="px-4 py-2 text-sm font-medium text-slate-300 hover:text-white hover:bg-slate-800 rounded-xl transition-colors"
+              >
+                Close
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Embedded ExecutionResultsModal for inspecting individual test case results */}
+      {inspectedTcExecutionId && (
+        <ExecutionResultsModal
+          isOpen={true}
+          projectId={projectId}
+          executionId={inspectedTcExecutionId}
+          onClose={() => setInspectedTcExecutionId(null)}
+        />
+      )}
+
+      {/* Embedded Official Playwright Trace Viewer Modal */}
+      {viewingTraceTc && (
+        <TraceViewerModal
+          isOpen={true}
+          projectId={projectId}
+          executionId={viewingTraceTc.executionId}
+          testCaseName={viewingTraceTc.testCaseName}
+          traceArtifact={viewingTraceTc.traceArtifact}
+          onClose={() => setViewingTraceTc(null)}
+        />
+      )}
+    </>
+  );
+};

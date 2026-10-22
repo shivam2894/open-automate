@@ -1,0 +1,17 @@
+# Java / Maven build output
+**/target/
+
+# Compiled Java files
+*.class
+
+# Log files
+*.log
+
+# Node.js dependencies
+node_modules/
+
+# Frontend build output
+dist/
+
+# macOS files
+.DS_Store

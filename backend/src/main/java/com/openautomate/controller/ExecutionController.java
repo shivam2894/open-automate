@@ -1,0 +1,355 @@
+package com.openautomate.controller;
+
+import com.openautomate.dto.execution.ExecutionArtifactResponse;
+import com.openautomate.dto.execution.ExecutionRequest;
+import com.openautomate.dto.execution.ExecutionResponse;
+import com.openautomate.dto.execution.ExecutionSummaryResponse;
+import com.openautomate.exception.ExecutionNotFoundException;
+import com.openautomate.exception.ProjectNotFoundException;
+import com.openautomate.model.Project;
+import com.openautomate.repository.ExecutionArtifactJpaRepository;
+import com.openautomate.repository.entity.ExecutionArtifactEntity;
+import com.openautomate.service.ProjectRegistryService;
+import com.openautomate.service.execution.ExecutionReportExporter;
+import com.openautomate.service.execution.ExecutionReportFilesystemService;
+import com.openautomate.service.execution.ExecutionService;
+import com.openautomate.service.storage.ArtifactStorageService;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.core.io.ByteArrayResource;
+import org.springframework.core.io.Resource;
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.regex.Pattern;
+
+/**
+ * REST controller for executing test cases, inspecting execution results,
+ * downloading JSON/HTML reports, and safely retrieving execution artifacts (screenshots, traces).
+ */
+@RestController
+@RequestMapping("/api/v1/projects/{projectId}")
+public class ExecutionController {
+
+    private static final Logger log = LoggerFactory.getLogger(ExecutionController.class);
+    private static final Pattern SAFE_FILENAME_PATTERN = Pattern.compile("^[a-zA-Z0-9_.-]{1,128}$");
+    private static final Pattern SAFE_ID_PATTERN = Pattern.compile("^[a-zA-Z0-9_-]{1,64}$");
+
+    private final ExecutionService executionService;
+    private final ProjectRegistryService projectRegistryService;
+    private final ArtifactStorageService storageService;
+    private final ExecutionReportFilesystemService reportFilesystemService;
+    private final ExecutionReportExporter reportExporter;
+    private final ExecutionArtifactJpaRepository artifactRepository;
+    private final com.openautomate.service.auth.ProjectSecurityService securityService;
+    private final com.openautomate.repository.ExecutionJpaRepository executionRepository;
+
+    @Autowired
+    public ExecutionController(ExecutionService executionService,
+                               ProjectRegistryService projectRegistryService,
+                               ArtifactStorageService storageService,
+                               ExecutionReportFilesystemService reportFilesystemService,
+                               ExecutionReportExporter reportExporter,
+                               @Autowired(required = false) ExecutionArtifactJpaRepository artifactRepository,
+                               @Autowired(required = false) com.openautomate.service.auth.ProjectSecurityService securityService,
+                               @Autowired(required = false) com.openautomate.repository.ExecutionJpaRepository executionRepository) {
+        this.executionService = executionService;
+        this.projectRegistryService = projectRegistryService;
+        this.storageService = storageService;
+        this.reportFilesystemService = reportFilesystemService;
+        this.reportExporter = reportExporter;
+        this.artifactRepository = artifactRepository;
+        this.securityService = securityService;
+        this.executionRepository = executionRepository;
+    }
+
+    public ExecutionController(ExecutionService executionService,
+                               ProjectRegistryService projectRegistryService,
+                               ArtifactStorageService storageService,
+                               ExecutionReportFilesystemService reportFilesystemService,
+                               ExecutionReportExporter reportExporter) {
+        this(executionService, projectRegistryService, storageService, reportFilesystemService, reportExporter, null, null, null);
+    }
+
+    /**
+     * Starts an execution for the specified test case.
+     */
+    @PostMapping("/test-cases/{testCaseId}/executions")
+    public ResponseEntity<ExecutionResponse> startExecution(
+            @PathVariable String projectId,
+            @PathVariable String testCaseId,
+            @RequestBody(required = false) ExecutionRequest request,
+            @RequestParam(defaultValue = "false") boolean sync) {
+        if (securityService != null) {
+            securityService.requirePermission(projectId, com.openautomate.model.auth.ProjectPermission.TEST_EXECUTE);
+        }
+        ExecutionResponse response = executionService.startExecution(projectId, testCaseId, request, sync);
+        return ResponseEntity.status(HttpStatus.OK).body(response);
+    }
+
+    /**
+     * Retrieves status and per-step results for a specific execution.
+     */
+    @GetMapping("/executions/{executionId}")
+    public ResponseEntity<ExecutionResponse> getExecution(
+            @PathVariable String projectId,
+            @PathVariable String executionId) {
+        if (securityService != null) {
+            securityService.requirePermission(projectId, com.openautomate.model.auth.ProjectPermission.EXECUTION_READ);
+        }
+        verifyExecutionBelongsToProject(projectId, executionId);
+        ExecutionResponse response = executionService.getExecution(projectId, executionId);
+        return ResponseEntity.ok(response);
+    }
+
+    /**
+     * Lists execution history for the project, newest first.
+     */
+    @GetMapping("/executions")
+    public ResponseEntity<List<ExecutionSummaryResponse>> listExecutions(
+            @PathVariable String projectId) {
+        if (securityService != null) {
+            securityService.requirePermission(projectId, com.openautomate.model.auth.ProjectPermission.EXECUTION_READ);
+        }
+        List<ExecutionSummaryResponse> response = executionService.listExecutions(projectId);
+        return ResponseEntity.ok(response);
+    }
+
+    /**
+     * Downloads or views the structured JSON execution report.
+     */
+    @GetMapping(value = "/executions/{executionId}/report.json", produces = MediaType.APPLICATION_JSON_VALUE)
+    public ResponseEntity<Resource> getExecutionJsonReport(
+            @PathVariable String projectId,
+            @PathVariable String executionId) {
+        if (securityService != null) {
+            securityService.requirePermission(projectId, com.openautomate.model.auth.ProjectPermission.EXECUTION_READ);
+        }
+        verifyExecutionBelongsToProject(projectId, executionId);
+        Project project = getProjectOrThrow(projectId);
+        Path projectPath = Paths.get(project.getPath());
+
+        Resource resource = storageService.loadExecutionArtifact(projectPath, projectId, executionId, "report.json");
+        if (resource == null || !resource.exists()) {
+            var execution = reportFilesystemService.getExecution(projectPath, projectId, executionId);
+            String json = reportExporter.exportExecutionToJson(execution);
+            storageService.storeExecutionArtifact(projectPath, projectId, executionId, "report.json", json.getBytes(StandardCharsets.UTF_8));
+            resource = new ByteArrayResource(json.getBytes(StandardCharsets.UTF_8));
+        }
+
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"execution-" + executionId + ".json\"")
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(resource);
+    }
+
+    /**
+     * Downloads or views the standalone HTML execution report.
+     */
+    @GetMapping(value = "/executions/{executionId}/report.html", produces = MediaType.TEXT_HTML_VALUE)
+    public ResponseEntity<Resource> getExecutionHtmlReport(
+            @PathVariable String projectId,
+            @PathVariable String executionId) {
+        if (securityService != null) {
+            securityService.requirePermission(projectId, com.openautomate.model.auth.ProjectPermission.EXECUTION_READ);
+        }
+        verifyExecutionBelongsToProject(projectId, executionId);
+        Project project = getProjectOrThrow(projectId);
+        Path projectPath = Paths.get(project.getPath());
+
+        Resource resource = storageService.loadExecutionArtifact(projectPath, projectId, executionId, "report.html");
+        if (resource == null || !resource.exists()) {
+            var execution = reportFilesystemService.getExecution(projectPath, projectId, executionId);
+            String html = reportExporter.exportExecutionToHtml(execution);
+            storageService.storeExecutionArtifact(projectPath, projectId, executionId, "report.html", html.getBytes(StandardCharsets.UTF_8));
+            resource = new ByteArrayResource(html.getBytes(StandardCharsets.UTF_8));
+        }
+
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION, "inline; filename=\"execution-" + executionId + ".html\"")
+                .contentType(MediaType.TEXT_HTML)
+                .body(resource);
+    }
+
+    /**
+     * Retrieves an execution screenshot image artifact.
+     * Supports both /artifacts/screenshots/{filename} and direct /screenshots/{filename}.
+     */
+    @GetMapping({
+            "/executions/{executionId}/artifacts/screenshots/{filename:.+}",
+            "/executions/{executionId}/screenshots/{filename:.+}"
+    })
+    public ResponseEntity<Resource> getScreenshotArtifact(
+            @PathVariable String projectId,
+            @PathVariable String executionId,
+            @PathVariable String filename) {
+        validateId(executionId, "execution ID");
+        String cleanFilename = (filename != null && filename.startsWith("screenshots/"))
+                ? filename.substring("screenshots/".length())
+                : filename;
+        validateFilename(cleanFilename);
+
+        if (securityService != null) {
+            securityService.requirePermission(projectId, com.openautomate.model.auth.ProjectPermission.ARTIFACT_READ);
+        }
+        verifyExecutionBelongsToProject(projectId, executionId);
+
+        Project project = getProjectOrThrow(projectId);
+        Path projectPath = Paths.get(project.getPath());
+
+        Resource resource = storageService.loadExecutionArtifact(projectPath, projectId, executionId, "screenshots/" + cleanFilename);
+        if (resource == null || !resource.exists()) {
+            // Verify if execution itself exists to return appropriate ExecutionNotFoundException
+            reportFilesystemService.getExecution(projectPath, projectId, executionId);
+            log.warn("Screenshot artifact not found on filesystem: project={}, execution={}, file=screenshots/{}", projectId, executionId, cleanFilename);
+            return ResponseEntity.notFound().build();
+        }
+
+        log.debug("Serving execution screenshot: project={}, execution={}, file={}", projectId, executionId, cleanFilename);
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION, "inline; filename=\"" + cleanFilename + "\"")
+                .contentType(MediaType.IMAGE_PNG)
+                .body(resource);
+    }
+
+    /**
+     * Downloads a Playwright trace archive artifact.
+     * Supports /artifacts/traces/{filename}, /traces/{filename},
+     * as well as default /artifacts/traces and /traces (defaulting filename to trace.zip).
+     */
+    @GetMapping({
+            "/executions/{executionId}/artifacts/traces",
+            "/executions/{executionId}/traces",
+            "/executions/{executionId}/artifacts/traces/{filename:.+}",
+            "/executions/{executionId}/traces/{filename:.+}"
+    })
+    public ResponseEntity<Resource> getTraceArtifact(
+            @PathVariable String projectId,
+            @PathVariable String executionId,
+            @PathVariable(required = false) String filename) {
+        validateId(executionId, "execution ID");
+        String targetFilename = (filename == null || filename.isBlank()) ? "trace.zip" : filename;
+        String cleanFilename = targetFilename.startsWith("traces/")
+                ? targetFilename.substring("traces/".length())
+                : targetFilename;
+        validateFilename(cleanFilename);
+
+        if (securityService != null) {
+            securityService.requirePermission(projectId, com.openautomate.model.auth.ProjectPermission.ARTIFACT_READ);
+        }
+        verifyExecutionBelongsToProject(projectId, executionId);
+
+        Project project = getProjectOrThrow(projectId);
+        Path projectPath = Paths.get(project.getPath());
+
+        Resource resource = storageService.loadExecutionArtifact(projectPath, projectId, executionId, "traces/" + cleanFilename);
+        if (resource == null || !resource.exists()) {
+            // Verify if execution itself exists to return appropriate ExecutionNotFoundException
+            reportFilesystemService.getExecution(projectPath, projectId, executionId);
+            log.warn("Trace artifact not found on filesystem: project={}, execution={}, file=traces/{}", projectId, executionId, cleanFilename);
+            return ResponseEntity.notFound().build();
+        }
+
+        String downloadFilename = cleanFilename.endsWith(".zip") ? cleanFilename : cleanFilename + ".zip";
+        ContentDisposition contentDisposition = ContentDisposition.attachment()
+                .filename(downloadFilename)
+                .build();
+
+        log.debug("Serving execution trace: project={}, execution={}, file={}", projectId, executionId, cleanFilename);
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION, contentDisposition.toString())
+                .contentType(MediaType.parseMediaType("application/zip"))
+                .body(resource);
+    }
+
+    /**
+     * Lists all registered persistent execution artifacts for an execution with checksums, MIME types, and verification status.
+     */
+    @GetMapping("/executions/{executionId}/artifacts")
+    public ResponseEntity<List<ExecutionArtifactResponse>> listExecutionArtifacts(
+            @PathVariable String projectId,
+            @PathVariable String executionId) {
+        validateId(executionId, "execution ID");
+        if (securityService != null) {
+            securityService.requirePermission(projectId, com.openautomate.model.auth.ProjectPermission.ARTIFACT_READ);
+        }
+        verifyExecutionBelongsToProject(projectId, executionId);
+
+        Project project = getProjectOrThrow(projectId);
+        Path projectPath = Paths.get(project.getPath());
+
+        // Verify execution exists
+        reportFilesystemService.getExecution(projectPath, projectId, executionId);
+
+        List<ExecutionArtifactResponse> responses = new ArrayList<>();
+        if (artifactRepository != null) {
+            List<ExecutionArtifactEntity> entities = artifactRepository.findByExecutionId(executionId);
+            for (ExecutionArtifactEntity entity : entities) {
+                boolean existsOnDisk = storageService.executionArtifactExists(projectPath, projectId, executionId, entity.getStorageKey());
+                Boolean integrityValid = null;
+                if (existsOnDisk && entity.getSha256Hash() != null) {
+                    integrityValid = storageService.verifyArtifactIntegrity(projectPath, projectId, executionId, entity.getStorageKey(), entity.getSha256Hash());
+                }
+                responses.add(new ExecutionArtifactResponse(
+                        entity.getId(),
+                        executionId,
+                        entity.getArtifactType(),
+                        entity.getFilename(),
+                        entity.getStorageKey(),
+                        entity.getContentType(),
+                        entity.getFileSizeBytes(),
+                        entity.getSha256Hash(),
+                        entity.getStepIndex(),
+                        entity.getScreenshotPhase() != null ? entity.getScreenshotPhase().name() : null,
+                        entity.getTraceCaptureStatus() != null ? entity.getTraceCaptureStatus().name() : null,
+                        entity.getCapturedAt(),
+                        existsOnDisk,
+                        integrityValid
+                ));
+            }
+        }
+        return ResponseEntity.ok(responses);
+    }
+
+    private void verifyExecutionBelongsToProject(String projectId, String executionId) {
+        if (executionRepository != null) {
+            executionRepository.findById(executionId).ifPresent(entity -> {
+                if (entity.getProject() != null && !entity.getProject().getId().equals(projectId)) {
+                    if (securityService != null) {
+                        securityService.verifyResourceBelongsToProject(entity.getProject().getId(), projectId, "Execution", executionId);
+                    } else {
+                        throw new org.springframework.security.access.AccessDeniedException("Execution '" + executionId + "' does not belong to project '" + projectId + "'");
+                    }
+                }
+            });
+        }
+    }
+
+    private Project getProjectOrThrow(String projectId) {
+        return projectRegistryService.findById(projectId)
+                .orElseThrow(() -> new ProjectNotFoundException(projectId));
+    }
+
+    private void validateId(String id, String fieldName) {
+        if (id == null || !SAFE_ID_PATTERN.matcher(id).matches()) {
+            throw new IllegalArgumentException("Invalid " + fieldName + ": " + id);
+        }
+    }
+
+    private void validateFilename(String filename) {
+        if (filename == null || !SAFE_FILENAME_PATTERN.matcher(filename).matches() || filename.contains("..")) {
+            throw new IllegalArgumentException("Invalid artifact filename: " + filename);
+        }
+    }
+}

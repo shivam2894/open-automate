@@ -1,0 +1,155 @@
+package com.openautomate.dto.suite;
+
+import com.fasterxml.jackson.annotation.JsonInclude;
+import com.openautomate.model.suite.SuiteBrowserMode;
+
+@JsonInclude(JsonInclude.Include.NON_NULL)
+public class StartSuiteExecutionRequest {
+
+    private Boolean headless = true;
+    private Integer slowMoMs = 0;
+    private Integer timeoutMs = 30000;
+    private SuiteBrowserMode browserMode;
+
+    private Boolean screenshotOnFailure = true;
+    private Boolean screenshotBeforeStep = false;
+    private Boolean screenshotAfterStep = false;
+    private Boolean fullPageScreenshot = false;
+    private com.openautomate.model.execution.TraceRecordingMode traceMode = com.openautomate.model.execution.TraceRecordingMode.ON_FAILURE;
+    private String gitRevision;
+
+    public StartSuiteExecutionRequest() {
+    }
+
+    public String getGitRevision() {
+        return gitRevision;
+    }
+
+    public void setGitRevision(String gitRevision) {
+        this.gitRevision = gitRevision;
+    }
+
+    public StartSuiteExecutionRequest(Boolean headless, Integer slowMoMs, Integer timeoutMs) {
+        this(headless, slowMoMs, timeoutMs, null);
+    }
+
+    public StartSuiteExecutionRequest(Boolean headless, Integer slowMoMs, Integer timeoutMs, SuiteBrowserMode browserMode) {
+        this.headless = headless != null ? headless : true;
+        this.slowMoMs = slowMoMs != null ? slowMoMs : 0;
+        this.timeoutMs = timeoutMs != null ? timeoutMs : 30000;
+        this.browserMode = browserMode;
+    }
+
+    public Boolean getHeadless() {
+        return headless;
+    }
+
+    public void setHeadless(Boolean headless) {
+        this.headless = headless != null ? headless : true;
+    }
+
+    public Integer getSlowMoMs() {
+        return slowMoMs;
+    }
+
+    public void setSlowMoMs(Integer slowMoMs) {
+        this.slowMoMs = slowMoMs != null ? slowMoMs : 0;
+    }
+
+    public Integer getTimeoutMs() {
+        return timeoutMs;
+    }
+
+    public void setTimeoutMs(Integer timeoutMs) {
+        this.timeoutMs = timeoutMs != null ? timeoutMs : 30000;
+    }
+
+    public SuiteBrowserMode getBrowserMode() {
+        return browserMode;
+    }
+
+    public void setBrowserMode(SuiteBrowserMode browserMode) {
+        this.browserMode = browserMode;
+    }
+
+    public Boolean getScreenshotOnFailure() {
+        return screenshotOnFailure != null ? screenshotOnFailure : true;
+    }
+
+    public void setScreenshotOnFailure(Boolean screenshotOnFailure) {
+        this.screenshotOnFailure = screenshotOnFailure;
+    }
+
+    public Boolean getScreenshotBeforeStep() {
+        return screenshotBeforeStep != null ? screenshotBeforeStep : false;
+    }
+
+    public void setScreenshotBeforeStep(Boolean screenshotBeforeStep) {
+        this.screenshotBeforeStep = screenshotBeforeStep;
+    }
+
+    public Boolean getScreenshotAfterStep() {
+        return screenshotAfterStep != null ? screenshotAfterStep : false;
+    }
+
+    public void setScreenshotAfterStep(Boolean screenshotAfterStep) {
+        this.screenshotAfterStep = screenshotAfterStep;
+    }
+
+    public Boolean getFullPageScreenshot() {
+        return fullPageScreenshot != null ? fullPageScreenshot : false;
+    }
+
+    public void setFullPageScreenshot(Boolean fullPageScreenshot) {
+        this.fullPageScreenshot = fullPageScreenshot;
+    }
+
+    public com.openautomate.model.execution.TraceRecordingMode getTraceMode() {
+        return traceMode != null ? traceMode : com.openautomate.model.execution.TraceRecordingMode.ON_FAILURE;
+    }
+
+    public void setTraceMode(com.openautomate.model.execution.TraceRecordingMode traceMode) {
+        this.traceMode = traceMode;
+    }
+
+    // Aliases
+    public Boolean getCaptureScreenshotsOnFailure() {
+        return getScreenshotOnFailure();
+    }
+
+    public void setCaptureScreenshotsOnFailure(Boolean capture) {
+        setScreenshotOnFailure(capture);
+    }
+
+    public Boolean getCaptureScreenshotsBeforeStep() {
+        return getScreenshotBeforeStep();
+    }
+
+    public void setCaptureScreenshotsBeforeStep(Boolean capture) {
+        setScreenshotBeforeStep(capture);
+    }
+
+    public Boolean getCaptureScreenshotsAfterStep() {
+        return getScreenshotAfterStep();
+    }
+
+    public void setCaptureScreenshotsAfterStep(Boolean capture) {
+        setScreenshotAfterStep(capture);
+    }
+
+    public Boolean getCaptureFullPageScreenshots() {
+        return getFullPageScreenshot();
+    }
+
+    public void setCaptureFullPageScreenshots(Boolean capture) {
+        setFullPageScreenshot(capture);
+    }
+
+    public com.openautomate.model.execution.TraceRecordingMode getTraceRecordingMode() {
+        return getTraceMode();
+    }
+
+    public void setTraceRecordingMode(com.openautomate.model.execution.TraceRecordingMode traceRecordingMode) {
+        setTraceMode(traceRecordingMode);
+    }
+}

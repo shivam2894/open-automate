@@ -1,0 +1,1108 @@
+import {
+  ProjectSummary,
+  ProjectDetails,
+  CreateProjectPayload,
+  WorkspaceConfig,
+  ApiError,
+  TestObjectSummary,
+  TestObject,
+  CreateTestObjectPayload,
+  UpdateTestObjectPayload,
+  TestCaseSummary,
+  TestCase,
+  CreateTestCasePayload,
+  UpdateTestCasePayload,
+  TestCaseValidationResult,
+  ExecutionResult,
+  ExecutionSummary,
+  ExecutionRequest,
+  WebSpySessionResponse,
+  StartWebSpySessionPayload,
+  NavigateSessionPayload,
+  ToggleInspectModePayload,
+  SelectElementPayload,
+  ValidateLocatorPayload,
+  ValidateLocatorResult,
+  SaveInspectedObjectPayload,
+  WebRecorderSessionResponse,
+  StartRecorderSessionPayload,
+  AddRecorderAssertionPayload,
+  UpdateRecordedStepsPayload,
+  SaveRecordedTestCasePayload,
+  TestSuite,
+  CreateTestSuitePayload,
+  UpdateTestSuitePayload,
+  ReorderTestCasesPayload,
+  StartSuiteExecutionPayload,
+  SuiteExecutionResult,
+  SuiteValidationResult,
+  GitStatusResponse,
+  GitCommitSummary,
+  GitCommitDetail,
+  GitDiffEntry,
+  GitBranch,
+  GitRemote,
+  GitPullResponse,
+  GitPushResponse,
+  GitConflictFile,
+  ResolveConflictPayload,
+  GitImportPayload,
+  GitCredentialsPreview,
+  GitRevertRequest,
+  GitRestoreRequest,
+  SaveGitCredentialsPayload,
+  ProjectDeletionCheckResponse,
+  DeleteProjectPayload,
+  InspectDestinationPayload,
+  InspectDestinationResponse,
+  RegisterExistingProjectPayload,
+  UserSafeProfile,
+  LoginPayload,
+  ChangePasswordPayload,
+  CsrfTokenResponse,
+  ProjectMember,
+  AddProjectMemberPayload,
+  UpdateProjectMemberRolePayload,
+  TransferProjectOwnershipPayload,
+} from '../types';
+
+export class ApiClientError extends Error {
+  status: number;
+  apiError?: ApiError;
+
+  constructor(message: string, status: number, apiError?: ApiError) {
+    super(message);
+    this.name = 'ApiClientError';
+    this.status = status;
+    this.apiError = apiError;
+  }
+}
+
+const BASE_URL = '/api/v1';
+
+export function getCookie(name: string): string | null {
+  if (typeof document === 'undefined') return null;
+  const match = document.cookie.match(new RegExp('(^|;\\s*)(' + name + ')=([^;]*)'));
+  return match ? decodeURIComponent(match[3]) : null;
+}
+
+export async function authFetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
+  const options: RequestInit = {
+    credentials: 'include',
+    ...init,
+  };
+
+  const headers = new Headers(options.headers || {});
+  const method = (options.method || 'GET').toUpperCase();
+
+  if (['POST', 'PUT', 'DELETE', 'PATCH'].includes(method)) {
+    const xsrfToken = getCookie('XSRF-TOKEN');
+    if (xsrfToken && !headers.has('X-XSRF-TOKEN')) {
+      headers.set('X-XSRF-TOKEN', xsrfToken);
+    }
+  }
+
+  options.headers = headers;
+  const fetchFn = typeof window !== 'undefined' && window.fetch
+    ? window.fetch
+    : (typeof globalThis !== 'undefined' && globalThis.fetch ? globalThis.fetch : fetch);
+  return fetchFn(input, options);
+}
+
+const fetch = authFetch;
+
+async function handleResponse<T>(response: Response): Promise<T> {
+  if (response.status === 204) {
+    return {} as T;
+  }
+
+  const contentType = response.headers.get('content-type');
+  const isJson = contentType && contentType.includes('application/json');
+
+  if (!response.ok) {
+    let apiError: ApiError | undefined;
+    let errorMessage = `Request failed with status ${response.status}`;
+
+    if (isJson) {
+      try {
+        apiError = await response.json();
+        if (apiError && apiError.message) {
+          errorMessage = apiError.message;
+        }
+      } catch {
+        // Fallback to generic message
+      }
+    } else {
+      const text = await response.text();
+      if (text) errorMessage = text;
+    }
+
+    throw new ApiClientError(errorMessage, response.status, apiError);
+  }
+
+  if (isJson) {
+    return response.json();
+  }
+
+  return {} as T;
+}
+
+export const api = {
+  // Authentication & Session (Stage 8E4)
+  async getCsrfToken(): Promise<CsrfTokenResponse> {
+    const res = await authFetch(`${BASE_URL}/auth/csrf`, {
+      method: 'GET',
+      headers: { Accept: 'application/json' },
+    });
+    return handleResponse<CsrfTokenResponse>(res);
+  },
+
+  async login(payload: LoginPayload): Promise<UserSafeProfile> {
+    const res = await authFetch(`${BASE_URL}/auth/login`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+      },
+      body: JSON.stringify(payload),
+    });
+    return handleResponse<UserSafeProfile>(res);
+  },
+
+  async logout(): Promise<void> {
+    const res = await authFetch(`${BASE_URL}/auth/logout`, {
+      method: 'POST',
+      headers: { Accept: 'application/json' },
+    });
+    await handleResponse<void>(res);
+  },
+
+  async getCurrentUser(): Promise<UserSafeProfile> {
+    const res = await authFetch(`${BASE_URL}/auth/me`, {
+      method: 'GET',
+      headers: { Accept: 'application/json' },
+    });
+    return handleResponse<UserSafeProfile>(res);
+  },
+
+  async changePassword(payload: ChangePasswordPayload): Promise<void> {
+    const res = await authFetch(`${BASE_URL}/auth/change-password`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+      },
+      body: JSON.stringify(payload),
+    });
+    await handleResponse<void>(res);
+  },
+  // Projects
+  async listProjects(): Promise<ProjectSummary[]> {
+    const res = await fetch(`${BASE_URL}/projects`, {
+      method: 'GET',
+      headers: { Accept: 'application/json' },
+    });
+    return handleResponse<ProjectSummary[]>(res);
+  },
+
+  async getProject(id: string): Promise<ProjectDetails> {
+    const res = await fetch(`${BASE_URL}/projects/${encodeURIComponent(id)}`, {
+      method: 'GET',
+      headers: { Accept: 'application/json' },
+    });
+    return handleResponse<ProjectDetails>(res);
+  },
+
+  async createProject(payload: CreateProjectPayload): Promise<ProjectSummary> {
+    const res = await fetch(`${BASE_URL}/projects`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+      },
+      body: JSON.stringify(payload),
+    });
+    return handleResponse<ProjectSummary>(res);
+  },
+
+  async checkProjectDeletion(id: string): Promise<ProjectDeletionCheckResponse> {
+    const res = await fetch(`${BASE_URL}/projects/${encodeURIComponent(id)}/deletion-check`, {
+      method: 'GET',
+      headers: { Accept: 'application/json' },
+    });
+    return handleResponse<ProjectDeletionCheckResponse>(res);
+  },
+
+  async deleteProject(id: string, payload?: DeleteProjectPayload): Promise<void> {
+    const res = await fetch(`${BASE_URL}/projects/${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+      },
+      body: payload ? JSON.stringify(payload) : undefined,
+    });
+    return handleResponse<void>(res);
+  },
+
+  async unregisterProject(id: string): Promise<void> {
+    return this.deleteProject(id, { deleteFromDisk: false });
+  },
+
+  async inspectImportDestination(payload: InspectDestinationPayload): Promise<InspectDestinationResponse> {
+    const res = await fetch(`${BASE_URL}/projects/import/inspect-destination`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+      },
+      body: JSON.stringify(payload),
+    });
+    return handleResponse<InspectDestinationResponse>(res);
+  },
+
+  async registerExistingProject(payload: RegisterExistingProjectPayload): Promise<ProjectSummary> {
+    const res = await fetch(`${BASE_URL}/projects/register-existing`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+      },
+      body: JSON.stringify(payload),
+    });
+    return handleResponse<ProjectSummary>(res);
+  },
+
+  async getDefaultWorkspace(): Promise<WorkspaceConfig> {
+    const res = await fetch(`${BASE_URL}/workspace/default-location`, {
+      method: 'GET',
+      headers: { Accept: 'application/json' },
+    });
+    return handleResponse<WorkspaceConfig>(res);
+  },
+
+  // Object Repository (Stage 2)
+  async listObjects(projectId: string, category?: string): Promise<TestObjectSummary[]> {
+    const query = category ? `?category=${encodeURIComponent(category)}` : '';
+    const res = await fetch(`${BASE_URL}/projects/${encodeURIComponent(projectId)}/objects${query}`, {
+      method: 'GET',
+      headers: { Accept: 'application/json' },
+    });
+    return handleResponse<TestObjectSummary[]>(res);
+  },
+
+  async getObject(projectId: string, objectId: string): Promise<TestObject> {
+    const res = await fetch(`${BASE_URL}/projects/${encodeURIComponent(projectId)}/objects/${encodeURIComponent(objectId)}`, {
+      method: 'GET',
+      headers: { Accept: 'application/json' },
+    });
+    return handleResponse<TestObject>(res);
+  },
+
+  async createObject(projectId: string, payload: CreateTestObjectPayload): Promise<TestObject> {
+    const res = await fetch(`${BASE_URL}/projects/${encodeURIComponent(projectId)}/objects`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+      },
+      body: JSON.stringify(payload),
+    });
+    return handleResponse<TestObject>(res);
+  },
+
+  async updateObject(projectId: string, objectId: string, payload: UpdateTestObjectPayload): Promise<TestObject> {
+    const res = await fetch(`${BASE_URL}/projects/${encodeURIComponent(projectId)}/objects/${encodeURIComponent(objectId)}`, {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+      },
+      body: JSON.stringify(payload),
+    });
+    return handleResponse<TestObject>(res);
+  },
+
+  async deleteObject(projectId: string, objectId: string): Promise<void> {
+    const res = await fetch(`${BASE_URL}/projects/${encodeURIComponent(projectId)}/objects/${encodeURIComponent(objectId)}`, {
+      method: 'DELETE',
+      headers: { Accept: 'application/json' },
+    });
+    return handleResponse<void>(res);
+  },
+
+  // Test Case Authoring (Stage 3)
+  async listTestCases(projectId: string, tag?: string, search?: string): Promise<TestCaseSummary[]> {
+    const params = new URLSearchParams();
+    if (tag) params.append('tag', tag);
+    if (search) params.append('search', search);
+    const query = params.toString() ? `?${params.toString()}` : '';
+
+    const res = await fetch(`${BASE_URL}/projects/${encodeURIComponent(projectId)}/test-cases${query}`, {
+      method: 'GET',
+      headers: { Accept: 'application/json' },
+    });
+    return handleResponse<TestCaseSummary[]>(res);
+  },
+
+  async getTestCase(projectId: string, testCaseId: string): Promise<TestCase> {
+    const res = await fetch(`${BASE_URL}/projects/${encodeURIComponent(projectId)}/test-cases/${encodeURIComponent(testCaseId)}`, {
+      method: 'GET',
+      headers: { Accept: 'application/json' },
+    });
+    return handleResponse<TestCase>(res);
+  },
+
+  async createTestCase(projectId: string, payload: CreateTestCasePayload): Promise<TestCase> {
+    const res = await fetch(`${BASE_URL}/projects/${encodeURIComponent(projectId)}/test-cases`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+      },
+      body: JSON.stringify(payload),
+    });
+    return handleResponse<TestCase>(res);
+  },
+
+  async updateTestCase(projectId: string, testCaseId: string, payload: UpdateTestCasePayload): Promise<TestCase> {
+    const res = await fetch(`${BASE_URL}/projects/${encodeURIComponent(projectId)}/test-cases/${encodeURIComponent(testCaseId)}`, {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+      },
+      body: JSON.stringify(payload),
+    });
+    return handleResponse<TestCase>(res);
+  },
+
+  async deleteTestCase(projectId: string, testCaseId: string): Promise<void> {
+    const res = await fetch(`${BASE_URL}/projects/${encodeURIComponent(projectId)}/test-cases/${encodeURIComponent(testCaseId)}`, {
+      method: 'DELETE',
+      headers: { Accept: 'application/json' },
+    });
+    return handleResponse<void>(res);
+  },
+
+  async duplicateTestCase(projectId: string, testCaseId: string, name?: string): Promise<TestCase> {
+    const res = await fetch(`${BASE_URL}/projects/${encodeURIComponent(projectId)}/test-cases/${encodeURIComponent(testCaseId)}/duplicate`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+      },
+      body: name ? JSON.stringify({ name }) : undefined,
+    });
+    return handleResponse<TestCase>(res);
+  },
+
+  async validateTestCase(projectId: string, testCaseId: string): Promise<TestCaseValidationResult> {
+    const res = await fetch(`${BASE_URL}/projects/${encodeURIComponent(projectId)}/test-cases/${encodeURIComponent(testCaseId)}/validate`, {
+      method: 'POST',
+      headers: { Accept: 'application/json' },
+    });
+    return handleResponse<TestCaseValidationResult>(res);
+  },
+
+  async validateDraft(projectId: string, payload: UpdateTestCasePayload): Promise<TestCaseValidationResult> {
+    const res = await fetch(`${BASE_URL}/projects/${encodeURIComponent(projectId)}/test-cases/validate-draft`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+      },
+      body: JSON.stringify(payload),
+    });
+    return handleResponse<TestCaseValidationResult>(res);
+  },
+
+  // Playwright Browser Execution (Stage 4)
+  async startExecution(
+    projectId: string,
+    testCaseId: string,
+    request?: ExecutionRequest,
+    sync: boolean = false
+  ): Promise<ExecutionResult> {
+    const url = `${BASE_URL}/projects/${encodeURIComponent(projectId)}/test-cases/${encodeURIComponent(testCaseId)}/executions?sync=${sync}`;
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+      },
+      body: JSON.stringify(request || {}),
+    });
+    return handleResponse<ExecutionResult>(res);
+  },
+
+  async getExecution(projectId: string, executionId: string): Promise<ExecutionResult> {
+    const res = await fetch(
+      `${BASE_URL}/projects/${encodeURIComponent(projectId)}/executions/${encodeURIComponent(executionId)}`,
+      {
+        method: 'GET',
+        headers: { Accept: 'application/json' },
+      }
+    );
+    return handleResponse<ExecutionResult>(res);
+  },
+
+  async listExecutions(projectId: string): Promise<ExecutionSummary[]> {
+    const res = await fetch(`${BASE_URL}/projects/${encodeURIComponent(projectId)}/executions`, {
+      method: 'GET',
+      headers: { Accept: 'application/json' },
+    });
+    return handleResponse<ExecutionSummary[]>(res);
+  },
+
+  // Stage 8: Execution Evidence & Artifact URLs
+  getExecutionJsonReportUrl(projectId: string, executionId: string): string {
+    return `${BASE_URL}/projects/${encodeURIComponent(projectId)}/executions/${encodeURIComponent(executionId)}/report.json`;
+  },
+
+  getExecutionHtmlReportUrl(projectId: string, executionId: string): string {
+    return `${BASE_URL}/projects/${encodeURIComponent(projectId)}/executions/${encodeURIComponent(executionId)}/report.html`;
+  },
+
+  getExecutionScreenshotUrl(projectId: string, executionId: string, filename: string): string {
+    const cleanFilename = (filename || '').replace(/^screenshots\//, '');
+    return `${BASE_URL}/projects/${encodeURIComponent(projectId)}/executions/${encodeURIComponent(executionId)}/artifacts/screenshots/${encodeURIComponent(cleanFilename)}`;
+  },
+
+  getExecutionTraceUrl(projectId: string, executionId: string, filename: string = 'trace.zip'): string {
+    const cleanFilename = (filename || 'trace.zip').replace(/^traces\//, '');
+    return `${BASE_URL}/projects/${encodeURIComponent(projectId)}/executions/${encodeURIComponent(executionId)}/artifacts/traces/${encodeURIComponent(cleanFilename)}`;
+  },
+
+  getEmbeddedTraceViewerUrl(projectId: string, executionId: string, filename: string = 'trace.zip'): string {
+    const traceUrl = this.getExecutionTraceUrl(projectId, executionId, filename);
+    const fullTraceUrl = traceUrl.startsWith('http') ? traceUrl : `${window.location.origin}${traceUrl}`;
+    return `/trace-viewer/index.html?trace=${encodeURIComponent(fullTraceUrl)}`;
+  },
+
+  getSuiteJsonReportUrl(projectId: string, suiteId: string, executionId: string): string {
+    return `${BASE_URL}/projects/${encodeURIComponent(projectId)}/suites/${encodeURIComponent(suiteId)}/executions/${encodeURIComponent(executionId)}/report.json`;
+  },
+
+  getSuiteHtmlReportUrl(projectId: string, suiteId: string, executionId: string): string {
+    return `${BASE_URL}/projects/${encodeURIComponent(projectId)}/suites/${encodeURIComponent(suiteId)}/executions/${encodeURIComponent(executionId)}/report.html`;
+  },
+
+  // Web Spy / Object Spy (Stage 5)
+  async startSpySession(projectId: string, payload: StartWebSpySessionPayload): Promise<WebSpySessionResponse> {
+    const res = await fetch(`${BASE_URL}/projects/${encodeURIComponent(projectId)}/spy/sessions`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+      },
+      body: JSON.stringify(payload),
+    });
+    return handleResponse<WebSpySessionResponse>(res);
+  },
+
+  async getSpySession(projectId: string, sessionId: string): Promise<WebSpySessionResponse> {
+    const res = await fetch(`${BASE_URL}/projects/${encodeURIComponent(projectId)}/spy/sessions/${encodeURIComponent(sessionId)}`, {
+      method: 'GET',
+      headers: { Accept: 'application/json' },
+    });
+    return handleResponse<WebSpySessionResponse>(res);
+  },
+
+  async navigateSpySession(projectId: string, sessionId: string, payload: NavigateSessionPayload): Promise<WebSpySessionResponse> {
+    const res = await fetch(`${BASE_URL}/projects/${encodeURIComponent(projectId)}/spy/sessions/${encodeURIComponent(sessionId)}/navigate`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+      },
+      body: JSON.stringify(payload),
+    });
+    return handleResponse<WebSpySessionResponse>(res);
+  },
+
+  async toggleInspectMode(projectId: string, sessionId: string, payload: ToggleInspectModePayload): Promise<WebSpySessionResponse> {
+    const res = await fetch(`${BASE_URL}/projects/${encodeURIComponent(projectId)}/spy/sessions/${encodeURIComponent(sessionId)}/inspect-mode`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+      },
+      body: JSON.stringify(payload),
+    });
+    return handleResponse<WebSpySessionResponse>(res);
+  },
+
+  async selectSpyElement(projectId: string, sessionId: string, payload: SelectElementPayload): Promise<WebSpySessionResponse> {
+    const res = await fetch(`${BASE_URL}/projects/${encodeURIComponent(projectId)}/spy/sessions/${encodeURIComponent(sessionId)}/select-element`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+      },
+      body: JSON.stringify(payload),
+    });
+    return handleResponse<WebSpySessionResponse>(res);
+  },
+
+  async validateSpyLocator(projectId: string, sessionId: string, payload: ValidateLocatorPayload): Promise<ValidateLocatorResult> {
+    const res = await fetch(`${BASE_URL}/projects/${encodeURIComponent(projectId)}/spy/sessions/${encodeURIComponent(sessionId)}/validate-locator`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+      },
+      body: JSON.stringify(payload),
+    });
+    return handleResponse<ValidateLocatorResult>(res);
+  },
+
+  async saveInspectedObject(projectId: string, sessionId: string, payload: SaveInspectedObjectPayload): Promise<TestObject> {
+    const res = await fetch(`${BASE_URL}/projects/${encodeURIComponent(projectId)}/spy/sessions/${encodeURIComponent(sessionId)}/save-object`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+      },
+      body: JSON.stringify(payload),
+    });
+    return handleResponse<TestObject>(res);
+  },
+
+  async closeSpySession(projectId: string, sessionId: string): Promise<void> {
+    const res = await fetch(`${BASE_URL}/projects/${encodeURIComponent(projectId)}/spy/sessions/${encodeURIComponent(sessionId)}`, {
+      method: 'DELETE',
+      headers: { Accept: 'application/json' },
+    });
+    return handleResponse<void>(res);
+  },
+
+  // Stage 6: Web Recorder Methods
+  async startRecorderSession(projectId: string, payload: StartRecorderSessionPayload): Promise<WebRecorderSessionResponse> {
+    const res = await fetch(`${BASE_URL}/projects/${encodeURIComponent(projectId)}/recorder/sessions`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+      },
+      body: JSON.stringify(payload),
+    });
+    return handleResponse<WebRecorderSessionResponse>(res);
+  },
+
+  async getRecorderSession(projectId: string, sessionId: string): Promise<WebRecorderSessionResponse> {
+    const res = await fetch(`${BASE_URL}/projects/${encodeURIComponent(projectId)}/recorder/sessions/${encodeURIComponent(sessionId)}`, {
+      headers: { Accept: 'application/json' },
+    });
+    return handleResponse<WebRecorderSessionResponse>(res);
+  },
+
+  async pauseRecorderSession(projectId: string, sessionId: string): Promise<WebRecorderSessionResponse> {
+    const res = await fetch(`${BASE_URL}/projects/${encodeURIComponent(projectId)}/recorder/sessions/${encodeURIComponent(sessionId)}/pause`, {
+      method: 'POST',
+      headers: { Accept: 'application/json' },
+    });
+    return handleResponse<WebRecorderSessionResponse>(res);
+  },
+
+  async resumeRecorderSession(projectId: string, sessionId: string): Promise<WebRecorderSessionResponse> {
+    const res = await fetch(`${BASE_URL}/projects/${encodeURIComponent(projectId)}/recorder/sessions/${encodeURIComponent(sessionId)}/resume`, {
+      method: 'POST',
+      headers: { Accept: 'application/json' },
+    });
+    return handleResponse<WebRecorderSessionResponse>(res);
+  },
+
+  async stopRecorderSession(projectId: string, sessionId: string): Promise<WebRecorderSessionResponse> {
+    const res = await fetch(`${BASE_URL}/projects/${encodeURIComponent(projectId)}/recorder/sessions/${encodeURIComponent(sessionId)}/stop`, {
+      method: 'POST',
+      headers: { Accept: 'application/json' },
+    });
+    return handleResponse<WebRecorderSessionResponse>(res);
+  },
+
+  async navigateRecorderSession(projectId: string, sessionId: string, url: string): Promise<WebRecorderSessionResponse> {
+    const res = await fetch(`${BASE_URL}/projects/${encodeURIComponent(projectId)}/recorder/sessions/${encodeURIComponent(sessionId)}/navigate`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+      },
+      body: JSON.stringify({ url }),
+    });
+    return handleResponse<WebRecorderSessionResponse>(res);
+  },
+
+  async addRecorderAssertion(projectId: string, sessionId: string, payload: AddRecorderAssertionPayload): Promise<WebRecorderSessionResponse> {
+    const res = await fetch(`${BASE_URL}/projects/${encodeURIComponent(projectId)}/recorder/sessions/${encodeURIComponent(sessionId)}/assertions`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+      },
+      body: JSON.stringify(payload),
+    });
+    return handleResponse<WebRecorderSessionResponse>(res);
+  },
+
+  async updateRecordedSteps(projectId: string, sessionId: string, payload: UpdateRecordedStepsPayload): Promise<WebRecorderSessionResponse> {
+    const res = await fetch(`${BASE_URL}/projects/${encodeURIComponent(projectId)}/recorder/sessions/${encodeURIComponent(sessionId)}/steps`, {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+      },
+      body: JSON.stringify(payload),
+    });
+    return handleResponse<WebRecorderSessionResponse>(res);
+  },
+
+  async saveRecordedTestCase(projectId: string, sessionId: string, payload: SaveRecordedTestCasePayload): Promise<TestCase> {
+    const res = await fetch(`${BASE_URL}/projects/${encodeURIComponent(projectId)}/recorder/sessions/${encodeURIComponent(sessionId)}/save-test-case`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+      },
+      body: JSON.stringify(payload),
+    });
+    return handleResponse<TestCase>(res);
+  },
+
+  async discardRecorderSession(projectId: string, sessionId: string): Promise<void> {
+    const res = await fetch(`${BASE_URL}/projects/${encodeURIComponent(projectId)}/recorder/sessions/${encodeURIComponent(sessionId)}`, {
+      method: 'DELETE',
+      headers: { Accept: 'application/json' },
+    });
+    return handleResponse<void>(res);
+  },
+
+  // Stage 7: Test Suites & Sequential Execution APIs
+
+  async listTestSuites(projectId: string): Promise<TestSuite[]> {
+    const res = await fetch(`${BASE_URL}/projects/${encodeURIComponent(projectId)}/suites`, {
+      method: 'GET',
+      headers: { Accept: 'application/json' },
+    });
+    return handleResponse<TestSuite[]>(res);
+  },
+
+  async getTestSuite(projectId: string, suiteId: string): Promise<TestSuite> {
+    const res = await fetch(`${BASE_URL}/projects/${encodeURIComponent(projectId)}/suites/${encodeURIComponent(suiteId)}`, {
+      method: 'GET',
+      headers: { Accept: 'application/json' },
+    });
+    return handleResponse<TestSuite>(res);
+  },
+
+  async createTestSuite(projectId: string, payload: CreateTestSuitePayload): Promise<TestSuite> {
+    const res = await fetch(`${BASE_URL}/projects/${encodeURIComponent(projectId)}/suites`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+      },
+      body: JSON.stringify(payload),
+    });
+    return handleResponse<TestSuite>(res);
+  },
+
+  async updateTestSuite(projectId: string, suiteId: string, payload: UpdateTestSuitePayload): Promise<TestSuite> {
+    const res = await fetch(`${BASE_URL}/projects/${encodeURIComponent(projectId)}/suites/${encodeURIComponent(suiteId)}`, {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+      },
+      body: JSON.stringify(payload),
+    });
+    return handleResponse<TestSuite>(res);
+  },
+
+  async deleteTestSuite(projectId: string, suiteId: string): Promise<void> {
+    const res = await fetch(`${BASE_URL}/projects/${encodeURIComponent(projectId)}/suites/${encodeURIComponent(suiteId)}`, {
+      method: 'DELETE',
+      headers: { Accept: 'application/json' },
+    });
+    return handleResponse<void>(res);
+  },
+
+  async duplicateTestSuite(projectId: string, suiteId: string): Promise<TestSuite> {
+    const res = await fetch(`${BASE_URL}/projects/${encodeURIComponent(projectId)}/suites/${encodeURIComponent(suiteId)}/duplicate`, {
+      method: 'POST',
+      headers: { Accept: 'application/json' },
+    });
+    return handleResponse<TestSuite>(res);
+  },
+
+  async reorderTestCases(projectId: string, suiteId: string, payload: ReorderTestCasesPayload): Promise<TestSuite> {
+    const res = await fetch(`${BASE_URL}/projects/${encodeURIComponent(projectId)}/suites/${encodeURIComponent(suiteId)}/reorder`, {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+      },
+      body: JSON.stringify(payload),
+    });
+    return handleResponse<TestSuite>(res);
+  },
+
+  async validateTestSuite(projectId: string, suiteId: string): Promise<SuiteValidationResult> {
+    const res = await fetch(`${BASE_URL}/projects/${encodeURIComponent(projectId)}/suites/${encodeURIComponent(suiteId)}/validate`, {
+      method: 'POST',
+      headers: { Accept: 'application/json' },
+    });
+    return handleResponse<SuiteValidationResult>(res);
+  },
+
+  async startSuiteExecution(projectId: string, suiteId: string, payload?: StartSuiteExecutionPayload): Promise<SuiteExecutionResult> {
+    const res = await fetch(`${BASE_URL}/projects/${encodeURIComponent(projectId)}/suites/${encodeURIComponent(suiteId)}/execute`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+      },
+      body: JSON.stringify(payload || {}),
+    });
+    return handleResponse<SuiteExecutionResult>(res);
+  },
+
+  async getSuiteExecution(projectId: string, suiteId: string, executionId: string): Promise<SuiteExecutionResult> {
+    const res = await fetch(`${BASE_URL}/projects/${encodeURIComponent(projectId)}/suites/${encodeURIComponent(suiteId)}/executions/${encodeURIComponent(executionId)}`, {
+      method: 'GET',
+      headers: { Accept: 'application/json' },
+    });
+    return handleResponse<SuiteExecutionResult>(res);
+  },
+
+  async listSuiteExecutions(projectId: string, suiteId: string): Promise<SuiteExecutionResult[]> {
+    const res = await fetch(`${BASE_URL}/projects/${encodeURIComponent(projectId)}/suites/${encodeURIComponent(suiteId)}/executions`, {
+      method: 'GET',
+      headers: { Accept: 'application/json' },
+    });
+    return handleResponse<SuiteExecutionResult[]>(res);
+  },
+
+  async listAllProjectSuiteExecutions(projectId: string): Promise<SuiteExecutionResult[]> {
+    const res = await fetch(`${BASE_URL}/projects/${encodeURIComponent(projectId)}/suite-executions`, {
+      method: 'GET',
+      headers: { Accept: 'application/json' },
+    });
+    return handleResponse<SuiteExecutionResult[]>(res);
+  },
+
+  // Stage 8C: Git Collaboration
+  async getGitStatus(projectId: string): Promise<GitStatusResponse> {
+    const res = await fetch(`${BASE_URL}/projects/${encodeURIComponent(projectId)}/git/status`, {
+      method: 'GET',
+      headers: { Accept: 'application/json' },
+    });
+    return handleResponse<GitStatusResponse>(res);
+  },
+
+  async getGitHistory(projectId: string, maxCount = 50): Promise<GitCommitSummary[]> {
+    const res = await fetch(`${BASE_URL}/projects/${encodeURIComponent(projectId)}/git/history?maxCount=${maxCount}`, {
+      method: 'GET',
+      headers: { Accept: 'application/json' },
+    });
+    return handleResponse<GitCommitSummary[]>(res);
+  },
+
+  async getGitRevisions(projectId: string, maxCount = 50): Promise<string[]> {
+    const res = await fetch(`${BASE_URL}/projects/${encodeURIComponent(projectId)}/git/revisions?maxCount=${maxCount}`, {
+      method: 'GET',
+      headers: { Accept: 'application/json' },
+    });
+    return handleResponse<string[]>(res);
+  },
+
+  async getGitCommitDetails(projectId: string, sha: string): Promise<GitCommitDetail> {
+    const res = await fetch(`${BASE_URL}/projects/${encodeURIComponent(projectId)}/git/commits/${encodeURIComponent(sha)}`, {
+      method: 'GET',
+      headers: { Accept: 'application/json' },
+    });
+    return handleResponse<GitCommitDetail>(res);
+  },
+
+  async revertGitCommit(projectId: string, sha: string, request?: GitRevertRequest): Promise<GitCommitSummary> {
+    const res = await fetch(`${BASE_URL}/projects/${encodeURIComponent(projectId)}/git/commits/${encodeURIComponent(sha)}/revert`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+      },
+      body: request ? JSON.stringify(request) : undefined,
+    });
+    return handleResponse<GitCommitSummary>(res);
+  },
+
+  async restoreGitToRevision(projectId: string, sha: string, request?: GitRestoreRequest): Promise<GitCommitSummary> {
+    const res = await fetch(`${BASE_URL}/projects/${encodeURIComponent(projectId)}/git/commits/${encodeURIComponent(sha)}/restore`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+      },
+      body: request ? JSON.stringify(request) : undefined,
+    });
+    return handleResponse<GitCommitSummary>(res);
+  },
+
+  async getGitDiff(projectId: string, oldSha?: string, newSha?: string): Promise<GitDiffEntry[]> {
+    const query = new URLSearchParams();
+    if (oldSha) query.set('oldSha', oldSha);
+    if (newSha) query.set('newSha', newSha);
+    const qs = query.toString() ? `?${query.toString()}` : '';
+
+    const res = await fetch(`${BASE_URL}/projects/${encodeURIComponent(projectId)}/git/diff${qs}`, {
+      method: 'GET',
+      headers: { Accept: 'application/json' },
+    });
+    return handleResponse<GitDiffEntry[]>(res);
+  },
+
+  async getGitBranches(projectId: string): Promise<GitBranch[]> {
+    const res = await fetch(`${BASE_URL}/projects/${encodeURIComponent(projectId)}/git/branches`, {
+      method: 'GET',
+      headers: { Accept: 'application/json' },
+    });
+    return handleResponse<GitBranch[]>(res);
+  },
+
+  async createGitBranch(projectId: string, branchName: string, startPointSha?: string): Promise<GitBranch> {
+    const res = await fetch(`${BASE_URL}/projects/${encodeURIComponent(projectId)}/git/branches`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+      },
+      body: JSON.stringify({ name: branchName, startPoint: startPointSha }),
+    });
+    return handleResponse<GitBranch>(res);
+  },
+
+  async checkoutGitBranch(projectId: string, branchName: string, createBranch = false, startPoint?: string): Promise<GitBranch> {
+    const res = await fetch(`${BASE_URL}/projects/${encodeURIComponent(projectId)}/git/branches/checkout`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+      },
+      body: JSON.stringify({ name: branchName, createBranch, startPoint }),
+    });
+    return handleResponse<GitBranch>(res);
+  },
+
+  async deleteGitBranch(projectId: string, branchName: string, force = false): Promise<void> {
+    const res = await fetch(`${BASE_URL}/projects/${encodeURIComponent(projectId)}/git/branches/${encodeURIComponent(branchName)}?force=${force}`, {
+      method: 'DELETE',
+    });
+    await handleResponse<void>(res);
+  },
+
+  async getGitRemotes(projectId: string): Promise<GitRemote[]> {
+    const res = await fetch(`${BASE_URL}/projects/${encodeURIComponent(projectId)}/git/remotes`, {
+      method: 'GET',
+      headers: { Accept: 'application/json' },
+    });
+    return handleResponse<GitRemote[]>(res);
+  },
+
+  async addGitRemote(projectId: string, name: string, url: string): Promise<GitRemote> {
+    const res = await fetch(`${BASE_URL}/projects/${encodeURIComponent(projectId)}/git/remotes`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+      },
+      body: JSON.stringify({ name, url }),
+    });
+    return handleResponse<GitRemote>(res);
+  },
+
+  async removeGitRemote(projectId: string, name: string): Promise<void> {
+    const res = await fetch(`${BASE_URL}/projects/${encodeURIComponent(projectId)}/git/remotes/${encodeURIComponent(name)}`, {
+      method: 'DELETE',
+    });
+    await handleResponse<void>(res);
+  },
+
+  async fetchGitRemote(projectId: string, payload?: { remote?: string; username?: string; token?: string }): Promise<GitPullResponse> {
+    const res = await fetch(`${BASE_URL}/projects/${encodeURIComponent(projectId)}/git/fetch`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+      },
+      body: JSON.stringify(payload || {}),
+    });
+    return handleResponse<GitPullResponse>(res);
+  },
+
+  async pullGitRemote(projectId: string, payload?: { remote?: string; branch?: string; username?: string; token?: string }): Promise<GitPullResponse> {
+    const res = await fetch(`${BASE_URL}/projects/${encodeURIComponent(projectId)}/git/pull`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+      },
+      body: JSON.stringify(payload || {}),
+    });
+    return handleResponse<GitPullResponse>(res);
+  },
+
+  async pushGitRemote(projectId: string, payload?: { remote?: string; branch?: string; force?: boolean; username?: string; token?: string }): Promise<GitPushResponse> {
+    const res = await fetch(`${BASE_URL}/projects/${encodeURIComponent(projectId)}/git/push`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+      },
+      body: JSON.stringify(payload || {}),
+    });
+    return handleResponse<GitPushResponse>(res);
+  },
+
+  async getGitConflicts(projectId: string): Promise<GitConflictFile[]> {
+    const res = await fetch(`${BASE_URL}/projects/${encodeURIComponent(projectId)}/git/conflicts`, {
+      method: 'GET',
+      headers: { Accept: 'application/json' },
+    });
+    return handleResponse<GitConflictFile[]>(res);
+  },
+
+  async resolveGitConflict(projectId: string, payload: ResolveConflictPayload): Promise<void> {
+    const res = await fetch(`${BASE_URL}/projects/${encodeURIComponent(projectId)}/git/conflicts/resolve`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+      },
+      body: JSON.stringify(payload),
+    });
+    await handleResponse<void>(res);
+  },
+
+  async abortGitMerge(projectId: string): Promise<void> {
+    const res = await fetch(`${BASE_URL}/projects/${encodeURIComponent(projectId)}/git/conflicts/abort`, {
+      method: 'POST',
+    });
+    await handleResponse<void>(res);
+  },
+
+  async initGit(projectId: string, initialBranch?: string): Promise<GitStatusResponse> {
+    const query = initialBranch ? `?initialBranch=${encodeURIComponent(initialBranch)}` : '';
+    const res = await fetch(`${BASE_URL}/projects/${encodeURIComponent(projectId)}/git/init${query}`, {
+      method: 'POST',
+      headers: { Accept: 'application/json' },
+    });
+    return handleResponse<GitStatusResponse>(res);
+  },
+
+  async getGitCredentials(projectId: string): Promise<GitCredentialsPreview> {
+    const res = await fetch(`${BASE_URL}/projects/${encodeURIComponent(projectId)}/git/credentials`, {
+      method: 'GET',
+      headers: { Accept: 'application/json' },
+    });
+    return handleResponse<GitCredentialsPreview>(res);
+  },
+
+  async saveGitCredentials(projectId: string, payload: SaveGitCredentialsPayload): Promise<GitCredentialsPreview> {
+    const res = await fetch(`${BASE_URL}/projects/${encodeURIComponent(projectId)}/git/credentials`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+      },
+      body: JSON.stringify(payload),
+    });
+    return handleResponse<GitCredentialsPreview>(res);
+  },
+
+  async deleteGitCredentials(projectId: string): Promise<void> {
+    const res = await fetch(`${BASE_URL}/projects/${encodeURIComponent(projectId)}/git/credentials`, {
+      method: 'DELETE',
+    });
+    await handleResponse<void>(res);
+  },
+
+  async importProjectFromGit(payload: GitImportPayload): Promise<ProjectSummary> {
+    const res = await fetch(`${BASE_URL}/projects/import/git`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+      },
+      body: JSON.stringify(payload),
+    });
+    return handleResponse<ProjectSummary>(res);
+  },
+
+  async importProjectFromZip(file: File, name: string, location?: string): Promise<ProjectSummary> {
+    const formData = new FormData();
+    formData.append('file', file);
+    formData.append('name', name);
+    if (location) formData.append('location', location);
+
+    const res = await fetch(`${BASE_URL}/projects/import/zip`, {
+      method: 'POST',
+      headers: {
+        Accept: 'application/json',
+      },
+      body: formData,
+    });
+    return handleResponse<ProjectSummary>(res);
+  },
+
+  async getProjectMembers(projectId: string): Promise<ProjectMember[]> {
+    const res = await fetch(`${BASE_URL}/projects/${encodeURIComponent(projectId)}/members`, {
+      method: 'GET',
+      headers: { Accept: 'application/json' },
+    });
+    return handleResponse<ProjectMember[]>(res);
+  },
+
+  async addProjectMember(projectId: string, payload: AddProjectMemberPayload): Promise<ProjectMember> {
+    const res = await fetch(`${BASE_URL}/projects/${encodeURIComponent(projectId)}/members`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+      },
+      body: JSON.stringify(payload),
+    });
+    return handleResponse<ProjectMember>(res);
+  },
+
+  async updateProjectMemberRole(projectId: string, membershipId: string, payload: UpdateProjectMemberRolePayload): Promise<ProjectMember> {
+    const res = await fetch(`${BASE_URL}/projects/${encodeURIComponent(projectId)}/members/${encodeURIComponent(membershipId)}`, {
+      method: 'PATCH',
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+      },
+      body: JSON.stringify(payload),
+    });
+    return handleResponse<ProjectMember>(res);
+  },
+
+  async removeProjectMember(projectId: string, membershipId: string): Promise<void> {
+    const res = await fetch(`${BASE_URL}/projects/${encodeURIComponent(projectId)}/members/${encodeURIComponent(membershipId)}`, {
+      method: 'DELETE',
+    });
+    await handleResponse<void>(res);
+  },
+
+  async transferProjectOwnership(projectId: string, payload: TransferProjectOwnershipPayload): Promise<ProjectMember> {
+    const res = await fetch(`${BASE_URL}/projects/${encodeURIComponent(projectId)}/transfer-ownership`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+      },
+      body: JSON.stringify(payload),
+    });
+    return handleResponse<ProjectMember>(res);
+  },
+};
+

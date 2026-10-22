@@ -1,0 +1,64 @@
+package com.openautomate.persistence;
+
+import com.openautomate.repository.UserJpaRepository;
+import org.flywaydb.core.Flyway;
+import org.flywaydb.core.api.MigrationInfo;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.jdbc.core.JdbcTemplate;
+
+import java.util.List;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+/**
+ * Verifies that the consolidated baseline migration V1 executes successfully
+ * against the primary openautomate development database and satisfies Hibernate validation.
+ */
+@SpringBootTest
+class DevDatabaseMigrationVerificationTest {
+
+    @Autowired
+    private Flyway flyway;
+
+    @Autowired
+    private JdbcTemplate jdbcTemplate;
+
+    @Autowired
+    private UserJpaRepository userRepository;
+
+    @Test
+    void shouldSuccessfullyMigrateAndValidateDevDatabase() {
+        MigrationInfo current = flyway.info().current();
+        assertThat(current).isNotNull();
+        assertThat(current.getVersion().getVersion()).isEqualTo("1");
+        assertThat(current.getDescription()).isEqualTo("baseline openautomate schema");
+        assertThat(current.getState().isApplied()).isTrue();
+
+        // Verify that all expected tables exist in the public schema
+        List<String> tables = jdbcTemplate.query(
+                "SELECT table_name FROM information_schema.tables WHERE table_schema = 'public' ORDER BY table_name",
+                (rs, rowNum) -> rs.getString("table_name")
+        );
+
+        assertThat(tables).contains(
+                "flyway_schema_history",
+                "users",
+                "user_platform_roles",
+                "projects",
+                "project_memberships",
+                "project_git_credentials",
+                "executions",
+                "step_execution_results",
+                "step_locator_attempts",
+                "suite_executions",
+                "suite_test_case_executions",
+                "execution_artifacts",
+                "security_audit_events"
+        );
+
+        // Verify that admin bootstrap initialized or has at least one user
+        assertThat(userRepository.count()).isGreaterThanOrEqualTo(1);
+    }
+}

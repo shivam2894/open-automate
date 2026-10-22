@@ -1,0 +1,512 @@
+package com.openautomate.service.suite;
+
+import com.openautomate.dto.suite.*;
+import com.openautomate.exception.ProjectNotFoundException;
+import com.openautomate.exception.TestCaseNotFoundException;
+import com.openautomate.exception.TestSuiteConflictException;
+import com.openautomate.exception.TestSuiteNotFoundException;
+import com.openautomate.exception.TestSuiteValidationException;
+import com.openautomate.model.Project;
+import com.openautomate.model.TestCase;
+import com.openautomate.model.TestCaseValidationResult;
+import com.openautomate.model.TestObject;
+import com.openautomate.model.ValidationIssue;
+import com.openautomate.model.ValidationSeverity;
+import com.openautomate.model.suite.FailurePolicy;
+import com.openautomate.model.suite.SuiteBrowserMode;
+import com.openautomate.model.suite.SuiteValidationResult;
+import com.openautomate.model.suite.TestSuite;
+import com.openautomate.model.suite.TestSuiteTestCaseLink;
+import com.openautomate.service.ObjectRepositoryFilesystemService;
+import com.openautomate.service.ProjectRegistryService;
+import com.openautomate.service.TestCaseFilesystemService;
+import com.openautomate.service.TestCaseValidationService;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.stereotype.Service;
+
+import java.nio.file.Path;
+import java.time.Instant;
+import java.util.*;
+import java.util.stream.Collectors;
+
+/**
+ * High-level service handling CRUD, validation, duplication, and ordering
+ * of Test Suites within OpenAutomate projects.
+ */
+@Service
+public class TestSuiteService {
+
+    private static final Logger log = LoggerFactory.getLogger(TestSuiteService.class);
+
+    private final ProjectRegistryService registryService;
+    private final TestSuiteFilesystemService filesystemService;
+    private final TestCaseFilesystemService testCaseFilesystemService;
+    private final ObjectRepositoryFilesystemService objectFilesystemService;
+    private final TestCaseValidationService testCaseValidationService;
+    private final com.openautomate.service.git.GitRepositoryService gitRepositoryService;
+
+    public TestSuiteService(ProjectRegistryService registryService,
+                            TestSuiteFilesystemService filesystemService,
+                            TestCaseFilesystemService testCaseFilesystemService,
+                            ObjectRepositoryFilesystemService objectFilesystemService,
+                            TestCaseValidationService testCaseValidationService) {
+        this(registryService, filesystemService, testCaseFilesystemService, objectFilesystemService, testCaseValidationService, null);
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired
+    public TestSuiteService(ProjectRegistryService registryService,
+                            TestSuiteFilesystemService filesystemService,
+                            TestCaseFilesystemService testCaseFilesystemService,
+                            ObjectRepositoryFilesystemService objectFilesystemService,
+                            TestCaseValidationService testCaseValidationService,
+                            com.openautomate.service.git.GitRepositoryService gitRepositoryService) {
+        this.registryService = registryService;
+        this.filesystemService = filesystemService;
+        this.testCaseFilesystemService = testCaseFilesystemService;
+        this.objectFilesystemService = objectFilesystemService;
+        this.testCaseValidationService = testCaseValidationService;
+        this.gitRepositoryService = gitRepositoryService;
+    }
+
+    private Path resolveProjectPath(String projectId) {
+        Project project = registryService.findById(projectId)
+                .orElseThrow(() -> new ProjectNotFoundException(projectId));
+        return Path.of(project.getPath());
+    }
+
+    /**
+     * Creates a new test suite inside a project.
+     */
+    public TestSuiteResponse createTestSuite(String projectId, CreateTestSuiteRequest request) {
+        Path projectPath = resolveProjectPath(projectId);
+        String trimmedName = request.getName() != null ? request.getName().trim() : "";
+        if (trimmedName.isEmpty()) {
+            throw new TestSuiteValidationException("Test suite name cannot be empty");
+        }
+
+        // Check for duplicate name within project (case-insensitive)
+        List<TestSuite> existing = filesystemService.listAllTestSuites(projectPath);
+        boolean duplicate = existing.stream()
+                .anyMatch(s -> s.getName().equalsIgnoreCase(trimmedName));
+        if (duplicate) {
+            throw new TestSuiteConflictException(projectId, trimmedName, true);
+        }
+
+        // Validate any initial testCaseIds if supplied
+        List<TestSuiteTestCaseLink> links = new ArrayList<>();
+        if (request.getTestCaseIds() != null && !request.getTestCaseIds().isEmpty()) {
+            Set<String> seenIds = new HashSet<>();
+            int order = 1;
+            for (String tcId : request.getTestCaseIds()) {
+                if (tcId == null || tcId.isBlank()) continue;
+                String trimmedTcId = tcId.trim();
+                if (!seenIds.add(trimmedTcId)) {
+                    throw new TestSuiteValidationException("Duplicate test case reference in suite: " + trimmedTcId);
+                }
+                // Verify test case exists in project
+                if (testCaseFilesystemService.readTestCase(projectPath, trimmedTcId).isEmpty()) {
+                    throw new TestCaseNotFoundException(projectId, trimmedTcId);
+                }
+                links.add(new TestSuiteTestCaseLink(UUID.randomUUID().toString(), trimmedTcId, order++));
+            }
+        }
+
+        String suiteId = "suite-" + UUID.randomUUID().toString().substring(0, 12);
+        String now = Instant.now().toString();
+
+        TestSuite suite = new TestSuite();
+        suite.setSchemaVersion("1.0");
+        suite.setId(suiteId);
+        suite.setName(trimmedName);
+        suite.setDescription(request.getDescription() != null ? request.getDescription().trim() : null);
+        suite.setTags(cleanTags(request.getTags()));
+        suite.setFailurePolicy(request.getFailurePolicy() != null ? request.getFailurePolicy() : FailurePolicy.CONTINUE_ON_FAILURE);
+        suite.setBrowserMode(request.getBrowserMode() != null ? request.getBrowserMode() : SuiteBrowserMode.ISOLATED);
+        suite.setTestCases(links);
+        suite.setCreatedAt(now);
+        suite.setUpdatedAt(now);
+
+        if (gitRepositoryService != null) {
+            gitRepositoryService.executeGuardedMutation(
+                    projectPath,
+                    "suites/" + suiteId + ".yaml",
+                    "Create test suite: " + suite.getName(),
+                    null,
+                    () -> {
+                        filesystemService.saveTestSuite(projectPath, suite);
+                        return null;
+                    }
+            );
+        } else {
+            filesystemService.saveTestSuite(projectPath, suite);
+        }
+        return resolveResponse(projectPath, suite);
+    }
+
+    /**
+     * Retrieves a test suite entity by ID.
+     */
+    public TestSuite getTestSuiteEntity(String projectId, String suiteId) {
+        Path projectPath = resolveProjectPath(projectId);
+        return filesystemService.readTestSuite(projectPath, suiteId)
+                .orElseThrow(() -> new TestSuiteNotFoundException(projectId, suiteId));
+    }
+
+    /**
+     * Retrieves a test suite response by ID, enriched with resolved test case names.
+     */
+    public TestSuiteResponse getTestSuite(String projectId, String suiteId) {
+        Path projectPath = resolveProjectPath(projectId);
+        TestSuite suite = getTestSuiteEntity(projectId, suiteId);
+        return resolveResponse(projectPath, suite);
+    }
+
+    /**
+     * Lists all test suites belonging to a project.
+     */
+    public List<TestSuiteResponse> listTestSuites(String projectId) {
+        Path projectPath = resolveProjectPath(projectId);
+        List<TestSuite> suites = filesystemService.listAllTestSuites(projectPath);
+        return suites.stream()
+                .sorted(Comparator.comparing(TestSuite::getName, String.CASE_INSENSITIVE_ORDER))
+                .map(suite -> resolveResponse(projectPath, suite))
+                .collect(Collectors.toList());
+    }
+
+    /**
+     * Updates an existing test suite.
+     */
+    public TestSuiteResponse updateTestSuite(String projectId, String suiteId, UpdateTestSuiteRequest request) {
+        return updateTestSuite(projectId, suiteId, request, null);
+    }
+
+    /**
+     * Updates an existing test suite with optimistic concurrency (If-Match header).
+     */
+    public TestSuiteResponse updateTestSuite(String projectId, String suiteId, UpdateTestSuiteRequest request, String ifMatch) {
+        Path projectPath = resolveProjectPath(projectId);
+        TestSuite suite = getTestSuiteEntity(projectId, suiteId);
+
+        String trimmedName = request.getName() != null ? request.getName().trim() : "";
+        if (trimmedName.isEmpty()) {
+            throw new TestSuiteValidationException("Test suite name cannot be empty");
+        }
+
+        // Check for duplicate name if changed
+        if (!suite.getName().equalsIgnoreCase(trimmedName)) {
+            boolean duplicate = filesystemService.listAllTestSuites(projectPath).stream()
+                    .filter(s -> !s.getId().equals(suiteId))
+                    .anyMatch(s -> s.getName().equalsIgnoreCase(trimmedName));
+            if (duplicate) {
+                throw new TestSuiteConflictException(projectId, trimmedName, true);
+            }
+        }
+
+        // Validate test case links
+        List<TestSuiteTestCaseLink> links = new ArrayList<>();
+        if (request.getTestCases() != null) {
+            Set<String> seenTcIds = new HashSet<>();
+            int order = 1;
+            for (TestSuiteTestCaseLinkDto dto : request.getTestCases()) {
+                if (dto == null || dto.getTestCaseId() == null || dto.getTestCaseId().isBlank()) {
+                    continue;
+                }
+                String tcId = dto.getTestCaseId().trim();
+                if (!seenTcIds.add(tcId)) {
+                    throw new TestSuiteValidationException("Duplicate test case reference in suite: " + tcId);
+                }
+                if (testCaseFilesystemService.readTestCase(projectPath, tcId).isEmpty()) {
+                    throw new TestCaseNotFoundException(projectId, tcId);
+                }
+                String linkId = (dto.getId() != null && !dto.getId().isBlank()) ? dto.getId() : UUID.randomUUID().toString();
+                links.add(new TestSuiteTestCaseLink(linkId, tcId, order++));
+            }
+        }
+
+        suite.setName(trimmedName);
+        suite.setDescription(request.getDescription() != null ? request.getDescription().trim() : null);
+        suite.setTags(cleanTags(request.getTags()));
+        if (request.getFailurePolicy() != null) {
+            suite.setFailurePolicy(request.getFailurePolicy());
+        }
+        if (request.getBrowserMode() != null) {
+            suite.setBrowserMode(request.getBrowserMode());
+        }
+        suite.setTestCases(links);
+        suite.setUpdatedAt(Instant.now().toString());
+
+        if (gitRepositoryService != null) {
+            gitRepositoryService.executeGuardedMutation(
+                    projectPath,
+                    "suites/" + suiteId + ".yaml",
+                    "Update test suite: " + suite.getName(),
+                    ifMatch,
+                    () -> {
+                        filesystemService.saveTestSuite(projectPath, suite);
+                        return null;
+                    }
+            );
+        } else {
+            filesystemService.saveTestSuite(projectPath, suite);
+        }
+        return resolveResponse(projectPath, suite);
+    }
+
+    /**
+     * Deletes a test suite safely without deleting test cases or objects.
+     */
+    public void deleteTestSuite(String projectId, String suiteId) {
+        deleteTestSuite(projectId, suiteId, null);
+    }
+
+    /**
+     * Deletes a test suite safely with optimistic concurrency (If-Match header).
+     */
+    public void deleteTestSuite(String projectId, String suiteId, String ifMatch) {
+        Path projectPath = resolveProjectPath(projectId);
+        // Verify existence
+        getTestSuiteEntity(projectId, suiteId);
+
+        if (gitRepositoryService != null) {
+            gitRepositoryService.executeGuardedDeletion(
+                    projectPath,
+                    "suites/" + suiteId + ".yaml",
+                    "Delete test suite: " + suiteId,
+                    ifMatch,
+                    () -> {
+                        boolean deleted = filesystemService.deleteTestSuite(projectPath, suiteId);
+                        if (!deleted) {
+                            throw new TestSuiteNotFoundException(projectId, suiteId);
+                        }
+                        return null;
+                    }
+            );
+        } else {
+            boolean deleted = filesystemService.deleteTestSuite(projectPath, suiteId);
+            if (!deleted) {
+                throw new TestSuiteNotFoundException(projectId, suiteId);
+            }
+        }
+        log.info("Deleted test suite '{}' from project '{}'", suiteId, projectId);
+    }
+
+    /**
+     * Duplicates an existing test suite with a new unique ID and duplicate name.
+     */
+    public TestSuiteResponse duplicateTestSuite(String projectId, String suiteId) {
+        Path projectPath = resolveProjectPath(projectId);
+        TestSuite original = getTestSuiteEntity(projectId, suiteId);
+
+        List<TestSuite> allSuites = filesystemService.listAllTestSuites(projectPath);
+        String newName = generateDuplicateName(original.getName(), allSuites);
+        String newId = "suite-" + UUID.randomUUID().toString().substring(0, 12);
+        String now = Instant.now().toString();
+
+        List<TestSuiteTestCaseLink> clonedLinks = new ArrayList<>();
+        if (original.getTestCases() != null) {
+            for (TestSuiteTestCaseLink link : original.getTestCases()) {
+                clonedLinks.add(new TestSuiteTestCaseLink(UUID.randomUUID().toString(), link.getTestCaseId(), link.getOrder()));
+            }
+        }
+
+        TestSuite duplicate = new TestSuite();
+        duplicate.setSchemaVersion(original.getSchemaVersion());
+        duplicate.setId(newId);
+        duplicate.setName(newName);
+        duplicate.setDescription(original.getDescription());
+        duplicate.setTags(new ArrayList<>(original.getTags()));
+        duplicate.setFailurePolicy(original.getFailurePolicy());
+        duplicate.setBrowserMode(original.getBrowserMode() != null ? original.getBrowserMode() : SuiteBrowserMode.ISOLATED);
+        duplicate.setTestCases(clonedLinks);
+        duplicate.setCreatedAt(now);
+        duplicate.setUpdatedAt(now);
+
+        if (gitRepositoryService != null) {
+            gitRepositoryService.executeGuardedMutation(
+                    projectPath,
+                    "suites/" + newId + ".yaml",
+                    "Duplicate test suite: " + duplicate.getName(),
+                    null,
+                    () -> {
+                        filesystemService.saveTestSuite(projectPath, duplicate);
+                        return null;
+                    }
+            );
+        } else {
+            filesystemService.saveTestSuite(projectPath, duplicate);
+        }
+        return resolveResponse(projectPath, duplicate);
+    }
+
+    /**
+     * Reorders test cases within a suite preserving explicitly ordered link IDs.
+     */
+    public TestSuiteResponse reorderTestCases(String projectId, String suiteId, ReorderTestCasesRequest request) {
+        return reorderTestCases(projectId, suiteId, request, null);
+    }
+
+    /**
+     * Reorders test cases within a suite with optimistic concurrency (If-Match header).
+     */
+    public TestSuiteResponse reorderTestCases(String projectId, String suiteId, ReorderTestCasesRequest request, String ifMatch) {
+        Path projectPath = resolveProjectPath(projectId);
+        TestSuite suite = getTestSuiteEntity(projectId, suiteId);
+
+        if (request.getOrderedLinkIds() == null || request.getOrderedLinkIds().isEmpty()) {
+            throw new TestSuiteValidationException("Ordered link IDs cannot be empty");
+        }
+
+        Map<String, TestSuiteTestCaseLink> linkMap = suite.getTestCases().stream()
+                .collect(Collectors.toMap(TestSuiteTestCaseLink::getId, l -> l, (a, b) -> a));
+
+        List<TestSuiteTestCaseLink> reordered = new ArrayList<>();
+        int order = 1;
+        for (String linkId : request.getOrderedLinkIds()) {
+            TestSuiteTestCaseLink link = linkMap.get(linkId);
+            if (link == null) {
+                throw new TestSuiteValidationException("Link ID '" + linkId + "' is not present in test suite '" + suiteId + "'");
+            }
+            link.setOrder(order++);
+            reordered.add(link);
+        }
+
+        if (reordered.size() != suite.getTestCases().size()) {
+            throw new TestSuiteValidationException("Reorder request count does not match existing test case links count");
+        }
+
+        suite.setTestCases(reordered);
+        suite.setUpdatedAt(Instant.now().toString());
+
+        if (gitRepositoryService != null) {
+            gitRepositoryService.executeGuardedMutation(
+                    projectPath,
+                    "suites/" + suiteId + ".yaml",
+                    "Reorder test cases in suite: " + suite.getName(),
+                    ifMatch,
+                    () -> {
+                        filesystemService.saveTestSuite(projectPath, suite);
+                        return null;
+                    }
+            );
+        } else {
+            filesystemService.saveTestSuite(projectPath, suite);
+        }
+        return resolveResponse(projectPath, suite);
+    }
+
+    /**
+     * Validates a suite structurally, ensuring all referenced test cases and objects exist
+     * and that test steps are valid.
+     */
+    public SuiteValidationResult validateSuite(String projectId, String suiteId) {
+        Path projectPath = resolveProjectPath(projectId);
+        TestSuite suite = getTestSuiteEntity(projectId, suiteId);
+        return validateSuiteDefinition(projectPath, suite);
+    }
+
+    public SuiteValidationResult validateSuiteDefinition(Path projectPath, TestSuite suite) {
+        List<ValidationIssue> issues = new ArrayList<>();
+
+        if (suite.getName() == null || suite.getName().trim().isEmpty()) {
+            issues.add(new ValidationIssue("name", "Suite name cannot be empty", ValidationSeverity.ERROR));
+        }
+
+        if (suite.getSchemaVersion() == null || !suite.getSchemaVersion().equals("1.0")) {
+            issues.add(new ValidationIssue("schemaVersion", "Unsupported suite schema version: " + suite.getSchemaVersion(), ValidationSeverity.ERROR));
+        }
+
+        if (suite.getFailurePolicy() == null) {
+            issues.add(new ValidationIssue("failurePolicy", "Failure policy must be defined", ValidationSeverity.ERROR));
+        }
+
+        List<TestSuiteTestCaseLink> links = suite.getTestCases();
+        if (links == null || links.isEmpty()) {
+            issues.add(new ValidationIssue("testCases", "Suite must contain at least one test case", ValidationSeverity.ERROR));
+            return new SuiteValidationResult(issues);
+        }
+
+        // Get existing object IDs for step validation
+        Path objectsDir = objectFilesystemService.getObjectsDirectory(projectPath);
+        Set<String> objectIds = objectFilesystemService.readAllObjects(objectsDir).stream()
+                .map(TestObject::getId)
+                .collect(Collectors.toSet());
+
+        Set<String> seenIds = new HashSet<>();
+        for (int i = 0; i < links.size(); i++) {
+            TestSuiteTestCaseLink link = links.get(i);
+            String tcId = link.getTestCaseId();
+            if (tcId == null || tcId.isBlank()) {
+                issues.add(new ValidationIssue("testCases[" + i + "].testCaseId", "Test case reference cannot be empty", ValidationSeverity.ERROR));
+                continue;
+            }
+
+            if (!seenIds.add(tcId)) {
+                issues.add(new ValidationIssue("testCases[" + i + "].testCaseId", "Duplicate test case reference: " + tcId, ValidationSeverity.ERROR));
+            }
+
+            Optional<TestCase> tcOpt = testCaseFilesystemService.readTestCase(projectPath, tcId);
+            if (tcOpt.isEmpty()) {
+                issues.add(new ValidationIssue("testCases[" + i + "].testCaseId", "Referenced test case '" + tcId + "' does not exist", ValidationSeverity.ERROR));
+            } else {
+                TestCase tc = tcOpt.get();
+                TestCaseValidationResult tcVal = testCaseValidationService.validate(tc, objectIds);
+                if (!tcVal.isValid()) {
+                    for (ValidationIssue tcIssue : tcVal.getIssues()) {
+                        issues.add(new ValidationIssue("testCases[" + i + "]." + tcIssue.getField(),
+                                "Test case '" + tc.getName() + "': " + tcIssue.getMessage(),
+                                tcIssue.getSeverity()));
+                    }
+                }
+            }
+        }
+
+        return new SuiteValidationResult(issues);
+    }
+
+    private TestSuiteResponse resolveResponse(Path projectPath, TestSuite suite) {
+        List<TestSuiteTestCaseLinkResponse> resolvedLinks = new ArrayList<>();
+        if (suite.getTestCases() != null) {
+            for (TestSuiteTestCaseLink link : suite.getTestCases()) {
+                Optional<TestCase> tcOpt = testCaseFilesystemService.readTestCase(projectPath, link.getTestCaseId());
+                String tcName = tcOpt.map(TestCase::getName).orElse("Missing Test Case (" + link.getTestCaseId() + ")");
+                boolean exists = tcOpt.isPresent();
+                resolvedLinks.add(new TestSuiteTestCaseLinkResponse(
+                        link.getId(),
+                        link.getTestCaseId(),
+                        tcName,
+                        link.getOrder(),
+                        exists
+                ));
+            }
+        }
+        return TestSuiteResponse.fromDomain(suite, resolvedLinks);
+    }
+
+    private String generateDuplicateName(String baseName, List<TestSuite> existing) {
+        Set<String> names = existing.stream()
+                .map(s -> s.getName().toLowerCase())
+                .collect(Collectors.toSet());
+
+        String candidate = baseName + " (Copy)";
+        if (!names.contains(candidate.toLowerCase())) {
+            return candidate;
+        }
+
+        int index = 2;
+        while (names.contains((baseName + " (Copy " + index + ")").toLowerCase())) {
+            index++;
+        }
+        return baseName + " (Copy " + index + ")";
+    }
+
+    private List<String> cleanTags(List<String> rawTags) {
+        if (rawTags == null) return new ArrayList<>();
+        return rawTags.stream()
+                .filter(Objects::nonNull)
+                .map(String::trim)
+                .filter(t -> !t.isEmpty())
+                .distinct()
+                .collect(Collectors.toList());
+    }
+}

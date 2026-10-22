@@ -1,0 +1,327 @@
+import React from 'react';
+import {
+  Settings,
+  X,
+  Camera,
+  Film,
+  RotateCcw,
+  Check,
+  Info,
+} from 'lucide-react';
+import {
+  ExecutionSettings,
+  DEFAULT_EXECUTION_SETTINGS,
+} from '../../utils/executionSettings';
+
+interface ExecutionSettingsModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  settings: ExecutionSettings;
+  onSettingsChange: (newSettings: ExecutionSettings) => void;
+}
+
+export const ExecutionSettingsModal: React.FC<ExecutionSettingsModalProps> = ({
+  isOpen,
+  onClose,
+  settings,
+  onSettingsChange,
+}) => {
+  if (!isOpen) return null;
+
+  const handleToggle = (key: keyof Omit<ExecutionSettings, 'traceRecordingMode'>) => {
+    onSettingsChange({
+      ...settings,
+      [key]: !settings[key],
+    });
+  };
+
+  const handleTraceModeChange = (mode: ExecutionSettings['traceRecordingMode']) => {
+    onSettingsChange({
+      ...settings,
+      traceRecordingMode: mode,
+    });
+  };
+
+  const handleResetDefaults = () => {
+    onSettingsChange({ ...DEFAULT_EXECUTION_SETTINGS });
+  };
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm animate-fadeIn"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="execution-settings-title"
+    >
+      <div className="relative w-full max-w-lg bg-slate-900 border border-slate-700/80 rounded-2xl shadow-2xl overflow-hidden text-slate-100">
+        {/* Header */}
+        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-800 bg-slate-900/90">
+          <div className="flex items-center gap-2.5">
+            <div className="p-2 rounded-xl bg-brand-500/10 border border-brand-500/20 text-brand-400">
+              <Settings className="w-5 h-5" />
+            </div>
+            <div>
+              <h2 id="execution-settings-title" className="text-base font-bold text-white leading-tight">
+                Execution &amp; Evidence Settings
+              </h2>
+              <p className="text-xs text-slate-400">
+                Configure screenshot capture and Playwright trace recording
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
+            aria-label="Close Execution Settings"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+
+        {/* Content Body */}
+        <div className="p-6 space-y-6 max-h-[75vh] overflow-y-auto">
+          {/* Section 1: Playwright Tracing */}
+          <div className="space-y-3">
+            <div className="flex items-center justify-between">
+              <label className="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
+                <Film className="w-4 h-4 text-indigo-400" />
+                <span>Playwright Tracing Mode</span>
+              </label>
+              <span className="text-[11px] font-mono px-2 py-0.5 rounded bg-indigo-950/60 text-indigo-300 border border-indigo-700/40">
+                {settings.traceRecordingMode}
+              </span>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+              {/* ON_FAILURE */}
+              <button
+                type="button"
+                onClick={() => handleTraceModeChange('ON_FAILURE')}
+                className={`flex flex-col text-left p-3 rounded-xl border transition-all ${
+                  settings.traceRecordingMode === 'ON_FAILURE'
+                    ? 'bg-indigo-950/50 border-indigo-500 text-white shadow-sm ring-1 ring-indigo-500'
+                    : 'bg-slate-800/60 border-slate-700/70 text-slate-300 hover:bg-slate-800 hover:border-slate-600'
+                }`}
+              >
+                <div className="flex items-center justify-between w-full mb-1">
+                  <span className="text-xs font-bold">ON_FAILURE</span>
+                  {settings.traceRecordingMode === 'ON_FAILURE' && (
+                    <Check className="w-3.5 h-3.5 text-indigo-400" />
+                  )}
+                </div>
+                <span className="text-[11px] text-slate-400 leading-tight">
+                  Retains traces on failure; discards on pass (Recommended)
+                </span>
+              </button>
+
+              {/* ALL */}
+              <button
+                type="button"
+                onClick={() => handleTraceModeChange('ALL')}
+                className={`flex flex-col text-left p-3 rounded-xl border transition-all ${
+                  settings.traceRecordingMode === 'ALL'
+                    ? 'bg-indigo-950/50 border-indigo-500 text-white shadow-sm ring-1 ring-indigo-500'
+                    : 'bg-slate-800/60 border-slate-700/70 text-slate-300 hover:bg-slate-800 hover:border-slate-600'
+                }`}
+              >
+                <div className="flex items-center justify-between w-full mb-1">
+                  <span className="text-xs font-bold">ALL</span>
+                  {settings.traceRecordingMode === 'ALL' && (
+                    <Check className="w-3.5 h-3.5 text-indigo-400" />
+                  )}
+                </div>
+                <span className="text-[11px] text-slate-400 leading-tight">
+                  Always saves full trace for both passing and failing runs
+                </span>
+              </button>
+
+              {/* OFF */}
+              <button
+                type="button"
+                onClick={() => handleTraceModeChange('OFF')}
+                className={`flex flex-col text-left p-3 rounded-xl border transition-all ${
+                  settings.traceRecordingMode === 'OFF'
+                    ? 'bg-indigo-950/50 border-indigo-500 text-white shadow-sm ring-1 ring-indigo-500'
+                    : 'bg-slate-800/60 border-slate-700/70 text-slate-300 hover:bg-slate-800 hover:border-slate-600'
+                }`}
+              >
+                <div className="flex items-center justify-between w-full mb-1">
+                  <span className="text-xs font-bold">OFF</span>
+                  {settings.traceRecordingMode === 'OFF' && (
+                    <Check className="w-3.5 h-3.5 text-indigo-400" />
+                  )}
+                </div>
+                <span className="text-[11px] text-slate-400 leading-tight">
+                  Disables trace capture completely for maximum execution speed
+                </span>
+              </button>
+            </div>
+          </div>
+
+          {/* Section 2: Screenshot Evidence Controls */}
+          <div className="space-y-3">
+            <label className="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
+              <Camera className="w-4 h-4 text-rose-400" />
+              <span>Screenshot Capture Settings</span>
+            </label>
+
+            <div className="space-y-2">
+              {/* captureScreenshotsOnFailure */}
+              <label className="flex items-start justify-between gap-3 p-3 rounded-xl bg-slate-800/50 border border-slate-700/70 hover:bg-slate-800 cursor-pointer transition-colors">
+                <div className="space-y-0.5">
+                  <div className="text-xs font-semibold text-white flex items-center gap-1.5">
+                    <span>Capture Screenshot on Failure</span>
+                    <span className="text-[10px] px-1.5 py-0.2 rounded bg-emerald-500/20 text-emerald-300 font-mono">
+                      Default
+                    </span>
+                  </div>
+                  <p className="text-[11px] text-slate-400 leading-snug">
+                    Automatically snapshots the page DOM whenever a step fails or times out.
+                  </p>
+                </div>
+                <input
+                  type="checkbox"
+                  checked={settings.captureScreenshotsOnFailure}
+                  onChange={() => handleToggle('captureScreenshotsOnFailure')}
+                  className="mt-0.5 w-4 h-4 rounded border-slate-600 bg-slate-700 text-brand-600 focus:ring-brand-500"
+                />
+              </label>
+
+              {/* captureScreenshotsBeforeStep */}
+              <label className="flex items-start justify-between gap-3 p-3 rounded-xl bg-slate-800/50 border border-slate-700/70 hover:bg-slate-800 cursor-pointer transition-colors">
+                <div className="space-y-0.5">
+                  <div className="text-xs font-semibold text-white">Capture Screenshot Before Step</div>
+                  <p className="text-[11px] text-slate-400 leading-snug">
+                    Captures a snapshot immediately before each step action is performed.
+                  </p>
+                </div>
+                <input
+                  type="checkbox"
+                  checked={settings.captureScreenshotsBeforeStep}
+                  onChange={() => handleToggle('captureScreenshotsBeforeStep')}
+                  className="mt-0.5 w-4 h-4 rounded border-slate-600 bg-slate-700 text-brand-600 focus:ring-brand-500"
+                />
+              </label>
+
+              {/* captureScreenshotsAfterStep */}
+              <label className="flex items-start justify-between gap-3 p-3 rounded-xl bg-slate-800/50 border border-slate-700/70 hover:bg-slate-800 cursor-pointer transition-colors">
+                <div className="space-y-0.5">
+                  <div className="text-xs font-semibold text-white">Capture Screenshot After Step</div>
+                  <p className="text-[11px] text-slate-400 leading-snug">
+                    Captures a snapshot immediately after each step action completes.
+                  </p>
+                </div>
+                <input
+                  type="checkbox"
+                  checked={settings.captureScreenshotsAfterStep}
+                  onChange={() => handleToggle('captureScreenshotsAfterStep')}
+                  className="mt-0.5 w-4 h-4 rounded border-slate-600 bg-slate-700 text-brand-600 focus:ring-brand-500"
+                />
+              </label>
+
+              {/* captureFullPageScreenshots */}
+              <label className="flex items-start justify-between gap-3 p-3 rounded-xl bg-slate-800/50 border border-slate-700/70 hover:bg-slate-800 cursor-pointer transition-colors">
+                <div className="space-y-0.5">
+                  <div className="text-xs font-semibold text-white">Full-Page Screenshots</div>
+                  <p className="text-[11px] text-slate-400 leading-snug">
+                    Captures the full scrollable DOM height instead of clipping to the viewport.
+                  </p>
+                </div>
+                <input
+                  type="checkbox"
+                  checked={settings.captureFullPageScreenshots}
+                  onChange={() => handleToggle('captureFullPageScreenshots')}
+                  className="mt-0.5 w-4 h-4 rounded border-slate-600 bg-slate-700 text-brand-600 focus:ring-brand-500"
+                />
+              </label>
+            </div>
+          </div>
+
+          {/* Section 3: Revision-Aware Execution */}
+          <div className="space-y-2 pt-2 border-t border-slate-800">
+            <label className="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center justify-between">
+              <span>Execution Git Revision</span>
+              <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-brand-950/60 text-brand-300 border border-brand-700/40">
+                {settings.gitRevision ? settings.gitRevision.substring(0, 7) : 'HEAD (Current)'}
+              </span>
+            </label>
+            <input
+              type="text"
+              value={settings.gitRevision || ''}
+              onChange={(e) => onSettingsChange({ ...settings, gitRevision: e.target.value.trim() || undefined })}
+              placeholder="Leave blank for HEAD, or paste commit SHA"
+              className="w-full px-3 py-2 bg-slate-950 border border-slate-700 rounded-lg text-xs font-mono text-white placeholder-slate-500 focus:outline-none focus:border-brand-500"
+            />
+            <p className="text-[11px] text-slate-400 leading-relaxed">
+              When specified, Playwright resolves all test cases and referenced objects immutably from this Git commit tree.
+            </p>
+          </div>
+
+          {/* Effective Configuration Summary Preview */}
+          <div className="p-3 rounded-xl bg-slate-950/60 border border-slate-800 space-y-1.5">
+            <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-300">
+              <Info className="w-3.5 h-3.5 text-brand-400" />
+              <span>Effective Configuration Preview</span>
+            </div>
+            <div className="flex flex-wrap gap-1.5 text-[11px]">
+              <span className="px-2 py-0.5 rounded bg-indigo-950 text-indigo-300 border border-indigo-800/60 font-mono">
+                Tracing: {settings.traceRecordingMode}
+              </span>
+              <span
+                className={`px-2 py-0.5 rounded border font-mono ${
+                  settings.captureScreenshotsOnFailure
+                    ? 'bg-rose-950/60 text-rose-300 border-rose-800/60'
+                    : 'bg-slate-800 text-slate-400 border-slate-700'
+                }`}
+              >
+                Fail Shot: {settings.captureScreenshotsOnFailure ? 'ON' : 'OFF'}
+              </span>
+              <span
+                className={`px-2 py-0.5 rounded border font-mono ${
+                  settings.captureScreenshotsBeforeStep || settings.captureScreenshotsAfterStep
+                    ? 'bg-emerald-950/60 text-emerald-300 border-emerald-800/60'
+                    : 'bg-slate-800 text-slate-400 border-slate-700'
+                }`}
+              >
+                Step Shots:{' '}
+                {settings.captureScreenshotsBeforeStep && settings.captureScreenshotsAfterStep
+                  ? 'BEFORE & AFTER'
+                  : settings.captureScreenshotsBeforeStep
+                  ? 'BEFORE'
+                  : settings.captureScreenshotsAfterStep
+                  ? 'AFTER'
+                  : 'NONE'}
+              </span>
+              {settings.captureFullPageScreenshots && (
+                <span className="px-2 py-0.5 rounded bg-amber-950/60 text-amber-300 border border-amber-800/60 font-mono">
+                  Full Page
+                </span>
+              )}
+            </div>
+          </div>
+        </div>
+
+        {/* Footer */}
+        <div className="flex items-center justify-between px-6 py-4 border-t border-slate-800 bg-slate-900/90">
+          <button
+            type="button"
+            onClick={handleResetDefaults}
+            className="inline-flex items-center gap-1.5 text-xs text-slate-400 hover:text-white transition-colors"
+          >
+            <RotateCcw className="w-3.5 h-3.5" />
+            <span>Reset to Defaults</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={onClose}
+            className="px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-500 text-white font-semibold text-xs transition-colors shadow-sm"
+          >
+            Done
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+};
