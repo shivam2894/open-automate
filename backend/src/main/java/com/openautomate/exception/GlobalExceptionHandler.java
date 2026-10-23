@@ -60,6 +60,18 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
     }
 
+    @ExceptionHandler(org.springframework.web.method.annotation.MethodArgumentTypeMismatchException.class)
+    public ResponseEntity<ApiErrorResponse> handleTypeMismatch(org.springframework.web.method.annotation.MethodArgumentTypeMismatchException ex) {
+        log.warn("Parameter type mismatch: {}", ex.getMessage());
+        ApiErrorResponse response = new ApiErrorResponse(
+                HttpStatus.BAD_REQUEST.value(),
+                "Bad Request",
+                "Invalid parameter value for '" + ex.getName() + "': " + ex.getValue(),
+                Instant.now()
+        );
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
+    }
+
     @ExceptionHandler({ProjectNotFoundException.class, TestObjectNotFoundException.class, TestCaseNotFoundException.class, TestSuiteNotFoundException.class, ExecutionNotFoundException.class, SuiteExecutionNotFoundException.class, WebSpySessionNotFoundException.class, WebRecorderSessionNotFoundException.class, java.util.NoSuchElementException.class})
     public ResponseEntity<ApiErrorResponse> handleNotFoundExceptions(Exception ex) {
         log.warn("Entity not found: {}", ex.getMessage());

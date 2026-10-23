@@ -13,15 +13,20 @@ public class Project {
     private Instant createdAt;
     private Instant updatedAt;
     private java.util.UUID ownerId;
+    private String createdBy;
 
     public Project() {
     }
 
     public Project(String id, String name, String description, ProjectType projectType, String path, Instant createdAt, Instant updatedAt) {
-        this(id, name, description, projectType, path, createdAt, updatedAt, null);
+        this(id, name, description, projectType, path, createdAt, updatedAt, null, null);
     }
 
     public Project(String id, String name, String description, ProjectType projectType, String path, Instant createdAt, Instant updatedAt, java.util.UUID ownerId) {
+        this(id, name, description, projectType, path, createdAt, updatedAt, ownerId, ownerId != null ? ownerId.toString() : null);
+    }
+
+    public Project(String id, String name, String description, ProjectType projectType, String path, Instant createdAt, Instant updatedAt, java.util.UUID ownerId, String createdBy) {
         this.id = id;
         this.name = name;
         this.description = description;
@@ -30,6 +35,15 @@ public class Project {
         this.createdAt = createdAt;
         this.updatedAt = updatedAt;
         this.ownerId = ownerId;
+        this.createdBy = createdBy;
+    }
+
+    public String getCreatedBy() {
+        return createdBy;
+    }
+
+    public void setCreatedBy(String createdBy) {
+        this.createdBy = createdBy;
     }
 
     public java.util.UUID getOwnerId() {

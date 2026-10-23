@@ -36,10 +36,14 @@ public interface ProjectJpaRepository extends JpaRepository<ProjectEntity, Strin
             u.email,
             u.fullName,
             u.status,
-            (SELECT COUNT(m) FROM ProjectMembershipEntity m WHERE m.projectId = p.id)
+            (SELECT COUNT(m) FROM ProjectMembershipEntity m WHERE m.projectId = p.id),
+            p.createdBy,
+            c.email,
+            c.fullName
         )
         FROM ProjectEntity p
         LEFT JOIN UserEntity u ON p.ownerId = u.id
+        LEFT JOIN UserEntity c ON p.createdBy = CAST(c.id AS string)
         WHERE (:search IS NULL OR LOWER(p.name) LIKE :search OR LOWER(u.email) LIKE :search)
           AND (:ownerStatus IS NULL OR u.status = :ownerStatus)
         ORDER BY p.createdAt DESC, p.id DESC
@@ -61,10 +65,14 @@ public interface ProjectJpaRepository extends JpaRepository<ProjectEntity, Strin
             u.email,
             u.fullName,
             u.status,
-            (SELECT COUNT(m) FROM ProjectMembershipEntity m WHERE m.projectId = p.id)
+            (SELECT COUNT(m) FROM ProjectMembershipEntity m WHERE m.projectId = p.id),
+            p.createdBy,
+            c.email,
+            c.fullName
         )
         FROM ProjectEntity p
         LEFT JOIN UserEntity u ON p.ownerId = u.id
+        LEFT JOIN UserEntity c ON p.createdBy = CAST(c.id AS string)
         WHERE p.id = :id
     """)
     Optional<com.openautomate.dto.admin.AdminProjectSummaryResponse> findAdminProjectSummaryById(@Param("id") String id);

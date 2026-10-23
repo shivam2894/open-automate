@@ -52,6 +52,22 @@ public class AdminUserController {
         return ResponseEntity.ok(response);
     }
 
+    @PutMapping("/{userId}/roles")
+    public ResponseEntity<AdminUserResponse> updateUserRoles(
+            @PathVariable UUID userId,
+            @Valid @RequestBody UpdateUserRolesRequest request) {
+        AdminUserResponse response = adminUserService.updateUserRoles(userId, request);
+        return ResponseEntity.ok(response);
+    }
+
+    @PatchMapping("/{userId}/roles")
+    public ResponseEntity<AdminUserResponse> patchUserRoles(
+            @PathVariable UUID userId,
+            @Valid @RequestBody UpdateUserRolesRequest request) {
+        AdminUserResponse response = adminUserService.updateUserRoles(userId, request);
+        return ResponseEntity.ok(response);
+    }
+
     @PostMapping("/{userId}/reset-password")
     public ResponseEntity<ResetPasswordResponse> resetPassword(@PathVariable UUID userId) {
         ResetPasswordResponse response = adminUserService.resetPassword(userId);

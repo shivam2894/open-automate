@@ -9,7 +9,9 @@ import com.openautomate.repository.ProjectMembershipJpaRepository;
 import com.openautomate.repository.UserJpaRepository;
 import com.openautomate.repository.entity.ProjectMembershipEntity;
 import com.openautomate.repository.entity.UserEntity;
+import com.openautomate.security.ApiTokenAuthenticationToken;
 import com.openautomate.security.SecurityUser;
+import com.openautomate.security.ServiceAccountPrincipal;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.security.access.AccessDeniedException;
@@ -56,6 +58,10 @@ public class ProjectSecurityService {
             throw new AccessDeniedException("Authentication required to access project resources");
         }
 
+        if (auth.getPrincipal() instanceof ServiceAccountPrincipal sa) {
+            throw new AccessDeniedException("Operation requires interactive human user; service account '" + sa.getServiceAccountName() + "' cannot perform this operation");
+        }
+
         UUID userId = null;
         String email = null;
 
@@ -98,6 +104,14 @@ public class ProjectSecurityService {
             return Optional.empty();
         }
 
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        if (auth != null && auth.getPrincipal() instanceof ServiceAccountPrincipal sa) {
+            if (projectId.equals(sa.getProjectId())) {
+                return Optional.ofNullable(sa.getRole());
+            }
+            return Optional.empty();
+        }
+
         try {
             UserEntity user = getCurrentUser();
             return membershipRepository.findByProjectIdAndUserId(projectId, user.getId())
@@ -129,6 +143,25 @@ public class ProjectSecurityService {
             return false;
         }
 
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        if (auth instanceof ApiTokenAuthenticationToken) {
+            if (permission == ProjectPermission.PROJECT_DELETE ||
+                permission == ProjectPermission.OWNERSHIP_TRANSFER ||
+                permission == ProjectPermission.GIT_CREDENTIAL_MANAGE) {
+                return false;
+            }
+        }
+
+        if (auth != null && auth.getPrincipal() instanceof ServiceAccountPrincipal sa) {
+            if (!projectId.equals(sa.getProjectId())) {
+                return false;
+            }
+            if (!permission.isAllowedFor(sa.getRole())) {
+                return false;
+            }
+            return sa.hasScope(permission.name());
+        }
+
         Optional<ProjectRole> roleOpt = getCurrentUserProjectRole(projectId);
         return roleOpt.map(permission::isAllowedFor).orElse(false);
     }
@@ -142,6 +175,35 @@ public class ProjectSecurityService {
     public void requirePermission(String projectId, ProjectPermission permission) {
         if (projectId == null || !projectRepository.existsById(projectId)) {
             throw new ProjectNotFoundException("Project not found: " + projectId);
+        }
+
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        if (auth instanceof ApiTokenAuthenticationToken) {
+            if (permission == ProjectPermission.PROJECT_DELETE ||
+                permission == ProjectPermission.OWNERSHIP_TRANSFER ||
+                permission == ProjectPermission.GIT_CREDENTIAL_MANAGE) {
+                log.warn("Prohibited operation for machine/API token: {}", permission);
+                throw new AccessDeniedException("Prohibited operation for API token: " + permission.name());
+            }
+        }
+
+        if (auth != null && auth.getPrincipal() instanceof ServiceAccountPrincipal sa) {
+            if (!projectId.equals(sa.getProjectId())) {
+                log.warn("Access denied: Service account '{}' belongs to project '{}', attempted cross-project access on '{}'",
+                        sa.getServiceAccountName(), sa.getProjectId(), projectId);
+                throw new AccessDeniedException("You are not a member of project: " + projectId);
+            }
+
+            if (!permission.isAllowedFor(sa.getRole())) {
+                log.warn("Access denied: Service account '{}' with role {} lacks permission {} on project '{}'",
+                        sa.getServiceAccountName(), sa.getRole(), permission, projectId);
+                throw new AccessDeniedException("Role " + sa.getRole() + " lacks permission " + permission.name() + " on project: " + projectId);
+            }
+
+            if (!sa.hasScope(permission.name())) {
+                throw new AccessDeniedException("Token lacks required scope: " + permission.name());
+            }
+            return;
         }
 
         UserEntity user = getCurrentUser();
@@ -167,6 +229,11 @@ public class ProjectSecurityService {
      */
     @Transactional(readOnly = true)
     public List<String> getAccessibleProjectIds() {
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        if (auth != null && auth.getPrincipal() instanceof ServiceAccountPrincipal sa) {
+            return List.of(sa.getProjectId());
+        }
+
         try {
             UserEntity user = getCurrentUser();
             return membershipRepository.findByUserId(user.getId()).stream()

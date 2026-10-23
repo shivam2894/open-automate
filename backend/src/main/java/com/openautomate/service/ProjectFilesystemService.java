@@ -137,13 +137,21 @@ public class ProjectFilesystemService {
                                            com.openautomate.dto.CreateProjectRequest.GitInitOption gitOption,
                                            String initialBranch) {
         log.info("Initializing project directory at {} with gitOption {}", projectDir, gitOption);
-        // Ownership check: establish whether the target directory existed before this operation
+        boolean directoryCreatedByUs = false;
         boolean existedBefore = Files.exists(projectDir);
         if (existedBefore) {
-            throw new ProjectConflictException("A directory or file already exists at project location: " + projectDir);
-        }
+            boolean onlyLease = false;
+            try (java.util.stream.Stream<Path> stream = Files.list(projectDir)) {
+                List<Path> contents = stream.toList();
+                onlyLease = contents.size() == 1 &&
+                        contents.get(0).getFileName().toString().equals(com.openautomate.model.WorkspaceCreationLease.LEASE_FILENAME);
+            } catch (IOException ignored) {}
 
-        boolean directoryCreatedByUs = false;
+            if (!onlyLease) {
+                throw new ProjectConflictException("A directory or file already exists at project location: " + projectDir);
+            }
+            directoryCreatedByUs = true;
+        }
         boolean success = false;
         try {
             // 1. Create root project directory if not already present
@@ -303,6 +311,10 @@ public class ProjectFilesystemService {
         } catch (Exception e) {
             throw (e instanceof RuntimeException) ? (RuntimeException) e : new FilesystemOperationException("Failed to delete project directory " + validated + ": " + e.getMessage(), e);
         }
+    }
+
+    public Path getDefaultWorkspacePath() {
+        return properties.getDefaultWorkspacePath();
     }
 
     private void validateAllowedLocation(Path location) {

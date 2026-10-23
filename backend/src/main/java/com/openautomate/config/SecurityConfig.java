@@ -63,6 +63,7 @@ public class SecurityConfig {
     private final SessionLifetimeFilter sessionLifetimeFilter;
     private final AccountStatusFilter accountStatusFilter;
     private final MustChangePasswordFilter mustChangePasswordFilter;
+    private final ApiTokenAuthenticationFilter apiTokenAuthenticationFilter;
 
     public SecurityConfig(
             @org.springframework.beans.factory.annotation.Autowired(required = false) CustomUserDetailsService userDetailsService,
@@ -70,13 +71,15 @@ public class SecurityConfig {
             @org.springframework.beans.factory.annotation.Autowired(required = false) JsonAccessDeniedHandler accessDeniedHandler,
             @org.springframework.beans.factory.annotation.Autowired(required = false) SessionLifetimeFilter sessionLifetimeFilter,
             @org.springframework.beans.factory.annotation.Autowired(required = false) AccountStatusFilter accountStatusFilter,
-            @org.springframework.beans.factory.annotation.Autowired(required = false) MustChangePasswordFilter mustChangePasswordFilter) {
+            @org.springframework.beans.factory.annotation.Autowired(required = false) MustChangePasswordFilter mustChangePasswordFilter,
+            @org.springframework.beans.factory.annotation.Autowired(required = false) ApiTokenAuthenticationFilter apiTokenAuthenticationFilter) {
         this.userDetailsService = userDetailsService;
         this.authenticationEntryPoint = authenticationEntryPoint != null ? authenticationEntryPoint : new JsonAuthenticationEntryPoint();
         this.accessDeniedHandler = accessDeniedHandler != null ? accessDeniedHandler : new JsonAccessDeniedHandler();
         this.sessionLifetimeFilter = sessionLifetimeFilter != null ? sessionLifetimeFilter : new SessionLifetimeFilter();
         this.accountStatusFilter = accountStatusFilter != null ? accountStatusFilter : new AccountStatusFilter(null);
         this.mustChangePasswordFilter = mustChangePasswordFilter != null ? mustChangePasswordFilter : new MustChangePasswordFilter();
+        this.apiTokenAuthenticationFilter = apiTokenAuthenticationFilter;
     }
 
     @Bean
@@ -115,6 +118,10 @@ public class SecurityConfig {
             .csrf(csrf -> csrf
                 .csrfTokenRepository(csrfTokenRepository)
                 .csrfTokenRequestHandler(requestHandler)
+                .ignoringRequestMatchers(request -> {
+                    String auth = request.getHeader("Authorization");
+                    return auth != null && auth.startsWith("Bearer oat_");
+                })
             )
             .httpBasic(AbstractHttpConfigurer::disable)
             .formLogin(AbstractHttpConfigurer::disable)
@@ -138,6 +145,10 @@ public class SecurityConfig {
         DaoAuthenticationProvider authProvider = authenticationProvider();
         if (authProvider != null) {
             http.authenticationProvider(authProvider);
+        }
+
+        if (apiTokenAuthenticationFilter != null) {
+            http.addFilterBefore(apiTokenAuthenticationFilter, BasicAuthenticationFilter.class);
         }
 
         http
@@ -199,6 +210,13 @@ public class SecurityConfig {
     @Bean
     public org.springframework.boot.web.servlet.FilterRegistrationBean<MustChangePasswordFilter> mustChangePasswordFilterRegistration(MustChangePasswordFilter filter) {
         org.springframework.boot.web.servlet.FilterRegistrationBean<MustChangePasswordFilter> registration = new org.springframework.boot.web.servlet.FilterRegistrationBean<>(filter);
+        registration.setEnabled(false);
+        return registration;
+    }
+
+    @Bean
+    public org.springframework.boot.web.servlet.FilterRegistrationBean<ApiTokenAuthenticationFilter> apiTokenAuthenticationFilterRegistration(ApiTokenAuthenticationFilter filter) {
+        org.springframework.boot.web.servlet.FilterRegistrationBean<ApiTokenAuthenticationFilter> registration = new org.springframework.boot.web.servlet.FilterRegistrationBean<>(filter);
         registration.setEnabled(false);
         return registration;
     }

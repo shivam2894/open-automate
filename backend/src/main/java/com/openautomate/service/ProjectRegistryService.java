@@ -77,6 +77,11 @@ public class ProjectRegistryService {
             throw new IllegalStateException("Project ownerId is mandatory and must be populated from authenticated identity");
         }
 
+        // Ensure createdBy audit column is populated
+        if (project.getCreatedBy() == null && project.getOwnerId() != null) {
+            project.setCreatedBy(project.getOwnerId().toString());
+        }
+
         ProjectEntity entity = ProjectEntity.fromModel(project);
         ProjectEntity saved = projectRepository.save(entity);
 

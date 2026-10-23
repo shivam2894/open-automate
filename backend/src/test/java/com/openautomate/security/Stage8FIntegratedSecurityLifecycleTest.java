@@ -34,6 +34,8 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.io.File;
 import java.io.IOException;
@@ -96,6 +98,9 @@ public class Stage8FIntegratedSecurityLifecycleTest {
     @Autowired
     private PasswordEncoder passwordEncoder;
 
+    @Autowired
+    private PlatformTransactionManager transactionManager;
+
     @TempDir
     Path tempWorkDir;
 
@@ -105,9 +110,9 @@ public class Stage8FIntegratedSecurityLifecycleTest {
 
     @BeforeEach
     void setUp() throws IOException {
+        projectRepository.deleteAll();
         membershipRepository.deleteAll();
         auditEventRepository.deleteAll();
-        projectRepository.deleteAll();
         userRepository.deleteAll();
         projectRegistryService.clear();
 
@@ -135,11 +140,12 @@ public class Stage8FIntegratedSecurityLifecycleTest {
                 now,
                 ownerUser.getId()
         );
-        testProject = projectRepository.saveAndFlush(testProject);
-
-        // Memberships
-        membershipRepository.saveAndFlush(new ProjectMembershipEntity(testProject.getId(), ownerUser.getId(), ProjectRole.OWNER));
-        membershipRepository.saveAndFlush(new ProjectMembershipEntity(testProject.getId(), maintainerUser.getId(), ProjectRole.MAINTAINER));
+        TransactionTemplate tx = new TransactionTemplate(transactionManager);
+        tx.executeWithoutResult(status -> {
+            projectRepository.save(testProject);
+            membershipRepository.save(new ProjectMembershipEntity(testProject.getId(), ownerUser.getId(), ProjectRole.OWNER));
+            membershipRepository.save(new ProjectMembershipEntity(testProject.getId(), maintainerUser.getId(), ProjectRole.MAINTAINER));
+        });
     }
 
     private MockHttpSession login(String email, String password) throws Exception {

@@ -28,6 +28,7 @@ export interface CsrfTokenResponse {
 export type ProjectRole = 'OWNER' | 'MAINTAINER' | 'VIEWER';
 
 export interface ProjectMember {
+  id?: string;
   membershipId: string;
   userId: string;
   email: string;
@@ -108,6 +109,9 @@ export interface AdminProjectSummary {
   ownerFullName: string;
   ownerStatus: 'ACTIVE' | 'SUSPENDED' | 'DEACTIVATED';
   memberCount: number;
+  createdById?: string;
+  createdByEmail?: string;
+  createdByFullName?: string;
 }
 
 export interface AdminProjectPageResponse {
@@ -125,6 +129,7 @@ export interface AdminProjectMember {
   fullName: string;
   role: 'OWNER' | 'MAINTAINER' | 'VIEWER';
   status: 'ACTIVE' | 'SUSPENDED' | 'DEACTIVATED';
+  joinedAt?: string;
 }
 
 export interface AdminTransferOwnershipPayload {
@@ -140,5 +145,71 @@ export interface AdminTransferOwnershipResponse {
   newOwnerEmail: string;
   newOwnerRole: string;
   transferredAt: string;
+}
+
+// Stage 8E12: Service Accounts & API Tokens Types
+export interface ServiceAccount {
+  id: string;
+  name: string;
+  description?: string;
+  projectId: string;
+  role: ProjectRole;
+  status: 'ACTIVE' | 'SUSPENDED' | 'REVOKED';
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CreateServiceAccountPayload {
+  name: string;
+  description?: string;
+  role: ProjectRole;
+}
+
+export interface UpdateServiceAccountPayload {
+  description?: string;
+  role?: ProjectRole;
+  status?: 'ACTIVE' | 'SUSPENDED' | 'REVOKED';
+}
+
+export interface ApiTokenSummary {
+  id: string;
+  keyId: string;
+  name: string;
+  tokenType: string;
+  serviceAccountId?: string;
+  userId?: string;
+  scopes?: string;
+  revoked: boolean;
+  revokedAt?: string;
+  expired: boolean;
+  expiresAt: string;
+  lastUsedAt?: string;
+  createdAt: string;
+}
+
+export interface CreateApiTokenPayload {
+  name: string;
+  expiresInDays?: number;
+  scopes?: string;
+}
+
+export interface CreatePersonalTokenPayload {
+  name: string;
+  expiresInDays?: number;
+}
+
+export interface RotateApiTokenPayload {
+  expiresInDays?: number;
+}
+
+export interface CreateApiTokenResponse {
+  id: string;
+  keyId: string;
+  name: string;
+  tokenType: string;
+  rawToken: string;
+  scopes?: string;
+  expiresAt: string;
+  createdAt: string;
 }
 

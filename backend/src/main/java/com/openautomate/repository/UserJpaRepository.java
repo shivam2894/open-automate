@@ -12,6 +12,10 @@ public interface UserJpaRepository extends JpaRepository<UserEntity, UUID> {
 
     Optional<UserEntity> findByEmailIgnoreCase(String email);
 
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    @org.springframework.data.jpa.repository.Query("SELECT u FROM UserEntity u WHERE u.id = :id")
+    Optional<UserEntity> findByIdForUpdate(@org.springframework.data.repository.query.Param("id") UUID id);
+
     boolean existsByEmailIgnoreCase(String email);
 
     @org.springframework.data.jpa.repository.Query("SELECT COUNT(u) FROM UserEntity u JOIN u.platformRoles r WHERE r.role = :role AND u.status = :status")

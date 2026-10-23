@@ -27,6 +27,9 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
+
 import java.io.File;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -68,6 +71,9 @@ public class ProjectSecurityIntegrationTest {
     @Autowired
     private LoginAttemptService loginAttemptService;
 
+    @Autowired
+    private PlatformTransactionManager transactionManager;
+
     private UserEntity ownerUser;
     private UserEntity maintainerUser;
     private UserEntity viewerUser;
@@ -80,8 +86,8 @@ public class ProjectSecurityIntegrationTest {
     void setUp() throws Exception {
         loginAttemptService.reset();
         auditRepository.deleteAll();
-        membershipRepository.deleteAll();
         projectRepository.deleteAll();
+        membershipRepository.deleteAll();
         userRepository.deleteAll();
         projectRegistryService.clear();
 
@@ -122,12 +128,15 @@ public class ProjectSecurityIntegrationTest {
                 now,
                 ownerUser.getId()
         );
-        testProject = projectRepository.saveAndFlush(testProject);
 
-        // 3. Create memberships
-        membershipRepository.saveAndFlush(new ProjectMembershipEntity(testProject.getId(), ownerUser.getId(), ProjectRole.OWNER));
-        membershipRepository.saveAndFlush(new ProjectMembershipEntity(testProject.getId(), maintainerUser.getId(), ProjectRole.MAINTAINER));
-        membershipRepository.saveAndFlush(new ProjectMembershipEntity(testProject.getId(), viewerUser.getId(), ProjectRole.VIEWER));
+        // 3. Create memberships and project atomically
+        TransactionTemplate tx = new TransactionTemplate(transactionManager);
+        tx.executeWithoutResult(status -> {
+            projectRepository.save(testProject);
+            membershipRepository.save(new ProjectMembershipEntity(testProject.getId(), ownerUser.getId(), ProjectRole.OWNER));
+            membershipRepository.save(new ProjectMembershipEntity(testProject.getId(), maintainerUser.getId(), ProjectRole.MAINTAINER));
+            membershipRepository.save(new ProjectMembershipEntity(testProject.getId(), viewerUser.getId(), ProjectRole.VIEWER));
+        });
     }
 
     private MockHttpSession loginAs(String email, String password) throws Exception {

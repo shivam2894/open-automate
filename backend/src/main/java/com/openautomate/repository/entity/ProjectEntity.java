@@ -73,6 +73,7 @@ public class ProjectEntity {
         entity.setCreatedAt(model.getCreatedAt());
         entity.setUpdatedAt(model.getUpdatedAt());
         entity.setOwnerId(model.getOwnerId());
+        entity.setCreatedBy(model.getCreatedBy());
         return entity;
     }
 
@@ -86,6 +87,7 @@ public class ProjectEntity {
         model.setCreatedAt(this.createdAt);
         model.setUpdatedAt(this.updatedAt);
         model.setOwnerId(this.ownerId);
+        model.setCreatedBy(this.createdBy);
         return model;
     }
 

@@ -1330,6 +1330,24 @@ As established in Stage 8E1 and 8E2 (see `docs/security/stage-8e1-clean-slate-re
 
 ---
 
+## 14. Single-Node Concurrency Boundary & Operational Architecture (Finding F-03 Resolution)
+
+### 14.1 Current Single-JVM Concurrency Lock Boundary
+`ProjectConcurrencyLockService` implements an in-memory lock coordination mechanism backed by a `ConcurrentHashMap<String, ReentrantLock>`. This service serializes concurrent filesystem mutations within a single JVM process:
+- Workspace creation lease writing and filesystem initialization (`ProjectService.createProject`).
+- Git repository operations (commit, pull, push, branch creation, conflict resolution).
+- Workspace orphan directory reconciliation and quarantine moves (`WorkspaceReconciliationService`).
+
+### 14.2 Operational Assumption & Cluster Coordination Prerequisites
+- **Current Operational Assumption**: OpenAutomate Stage 8 operates as a single-node application instance accessing a local or network-attached workspace filesystem. Within this single JVM, `ReentrantLock` guarantees zero race conditions between worker threads, web requests, and background jobs.
+- **Horizontal Scaling & Multi-Node Clusters**: In a clustered environment where multiple OpenAutomate JVM instances share a common filesystem, in-memory `ReentrantLock` cannot synchronize across process boundaries.
+- **Required Coordination Mechanism for Clustering**: When scaling horizontally across multiple nodes (post-Stage 9 enterprise roadmap):
+  1. PostgreSQL Advisory Locks (`pg_advisory_xact_lock` / `pg_advisory_lock` keyed by project ID 64-bit hash) or a distributed lock manager (e.g., Redis Redlock) must be introduced to coordinate cross-instance workspace mutations.
+  2. Workspace lease reconciliation must leverage database-backed distributed leases rather than single-node memory locks.
+- **Strict Boundary**: No distributed coordination infrastructure (Redis, advisory locks, cluster queues) is introduced in Stage 8, maintaining strict architectural scope while clearly documenting the operational boundary.
+
+---
+
 ## 15. Stage 8 Governance & Implementation Roadmap Boundaries
 
 - **Stage 8A**: Persistence Architecture Audit & Clean-Start Plan — **Completed**.
@@ -1349,9 +1367,9 @@ As established in Stage 8E1 and 8E2 (see `docs/security/stage-8e1-clean-slate-re
 - **Stage 8E9**: Project Member Management UI & RBAC Integration — **Completed & Audited**.
 - **Stage 8E10**: Platform Administration & In-App User Management — **Completed & Audited**.
 - **Stage 8E11**: Administrative Project Governance & Ownership Override — **Completed & Audited** (`docs/security/stage-8e11-security-audit-report.md`).
-- **Stage 8E12**: API Tokens & Service Accounts — **Architecture & Design Completed** (`docs/security/stage-8e12-architecture-and-design.md`; Pending Implementation Authorization).
+- **Stage 8E12**: API Tokens, Service Accounts, Database Ownership Invariants & Workspace Creation Lease Reconciliation Protocol — **Completed & Verified** (`docs/security/stage-8e12-implementation-report.md`).
 - **Stage 8F**: Enterprise Security Hardening & End-to-End Validation — **Completed & Audited**.
-- **Stage 9**: Test Suites Parallel Workers & Scheduling — **Strictly Blocked** until Stage 8E complete and approved.
+- **Stage 9**: Test Suites Parallel Workers & Scheduling — **Strictly Blocked** until Stage 8 approval.
 
 
 

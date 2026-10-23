@@ -29,6 +29,9 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
+
 import java.io.File;
 import java.nio.file.Files;
 import java.time.Instant;
@@ -73,6 +76,9 @@ public class CrossProjectIdorSecurityTest {
     @Autowired
     private LoginAttemptService loginAttemptService;
 
+    @Autowired
+    private PlatformTransactionManager transactionManager;
+
     private UserEntity userA;
     private UserEntity userB;
     private UserEntity platformAdminUser;
@@ -87,8 +93,8 @@ public class CrossProjectIdorSecurityTest {
         loginAttemptService.reset();
         auditRepository.deleteAll();
         executionRepository.deleteAll();
-        membershipRepository.deleteAll();
         projectRepository.deleteAll();
+        membershipRepository.deleteAll();
         userRepository.deleteAll();
         projectRegistryService.clear();
 
@@ -110,18 +116,25 @@ public class CrossProjectIdorSecurityTest {
         // 2. Project A (Owned by User A)
         File dirA = Files.createTempDirectory("oa-idor-a-").toFile();
         dirA.deleteOnExit();
-        projectA = projectRepository.saveAndFlush(new ProjectEntity(
+        projectA = new ProjectEntity(
                 "proj-a", "Project A", "Desc A", ProjectType.WEB, dirA.getAbsolutePath(), now, now, userA.getId()
-        ));
-        membershipRepository.saveAndFlush(new ProjectMembershipEntity(projectA.getId(), userA.getId(), ProjectRole.OWNER));
+        );
 
         // 3. Project B (Owned by User B)
         File dirB = Files.createTempDirectory("oa-idor-b-").toFile();
         dirB.deleteOnExit();
-        projectB = projectRepository.saveAndFlush(new ProjectEntity(
+        projectB = new ProjectEntity(
                 "proj-b", "Project B", "Desc B", ProjectType.WEB, dirB.getAbsolutePath(), now, now, userB.getId()
-        ));
-        membershipRepository.saveAndFlush(new ProjectMembershipEntity(projectB.getId(), userB.getId(), ProjectRole.OWNER));
+        );
+
+        TransactionTemplate tx = new TransactionTemplate(transactionManager);
+        tx.executeWithoutResult(status -> {
+            projectRepository.save(projectA);
+            membershipRepository.save(new ProjectMembershipEntity(projectA.getId(), userA.getId(), ProjectRole.OWNER));
+
+            projectRepository.save(projectB);
+            membershipRepository.save(new ProjectMembershipEntity(projectB.getId(), userB.getId(), ProjectRole.OWNER));
+        });
 
         // 4. Execution belonging to Project B
         executionOfProjectB = new ExecutionEntity();

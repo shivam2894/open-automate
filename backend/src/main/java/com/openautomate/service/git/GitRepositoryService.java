@@ -96,6 +96,9 @@ public class GitRepositoryService {
     @Lazy
     private ProjectChangeService projectChangeService;
 
+    @Autowired(required = false)
+    private com.openautomate.service.ProjectConcurrencyLockService concurrencyLockService;
+
     public GitRepositoryService() {
         this.projectChangeService = new ProjectChangeService(this);
     }
@@ -106,6 +109,10 @@ public class GitRepositoryService {
 
     public void setProjectChangeService(ProjectChangeService projectChangeService) {
         this.projectChangeService = projectChangeService;
+    }
+
+    public void setConcurrencyLockService(com.openautomate.service.ProjectConcurrencyLockService concurrencyLockService) {
+        this.concurrencyLockService = concurrencyLockService;
     }
 
     public String getDefaultAuthorName() {
@@ -120,6 +127,7 @@ public class GitRepositoryService {
             "reports/\n" +
             "artifacts/\n" +
             ".openautomate/\n" +
+            ".openautomate-creation-lease.json\n" +
             "*.log\n" +
             "*.tmp\n" +
             ".DS_Store\n" +
@@ -132,6 +140,9 @@ public class GitRepositoryService {
      * operations on independent projects.
      */
     public ReentrantLock getProjectLock(Path projectPath) {
+        if (concurrencyLockService != null) {
+            return concurrencyLockService.getProjectLock(projectPath);
+        }
         String key = projectPath.toAbsolutePath().normalize().toString();
         return projectLocks.computeIfAbsent(key, k -> new ReentrantLock());
     }

@@ -207,6 +207,68 @@ public class AdminUserService {
     }
 
     @Transactional
+    public AdminUserResponse updateUserRoles(UUID userId, UpdateUserRolesRequest request) {
+        UserEntity targetUser = userRepository.findById(userId)
+                .orElseThrow(() -> new NoSuchElementException("User not found: " + userId));
+
+        UserEntity currentUser = securityService.getCurrentUser();
+
+        Set<PlatformRole> desiredRoles = new HashSet<>();
+        if (request.getRoles() != null && !request.getRoles().isEmpty()) {
+            desiredRoles.addAll(request.getRoles());
+        } else if (request.getAdmin() != null) {
+            desiredRoles.add(PlatformRole.ROLE_USER);
+            if (request.getAdmin()) {
+                desiredRoles.add(PlatformRole.ROLE_ADMIN);
+            }
+        } else {
+            throw new IllegalArgumentException("Either 'roles' or 'admin' flag must be provided");
+        }
+        desiredRoles.add(PlatformRole.ROLE_USER);
+
+        boolean currentlyAdmin = targetUser.hasRole(PlatformRole.ROLE_ADMIN);
+        boolean willBeAdmin = desiredRoles.contains(PlatformRole.ROLE_ADMIN);
+
+        // 1. Prevent self-demotion
+        if (currentlyAdmin && !willBeAdmin && currentUser.getId().equals(targetUser.getId())) {
+            throw new IllegalArgumentException("Cannot revoke administrator role from your own administrator account");
+        }
+
+        // 2. Prevent removing administrator role from the last active administrator
+        if (currentlyAdmin && !willBeAdmin && targetUser.getStatus() == UserStatus.ACTIVE) {
+            long activeAdminCount = userRepository.countByRoleAndStatus(PlatformRole.ROLE_ADMIN, UserStatus.ACTIVE);
+            if (activeAdminCount <= 1) {
+                throw new ProjectConflictException("Cannot remove administrator role from the last active administrator on the platform");
+            }
+        }
+
+        Set<PlatformRole> previousRoles = new HashSet<>(targetUser.getRoles());
+        targetUser.setRoles(desiredRoles);
+        targetUser.setUpdatedAt(Instant.now());
+        UserEntity saved = userRepository.saveAndFlush(targetUser);
+
+        auditService.recordAuditEvent(
+                "ADMIN_USER_ROLES_CHANGED",
+                currentUser.getId(),
+                currentUser.getEmail(),
+                null,
+                null,
+                Map.of(
+                        "targetUserId", saved.getId().toString(),
+                        "targetEmail", saved.getEmail(),
+                        "previousRoles", previousRoles.stream().map(Enum::name).collect(Collectors.toList()),
+                        "newRoles", saved.getRoles().stream().map(Enum::name).collect(Collectors.toList())
+                )
+        );
+
+        log.info("Administrator '{}' changed roles of user '{}' from {} to {}",
+                currentUser.getEmail(), saved.getEmail(), previousRoles, saved.getRoles());
+
+        long ownedCount = projectRepository.countByOwnerId(saved.getId());
+        return AdminUserResponse.fromEntity(saved, ownedCount);
+    }
+
+    @Transactional
     public ResetPasswordResponse resetPassword(UUID userId) {
         UserEntity targetUser = userRepository.findById(userId)
                 .orElseThrow(() -> new NoSuchElementException("User not found: " + userId));

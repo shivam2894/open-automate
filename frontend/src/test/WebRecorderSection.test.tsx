@@ -212,7 +212,10 @@ describe('WebRecorderSection Component', () => {
         },
       ],
     };
-    vi.mocked(api.addRecorderAssertion).mockResolvedValue(sessionWithAssertion);
+    vi.mocked(api.addRecorderAssertion).mockImplementation(async () => {
+      vi.mocked(api.getRecorderSession).mockResolvedValue(sessionWithAssertion);
+      return sessionWithAssertion;
+    });
 
     render(<WebRecorderSection projectId={projectId} />);
     await user.click(screen.getByRole('button', { name: /Start Recording/i }));

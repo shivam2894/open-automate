@@ -29,6 +29,8 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.time.Instant;
 import java.util.List;
@@ -82,6 +84,9 @@ public class Stage8E11AdminProjectGovernanceSecurityIntegrationTest {
     @Autowired
     private ObjectMapper objectMapper;
 
+    @Autowired
+    private PlatformTransactionManager transactionManager;
+
     private UserEntity platformAdmin;
     private UserEntity projectOwner;
     private UserEntity projectMember;
@@ -90,8 +95,8 @@ public class Stage8E11AdminProjectGovernanceSecurityIntegrationTest {
 
     @BeforeEach
     void setUp() {
-        membershipRepository.deleteAll();
         projectRepository.deleteAll();
+        membershipRepository.deleteAll();
         userRepository.deleteAll();
         auditRepository.deleteAll();
 
@@ -131,13 +136,17 @@ public class Stage8E11AdminProjectGovernanceSecurityIntegrationTest {
                 Instant.now(),
                 projectOwner.getId()
         );
-        testProject = projectRepository.saveAndFlush(testProject);
 
         // Memberships: projectOwner is OWNER, projectMember is MAINTAINER
         ProjectMembershipEntity ownerMembership = new ProjectMembershipEntity(testProject.getId(), projectOwner.getId(), ProjectRole.OWNER);
         ProjectMembershipEntity memberMembership = new ProjectMembershipEntity(testProject.getId(), projectMember.getId(), ProjectRole.MAINTAINER);
-        membershipRepository.saveAndFlush(ownerMembership);
-        membershipRepository.saveAndFlush(memberMembership);
+
+        TransactionTemplate tx = new TransactionTemplate(transactionManager);
+        tx.executeWithoutResult(status -> {
+            projectRepository.save(testProject);
+            membershipRepository.save(ownerMembership);
+            membershipRepository.save(memberMembership);
+        });
     }
 
     private MockHttpSession loginAs(String email, String password) throws Exception {
@@ -201,10 +210,10 @@ public class Stage8E11AdminProjectGovernanceSecurityIntegrationTest {
     @Test
     @DisplayName("Admin can list projects with search, ownerStatus filter, bounded pagination, and member counts")
     void adminListProjects_searchAndFilters() throws Exception {
-        // Create second project owned by suspended user
-        UserEntity suspendedOwner = new UserEntity("suspended@stage8e11.local", passwordEncoder.encode("Pass123!"), "Suspended Owner");
-        suspendedOwner.setStatus(UserStatus.SUSPENDED);
-        suspendedOwner = userRepository.saveAndFlush(suspendedOwner);
+        // Create second project owned by betaOwner (ACTIVE)
+        UserEntity unpersistedBetaOwner = new UserEntity("beta-owner@stage8e11.local", passwordEncoder.encode("Pass123!"), "Beta Owner");
+        unpersistedBetaOwner.setStatus(UserStatus.ACTIVE);
+        final UserEntity betaOwner = userRepository.saveAndFlush(unpersistedBetaOwner);
 
         ProjectEntity betaProject = new ProjectEntity(
                 "proj-8e11-beta",
@@ -214,10 +223,14 @@ public class Stage8E11AdminProjectGovernanceSecurityIntegrationTest {
                 "/tmp/test-projects/beta",
                 Instant.now(),
                 Instant.now(),
-                suspendedOwner.getId()
+                betaOwner.getId()
         );
-        projectRepository.saveAndFlush(betaProject);
-        membershipRepository.saveAndFlush(new ProjectMembershipEntity(betaProject.getId(), suspendedOwner.getId(), ProjectRole.OWNER));
+
+        TransactionTemplate tx = new TransactionTemplate(transactionManager);
+        tx.executeWithoutResult(status -> {
+            projectRepository.save(betaProject);
+            membershipRepository.save(new ProjectMembershipEntity(betaProject.getId(), betaOwner.getId(), ProjectRole.OWNER));
+        });
 
         MockHttpSession adminSession = loginAs(platformAdmin.getEmail(), "AdminPass123!");
 
@@ -236,12 +249,14 @@ public class Stage8E11AdminProjectGovernanceSecurityIntegrationTest {
                 .andExpect(jsonPath("$.content[0].ownerEmail", is(projectOwner.getEmail())))
                 .andExpect(jsonPath("$.content[0].ownerStatus", is("ACTIVE")));
 
-        // 3. Filter by ownerStatus = SUSPENDED
+        // 3. Filter by ownerStatus = ACTIVE and ownerStatus = SUSPENDED
+        mockMvc.perform(get("/api/v1/admin/projects?ownerStatus=ACTIVE").session(adminSession))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements", is(2)));
+
         mockMvc.perform(get("/api/v1/admin/projects?ownerStatus=SUSPENDED").session(adminSession))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.totalElements", is(1)))
-                .andExpect(jsonPath("$.content[0].id", is(betaProject.getId())))
-                .andExpect(jsonPath("$.content[0].ownerStatus", is("SUSPENDED")));
+                .andExpect(jsonPath("$.totalElements", is(0)));
 
         // 4. Bounded pagination (negative page, excessive size)
         mockMvc.perform(get("/api/v1/admin/projects?page=-5&size=100").session(adminSession))

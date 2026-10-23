@@ -6,6 +6,7 @@ import com.openautomate.dto.ProjectDeletionCheckResponse;
 import com.openautomate.dto.ProjectDetailsResponse;
 import com.openautomate.dto.ProjectSummaryResponse;
 import com.openautomate.dto.git.GitPushResponse;
+import com.openautomate.exception.FilesystemOperationException;
 import com.openautomate.exception.GitOperationException;
 import com.openautomate.exception.ProjectConflictException;
 import com.openautomate.exception.ProjectNotFoundException;
@@ -16,6 +17,8 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
+import java.io.IOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.time.Instant;
@@ -33,18 +36,32 @@ public class ProjectService {
     private final com.openautomate.service.git.GitRepositoryService gitRepositoryService;
     private final com.openautomate.service.git.ProjectGitCredentialService credentialService;
     private final com.openautomate.service.auth.ProjectSecurityService securityService;
+    private final ProjectConcurrencyLockService lockService;
+    private final com.fasterxml.jackson.databind.ObjectMapper objectMapper;
+
+    public ProjectService(ProjectFilesystemService filesystemService,
+                          ProjectRegistryService registryService,
+                          com.openautomate.service.git.GitRepositoryService gitRepositoryService,
+                          com.openautomate.service.git.ProjectGitCredentialService credentialService,
+                          com.openautomate.service.auth.ProjectSecurityService securityService) {
+        this(filesystemService, registryService, gitRepositoryService, credentialService, securityService, new ProjectConcurrencyLockService());
+    }
 
     @org.springframework.beans.factory.annotation.Autowired
     public ProjectService(ProjectFilesystemService filesystemService,
                           ProjectRegistryService registryService,
                           com.openautomate.service.git.GitRepositoryService gitRepositoryService,
                           com.openautomate.service.git.ProjectGitCredentialService credentialService,
-                          com.openautomate.service.auth.ProjectSecurityService securityService) {
+                          com.openautomate.service.auth.ProjectSecurityService securityService,
+                          @org.springframework.beans.factory.annotation.Autowired(required = false) ProjectConcurrencyLockService lockService) {
         this.filesystemService = java.util.Objects.requireNonNull(filesystemService, "ProjectFilesystemService must not be null");
         this.registryService = java.util.Objects.requireNonNull(registryService, "ProjectRegistryService must not be null");
         this.gitRepositoryService = gitRepositoryService;
         this.credentialService = credentialService;
         this.securityService = java.util.Objects.requireNonNull(securityService, "ProjectSecurityService must not be null");
+        this.lockService = lockService != null ? lockService : new ProjectConcurrencyLockService();
+        this.objectMapper = new com.fasterxml.jackson.databind.ObjectMapper();
+        this.objectMapper.findAndRegisterModules();
     }
 
     public ProjectSummaryResponse createProject(CreateProjectRequest request) {
@@ -78,38 +95,68 @@ public class ProjectService {
                 projectPath.toString(),
                 now,
                 now,
-                ownerId
+                ownerId,
+                ownerId.toString()
         );
 
-        // 2. Initialize filesystem structure with chosen Git option
-        filesystemService.initializeProjectDirectory(projectPath, project, request.getGitOption(), request.getInitialBranch());
-
-        // Configure remote if requested
-        if (request.getGitOption() == CreateProjectRequest.GitInitOption.CONNECT_REMOTE) {
-            if (request.getRemoteUrl() != null && !request.getRemoteUrl().isBlank() && gitRepositoryService != null) {
-                gitRepositoryService.addRemote(projectPath, request.getRemoteName(), request.getRemoteUrl().trim());
-            }
-            if (request.isSaveCredentials() && request.getSyncToken() != null && !request.getSyncToken().isBlank() && credentialService != null) {
-                credentialService.saveCredentials(projectId, new com.openautomate.dto.git.SaveGitCredentialsRequest("TOKEN", request.getSyncUsername(), request.getSyncToken().trim()));
-            }
-        }
-
-        // 3. Register project
+        java.util.concurrent.locks.ReentrantLock lock = lockService.getProjectLock(projectPath);
+        lock.lock();
+        Path leaseFile = projectPath.resolve(com.openautomate.model.WorkspaceCreationLease.LEASE_FILENAME);
         try {
-            registryService.save(project);
-        } catch (Exception ex) {
-            log.error("Failed to register project after filesystem initialization, rolling back filesystem...", ex);
-            // Delete project directory if registry fails to maintain consistency
-            try {
-                org.springframework.util.FileSystemUtils.deleteRecursively(projectPath);
-            } catch (Exception e) {
-                log.error("Failed to clean up project directory after registry failure: {}", projectPath, e);
+            // Write creation lease before filesystem initialization
+            if (!Files.exists(projectPath)) {
+                Files.createDirectories(projectPath);
             }
-            throw ex;
-        }
+            com.openautomate.model.WorkspaceCreationLease lease = new com.openautomate.model.WorkspaceCreationLease(
+                    UUID.randomUUID(),
+                    projectId,
+                    ownerId,
+                    now,
+                    now.plus(5, java.time.temporal.ChronoUnit.MINUTES),
+                    com.openautomate.model.WorkspaceCreationLease.STATUS_INITIALIZING
+            );
+            objectMapper.writeValue(leaseFile.toFile(), lease);
 
-        log.info("Project created and registered successfully: {} ({}) with owner {}", project.getName(), project.getId(), ownerId);
-        return ProjectSummaryResponse.from(project);
+            // 2. Initialize filesystem structure with chosen Git option
+            filesystemService.initializeProjectDirectory(projectPath, project, request.getGitOption(), request.getInitialBranch());
+
+            // Configure remote if requested
+            if (request.getGitOption() == CreateProjectRequest.GitInitOption.CONNECT_REMOTE) {
+                if (request.getRemoteUrl() != null && !request.getRemoteUrl().isBlank() && gitRepositoryService != null) {
+                    gitRepositoryService.addRemote(projectPath, request.getRemoteName(), request.getRemoteUrl().trim());
+                }
+                if (request.isSaveCredentials() && request.getSyncToken() != null && !request.getSyncToken().isBlank() && credentialService != null) {
+                    credentialService.saveCredentials(projectId, new com.openautomate.dto.git.SaveGitCredentialsRequest("TOKEN", request.getSyncUsername(), request.getSyncToken().trim()));
+                }
+            }
+
+            // 3. Register project
+            try {
+                registryService.save(project);
+            } catch (Exception ex) {
+                log.error("Failed to register project after filesystem initialization, rolling back filesystem...", ex);
+                try {
+                    org.springframework.util.FileSystemUtils.deleteRecursively(projectPath);
+                } catch (Exception e) {
+                    log.error("Failed to clean up project directory after registry failure: {}", projectPath, e);
+                }
+                throw ex;
+            }
+
+            // Finalization: remove creation lease
+            try {
+                Files.deleteIfExists(leaseFile);
+            } catch (Exception e) {
+                log.warn("Failed to delete creation lease file: {}", leaseFile, e);
+            }
+
+            log.info("Project created and registered successfully: {} ({}) with owner {}", project.getName(), project.getId(), ownerId);
+            return ProjectSummaryResponse.from(project);
+        } catch (IOException ioEx) {
+            throw new FilesystemOperationException("Failed to write creation lease: " + ioEx.getMessage(), ioEx);
+        } finally {
+            lock.unlock();
+        }
     }
 
     public List<ProjectSummaryResponse> listProjects() {

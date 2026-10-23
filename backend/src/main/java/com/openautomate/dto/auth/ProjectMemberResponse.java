@@ -31,6 +31,9 @@ public class ProjectMemberResponse {
     public UUID getId() { return id; }
     public void setId(UUID id) { this.id = id; }
 
+    public UUID getMembershipId() { return id; }
+    public void setMembershipId(UUID membershipId) { this.id = membershipId; }
+
     public String getProjectId() { return projectId; }
     public void setProjectId(String projectId) { this.projectId = projectId; }
 

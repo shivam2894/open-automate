@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, fireEvent } from '@testing-library/react';
 import { MemoryRouter, Routes, Route } from 'react-router-dom';
 import { AdminRoute } from '../components/auth/AdminRoute';
 import { UsersManagementPage } from '../pages/UsersManagementPage';
@@ -16,6 +16,7 @@ vi.mock('../api/client', async () => {
       adminListUsers: vi.fn(),
       adminCreateUser: vi.fn(),
       adminUpdateUserStatus: vi.fn(),
+      adminUpdateUserRoles: vi.fn(),
       adminResetPassword: vi.fn(),
       adminUnlockAccount: vi.fn(),
     },
@@ -184,5 +185,52 @@ describe('Stage 8E10 Admin User Management Frontend Tests', () => {
 
     expect(screen.getByText('Admin')).toBeInTheDocument();
     expect(screen.getByText('Change Required')).toBeInTheDocument();
+  });
+
+  it('clicking edit role button opens role management modal and saves changes', async () => {
+    vi.spyOn(AuthContextModule, 'useAuth').mockReturnValue({
+      user: {
+        id: '00000000-0000-0000-0000-000000000001',
+        email: 'admin@openautomate.local',
+        fullName: 'Administrator',
+        roles: ['ROLE_ADMIN', 'ROLE_USER'],
+        mustChangePassword: false,
+        status: 'ACTIVE',
+        lastLoginAt: null,
+      },
+      isAuthenticated: true,
+      isLoading: false,
+      mustChangePassword: false,
+      login: vi.fn(),
+      logout: vi.fn(),
+      changePassword: vi.fn(),
+      refreshSession: vi.fn(),
+    });
+
+    vi.mocked(api.adminListUsers).mockResolvedValue(mockPageResponse);
+    vi.mocked(api.adminUpdateUserRoles).mockResolvedValue({
+      ...mockUsers[1],
+      roles: ['ROLE_ADMIN', 'ROLE_USER'],
+    });
+
+    render(
+      <MemoryRouter>
+        <UsersManagementPage />
+      </MemoryRouter>
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText('engineer@openautomate.local')).toBeInTheDocument();
+    });
+
+    // Find the edit role button for engineer
+    const editBtn = screen.getByTitle('Change platform role for Engineer One');
+    expect(editBtn).toBeInTheDocument();
+    fireEvent.click(editBtn);
+
+    // Verify modal is open
+    expect(screen.getByText('Edit Platform Roles')).toBeInTheDocument();
+    expect(screen.getByText('Modify platform authorization privileges')).toBeInTheDocument();
+    expect(screen.getByText('Save Roles')).toBeInTheDocument();
   });
 });

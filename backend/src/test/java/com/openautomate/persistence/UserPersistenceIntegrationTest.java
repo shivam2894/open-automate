@@ -51,8 +51,8 @@ class UserPersistenceIntegrationTest {
     @BeforeEach
     void setUp() {
         auditRepository.deleteAll();
-        membershipRepository.deleteAll();
         projectRepository.deleteAll();
+        membershipRepository.deleteAll();
         userRepository.deleteAll();
     }
 

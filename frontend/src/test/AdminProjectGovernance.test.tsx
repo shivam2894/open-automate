@@ -296,4 +296,63 @@ describe('Stage 8E11 Admin Project Governance Frontend Tests', () => {
       expect(screen.getByText(/Successfully reassigned ownership of project 'Alpha Ecommerce App'/i)).toBeInTheDocument();
     });
   });
+
+  it('clicking member count opens project members modal and lists members', async () => {
+    vi.spyOn(AuthContextModule, 'useAuth').mockReturnValue({
+      user: {
+        id: 'admin-1',
+        email: 'admin@openautomate.local',
+        fullName: 'Platform Admin',
+        roles: ['ROLE_ADMIN', 'ROLE_USER'],
+        mustChangePassword: false,
+        status: 'ACTIVE',
+        lastLoginAt: '2026-10-23T09:00:00Z',
+      },
+      isAuthenticated: true,
+      isLoading: false,
+      mustChangePassword: false,
+      login: vi.fn(),
+      logout: vi.fn(),
+      changePassword: vi.fn(),
+      refreshSession: vi.fn(),
+    });
+
+    vi.mocked(api.adminListProjects).mockResolvedValue(mockPageResponse);
+    vi.mocked(api.adminGetProjectMembers).mockResolvedValue(mockMembers);
+
+    render(
+      <MemoryRouter initialEntries={['/admin/projects']}>
+        <AdminProjectsPage />
+      </MemoryRouter>
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText('Alpha Ecommerce App')).toBeInTheDocument();
+    });
+
+    // Find the member count button for Alpha Ecommerce App
+    const memberBtn = screen.getByTitle('View 3 member(s) of Alpha Ecommerce App');
+    expect(memberBtn).toBeInTheDocument();
+    fireEvent.click(memberBtn);
+
+    // Modal opens
+    await waitFor(() => {
+      expect(screen.getByText('Project Members')).toBeInTheDocument();
+      expect(api.adminGetProjectMembers).toHaveBeenCalledWith('proj-alpha-123');
+    });
+
+    // Verify member entries are shown
+    expect(screen.getAllByText('Alice Owner').length).toBeGreaterThanOrEqual(2);
+    expect(screen.getByText('Evan Engineer')).toBeInTheDocument();
+    expect(screen.getByText('Ian Inactive')).toBeInTheDocument();
+    expect(screen.getByText('Primary Owner')).toBeInTheDocument();
+
+    // Close modal
+    const closeBtn = screen.getByTitle('Close modal');
+    fireEvent.click(closeBtn);
+
+    await waitFor(() => {
+      expect(screen.queryByTitle('Close modal')).not.toBeInTheDocument();
+    });
+  });
 });

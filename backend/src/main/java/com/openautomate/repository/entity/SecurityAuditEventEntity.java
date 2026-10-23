@@ -38,6 +38,9 @@ public class SecurityAuditEventEntity {
     @Column(name = "details", columnDefinition = "jsonb")
     private String details;
 
+    @Column(name = "service_account_id")
+    private UUID serviceAccountId;
+
     @Column(name = "created_at", nullable = false)
     private Instant createdAt = Instant.now();
 
@@ -46,6 +49,11 @@ public class SecurityAuditEventEntity {
 
     public SecurityAuditEventEntity(String eventType, UUID userId, String userEmail, String ipAddress,
                                     String userAgent, String projectId, String details) {
+        this(eventType, userId, userEmail, ipAddress, userAgent, projectId, details, null);
+    }
+
+    public SecurityAuditEventEntity(String eventType, UUID userId, String userEmail, String ipAddress,
+                                    String userAgent, String projectId, String details, UUID serviceAccountId) {
         this.id = UUID.randomUUID();
         this.eventType = eventType;
         this.userId = userId;
@@ -54,6 +62,7 @@ public class SecurityAuditEventEntity {
         this.userAgent = userAgent;
         this.projectId = projectId;
         this.details = details;
+        this.serviceAccountId = serviceAccountId;
         this.createdAt = Instant.now();
     }
 
@@ -119,6 +128,14 @@ public class SecurityAuditEventEntity {
 
     public void setDetails(String details) {
         this.details = details;
+    }
+
+    public UUID getServiceAccountId() {
+        return serviceAccountId;
+    }
+
+    public void setServiceAccountId(UUID serviceAccountId) {
+        this.serviceAccountId = serviceAccountId;
     }
 
     public Instant getCreatedAt() {

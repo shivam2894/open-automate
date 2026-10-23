@@ -162,8 +162,39 @@ public class UserEntity {
     }
 
     public void addRole(PlatformRole role) {
-        UserPlatformRoleEntity roleEntity = new UserPlatformRoleEntity(this, role);
-        this.platformRoles.add(roleEntity);
+        if (!hasRole(role)) {
+            UserPlatformRoleEntity roleEntity = new UserPlatformRoleEntity(this, role);
+            this.platformRoles.add(roleEntity);
+        }
+    }
+
+    public void removeRole(PlatformRole role) {
+        if (this.platformRoles != null) {
+            this.platformRoles.removeIf(r -> r.getRole() == role);
+        }
+    }
+
+    public void setRoles(Set<PlatformRole> newRoles) {
+        if (this.platformRoles == null) {
+            this.platformRoles = new HashSet<>();
+        }
+        Set<PlatformRole> effective = new HashSet<>();
+        if (newRoles != null) {
+            effective.addAll(newRoles);
+        }
+        // Always enforce base user role
+        effective.add(PlatformRole.ROLE_USER);
+
+        // Remove unassigned roles
+        this.platformRoles.removeIf(r -> !effective.contains(r.getRole()));
+
+        // Add newly assigned roles
+        Set<PlatformRole> current = getRoles();
+        for (PlatformRole r : effective) {
+            if (!current.contains(r)) {
+                this.platformRoles.add(new UserPlatformRoleEntity(this, r));
+            }
+        }
     }
 
     public Set<PlatformRole> getRoles() {
@@ -176,7 +207,7 @@ public class UserEntity {
     }
 
     public boolean hasRole(PlatformRole role) {
-        return this.platformRoles.stream().anyMatch(r -> r.getRole() == role);
+        return this.platformRoles != null && this.platformRoles.stream().anyMatch(r -> r.getRole() == role);
     }
 
     @Override

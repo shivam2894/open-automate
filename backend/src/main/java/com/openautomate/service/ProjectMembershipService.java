@@ -288,26 +288,30 @@ public class ProjectMembershipService {
                 .orElseThrow(() -> new InvalidMembershipOperationException("Target user '" + newOwner.getEmail() + "' must be an existing project member to receive ownership"));
 
         UUID previousOwnerId = project.getOwnerId();
-        project.setOwnerId(newOwner.getId());
-        project.setUpdatedAt(Instant.now());
-        projectRepository.save(project);
+        Instant now = Instant.now();
 
-        // Promote recipient to OWNER
-        newOwnerMembership.setRole(ProjectRole.OWNER);
-        newOwnerMembership.setUpdatedAt(Instant.now());
-        ProjectMembershipEntity savedNewOwnerMembership = membershipRepository.save(newOwnerMembership);
-
-        // Demote previous owner to MAINTAINER
+        // 1. Demote previous owner and flush so immediate partial unique index (uq_project_single_owner) is satisfied
         if (previousOwnerId != null) {
             membershipRepository.findByProjectIdAndUserId(projectId, previousOwnerId).ifPresent(prevMembership -> {
                 prevMembership.setRole(ProjectRole.MAINTAINER);
-                prevMembership.setUpdatedAt(Instant.now());
-                membershipRepository.save(prevMembership);
+                prevMembership.setUpdatedAt(now);
+                membershipRepository.saveAndFlush(prevMembership);
             });
         }
 
+        // 2. Update and flush the project's owner reference
+        project.setOwnerId(newOwner.getId());
+        project.setUpdatedAt(now);
+        projectRepository.saveAndFlush(project);
+
+        // 3. Promote recipient to OWNER and flush
+        newOwnerMembership.setRole(ProjectRole.OWNER);
+        newOwnerMembership.setUpdatedAt(now);
+        ProjectMembershipEntity savedNewOwnerMembership = membershipRepository.saveAndFlush(newOwnerMembership);
+
+        // 4. Record security audit event within active transaction (Propagation.REQUIRED)
         UserEntity currentUser = securityService.getCurrentUser();
-        auditService.recordProjectAuditEvent(
+        auditService.recordProjectAuditEventTransactional(
                 "PROJECT_OWNERSHIP_TRANSFERRED",
                 currentUser.getId(),
                 currentUser.getEmail(),
@@ -357,7 +361,8 @@ public class ProjectMembershipService {
                     user != null ? user.getEmail() : "unknown",
                     user != null ? user.getFullName() : "Unknown User",
                     m.getRole(),
-                    user != null ? user.getStatus() : null
+                    user != null ? user.getStatus() : null,
+                    m.getCreatedAt()
             );
         }).toList();
     }
@@ -415,23 +420,24 @@ public class ProjectMembershipService {
         UUID previousOwnerId = project.getOwnerId();
         Instant now = Instant.now();
 
-        project.setOwnerId(newOwner.getId());
-        project.setUpdatedAt(now);
-        projectRepository.save(project);
-
-        // Promote recipient to OWNER
-        newOwnerMembership.setRole(ProjectRole.OWNER);
-        newOwnerMembership.setUpdatedAt(now);
-        membershipRepository.save(newOwnerMembership);
-
-        // Demote previous owner to MAINTAINER
+        // 1. Demote previous owner and flush so immediate partial unique index (uq_project_single_owner) is satisfied
         if (previousOwnerId != null) {
             membershipRepository.findByProjectIdAndUserId(projectId, previousOwnerId).ifPresent(prevMembership -> {
                 prevMembership.setRole(ProjectRole.MAINTAINER);
                 prevMembership.setUpdatedAt(now);
-                membershipRepository.save(prevMembership);
+                membershipRepository.saveAndFlush(prevMembership);
             });
         }
+
+        // 2. Update and flush the project's owner reference
+        project.setOwnerId(newOwner.getId());
+        project.setUpdatedAt(now);
+        projectRepository.saveAndFlush(project);
+
+        // 3. Promote recipient to OWNER and flush
+        newOwnerMembership.setRole(ProjectRole.OWNER);
+        newOwnerMembership.setUpdatedAt(now);
+        membershipRepository.saveAndFlush(newOwnerMembership);
 
         // Record security audit event within active transaction (Propagation.REQUIRED)
         auditService.recordProjectAuditEventTransactional(

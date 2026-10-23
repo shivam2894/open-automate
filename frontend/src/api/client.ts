@@ -75,6 +75,14 @@ import {
   AdminProjectMember,
   AdminTransferOwnershipPayload,
   AdminTransferOwnershipResponse,
+  ServiceAccount,
+  CreateServiceAccountPayload,
+  UpdateServiceAccountPayload,
+  ApiTokenSummary,
+  CreateApiTokenPayload,
+  CreatePersonalTokenPayload,
+  RotateApiTokenPayload,
+  CreateApiTokenResponse,
 } from '../types';
 
 export class ApiClientError extends Error {
@@ -1070,7 +1078,11 @@ export const api = {
       method: 'GET',
       headers: { Accept: 'application/json' },
     });
-    return handleResponse<ProjectMember[]>(res);
+    const data = await handleResponse<(ProjectMember & { id?: string })[]>(res);
+    return data.map((m) => ({
+      ...m,
+      membershipId: m.membershipId || m.id || '',
+    }));
   },
 
   async addProjectMember(projectId: string, payload: AddProjectMemberPayload): Promise<ProjectMember> {
@@ -1163,6 +1175,18 @@ export const api = {
     return handleResponse<AdminUser>(res);
   },
 
+  async adminUpdateUserRoles(userId: string, payload: { roles?: string[]; admin?: boolean }): Promise<AdminUser> {
+    const res = await authFetch(`${BASE_URL}/admin/users/${encodeURIComponent(userId)}/roles`, {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+      },
+      body: JSON.stringify(payload),
+    });
+    return handleResponse<AdminUser>(res);
+  },
+
   async adminResetPassword(userId: string): Promise<ResetPasswordResponse> {
     const res = await authFetch(`${BASE_URL}/admin/users/${encodeURIComponent(userId)}/reset-password`, {
       method: 'POST',
@@ -1220,6 +1244,127 @@ export const api = {
       body: JSON.stringify(payload),
     });
     return handleResponse<AdminTransferOwnershipResponse>(res);
+  },
+
+  // Stage 8E12: Service Accounts
+  async listServiceAccounts(projectId: string): Promise<ServiceAccount[]> {
+    const res = await authFetch(`${BASE_URL}/projects/${encodeURIComponent(projectId)}/service-accounts`, {
+      method: 'GET',
+      headers: { Accept: 'application/json' },
+    });
+    return handleResponse<ServiceAccount[]>(res);
+  },
+
+  async createServiceAccount(projectId: string, payload: CreateServiceAccountPayload): Promise<ServiceAccount> {
+    const res = await authFetch(`${BASE_URL}/projects/${encodeURIComponent(projectId)}/service-accounts`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+      },
+      body: JSON.stringify(payload),
+    });
+    return handleResponse<ServiceAccount>(res);
+  },
+
+  async getServiceAccount(projectId: string, saId: string): Promise<ServiceAccount> {
+    const res = await authFetch(`${BASE_URL}/projects/${encodeURIComponent(projectId)}/service-accounts/${encodeURIComponent(saId)}`, {
+      method: 'GET',
+      headers: { Accept: 'application/json' },
+    });
+    return handleResponse<ServiceAccount>(res);
+  },
+
+  async updateServiceAccount(projectId: string, saId: string, payload: UpdateServiceAccountPayload): Promise<ServiceAccount> {
+    const res = await authFetch(`${BASE_URL}/projects/${encodeURIComponent(projectId)}/service-accounts/${encodeURIComponent(saId)}`, {
+      method: 'PATCH',
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+      },
+      body: JSON.stringify(payload),
+    });
+    return handleResponse<ServiceAccount>(res);
+  },
+
+  async deleteServiceAccount(projectId: string, saId: string): Promise<void> {
+    const res = await authFetch(`${BASE_URL}/projects/${encodeURIComponent(projectId)}/service-accounts/${encodeURIComponent(saId)}`, {
+      method: 'DELETE',
+    });
+    if (!res.ok) {
+      await handleResponse<void>(res);
+    }
+  },
+
+  async listServiceAccountTokens(projectId: string, saId: string): Promise<ApiTokenSummary[]> {
+    const res = await authFetch(`${BASE_URL}/projects/${encodeURIComponent(projectId)}/service-accounts/${encodeURIComponent(saId)}/tokens`, {
+      method: 'GET',
+      headers: { Accept: 'application/json' },
+    });
+    return handleResponse<ApiTokenSummary[]>(res);
+  },
+
+  async createServiceAccountToken(projectId: string, saId: string, payload: CreateApiTokenPayload): Promise<CreateApiTokenResponse> {
+    const res = await authFetch(`${BASE_URL}/projects/${encodeURIComponent(projectId)}/service-accounts/${encodeURIComponent(saId)}/tokens`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+      },
+      body: JSON.stringify(payload),
+    });
+    return handleResponse<CreateApiTokenResponse>(res);
+  },
+
+  async rotateServiceAccountToken(projectId: string, saId: string, tokenId: string, payload: RotateApiTokenPayload): Promise<CreateApiTokenResponse> {
+    const res = await authFetch(`${BASE_URL}/projects/${encodeURIComponent(projectId)}/service-accounts/${encodeURIComponent(saId)}/tokens/${encodeURIComponent(tokenId)}/rotate`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+      },
+      body: JSON.stringify(payload),
+    });
+    return handleResponse<CreateApiTokenResponse>(res);
+  },
+
+  async revokeServiceAccountToken(projectId: string, saId: string, tokenId: string): Promise<void> {
+    const res = await authFetch(`${BASE_URL}/projects/${encodeURIComponent(projectId)}/service-accounts/${encodeURIComponent(saId)}/tokens/${encodeURIComponent(tokenId)}`, {
+      method: 'DELETE',
+    });
+    if (!res.ok) {
+      await handleResponse<void>(res);
+    }
+  },
+
+  // Stage 8E12: Personal Access Tokens
+  async listPersonalTokens(): Promise<ApiTokenSummary[]> {
+    const res = await authFetch(`${BASE_URL}/auth/tokens`, {
+      method: 'GET',
+      headers: { Accept: 'application/json' },
+    });
+    return handleResponse<ApiTokenSummary[]>(res);
+  },
+
+  async createPersonalToken(payload: CreatePersonalTokenPayload): Promise<CreateApiTokenResponse> {
+    const res = await authFetch(`${BASE_URL}/auth/tokens`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+      },
+      body: JSON.stringify(payload),
+    });
+    return handleResponse<CreateApiTokenResponse>(res);
+  },
+
+  async revokePersonalToken(tokenId: string): Promise<void> {
+    const res = await authFetch(`${BASE_URL}/auth/tokens/${encodeURIComponent(tokenId)}`, {
+      method: 'DELETE',
+    });
+    if (!res.ok) {
+      await handleResponse<void>(res);
+    }
   },
 };
 

@@ -241,9 +241,14 @@ export const ProjectsListPage: React.FC = () => {
                   </span>
                 </div>
 
-                <p className="text-xs text-slate-400 line-clamp-2 min-h-[32px] mb-4">
+                <p className="text-xs text-slate-400 line-clamp-2 min-h-[32px] mb-2.5">
                   {project.description || 'No description provided.'}
                 </p>
+
+                <div className="flex items-center gap-1.5 mb-3 px-2 py-1 rounded bg-slate-900/60 border border-slate-700/50 text-[11px] font-mono text-slate-400" title={`Project ID: ${project.id}`}>
+                  <span className="text-[10px] uppercase font-bold tracking-wider text-slate-500 font-sans shrink-0">ID:</span>
+                  <span className="truncate select-all text-slate-300">{project.id}</span>
+                </div>
 
                 <div className="space-y-1.5 text-xs text-slate-400 pt-3 border-t border-slate-700/60">
                   <div className="flex items-center gap-2 truncate" title={project.path}>

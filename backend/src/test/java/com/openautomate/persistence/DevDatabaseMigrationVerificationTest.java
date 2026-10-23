@@ -39,8 +39,8 @@ class DevDatabaseMigrationVerificationTest {
 
         MigrationInfo current = flyway.info().current();
         assertThat(current).isNotNull();
-        assertThat(current.getVersion().getVersion()).isEqualTo("1");
-        assertThat(current.getDescription()).isEqualTo("baseline openautomate schema");
+        assertThat(current.getVersion().getVersion()).isEqualTo("2");
+        assertThat(current.getDescription()).isEqualTo("service accounts and api tokens");
         assertThat(current.getState().isApplied()).isTrue();
 
         // Verify that all expected tables exist in the public schema
@@ -62,7 +62,9 @@ class DevDatabaseMigrationVerificationTest {
                 "suite_executions",
                 "suite_test_case_executions",
                 "execution_artifacts",
-                "security_audit_events"
+                "security_audit_events",
+                "service_accounts",
+                "api_tokens"
         );
 
         // Verify that admin bootstrap initialized or has at least one user

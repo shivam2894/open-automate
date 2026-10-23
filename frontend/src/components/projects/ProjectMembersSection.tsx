@@ -123,7 +123,8 @@ export const ProjectMembersSection: React.FC<ProjectMembersSectionProps> = ({ pr
     setIsSubmittingRoleChange(true);
     setRoleChangeError(null);
     try {
-      await api.updateProjectMemberRole(projectId, memberToChangeRole.membershipId, {
+      const targetMembershipId = memberToChangeRole.membershipId || (memberToChangeRole as any).id;
+      await api.updateProjectMemberRole(projectId, targetMembershipId, {
         role: newRole,
       });
       setMemberToChangeRole(null);
@@ -148,7 +149,8 @@ export const ProjectMembersSection: React.FC<ProjectMembersSectionProps> = ({ pr
     setIsSubmittingRemove(true);
     setRemoveError(null);
     try {
-      await api.removeProjectMember(projectId, memberToRemove.membershipId);
+      const targetMembershipId = memberToRemove.membershipId || (memberToRemove as any).id;
+      await api.removeProjectMember(projectId, targetMembershipId);
       setMemberToRemove(null);
       setSuccessMessage(`Removed ${memberToRemove.email} from project`);
       fetchMembers();

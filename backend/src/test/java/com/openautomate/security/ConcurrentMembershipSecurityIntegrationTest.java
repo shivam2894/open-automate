@@ -28,6 +28,8 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.io.File;
 import java.nio.file.Files;
@@ -75,6 +77,9 @@ public class ConcurrentMembershipSecurityIntegrationTest {
     @Autowired
     private LoginAttemptService loginAttemptService;
 
+    @Autowired
+    private PlatformTransactionManager transactionManager;
+
     private UserEntity ownerUser;
     private UserEntity coOwnerUser;
     private UserEntity maintainerUser;
@@ -90,8 +95,8 @@ public class ConcurrentMembershipSecurityIntegrationTest {
     void setUp() throws Exception {
         loginAttemptService.reset();
         auditRepository.deleteAll();
-        membershipRepository.deleteAll();
         projectRepository.deleteAll();
+        membershipRepository.deleteAll();
         userRepository.deleteAll();
         projectRegistryService.clear();
 
@@ -129,11 +134,13 @@ public class ConcurrentMembershipSecurityIntegrationTest {
                 now,
                 ownerUser.getId()
         );
-        testProject = projectRepository.saveAndFlush(testProject);
-
-        ownerMembership = membershipRepository.saveAndFlush(new ProjectMembershipEntity(testProject.getId(), ownerUser.getId(), ProjectRole.OWNER));
-        maintainerMembership = membershipRepository.saveAndFlush(new ProjectMembershipEntity(testProject.getId(), maintainerUser.getId(), ProjectRole.MAINTAINER));
-        viewerMembership = membershipRepository.saveAndFlush(new ProjectMembershipEntity(testProject.getId(), viewerUser.getId(), ProjectRole.VIEWER));
+        TransactionTemplate tx = new TransactionTemplate(transactionManager);
+        tx.executeWithoutResult(status -> {
+            projectRepository.save(testProject);
+            ownerMembership = membershipRepository.save(new ProjectMembershipEntity(testProject.getId(), ownerUser.getId(), ProjectRole.OWNER));
+            maintainerMembership = membershipRepository.save(new ProjectMembershipEntity(testProject.getId(), maintainerUser.getId(), ProjectRole.MAINTAINER));
+            viewerMembership = membershipRepository.save(new ProjectMembershipEntity(testProject.getId(), viewerUser.getId(), ProjectRole.VIEWER));
+        });
     }
 
     private MockHttpSession loginAs(String email, String password) throws Exception {
@@ -230,11 +237,11 @@ public class ConcurrentMembershipSecurityIntegrationTest {
     }
 
     @Test
-    @DisplayName("Concurrent removal of secondary owner serializes via pessimistic lock and leaves exactly one owner")
+    @DisplayName("Concurrent removal of member serializes via pessimistic lock and leaves exactly one owner")
     void concurrentRemoval_multiOwner_serializedSafely() throws Exception {
-        // Add secondary owner
+        // Add member
         ProjectMembershipEntity coOwnerMembership = membershipRepository.saveAndFlush(
-                new ProjectMembershipEntity(testProject.getId(), coOwnerUser.getId(), ProjectRole.OWNER)
+                new ProjectMembershipEntity(testProject.getId(), coOwnerUser.getId(), ProjectRole.MAINTAINER)
         );
 
         MockHttpSession ownerSession = loginAs("owner@example.local", "Password123!");

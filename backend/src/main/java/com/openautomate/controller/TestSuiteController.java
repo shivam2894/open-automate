@@ -225,10 +225,10 @@ public class TestSuiteController {
     /**
      * Retrieves status and live progress for a specific suite execution.
      */
-    @GetMapping("/suites/{suiteId}/executions/{executionId}")
+    @GetMapping(value = {"/suites/{suiteId}/executions/{executionId}", "/suite-executions/{executionId}"})
     public ResponseEntity<SuiteExecutionResponse> getSuiteExecution(
             @PathVariable String projectId,
-            @PathVariable String suiteId,
+            @PathVariable(required = false) String suiteId,
             @PathVariable String executionId) {
         securityService.requirePermission(projectId, com.openautomate.model.auth.ProjectPermission.EXECUTION_READ);
         verifySuiteExecutionBelongsToProject(projectId, executionId);
@@ -262,7 +262,12 @@ public class TestSuiteController {
     /**
      * Downloads or views the structured JSON suite execution report.
      */
-    @GetMapping(value = {"/suites/{suiteId}/executions/{executionId}/report.json", "/suite-executions/{executionId}/report.json"}, produces = org.springframework.http.MediaType.APPLICATION_JSON_VALUE)
+    @GetMapping(value = {
+            "/suites/{suiteId}/executions/{executionId}/report.json",
+            "/suite-executions/{executionId}/report.json",
+            "/suites/{suiteId}/executions/{executionId}/report/json",
+            "/suite-executions/{executionId}/report/json"
+    }, produces = org.springframework.http.MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<org.springframework.core.io.Resource> getSuiteJsonReport(
             @PathVariable String projectId,
             @PathVariable(required = false) String suiteId,
@@ -279,7 +284,12 @@ public class TestSuiteController {
     /**
      * Downloads or views the standalone HTML suite execution report.
      */
-    @GetMapping(value = {"/suites/{suiteId}/executions/{executionId}/report.html", "/suite-executions/{executionId}/report.html"}, produces = org.springframework.http.MediaType.TEXT_HTML_VALUE)
+    @GetMapping(value = {
+            "/suites/{suiteId}/executions/{executionId}/report.html",
+            "/suite-executions/{executionId}/report.html",
+            "/suites/{suiteId}/executions/{executionId}/report/html",
+            "/suite-executions/{executionId}/report/html"
+    }, produces = org.springframework.http.MediaType.TEXT_HTML_VALUE)
     public ResponseEntity<org.springframework.core.io.Resource> getSuiteHtmlReport(
             @PathVariable String projectId,
             @PathVariable(required = false) String suiteId,

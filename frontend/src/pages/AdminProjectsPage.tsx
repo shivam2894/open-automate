@@ -1,5 +1,4 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { Link } from 'react-router-dom';
 import {
   FolderKanban,
   Users,
@@ -15,6 +14,7 @@ import {
 import { api, ApiClientError } from '../api/client';
 import { AdminProjectSummary } from '../types';
 import { AdminTransferOwnershipModal } from '../components/admin/AdminTransferOwnershipModal';
+import { AdminProjectMembersModal } from '../components/admin/AdminProjectMembersModal';
 
 export const AdminProjectsPage: React.FC = () => {
   const [projects, setProjects] = useState<AdminProjectSummary[]>([]);
@@ -32,6 +32,9 @@ export const AdminProjectsPage: React.FC = () => {
 
   // Transfer modal state
   const [selectedProjectForTransfer, setSelectedProjectForTransfer] = useState<AdminProjectSummary | null>(null);
+
+  // Members modal state
+  const [selectedProjectForMembers, setSelectedProjectForMembers] = useState<AdminProjectSummary | null>(null);
 
   const fetchProjects = useCallback(
     async (targetPage = 0) => {
@@ -63,114 +66,99 @@ export const AdminProjectsPage: React.FC = () => {
   }, [fetchProjects]);
 
   return (
-    <div className="flex-1 flex flex-col min-w-0 bg-slate-900 overflow-y-auto">
-      {/* Top Banner & Tab Navigation */}
-      <div className="border-b border-slate-800 bg-slate-900/50 backdrop-blur-sm px-8 py-6">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <div className="p-2.5 rounded-2xl bg-brand-500/10 border border-brand-500/20 text-brand-400">
-              <Shield className="w-6 h-6" />
-            </div>
-            <div>
-              <h1 className="text-xl font-bold text-white tracking-tight">Platform Administration</h1>
-              <p className="text-xs text-slate-400">Centralized tenant governance and platform management</p>
-            </div>
+    <div className="space-y-6 animate-fadeIn">
+      {/* Top Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-slate-800">
+        <div>
+          <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-brand-500/10 border border-brand-500/20 text-brand-400 text-xs font-semibold uppercase tracking-wider mb-2">
+            <Shield className="w-3.5 h-3.5" />
+            <span>Platform Administration</span>
+            <span className="text-slate-600">/</span>
+            <span className="text-slate-300">Project Governance</span>
           </div>
+          <h1 className="text-2xl font-bold text-white tracking-tight flex items-center gap-2.5">
+            <FolderKanban className="w-7 h-7 text-brand-400" />
+            <span>Project Governance & Ownership</span>
+          </h1>
+          <p className="mt-1 text-sm text-slate-400">
+            Centralized tenant governance, primary project ownership, and administrative transfer.
+          </p>
+        </div>
 
-          {/* Admin Navigation Tabs */}
-          <div className="flex items-center gap-1.5 p-1 rounded-xl bg-slate-950 border border-slate-800 self-start sm:self-auto">
-            <Link
-              to="/admin/users"
-              className="flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition-colors"
-            >
-              <Users className="w-4 h-4" />
-              <span>User Directory</span>
-            </Link>
-            <div
-              className="flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-brand-500/20 text-brand-300 border border-brand-500/30"
-            >
-              <FolderKanban className="w-4 h-4 text-brand-400" />
-              <span>Project Governance</span>
-            </div>
-          </div>
+        <div className="flex items-center gap-3">
+          <button
+            type="button"
+            onClick={() => fetchProjects(page)}
+            disabled={isLoading}
+            className="p-2.5 rounded-xl bg-slate-800/80 hover:bg-slate-700 text-slate-300 hover:text-white border border-slate-700 transition-colors disabled:opacity-50"
+            title="Refresh Projects"
+          >
+            <RefreshCw className={`w-4 h-4 ${isLoading ? 'animate-spin' : ''}`} />
+          </button>
         </div>
       </div>
 
-      <div className="p-8 space-y-6">
-        {/* Success Alert */}
-        {successMessage && (
-          <div className="p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-xs text-emerald-300 flex items-center justify-between">
-            <div className="flex items-center gap-2.5">
-              <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
-              <span>{successMessage}</span>
-            </div>
-            <button
-              type="button"
-              onClick={() => setSuccessMessage(null)}
-              className="text-emerald-400 hover:text-white text-xs font-semibold"
-            >
-              Dismiss
-            </button>
+      {/* Success Alert */}
+      {successMessage && (
+        <div className="p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-xs text-emerald-300 flex items-center justify-between gap-3 animate-fadeIn">
+          <div className="flex items-center gap-2.5">
+            <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+            <span>{successMessage}</span>
           </div>
-        )}
-
-        {/* Error Alert */}
-        {errorMessage && (
-          <div className="p-4 rounded-xl bg-red-500/10 border border-red-500/20 text-xs text-red-300 flex items-center justify-between">
-            <div className="flex items-center gap-2.5">
-              <AlertCircle className="w-4 h-4 text-red-400 shrink-0" />
-              <span>{errorMessage}</span>
-            </div>
-            <button
-              type="button"
-              onClick={() => setErrorMessage(null)}
-              className="text-red-400 hover:text-white text-xs font-semibold"
-            >
-              Dismiss
-            </button>
-          </div>
-        )}
-
-        {/* Filter Toolbar */}
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
-          <div className="flex flex-1 items-center gap-3 max-w-xl">
-            {/* Search Input */}
-            <div className="relative flex-1">
-              <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-3" />
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search projects by name or owner email..."
-                className="w-full pl-9 pr-4 py-2.5 bg-slate-950 border border-slate-700/80 rounded-xl text-xs text-white placeholder-slate-500 focus:outline-none focus:border-brand-500"
-              />
-            </div>
-
-            {/* Owner Status Filter */}
-            <select
-              value={ownerStatusFilter}
-              onChange={(e) => setOwnerStatusFilter(e.target.value as any)}
-              className="px-3.5 py-2.5 bg-slate-950 border border-slate-700/80 rounded-xl text-xs text-white focus:outline-none focus:border-brand-500"
-            >
-              <option value="ALL">All Owner Statuses</option>
-              <option value="ACTIVE">Owner Active</option>
-              <option value="SUSPENDED">Owner Suspended</option>
-              <option value="DEACTIVATED">Owner Deactivated</option>
-            </select>
-          </div>
-
-          <div className="flex items-center gap-3">
-            <button
-              type="button"
-              onClick={() => fetchProjects(page)}
-              disabled={isLoading}
-              className="p-2.5 rounded-xl bg-slate-800/80 hover:bg-slate-800 border border-slate-700 text-slate-300 hover:text-white transition-colors"
-              title="Refresh project list"
-            >
-              <RefreshCw className={`w-4 h-4 ${isLoading ? 'animate-spin' : ''}`} />
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={() => setSuccessMessage(null)}
+            className="text-emerald-400 hover:text-emerald-200 text-xs font-semibold"
+          >
+            Dismiss
+          </button>
         </div>
+      )}
+
+      {/* Error Alert */}
+      {errorMessage && (
+        <div className="p-4 rounded-xl bg-rose-500/10 border border-rose-500/20 text-xs text-rose-300 flex items-center justify-between gap-3 animate-fadeIn">
+          <div className="flex items-center gap-2.5">
+            <AlertCircle className="w-4 h-4 text-rose-400 shrink-0" />
+            <span>{errorMessage}</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setErrorMessage(null)}
+            className="text-rose-400 hover:text-rose-200 text-xs font-semibold"
+          >
+            Dismiss
+          </button>
+        </div>
+      )}
+
+      {/* Filter Toolbar */}
+      <div className="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between bg-slate-900/60 p-3 rounded-2xl border border-slate-800">
+        <div className="relative flex-1 max-w-md">
+          <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500" />
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Search projects by name or owner email..."
+            className="w-full pl-10 pr-4 py-2 bg-slate-950 border border-slate-800 rounded-xl text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:border-brand-500/50"
+          />
+        </div>
+
+        <div className="flex items-center gap-2">
+          <span className="text-xs text-slate-400 font-medium hidden sm:inline">Owner Status:</span>
+          <select
+            value={ownerStatusFilter}
+            onChange={(e) => setOwnerStatusFilter(e.target.value as any)}
+            className="px-3.5 py-1.5 bg-slate-950 border border-slate-800 rounded-xl text-xs text-slate-200 focus:outline-none focus:border-brand-500/50"
+          >
+            <option value="ALL">All Owner Statuses</option>
+            <option value="ACTIVE">Owner Active</option>
+            <option value="SUSPENDED">Owner Suspended</option>
+            <option value="DEACTIVATED">Owner Deactivated</option>
+          </select>
+        </div>
+      </div>
 
         {/* Projects Registry Table */}
         <div className="bg-slate-950 border border-slate-800 rounded-2xl overflow-hidden shadow-xl">
@@ -183,21 +171,22 @@ export const AdminProjectsPage: React.FC = () => {
                   <th className="px-6 py-3.5">Project Owner</th>
                   <th className="px-6 py-3.5">Owner Status</th>
                   <th className="px-6 py-3.5 text-center">Members</th>
+                  <th className="px-6 py-3.5">Created By</th>
                   <th className="px-6 py-3.5">Created Date</th>
-                  <th className="px-6 py-3.5 text-right">Actions</th>
+                  <th className="px-6 py-3.5 text-center">Transfer Ownership</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-800/60">
                 {isLoading ? (
                   <tr>
-                    <td colSpan={7} className="px-6 py-12 text-center text-slate-500">
+                    <td colSpan={8} className="px-6 py-12 text-center text-slate-500">
                       <RefreshCw className="w-5 h-5 animate-spin mx-auto mb-2 text-brand-400" />
                       <span>Loading governance registry...</span>
                     </td>
                   </tr>
                 ) : projects.length === 0 ? (
                   <tr>
-                    <td colSpan={7} className="px-6 py-12 text-center text-slate-500">
+                    <td colSpan={8} className="px-6 py-12 text-center text-slate-500">
                       <FolderKanban className="w-8 h-8 mx-auto mb-2 text-slate-600 opacity-60" />
                       <span>No projects found matching the criteria.</span>
                     </td>
@@ -243,24 +232,46 @@ export const AdminProjectsPage: React.FC = () => {
                         </span>
                       </td>
                       <td className="px-6 py-4 text-center">
-                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg bg-slate-800 text-[11px] font-mono text-slate-300 border border-slate-700">
-                          <Users className="w-3 h-3 text-brand-400" />
-                          <span>{proj.memberCount}</span>
-                        </span>
-                      </td>
-                      <td className="px-6 py-4 text-slate-400 text-[11px]">
-                        {new Date(proj.createdAt).toLocaleDateString()}
-                      </td>
-                      <td className="px-6 py-4 text-right">
                         <button
                           type="button"
-                          onClick={() => setSelectedProjectForTransfer(proj)}
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 hover:text-white border border-slate-700 transition-colors text-xs font-semibold"
-                          title="Override and reassign project ownership"
+                          onClick={() => setSelectedProjectForMembers(proj)}
+                          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] font-mono text-slate-300 hover:text-white border border-slate-700 hover:border-brand-500/40 transition-all cursor-pointer group shadow-sm hover:shadow"
+                          title={`View ${proj.memberCount} member(s) of ${proj.name}`}
                         >
-                          <ArrowRightLeft className="w-3.5 h-3.5 text-amber-400" />
-                          <span>Transfer Ownership</span>
+                          <Users className="w-3.5 h-3.5 text-brand-400 group-hover:scale-110 transition-transform" />
+                          <span className="font-semibold underline decoration-dotted decoration-slate-600 group-hover:decoration-brand-400 underline-offset-2">
+                            {proj.memberCount}
+                          </span>
                         </button>
+                      </td>
+                      <td className="px-6 py-4">
+                        <div className="font-medium text-slate-200">
+                          {proj.createdByFullName || proj.createdByEmail || '—'}
+                        </div>
+                        <div className="text-[11px] text-slate-400">
+                          {proj.createdByFullName && proj.createdByEmail
+                            ? proj.createdByEmail
+                            : (proj.createdById && !proj.createdByEmail ? proj.createdById : '')}
+                        </div>
+                      </td>
+                      <td className="px-6 py-4 text-slate-400 text-[11px] whitespace-nowrap">
+                        <div className="text-slate-200 font-medium">{new Date(proj.createdAt).toLocaleDateString()}</div>
+                        <div className="text-[10px] text-slate-500 font-mono">
+                          {new Date(proj.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}
+                        </div>
+                      </td>
+                      <td className="px-6 py-4 text-center">
+                        <div className="flex items-center justify-center">
+                          <button
+                            type="button"
+                            onClick={() => setSelectedProjectForTransfer(proj)}
+                            className="p-2 rounded-lg bg-slate-800/80 hover:bg-slate-700 text-slate-300 hover:text-amber-300 border border-slate-700 hover:border-amber-500/30 transition-all cursor-pointer shadow-sm hover:shadow"
+                            title={`Transfer ownership of ${proj.name}`}
+                            aria-label={`Transfer ownership of ${proj.name}`}
+                          >
+                            <ArrowRightLeft className="w-3.5 h-3.5 text-amber-400" />
+                          </button>
+                        </div>
                       </td>
                     </tr>
                   ))
@@ -297,7 +308,19 @@ export const AdminProjectsPage: React.FC = () => {
             </div>
           )}
         </div>
-      </div>
+
+      {/* Project Members Modal */}
+      {selectedProjectForMembers && (
+        <AdminProjectMembersModal
+          isOpen={true}
+          onClose={() => setSelectedProjectForMembers(null)}
+          project={selectedProjectForMembers}
+          onOpenTransferOwnership={(proj) => {
+            setSelectedProjectForMembers(null);
+            setSelectedProjectForTransfer(proj);
+          }}
+        />
+      )}
 
       {/* Transfer Ownership Modal */}
       {selectedProjectForTransfer && (

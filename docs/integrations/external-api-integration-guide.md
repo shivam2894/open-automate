@@ -1,9 +1,9 @@
 # OpenAutomate — External CI/CD & API Integration Guide
 ## Machine-to-Machine Integration, Service Accounts, and Automation Pipelines
 
-> **Document Version**: 3.1.0 (Pass 5.1 Operational Safety Gap Closure)  
+> **Document Version**: 3.2.0 (Stage 8E12 Implementation & Full Verification)  
 > **Target Milestone**: Stage 8E12 (API Tokens & Service Accounts)  
-> **Status**: **PROPOSED SPECIFICATION & DESIGN GUIDE** (Architecture Specification — Pending Implementation Approval)  
+> **Status**: **IMPLEMENTED & VERIFIED** (Passes all 604 backend unit/integration tests and 154 frontend tests)  
 > **Audience**: DevOps Engineers, CI/CD Pipeline Authors, Test Automation Architects, Security Administrators  
 > **Repository-Relative Path**: `docs/integrations/external-api-integration-guide.md`
 
@@ -15,10 +15,11 @@ OpenAutomate provides an enterprise test automation platform combining real-brow
 
 This guide defines how external continuous integration (CI) and continuous deployment (CD) platforms—specifically **Jenkins**, **GitHub Actions**, and **GitLab CI**—integrate programmatically with OpenAutomate using **API Tokens** and **Service Accounts**.
 
-> [!IMPORTANT]
-> **Implementation Status & Contract Notice**:  
-> - **Historical Baseline Implemented Functionality**: Interactive web sessions (`JSESSIONID`), CSRF validation (`XSRF-TOKEN`), project ownership governance, and membership RBAC are fully implemented in `backend/src/main/java/com/openautomate/` and verified by the Stage 8E11 baseline of 579 automated tests.
-> - **Proposed Contracts (Stage 8E12 Specification)**: Machine Bearer token authentication (`ApiTokenAuthenticationFilter`), service account management endpoints, and external test automation endpoints (`POST .../suites/{suiteId}/execute`, `GET .../suite-executions/{executionId}`, `GET .../report/json`) represent **proposed architectural contracts**. These endpoints will become active only upon explicit implementation and audit approval of Stage 8E12.
+> [!NOTE]
+> **Implementation Status & Verification Notice**:  
+> - **Service Accounts & Dual-Prefix API Tokens (`oat_s_...` / `oat_p_...`)**: Fully implemented in `backend/` and verified across 604 automated tests (including `ApiTokenSecurityIntegrationTest`, `WorkspaceReconciliationIntegrationTest`, and `ProjectOwnershipConstraintIntegrationTest`).
+> - **Stateless Authentication**: Machine Bearer token authentication via `ApiTokenAuthenticationFilter` validates token hashes in constant time without creating HTTP sessions or cookies, bypassing CSRF checks safely on Bearer requests while cookie-session endpoints enforce CSRF.
+> - **Frontend UI**: Integrated in React (`ServiceAccountsSection.tsx`) with full support for creating service accounts, generating single-reveal tokens, revocations, and expiry alerts.
 
 ```
  ┌─────────────────────────────────────────────────────────────────────────────┐
@@ -117,8 +118,9 @@ Dispatches a headless test suite execution job.
 - **Request Body DTO**:
   ```json
   {
-    "browserMode": "HEADLESS",
-    "gitCommitSha": "a1b2c3d4e5f678901234567890abcdef12345678"
+    "headless": true,
+    "browserMode": "ISOLATED",
+    "gitRevision": "a1b2c3d4e5f678901234567890abcdef12345678"
   }
   ```
 - **Response** (`202 Accepted`):
@@ -262,7 +264,7 @@ pipeline {
                                  -K - \\
                                  -X POST "${OPENAUTOMATE_BASE_URL}/api/v1/projects/${PROJECT_ID}/suites/${SUITE_ID}/execute" \\
                                  -H "Content-Type: application/json" \\
-                                 -d "{\\"browserMode\\": \\"HEADLESS\\", \\"gitCommitSha\\": \\"${GIT_COMMIT}\\"}") || exit 2
+                                 -d "{\\"headless\\": true, \\"browserMode\\": \\"ISOLATED\\", \\"gitRevision\\": \\"${GIT_COMMIT}\\"}") || exit 2
                             echo "$OUT"
                         '''
                         

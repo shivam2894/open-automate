@@ -1,20 +1,24 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { Link } from 'react-router-dom';
 import {
   Users,
   UserPlus,
   Shield,
   ShieldCheck,
+  ShieldAlert,
   Search,
   RefreshCw,
   AlertCircle,
+  AlertTriangle,
   KeyRound,
   Unlock,
   UserX,
   UserCheck,
+  UserMinus,
   FolderKanban,
   CheckCircle2,
   Lock,
+  X,
+  Pencil,
 } from 'lucide-react';
 import { api, ApiClientError } from '../api/client';
 import { AdminUser, CreateUserResponse, ResetPasswordResponse } from '../types';
@@ -51,6 +55,17 @@ export const UsersManagementPage: React.FC = () => {
     temporaryPassword: '',
     isReset: false,
   });
+
+  // Password reset confirmation modal state
+  const [resetConfirmUser, setResetConfirmUser] = useState<AdminUser | null>(null);
+
+  // Account status management modal state
+  const [statusModalUser, setStatusModalUser] = useState<AdminUser | null>(null);
+  const [selectedTargetStatus, setSelectedTargetStatus] = useState<'ACTIVE' | 'SUSPENDED' | 'DEACTIVATED'>('ACTIVE');
+
+  // Role edit modal state
+  const [roleEditUser, setRoleEditUser] = useState<AdminUser | null>(null);
+  const [roleEditIsAdmin, setRoleEditIsAdmin] = useState(false);
 
   // Action confirmations
   const [actionInProgressId, setActionInProgressId] = useState<string | null>(null);
@@ -93,31 +108,29 @@ export const UsersManagementPage: React.FC = () => {
     fetchUsers(0);
   };
 
-  const handleToggleStatus = async (user: AdminUser) => {
-    const isDeactivating = user.status === 'ACTIVE';
-    const newStatus = isDeactivating ? 'DEACTIVATED' : 'ACTIVE';
+  const handleConfirmStatusChange = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!statusModalUser) return;
 
-    if (isDeactivating && user.ownedProjectCount > 0) {
-      setErrorMessage(`Cannot deactivate user '${user.email}' because they are the primary owner of ${user.ownedProjectCount} project(s). Ownership must be transferred first.`);
+    if (selectedTargetStatus !== 'ACTIVE' && statusModalUser.id === currentUser?.id) {
+      setErrorMessage('Cannot deactivate or suspend your own administrator account.');
+      setStatusModalUser(null);
       return;
     }
 
-    if (isDeactivating && user.id === currentUser?.id) {
-      setErrorMessage('Cannot deactivate your own administrator account.');
+    if (selectedTargetStatus !== 'ACTIVE' && statusModalUser.ownedProjectCount > 0) {
+      setErrorMessage(`Cannot deactivate or suspend user '${statusModalUser.email}' because they are the primary owner of ${statusModalUser.ownedProjectCount} project(s). Ownership must be transferred first.`);
+      setStatusModalUser(null);
       return;
     }
 
-    const confirmMessage = isDeactivating
-      ? `Are you sure you want to deactivate account '${user.email}'? Their sessions will be revoked immediately.`
-      : `Are you sure you want to reactivate account '${user.email}'?`;
-
-    if (!window.confirm(confirmMessage)) return;
-
-    setActionInProgressId(user.id);
+    const targetUser = statusModalUser;
+    setActionInProgressId(targetUser.id);
     setErrorMessage(null);
     try {
-      await api.adminUpdateUserStatus(user.id, { status: newStatus });
-      setSuccessMessage(`Account '${user.email}' ${isDeactivating ? 'deactivated' : 'reactivated'} successfully.`);
+      await api.adminUpdateUserStatus(targetUser.id, { status: selectedTargetStatus });
+      setSuccessMessage(`Account '${targetUser.email}' status updated to ${selectedTargetStatus} successfully.`);
+      setStatusModalUser(null);
       await fetchUsers(page);
     } catch (err: unknown) {
       if (err instanceof ApiClientError) {
@@ -132,22 +145,21 @@ export const UsersManagementPage: React.FC = () => {
     }
   };
 
-  const handleResetPassword = async (user: AdminUser) => {
-    if (!window.confirm(`Generate a temporary password reset for '${user.email}'? They will be forced to change password on login.`)) {
-      return;
-    }
-
-    setActionInProgressId(user.id);
+  const handleConfirmResetPassword = async () => {
+    if (!resetConfirmUser) return;
+    const targetUser = resetConfirmUser;
+    setResetConfirmUser(null);
+    setActionInProgressId(targetUser.id);
     setErrorMessage(null);
     try {
-      const res: ResetPasswordResponse = await api.adminResetPassword(user.id);
+      const res: ResetPasswordResponse = await api.adminResetPassword(targetUser.id);
       setCredentialModalState({
         isOpen: true,
         email: res.email,
         temporaryPassword: res.temporaryPassword,
         isReset: true,
       });
-      setSuccessMessage(`Temporary password reset generated for '${user.email}'.`);
+      setSuccessMessage(`Temporary password reset generated for '${targetUser.email}'.`);
       await fetchUsers(page);
     } catch (err: unknown) {
       if (err instanceof ApiClientError) {
@@ -156,6 +168,39 @@ export const UsersManagementPage: React.FC = () => {
         setErrorMessage(err.message);
       } else {
         setErrorMessage('Failed to reset user password');
+      }
+    } finally {
+      setActionInProgressId(null);
+    }
+  };
+
+  const handleConfirmRoleChange = async () => {
+    if (!roleEditUser) return;
+    const targetUser = roleEditUser;
+
+    // Self-demotion guard in client
+    if (targetUser.id === currentUser?.id && !roleEditIsAdmin) {
+      setErrorMessage('Cannot revoke administrator role from your own administrator account');
+      return;
+    }
+
+    setActionInProgressId(targetUser.id);
+    setErrorMessage(null);
+    try {
+      await api.adminUpdateUserRoles(targetUser.id, {
+        admin: roleEditIsAdmin,
+        roles: roleEditIsAdmin ? ['ROLE_ADMIN', 'ROLE_USER'] : ['ROLE_USER'],
+      });
+      setSuccessMessage(`Platform roles updated successfully for '${targetUser.email}'.`);
+      setRoleEditUser(null);
+      await fetchUsers(page);
+    } catch (err: unknown) {
+      if (err instanceof ApiClientError) {
+        setErrorMessage(err.message);
+      } else if (err instanceof Error) {
+        setErrorMessage(err.message);
+      } else {
+        setErrorMessage('Failed to update user roles');
       }
     } finally {
       setActionInProgressId(null);
@@ -189,7 +234,9 @@ export const UsersManagementPage: React.FC = () => {
         <div>
           <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-brand-500/10 border border-brand-500/20 text-brand-400 text-xs font-semibold uppercase tracking-wider mb-2">
             <Shield className="w-3.5 h-3.5" />
-            Platform Administration
+            <span>Platform Administration</span>
+            <span className="text-slate-600">/</span>
+            <span className="text-slate-300">User Directory</span>
           </div>
           <h1 className="text-2xl font-bold text-white tracking-tight flex items-center gap-2.5">
             <Users className="w-7 h-7 text-brand-400" />
@@ -198,21 +245,6 @@ export const UsersManagementPage: React.FC = () => {
           <p className="mt-1 text-sm text-slate-400">
             Provision platform accounts, manage authentication status, and perform administrative recovery.
           </p>
-
-          {/* Admin Navigation Tabs */}
-          <div className="flex items-center gap-1.5 p-1 rounded-xl bg-slate-950 border border-slate-800 mt-4 w-fit">
-            <div className="flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-brand-500/20 text-brand-300 border border-brand-500/30">
-              <Users className="w-4 h-4 text-brand-400" />
-              <span>User Directory</span>
-            </div>
-            <Link
-              to="/admin/projects"
-              className="flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition-colors"
-            >
-              <FolderKanban className="w-4 h-4" />
-              <span>Project Governance</span>
-            </Link>
-          </div>
         </div>
 
         <div className="flex items-center gap-3">
@@ -313,7 +345,7 @@ export const UsersManagementPage: React.FC = () => {
                 <th className="py-3 px-4">Projects Owned</th>
                 <th className="py-3 px-4">Password State</th>
                 <th className="py-3 px-4">Created / Last Login</th>
-                <th className="py-3 px-4 text-right">Actions</th>
+                <th className="py-3 px-4 text-center">Reset Password</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-800/60 text-slate-300 font-normal">
@@ -354,44 +386,71 @@ export const UsersManagementPage: React.FC = () => {
 
                       {/* Roles */}
                       <td className="py-3 px-4">
-                        <div className="flex flex-wrap gap-1.5">
-                          {u.roles.includes('ROLE_ADMIN') && (
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-purple-500/10 text-purple-300 border border-purple-500/20 text-[11px] font-semibold">
-                              <ShieldCheck className="w-3 h-3" />
-                              Admin
+                        <div className="flex items-center gap-2">
+                          <div className="flex flex-wrap gap-1.5">
+                            {u.roles.includes('ROLE_ADMIN') && (
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-purple-500/10 text-purple-300 border border-purple-500/20 text-[11px] font-semibold">
+                                <ShieldCheck className="w-3 h-3" />
+                                Admin
+                              </span>
+                            )}
+                            <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-slate-800 text-slate-300 border border-slate-700 text-[11px]">
+                              User
                             </span>
-                          )}
-                          <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-slate-800 text-slate-300 border border-slate-700 text-[11px]">
-                            User
-                          </span>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setRoleEditUser(u);
+                              setRoleEditIsAdmin(u.roles.includes('ROLE_ADMIN'));
+                            }}
+                            className="p-1 rounded-md text-slate-400 hover:text-purple-300 hover:bg-purple-500/10 border border-transparent hover:border-purple-500/20 transition-all"
+                            title={`Change platform role for ${u.fullName || u.email}`}
+                          >
+                            <Pencil className="w-3.5 h-3.5" />
+                          </button>
                         </div>
                       </td>
 
                       {/* Status */}
                       <td className="py-3 px-4">
-                        <div className="flex items-center gap-1.5">
-                          {u.status === 'ACTIVE' && (
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 text-[11px] font-medium">
-                              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
-                              Active
-                            </span>
-                          )}
-                          {u.status === 'SUSPENDED' && (
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-500/10 text-amber-400 border border-amber-500/20 text-[11px] font-medium">
-                              Suspended
-                            </span>
-                          )}
-                          {u.status === 'DEACTIVATED' && (
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-rose-500/10 text-rose-400 border border-rose-500/20 text-[11px] font-medium">
-                              Deactivated
-                            </span>
-                          )}
-                          {u.locked && (
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-rose-500/20 text-rose-300 border border-rose-500/30 text-[11px] font-medium" title={`Locked until ${u.lockedUntil}`}>
-                              <Lock className="w-3 h-3 text-rose-400" />
-                              Locked
-                            </span>
-                          )}
+                        <div className="flex items-center gap-2">
+                          <div className="flex items-center gap-1.5">
+                            {u.status === 'ACTIVE' && (
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 text-[11px] font-medium">
+                                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+                                Active
+                              </span>
+                            )}
+                            {u.status === 'SUSPENDED' && (
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-500/10 text-amber-400 border border-amber-500/20 text-[11px] font-medium">
+                                Suspended
+                              </span>
+                            )}
+                            {u.status === 'DEACTIVATED' && (
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-rose-500/10 text-rose-400 border border-rose-500/20 text-[11px] font-medium">
+                                Deactivated
+                              </span>
+                            )}
+                            {u.locked && (
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-rose-500/20 text-rose-300 border border-rose-500/30 text-[11px] font-medium" title={`Locked until ${u.lockedUntil}`}>
+                                <Lock className="w-3 h-3 text-rose-400" />
+                                Locked
+                              </span>
+                            )}
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setStatusModalUser(u);
+                              setSelectedTargetStatus(u.status === 'ACTIVE' ? 'SUSPENDED' : 'ACTIVE');
+                            }}
+                            disabled={isBusy}
+                            className="p-1 rounded-md text-slate-400 hover:text-amber-300 hover:bg-amber-500/10 border border-transparent hover:border-amber-500/20 transition-all"
+                            title={`Change account status (${u.status}) for ${u.fullName || u.email}`}
+                          >
+                            <Pencil className="w-3.5 h-3.5" />
+                          </button>
                         </div>
                       </td>
 
@@ -422,9 +481,9 @@ export const UsersManagementPage: React.FC = () => {
                         </div>
                       </td>
 
-                      {/* Actions */}
-                      <td className="py-3 px-4 text-right">
-                        <div className="flex items-center justify-end gap-1.5">
+                      {/* Reset Password */}
+                      <td className="py-3 px-4 text-center">
+                        <div className="flex items-center justify-center gap-1.5">
                           {/* Unlock if locked */}
                           {u.locked && (
                             <button
@@ -441,46 +500,13 @@ export const UsersManagementPage: React.FC = () => {
                           {/* Reset Password */}
                           <button
                             type="button"
-                            onClick={() => handleResetPassword(u)}
+                            onClick={() => setResetConfirmUser(u)}
                             disabled={isBusy}
                             className="p-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-slate-800 border border-slate-700 transition-colors disabled:opacity-50"
-                            title="Generate Temporary Password Reset"
+                            title="Reset User Password"
                           >
                             <KeyRound className="w-3.5 h-3.5" />
                           </button>
-
-                          {/* Toggle Active / Deactivated */}
-                          {u.status === 'ACTIVE' ? (
-                            <button
-                              type="button"
-                              onClick={() => handleToggleStatus(u)}
-                              disabled={isBusy || isCurrent || u.ownedProjectCount > 0}
-                              className={`p-1.5 rounded-lg transition-colors ${
-                                isCurrent || u.ownedProjectCount > 0
-                                  ? 'text-slate-600 bg-transparent cursor-not-allowed'
-                                  : 'text-rose-400 hover:text-rose-200 hover:bg-rose-500/10 border border-rose-500/20'
-                              }`}
-                              title={
-                                isCurrent
-                                  ? 'Cannot deactivate yourself'
-                                  : u.ownedProjectCount > 0
-                                  ? `User owns ${u.ownedProjectCount} project(s); transfer ownership first`
-                                  : 'Deactivate Account'
-                              }
-                            >
-                              <UserX className="w-3.5 h-3.5" />
-                            </button>
-                          ) : (
-                            <button
-                              type="button"
-                              onClick={() => handleToggleStatus(u)}
-                              disabled={isBusy}
-                              className="p-1.5 rounded-lg text-emerald-400 hover:text-emerald-200 hover:bg-emerald-500/10 border border-emerald-500/20 transition-colors"
-                              title="Reactivate Account"
-                            >
-                              <UserCheck className="w-3.5 h-3.5" />
-                            </button>
-                          )}
                         </div>
                       </td>
                     </tr>
@@ -521,6 +547,402 @@ export const UsersManagementPage: React.FC = () => {
           </div>
         )}
       </div>
+
+      {/* Password Reset Confirmation Modal */}
+      {resetConfirmUser && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm animate-fadeIn">
+          <div className="relative w-full max-w-md bg-slate-900 border border-slate-800 rounded-2xl shadow-2xl overflow-hidden p-6 space-y-4">
+            <div className="flex items-center justify-between pb-3 border-b border-slate-800">
+              <div className="flex items-center gap-2.5">
+                <div className="w-9 h-9 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-400 flex items-center justify-center">
+                  <KeyRound className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="text-base font-bold text-white">Reset Account Password</h3>
+                  <p className="text-xs text-slate-400">Single disclosure temporary credential</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setResetConfirmUser(null)}
+                className="p-1 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="space-y-3 text-xs text-slate-300">
+              <p>
+                Are you sure you want to generate a temporary password reset for{' '}
+                <strong className="text-white">{resetConfirmUser.email}</strong>?
+              </p>
+              <div className="p-3 rounded-xl bg-slate-950 border border-slate-800 space-y-1 text-slate-400">
+                <div className="flex items-center justify-between">
+                  <span>User Name:</span>
+                  <span className="text-white font-medium">{resetConfirmUser.fullName || 'N/A'}</span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span>Current Status:</span>
+                  <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${
+                    resetConfirmUser.status === 'ACTIVE'
+                      ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20'
+                      : resetConfirmUser.status === 'SUSPENDED'
+                      ? 'bg-amber-500/10 text-amber-400 border border-amber-500/20'
+                      : 'bg-rose-500/10 text-rose-400 border border-rose-500/20'
+                  }`}>
+                    {resetConfirmUser.status}
+                  </span>
+                </div>
+              </div>
+              <p className="text-slate-400 leading-relaxed">
+                The user’s current password will be invalidated immediately. A one-time temporary password will be generated, and the user will be forced to change their password on their next login.
+              </p>
+            </div>
+
+            <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-800">
+              <button
+                type="button"
+                onClick={() => setResetConfirmUser(null)}
+                disabled={actionInProgressId === resetConfirmUser.id}
+                className="px-4 py-2 text-xs font-semibold rounded-xl text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={handleConfirmResetPassword}
+                disabled={actionInProgressId === resetConfirmUser.id}
+                className="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 transition-colors disabled:opacity-50"
+              >
+                {actionInProgressId === resetConfirmUser.id && <RefreshCw className="w-3.5 h-3.5 animate-spin" />}
+                <span>Generate Password</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Account Status Management Modal */}
+      {statusModalUser && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm animate-fadeIn">
+          <div className="relative w-full max-w-lg bg-slate-900 border border-slate-800 rounded-2xl shadow-2xl overflow-hidden p-6 space-y-4">
+            <div className="flex items-center justify-between pb-3 border-b border-slate-800">
+              <div className="flex items-center gap-2.5">
+                <div className="w-9 h-9 rounded-xl bg-indigo-500/10 border border-indigo-500/20 text-indigo-400 flex items-center justify-center">
+                  <ShieldAlert className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="text-base font-bold text-white">Manage Account Lifecycle Status</h3>
+                  <p className="text-xs text-slate-400">Update platform access and session authorization</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setStatusModalUser(null)}
+                className="p-1 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {/* User Details Preview */}
+            <div className="p-3 bg-slate-950/80 rounded-xl border border-slate-800/80 text-xs space-y-1.5">
+              <div className="flex items-center justify-between">
+                <span className="text-slate-400">Target User:</span>
+                <span className="text-white font-medium">{statusModalUser.fullName} ({statusModalUser.email})</span>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="text-slate-400">Current Status:</span>
+                <span className={`px-2 py-0.5 rounded-full text-[10px] font-semibold ${
+                  statusModalUser.status === 'ACTIVE'
+                    ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20'
+                    : statusModalUser.status === 'SUSPENDED'
+                    ? 'bg-amber-500/10 text-amber-400 border border-amber-500/20'
+                    : 'bg-rose-500/10 text-rose-400 border border-rose-500/20'
+                }`}>
+                  {statusModalUser.status}
+                </span>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="text-slate-400">Primary Project Ownership:</span>
+                <span className="text-slate-300 font-medium">{statusModalUser.ownedProjectCount} project(s)</span>
+              </div>
+            </div>
+
+            {/* Select Status Options */}
+            <div className="space-y-2.5">
+              <label className="block text-xs font-semibold text-slate-300">
+                Select New Account Status:
+              </label>
+
+              {/* Active Option */}
+              <div
+                onClick={() => setSelectedTargetStatus('ACTIVE')}
+                className={`p-3 rounded-xl border cursor-pointer transition-all ${
+                  selectedTargetStatus === 'ACTIVE'
+                    ? 'bg-emerald-500/10 border-emerald-500/40 text-emerald-300'
+                    : 'bg-slate-950/50 border-slate-800 hover:border-slate-700 text-slate-300'
+                }`}
+              >
+                <div className="flex items-center justify-between mb-1">
+                  <span className="font-semibold text-xs flex items-center gap-2">
+                    <UserCheck className="w-4 h-4 text-emerald-400" />
+                    Active
+                  </span>
+                  {selectedTargetStatus === 'ACTIVE' && (
+                    <span className="text-[10px] bg-emerald-500/20 text-emerald-300 px-2 py-0.5 rounded-full font-bold">Selected</span>
+                  )}
+                </div>
+                <p className="text-[11px] text-slate-400 leading-relaxed">
+                  Full platform access. The user can authenticate, author tests, execute suites, and participate in projects.
+                </p>
+              </div>
+
+              {/* Suspended Option */}
+              <div
+                onClick={() => setSelectedTargetStatus('SUSPENDED')}
+                className={`p-3 rounded-xl border cursor-pointer transition-all ${
+                  selectedTargetStatus === 'SUSPENDED'
+                    ? 'bg-amber-500/10 border-amber-500/40 text-amber-300'
+                    : 'bg-slate-950/50 border-slate-800 hover:border-slate-700 text-slate-300'
+                }`}
+              >
+                <div className="flex items-center justify-between mb-1">
+                  <span className="font-semibold text-xs flex items-center gap-2">
+                    <UserMinus className="w-4 h-4 text-amber-400" />
+                    Suspended (Administrative Hold)
+                  </span>
+                  {selectedTargetStatus === 'SUSPENDED' && (
+                    <span className="text-[10px] bg-amber-500/20 text-amber-300 px-2 py-0.5 rounded-full font-bold">Selected</span>
+                  )}
+                </div>
+                <p className="text-[11px] text-slate-400 leading-relaxed">
+                  Temporary hold. Active sessions are revoked immediately on the next request, and login is blocked. The user retains their memberships and data for easy reinstatement once the hold is cleared.
+                </p>
+              </div>
+
+              {/* Deactivated Option */}
+              <div
+                onClick={() => setSelectedTargetStatus('DEACTIVATED')}
+                className={`p-3 rounded-xl border cursor-pointer transition-all ${
+                  selectedTargetStatus === 'DEACTIVATED'
+                    ? 'bg-rose-500/10 border-rose-500/40 text-rose-300'
+                    : 'bg-slate-950/50 border-slate-800 hover:border-slate-700 text-slate-300'
+                }`}
+              >
+                <div className="flex items-center justify-between mb-1">
+                  <span className="font-semibold text-xs flex items-center gap-2">
+                    <UserX className="w-4 h-4 text-rose-400" />
+                    Deactivated (Permanent Offboarding)
+                  </span>
+                  {selectedTargetStatus === 'DEACTIVATED' && (
+                    <span className="text-[10px] bg-rose-500/20 text-rose-300 px-2 py-0.5 rounded-full font-bold">Selected</span>
+                  )}
+                </div>
+                <p className="text-[11px] text-slate-400 leading-relaxed">
+                  Permanent offboarding. Active sessions are revoked immediately, authentication is disabled, and the user cannot be added to projects or designated as an owner.
+                </p>
+              </div>
+            </div>
+
+            {/* Invariant Warnings */}
+            {statusModalUser.id === currentUser?.id && selectedTargetStatus !== 'ACTIVE' && (
+              <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-300 text-xs flex items-center gap-2">
+                <AlertTriangle className="w-4 h-4 flex-shrink-0 text-amber-400" />
+                <span>Cannot deactivate or suspend your own administrator account.</span>
+              </div>
+            )}
+
+            {statusModalUser.ownedProjectCount > 0 && selectedTargetStatus !== 'ACTIVE' && (
+              <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-300 text-xs flex items-center gap-2">
+                <AlertTriangle className="w-4 h-4 flex-shrink-0 text-amber-400" />
+                <span>
+                  Cannot deactivate or suspend user because they are the primary owner of{' '}
+                  <strong>{statusModalUser.ownedProjectCount} project(s)</strong>. Transfer ownership in Project Governance first.
+                </span>
+              </div>
+            )}
+
+            <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-800">
+              <button
+                type="button"
+                onClick={() => setStatusModalUser(null)}
+                disabled={actionInProgressId === statusModalUser.id}
+                className="px-4 py-2 text-xs font-semibold rounded-xl text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={handleConfirmStatusChange}
+                disabled={
+                  actionInProgressId === statusModalUser.id ||
+                  (statusModalUser.id === currentUser?.id && selectedTargetStatus !== 'ACTIVE') ||
+                  (statusModalUser.ownedProjectCount > 0 && selectedTargetStatus !== 'ACTIVE') ||
+                  statusModalUser.status === selectedTargetStatus
+                }
+                className="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold rounded-xl bg-brand-600 hover:bg-brand-500 text-white transition-colors disabled:opacity-50"
+              >
+                {actionInProgressId === statusModalUser.id && <RefreshCw className="w-3.5 h-3.5 animate-spin" />}
+                <span>Confirm Status Change</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Role Management Modal */}
+      {roleEditUser && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm animate-fadeIn">
+          <div className="relative w-full max-w-md bg-slate-900 border border-slate-800 rounded-2xl shadow-2xl overflow-hidden p-6 space-y-4">
+            <div className="flex items-center justify-between pb-3 border-b border-slate-800">
+              <div className="flex items-center gap-2.5">
+                <div className="w-9 h-9 rounded-xl bg-purple-500/10 border border-purple-500/20 text-purple-400 flex items-center justify-center">
+                  <Shield className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="text-base font-bold text-white">Edit Platform Roles</h3>
+                  <p className="text-xs text-slate-400">Modify platform authorization privileges</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setRoleEditUser(null)}
+                className="p-1 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="space-y-4 text-xs">
+              <div className="p-3 rounded-xl bg-slate-950 border border-slate-800 space-y-1 text-slate-400">
+                <div className="flex items-center justify-between">
+                  <span>User:</span>
+                  <span className="text-white font-medium">{roleEditUser.fullName}</span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span>Email:</span>
+                  <span className="font-mono text-slate-300">{roleEditUser.email}</span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span>Current Roles:</span>
+                  <span className="text-purple-300 font-medium">
+                    {roleEditUser.roles.includes('ROLE_ADMIN') ? 'Admin, User' : 'User'}
+                  </span>
+                </div>
+              </div>
+
+              <div className="space-y-2.5">
+                <label className="block text-xs font-semibold text-slate-300 uppercase tracking-wider">
+                  Platform Privileges
+                </label>
+
+                {/* Base Platform User (Mandatory) */}
+                <div className="p-3.5 rounded-xl border border-slate-800 bg-slate-950/60 flex items-start gap-3 opacity-90">
+                  <input
+                    type="checkbox"
+                    checked={true}
+                    disabled={true}
+                    className="mt-0.5 rounded border-slate-700 text-brand-500 focus:ring-0 cursor-not-allowed"
+                  />
+                  <div className="flex-1">
+                    <div className="flex items-center justify-between">
+                      <span className="font-semibold text-white">Platform User</span>
+                      <span className="px-1.5 py-0.5 rounded text-[10px] bg-slate-800 text-slate-400 border border-slate-700 font-medium">
+                        Standard
+                      </span>
+                    </div>
+                    <p className="text-slate-400 text-[11px] mt-0.5 leading-relaxed">
+                      Author tests, inspect web objects, execute test suites, and collaborate on assigned projects.
+                    </p>
+                  </div>
+                </div>
+
+                {/* Platform Administrator Toggle */}
+                <label
+                  className={`p-3.5 rounded-xl border transition-all flex items-start gap-3 cursor-pointer ${
+                    roleEditIsAdmin
+                      ? 'bg-purple-500/10 border-purple-500/30'
+                      : 'bg-slate-950/40 border-slate-800 hover:border-slate-700'
+                  } ${roleEditUser.id === currentUser?.id ? 'cursor-not-allowed opacity-80' : ''}`}
+                >
+                  <input
+                    type="checkbox"
+                    checked={roleEditIsAdmin}
+                    onChange={(e) => {
+                      if (roleEditUser.id === currentUser?.id && !e.target.checked) {
+                        return;
+                      }
+                      setRoleEditIsAdmin(e.target.checked);
+                    }}
+                    disabled={roleEditUser.id === currentUser?.id}
+                    className="mt-0.5 rounded border-slate-700 text-purple-500 focus:ring-0 focus:ring-offset-0 disabled:cursor-not-allowed"
+                  />
+                  <div className="flex-1">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-1.5 font-semibold text-white">
+                        <ShieldCheck className="w-3.5 h-3.5 text-purple-400" />
+                        <span>Platform Administrator</span>
+                      </div>
+                      {roleEditIsAdmin && (
+                        <span className="px-1.5 py-0.5 rounded text-[10px] bg-purple-500/20 text-purple-300 border border-purple-500/30 font-semibold">
+                          Privileged
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-slate-400 text-[11px] mt-0.5 leading-relaxed">
+                      Full access to User Directory, Project Governance, Account Unlocks, and System Security Audit Logs.
+                    </p>
+                  </div>
+                </label>
+              </div>
+
+              {/* Self-demotion guard */}
+              {roleEditUser.id === currentUser?.id && (
+                <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-300 text-xs flex items-start gap-2.5">
+                  <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+                  <span>
+                    You are editing your own administrator account. Self-demotion is restricted to prevent platform lockout.
+                  </span>
+                </div>
+              )}
+
+              {/* Demotion Warning */}
+              {roleEditUser.roles.includes('ROLE_ADMIN') && !roleEditIsAdmin && (
+                <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-300 text-xs flex items-start gap-2.5">
+                  <AlertCircle className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
+                  <span>
+                    Revoking administrator rights will immediately restrict this user from accessing platform administration and user provisioning.
+                  </span>
+                </div>
+              )}
+            </div>
+
+            <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-800">
+              <button
+                type="button"
+                onClick={() => setRoleEditUser(null)}
+                disabled={actionInProgressId === roleEditUser.id}
+                className="px-4 py-2 text-xs font-semibold rounded-xl text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={handleConfirmRoleChange}
+                disabled={
+                  actionInProgressId === roleEditUser.id ||
+                  (roleEditUser.roles.includes('ROLE_ADMIN') === roleEditIsAdmin)
+                }
+                className="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold rounded-xl bg-purple-600 hover:bg-purple-500 text-white transition-colors disabled:opacity-50"
+              >
+                {actionInProgressId === roleEditUser.id && <RefreshCw className="w-3.5 h-3.5 animate-spin" />}
+                <span>Save Roles</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Create User Modal */}
       <CreateUserModal

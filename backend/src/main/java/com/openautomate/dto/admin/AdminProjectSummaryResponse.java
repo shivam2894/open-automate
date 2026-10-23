@@ -16,5 +16,8 @@ public record AdminProjectSummaryResponse(
         String ownerEmail,
         String ownerFullName,
         UserStatus ownerStatus,
-        long memberCount
+        long memberCount,
+        String createdById,
+        String createdByEmail,
+        String createdByFullName
 ) {}

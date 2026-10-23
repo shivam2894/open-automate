@@ -2,11 +2,13 @@ package com.openautomate.security;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.openautomate.dto.admin.CreateUserRequest;
+import com.openautomate.dto.admin.UpdateUserRolesRequest;
 import com.openautomate.dto.admin.UpdateUserStatusRequest;
 import com.openautomate.dto.auth.LoginRequestDto;
 import com.openautomate.model.ProjectType;
 import com.openautomate.model.auth.PlatformRole;
 import com.openautomate.model.auth.UserStatus;
+import java.util.Set;
 import com.openautomate.repository.ProjectJpaRepository;
 import com.openautomate.repository.ProjectMembershipJpaRepository;
 import com.openautomate.repository.SecurityAuditEventJpaRepository;
@@ -27,6 +29,8 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.io.File;
 import java.nio.file.Files;
@@ -83,13 +87,16 @@ public class Stage8E10AdminUserSecurityIntegrationTest {
     @Autowired
     private com.openautomate.service.admin.AdminUserService adminUserService;
 
+    @Autowired
+    private PlatformTransactionManager transactionManager;
+
     private UserEntity platformAdmin;
     private UserEntity regularUser;
 
     @BeforeEach
     void setUp() {
-        membershipRepository.deleteAll();
         projectRepository.deleteAll();
+        membershipRepository.deleteAll();
         userRepository.deleteAll();
         auditRepository.deleteAll();
 
@@ -330,7 +337,11 @@ public class Stage8E10AdminUserSecurityIntegrationTest {
                 Instant.now(),
                 regularUser.getId()
         );
-        projectRepository.saveAndFlush(project);
+        TransactionTemplate tx = new TransactionTemplate(transactionManager);
+        tx.executeWithoutResult(status -> {
+            projectRepository.save(project);
+            membershipRepository.save(new ProjectMembershipEntity(project.getId(), regularUser.getId(), com.openautomate.model.auth.ProjectRole.OWNER));
+        });
 
         // Attempting to deactivate regularUser must be rejected
         mockMvc.perform(patch("/api/v1/admin/users/" + regularUser.getId() + "/status")
@@ -458,5 +469,50 @@ public class Stage8E10AdminUserSecurityIntegrationTest {
                         .session(adminSession))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.totalElements").value(2));
+    }
+
+    @Test
+    @DisplayName("Admin can promote a user to administrator and demote back with safety guards")
+    void adminCanUpdateUserRoles_withSafetyGuards() throws Exception {
+        MockHttpSession adminSession = loginAs("admin@stage8e10.local", "AdminPass123!");
+
+        // 1. Promote regular user to Admin
+        mockMvc.perform(put("/api/v1/admin/users/" + regularUser.getId() + "/roles")
+                        .with(csrf())
+                        .session(adminSession)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(new UpdateUserRolesRequest(true))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.roles", hasItems("ROLE_ADMIN", "ROLE_USER")));
+
+        UserEntity reloadedUser = userRepository.findById(regularUser.getId()).orElseThrow();
+        assertThat(reloadedUser.hasRole(PlatformRole.ROLE_ADMIN)).isTrue();
+
+        // 2. Self-demotion is rejected with 400 Bad Request
+        mockMvc.perform(put("/api/v1/admin/users/" + platformAdmin.getId() + "/roles")
+                        .with(csrf())
+                        .session(adminSession)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(new UpdateUserRolesRequest(false))))
+                .andExpect(status().isBadRequest());
+
+        // 3. Demoting regularUser back to normal user succeeds because platformAdmin is also an active admin
+        mockMvc.perform(put("/api/v1/admin/users/" + regularUser.getId() + "/roles")
+                        .with(csrf())
+                        .session(adminSession)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(new UpdateUserRolesRequest(Set.of(PlatformRole.ROLE_USER)))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.roles", hasItem("ROLE_USER")))
+                .andExpect(jsonPath("$.roles", not(hasItem("ROLE_ADMIN"))));
+
+        // 4. Regular user is forbidden (403) from updating roles
+        MockHttpSession userSession = loginAs("user@stage8e10.local", "UserPass123!");
+        mockMvc.perform(put("/api/v1/admin/users/" + regularUser.getId() + "/roles")
+                        .with(csrf())
+                        .session(userSession)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(new UpdateUserRolesRequest(true))))
+                .andExpect(status().isForbidden());
     }
 }

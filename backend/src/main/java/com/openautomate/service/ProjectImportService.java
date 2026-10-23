@@ -171,7 +171,8 @@ public class ProjectImportService {
                     projectPath.toString(),
                     now,
                     now,
-                    ownerId
+                    ownerId,
+                    ownerId.toString()
             );
             registryService.save(project);
 
