@@ -1,8 +1,8 @@
 # OpenAutomate Stage 8E12 — API Tokens & Service Accounts
 ## Revised Architecture, Security Design, Database Blueprint, and Invariant Specification
 
-> **Document Version**: 2.5.0 (Pass 3 Concurrency Hardening & Design Audit)  
-> **Status**: **REVISED — READY FOR HUMAN REVIEW** (Architecture and Design Only — Implementation NOT Started)  
+> **Document Version**: 3.4.0 (Pass 5.4 Canonical SQL Consistency & Evidence Integrity)  
+> **Status**: **READY FOR HUMAN DESIGN APPROVAL** (Architecture and Design Only — Implementation NOT Started)  
 > **Date**: October 2026  
 > **Author**: Antigravity Security Architecture & Engineering Subsystem  
 > **Scope**: Stage 8E12 — Machine Authentication, Service Accounts, Scoped API Tokens, External CI/CD Integration, Database Schema Evolution, and Invariant Hardening  
@@ -26,15 +26,44 @@ However, OpenAutomate currently **lacks a secure mechanism for non-interactive, 
 
 **Stage 8E12 defines the comprehensive architecture and design for API Tokens, Service Accounts, and External CI/CD Integration in OpenAutomate.**
 
-### 1.2 Summary of Final Design Corrections in Version 2.5.0 (Pass 3 Concurrency Audit)
-This revised document incorporates all findings from the Pass 3 independent concurrency audit:
-- **Deadlock Claim Correction & Risk Mitigation**: Eliminated unsupported claims that application lock ordering makes deadlocks "impossible". Replaced with an evidence-backed engineering protocol: hierarchical lock ordering ($\mathbf{projects} \longrightarrow \mathbf{users}$) with deterministic lexicographical sorting (`ORDER BY id ASC`), bounded lock timeouts (5s), PostgreSQL deadlock detection (SQLSTATE `40P01`) and lock timeout (SQLSTATE `55P03`) handling, Spring exception translation to HTTP `409 Conflict`, and client retry rules.
-- **Realistic Concurrency Tracing**: Traced and verified all concurrency edge cases across service boundaries: target user suspension racing with transfer to that user, old owner suspension racing with transfer away, multi-project ownership, project creation racing with user lifecycle mutation, and membership mutations racing with transfers.
-- **Clarified Existing vs. Proposed Behavior**: Formally cataloged that current source code in `ProjectMembershipService` promotes before demoting without `saveAndFlush`, and `AdminUserService` executes a non-locking count query. Explicitly designated demote-first flush ordering, target user locking, and sorted project locking as **Stage 8E12 implementation requirements**.
-- **10-Scenario Concurrency Acceptance Matrix**: Expanded the acceptance matrix to include 10 comprehensive concurrency scenarios (**CONC-01** through **CONC-10**) with initial states, locked rows, lock acquisition order, expected transaction outcomes, HTTP responses, database invariant guarantees, and required automated tests.
-- **Preserved Core CI/CD & Migration Foundations**: Preserved all Pass 2 achievements: HTTP `202 Accepted` trigger contract, valid Declarative Pipeline syntax, preflight DO block at STEP 1 before any DDL, and unambiguous retry policy (1 initial attempt + up to 3 retries, aborting on 4th consecutive failure; reset on HTTP 200).
+### 1.2 Summary of Pass 5 Consolidated Architectural Integrity & Root-Cause Review
+This revised document incorporates the complete findings and root-cause resolutions from the Pass 5 consolidated architectural integrity review:
+- **Defensible Lock Hierarchy & Cycle-Free Proof (F5-01)**: Replaced vague "universal" claims with a precise, defensible protocol. Proved why project creation acquiring a write lock on the designated owner user before inserting the new project row cannot participate in a deadlock cycle: the newly generated project UUID is strictly local to the transaction until commit, and project creation never requests any lock on existing projects while holding the user lock, preventing forward wait-for edges.
+- **Preconditions for User Suspension vs. Concurrent Ownership (F5-02)**: Traced and verified PostgreSQL `READ COMMITTED` re-evaluation behavior when `SELECT ... FOR UPDATE` unblocks after waiting on a row lock. Documented the precise preconditions under which the sorted project locking + non-locking count recheck protocol guarantees that no project owner is ever suspended.
+- **Project Creation vs. Suspension & Process-Crash Recovery (F5-03)**: Traced both transaction orderings with complete entity, membership, user status, and compensation behavior.
+- **Audit Persistence Durability & Transaction Separation (F5-04)**: Resolved the contradiction between `Propagation.REQUIRED` and failure auditing by formally establishing two distinct audit persistence channels.
+- **Explicit Database Architecture Decision**: Formally evaluated Incremental Evolution (Option A), Schema Baseline Rebuild (Option B), and Hybrid Approaches (Option C). Selected Strategy 1 (Preflight-Guarded Incremental Flyway Migration `V2` paired with an automated developer database reset procedure `mvn flyway:clean flyway:migrate`), justified by schema stability and verified baseline entities.
+- **Comprehensive Concurrency Acceptance Matrix (CONC-01 to CONC-10)**: Strengthened all 10 scenarios with synchronization points, blocking dynamics, HTTP outcomes, database invariant assertions, and zero-leak verifications, all explicitly marked **REQUIRED FUTURE AUTOMATED TESTS (NOT YET EXECUTED)**.
 
-### 1.3 Strict Scope Boundaries
+### 1.3 Pass 5.1 Operational Safety Gap Closures
+During the human review of Pass 5, three specific operational safety gaps were identified and are closed in this revision:
+- **Safe Workspace Orphan Reconciliation (F5.1-01)**: Solved the check-then-delete race where periodic or startup reconcilers could delete a legitimate project's directory while project creation is actively in flight before database commit. Introduced an explicit creation lifecycle lease marker (`.openautomate-creation-lease.json`), a two-phase reconciliation protocol, directory quarantine rather than blind deletion, containment and symlink validation, and authenticated administrative reclamation controls.
+- **Canonical Failure-Audit Policy & Resource Safety (F5.1-02)**: Formalized an authoritative audit policy table covering all 8 system event categories. Enforced the critical architectural invariant that independent failure audits (`Propagation.REQUIRES_NEW`) are invoked strictly **after** the outer business transaction has committed rollback and released its database connection and row locks back to the pool, preventing lock contention, self-deadlocks, and HikariCP connection-pool exhaustion. Clarified physical boundaries when PostgreSQL is unreachable.
+- **Guarded Destructive Database Reset & Accurate Test Evidence (F5.1-03)**: Replaced unverified comments with an authoritative 10-point developer database reset procedure requiring explicit local/test profile enforcement, runtime `SELECT current_database()` query validation, an explicit database allowlist (`openautomate`, `openautomate_dev`, `openautomate_test`), mandatory opt-in flags, and clear isolation of `openautomate_test`. Corrected all test evidence statements across all documents to adhere strictly to the 4-tier evidence taxonomy (Historical baseline vs. Specified requirement vs. Executed result vs. Not yet verified).
+
+### 1.4 Pass 5.2 Database Schema Compatibility & Existing Functionality Impact Assessment
+In response to Pass 5.2 directives, a comprehensive, evidence-based compatibility assessment was conducted to answer: **Can the proposed V2 migration and new database invariants be introduced without breaking existing queries, repository methods, transactions, application workflows, authentication, or user data?**
+- **Definitive Answer: YES, subject to one confirmed Java-level reordering requirement in `ProjectMembershipService.java`**:
+  - *Confirmed Code Adjustment Requirement*: Existing `ProjectMembershipService.transferOwnership` and `transferOwnershipByAdmin` currently promote the recipient to `OWNER` before demoting the former owner. Under proposed immediate partial unique index `uq_project_single_owner`, this promote-first ordering triggers an immediate unique constraint violation. The application code must be updated in Stage 8E12 to demote the predecessor first with `saveAndFlush`, update `projects.owner_id` with `saveAndFlush`, and promote the successor with `saveAndFlush`.
+  - *Existing Data Preservation*: Statically reviewed and verified by query inspection that the preflight DO block safely validates existing V1 databases without data loss or unintended resets; on clean installations, it scans empty tables and proceeds to DDL without blocking.
+  - *Prioritized Implementation Checklist Established*: Documented the exact required code modifications, their justifications, and their verifying tests in Section 10.4.5.
+
+### 1.5 Pass 5.3 Trigger & Compatibility Proof Gap Closures
+Following independent review of Pass 5.2, two specific proof and trigger edge cases were identified and are resolved in this revision:
+- **Correction of Deferred Project-Integrity Trigger Edge Case (`fn_verify_project_owner_integrity`)**:
+  - *Edge Case Diagnosed*: When a project is inserted or updated and subsequently deleted in the same transaction prior to commit, the queued deferred trigger `trg_verify_project_owner_integrity` previously executed without checking whether the project still exists at commit time. Because the deletion cascaded to child memberships, the trigger threw a false-positive violation exception.
+  - *Airtight Guard Defined*: Added `IF NOT EXISTS (SELECT 1 FROM projects WHERE id = NEW.id AND owner_id = NEW.owner_id) THEN RETURN NEW; END IF;`. This cleanly skips verification if the project was deleted or if a subsequent update superseded the owner assignment, while strictly preserving invariant enforcement on surviving projects.
+- **Rigorously Reassessed Compatibility Claims Across All 12 Workflows**:
+  - Replaced sweeping claims with a defensible 4-tier taxonomy distinguishing source inspection, logical design support, historical baseline execution, and future unexecuted tests.
+  - Added new acceptance tests `COMPAT-07` (Insert-then-Delete in same transaction) and `COMPAT-08` (Update-then-Delete in same transaction).
+
+### 1.6 Pass 5.4 Canonical SQL Consistency & Evidence Integrity Closures
+In response to Pass 5.4 directives, three remaining inconsistencies were audited and resolved:
+- **F1 — Reconciled Every Canonical Definition of `fn_verify_project_owner_integrity`**: Updated §8.2 to match the V2 migration blueprint in §10.3 verbatim, ensuring that both definitions contain the exact project existence and current-owner guard.
+- **F2 — Grounded Preflight Execution Evidence**: Removed all ungrounded numeric execution-timing claims (`<1ms`) regarding migration preflight, classifying preflight verification as specified and statically reviewed against schema specifications.
+- **F3 — Made COMPAT-09 Evidence Contract Precise**: Split `COMPAT-09` into `COMPAT-09A` (isolating trigger role verification with SQLSTATE `P0001` when an enrolled member lacks `OWNER` role) and `COMPAT-09B` (isolating composite foreign key verification with SQLSTATE `23503` when an unenrolled user is assigned as owner), ensuring distinct enforcement attribution.
+
+### 1.7 Strict Scope Boundaries
 - **Design and Documentation Only**: This deliverable contains architectural specifications, cryptographic protocols, data models, threat analyses, and test designs.
 - **Zero Premature Code or Database Mutation**: No Java, TypeScript, React, SQL migration, configuration, or build files have been created or modified. No database drops, resets, or migrations have been executed.
 - **Stage 9 Remains Strictly Blocked**: Multi-worker parallel browser execution and time-based scheduling remain strictly blocked until Stage 8E12 is implemented, verified, and audited.
@@ -66,21 +95,20 @@ The local repository was directly inspected to establish verified baseline facts
 | **Account Status Filter** | `backend/src/main/java/com/openautomate/security/AccountStatusFilter.java` | **Source-Verified Code**: Request filter rejecting `SUSPENDED` and `DEACTIVATED` user accounts with immediate session invalidation. | Active Security Filter |
 
 ### 2.1 Documentation Reconciliation & Evidence Categorization
-All statements in this document are strictly categorized into:
-1. **Source-Verified Facts**:
-   - Operational metadata and memberships reside in PostgreSQL; test specifications reside in Git YAML workspaces. Verified via inspected entity classes and `V1__baseline_openautomate_schema.sql`.
-   - `project_memberships` in `V1` defines `CONSTRAINT uq_project_user_membership UNIQUE (project_id, user_id)`.
-2. **Historical Test Results**:
+All architectural statements and test claims in this document strictly adhere to the following four-tier evidence taxonomy:
+1. **Historical Baseline**:
+   - Facts and results audited and established in prior completed stages (Stages 8A through 8E11).
    - As audited and verified in Stage 8E11 (`docs/security/stage-8e11-security-audit-report.md`): **579 backend tests** passing; **151 frontend Vitest tests** passing; **0 TypeScript compiler errors** and zero build failures.
-3. **Clean-Room Design Decisions**:
-   - Dedicated `service_accounts` table scoped to `project_id`.
-   - SHA-256 storage and constant-time verification for machine tokens.
-   - Non-atomic 6-step token rotation protocol with deterministic 7-day predecessor expiration clamping.
-   - Incremental Flyway migration `V2` strategy.
-   - Mandatory Dual PostgreSQL Deferrable Constraint Triggers for ownership invariant enforcement.
-4. **Proposed Contracts**:
-   - Machine Bearer token filter (`ApiTokenAuthenticationFilter`).
-   - Dedicated external CI/CD execution endpoints (`POST .../suites/{suiteId}/execute`, `GET .../suite-executions/{executionId}`, `GET .../report/json`).
+   - Baseline PostgreSQL schema (`V1__baseline_openautomate_schema.sql`) and active JPA entity mapping.
+2. **Specified Requirement**:
+   - Architectural invariants, cryptographic contracts, schema changes, and test scenarios designed for Stage 8E12.
+   - Includes the 10 concurrency suites (`CONC-01` to `CONC-10`), 7 migration tests (`MIG-01` to `MIG-07`), 14 CI/CD integration tests (`CI-01` to `CI-14`), workspace reconciliation tests (`RECON-01`, `RECON-02`), and audit transaction fault-injection tests (`AUDIT-01` to `AUDIT-03`).
+3. **Executed Result**:
+   - A test or verification genuinely run against the active Stage 8E12 implementation and migrated database schema.
+   - Currently, because Stage 8E12 implementation is strictly unauthorized and has not started, there are **0 Executed Results** for Stage 8E12.
+4. **Not Yet Verified**:
+   - Any assertion, migration outcome, or new capability that has not yet been executed against real code and schema.
+   - All Stage 8E12 capabilities, tests, and constraints are explicitly classified as **REQUIRED — NOT YET VERIFIED / NOT YET EXECUTED**. Historical Stage 8E11 passes are never cited as proof of future Stage 8E12 correctness.
 
 ---
 
@@ -509,6 +537,17 @@ Because standard SQL foreign keys cannot enforce cross-table value conditions (`
 CREATE OR REPLACE FUNCTION fn_verify_project_owner_integrity() 
 RETURNS TRIGGER AS $$
 BEGIN
+    -- Guard: If the project was deleted in the same transaction prior to commit,
+    -- or if a subsequent update in the same transaction superseded this owner assignment,
+    -- this queued deferred trigger event is obsolete and must not fail on non-existent rows.
+    IF NOT EXISTS (
+        SELECT 1 FROM projects 
+        WHERE id = NEW.id 
+          AND owner_id = NEW.owner_id
+    ) THEN
+        RETURN NEW;
+    END IF;
+
     -- Verify that projects.owner_id has role = 'OWNER' in project_memberships
     IF NOT EXISTS (
         SELECT 1 FROM project_memberships 
@@ -662,73 +701,197 @@ The mandatory, transactionally safe ownership transfer sequence is:
 9. **Rollback Guarantee**:
    If any validation check fails, if a database timeout occurs, if audit persistence fails, or if constraint checks fail, the entire transaction rolls back completely. `projects.owner_id`, both membership roles, and audit records remain in their exact pre-transfer state.
 
-##### Realistic Concurrency Protocol, Lock Ordering & Deadlock Mitigation (Corrections F1-C, F4, Pass 3 Audit):
-To preserve the ownership invariant under concurrent execution while minimizing deadlock risks, OpenAutomate defines a multi-layered concurrency protocol across the service layer and database schema:
+##### Unified Concurrency Protocol, Lock Ordering & Deadlock Mitigation (Pass 4 Concurrency Protocol Closure)
+
+To preserve the ownership invariant under concurrent execution while eliminating lock-order inversions and unmanaged race conditions, OpenAutomate defines a coherent, evidence-supported concurrency protocol across the service layer and database schema.
 
 $$\text{Global Lock Ordering Hierarchy: } \mathbf{projects} \longrightarrow \mathbf{users}$$
 
-1. **Row Locks Acquired by Each Operation**:
-   - **Project Ownership Transfer (`transferOwnership` / `transferOwnershipByAdmin`)**:
-     1. Locks project row: `projectRepository.findByIdForUpdate(projectId)`.
-     2. Re-reads project state under lock.
-     3. Locks target user row: `userRepository.findByIdForUpdate(targetUserId)`.
-     4. Adheres strictly to the $\mathbf{projects} \longrightarrow \mathbf{users}$ hierarchy.
-   - **Human User Suspension & Deactivation (`AdminUserService.updateUserStatus`)**:
-     - *Source-Verified Finding*: The current implementation in `AdminUserService.updateUserStatus` executes `projectRepository.countByOwnerId(targetUser.getId())`, which is a non-locking query that does not serialize against concurrent ownership transfers.
-     - ***Stage 8E12 Implementation Requirement***: `AdminUserService.updateUserStatus` MUST be updated during Stage 8E12 to acquire row-level write locks on all projects currently owned by the user in **deterministic, ascending project ID order**:
-       ```java
-       List<ProjectEntity> ownedProjects = projectRepository.findAllByOwnerIdForUpdate(targetUser.getId());
-       if (!ownedProjects.isEmpty()) {
-           throw new ProjectConflictException("Cannot deactivate user who is the primary owner of active project(s). Transfer project ownership before deactivating.");
-       }
-       ```
-       Where repository query defines deterministic lexicographical sorting:
-       ```sql
-       SELECT p FROM ProjectEntity p WHERE p.ownerId = :userId ORDER BY p.id ASC
-       ```
-       If any project is found, the service throws `ProjectConflictException` and rolls back immediately (releasing project locks). Only if `ownedProjects.isEmpty()` does the service proceed to acquire the user row lock `userRepository.findByIdForUpdate(targetUser.getId())` and update the status.
-   - **Project Membership Modification & Deletion (`ProjectMembershipService`)**:
-     - All membership role updates (`updateRole`) and removals (`deleteMembership`) must acquire the enclosing project's pessimistic row lock via `projectRepository.findByIdForUpdate(projectId)` before modifying membership rows.
-     - Removing or demoting the designated owner is rejected prior to DML issuance and physically blocked by `trg_verify_membership_owner_integrity`.
-   - **Cross-Project Operations (e.g. Membership Reassignment)**:
-     - When an operation touches multiple projects (Project A and Project B), both project rows MUST be locked in deterministic ascending lexicographical order: `min(idA, idB)` followed by `max(idA, idB)`.
+#### 8.2.1 Independent Evaluation of Lock Ordering Alternatives & Cycle-Free Proof (Findings F4-P4-01, F5-01, F5-02)
+The Pass 3 and Pass 4 reviews identified that if user suspension locks projects, then locks the user row, and subsequently acquires `FOR UPDATE` project locks during revalidation, it creates a `users → projects` lock sequence that inverts the universal hierarchy. Two architectural alternatives were independently evaluated:
 
-2. **Analysis of Critical Concurrency Races**:
-   - **Race A: Transfer to User B vs. Suspension of Target User B**:
-     - *Case 1 (Suspension runs first)*: User B owns 0 projects. Suspension checks owned projects (0 found), locks User B row. Transfer of Project P to User B locks Project P, then attempts to acquire User B lock. Transfer blocks on User B lock. Suspension sets `User B.status = SUSPENDED` and commits, releasing lock. Transfer unblocks, re-reads User B under lock, observes `status == SUSPENDED`, throws `UserLifecycleException`, and rolls back.
-     - *Case 2 (Transfer runs first)*: Transfer locks Project P, then locks User B. Suspension attempts to lock User B and blocks. Transfer updates Project P owner to User B and commits, releasing User B lock. Suspension unblocks under User B lock, re-reads owned projects under lock, finds Project P, throws `ProjectConflictException`, and rolls back.
-     - *Defense-in-Depth*: Even if an application lock were omitted, `trg_verify_user_owner_status_integrity` evaluates at `COMMIT` time, sees User B owns Project P, raises an exception, and rolls back the suspension.
-   - **Race B: Transfer away from Owner A vs. Suspension of Old Owner A**:
-     - Transfer locks Project P, demotes User A to `MAINTAINER`, updates `projects.owner_id = User B`, and commits.
-     - If suspension runs after transfer commits: User A owns 0 projects, so suspension succeeds cleanly.
-     - If suspension runs while transfer is pending: Suspension attempts to lock Project P, blocks on Project P lock, and serializes cleanly after transfer commits.
-   - **Race C: Project Creation vs. User Suspension**:
-     - `ProjectService.createProject` sets `projects.owner_id = currentUser.getId()`.
-     - If suspension commits first: At commit of project creation, deferred trigger `trg_verify_project_owner_integrity` executes `SELECT 1 FROM users WHERE id = NEW.owner_id AND status = 'ACTIVE'`. Because owner is suspended, the trigger raises an exception and rolls back project creation.
-     - If project creation commits first: At commit of suspension, deferred trigger `trg_verify_user_owner_status_integrity` checks `SELECT 1 FROM projects WHERE owner_id = NEW.id`. Because user now owns the new project, the trigger raises an exception and rolls back user suspension.
-   - **Race D: Multi-Project Ownership**:
-     - If User A owns Project 1, Project 2, and Project 3, `findAllByOwnerIdForUpdate` locks all three projects using `ORDER BY id ASC`. This prevents lock cycle inversion if another concurrent administrative process inspects multiple projects.
+1. **Option A — User-Row-First Serialization Protocol ($\mathbf{users} \longrightarrow \mathbf{projects}$)**:
+   - *Concept*: Make the user row lock the primary serialization point for all ownership-related operations.
+   - *Evaluation & Rejection*: Under Option A, ownership transfer would lock the predecessor owner and target user in deterministic user ID order (`ORDER BY u.id ASC`), then lock the project row. However, in OpenAutomate's multi-tenant architecture, project operations (test suite executions, Git syncs, recorder sessions, member role changes) frequently inspect or mutate project state without altering user lifecycle. Forcing all project operations to lock the project owner's user row first would create massive contention on user rows, serializing unrelated activities across projects owned by the same user. Furthermore, membership promotions and reassignments would require cross-table lock choreography that introduces new lock cycles. **Option A was therefore rejected.**
 
-3. **Deadlock Risk Mitigation, Bounded Timeouts & Error Mapping (Correction C)**:
-   - *Engineering Reality*: Strict lock ordering and lexicographical sorting **mitigate** deadlock risk significantly, but cannot mathematically guarantee deadlock impossibility across complex relational graphs with concurrent foreign-key validations, index scans, and dynamic query predicates.
-   - *Transaction Isolation*: PostgreSQL default `READ COMMITTED` isolation with explicit row write locks (`FOR UPDATE`).
-   - *Bounded Lock Acquisition Timeout*: All transactions must enforce `SET LOCAL lock_timeout = '5s'` (or JPA query hint `jakarta.persistence.lock.timeout = 5000`).
-   - *Deadlock Detection & Timeout SQLSTATEs*:
-     - If two transactions wait on each other, PostgreSQL's deadlock detector fires after `deadlock_timeout` (default 1s) and terminates one transaction with SQLSTATE `40P01 deadlock_detected`.
-     - If a transaction waits for a locked row longer than 5s, PostgreSQL terminates the statement with SQLSTATE `55P03 lock_not_available`.
-   - *Spring Exception Translation & HTTP Mapping*:
-     - Spring translates `40P01` to `CannotAcquireLockException` and `55P03` to `PessimisticLockingFailureException`.
-     - Both exceptions are intercepted by `GlobalExceptionHandler` and mapped to **HTTP 409 Conflict**:
-       ```json
-       {
-         "error": "concurrent_modification_conflict",
-         "message": "The requested resource is temporarily locked by a concurrent operation. Please retry."
-       }
-       ```
-   - *Client Retry Rules*:
-     - Read-only queries or idempotent state mutations may be safely retried by clients using exponential backoff with jitter (e.g., initial 100ms, max 3 retries).
-     - Non-idempotent operations (e.g. manual administrative transfers) fail closed and prompt the operator to review the current committed state.
-   - *Complete Transaction Rollback*: On any locking exception or abort, Spring rolls back the entire physical transaction; zero partial database modifications commit.
+2. **Option B — Retain Project-First Ordering with Non-Locking Abort Revalidation ($\mathbf{projects} \longrightarrow \mathbf{users}$)**:
+   - *Concept*: Retain the strict $\mathbf{projects} \longrightarrow \mathbf{users}$ hierarchy. In user suspension, acquire project locks first (if any exist), then acquire the target user row lock. Once the user row lock is held, revalidation is executed as a **strictly non-locking count query** (`countByOwnerId(userId)`). Zero `FOR UPDATE` project locks are acquired after the user lock.
+   - *Why Option B is Provably Safe and Deadlock-Free across Services*:
+     - In OpenAutomate, the business rule is absolute: **a user who is the primary owner of any project cannot be suspended or deactivated**. Suspension never mutates projects; its required response upon discovering an owned project is immediate rejection and rollback.
+     - Therefore, suspension never needs to acquire write locks on projects discovered during revalidation.
+     - **PostgreSQL MVCC Re-Evaluation & EvalPlanQual Behavior (Finding F5-02)**:
+       Under PostgreSQL's default `READ COMMITTED` isolation, when a transaction waiting on `SELECT ... FOR UPDATE` unblocks after another transaction updates the target row, PostgreSQL's executor re-evaluates the `WHERE` condition against the newly committed version of the tuple (via the `EvalPlanQual` mechanism):
+       - If a concurrent transfer away from User A committed while suspension was waiting on Project P, the re-evaluated predicate `owner_id = :userId` evaluates to `FALSE` for Project P. PostgreSQL automatically drops Project P from suspension's result set.
+       - If a concurrent transfer to User B committed while suspension was waiting on User B's lock, the non-locking count recheck `countByOwnerId(userId)` takes a fresh snapshot under `READ COMMITTED`, immediately sees the newly committed project ($>0$), and forces suspension to abort.
+     - If a concurrent ownership transfer to User B is in flight (not yet committed), that transfer is blocked waiting for the target user's row lock (Step 3 of ownership transfer). It cannot commit while suspension holds the user lock. Suspension marks the user `SUSPENDED` and commits. When the transfer unblocks, it reads `status == SUSPENDED` under lock and aborts.
+     - Because zero project locks are ever acquired after a user row lock, **application-level lock cycles between projects and users cannot form**. **Option B was selected and formalized.**
+
+#### 8.2.2 Serialization Protocol: Project Creation vs. User Suspension & Crash Recovery (Findings F4-P4-02, F5-01, F5-03)
+Prior designs relied on the deferred database constraint trigger `trg_verify_project_owner_integrity` to reject project creation if the owner was suspended, but did not establish an application-level serialization protocol. Stage 8E12 establishes complete application-level serialization in `ProjectRegistryService.save`:
+
+1. **Application-Level Row Lock in Project Creation & Cycle-Free Analysis (Finding F5-01)**:
+   Inside `@Transactional ProjectRegistryService.save(Project project)`:
+   - Before inserting the `projects` row, acquire an exclusive row write lock on the designated owner:
+     ```java
+     UserEntity owner = userRepository.findByIdForUpdate(project.getOwnerId())
+         .orElseThrow(() -> new UserNotFoundException("Project owner not found: " + project.getOwnerId()));
+     if (owner.getStatus() != UserStatus.ACTIVE) {
+         throw new InvalidOwnerStatusException("Cannot create project: designated owner '" + 
+             owner.getEmail() + "' is not active (status: " + owner.getStatus() + ")");
+     }
+     ```
+   - *Rigorous Proof of Deadlock Safety (No Forward Wait-For Edges)*:
+     - The project being created has a freshly generated UUID and does not yet exist in PostgreSQL. No concurrent transaction can query, select, or lock this new project by ID.
+     - Inserting the project acquires an exclusive insert tuple lock until commit.
+     - Project creation *never* requests a lock on any existing project while holding the user lock.
+     - Because the lock graph for Project Creation contains **zero forward edges** from the user row lock to any existing project row, Project Creation can never be waiting for a project lock while holding a user lock.
+     - Consequently, it is impossible for Project Creation to participate in a circular wait-for dependency ($T_1 \rightarrow T_2 \rightarrow T_1$) with any transaction operating on existing projects.
+
+2. **Deterministic Tracing of Both Transaction Orderings**:
+   - **Ordering A (Project Creation obtains serialization first)**:
+     1. User A initiates project creation. Filesystem directory is initialized.
+     2. `ProjectRegistryService.save` begins transaction and acquires write lock on User A: `userRepository.findByIdForUpdate(userA.getId())`.
+     3. Checks `userA.getStatus() == ACTIVE` (passes).
+     4. Inserts `projects` entity with `owner_id = userA.getId()` and `project_memberships` entity with `role = 'OWNER'`.
+     5. Admin concurrently attempts to suspend User A (`AdminUserService.updateUserStatus`):
+        - Queries `findAllByOwnerIdForUpdate(userA.getId())`. Project P is uncommitted, so 0 project rows are found/locked.
+        - Attempts to lock User A: `userRepository.findByIdForUpdate(userA.getId())`.
+        - **Suspension BLOCKS** waiting for User A's row write lock.
+     6. Project creation commits:
+        - Project P and owner membership are permanently committed in PostgreSQL.
+        - User A's row lock is released.
+     7. Suspension unblocks and acquires User A's row lock:
+        - Executes Step 3 non-locking recheck: `countByOwnerId(userA.getId())`.
+        - Under `READ COMMITTED`, the freshly committed Project P is visible: count is $1 > 0$.
+        - Suspension detects User A owns Project P, throws `ProjectConflictException`, and **rolls back completely**.
+        - Suspension returns HTTP `409 Conflict`. Project P remains valid, active, and owned by active User A.
+   - **Ordering B (Suspension obtains serialization first)**:
+     1. Admin initiates suspension of User A.
+     2. Suspension queries `findAllByOwnerIdForUpdate(userA.getId())` (0 projects found).
+     3. Suspension acquires write lock on User A: `userRepository.findByIdForUpdate(userA.getId())`.
+     4. Executes non-locking recheck: `countByOwnerId(userA.getId()) == 0` (passes).
+     5. Updates `userA.setStatus(SUSPENDED)` and commits transaction, releasing User A lock.
+     6. Project creation reaches `ProjectRegistryService.save`:
+        - Attempts to acquire write lock on User A: `userRepository.findByIdForUpdate(userA.getId())`.
+        - (If concurrent, was blocked waiting on User A; if subsequent, acquires lock immediately).
+        - Reads User A under lock: `status == SUSPENDED`.
+        - Checks `owner.getStatus() == ACTIVE` $\rightarrow$ FAILS.
+        - Throws `InvalidOwnerStatusException`.
+     7. Project creation transaction rolls back:
+        - Zero rows inserted into `projects` or `project_memberships`.
+        - Exception propagates to `ProjectService.createProject`, which executes compensation: `FileSystemUtils.deleteRecursively(projectPath)` to delete the initialized project directory.
+        - Returns HTTP `400 Bad Request` (or `409 Conflict`). Zero database or filesystem leakage.
+
+3. **Process-Crash Boundary & Safe Workspace Orphan Reconciliation (Finding F5.1-01)**:
+   - *Problem Statement & The Check-Then-Delete Race*:
+     In the OpenAutomate dual-tier storage architecture, project creation (`ProjectService.createProject`) initializes the filesystem directory (`ProjectFilesystemService.initializeProjectDirectory`) before the database record is inserted and committed (`registryService.save`).
+     A naive startup or periodic background reconciler that identifies every directory without a committed project row as an orphan creates a severe **check-then-delete race**:
+     - Thread 1 creates directory `/workspace/ProjectA` and writes `automate.yaml`.
+     - Before Thread 1 can execute `registryService.save`, a periodic or startup reconciler scans `/workspace`, queries `projectRepository.findByFilesystemPath('/workspace/ProjectA')`, finds no row, and deletes the directory while creation is actively in progress.
+     - Alternatively, if the directory is queried and found uncommitted, but Thread 1 commits right before the reconciler issues `deleteRecursively`, a committed, legitimate project's definition files are permanently deleted.
+     - A simple filesystem timestamp or age threshold alone is non-deterministic and cannot protect against slow network operations (e.g. cloning a remote Git repository during creation) or clock drift.
+
+   - *Authoritative Solution: Creation Lifecycle Lease Marker & Two-Phase Reconciliation Protocol*:
+     To mathematically prevent races with legitimate project creation while guaranteeing safe, idempotent reclamation of abandoned filesystem remnants across process crashes, OpenAutomate defines the **Workspace Creation Lease Protocol**:
+
+     ```
+     [Project Creation Flow]
+       1. Acquire path lock: ProjectConcurrencyLockService.lock(projectPath)
+       2. Atomic Lease Creation: Write .openautomate-creation-lease.json (leaseExpiresAt = NOW + 5m)
+       3. Initialize project structure (automate.yaml, folders, git init)
+       4. Database Insertion: registryService.save(project) [COMMIT]
+       5. Finalization: Atomically remove .openautomate-creation-lease.json
+       6. Release path lock
+
+     [Reconciliation Flow (Startup & Periodic)]
+       1. Scan subdirectories in workspace root (enforcing strict path containment & no symlinks)
+       2. Database Query: SELECT id FROM projects WHERE filesystem_path = :path
+          ├─► Row Exists: COMMITTED PROJECT -> IMMUNE TO CLEANUP. (Clean dangling lease marker if present).
+          └─► Row Absent:
+                Check for .openautomate-creation-lease.json:
+                ├─► Lease Present & NOW < leaseExpiresAt:
+                │     ACTIVE CREATION IN PROGRESS -> SKIP COMPLETELY.
+                └─► Lease Absent OR NOW >= leaseExpiresAt:
+                      POTENTIAL ORPHAN -> Enter Two-Phase Quarantine:
+                        a. Acquire path lock: ProjectConcurrencyLockService.lock(projectPath)
+                        b. Pre-action re-check: SELECT id FROM projects WHERE filesystem_path = :path
+                           └─► If row appeared -> ABORT CLEANUP.
+                        c. Re-check lease marker: If lease updated -> ABORT CLEANUP.
+                        d. Content Inspection: Inspect folder contents (boilerplate template vs. user files).
+                        e. Atomic Quarantine: Files.move(projectPath, .quarantine/<dir>_<timestamp>)
+                        f. Audit & Log: Record ORPHANED_WORKSPACE_QUARANTINED audit event.
+                        g. Release path lock
+     ```
+
+   - *Ten Cardinal Invariants of Safe Workspace Reconciliation*:
+     1. **Active Creation Immunity**: Active creation is signaled by `.openautomate-creation-lease.json` containing `{ "leaseId": UUID, "projectId": String, "ownerId": UUID, "createdAt": Instant, "leaseExpiresAt": Instant, "status": "INITIALIZING" }`. If `NOW < leaseExpiresAt`, reconcilers strictly **skip** the directory.
+     2. **Process Crash Before Database Insertion**: If the JVM process crashes, suffers power failure, or receives `SIGKILL` before `registryService.save` commits:
+        - The database contains 0 rows for this project.
+        - The lease marker remains on disk and expires after 5 minutes (`NOW >= leaseExpiresAt`).
+        - The next reconciler pass identifies the expired lease and safely quarantines the abandoned directory.
+     3. **Crash After Database Insertion But Before Client Receives Success**: If the JVM crashes after database commit but before returning HTTP 201 to the client:
+        - The project row is committed in PostgreSQL.
+        - When the reconciler runs, `findByFilesystemPath` finds the committed project.
+        - The directory is preserved as a valid committed project. The reconciler cleans up the dangling `.openautomate-creation-lease.json` marker file without touching any project definition files.
+     4. **Temporary Database Lookup Invisibility (Transaction Timing)**: Because the reconciler requires `NOW >= leaseExpiresAt` before taking action, short transaction delays or in-flight database inserts are protected by the 5-minute lease window.
+     5. **Association with Committed Project While Reconciliation Runs**: The reconciler verifies that the directory has no database record twice: first during initial scanning, and second **immediately before destructive action** after acquiring the canonical path lock under `ProjectConcurrencyLockService`. If a concurrent creation committed, the pre-action check detects the row and aborts quarantine.
+     6. **Concurrent Reconcilers**: Concurrency locks acquired via `ProjectConcurrencyLockService.tryLock(projectPath)` serialize reconcilers. Only one worker can process a given directory path at a time.
+     7. **Application Restarts & Repeated Cleanup Attempts**: The protocol is completely idempotent. Quarantined folders reside outside the active project scanning root in `${openautomate.default-workspace}/.quarantine/`. Repeated startup or background sweeps never re-quarantine already quarantined assets.
+     8. **Filesystem Errors & Failed Reclamation**: If `Files.move` fails (e.g. file lock, I/O error, or read-only filesystem), the reconciler catches the exception, logs a structured error, records the failure in the administrative catalog, and leaves the directory intact. It never leaves partial or corrupted directory trees.
+     9. **Directory Containing Unexpected or User-Created Files**: The reconciler inspects directory contents before quarantine. If unexpected files are detected (files outside the standard OpenAutomate template: non-standard YAML, arbitrary binaries, custom scripts), the directory is classified as `ORPHAN_MANUAL_REVIEW_REQUIRED`. It is moved to quarantine with an explicit warning flag and is **never** subjected to automated deletion.
+     10. **Path Traversal, Symbolic Links, and Workspace-Root Containment**:
+         - Canonical containment validation is mandatory: `Path realPath = candidateDir.toRealPath(LinkOption.NOFOLLOW_LINKS)`.
+         - The path must satisfy: `realPath.startsWith(workspaceRoot.toRealPath())` and `realPath.getParent().equals(workspaceRoot.toRealPath())`.
+         - Symbolic links are strictly rejected: `Files.isSymbolicLink(candidateDir)` raises a critical security event and is immediately excluded from any deletion or modification.
+
+   - *Directory Quarantine vs. Blind Deletion & Administrative Endpoints*:
+     - **Automated sweeps NEVER directly execute recursive deletion (`deleteRecursively`) on arbitrary directories**.
+     - Instead, abandoned uncommitted directories are moved atomically (`Files.move`) to `${openautomate.default-workspace}/.quarantine/<dir_name>_<timestamp>_<uuid>`.
+     - Administrative endpoints provide authorized operators with full visibility and control:
+       - `GET /api/v1/admin/maintenance/orphaned-directories`: Scans and returns detected unmanaged directories, lease status, and content classification. Listing an orphan **never** automatically triggers deletion.
+       - `POST /api/v1/admin/maintenance/orphaned-directories/{dirName}/quarantine`: Explicit administrative action to quarantine an unmanaged directory.
+       - `DELETE /api/v1/admin/maintenance/quarantined-directories/{quarantineId}`: Permanently deletes a quarantined directory. Requires `ROLE_ADMIN`, valid session or token, CSRF token, canonical path validation, and generates an immutable `ORPHANED_DIRECTORY_PURGED` security audit event. Automatic background deletion of quarantined items is restricted to template-only directories aged over 14 days.
+
+4. **Database Constraints as Defense-in-Depth**:
+   - `trg_verify_user_owner_status_integrity` validates at `COMMIT` that no user transitioned to `SUSPENDED` or `DEACTIVATED` owns any rows in `projects`.
+   - `trg_verify_project_owner_integrity` validates at `COMMIT` that `projects.owner_id` references an `ACTIVE` user.
+   - `fk_projects_owner_membership` ensures composite integrity at `COMMIT`.
+
+#### 8.2.3 Deadlock Risk Mitigation, Bounded Timeouts & Error Mapping
+- *Engineering Reality*: Strict lock ordering ($\mathbf{projects} \longrightarrow \mathbf{users}$) and deterministic lexicographical sorting (`ORDER BY p.id ASC`) eliminate application-level lock cycles. However, bounded timeouts and victim handling remain mandatory due to database-internal index tuple locks and deferred trigger evaluations.
+- *Transaction Isolation*: PostgreSQL default `READ COMMITTED` isolation with explicit row write locks (`FOR UPDATE`).
+- *Bounded Lock Acquisition Timeout*: All transactions must enforce `SET LOCAL lock_timeout = '5s'` (or JPA query hint `jakarta.persistence.lock.timeout = 5000`).
+- *Deadlock Detection & Timeout SQLSTATEs*:
+  - If two transactions wait on each other, PostgreSQL's deadlock detector fires after `deadlock_timeout` (default 1s) and terminates one transaction with SQLSTATE `40P01 deadlock_detected`.
+  - If a transaction waits for a locked row longer than 5s, PostgreSQL terminates the statement with SQLSTATE `55P03 lock_not_available`.
+- *Spring Exception Translation & HTTP Mapping*:
+  - Spring translates `40P01` to `CannotAcquireLockException` and `55P03` to `PessimisticLockingFailureException`.
+  - Both exceptions are intercepted by `GlobalExceptionHandler` and mapped to **HTTP 409 Conflict**:
+    ```json
+    {
+      "error": "concurrent_modification_conflict",
+      "message": "The requested resource is temporarily locked by a concurrent operation. Please retry."
+    }
+    ```
+- *Client Retry Rules*:
+  - Read-only queries or idempotent state mutations may be safely retried by clients using exponential backoff with jitter (e.g., initial 100ms, max 3 retries).
+  - Non-idempotent operations (e.g. manual administrative transfers, user status updates) fail closed and prompt the operator to review the current committed state.
+- *Complete Transaction Rollback*: On any locking exception or abort, Spring rolls back the entire physical transaction; zero partial database modifications commit.
+
+#### 8.2.4 Master Unified Global Locking Protocol Table
+The table below specifies the authoritative lock acquisition order, eligibility validations, commit constraints, and failure behaviors across all project and user mutation operations in OpenAutomate:
+
+| Operation | Required Locks in Order | Eligibility Checks & Revalidation | Commit-Time Constraints | Failure Behavior |
+| :--- | :--- | :--- | :--- | :--- |
+| **Ordinary Ownership Transfer** (`ProjectMembershipService.transferOwnership`) | 1. Project row: `findByIdForUpdate(projectId)`<br/>2. Target user row: `findByIdForUpdate(targetUserId)` | 1. Caller is current owner (`VIEWER/MAINTAINER/COLLABORATOR` rejected)<br/>2. Target user exists, is `ACTIVE`, and is enrolled member<br/>3. Demote predecessor first (`saveAndFlush`), update `owner_id`, promote target (`saveAndFlush`) | 1. `uq_project_single_owner` (immediate partial unique index)<br/>2. `fk_projects_owner_membership` (deferred composite FK)<br/>3. `trg_verify_project_owner_integrity`<br/>4. `trg_verify_membership_owner_integrity` | Transaction rolls back completely; predecessor remains `OWNER`, target remains `MAINTAINER`, `projects.owner_id` unchanged; HTTP `400/403/409` |
+| **Administrative Ownership Transfer** (`AdminProjectService.transferOwnershipByAdmin`) | 1. Project row: `findByIdForUpdate(projectId)`<br/>2. Target user row: `findByIdForUpdate(targetUserId)` | 1. Caller has `ROLE_ADMIN`<br/>2. Target user exists, is `ACTIVE`, and is enrolled member<br/>3. Demote predecessor first (`saveAndFlush`), update `owner_id`, promote target (`saveAndFlush`) | Same as Ordinary Transfer | Transaction rolls back completely; zero role or project modifications commit; audit event records failure; HTTP `400/403/409` |
+| **User Suspension / Deactivation** (`AdminUserService.updateUserStatus`) | 1. Owned project rows: `findAllByOwnerIdForUpdate(userId)` with `ORDER BY p.id ASC`<br/>2. Target user row: `findByIdForUpdate(userId)` | 1. Caller has `ROLE_ADMIN`<br/>2. Target user not last platform admin<br/>3. `ownedProjects.isEmpty()` (immediate abort if $>0$)<br/>4. Under user lock: non-locking `countByOwnerId(userId) == 0` (immediate abort if $>0$) | `trg_verify_user_owner_status_integrity` (deferred constraint trigger verifies zero owned projects for non-active user) | If user owns any project, throws `ProjectConflictException`; entire transaction rolls back; user status remains `ACTIVE`; HTTP `409 Conflict` |
+| **Project Creation** (`ProjectService.createProject` $\rightarrow$ `ProjectRegistryService.save`) | 1. Owner user row: `findByIdForUpdate(ownerId)`<br/>2. Newly inserted project row (exclusive insert tuple lock) | 1. Authenticated caller is active user<br/>2. Project name and filesystem path unique<br/>3. Under user lock: `owner.getStatus() == ACTIVE` | 1. `fk_projects_owner`<br/>2. `fk_projects_owner_membership`<br/>3. `trg_verify_project_owner_integrity` | Transaction rolls back; zero DB records; `ProjectService` catches exception and recursively deletes filesystem directory; HTTP `400/409` |
+| **Project Deletion** (`ProjectRegistryService.deleteById` / `AdminProjectService`) | 1. Project row: `findByIdForUpdate(projectId)` | 1. Caller has `OWNER` role or `ROLE_ADMIN`<br/>2. Project exists in DB and filesystem | Foreign key cascades remove `project_memberships` and artifacts | Transaction rolls back; project and memberships remain intact; HTTP `403/404/409` |
+| **Membership Role Mutation** (`ProjectMembershipService.updateRole`) | 1. Enclosing project row: `findByIdForUpdate(projectId)` | 1. Caller has `OWNER` role<br/>2. Target membership exists and is not designated `OWNER`<br/>3. Cannot promote to `OWNER` (must use `transferOwnership`) | `uq_project_single_owner` blocks duplicate owner | Transaction rolls back; role unchanged; HTTP `400/403/409` |
+| **Membership Deletion** (`ProjectMembershipService.deleteMembership`) | 1. Enclosing project row: `findByIdForUpdate(projectId)` | 1. Caller has `OWNER` role or user leaving own project<br/>2. Target user is NOT `projects.owner_id` (last-owner guard) | `trg_verify_membership_owner_integrity` blocks leaving project ownerless | Transaction rolls back; membership preserved; HTTP `400/403/409` |
+| **Cross-Project Reassignment** | 1. Project rows in deterministic order: `min(idA, idB)` then `max(idA, idB)`<br/>2. Target user row: `findByIdForUpdate(userId)` | 1. Caller has required roles on both projects<br/>2. Target user is not sole owner of source project | Composite FKs and ownership triggers on both projects | Transaction rolls back; both projects and memberships remain intact; HTTP `400/403/409` |
+| **Multi-Project Lifecycle Operations** | 1. All project rows in deterministic ascending ID order (`ORDER BY p.id ASC`)<br/>2. User rows in deterministic ascending ID order (`ORDER BY u.id ASC`) | Evaluated under sorted locks; fail-closed on any precondition failure | All database triggers and foreign keys evaluated at `COMMIT` | Transaction rolls back; zero partial mutations; HTTP `409 Conflict` |
 
 ### 8.3 Operational Integrity Diagnostic Query
 ```sql
@@ -781,34 +944,68 @@ WHERE p.id IS NULL
 
 ---
 
-### 8.4 Comprehensive Concurrency Acceptance Matrix (Pass 3 Audit — 10 Scenarios)
+### 8.4 Comprehensive Concurrency Acceptance Matrix (Pass 4 Concurrency Protocol Closure — 10 Scenarios)
 
-The following matrix documents the concrete transaction outcomes, locking behavior, and invariant preservation rules across 10 critical concurrency scenarios. These scenarios represent **future implementation acceptance tests** that must be implemented and executed during Stage 8E12:
+The following matrix documents the concrete transaction outcomes, synchronization points, locking sequences, blocking/wake-up behaviors, and invariant preservation rules across 10 critical concurrency scenarios. Every scenario represents a **REQUIRED FUTURE AUTOMATED TEST (NOT YET EXECUTED)**:
 
-| Scenario ID | Concurrent Operations & Initial State | Locked Rows & Acquisition Order | Expected Serialization & Transaction Outcome | Expected HTTP Result | Final Database Invariants & Audit Guarantee | Automated Test Needed (Required, Not Yet Executed) |
-| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| **CONC-01** | **Two Simultaneous Ownership Transfers on Same Project**<br/>Project P owned by User A; Tx1 transfers to User B, Tx2 transfers to User C. | Tx1 acquires Project P lock (`findByIdForUpdate`). Tx2 blocks on Project P lock. | Tx1 completes demote-first transfer to User B and commits. Tx2 unblocks, re-reads Project P under lock, detects previous owner is no longer User A, terminates cleanly. | Tx1: `200 OK`<br/>Tx2: `409 Conflict` or `400 Bad Request` | Exactly 1 OWNER membership (User B); `projects.owner_id == User B`. Exactly 1 audit record for User B. | `testConcurrentOwnershipTransfersOnSameProjectSerialized()` |
-| **CONC-02** | **Transfer to User B vs. Suspension of Target User B**<br/>User B is active member of Project P; Tx1 transfers P to B, Tx2 suspends B. | Tx1 locks Project P, then attempts User B. Tx2 locks User B (0 owned projects). | If Tx2 locks User B first, Tx1 blocks; Tx2 suspends B and commits; Tx1 unblocks, sees B is `SUSPENDED`, aborts. If Tx1 locks B first, Tx2 blocks; Tx1 commits; Tx2 unblocks, sees B owns P, aborts. | Winner: `200 OK`<br/>Loser: `409 Conflict` or `400 Bad Request` | Designated owner is never suspended. Invariant strictly preserved; failed tx rolls back completely. | `testTransferToUserRacingWithUserSuspension()` |
-| **CONC-03** | **Transfer Away from User A vs. Suspension of Old Owner A**<br/>User A owns Project P; Tx1 transfers P to B, Tx2 suspends A. | Tx1 locks Project P, then User B. Tx2 queries `findAllByOwnerIdForUpdate(A)`. | Tx1 demotes A to `MAINTAINER` and commits. Tx2 unblocks, finds A owns 0 projects, suspends A successfully. If Tx2 runs first, it sees A owns P and rejects suspension. | Both: `200 OK` (if Tx1 commits first)<br/>or Tx2: `409 Conflict` | User A is suspended only when no longer owner of Project P. Project P has active owner User B. | `testTransferAwayFromOwnerRacingWithOldOwnerSuspension()` |
-| **CONC-04** | **Suspension vs. Transfers Across Multiple Projects**<br/>User A owns Projects P1 and P2; Tx1 suspends A, Tx2 transfers P1 to B, Tx3 transfers P2 to C. | Tx1 locks P1 and P2 using `ORDER BY id ASC`. Tx2 locks P1. Tx3 locks P2. | Deterministic lexicographical sorting prevents lock cycles. If transfers commit first, Tx1 suspends A. If Tx1 locks first, transfers wait or fail on lock timeout. | Serialized outcomes; any timed-out tx returns `409 Conflict` | All projects retain active owners. No orphaned projects; no uncontrolled deadlock cycles. | `testSuspensionRacingWithMultiProjectTransfersSorted()` |
-| **CONC-05** | **Membership Reassignment vs. Ownership Transfer**<br/>User B member of P1; Tx1 transfers P1 to B, Tx2 reassigns B to Project P2. | Tx1 locks P1, then B. Tx2 locks P1 and P2 in sorted order (`min`, `max`). | Serialized by P1 lock. If Tx2 reassigns B first, Tx1 detects B is not a member of P1 and aborts. If Tx1 commits first, Tx2 attempt to reassign sole owner fails `trg_verify_membership_owner_integrity`. | Winner: `200 OK`<br/>Loser: `400 Bad Request` or `409 Conflict` | Both P1 and P2 retain exactly 1 valid, active owner. | `testMembershipReassignmentRacingWithOwnershipTransfer()` |
-| **CONC-06** | **Membership Deletion vs. Ownership Transfer**<br/>User B member of P1; Tx1 transfers P1 to B, Tx2 deletes B's membership from P1. | Both Tx1 and Tx2 must acquire Project P1 write lock via `findByIdForUpdate`. | Serialized on P1 lock. If Tx2 deletes B first, Tx1 detects B is not a member and aborts. If Tx1 commits first, B becomes owner and cannot be deleted. | Winner: `200 OK`<br/>Loser: `400 Bad Request` or `409 Conflict` | P1 never transferred to non-member; designated owner membership cannot be deleted. | `testMembershipDeletionRacingWithOwnershipTransfer()` |
-| **CONC-07** | **Audit Persistence Failure During Ownership Transfer**<br/>Ownership transfer transaction in progress; audit database connection fails. | Tx locks Project P and User B. DML updates executed. Audit fails. | `recordProjectAuditEventTransactional` (`Propagation.REQUIRED`) throws unchecked exception. Spring transaction marks rollback-only. | `500 Internal Server Error` (sanitized) | Zero entity mutations commit. Project owner, memberships, and audit logs remain 100% in pre-transfer state. | `testAuditPersistenceFailureForcesCompleteRollback()` |
-| **CONC-08** | **Lock Timeout or Deadlock Victim**<br/>Two concurrent transactions wait on conflicting locks for $> 5$ seconds. | Conflicting locks held; `lock_timeout = '5s'` or PostgreSQL deadlock detector fires. | PostgreSQL aborts statement (`55P03` or `40P01`). Spring throws exception. Physical transaction rolls back cleanly. | `409 Conflict` (`error="concurrent_modification_conflict"`) | Zero partial state committed. Client receives actionable retry response; database state pristine. | `testLockTimeoutAndDeadlockVictimCleanRollback()` |
-| **CONC-09** | **Concurrent Project Creation vs. User Lifecycle Change**<br/>User A creates Project P (Tx1) while Admin suspends User A (Tx2). | Tx1 creates P with `owner_id = A`. Tx2 sets `A.status = SUSPENDED`. | If Tx2 commits first, Tx1 commit triggers `trg_verify_project_owner_integrity`, sees A suspended, rolls back P. If Tx1 commits first, Tx2 commit triggers `trg_verify_user_owner_status_integrity`, rolls back suspension. | Winner: `201 Created` or `200 OK`<br/>Loser: `409 Conflict` or `400 Bad Request` | No suspended user ever becomes owner of a newly created project; no project owner is suspended. | `testProjectCreationRacingWithUserSuspension()` |
-| **CONC-10** | **Concurrent Transfer vs. Last-Admin or Last-Owner Protection**<br/>User A is sole project owner and sole platform admin. Tx1 transfers project; Tx2 demotes admin role. | Tx1 locks project row. Tx2 checks active admin count under lock. | Both invariants independently enforced: Project must retain exactly 1 owner; platform must retain $\ge 1$ active admin. | Valid: `200 OK`<br/>Invalid: `409 Conflict` or `400 Bad Request` | Platform admin count $\ge 1$; project owner count $== 1$. Both security invariants strictly maintained. | `testOwnershipTransferRacingWithLastAdminProtection()` |
+| Scenario ID | Concurrent Operations & Synchronization | Row Locks & Acquisition Sequence | Blocking & Wake-Up Dynamics | Expected Serialization & Transaction Outcome | Expected HTTP Status | Final Database Invariants & Zero-Leak Assertions | Automated Test Class & Status |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| **CONC-01** | **Two Simultaneous Ownership Transfers on Same Project**<br/>- *Initial State*: Project P owned by User A; Users B and C are active `MAINTAINER`s.<br/>- *T1*: Admin/Owner initiates transfer of P to B.<br/>- *T2*: Admin/Owner initiates transfer of P to C.<br/>- *Sync Point*: CountDownLatch forces T1 and T2 to invoke `findByIdForUpdate(P)` concurrently. | T1: 1. Project P lock (`findByIdForUpdate`) $\rightarrow$ 2. User B lock.<br/>T2: 1. Attempts Project P lock $\rightarrow$ **BLOCKS**. | T2 blocks on Project P row lock until T1 commits or rolls back. Upon T1 commit, T2 wakes up and acquires Project P lock. | T1 executes demote-first sequence, promotes B, commits. T2 unblocks, re-reads Project P under lock, discovers owner is now User B (not A), detects caller authorization change or precondition failure, and aborts cleanly. | T1: `200 OK`<br/>T2: `409 Conflict` or `400 Bad Request` | Exactly 1 `OWNER` membership (User B); `projects.owner_id == B`. Zero partial state for C. Exactly 1 audit record for transfer to B. | `ConcurrentOwnershipTransferTest`<br/>**REQUIRED — NOT YET EXECUTED** |
+| **CONC-02** | **Transfer to User B vs. Suspension of Target User B (F4-P4-01)**<br/>- *Initial State*: Project P owned by User A; User B is active `MAINTAINER` owning 0 projects.<br/>- *T1*: Transfer Project P to User B.<br/>- *T2*: Suspend User B.<br/>- *Sync Point*: Phased barrier: T1 acquires Project P lock; T2 acquires User B lock before T1 requests User B. | T1: 1. Project P lock $\rightarrow$ 2. User B lock (`findByIdForUpdate`).<br/>T2: 1. `findAllByOwnerIdForUpdate(B)` (0 rows) $\rightarrow$ 2. User B lock. | - If T2 locks User B first: T1 blocks on User B lock. T2 executes non-locking recheck `countByOwnerId(B) == 0`, sets `B.status = SUSPENDED`, and commits. T1 unblocks, reads `B.status == SUSPENDED`, and aborts.<br/>- If T1 locks User B first: T2 blocks on User B lock. T1 promotes B and commits. T2 unblocks, executes non-locking recheck `countByOwnerId(B)`, sees $P$ (count 1), and aborts. | Winner: `200 OK`<br/>Loser: `409 Conflict` (or `400 Bad Request`) | No suspended user ever becomes project owner. If T1 wins, B is owner and remains `ACTIVE`. If T2 wins, B is `SUSPENDED` and owns 0 projects. Complete rollback of loser. | `ConcurrentTransferVsUserSuspensionTest`<br/>**REQUIRED — NOT YET EXECUTED** |
+| **CONC-03** | **Transfer Away from User A vs. Suspension of Old Owner A**<br/>- *Initial State*: Project P owned by User A; User B is active `MAINTAINER`. User A owns no other projects.<br/>- *T1*: Transfer Project P from A to B.<br/>- *T2*: Suspend User A.<br/>- *Sync Point*: T1 acquires Project P lock; T2 invokes `findAllByOwnerIdForUpdate(A)`. | T1: 1. Project P lock $\rightarrow$ 2. User B lock.<br/>T2: 1. `findAllByOwnerIdForUpdate(A)` (attempts to lock P) $\rightarrow$ **BLOCKS**. | T2 blocks on Project P lock held by T1. When T1 commits demotion of A and promotion of B, Project P lock is released. T2 wakes up. | T1 commits transfer to B. T2 unblocks on P, re-reads A's ownership (now 0 projects), acquires User A lock, verifies `countByOwnerId(A) == 0`, and cleanly suspends A. If T2 ran before T1: T2 saw A owned P, rejected suspension immediately with `409`, allowing T1 to transfer later. | T1: `200 OK`<br/>T2: `200 OK` (if serialized after T1) or `409 Conflict` (if serialized before) | User A is suspended if and only if owning 0 projects. Project P has active owner B. Zero orphaned or dual-owner states. | `ConcurrentTransferAwayVsSuspensionTest`<br/>**REQUIRED — NOT YET EXECUTED** |
+| **CONC-04** | **Suspension vs. Multi-Project Transfers (Sorted Locking)**<br/>- *Initial State*: User A owns Projects P1 and P2; Users B and C are active members.<br/>- *T1*: Transfer P1 to B.<br/>- *T2*: Transfer P2 to C.<br/>- *T3*: Suspend User A.<br/>- *Sync Point*: T1 locks P1; T2 locks P2; T3 attempts `findAllByOwnerIdForUpdate(A)`. | T1: 1. P1 lock $\rightarrow$ User B.<br/>T2: 1. P2 lock $\rightarrow$ User C.<br/>T3: 1. Locks P1, P2 using `ORDER BY p.id ASC`. | T3 attempts to lock P1 and P2 in ascending ID order. It blocks on P1 (or P2) without inverting lock sequence. No deadlock cycle forms between T1, T2, and T3. | T1 and T2 proceed independently and commit. T3 unblocks, re-evaluates owned projects (now 0), acquires User A lock, verifies `countByOwnerId(A) == 0`, and suspends A. If T3 times out, it aborts cleanly. | T1, T2: `200 OK`<br/>T3: `200 OK` or `409 Conflict` | Zero lock cycles. Both P1 and P2 retain single active owners. User A suspended only if owning 0 projects. | `MultiProjectTransferAndSuspensionConcurrencyTest`<br/>**REQUIRED — NOT YET EXECUTED** |
+| **CONC-05** | **Membership Reassignment vs. Ownership Transfer**<br/>- *Initial State*: User B is member of P1; Project P2 owned by User A; User B is proposed owner of P2.<br/>- *T1*: Transfer P2 to User B.<br/>- *T2*: Reassign User B from P1 to P2 (or remove from P2).<br/>- *Sync Point*: T1 locks P2; T2 attempts cross-project lock. | T1: 1. P2 lock $\rightarrow$ User B lock.<br/>T2: 1. Locks P1, P2 in deterministic `min(id), max(id)` order $\rightarrow$ User B. | T2 serializes behind T1 on P2 lock. | If T1 commits first, User B is `OWNER` of P2; T2 attempt to mutate/remove sole owner fails last-owner check and aborts. If T2 commits first, T1 validates membership and aborts if B is no longer an eligible member. | Winner: `200 OK`<br/>Loser: `400 Bad Request` or `409 Conflict` | Both P1 and P2 retain valid, active owner memberships. No ownerless projects committed. | `ConcurrentMembershipReassignmentTest`<br/>**REQUIRED — NOT YET EXECUTED** |
+| **CONC-06** | **Membership Deletion vs. Ownership Transfer**<br/>- *Initial State*: User B is `MAINTAINER` in Project P owned by A.<br/>- *T1*: Transfer Project P to User B.<br/>- *T2*: Delete User B's membership from Project P.<br/>- *Sync Point*: Concurrent request to P's write lock. | Both T1 and T2 must acquire Project P write lock via `findByIdForUpdate(P)`. | Compete for P lock. Loser blocks until winner commits. | If T1 commits first, B becomes `OWNER`; T2 unblocks, attempts to delete B's membership, fails last-owner check (`trg_verify_membership_owner_integrity`), and aborts. If T2 commits first, B is removed; T1 unblocks, detects B is not a member, and aborts. | Winner: `200 OK` (T1) / `204 No Content` (T2)<br/>Loser: `400 Bad Request` | Project P never assigned to non-member; designated owner membership cannot be deleted. | `ConcurrentMembershipDeletionVsTransferTest`<br/>**REQUIRED — NOT YET EXECUTED** |
+| **CONC-07** | **Audit Persistence Failure During Ownership Transfer**<br/>- *Initial State*: Project P owned by User A; User B is active member.<br/>- *T1*: Transfer Project P to B; simulated database disk failure on `security_audit_events`.<br/>- *Sync Point*: Injected fault throws `DataIntegrityViolationException` on `auditJpaRepository.save`. | T1: 1. Project P lock $\rightarrow$ 2. User B lock $\rightarrow$ role updates $\rightarrow$ audit save. | Audit exception propagates to Spring transaction interceptor. | Spring marks physical transaction rollback-only. Entire transaction rolls back: predecessor remains `OWNER`, target remains `MAINTAINER`, `projects.owner_id` remains User A. | HTTP `500 Internal Server Error` (sanitized) | Zero entity modifications commit. Pre-transfer state completely preserved. Zero orphan audit events. | `Stage8E12AuditRollbackFaultInjectionTest`<br/>**REQUIRED — NOT YET EXECUTED** |
+| **CONC-08** | **Pessimistic Lock Timeout & Deadlock Victim Recovery**<br/>- *Initial State*: Contention on Project P row lock by two long-running transactions.<br/>- *T1*: Holds Project P lock for 6 seconds.<br/>- *T2*: Requests Project P lock with 5s timeout.<br/>- *Sync Point*: T2 executes query with `lock_timeout = '5s'`. | T1 holds Project P write lock. T2 requests `SELECT ... FOR UPDATE`. | T2 waits 5 seconds. PostgreSQL terminates statement with SQLSTATE `55P03`. | Spring translates `55P03` to `PessimisticLockingFailureException`. Global handler catches exception and maps to HTTP `409 Conflict`. T2 rolls back cleanly. | HTTP `409 Conflict` (`"concurrent_modification_conflict"`) | Database remains completely consistent; zero corrupted rows or partial writes. T1 unaffected. | `PessimisticLockTimeoutAndDeadlockVictimTest`<br/>**REQUIRED — NOT YET EXECUTED** |
+| **CONC-09** | **Project Creation vs. User Suspension (F4-P4-02)**<br/>- *Initial State*: User A is active `USER` owning 0 projects.<br/>- *T1*: User A creates Project P (`ProjectService.createProject`).<br/>- *T2*: Admin suspends User A (`AdminUserService.updateUserStatus`).<br/>- *Sync Point*: Dual-barrier test: T1 directory initialized, ready for `save(project)`; T2 ready to acquire User A lock. | T1: 1. User A lock (`findByIdForUpdate`) $\rightarrow$ 2. Insert P (tuple lock).<br/>T2: 1. `findAllByOwnerIdForUpdate(A)` (0 rows) $\rightarrow$ 2. User A lock. | - Ordering A (T1 first): T1 locks User A, inserts P. T2 attempts User A lock $\rightarrow$ **BLOCKS**. T1 commits. T2 unblocks under User A lock, runs non-locking recheck `countByOwnerId(A)`, sees P (count 1), aborts.<br/>- Ordering B (T2 first): T2 locks User A, sets `SUSPENDED`, commits. T1 attempts User A lock $\rightarrow$ unblocks, reads `status == SUSPENDED`, aborts. `ProjectService` compensation deletes filesystem directory. | Winner: `201 Created` (T1) or `200 OK` (T2)<br/>Loser: `409 Conflict` or `400 Bad Request` | Suspended user is never committed as owner of a new project; no user owning a project is suspended. Filesystem and DB strictly synchronized. | `ConcurrentProjectCreationVsUserSuspensionTest`<br/>**REQUIRED — NOT YET EXECUTED** |
+| **CONC-10** | **Concurrent Transfer vs. Last-Admin Protection**<br/>- *Initial State*: User A is sole project owner of P and sole platform admin (`ROLE_ADMIN`).<br/>- *T1*: Transfer Project P to B.<br/>- *T2*: Admin demotes User A from `ROLE_ADMIN` to `ROLE_USER`.<br/>- *Sync Point*: Concurrent execution of transfer and role demotion. | T1: Locks Project P $\rightarrow$ User B.<br/>T2: Platform lock on platform admin count $\rightarrow$ User A. | Both operations validate independent security invariants under row locks. | T1 enforces project ownership invariant. T2 enforces platform admin count $\ge 1$. If A is sole admin, T2 is rejected. If T1 succeeds, A is no longer owner but remains admin. | Valid: `200 OK`<br/>Invalid: `400 Bad Request` or `409 Conflict` | Platform has $\ge 1$ active admin; project has exactly 1 active owner. Zero security invariant breaches. | `ConcurrentLastOwnerAndLastAdminProtectionTest`<br/>**REQUIRED — NOT YET EXECUTED** |
 
 ---
 
-## 9. Transactional Audit Consistency & Finding F02 Disposition
+## 9. Transactional Audit Durability & Finding F5-04 Resolution
 
-### 9.1 Technical Analysis of Finding F02
-Stage 8E11 Finding F02 observed that while integration tests verified validation failures do not persist audit events, there was no automated fault-injection test proving that a database persistence failure during `SecurityAuditService.recordProjectAuditEventTransactional` forces the enclosing business transaction and entity mutations to roll back.
+### 9.1 Technical Analysis: Dual Audit Channels and Invariant Durability (Findings F02, F5-04, F5.1-02)
+Prior reviews noted an apparent contradiction between using `Propagation.REQUIRED` for transactional audit consistency and the expectation that rejected operations leave an audit record. Furthermore, human review identified that invoking an independent transaction (`REQUIRES_NEW`) while an outer transaction holds locks or connections can create lock contention, self-deadlocks, and HikariCP connection-pool starvation.
 
-In OpenAutomate:
-- `SecurityAuditService.recordAuditEvent(...)` defaults to `Propagation.REQUIRES_NEW` (for perimeter failures like failed logins that must commit even if an operation fails).
-- `SecurityAuditService.recordProjectAuditEventTransactional(...)` explicitly uses `Propagation.REQUIRED`. When called inside an active `@Transactional` business method, it participates in the **same physical database transaction**.
-- If `security_audit_events` persistence fails (e.g., database constraint violation, connection timeout, disk full), an unchecked exception is propagated to Spring's transaction interceptor, which marks the transaction as rollback-only and rolls back all database mutations (including the project owner update and membership role changes).
+In OpenAutomate, this is resolved by strictly defining the transaction lifecycle, invocation timing, and resource boundaries across all system events.
+
+#### 9.1.1 Canonical Audit Policy Table
+
+| Event category | Invocation point | Transaction propagation | Required durability | Failure behavior |
+| :--- | :--- | :--- | :--- | :--- |
+| **Successful Security-Sensitive Business Mutations**<br/>(Ownership transfer, token creation, token rotation, service account update) | Service method before method exit (`AdminProjectService`, `ApiTokenService`) | `Propagation.REQUIRED`<br/>(Atomic with business transaction) | **Committed atomically with business state**. If business transaction commits, audit commits; if transaction rolls back, audit rolls back. Zero phantom success records. | If audit insertion fails (e.g. disk full), throws `IllegalStateException`. Physical transaction marked rollback-only. Entire business mutation rolls back cleanly. Returns HTTP 500. |
+| **Authentication Failures (HTTP 401)**<br/>(Invalid token, expired token, revoked token, missing bearer header) | `ApiTokenAuthenticationFilter`<br/>(Servlet filter, outside any business transaction) | `Propagation.REQUIRES_NEW`<br/>(Fresh, independent physical transaction) | **Immediately durable**. Audit event written to `security_audit_events` independent of request outcome. | If audit persistence fails, logs error to SLF4J. Request still fails closed with HTTP 401 (`WWW-Authenticate: Bearer error="invalid_token"`). |
+| **Authorization Denials (HTTP 403)**<br/>(Insufficient permissions, cross-project IDOR, machine token targeting admin API) | `ProjectSecurityService` catch block / `GlobalExceptionHandler`<br/>(Outside business transaction) | `Propagation.REQUIRES_NEW`<br/>(Fresh, independent physical transaction) | **Immediately durable**. Security denial recorded in `security_audit_events`. | If audit persistence fails, logs error to SLF4J. Request still fails closed with HTTP 403 Forbidden. |
+| **Expected Business Conflicts (HTTP 409)**<br/>(Concurrent transfer, user status conflict, token already rotated) | `GlobalExceptionHandler.handleConflictExceptions`<br/>(**STRICTLY AFTER business transaction rollback commits**) | `Propagation.REQUIRES_NEW`<br/>(Fresh transaction after connection release) | **Immediately durable**. Conflict event recorded without holding any business row locks. | If audit persistence fails, logs error to SLF4J. Request returns HTTP 409 Conflict. |
+| **Unexpected Business Exceptions (HTTP 500) & Validation Rejections (HTTP 400)** | `GlobalExceptionHandler`<br/>(**STRICTLY AFTER business transaction rollback commits**) | `Propagation.REQUIRES_NEW`<br/>(Fresh transaction after connection release) | **Immediately durable** for security-relevant rejections; optional for pure syntactic validation errors. | If audit persistence fails, logs error to SLF4J. Returns HTTP 400 or HTTP 500. |
+| **Transaction Rollback**<br/>(Triggered by constraint failure, lock timeout, or injected exception) | Automatic Spring rollback interceptor; failure logged in `GlobalExceptionHandler` | Outer transaction rolls back completely; failure audit runs in `REQUIRES_NEW` post-rollback | Business mutations are completely unwound. Success audit is discarded by database rollback. Failure audit is persisted independently. | Business state restored to exact pre-invocation state. Never records a rolled-back business mutation as a success. |
+| **Audit Persistence Failure**<br/>(Constraint error, disk full, connection drop during audit write) | Inside `SecurityAuditService` | N/A (Exception caught or thrown depending on audit tier) | In `REQUIRED`: Forces rollback of business transaction.<br/>In `REQUIRES_NEW`: Fails closed and logs to stderr/SLF4J. | Platform never proceeds with un-audited state mutation. Fails closed with HTTP 500. |
+| **PostgreSQL Unavailability**<br/>(Database down, network partition, connection pool exhaustion) | Servlet filter or service invocation | N/A (Cannot establish database connection) | **Database persistence physically impossible**. Falls back to structured SLF4J JSON stdout logging. | Platform fails closed with HTTP 500 / 503. Zero un-audited state mutations execute. Zero false claims of durable database persistence. |
+
+#### 9.1.2 The "Exit Before REQUIRES_NEW" Rule & Lock Contention Elimination
+A critical defect in naive audit architectures is invoking `Propagation.REQUIRES_NEW` from inside an active transactional service method while the outer transaction still holds pessimistic row locks (`FOR UPDATE` on `projects`, `users`, or `service_accounts`).
+- *The Danger*: If an outer transaction has acquired locks and encounters a conflict or error, calling `REQUIRES_NEW` suspends the outer transaction and acquires a second database connection from the pool. If the inner transaction attempts to query or lock the same rows, a self-deadlock occurs.
+- *The Invariant*: **All failure audits (`Propagation.REQUIRES_NEW`) for business operations MUST be invoked from `GlobalExceptionHandler` (or via Spring's `TransactionSynchronization.afterCompletion(STATUS_ROLLED_BACK)`), strictly AFTER the business transaction has committed rollback, closed its connection, and released all database locks back to the pool.**
+- *Zero Lock Contention*: Because the outer transaction has already terminated and released its locks before the failure audit transaction begins, the failure audit can never block on locks held by the business transaction.
+
+#### 9.1.3 Connection-Pool Sizing & Starvation Safeguards
+- OpenAutomate uses HikariCP with a default pool size of 10 connections.
+- If nested `REQUIRES_NEW` transactions were allowed during active business transactions, each failing request would consume 2 simultaneous connections, cutting concurrency in half and risking connection pool exhaustion under concurrent conflict load.
+- By enforcing that `REQUIRES_NEW` is ONLY invoked when no outer transaction holds a connection (either in servlet filters before any business transaction starts, or in `GlobalExceptionHandler` after the business transaction has completely terminated and returned its connection), the maximum active connections per HTTP thread is strictly **1**.
+- Under high concurrent failure rates (e.g. 50 concurrent requests rejected with HTTP 409), requests acquire connections sequentially rather than holding nested pairs, eliminating connection starvation deadlocks.
+
+#### 9.1.4 PostgreSQL Unavailability & Observability Tiering
+- If PostgreSQL is completely down or unreachable, neither business transactions nor failure audits can be persisted to the `security_audit_events` table.
+- OpenAutomate rejects any false guarantee that audit persistence is "guaranteed when the database is unavailable."
+- Instead, OpenAutomate defines a formal two-tier audit hierarchy:
+  1. **Tier 1 (Authoritative Primary Store)**: PostgreSQL `security_audit_events` table.
+  2. **Tier 2 (Fallback Observability Stream)**: Structured SLF4J JSON logging with MDC context (`logger: com.openautomate.audit.fallback`).
+- If PostgreSQL is unreachable, the system:
+  a) Catches the connection failure.
+  b) Emits a structured JSON audit event to `stderr` / log stream with marker `SECURITY_AUDIT_LOG_FALLBACK`.
+  c) Fails closed immediately, returning HTTP `503 Service Unavailable` or `500 Internal Server Error`.
+  d) Never executes any state mutation.
 
 ### 9.2 Deterministic Fault-Injection Test Specification
 To provide verifiable automated evidence, Stage 8E12 specifies the test `Stage8E12AuditRollbackFaultInjectionTest.java`:
@@ -827,7 +1024,7 @@ class Stage8E12AuditRollbackFaultInjectionTest {
     private SecurityAuditEventJpaRepository auditJpaRepository;
 
     @Test
-    @DisplayName("F02: Injected audit failure forces complete rollback of ownership transfer")
+    @DisplayName("F02/F5-04: Injected audit failure forces complete rollback of ownership transfer")
     void ownershipTransferRollsBackWhenAuditPersistenceFails() {
         // Arrange: Existing project owned by User A, target is User B
         String projectId = "test-project-f02";
@@ -864,22 +1061,83 @@ class Stage8E12AuditRollbackFaultInjectionTest {
 
 ---
 
-## 10. Database Schema Evolution & Migration Strategy (Revision R6 & Finding F4)
+## 10. Database Architecture & Schema Evolution Strategy (Pass 5 Decision Gate)
 
-### 10.1 Comparative Analysis of Migration Strategies
+### 10.1 Comparative Architectural Evaluation of Schema Strategies
 
-The review required comparing incremental Flyway migration `V2` against rebuilding the baseline schema:
+In accordance with Pass 5 directives, an unconstrained first-principles evaluation of database architecture was performed to establish whether Stage 8E12 should rebuild the PostgreSQL schema or execute an incremental Flyway migration:
 
-| Evaluation Dimension | Strategy 1: Incremental Flyway Migration `V2` (Selected) | Strategy 2: Target Redesign with Baseline Reset |
-| :--- | :--- | :--- |
-| **Flyway Checksum Integrity** | **100% Preserved**. Existing `V1` checksum in `flyway_schema_history` remains untouched. | **Broken**. Modifying `V1` invalidates existing checksums across all developer and CI databases. |
-| **Developer & Test Database Impact** | **Zero Friction**. Running `mvn test` automatically applies `V2` via Flyway. No manual `dropdb` / `createdb` required. | **High Friction**. Requires manual or scripted database resets for every developer and test environment. |
-| **Existing Data Preservation** | **Preserved**. Seamlessly migrates existing user, project, and execution rows. | **Destructive**. Requires dropping all existing records or running non-standard repair scripts. |
-| **Fresh Install Behavior** | Flyway applies `V1` then `V2` sequentially, arriving at the identical target schema. | Flyway applies updated `V1` directly. |
-| **Rollback & Reproducibility** | Standard, enterprise-accepted evolutionary database migration pattern. | Non-standard baseline churn for a project with established stage gates. |
-| **Recommendation** | **RECOMMENDED & SELECTED**. Safe, fully automated, and enterprise-standard. | **Rejected**. Unnecessarily disruptive to local and CI test environments. |
+| Architectural Dimension | Option A: Incremental Migration `V2` (Selected) | Option B: Baseline Rebuild & Database Reset | Option C: Dual-Write / Hybrid Schema |
+| :--- | :--- | :--- | :--- |
+| **Referential & Ownership Integrity** | **Complete**. `V2` adds immediate partial unique index, deferrable composite FK, and 3 deferred triggers, fully enforcing the invariant. | **Complete**. Schema rewritten from scratch to embed constraints into `V1`. | **Defective**. Dual-write introduces split-brain risk and violates `AGENTS.md`. |
+| **Impact on Baseline Tests** | **Preserves Historical Baseline**. Keeps Stage 8B–8E11 JPA entities and baseline tests intact, requiring only incremental test specifications for Stage 8E12. | **High Risk**. Rewriting `V1` risks destabilizing Stage 8B–8E11 JPA entities, requiring widespread code churn. | **High Risk**. Unpredictable consistency bugs. |
+| **Flyway Checksum & History Integrity** | **100% Preserved**. `V1` checksum remains immutable in `flyway_schema_history`. | **Invalidated**. Every developer and CI database must execute `flyway:clean` or `dropdb`. | **Compromised**. |
+| **Fresh Database & Clean-Install Behavior** | **Deterministic**. On clean install, Flyway applies `V1` then `V2`. Preflight DO block runs on 0 rows and passes cleanly. | **Deterministic**. Applies rewritten `V1` directly. | **Non-deterministic**. |
+| **Development Database Reset Capability** | Supported via guarded development reset procedure when developers or CI desire a clean start. | Mandatory for all environments. | Not recommended. |
+| **Architectural Verdict** | **SELECTED TARGET STRATEGY**. Clean, enterprise-standard, and non-disruptive to verified code. | **Supported as Developer Tooling**, but rejected as mandatory migration path. | **STRICTLY REJECTED**. |
 
-### 10.2 Strengthened DDL Blueprint: `V2__service_accounts_and_api_tokens.sql` (Corrections F3, F4)
+### 10.2 Guarded Development Database Reset Procedure (Finding F5.1-03)
+While incremental migration `V2` is the authoritative production strategy, developers and local CI environments frequently need a deterministic mechanism to rebuild disposable development databases from scratch.
+Because `flyway:clean` drops all database objects, running destructive Flyway commands without positive connection target verification creates catastrophic risk of accidental drops against shared or production databases.
+Furthermore, the Maven Flyway plugin command line (`mvn flyway:clean`) does not automatically read Spring Boot's `application.properties` unless explicitly parameterized.
+
+OpenAutomate defines a strict **10-Point Guarded Database Reset Procedure**:
+
+1. **Explicit Profile & Mode Requirement**:
+   - Destructive reset is strictly prohibited in `production`, `staging`, or default unconfigured environments.
+   - The active profile must be explicitly set: `SPRING_PROFILES_ACTIVE=dev` or `SPRING_PROFILES_ACTIVE=test`.
+2. **Datasource Coordinate Identification**:
+   - The tooling resolves effective datasource coordinates from Spring Boot properties or environment variables (`SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME`, `SPRING_DATASOURCE_PASSWORD`).
+   - Defaults to `jdbc:postgresql://localhost:5432/openautomate` (dev) or `jdbc:postgresql://localhost:5432/openautomate_test` (test).
+3. **Runtime Database Identity Query**:
+   - Before any destructive action, the reset tool executes an active SQL query over a live JDBC connection:
+     ```sql
+     SELECT current_database(), inet_server_addr(), inet_server_port();
+     ```
+   - The resolved `current_database()` and server IP are captured directly from the PostgreSQL engine.
+4. **Strict Disposable Database Allowlist**:
+   - The queried `current_database()` must match an element in the immutable allowlist:
+     `ALLOWED_DISPOSABLE_DATABASES = ["openautomate", "openautomate_dev", "openautomate_test"]`.
+   - The server address must resolve strictly to loopback (`127.0.0.1`, `::1`, or `localhost`).
+5. **Fail-Closed Boundary**:
+   - If the database target cannot be positively queried, is outside the allowlist, or points to a non-loopback host, the reset procedure **aborts immediately** with a fatal security error:
+     `FATAL: Destructive reset aborted. Target database '${target}' is not in the approved disposable allowlist or is non-local.`
+6. **Mandatory Destructive Opt-In Flag**:
+   - Even when targeting an allowlisted local database, the command requires an explicit environment flag:
+     `export OPENAUTOMATE_ALLOW_DESTRUCTIVE_RESET=true`
+   - If this flag is absent or set to any value other than `true`, execution halts.
+7. **Two-Phase Inspection vs. Execution Separation**:
+   - **Phase 1 (Inspection & Confirmation)**: Outputs the verified target summary:
+     ```
+     [RESET PREFLIGHT INSPECTION]
+       Resolved URL:      jdbc:postgresql://localhost:5432/openautomate
+       PostgreSQL Engine: current_database() = 'openautomate'
+       Host Address:      127.0.0.1:5432 (Local Loopback)
+       Active Profile:    dev
+       Allowlist Check:   PASSED (disposable development target)
+       Opt-in Flag:       CONFIRMED (OPENAUTOMATE_ALLOW_DESTRUCTIVE_RESET=true)
+     ```
+   - **Phase 2 (Guarded Execution)**: Passes the verified coordinates directly to Flyway via explicit Maven properties:
+     ```bash
+     ./mvnw -Dflyway.url="${VERIFIED_URL}" \
+            -Dflyway.user="${VERIFIED_USER}" \
+            -Dflyway.password="${VERIFIED_PASSWORD}" \
+            -Dflyway.cleanDisabled=false \
+            flyway:clean flyway:migrate
+     ```
+8. **Reproducible Canonical Migration Rebuild**:
+   - Flyway applies canonical migrations sequentially from `backend/src/main/resources/db/migration/`:
+     - Applies `V1__baseline_openautomate_schema.sql`.
+     - Applies `V2__service_accounts_and_api_tokens.sql` (preflight DO block passes cleanly on empty database).
+9. **Post-Reset Verification**:
+   - Queries `flyway_schema_history` to verify that both `V1` and `V2` show `success = TRUE`.
+   - Verifies the existence of critical tables (`users`, `projects`, `service_accounts`, `api_tokens`) and active triggers (`trg_verify_project_owner_integrity`).
+10. **Test Database Isolation (`openautomate_test`)**:
+    - Integration tests run against `openautomate_test` (as defined in `application-test.properties`) or disposable Testcontainers PostgreSQL instances.
+    - Test execution uses an independent reset script targeting `openautomate_test`.
+    - A test harness listener (`TestDataSourceSafetyValidator`) executes `SELECT current_database()` at test bootstrap and asserts `current_database() == 'openautomate_test'` (or Testcontainers ephemeral DB), failing fast if tests ever accidentally connect to `openautomate`.
+
+### 10.3 Strengthened DDL Blueprint: `V2__service_accounts_and_api_tokens.sql` (Corrections F3, F4)
 
 ```sql
 -- ============================================================================
@@ -913,7 +1171,7 @@ BEGIN
                 WHEN om.owner_count > 1 THEN 'MULTIPLE_OWNER_MEMBERSHIPS'
                 WHEN p.owner_id <> om.user_id THEN 'OWNER_MISMATCH'
                 WHEN u.id IS NULL THEN 'NONEXISTENT_DESIGNATED_OWNER'
-                WHEN u.status <> 'ACTIVE' THEN 'INACTIVE_DESIGNATED_OWNER'
+                WHEN u.status IS NULL OR u.status <> 'ACTIVE' THEN 'INACTIVE_DESIGNATED_OWNER'
                 ELSE 'UNKNOWN_ANOMALY'
             END AS violation_type
         FROM projects p
@@ -924,6 +1182,7 @@ BEGIN
            OR om.owner_count > 1 
            OR p.owner_id <> om.user_id
            OR u.id IS NULL
+           OR u.status IS NULL
            OR u.status <> 'ACTIVE'
     )
     SELECT COUNT(*), string_agg(format('Project %s (%s): %s', project_id, COALESCE(project_name, 'NO_PROJECT_ROW'), violation_type), '; ')
@@ -1007,6 +1266,17 @@ ALTER TABLE projects
 CREATE OR REPLACE FUNCTION fn_verify_project_owner_integrity() 
 RETURNS TRIGGER AS $$
 BEGIN
+    -- Guard: If the project was deleted in the same transaction prior to commit,
+    -- or if a subsequent update in the same transaction superseded this owner assignment,
+    -- this queued deferred trigger event is obsolete and must not fail on non-existent rows.
+    IF NOT EXISTS (
+        SELECT 1 FROM projects 
+        WHERE id = NEW.id 
+          AND owner_id = NEW.owner_id
+    ) THEN
+        RETURN NEW;
+    END IF;
+
     -- Verify projects.owner_id has role = 'OWNER' in project_memberships
     IF NOT EXISTS (
         SELECT 1 FROM project_memberships 
@@ -1108,7 +1378,7 @@ CREATE CONSTRAINT TRIGGER trg_verify_user_owner_status_integrity
     EXECUTE FUNCTION fn_verify_user_owner_status_integrity();
 ```
 
-### 10.3 Failure, Rollback & Migration Acceptance Matrix (Corrections F3, F4)
+### 10.3.1 Failure, Rollback & Migration Acceptance Matrix (Corrections F3, F4)
 
 #### Precise Execution Ordering & Rollback Guarantees:
 The Stage 8E12 migration design establishes an exact, multi-layered defense against database inconsistency:
@@ -1140,6 +1410,232 @@ The Stage 8E12 migration design establishes an exact, multi-layered defense agai
 | **MIG-05** | **Preflight Violation: Owner ID Mismatch** (`projects.owner_id != membership.user_id`) | Preflight runs at STEP 1 before ANY DDL; detects mismatch and raises exception. | `ABORT / ROLLBACK` | Preflight aborts before any DDL executes; inconsistent records remain for operator manual remediation. | Preflight DO block throws exception naming project and `OWNER_MISMATCH`. No schema changes committed. |
 | **MIG-06** | **Forced DDL / Syntax Error Injection** (Simulated failure at STEP 5 or STEP 6) | Preflight at STEP 1 passes; subsequent DDL step encounters forced failure. | `ABORT / ROLLBACK` | PostgreSQL transactional DDL rolls back all earlier steps (STEP 2–4); database remains at intact `V1`. | PostgreSQL transaction aborts; zero partial `service_accounts` or `api_tokens` tables present in schema. |
 | **MIG-07** | **Migration Rerun / Validation** (Re-running migration after remediation) | Preflight at STEP 1 passes; all DDL steps commit cleanly. | `SUCCESS` | Anomaly resolved via remediation script; `V2` completes and locks in all constraints. | Preflight DO block passes; migration reaches terminal `SUCCESS`; diagnostic query returns 0 rows. |
+
+---
+
+### 10.4 Database Schema Compatibility & Existing Functionality Impact Assessment (Pass 5.2)
+
+#### 10.4.1 Complete Proposed Database Change Inventory
+The proposed `V2__service_accounts_and_api_tokens.sql` migration introduces new schema objects and strengthens database-level ownership invariants. The table below catalogs every proposed database object, its behavioral type, dependencies in the existing codebase, identified compatibility risks, and required verification.
+
+| Database Object | Change Classification | Existing Application Dependency | Potential Compatibility Risk | Required Verification / Test |
+| :--- | :--- | :--- | :--- | :--- |
+| **Preflight DO Block** (STEP 1) | Behavioral Gate (read-only scan of existing V1 tables) | Evaluates `projects`, `project_memberships`, `users`. | Low. Fails fast if legacy V1 data contains an ownership anomaly. Does not alter schema or mutate records. | `MIG-01` to `MIG-05` (Clean install and anomaly detection). |
+| **Table `service_accounts`** (STEP 2) | Additive (new table) | None in existing codebase. Isolated to Stage 8E12 machine identities. | None for existing functionality. FK to `projects(id) ON DELETE CASCADE` and `users(id) ON DELETE RESTRICT`. | Verify table creation, indexes, and FK constraints against baseline schema. |
+| **Table `api_tokens`** (STEP 3) | Additive (new table) | None in existing codebase. Isolated to Stage 8E12 token authentication. | None for existing functionality. FKs to `service_accounts`, `users`. Check constraint ensures mutually exclusive identity. | Verify table creation, unique hash index, and partial key_id index. |
+| **Column `security_audit_events.service_account_id`** (STEP 4) | Additive (nullable column with FK to `service_accounts(id) ON DELETE SET NULL`) | `SecurityAuditEventEntity.java`, `SecurityAuditService.java`. | Hibernate schema validation (`ddl-auto=validate`). Because column is nullable and unreferenced by existing entity, Hibernate validates cleanly. | `COMPAT-06`: Verify Spring Boot starts without Hibernate schema validation errors when entity lacks the field. |
+| **Partial Unique Index `uq_project_single_owner`** (STEP 5) | Behavioral Constraint (`project_memberships(project_id) WHERE role = 'OWNER'`) | `ProjectMembershipService.java` (`transferOwnership`, `transferOwnershipByAdmin`). | **CONFIRMED APPLICATION CODE DEFECT**: In PostgreSQL, partial indexes cannot be DEFERRABLE. The current Java code promotes the successor before demoting the predecessor. This momentarily creates 2 owner rows and immediately violates this index! | `COMPAT-01`: Verify that modifying `ProjectMembershipService` to demote predecessor before promoting successor resolves this conflict. |
+| **Composite FK `fk_projects_owner_membership`** (STEP 6) | Behavioral Invariant (`(id, owner_id) REFERENCES project_memberships(project_id, user_id) DEFERRABLE INITIALLY DEFERRED`) | `ProjectRegistryService.java` (`save`), `ProjectMembershipService.java`. | Evaluates at transaction commit. If `projects.owner_id` is updated without a matching membership, commit fails. Safe during creation due to deferred status. | `COMPAT-02`: Verify project creation and ownership transfer satisfy FK at transaction commit. |
+| **Trigger Function `fn_verify_project_owner_integrity`** (STEP 7) | Behavioral Invariant (includes existence & current-owner guard; validates owner has `role = 'OWNER'` and `status = 'ACTIVE'`) | `ProjectRegistryService.java`, `AdminProjectService.java`. | Evaluates at commit. Corrected in Pass 5.3 to skip verification if project was deleted before commit. Rejects project creation or ownership update if surviving owner is not ACTIVE or lacks OWNER role. | `COMPAT-02`, `COMPAT-03`, `COMPAT-07`, `COMPAT-08`, `COMPAT-09A`, `COMPAT-09B`. |
+| **Trigger Function `fn_verify_membership_owner_integrity`** (STEP 7) | Behavioral Invariant (ensures project retains an active OWNER membership matching `projects.owner_id`) | `ProjectMembershipService.java`, `ProjectRegistryService.clear()`. | Evaluates at commit. Prevents deleting or demoting an owner membership while project still exists and references that owner. Safely skips when parent project is deleted via `OLD.project_id` check. | `COMPAT-04`: Verify membership updates enforce exactly one active owner; verify cascading project deletion bypasses trigger. |
+| **Trigger Function `fn_verify_user_owner_status_integrity`** (STEP 7) | Behavioral Invariant (prevents transitioning owner user to `SUSPENDED` or `DEACTIVATED`) | `AdminUserService.java` (`updateUserStatus`). | Rejects user suspension if user owns any projects. Application already enforces this in Java (`countByOwnerId`); database trigger provides defense-in-depth. | `COMPAT-05`: Verify user suspension is blocked at DB level if user owns projects; succeeds after ownership transfer. |
+| **Constraint Triggers `trg_*`** (STEP 8) | Behavioral Enforcement (`DEFERRABLE INITIALLY DEFERRED` for each row) | All services mutating projects, memberships, or user status. | Triggers evaluate at commit time. Safe across multi-statement JPA transactions. | `COMPAT-01` to `COMPAT-09B`: Verify commit-time evaluation across complex multi-step transactions. |
+
+---
+
+#### 10.4.2 Schema-to-Application Compatibility Matrix
+Every existing OpenAutomate workflow was traced through the current Java entity classes, Spring Data JPA repositories, transactional services, and REST controllers.
+
+> **Evidence Category Definitions**:
+> - **Source Inspected & Logically Supported (Pending Stage 8E12 Runtime Verification)**: The code and SQL have been analyzed line-by-line; the transaction ordering and constraint logic are mathematically sound, but runtime tests have not yet been executed because Stage 8E12 is not implemented.
+> - **Confirmed Application Code Defect (Demote-First Reordering Required)**: A concrete code bug in current Java sources that conflicts with the proposed schema was discovered and a specific code modification is designed.
+> - **Logically Isolated by Design (Historical Baseline Validated)**: The subsystem shares zero database tables, entities, or queries with the proposed changes, and is verified by existing historical test suites.
+
+| Application Workflow | Interacting Entities & Repositories | Existing Application Behavior | Interaction with Proposed V2 Schema & Triggers | Compatibility Finding & Evidence Classification | Required Action | Verification Plan |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| **1. User Registration & Session Auth** | `UserEntity`, `UserJpaRepository`, `UserPlatformRoleEntity` | Creates user, hashes password, assigns roles, authenticates session cookies (`JSESSIONID`, `XSRF-TOKEN`). | V2 adds zero constraints on user creation or platform roles. `trg_verify_user_owner_status_integrity` only fires on status updates, not inserts. | **Source Inspected & Logically Supported** (Pending Stage 8E12 Runtime Verification) | None. Existing registration and auth workflows operate without schema alteration. | `Stage8E10UserLifecycleSecurityIntegrationTest` (Historical baseline); Session coexistence tests. |
+| **2. Project Creation & Filesystem Init** | `ProjectEntity`, `ProjectMembershipEntity`, `ProjectRegistryService` | Initializes directory; inserts `projects` row; inserts `project_memberships` row (`OWNER`). | `fk_projects_owner_membership` and triggers are deferred. Both rows exist at commit. Trigger verifies owner is ACTIVE. | **Source Inspected & Logically Supported** (Pending Stage 8E12 Runtime Verification) | Add pessimistic write lock on owner user (`findByIdForUpdate`) in `ProjectRegistryService.save` (Finding F4-P4-02). | `COMPAT-02` (Unexecuted); `Stage8E11AdminProjectGovernanceSecurityIntegrationTest` (Historical baseline). |
+| **3. Project Listing, Lookup & Updates** | `ProjectEntity`, `ProjectJpaRepository`, `ProjectSecurityService` | Reads project by ID, verifies membership, updates description or name. | Updates to `name` or `description` do not modify `owner_id`. Triggers `OF id, owner_id` do not fire on un-watched column updates. | **Source Inspected & Logically Supported** (Pending Stage 8E12 Runtime Verification) | None. Project metadata reads and updates are completely unaffected. | Project controller unit and integration tests (Historical baseline). |
+| **4. Project Deletion (Cascade)** | `ProjectJpaRepository`, `ProjectMembershipJpaRepository` | Deletes project row by ID. PostgreSQL `ON DELETE CASCADE` deletes memberships. | In `fn_verify_membership_owner_integrity`, `EXISTS (SELECT 1 FROM projects WHERE id = OLD.project_id)` evaluates to FALSE at commit. Skips verification cleanly. | **Source Inspected & Logically Supported** (Pending Stage 8E12 Runtime Verification) | None. Cascading deletions execute cleanly without false alarm violations. | `COMPAT-04` (Unexecuted); `ProjectServiceIntegrationTest` (Historical baseline). |
+| **5. Ownership Transfer (User & Admin)** | `ProjectMembershipService`, `AdminProjectService` | Sets successor to `OWNER` first, then predecessor to `MAINTAINER`. | Under immediate partial unique index `uq_project_single_owner`, having 2 owners simultaneously triggers immediate PostgreSQL unique violation! | **CONFIRMED APPLICATION CODE DEFECT** | **Application Code Update Required**: Reorder Java code to demote predecessor first (`saveAndFlush`), update `projects.owner_id`, then promote successor (`saveAndFlush`). | `COMPAT-01` (Unexecuted); `ProjectMembershipIntegrationTest` (Historical baseline). |
+| **6. Member Addition, Role Edit & Removal** | `ProjectMembershipService`, `ProjectMembershipEntity` | Adds members (`MAINTAINER`, `VIEWER`), edits non-owner roles, removes non-owner members. | `uq_project_single_owner` ignores non-owner rows. `trg_verify_membership_owner_integrity` verifies project still has active owner (unaffected). | **Source Inspected & Logically Supported** (Pending Stage 8E12 Runtime Verification) | None. Normal member management operates exclusively on non-owner rows. | `ProjectMembershipIntegrationTest` (Historical baseline). |
+| **7. User Suspension & Deactivation** | `AdminUserService`, `UserEntity`, `UserJpaRepository` | Checks `countByOwnerId(userId) > 0` in Java and throws `ProjectConflictException` if user owns projects. | Application check rejects operation. If bypassed, `trg_verify_user_owner_status_integrity` rejects update at DB commit. | **Source Inspected & Logically Supported** (Pending Stage 8E12 Runtime Verification) | None. Application logic and database trigger are perfectly aligned in defense-in-depth. | `COMPAT-05` (Unexecuted); `AdminUserServiceTest` (Historical baseline). |
+| **8. Test Case & Object Repo Authoring** | `ProjectConcurrencyLockService`, Filesystem storage | Manages declarative YAML files on disk under JGit concurrency locks. | YAML definitions reside on filesystem/Git. Zero database interaction with machine identity or token tables. | **Logically Isolated by Design** (Historical Baseline Validated) | None. Test authoring is completely decoupled from machine auth tables. | Stages 2, 3, 5, 6 unit and integration test suites (Historical baseline). |
+| **9. Test Suite Execution & Reporting** | `SuiteExecutionEntity`, `StepResultEntity`, `ExecutionArtifactEntity` | Writes execution records, step results, and artifact metadata to PostgreSQL. | Interacts with `suite_executions` and `executions` tables. Zero foreign keys or constraints touch service accounts or tokens. | **Logically Isolated by Design** (Historical Baseline Validated) | None. Suite execution engine runs completely unaltered. | Stages 4, 7 execution integration tests (Historical baseline). |
+| **10. Git Version Control & Credentials** | `GitCollaborationService`, `ProjectCredentialsEntity` | Manages local JGit repositories, remote sync, credentials, and commit history. | Interacts with Git repositories and `project_credentials` table. Completely decoupled from machine authentication. | **Logically Isolated by Design** (Historical Baseline Validated) | Machine tokens are prohibited from modifying Git credentials (HTTP 403 rule in §11.2). | Stage 8C Git integration tests (Historical baseline). |
+| **11. Security Audit Persistence** | `SecurityAuditEventEntity`, `SecurityAuditService` | Writes audit events. Flushes transactionally or independently in exception handler. | Extra nullable column `service_account_id` in DB is ignored by existing JPA entity under Hibernate `validate`. | **Source Inspected & Logically Supported** (Pending Stage 8E12 Runtime Verification) | Entity will map `serviceAccountId` in Stage 8E12 when service account auditing is implemented. | `COMPAT-06` (Unexecuted); `SecurityAuditServiceTest` (Historical baseline). |
+| **12. Platform Admin & Project Governance** | `AdminProjectController`, `AdminUserController` | Platform admins manage users and projects, transfer ownership, inspect audit logs. | Administrative ownership transfers must follow the same demote-first sequence. Admin actions are properly audited. | **Source Inspected & Logically Supported** (Pending Stage 8E12 Runtime Verification) | Reorder `transferOwnershipByAdmin` to demote-first sequence. | `COMPAT-01` (Unexecuted); `Stage8E11AdminProjectGovernanceSecurityIntegrationTest` (Historical baseline). |
+
+---
+
+#### 10.4.3 In-Depth Ownership Constraints & Triggers Audit
+
+##### 1. The Promote-First vs. Demote-First Defect & Mathematical Proof of Safe Reordering
+- **The Defect in Existing Application Code**:
+  Inspection of `ProjectMembershipService.java`:
+  ```java
+  // Lines 295-307: transferOwnership
+  newOwnerMembership.setRole(ProjectRole.OWNER);
+  membershipRepository.save(newOwnerMembership); // <-- FLUSHES FIRST!
+  previousOwnerMembership.setRole(ProjectRole.MAINTAINER);
+  membershipRepository.save(previousOwnerMembership);
+  project.setOwnerId(newOwner.getId());
+  projectRepository.save(project);
+  ```
+  And `transferOwnershipByAdmin` (lines 422–434) follows the exact same ordering.
+  In PostgreSQL, partial unique indexes (`CREATE UNIQUE INDEX uq_project_single_owner ON project_memberships (project_id) WHERE role = 'OWNER'`) **cannot be declared DEFERRABLE**. They evaluate immediately on each row insertion or update.
+  Under the current Java code, when Hibernate flushes `newOwnerMembership`, there are simultaneously two rows with `role = 'OWNER'` for that project. PostgreSQL immediately throws:
+  `ERROR: duplicate key value violates unique constraint "uq_project_single_owner"`!
+- **The Solution: Safe Reordering to Demote-First Sequence**:
+  Stage 8E12 requires updating `transferOwnership` and `transferOwnershipByAdmin` to execute the following atomic, three-step flush sequence:
+  ```java
+  // Step 1: Demote former owner to MAINTAINER
+  previousOwnerMembership.setRole(ProjectRole.MAINTAINER);
+  membershipRepository.saveAndFlush(previousOwnerMembership);
+  // Momentarily 0 rows with role = 'OWNER'. 
+  // uq_project_single_owner ONLY rejects >1 owner rows. 0 owner rows is 100% permitted!
+
+  // Step 2: Update projects.owner_id to successor
+  project.setOwnerId(newOwner.getId());
+  projectRepository.saveAndFlush(project);
+
+  // Step 3: Promote successor to OWNER
+  newOwnerMembership.setRole(ProjectRole.OWNER);
+  membershipRepository.saveAndFlush(newOwnerMembership);
+  // Exactly 1 row with role = 'OWNER'. uq_project_single_owner passes!
+  ```
+  - *Evaluation at Commit Time*:
+    - `fk_projects_owner_membership` evaluates at commit time: verifies `(project.id, project.owner_id)` matches `(newOwnerMembership.project_id, newOwnerMembership.user_id)`. **PASSED**.
+    - `trg_verify_membership_owner_integrity` evaluates at commit time: verifies project has an active owner matching `projects.owner_id`. **PASSED**.
+    - `trg_verify_project_owner_integrity` evaluates at commit time: verifies `projects.owner_id` has `role = 'OWNER'` and `status = 'ACTIVE'`. **PASSED**.
+
+##### 2. Audit of the Four Transaction Sequences Around Project Integrity Triggers (Pass 5.3 Correction)
+The proposed deferred trigger `trg_verify_project_owner_integrity` on `projects` (`AFTER INSERT OR UPDATE OF id, owner_id DEFERRABLE INITIALLY DEFERRED FOR EACH ROW`) executes at commit time.
+In Pass 5.3, all four potential transaction sequences involving project creation, mutation, and deletion were analyzed:
+
+1. **Sequence 1: Insert Project and Delete Before Commit in the Same Transaction**:
+   - *Scenario*: Transaction begins; executes `INSERT INTO projects (id, owner_id) VALUES ('P1', 'U1')`; this queues `trg_verify_project_owner_integrity` with `NEW.id = 'P1', NEW.owner_id = 'U1'`. Later in the same transaction, business logic or test teardown calls `DELETE FROM projects WHERE id = 'P1'`. This cascades and deletes child rows in `project_memberships`.
+   - *Flaw in Un-Guarded Trigger*: At commit, the queued trigger fired and executed `SELECT 1 FROM project_memberships WHERE project_id = 'P1' AND user_id = 'U1' AND role = 'OWNER'`. Because the membership was cascade-deleted, this returned FALSE and the trigger threw a false-positive violation exception!
+   - *Pass 5.3 Resolution*: Added the existence guard:
+     ```sql
+     IF NOT EXISTS (SELECT 1 FROM projects WHERE id = NEW.id AND owner_id = NEW.owner_id) THEN
+         RETURN NEW;
+     END IF;
+     ```
+     At commit, `SELECT 1 FROM projects WHERE id = 'P1'` returns FALSE. The trigger immediately returns `NEW` without throwing an exception. Clean commit.
+2. **Sequence 2: Update Project Owner and Delete Project Before Commit in the Same Transaction**:
+   - *Scenario*: Transaction executes `UPDATE projects SET owner_id = 'U2' WHERE id = 'P1'`; queues trigger event. Subsequently, `DELETE FROM projects WHERE id = 'P1'` executes before commit.
+   - *Resolution*: At commit, the existence guard detects the project row no longer exists. The obsolete trigger event returns `NEW` cleanly.
+3. **Sequence 3: Ordinary Ownership Transfer Without Deleting the Project**:
+   - *Scenario*: Project P1 owner updated to U2. Project P1 survives to commit.
+   - *Resolution*: At commit, `SELECT 1 FROM projects WHERE id = 'P1' AND owner_id = 'U2'` returns TRUE. The guard does NOT return early. It proceeds to verify:
+     - `project_memberships` contains an active `OWNER` row for U2.
+     - `users` contains active status for U2.
+     Both conditions pass. Transaction commits cleanly.
+4. **Sequence 4: Delete an Existing Project Without Preceding Insert or Owner Update**:
+   - *Scenario*: Calling `DELETE FROM projects WHERE id = 'P1'` on a project that existed prior to the current transaction.
+   - *Resolution*: `trg_verify_project_owner_integrity` is strictly `AFTER INSERT OR UPDATE OF id, owner_id`. It does **not** fire on project deletion. The cascading delete on `project_memberships` fires `trg_verify_membership_owner_integrity`, which checks `IF EXISTS (SELECT 1 FROM projects WHERE id = OLD.project_id)`. Because P1 is deleted, this check evaluates to FALSE and skips verification.
+
+> **Mathematical Proof of Non-Weakening**:
+> The guard `NOT EXISTS (SELECT 1 FROM projects WHERE id = NEW.id AND owner_id = NEW.owner_id)` returns early **only** if:
+> - The project row no longer exists in `projects` (was deleted prior to commit).
+> - Or `projects.owner_id` was subsequently updated to another user in the same transaction (in which case a later queued trigger event will validate the surviving owner).
+> For any project that survives to commit with `owner_id = NEW.owner_id`, the guard evaluates to FALSE and the full invariant checks on `project_memberships` and `users` are strictly executed. Invariant enforcement is 100% preserved.
+
+##### 3. Project Creation Transaction Ordering & Safety
+- In `ProjectRegistryService.save(ProjectEntity project)`:
+  1. Inserts `ProjectEntity` into `projects` (`owner_id = owner.getId()`).
+  2. Inserts `ProjectMembershipEntity` into `project_memberships` (`role = 'OWNER'`).
+- *Constraint Evaluation*:
+  - If `fk_projects_owner_membership` were immediate, Step 1 would fail because the membership row does not exist yet.
+  - Because `fk_projects_owner_membership` is `DEFERRABLE INITIALLY DEFERRED`, PostgreSQL defers checking until transaction commit.
+  - At commit time, both `projects` and `project_memberships` rows exist.
+  - `trg_verify_project_owner_integrity` and `trg_verify_membership_owner_integrity` are also deferred and evaluate cleanly at commit time.
+  - **Status: Logically supported by schema design. Verification: `COMPAT-02` (Unexecuted).**
+
+##### 4. Cascading Deletions and Cleanup Compatibility
+- When a project is deleted (`projectRepository.deleteById(id)`), PostgreSQL triggers `ON DELETE CASCADE` on `project_memberships`.
+- As each membership row is deleted, PostgreSQL queues `trg_verify_membership_owner_integrity` for deferred execution.
+- At commit time, the trigger function executes:
+  ```sql
+  IF TG_OP IN ('DELETE', 'UPDATE') AND OLD.project_id IS NOT NULL THEN
+      IF EXISTS (SELECT 1 FROM projects WHERE id = OLD.project_id) THEN
+          -- Check owner integrity...
+      END IF;
+  END IF;
+  ```
+  Because the project itself was deleted in the same transaction, `EXISTS (SELECT 1 FROM projects WHERE id = OLD.project_id)` evaluates to `FALSE`!
+  The integrity check is bypassed, and the transaction commits cleanly without false alarms.
+  **Status: Logically supported by schema design. Verification: `COMPAT-04` (Unexecuted).**
+
+##### 5. User Suspension and Deactivation Safeguards
+- In `AdminUserService.updateUserStatus`, the application checks `membershipRepository.countByOwnerId(userId) > 0` and rejects the operation before issuing an `UPDATE users SET status = ...`.
+- If an administrator or raw database query attempts to bypass this check, `trg_verify_user_owner_status_integrity` evaluates at commit time:
+  ```sql
+  IF NEW.status IN ('SUSPENDED', 'DEACTIVATED') THEN
+      IF EXISTS (SELECT 1 FROM projects WHERE owner_id = NEW.id) THEN
+          RAISE EXCEPTION 'User lifecycle invariant violation...';
+      END IF;
+  END IF;
+  ```
+  The transaction is aborted and rolled back.
+  **Status: Logically supported by schema design. Verification: `COMPAT-05` (Unexecuted).**
+
+---
+
+#### 10.4.4 Migration Compatibility & Existing-Data Preservation
+
+1. **Clean Installation (Empty Database)**:
+   - When Flyway runs on a fresh database, it executes `V1__baseline_openautomate_schema.sql` followed by `V2__service_accounts_and_api_tokens.sql`.
+   - In `V2`, the STEP 1 preflight DO block evaluates against empty `projects`, `project_memberships`, and `users` tables.
+   - Anomaly query returns `v_inconsistent_count = 0`.
+   - The preflight query evaluates against empty tables, finds 0 inconsistencies, and proceeds to DDL statements without blocking.
+   - All tables, columns, indexes, FKs, and triggers are created with zero errors.
+
+2. **Populated Database (Existing Valid V1 Data)**:
+   - In a production or test environment with existing users, projects, memberships, test executions, and audit records:
+   - The preflight DO block evaluates all existing rows. If every project has an active owner matching its `OWNER` membership, the count is 0 and migration proceeds.
+   - `ALTER TABLE security_audit_events ADD COLUMN service_account_id UUID NULL`: Adding a nullable column without a default value is an instantaneous metadata-only operation in PostgreSQL ($\mathcal{O}(1)$ time, zero table rewrite).
+   - `CREATE UNIQUE INDEX uq_project_single_owner`: Builds index over existing `project_memberships`. Since valid V1 data contains at most 1 owner per project, index creation succeeds without conflict.
+   - `ALTER TABLE projects ADD CONSTRAINT fk_projects_owner_membership`: Validates existing `(id, owner_id)` against `(project_id, user_id)`. Passes cleanly.
+   - `CREATE CONSTRAINT TRIGGER`: Metadata registration of triggers.
+   - **Data Preservation Guarantee**: Zero rows are modified, deleted, or converted. Pre-migration and post-migration row counts match 100% identically.
+
+3. **Preflight Anomaly Detection & Failure Behavior**:
+   - If an existing database contains an inconsistency (e.g. from an earlier bug or manual database edit):
+     - Orphaned owner membership (membership exists for non-existent project).
+     - Missing owner membership (project has zero `role = 'OWNER'` rows).
+     - Multiple owner memberships (project has $>1$ `role = 'OWNER'` rows).
+     - Owner mismatch (`projects.owner_id <> project_memberships.user_id`).
+     - Non-existent designated owner (`projects.owner_id` not found in `users`).
+     - Inactive designated owner (`users.status <> 'ACTIVE'` or `users.status IS NULL`).
+   - The preflight DO block raises a detailed PostgreSQL exception listing the exact project ID and violation type.
+   - Flyway halts execution before executing STEP 2. **Zero DDL statements are executed. The database remains at intact baseline V1.**
+   - Remediation script (`scripts/remediate-ownership-inconsistencies.sql`) allows administrators to inspect and resolve discrepancies prior to re-running Flyway.
+
+---
+
+#### 10.4.5 Prioritized Implementation & Code Modification Checklist for Stage 8E12
+
+The assessment confirms that the V2 database schema can be introduced safely and without breaking existing architecture, provided the following concrete application code changes are incorporated into Stage 8E12 implementation:
+
+1. **[CRITICAL / FUNCTIONAL] Reorder Ownership Transfer Operations in `ProjectMembershipService.java`**:
+   - *Target*: `transferOwnership` (lines 295–307) and `transferOwnershipByAdmin` (lines 422–434).
+   - *Change*: Demote previous owner to `MAINTAINER` and flush (`saveAndFlush`), update `projects.owner_id` and flush, then promote new owner to `OWNER` and flush.
+   - *Rationale*: Prevents violating the immediate partial unique index `uq_project_single_owner`.
+   - *Verification*: `COMPAT-01`.
+
+2. **[SAFETY / CONCURRENCY] Implement Pessimistic Write Lock on Owner During Project Creation**:
+   - *Target*: `ProjectRegistryService.save` (lines 80–120).
+   - *Change*: Call `userRepository.findByIdForUpdate(project.getOwnerId())` before inserting `ProjectEntity` and assert `owner.getStatus() == UserStatus.ACTIVE`.
+   - *Rationale*: Prevents race conditions between concurrent project creation and user suspension (Finding F4-P4-02 / F5-01).
+   - *Verification*: `CONC-01`, `COMPAT-02`.
+
+3. **[COMPATIBILITY] Update `SecurityAuditEventEntity.java` for Machine Identity Attribution**:
+   - *Target*: `SecurityAuditEventEntity.java`.
+   - *Change*: Add `@Column(name = "service_account_id") private UUID serviceAccountId;` and getter/setter.
+   - *Rationale*: Enables audit logging for service account operations while maintaining schema consistency.
+   - *Verification*: `COMPAT-06`.
+
+4. **[CORRECTNESS] Verify Test Cleanup Helper `ProjectRegistryService.clear()`**:
+   - *Target*: `ProjectRegistryService.java` (lines 140–155).
+   - *Change*: Ensure `membershipRepository.deleteAllInBatch()` and `projectRepository.deleteAllInBatch()` execute within the same transactional boundary so deferred triggers pass cleanly.
+   - *Rationale*: Guarantees test teardown does not trigger false owner-integrity violations.
+   - *Verification*: `COMPAT-04`.
+
+---
+
+
 
 ---
 
@@ -1234,7 +1730,11 @@ Stage 8E12 implementation will adhere to the following multi-tier verification p
   ├─────────────────────────────────────────────────────────────────┤
   │ 8. Concurrency & Race-Condition Serialization Tests             │
   ├─────────────────────────────────────────────────────────────────┤
-  │ 9. Regression Suite: Existing Session Auth & 579 Backend Tests  │
+  │ 9. Regression Verification: Baseline Preservation (579 Backend) │
+  ├─────────────────────────────────────────────────────────────────┤
+  │ 10. Workspace Orphan Reconciliation Tests (Lease & Quarantine)  │
+  ├─────────────────────────────────────────────────────────────────┤
+  │ 11. Transactional Failure-Audit & Pool Safety Tests             │
   └─────────────────────────────────────────────────────────────────┘
 ```
 
@@ -1251,17 +1751,21 @@ Stage 8E12 implementation will adhere to the following multi-tier verification p
    - Suspended service account rejected with HTTP 403.
    - Token from Project A attempting to access Project B rejected with HTTP 403 (zero IDOR leakage).
    - Machine token attempting `/api/v1/admin/**` or project deletion rejected with HTTP 403.
-3. **Session Coexistence**:
+3. **Session Coexistence & Baseline Preservation**:
    - Zero regression across interactive session cookies (`JSESSIONID`, `XSRF-TOKEN`).
-   - All 579 existing backend tests and 151 frontend Vitest tests pass cleanly.
+   - Specified requirement: All 579 historical baseline backend tests and 151 frontend Vitest tests must continue to pass cleanly alongside new Stage 8E12 suites once implemented.
 4. **Database Integrity & Ownership Invariant (F01 & Corrections F1-A, F1-B, F1-C)**:
    - Attempting to insert a second `role = 'OWNER'` membership row fails with PostgreSQL unique constraint violation (`uq_project_single_owner`).
    - Attempting to set `projects.owner_id` to a non-member user fails deferrable foreign key check at commit time (`fk_projects_owner_membership`).
    - Attempting to demote or delete an owner membership without updating `projects.owner_id` triggers `trg_verify_membership_owner_integrity` commit abort.
    - Attempting to set `projects.owner_id` to an inactive user (`SUSPENDED` or `DEACTIVATED`) triggers `trg_verify_project_owner_integrity` abort.
    - Attempting to transition a project owner's status to `SUSPENDED` or `DEACTIVATED` in `users` triggers `trg_verify_user_owner_status_integrity` abort.
-5. **Audit Atomicity (F02)**:
+5. **Audit Atomicity & Resource Safety (F02, F5-04, F5.1-02)**:
    - Injected failure during audit save results in complete transaction rollback of all business mutations.
+   - Failure audits in `GlobalExceptionHandler` execute strictly after the outer business transaction has committed rollback and released its database connection and row locks, maintaining 1 active connection per request.
+6. **Safe Workspace Reconciliation (F5.1-01)**:
+   - Active project creations with valid leases are immune to periodic or startup sweeps and are never deleted or quarantined.
+   - Abandoned uncommitted workspace directories with expired leases are quarantined, never blindly deleted.
 
 ### 14.2 Future Ownership Transfer & Invariant Acceptance Test Specifications (Corrections F1-A, F1-B, F1-C)
 These future automated tests must be implemented and passed during Stage 8E12 implementation:
@@ -1291,11 +1795,92 @@ These future automated tests must be implemented and passed during Stage 8E12 im
 9. **Authoritative Database Time**: Manipulating JVM clock does not alter token validity; database `NOW()` governs expiration.
 
 ### 14.4 Future Database Migration Acceptance Test Specifications (Correction F4)
+These future automated tests must be implemented and passed during Stage 8E12 implementation (**REQUIRED — NOT YET EXECUTED**):
 1. **Clean Baseline Application**: Empty database applies `V1` then `V2`; schema passes all metadata and trigger checks.
 2. **Existing Data Preservation**: Database populated with V1 users and projects applies `V2`; all records preserved.
 3. **Preflight Abort on Inactive Owner**: Preflight DO block aborts migration and rolls back transaction if any project is owned by a suspended user.
 4. **Preflight Abort on Owner Mismatch**: Preflight DO block aborts migration if `projects.owner_id` does not match the `OWNER` membership row.
 5. **Clean Rollback on Injected DDL Error**: Injected syntax error in V2 causes PostgreSQL transactional rollback leaving schema at clean V1 without partial tables.
+
+### 14.5 Future Workspace Orphan Reconciliation Acceptance Test Specifications (Finding F5.1-01)
+These future automated tests must be implemented and passed during Stage 8E12 implementation (**REQUIRED — NOT YET EXECUTED**):
+1. **RECON-01: Legitimate Creation Concurrently Racing with Reconciler**:
+   - *Test Flow*: Thread 1 initiates project creation, writes `.openautomate-creation-lease.json` (lease valid for 5m), and pauses before database insertion. Thread 2 executes the periodic workspace orphan sweep.
+   - *Assertions*: Reconciler observes active lease, logs skip, and leaves directory completely untouched. Thread 1 resumes, executes `registryService.save(project)`, finalizes creation by removing lease marker, and returns HTTP 201. Project is fully intact and registered in PostgreSQL.
+2. **RECON-02: Abandoned Workspace Directory Reclaimed to Quarantine**:
+   - *Test Flow*: Create an unmanaged project directory with an expired lease marker (`leaseExpiresAt = NOW - 10m`) and no corresponding row in PostgreSQL `projects`. Execute the periodic workspace orphan reconciler.
+   - *Assertions*: Reconciler acquires path lock, verifies database row is absent, detects expired lease, and atomically moves the directory to `${openautomate.default-workspace}/.quarantine/`. Asserts original location is now clean. Administrative endpoint `GET /api/v1/admin/maintenance/orphaned-directories` lists the quarantined item. Admin endpoint `DELETE /api/v1/admin/maintenance/quarantined-directories/{id}` purges it and writes `ORPHANED_DIRECTORY_PURGED` audit log.
+3. **RECON-03: Unexpected Content Quarantine with Manual Review Flag**:
+   - *Test Flow*: Seed an uncommitted directory containing custom user files (`custom_script.py`, `notes.txt`). Execute reconciler.
+   - *Assertions*: Reconciler detects non-template contents, flags directory as `ORPHAN_MANUAL_REVIEW_REQUIRED`, moves to quarantine, but refuses automatic deletion.
+4. **RECON-04: Symlink Path Traversal Rejection**:
+   - *Test Flow*: Create a symbolic link inside workspace root pointing outside workspace (e.g. `/etc` or `/tmp`). Execute reconciler.
+   - *Assertions*: Reconciler rejects symlink with `SECURITY_ALERT_SYMLINK_REJECTED`, refuses to follow or delete target, and leaves external files intact.
+
+### 14.6 Future Failure-Audit Transaction Safety Acceptance Test Specifications (Finding F5.1-02)
+These future automated tests must be implemented and passed during Stage 8E12 implementation (**REQUIRED — NOT YET EXECUTED**):
+1. **AUDIT-01: Audit Failure in Business Transaction Forces Complete Rollback**:
+   - *Test Flow*: Execute project ownership transfer while simulating failure on `SecurityAuditJpaRepository.save` (`Propagation.REQUIRED`).
+   - *Assertions*: Entire transaction rolls back; old owner remains `OWNER`, new owner remains `MAINTAINER`, and zero phantom success audit records exist.
+2. **AUDIT-02: Failure Audit Post-Rollback with Zero Lock Contention**:
+   - *Test Flow*: Invoke concurrent transfer creating an HTTP 409 Conflict. In `GlobalExceptionHandler`, failure audit runs with `Propagation.REQUIRES_NEW`.
+   - *Assertions*: Verify failure audit runs strictly after the business transaction has committed rollback and released its database connection. Asserts HikariCP active connection count during audit invocation is strictly 1. Conflict audit event is durably committed to `security_audit_events`.
+3. **AUDIT-03: PostgreSQL Complete Unavailability Fallback & Fail-Closed**:
+   - *Test Flow*: Simulate complete PostgreSQL database outage. Send an API request with an invalid token.
+   - *Assertions*: System fails closed with HTTP 503 Service Unavailable or HTTP 500. Captures structured SLF4J JSON fallback log with marker `SECURITY_AUDIT_LOG_FALLBACK`. Asserts zero state corruption.
+
+### 14.7 Future Database Compatibility & Regression Acceptance Test Specifications (Pass 5.2 / Pass 5.3)
+These future automated tests must be implemented and passed during Stage 8E12 implementation (**REQUIRED — NOT YET EXECUTED**):
+1. **COMPAT-01: Ownership Transfer Demote-First Sequence vs. Partial Unique Index**:
+   - *Preconditions*: Project P owned by User A with `role = 'OWNER'` membership; User B is an active member with `role = 'MAINTAINER'`.
+   - *Action*: Invoke `ProjectMembershipService.transferOwnership` and `AdminProjectService.transferOwnershipByAdmin` with the demote-first sequence (`saveAndFlush(prevMembership)`, `saveAndFlush(project)`, `saveAndFlush(newOwnerMembership)`).
+   - *Expected Outcome*: Momentarily having 0 rows with `role = 'OWNER'` does not violate `uq_project_single_owner` (which only rejects $> 1$ owner rows). Subsequent promotion creates exactly 1 owner row. At commit, `fk_projects_owner_membership` and `trg_verify_membership_owner_integrity` verify the new owner and pass. Transaction commits cleanly with HTTP 200.
+   - *Regression Detected*: Detects immediate partial unique index collision caused by promote-first ordering.
+2. **COMPAT-02: Project Creation Invariant & Write-Lock Serialization**:
+   - *Preconditions*: Active User A exists in PostgreSQL.
+   - *Action*: Call `ProjectRegistryService.save(project)`. Asserts `findByIdForUpdate` locks User A, inserts `ProjectEntity`, then inserts `ProjectMembershipEntity`.
+   - *Expected Outcome*: Deferred composite foreign key `fk_projects_owner_membership` defers check to commit. Deferred trigger `trg_verify_project_owner_integrity` validates active status and OWNER role at commit. Commits successfully with HTTP 201.
+   - *Regression Detected*: Detects foreign key ordering failures during multi-statement JPA creation.
+3. **COMPAT-03: Rejection of Inactive or Non-Existent Owner at Storage Boundary**:
+   - *Preconditions*: User A has status `SUSPENDED` or `DEACTIVATED`.
+   - *Action*: Direct attempt to insert `ProjectEntity` with `owner_id = userA.id` or update `projects.owner_id = userA.id`.
+   - *Expected Outcome*: Transaction commit aborts with PostgreSQL exception from `trg_verify_project_owner_integrity`. Complete transaction rollback occurs; database remains unchanged.
+   - *Regression Detected*: Detects bypass of owner active status enforcement.
+4. **COMPAT-04: Cascading Project Deletion & Batch Member Removal Safety**:
+   - *Preconditions*: Project P exists with 3 members (1 OWNER, 2 MAINTAINERs).
+   - *Action*: Call `projectRepository.deleteById(project.getId())` or test cleanup `ProjectRegistryService.clear()`.
+   - *Expected Outcome*: Cascading deletion removes project and child memberships. In `fn_verify_membership_owner_integrity`, `EXISTS (SELECT 1 FROM projects WHERE id = OLD.project_id)` evaluates to `FALSE`. Commit succeeds with zero false-alarm violations.
+   - *Regression Detected*: Detects false-positive trigger rejections during legitimate project deletion or test harness teardown.
+5. **COMPAT-05: Direct SQL Prevention of Project Owner Suspension**:
+   - *Preconditions*: User A is designated owner of Project P.
+   - *Action*: Direct SQL execution: `UPDATE users SET status = 'SUSPENDED' WHERE id = userA.id`.
+   - *Expected Outcome*: Commit aborts with exception from `trg_verify_user_owner_status_integrity`: `User lifecycle invariant violation: user ... cannot be transitioned to status ... while designated as owner of one or more projects`.
+   - *Regression Detected*: Detects administrative or direct-SQL bypassing of owner lifecycle rules.
+6. **COMPAT-06: Hibernate Schema Validation & Audit Entity Compatibility**:
+   - *Preconditions*: PostgreSQL schema migrated to V2 (including `ALTER TABLE security_audit_events ADD COLUMN service_account_id UUID NULL`).
+   - *Action*: Bootstrap Spring Boot application context with existing baseline `SecurityAuditEventEntity.java` under `spring.jpa.hibernate.ddl-auto=validate`.
+   - *Expected Outcome*: Application context starts cleanly with 0 validation errors; existing audit writes (`recordAuditEvent`, `recordLoginFailure`) execute and commit without error.
+   - *Regression Detected*: Detects Hibernate startup validation failures caused by unmapped nullable columns.
+7. **COMPAT-07: Project Insert-then-Delete in Same Transaction (Pass 5.3 Existence Guard)**:
+   - *Preconditions*: Active User A exists in PostgreSQL.
+   - *Action*: In a single `@Transactional` method, insert `ProjectEntity` (which queues deferred trigger `trg_verify_project_owner_integrity`), then delete that same project (`projectRepository.deleteById`) before commit.
+   - *Expected Outcome*: At commit, `fn_verify_project_owner_integrity` detects `NOT EXISTS (SELECT 1 FROM projects WHERE id = NEW.id AND owner_id = NEW.owner_id)`. The trigger returns `NEW` without raising an exception. Transaction commits cleanly with zero false-positive errors.
+   - *Regression Detected*: Detects false-positive aborts when un-guarded deferred triggers execute against projects deleted in the same transaction.
+8. **COMPAT-08: Project Owner Update-then-Delete in Same Transaction (Pass 5.3 Obsolete Trigger Guard)**:
+   - *Preconditions*: Project P1 owned by User A exists. User B is an active member.
+   - *Action*: In a single `@Transactional` method, update `project.setOwnerId(userB.id)` and `saveAndFlush(project)` (queues trigger for User B), then delete the project (`projectRepository.deleteById`) before commit.
+   - *Expected Outcome*: At commit, the existence guard detects the project row was deleted. Trigger returns `NEW` cleanly. Transaction commits successfully.
+   - *Regression Detected*: Detects trigger failure when an in-flight owner update is followed by project deletion before commit.
+9. **COMPAT-09A: Trigger Role Invariant Enforcement on Surviving Project with Enrolled Non-Owner**:
+   - *Preconditions*: Project P1 exists; User B is an active enrolled member with `role = 'MAINTAINER'`.
+   - *Action*: In a transaction, update `projects.owner_id = userB.id` without promoting User B to `OWNER` in `project_memberships`. Attempt to commit.
+   - *Expected Outcome*: Composite FK `fk_projects_owner_membership` passes (because `(P1, User B)` exists in `project_memberships`). At commit, `trg_verify_project_owner_integrity` evaluates: existence guard `NOT EXISTS (SELECT 1 FROM projects WHERE id = NEW.id AND owner_id = NEW.owner_id)` evaluates to FALSE (project P1 exists with owner User B). The trigger checks `project_memberships` for `role = 'OWNER'`, finds 0 rows, and raises an exception. Transaction fails and rolls back with PostgreSQL SQLSTATE `P0001` (`raise_exception`) and message containing `Ownership invariant violation on project P1: projects.owner_id (...) must have role = OWNER in project_memberships`.
+   - *Regression Detected*: Specifically isolates and verifies that `fn_verify_project_owner_integrity()` enforces the `role = 'OWNER'` invariant on surviving projects and was not weakened or bypassed by the existence guard.
+10. **COMPAT-09B: Composite Foreign Key Enforcement on Surviving Project with Unenrolled Non-Member**:
+   - *Preconditions*: Project P1 exists; User C is an active user who is NOT enrolled in Project P1.
+   - *Action*: In a transaction, update `projects.owner_id = userC.id`. Attempt to commit.
+   - *Expected Outcome*: At commit, PostgreSQL evaluates deferred composite foreign key `fk_projects_owner_membership` (`FOREIGN KEY (id, owner_id) REFERENCES project_memberships (project_id, user_id)`). Because `(P1, User C)` is not present in `project_memberships`, the composite foreign key rejects the transaction. Transaction fails and rolls back with PostgreSQL SQLSTATE `23503` (`foreign_key_violation`), naming constraint `fk_projects_owner_membership`.
+   - *Regression Detected*: Verifies storage-tier referential integrity against unenrolled project owners, distinguishing foreign key constraint enforcement (`23503`) from PL/pgSQL trigger role enforcement (`P0001`).
 
 ---
 

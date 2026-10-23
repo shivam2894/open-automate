@@ -1,7 +1,7 @@
 # OpenAutomate — External CI/CD & API Integration Guide
 ## Machine-to-Machine Integration, Service Accounts, and Automation Pipelines
 
-> **Document Version**: 2.4.0 (Pass 3 Concurrency Hardening & Audit Verification)  
+> **Document Version**: 3.1.0 (Pass 5.1 Operational Safety Gap Closure)  
 > **Target Milestone**: Stage 8E12 (API Tokens & Service Accounts)  
 > **Status**: **PROPOSED SPECIFICATION & DESIGN GUIDE** (Architecture Specification — Pending Implementation Approval)  
 > **Audience**: DevOps Engineers, CI/CD Pipeline Authors, Test Automation Architects, Security Administrators  
@@ -17,7 +17,7 @@ This guide defines how external continuous integration (CI) and continuous deplo
 
 > [!IMPORTANT]
 > **Implementation Status & Contract Notice**:  
-> - **Source-Verified Implemented Functionality**: Interactive web sessions (`JSESSIONID`), CSRF validation (`XSRF-TOKEN`), project ownership governance, and membership RBAC are fully implemented in `backend/src/main/java/com/openautomate/` and verified by 579 automated tests.
+> - **Historical Baseline Implemented Functionality**: Interactive web sessions (`JSESSIONID`), CSRF validation (`XSRF-TOKEN`), project ownership governance, and membership RBAC are fully implemented in `backend/src/main/java/com/openautomate/` and verified by the Stage 8E11 baseline of 579 automated tests.
 > - **Proposed Contracts (Stage 8E12 Specification)**: Machine Bearer token authentication (`ApiTokenAuthenticationFilter`), service account management endpoints, and external test automation endpoints (`POST .../suites/{suiteId}/execute`, `GET .../suite-executions/{executionId}`, `GET .../report/json`) represent **proposed architectural contracts**. These endpoints will become active only upon explicit implementation and audit approval of Stage 8E12.
 
 ```
