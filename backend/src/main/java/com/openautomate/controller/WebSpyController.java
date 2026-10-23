@@ -19,24 +19,18 @@ public class WebSpyController {
     private final WebSpySessionService spySessionService;
     private final com.openautomate.service.auth.ProjectSecurityService securityService;
 
-    public WebSpyController(WebSpySessionService spySessionService) {
-        this(spySessionService, null);
-    }
-
     @org.springframework.beans.factory.annotation.Autowired
     public WebSpyController(WebSpySessionService spySessionService,
-                             @org.springframework.beans.factory.annotation.Autowired(required = false) com.openautomate.service.auth.ProjectSecurityService securityService) {
-        this.spySessionService = spySessionService;
-        this.securityService = securityService;
+                             com.openautomate.service.auth.ProjectSecurityService securityService) {
+        this.spySessionService = java.util.Objects.requireNonNull(spySessionService, "WebSpySessionService must not be null");
+        this.securityService = java.util.Objects.requireNonNull(securityService, "ProjectSecurityService must not be null");
     }
 
     @PostMapping("/sessions")
     public ResponseEntity<WebSpySessionResponse> startSession(
             @PathVariable String projectId,
             @Valid @RequestBody StartWebSpySessionRequest request) {
-        if (securityService != null) {
-            securityService.requirePermission(projectId, com.openautomate.model.auth.ProjectPermission.SPY_USE);
-        }
+        securityService.requirePermission(projectId, com.openautomate.model.auth.ProjectPermission.SPY_USE);
         WebSpySessionResponse response = spySessionService.startSession(projectId, request);
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
@@ -45,9 +39,7 @@ public class WebSpyController {
     public ResponseEntity<WebSpySessionResponse> getSession(
             @PathVariable String projectId,
             @PathVariable String sessionId) {
-        if (securityService != null) {
-            securityService.requirePermission(projectId, com.openautomate.model.auth.ProjectPermission.SPY_USE);
-        }
+        securityService.requirePermission(projectId, com.openautomate.model.auth.ProjectPermission.SPY_USE);
         WebSpySessionResponse response = spySessionService.getSession(projectId, sessionId);
         return ResponseEntity.ok(response);
     }
@@ -57,9 +49,7 @@ public class WebSpyController {
             @PathVariable String projectId,
             @PathVariable String sessionId,
             @Valid @RequestBody NavigateSessionRequest request) {
-        if (securityService != null) {
-            securityService.requirePermission(projectId, com.openautomate.model.auth.ProjectPermission.SPY_USE);
-        }
+        securityService.requirePermission(projectId, com.openautomate.model.auth.ProjectPermission.SPY_USE);
         WebSpySessionResponse response = spySessionService.navigate(projectId, sessionId, request);
         return ResponseEntity.ok(response);
     }
@@ -69,9 +59,7 @@ public class WebSpyController {
             @PathVariable String projectId,
             @PathVariable String sessionId,
             @RequestBody ToggleInspectModeRequest request) {
-        if (securityService != null) {
-            securityService.requirePermission(projectId, com.openautomate.model.auth.ProjectPermission.SPY_USE);
-        }
+        securityService.requirePermission(projectId, com.openautomate.model.auth.ProjectPermission.SPY_USE);
         WebSpySessionResponse response = spySessionService.toggleInspectMode(projectId, sessionId, request);
         return ResponseEntity.ok(response);
     }
@@ -81,9 +69,7 @@ public class WebSpyController {
             @PathVariable String projectId,
             @PathVariable String sessionId,
             @RequestBody SelectElementRequest request) {
-        if (securityService != null) {
-            securityService.requirePermission(projectId, com.openautomate.model.auth.ProjectPermission.SPY_USE);
-        }
+        securityService.requirePermission(projectId, com.openautomate.model.auth.ProjectPermission.SPY_USE);
         WebSpySessionResponse response = spySessionService.selectElement(projectId, sessionId, request);
         return ResponseEntity.ok(response);
     }
@@ -93,9 +79,7 @@ public class WebSpyController {
             @PathVariable String projectId,
             @PathVariable String sessionId,
             @Valid @RequestBody ValidateLocatorRequest request) {
-        if (securityService != null) {
-            securityService.requirePermission(projectId, com.openautomate.model.auth.ProjectPermission.SPY_USE);
-        }
+        securityService.requirePermission(projectId, com.openautomate.model.auth.ProjectPermission.SPY_USE);
         ValidateLocatorResponse response = spySessionService.validateCustomLocator(projectId, sessionId, request);
         return ResponseEntity.ok(response);
     }
@@ -105,9 +89,7 @@ public class WebSpyController {
             @PathVariable String projectId,
             @PathVariable String sessionId,
             @Valid @RequestBody SaveInspectedObjectRequest request) {
-        if (securityService != null) {
-            securityService.requirePermission(projectId, com.openautomate.model.auth.ProjectPermission.OBJECT_WRITE);
-        }
+        securityService.requirePermission(projectId, com.openautomate.model.auth.ProjectPermission.OBJECT_WRITE);
         TestObjectResponse response = spySessionService.saveInspectedObject(projectId, sessionId, request);
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
@@ -117,9 +99,7 @@ public class WebSpyController {
     public void closeSession(
             @PathVariable String projectId,
             @PathVariable String sessionId) {
-        if (securityService != null) {
-            securityService.requirePermission(projectId, com.openautomate.model.auth.ProjectPermission.SPY_USE);
-        }
+        securityService.requirePermission(projectId, com.openautomate.model.auth.ProjectPermission.SPY_USE);
         spySessionService.closeSession(projectId, sessionId);
     }
 }

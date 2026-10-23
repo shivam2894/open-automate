@@ -30,27 +30,19 @@ public class ProjectGitController {
     private final ProjectGitCredentialService credentialService;
     private final com.openautomate.service.auth.ProjectSecurityService securityService;
 
-    public ProjectGitController(ProjectRegistryService projectRegistryService,
-                                GitRepositoryService gitRepositoryService,
-                                ProjectGitCredentialService credentialService) {
-        this(projectRegistryService, gitRepositoryService, credentialService, null);
-    }
-
     @org.springframework.beans.factory.annotation.Autowired
     public ProjectGitController(ProjectRegistryService projectRegistryService,
                                 GitRepositoryService gitRepositoryService,
                                 ProjectGitCredentialService credentialService,
-                                @org.springframework.beans.factory.annotation.Autowired(required = false) com.openautomate.service.auth.ProjectSecurityService securityService) {
-        this.projectRegistryService = projectRegistryService;
-        this.gitRepositoryService = gitRepositoryService;
-        this.credentialService = credentialService;
-        this.securityService = securityService;
+                                com.openautomate.service.auth.ProjectSecurityService securityService) {
+        this.projectRegistryService = java.util.Objects.requireNonNull(projectRegistryService, "ProjectRegistryService must not be null");
+        this.gitRepositoryService = java.util.Objects.requireNonNull(gitRepositoryService, "GitRepositoryService must not be null");
+        this.credentialService = java.util.Objects.requireNonNull(credentialService, "ProjectGitCredentialService must not be null");
+        this.securityService = java.util.Objects.requireNonNull(securityService, "ProjectSecurityService must not be null");
     }
 
     private void checkPermission(String projectId, com.openautomate.model.auth.ProjectPermission permission) {
-        if (securityService != null) {
-            securityService.requirePermission(projectId, permission);
-        }
+        securityService.requirePermission(projectId, permission);
     }
 
     private Path resolveProjectPath(String projectId) {

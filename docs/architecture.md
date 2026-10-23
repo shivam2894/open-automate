@@ -1341,10 +1341,17 @@ As established in Stage 8E1 and 8E2 (see `docs/security/stage-8e1-clean-slate-re
 - **Stage 8E1**: Clean-Slate Security Architecture Reassessment — **Completed**.
 - **Stage 8E2**: Security Foundations, Dependencies & Permanent Agent Safeguards — **Completed**.
 - **Stage 8E3**: Consolidated Database Schema, User Model & Secure Administrator Provisioning — **Completed**.
-- **Stage 8E4**: Authentication Endpoints, Stateful Session Management & Frontend Login UX — **Completed & Audited** (`docs/security/stage-8e4-audit-report.md`).
-- **Stage 8E5**: Project Membership Management, RBAC Evaluators & Ownership Transfer — *Next*.
-- **Stage 8F**: Enterprise Security Hardening & End-to-End Validation — *Planned*.
-- **Stage 9**: Test Suites Parallel Workers & Scheduling — **Strictly Blocked** until Stages 8B–8F are complete and approved.
+- **Stage 8E4**: Authentication Endpoints, Stateful Session Management & Frontend Login UX — **Completed & Audited**.
+- **Stage 8E5**: Project Membership Management, RBAC Evaluators & Ownership Transfer — **Completed & Audited**.
+- **Stage 8E6**: Project Lifecycle Protection, Cascade Deletion & Security Integration — **Completed & Audited**.
+- **Stage 8E7**: Git Collaboration RBAC Enforcement — **Completed & Audited**.
+- **Stage 8E8**: Execution, Artifact & Web Recorder Access Control — **Completed & Audited**.
+- **Stage 8E9**: Project Member Management UI & RBAC Integration — **Completed & Audited**.
+- **Stage 8E10**: Platform Administration & In-App User Management — **Completed & Audited**.
+- **Stage 8E11**: Administrative Project Governance & Ownership Override — **Completed & Audited** (`docs/security/stage-8e11-security-audit-report.md`).
+- **Stage 8E12**: API Tokens & Service Accounts — **Architecture & Design Completed** (`docs/security/stage-8e12-architecture-and-design.md`; Pending Implementation Authorization).
+- **Stage 8F**: Enterprise Security Hardening & End-to-End Validation — **Completed & Audited**.
+- **Stage 9**: Test Suites Parallel Workers & Scheduling — **Strictly Blocked** until Stage 8E complete and approved.
 
 
 

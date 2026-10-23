@@ -55,6 +55,9 @@ class ProjectGitControllerTest {
     @MockBean
     private com.openautomate.service.git.ProjectGitCredentialService credentialService;
 
+    @MockBean
+    private com.openautomate.service.auth.ProjectSecurityService securityService;
+
     private Project setupProject() {
         Project project = new Project("proj-1", "MyProject", "Desc", ProjectType.WEB, "/tmp/proj-1", Instant.now(), Instant.now());
         when(projectRegistryService.findById("proj-1")).thenReturn(Optional.of(project));

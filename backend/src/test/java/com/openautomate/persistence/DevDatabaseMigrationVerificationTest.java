@@ -10,13 +10,16 @@ import org.springframework.jdbc.core.JdbcTemplate;
 
 import java.util.List;
 
+import org.springframework.test.context.ActiveProfiles;
+
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
  * Verifies that the consolidated baseline migration V1 executes successfully
- * against the primary openautomate development database and satisfies Hibernate validation.
+ * against the isolated openautomate_test database and satisfies Hibernate validation.
  */
 @SpringBootTest
+@ActiveProfiles("test")
 class DevDatabaseMigrationVerificationTest {
 
     @Autowired
@@ -30,6 +33,10 @@ class DevDatabaseMigrationVerificationTest {
 
     @Test
     void shouldSuccessfullyMigrateAndValidateDevDatabase() {
+        // Enforce strict isolation: guarantee that test environment never points to application DB
+        String currentDb = jdbcTemplate.queryForObject("SELECT current_database()", String.class);
+        assertThat(currentDb).isEqualTo("openautomate_test");
+
         MigrationInfo current = flyway.info().current();
         assertThat(current).isNotNull();
         assertThat(current.getVersion().getVersion()).isEqualTo("1");

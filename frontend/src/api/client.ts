@@ -64,6 +64,17 @@ import {
   AddProjectMemberPayload,
   UpdateProjectMemberRolePayload,
   TransferProjectOwnershipPayload,
+  AdminUser,
+  CreateUserPayload,
+  CreateUserResponse,
+  ResetPasswordResponse,
+  UpdateUserStatusPayload,
+  AdminUserPageResponse,
+  AdminProjectSummary,
+  AdminProjectPageResponse,
+  AdminProjectMember,
+  AdminTransferOwnershipPayload,
+  AdminTransferOwnershipResponse,
 } from '../types';
 
 export class ApiClientError extends Error {
@@ -1104,5 +1115,112 @@ export const api = {
     });
     return handleResponse<ProjectMember>(res);
   },
+
+  // Platform Administration (Stage 8E10)
+  async adminListUsers(search?: string, status?: string, page = 0, size = 20): Promise<AdminUserPageResponse> {
+    const params = new URLSearchParams();
+    if (search && search.trim()) params.append('search', search.trim());
+    if (status && status !== 'ALL') params.append('status', status);
+    params.append('page', String(page));
+    params.append('size', String(size));
+
+    const res = await authFetch(`${BASE_URL}/admin/users?${params.toString()}`, {
+      method: 'GET',
+      headers: { Accept: 'application/json' },
+    });
+    return handleResponse<AdminUserPageResponse>(res);
+  },
+
+  async adminCreateUser(payload: CreateUserPayload): Promise<CreateUserResponse> {
+    const res = await authFetch(`${BASE_URL}/admin/users`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+      },
+      body: JSON.stringify(payload),
+    });
+    return handleResponse<CreateUserResponse>(res);
+  },
+
+  async adminGetUser(userId: string): Promise<AdminUser> {
+    const res = await authFetch(`${BASE_URL}/admin/users/${encodeURIComponent(userId)}`, {
+      method: 'GET',
+      headers: { Accept: 'application/json' },
+    });
+    return handleResponse<AdminUser>(res);
+  },
+
+  async adminUpdateUserStatus(userId: string, payload: UpdateUserStatusPayload): Promise<AdminUser> {
+    const res = await authFetch(`${BASE_URL}/admin/users/${encodeURIComponent(userId)}/status`, {
+      method: 'PATCH',
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+      },
+      body: JSON.stringify(payload),
+    });
+    return handleResponse<AdminUser>(res);
+  },
+
+  async adminResetPassword(userId: string): Promise<ResetPasswordResponse> {
+    const res = await authFetch(`${BASE_URL}/admin/users/${encodeURIComponent(userId)}/reset-password`, {
+      method: 'POST',
+      headers: { Accept: 'application/json' },
+    });
+    return handleResponse<ResetPasswordResponse>(res);
+  },
+
+  async adminUnlockAccount(userId: string): Promise<AdminUser> {
+    const res = await authFetch(`${BASE_URL}/admin/users/${encodeURIComponent(userId)}/unlock`, {
+      method: 'POST',
+      headers: { Accept: 'application/json' },
+    });
+    return handleResponse<AdminUser>(res);
+  },
+
+  // Stage 8E11: Platform Project Governance Methods
+  async adminListProjects(search?: string, ownerStatus?: string, page = 0, size = 15): Promise<AdminProjectPageResponse> {
+    const params = new URLSearchParams();
+    if (search && search.trim()) params.append('search', search.trim());
+    if (ownerStatus && ownerStatus !== 'ALL') params.append('ownerStatus', ownerStatus);
+    params.append('page', String(page));
+    params.append('size', String(size));
+
+    const res = await authFetch(`${BASE_URL}/admin/projects?${params.toString()}`, {
+      method: 'GET',
+      headers: { Accept: 'application/json' },
+    });
+    return handleResponse<AdminProjectPageResponse>(res);
+  },
+
+  async adminGetProjectGovernance(projectId: string): Promise<AdminProjectSummary> {
+    const res = await authFetch(`${BASE_URL}/admin/projects/${encodeURIComponent(projectId)}`, {
+      method: 'GET',
+      headers: { Accept: 'application/json' },
+    });
+    return handleResponse<AdminProjectSummary>(res);
+  },
+
+  async adminGetProjectMembers(projectId: string): Promise<AdminProjectMember[]> {
+    const res = await authFetch(`${BASE_URL}/admin/projects/${encodeURIComponent(projectId)}/members`, {
+      method: 'GET',
+      headers: { Accept: 'application/json' },
+    });
+    return handleResponse<AdminProjectMember[]>(res);
+  },
+
+  async adminTransferProjectOwnership(projectId: string, payload: AdminTransferOwnershipPayload): Promise<AdminTransferOwnershipResponse> {
+    const res = await authFetch(`${BASE_URL}/admin/projects/${encodeURIComponent(projectId)}/transfer-ownership`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+      },
+      body: JSON.stringify(payload),
+    });
+    return handleResponse<AdminTransferOwnershipResponse>(res);
+  },
 };
+
 

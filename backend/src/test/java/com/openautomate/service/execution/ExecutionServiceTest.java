@@ -52,6 +52,9 @@ class ExecutionServiceTest {
     @Mock
     private StepExecutor stepExecutor;
 
+    @Mock
+    private com.openautomate.service.auth.ProjectSecurityService securityService;
+
     @org.junit.jupiter.api.io.TempDir
     Path tempDir;
 
@@ -67,7 +70,8 @@ class ExecutionServiceTest {
                 testCaseService,
                 validationService,
                 objectFilesystemService,
-                stepExecutor
+                stepExecutor,
+                securityService
         );
 
         testProject = new Project("p1", "TestProject", "Desc", com.openautomate.model.ProjectType.WEB, tempDir.toString(), java.time.Instant.now(), java.time.Instant.now());

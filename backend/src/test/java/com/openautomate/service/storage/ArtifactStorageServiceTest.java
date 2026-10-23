@@ -177,22 +177,34 @@ class ArtifactStorageServiceTest {
     }
 
     @Test
-    @DisplayName("Stage 8D: Falls back to project reports/executions when in LOCAL storage mode")
-    void testFallbackToProjectReportsDirectoryWhenStorageModeIsLocal() {
-        LocalFilesystemArtifactStorageService localService = new LocalFilesystemArtifactStorageService(null, StorageMode.LOCAL, null);
-        assertThat(localService.getStorageMode()).isEqualTo(StorageMode.LOCAL);
-        assertThat(localService.isCentralizedMode()).isFalse();
+    @DisplayName("Stage 8E7: Guarantees cross-project artifact isolation under centralized storage")
+    void testCrossProjectArtifactIsolation() {
+        String projectA = "proj-alpha";
+        String projectB = "proj-beta";
+        String executionId = "exec-shared-name";
+        String relativeKey = "screenshots/isolated.png";
+        byte[] payloadA = "alpha-secret".getBytes(StandardCharsets.UTF_8);
 
-        String projectId = "proj-beta";
-        String executionId = "exec-beta-1";
-        String relativeKey = "traces/trace.zip";
-        byte[] payload = "beta-trace".getBytes(StandardCharsets.UTF_8);
+        storageService.storeArtifact(tempProjectDir, projectA, executionId, relativeKey, payloadA);
 
-        StoredArtifactMetadata meta = localService.storeArtifact(tempProjectDir, projectId, executionId, relativeKey, payload);
-        assertThat(meta.getStorageKey()).isEqualTo(relativeKey);
+        // Project A can access its artifact
+        assertThat(storageService.executionArtifactExists(tempProjectDir, projectA, executionId, relativeKey)).isTrue();
 
-        Path expectedFallbackPath = tempProjectDir.resolve("reports").resolve("executions").resolve(executionId).resolve("traces").resolve("trace.zip");
-        assertThat(Files.exists(expectedFallbackPath)).isTrue();
-        assertThat(localService.executionArtifactExists(tempProjectDir, projectId, executionId, relativeKey)).isTrue();
+        // Project B cannot access Project A's artifact even with identical executionId and key
+        assertThat(storageService.executionArtifactExists(tempProjectDir, projectB, executionId, relativeKey)).isFalse();
+        Resource resourceB = storageService.loadExecutionArtifact(tempProjectDir, projectB, executionId, relativeKey);
+        assertThat(resourceB == null || !resourceB.exists()).isTrue();
+    }
+
+    @Test
+    @DisplayName("Stage 8E7: Rejects malformed and encoded path traversal keys")
+    void testRejectsMalformedKeys() {
+        String executionId = "exec-safe-456";
+
+        assertThatThrownBy(() -> storageService.resolveExecutionArtifactPath(tempProjectDir, "proj-alpha", executionId, "../etc/shadow"))
+                .isInstanceOf(IllegalArgumentException.class);
+
+        assertThatThrownBy(() -> storageService.resolveExecutionArtifactPath(tempProjectDir, "proj-alpha", executionId, "dir/../../secret"))
+                .isInstanceOf(IllegalArgumentException.class);
     }
 }

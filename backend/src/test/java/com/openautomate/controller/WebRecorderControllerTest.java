@@ -43,6 +43,9 @@ class WebRecorderControllerTest {
     @MockBean
     private WebRecorderSessionService recorderSessionService;
 
+    @MockBean
+    private com.openautomate.service.auth.ProjectSecurityService securityService;
+
     @Test
     @DisplayName("POST /sessions creates recording session and returns 201 Created")
     void startSession_Success() throws Exception {

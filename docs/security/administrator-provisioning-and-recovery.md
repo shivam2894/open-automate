@@ -124,3 +124,79 @@ In OpenAutomate, projects cannot exist in an unowned state:
 - Table `project_memberships` defines `(project_id, user_id, role) UNIQUE (project_id, user_id)` with `role = 'OWNER'`.
 - Deleting an owner user while projects reference them is blocked by PostgreSQL foreign key constraints to prevent orphaned project resources.
 - Project ownership transfer (Stage 8E5) requires assigning a new owner before removing the existing owner.
+
+---
+
+## 5. In-App User Provisioning & Lifecycle Administration (Stage 8E10)
+
+Following initial bootstrap, platform administrators (`ROLE_ADMIN`) manage platform users directly through the web application or REST APIs without requiring direct database access.
+
+### 5.1 Platform Administration REST Endpoints
+
+All endpoints are rooted at `/api/v1/admin/users` and protected by `@PreAuthorize("hasRole('ROLE_ADMIN')")`:
+
+| Method | Endpoint | Description | Constraints & Safeguards |
+| :--- | :--- | :--- | :--- |
+| `POST` | `/api/v1/admin/users` | Provision new platform user | Random 16-char temporary password, `mustChangePassword=true`, duplicate email check (409). Returned once. |
+| `GET` | `/api/v1/admin/users` | Directory of platform users | Search (`query`), filter (`status`), pagination (`page`, `size`). Includes project counts. |
+| `GET` | `/api/v1/admin/users/{id}` | Inspect individual user | Returns profile, roles, lockout status, timestamps, owned project count. |
+| `PATCH`| `/api/v1/admin/users/{id}/status` | Update account status | `ACTIVE`, `SUSPENDED`, `DEACTIVATED`. Rejects self-deactivation (400), last admin (409), project owners (409). |
+| `POST` | `/api/v1/admin/users/{id}/reset-password` | Admin-initiated password reset | Generates 16-char temporary password, sets `mustChangePassword=true`. |
+| `POST` | `/api/v1/admin/users/{id}/unlock` | Clear account lockout | Clears failed login counter and lockout expiration timestamp. |
+
+### 5.2 Security Safeguards & Invariants
+
+1. **Separation of Platform and Project Roles**:
+   - `ROLE_ADMIN` grants authority over platform operations (user provisioning, lifecycle management, system auditing).
+   - `ROLE_ADMIN` does **NOT** grant implicit membership or access to project assets (test cases, object repositories, execution results).
+   - Platform administrators access projects only when explicitly granted project membership (`OWNER`, `MAINTAINER`, or `VIEWER`) via `ProjectMembershipService`.
+2. **Protection of the Last Active Administrator**:
+   - Deactivating, suspending, or revoking `ROLE_ADMIN` from the last active administrator is strictly rejected (HTTP 409 Conflict).
+3. **No Self-Deactivation or Self-Suspension**:
+   - Platform administrators cannot deactivate or suspend their own account (HTTP 400 Bad Request).
+4. **Mandatory Project Ownership Preservation**:
+   - Deactivating a user who owns active projects is rejected (HTTP 409 Conflict) with a message instructing that project ownership must be transferred first.
+5. **Immediate Session Revocation on Deactivation/Suspension**:
+   - The existing `AccountStatusFilter` inspects user status on every incoming request. Deactivated or suspended accounts immediately lose session validity with HTTP 403 Forbidden (structured codes `ACCOUNT_DEACTIVATED` or `ACCOUNT_SUSPENDED`), and the session is invalidated. Requests without credentials or with an expired/missing session return HTTP 401 Unauthorized.
+6. **Zero Plaintext Password Leakage**:
+   - Temporary credentials are generated with `SecureRandom`, hashed with BCrypt, returned in the immediate response payload only, never logged or stored in audit events, and cleared from frontend React state upon modal dismissal.
+
+---
+
+## 6. Administrative Project Governance & Ownership Override (Stage 8E11)
+
+To prevent governance deadlock when a project owner departs the organization or is placed under disciplinary hold, platform administrators (`ROLE_ADMIN`) possess a centralized project governance registry and explicit ownership reassignment capabilities without requiring direct database mutation or manual SQL scripts.
+
+### 6.1 Administrative Project Governance Endpoints
+
+All governance endpoints are rooted at `/api/v1/admin/projects` and protected by `@PreAuthorize("hasRole('ROLE_ADMIN')")`:
+
+| Method | Endpoint | Description | Constraints & Safeguards |
+| :--- | :--- | :--- | :--- |
+| `GET` | `/api/v1/admin/projects` | Global project governance registry | Search (`search` across name and owner email), filter (`ownerStatus`: `ALL`, `ACTIVE`, `SUSPENDED`, `DEACTIVATED`), bounded pagination (`page`, `size` bounded to 50, default 15). Returns metadata only without exposing project definitions. |
+| `GET` | `/api/v1/admin/projects/{id}` | Inspect project governance detail | Returns project governance summary (ID, name, description, owner details, status, timestamps, member count). Returns 404 if project not found. |
+| `GET` | `/api/v1/admin/projects/{id}/members` | Project membership inspection | Lists project members (`membershipId`, `userId`, `email`, `fullName`, `role`, `status`) to identify eligible transfer targets. Excludes test cases, scripts, and repository definitions. |
+| `POST` | `/api/v1/admin/projects/{id}/transfer-ownership` | Administrative ownership override | Atomic ownership transfer to an eligible active member. Requires exactly one identifier (`targetUserId` or `targetEmail`) and mandatory `reason` (1–500 characters). |
+
+### 6.2 Security Safeguards & Invariants
+
+1. **Authorization Separation & Zero Content Bypass**:
+   - `ROLE_ADMIN` grants authority over project governance and ownership reassignment.
+   - Platform administrators do **NOT** inherit implicit access to project content (test cases, object repositories, test suites, execution artifacts, or Git branches). Content access continues to require explicit project membership evaluated via `ProjectSecurityService`.
+2. **Pessimistic Concurrency & Atomicity**:
+   - Ownership transfers acquire a pessimistic database row lock (`findByIdForUpdate`) on the target project.
+   - The transaction verifies that the target member exists, is in `ACTIVE` account status, and is not already the owner.
+   - Atomically updates `projects.owner_id`, demotes the former owner to `MAINTAINER`, and promotes the target to `OWNER`.
+   - Maintains the absolute invariant of exactly one `OWNER` membership row corresponding to `owner_id`.
+3. **Target Validation & Conflict Detection**:
+   - Supplying an inactive user as target returns HTTP 400 Bad Request (`TARGET_USER_INACTIVE`).
+   - Supplying a non-member as target returns HTTP 400 Bad Request (`TARGET_USER_NOT_MEMBER`).
+   - Supplying the existing owner as target returns HTTP 409 Conflict (`TARGET_ALREADY_OWNER`).
+   - Providing both `targetUserId` and `targetEmail`, or neither, returns HTTP 400 Bad Request (`INVALID_TARGET_IDENTIFIER`).
+   - Omitting or supplying a blank reason returns HTTP 400 Bad Request.
+4. **Transactional Audit Consistency**:
+   - Override actions record an audit event (`ADMIN_PROJECT_OWNERSHIP_OVERRIDE`) via `SecurityAuditService.recordProjectAuditEventTransactional` using `Propagation.REQUIRED`.
+   - The audit event is inserted within the same database transaction as the ownership transfer. If the transfer fails or rolls back, the audit event rolls back atomically, eliminating phantom override records.
+5. **Resolution of Deactivation Blocks**:
+   - Resolves the Stage 8E10 constraint where users owning projects cannot be deactivated (`PROJECT_OWNER_CANNOT_BE_DEACTIVATED`). Platform administrators can transfer ownership away from departed or suspended users and subsequently deactivate their platform accounts cleanly.
+

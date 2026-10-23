@@ -1,5 +1,8 @@
 package com.openautomate.service;
 
+import com.openautomate.dto.admin.AdminProjectMemberResponse;
+import com.openautomate.dto.admin.AdminTransferProjectOwnershipRequest;
+import com.openautomate.dto.admin.AdminTransferProjectOwnershipResponse;
 import com.openautomate.dto.auth.AddProjectMemberRequest;
 import com.openautomate.dto.auth.ProjectMemberResponse;
 import com.openautomate.dto.auth.TransferProjectOwnershipRequest;
@@ -7,7 +10,9 @@ import com.openautomate.dto.auth.UpdateProjectMemberRoleRequest;
 import com.openautomate.exception.InvalidMembershipOperationException;
 import com.openautomate.exception.ProjectConflictException;
 import com.openautomate.exception.ProjectNotFoundException;
+import com.openautomate.model.auth.PlatformRole;
 import com.openautomate.model.auth.ProjectPermission;
+import org.springframework.security.access.AccessDeniedException;
 import com.openautomate.model.auth.ProjectRole;
 import com.openautomate.model.auth.UserStatus;
 import com.openautomate.repository.ProjectJpaRepository;
@@ -326,6 +331,134 @@ public class ProjectMembershipService {
                 ProjectRole.OWNER,
                 true,
                 savedNewOwnerMembership.getCreatedAt()
+        );
+    }
+
+    @Transactional(readOnly = true)
+    public List<AdminProjectMemberResponse> listMembersForAdmin(String projectId) {
+        UserEntity admin = securityService.getCurrentUser();
+        if (admin.getRoles() == null || !admin.getRoles().contains(PlatformRole.ROLE_ADMIN)) {
+            throw new AccessDeniedException("Administrative privileges (ROLE_ADMIN) required for governance membership inspection");
+        }
+
+        if (!projectRepository.existsById(projectId)) {
+            throw new ProjectNotFoundException("Project not found: " + projectId);
+        }
+
+        List<ProjectMembershipEntity> memberships = membershipRepository.findByProjectId(projectId);
+        return memberships.stream().map(m -> {
+            UserEntity user = m.getUser();
+            if (user == null && m.getUserId() != null) {
+                user = userRepository.findById(m.getUserId()).orElse(null);
+            }
+            return new AdminProjectMemberResponse(
+                    m.getId(),
+                    m.getUserId(),
+                    user != null ? user.getEmail() : "unknown",
+                    user != null ? user.getFullName() : "Unknown User",
+                    m.getRole(),
+                    user != null ? user.getStatus() : null
+            );
+        }).toList();
+    }
+
+    @Transactional
+    public AdminTransferProjectOwnershipResponse transferOwnershipByAdmin(String projectId, AdminTransferProjectOwnershipRequest request) {
+        UserEntity admin = securityService.getCurrentUser();
+        if (admin.getRoles() == null || !admin.getRoles().contains(PlatformRole.ROLE_ADMIN)) {
+            throw new AccessDeniedException("Administrative privileges (ROLE_ADMIN) required for ownership override");
+        }
+
+        if (request == null) {
+            throw new InvalidMembershipOperationException("Transfer request payload cannot be null");
+        }
+
+        boolean hasId = request.getNewOwnerUserId() != null;
+        boolean hasEmail = request.getNewOwnerEmail() != null && !request.getNewOwnerEmail().isBlank();
+        if ((hasId && hasEmail) || (!hasId && !hasEmail)) {
+            throw new InvalidMembershipOperationException("Exactly one of newOwnerUserId or newOwnerEmail must be provided");
+        }
+
+        if (request.getReason() == null || request.getReason().trim().isBlank()) {
+            throw new InvalidMembershipOperationException("Reason for administrative ownership override is required");
+        }
+        String sanitizedReason = request.getReason().trim();
+        if (sanitizedReason.length() > 500) {
+            throw new InvalidMembershipOperationException("Reason cannot exceed 500 characters");
+        }
+
+        ProjectEntity project = projectRepository.findByIdForUpdate(projectId)
+                .orElseThrow(() -> new ProjectNotFoundException("Project not found: " + projectId));
+
+        UserEntity newOwner;
+        if (hasId) {
+            newOwner = userRepository.findById(request.getNewOwnerUserId())
+                    .orElseThrow(() -> new InvalidMembershipOperationException("Target user not found: " + request.getNewOwnerUserId()));
+        } else {
+            String email = request.getNewOwnerEmail().trim().toLowerCase();
+            newOwner = userRepository.findByEmailIgnoreCase(email)
+                    .orElseThrow(() -> new InvalidMembershipOperationException("Target user not found with email: " + email));
+        }
+
+        if (newOwner.getStatus() != UserStatus.ACTIVE) {
+            throw new InvalidMembershipOperationException("Cannot transfer ownership to user with status: " + newOwner.getStatus());
+        }
+
+        if (project.getOwnerId() != null && project.getOwnerId().equals(newOwner.getId())) {
+            throw new ProjectConflictException("User is already the primary owner of this project");
+        }
+
+        // Target user must be an existing member of the project to receive ownership
+        ProjectMembershipEntity newOwnerMembership = membershipRepository.findByProjectIdAndUserId(projectId, newOwner.getId())
+                .orElseThrow(() -> new InvalidMembershipOperationException("Target user '" + newOwner.getEmail() + "' must be an existing project member to receive ownership"));
+
+        UUID previousOwnerId = project.getOwnerId();
+        Instant now = Instant.now();
+
+        project.setOwnerId(newOwner.getId());
+        project.setUpdatedAt(now);
+        projectRepository.save(project);
+
+        // Promote recipient to OWNER
+        newOwnerMembership.setRole(ProjectRole.OWNER);
+        newOwnerMembership.setUpdatedAt(now);
+        membershipRepository.save(newOwnerMembership);
+
+        // Demote previous owner to MAINTAINER
+        if (previousOwnerId != null) {
+            membershipRepository.findByProjectIdAndUserId(projectId, previousOwnerId).ifPresent(prevMembership -> {
+                prevMembership.setRole(ProjectRole.MAINTAINER);
+                prevMembership.setUpdatedAt(now);
+                membershipRepository.save(prevMembership);
+            });
+        }
+
+        // Record security audit event within active transaction (Propagation.REQUIRED)
+        auditService.recordProjectAuditEventTransactional(
+                "ADMIN_PROJECT_OWNERSHIP_OVERRIDE",
+                admin.getId(),
+                admin.getEmail(),
+                projectId,
+                Map.of(
+                        "administratorId", admin.getId().toString(),
+                        "administratorEmail", admin.getEmail(),
+                        "previousOwnerId", previousOwnerId != null ? previousOwnerId.toString() : "none",
+                        "newOwnerId", newOwner.getId().toString(),
+                        "newOwnerEmail", newOwner.getEmail(),
+                        "reason", sanitizedReason
+                )
+        );
+
+        log.info("Administrative ownership override on project '{}' from {} to '{}' ({}) executed by admin '{}'",
+                projectId, previousOwnerId, newOwner.getEmail(), newOwner.getId(), admin.getEmail());
+
+        return new AdminTransferProjectOwnershipResponse(
+                projectId,
+                previousOwnerId,
+                newOwner.getId(),
+                newOwner.getEmail(),
+                ProjectRole.OWNER,
+                now
         );
     }
 }

@@ -64,6 +64,9 @@ class ExecutionControllerTest {
     @MockBean
     private ExecutionReportExporter reportExporter;
 
+    @MockBean
+    private com.openautomate.service.auth.ProjectSecurityService securityService;
+
     @Test
     void shouldStartExecutionSuccessfully() throws Exception {
         ExecutionResponse response = new ExecutionResponse();

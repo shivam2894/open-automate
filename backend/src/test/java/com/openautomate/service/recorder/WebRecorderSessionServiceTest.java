@@ -43,6 +43,7 @@ class WebRecorderSessionServiceTest {
     private ObjectRepositoryService objectRepositoryService;
     private TestCaseService testCaseService;
     private ObjectMapper objectMapper;
+    private com.openautomate.service.auth.ProjectSecurityService securityService;
     private WebRecorderSessionService sessionService;
 
     private final String projectId = "proj-test";
@@ -56,6 +57,7 @@ class WebRecorderSessionServiceTest {
         objectRepositoryService = mock(ObjectRepositoryService.class);
         testCaseService = mock(TestCaseService.class);
         objectMapper = new ObjectMapper();
+        securityService = mock(com.openautomate.service.auth.ProjectSecurityService.class);
 
         when(projectRegistryService.findById(projectId)).thenReturn(Optional.of(
                 new Project(projectId, "Test Project", "Desc", com.openautomate.model.ProjectType.WEB, "/tmp/ws/TestProject", Instant.now(), Instant.now())
@@ -67,7 +69,8 @@ class WebRecorderSessionServiceTest {
                 candidateGenerator,
                 objectRepositoryService,
                 testCaseService,
-                objectMapper
+                objectMapper,
+                securityService
         );
     }
 

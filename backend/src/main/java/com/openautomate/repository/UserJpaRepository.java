@@ -13,4 +13,15 @@ public interface UserJpaRepository extends JpaRepository<UserEntity, UUID> {
     Optional<UserEntity> findByEmailIgnoreCase(String email);
 
     boolean existsByEmailIgnoreCase(String email);
+
+    @org.springframework.data.jpa.repository.Query("SELECT COUNT(u) FROM UserEntity u JOIN u.platformRoles r WHERE r.role = :role AND u.status = :status")
+    long countByRoleAndStatus(@org.springframework.data.repository.query.Param("role") com.openautomate.model.auth.PlatformRole role,
+                              @org.springframework.data.repository.query.Param("status") com.openautomate.model.auth.UserStatus status);
+
+    @org.springframework.data.jpa.repository.Query("SELECT u FROM UserEntity u WHERE " +
+            "(:search IS NULL OR :search = '' OR LOWER(u.email) LIKE LOWER(CONCAT('%', :search, '%')) OR LOWER(u.fullName) LIKE LOWER(CONCAT('%', :search, '%'))) AND " +
+            "(:status IS NULL OR u.status = :status)")
+    org.springframework.data.domain.Page<UserEntity> searchUsers(@org.springframework.data.repository.query.Param("search") String search,
+                                                                 @org.springframework.data.repository.query.Param("status") com.openautomate.model.auth.UserStatus status,
+                                                                 org.springframework.data.domain.Pageable pageable);
 }

@@ -1005,6 +1005,7 @@ public class GitRepositoryService {
             throw new GitOperationException("Remote URL cannot be empty");
         }
         String cleanName = name.trim();
+        validateRemoteUrl(url.trim());
         String cleanUrl = sanitizeUrl(url.trim());
 
         ReentrantLock lock = getProjectLock(projectPath);
@@ -1063,6 +1064,40 @@ public class GitRepositoryService {
         if (url == null)
             return null;
         return url.replaceAll("://[^@/]+@", "://");
+    }
+
+    public static void validateRemoteUrl(String url) {
+        if (url == null || url.trim().isEmpty()) {
+            throw new GitOperationException("Remote URL cannot be empty");
+        }
+        String trimmed = url.trim();
+        if (trimmed.contains("\0") || trimmed.contains("\r") || trimmed.contains("\n")) {
+            throw new GitOperationException("Remote URL contains illegal characters");
+        }
+        String lower = trimmed.toLowerCase();
+        if (lower.startsWith("ext::") || lower.startsWith("fd::")) {
+            throw new GitOperationException("Unsupported or dangerous Git remote protocol");
+        }
+
+        try {
+            URIish uri = new URIish(trimmed);
+            String scheme = uri.getScheme();
+            if (scheme != null) {
+                String s = scheme.toLowerCase();
+                if (!Set.of("http", "https", "ssh", "git", "file").contains(s)) {
+                    throw new GitOperationException("Unsupported Git remote scheme: " + scheme);
+                }
+            } else {
+                if (!trimmed.contains("@") && !trimmed.contains(":") && !trimmed.startsWith("/") && !trimmed.startsWith(".")) {
+                    throw new GitOperationException("Invalid Git remote URL format: " + sanitizeUrl(trimmed));
+                }
+            }
+        } catch (Exception e) {
+            if (e instanceof GitOperationException) {
+                throw (GitOperationException) e;
+            }
+            throw new GitOperationException("Invalid Git remote URL: " + sanitizeUrl(e.getMessage()), e);
+        }
     }
 
     /**

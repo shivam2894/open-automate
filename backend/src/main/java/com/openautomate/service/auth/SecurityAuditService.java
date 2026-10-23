@@ -81,4 +81,23 @@ public class SecurityAuditService {
             log.error("Failed to record security audit event for type '{}': {}", eventType, ex.getMessage());
         }
     }
+
+    /**
+     * Records a project security audit event participating in the caller's active transaction (Propagation.REQUIRED).
+     * If the enclosing transaction rolls back, this audit record rolls back with it, guaranteeing zero phantom
+     * success audit records for aborted or rolled back business operations.
+     */
+    @Transactional(propagation = Propagation.REQUIRED)
+    public void recordProjectAuditEventTransactional(String eventType, UUID userId, String email, String projectId, Map<String, Object> details) {
+        try {
+            String detailsJson = objectMapper.writeValueAsString(details != null ? details : Map.of());
+            SecurityAuditEventEntity entity = new SecurityAuditEventEntity(
+                    eventType, userId, email, null, null, projectId, detailsJson
+            );
+            auditRepository.save(entity);
+        } catch (Exception ex) {
+            log.error("Failed to record transactional security audit event for type '{}': {}", eventType, ex.getMessage());
+            throw new IllegalStateException("Failed to persist security audit event", ex);
+        }
+    }
 }

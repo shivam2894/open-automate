@@ -74,6 +74,7 @@ public class ExecutionService {
     private final ExecutionReportFilesystemService reportFilesystemService;
     private final GitRepositoryService gitRepositoryService;
     private final GitRevisionDefinitionResolver gitRevisionDefinitionResolver;
+    private final com.openautomate.service.auth.ProjectSecurityService securityService;
 
     private final ExecutorService executorService = Executors.newCachedThreadPool();
 
@@ -91,16 +92,18 @@ public class ExecutionService {
                             ArtifactStorageService storageService,
                             ExecutionReportFilesystemService reportFilesystemService,
                             GitRepositoryService gitRepositoryService,
-                            GitRevisionDefinitionResolver gitRevisionDefinitionResolver) {
-        this.projectRegistryService = projectRegistryService;
-        this.testCaseService = testCaseService;
-        this.validationService = validationService;
-        this.objectFilesystemService = objectFilesystemService;
-        this.stepExecutor = stepExecutor;
-        this.storageService = storageService;
-        this.reportFilesystemService = reportFilesystemService;
+                            GitRevisionDefinitionResolver gitRevisionDefinitionResolver,
+                            com.openautomate.service.auth.ProjectSecurityService securityService) {
+        this.projectRegistryService = java.util.Objects.requireNonNull(projectRegistryService, "ProjectRegistryService must not be null");
+        this.testCaseService = java.util.Objects.requireNonNull(testCaseService, "TestCaseService must not be null");
+        this.validationService = java.util.Objects.requireNonNull(validationService, "TestCaseValidationService must not be null");
+        this.objectFilesystemService = java.util.Objects.requireNonNull(objectFilesystemService, "ObjectRepositoryFilesystemService must not be null");
+        this.stepExecutor = java.util.Objects.requireNonNull(stepExecutor, "StepExecutor must not be null");
+        this.storageService = java.util.Objects.requireNonNull(storageService, "ArtifactStorageService must not be null");
+        this.reportFilesystemService = java.util.Objects.requireNonNull(reportFilesystemService, "ExecutionReportFilesystemService must not be null");
         this.gitRepositoryService = gitRepositoryService;
         this.gitRevisionDefinitionResolver = gitRevisionDefinitionResolver;
+        this.securityService = java.util.Objects.requireNonNull(securityService, "ProjectSecurityService must not be null");
     }
 
     public ExecutionService(ProjectRegistryService projectRegistryService,
@@ -108,28 +111,17 @@ public class ExecutionService {
                             TestCaseValidationService validationService,
                             ObjectRepositoryFilesystemService objectFilesystemService,
                             StepExecutor stepExecutor,
-                            ArtifactStorageService storageService,
-                            ExecutionReportFilesystemService reportFilesystemService) {
-        this(projectRegistryService, testCaseService, validationService, objectFilesystemService, stepExecutor, storageService, reportFilesystemService, null, null);
-    }
-
-    /**
-     * Backward-compatible constructor for isolated unit tests.
-     */
-    public ExecutionService(ProjectRegistryService projectRegistryService,
-                            TestCaseService testCaseService,
-                            TestCaseValidationService validationService,
-                            ObjectRepositoryFilesystemService objectFilesystemService,
-                            StepExecutor stepExecutor) {
+                            com.openautomate.service.auth.ProjectSecurityService securityService) {
         this(projectRegistryService,
              testCaseService,
              validationService,
              objectFilesystemService,
              stepExecutor,
-             new LocalFilesystemArtifactStorageService(),
-             new ExecutionReportFilesystemService(new LocalFilesystemArtifactStorageService(), new ExecutionReportExporter()),
+             new com.openautomate.service.storage.LocalFilesystemArtifactStorageService((com.openautomate.config.OpenAutomateProperties) null, projectRegistryService),
+             new ExecutionReportFilesystemService(new com.openautomate.service.storage.LocalFilesystemArtifactStorageService((com.openautomate.config.OpenAutomateProperties) null, projectRegistryService), new ExecutionReportExporter()),
              null,
-             null);
+             null,
+             securityService);
     }
 
     /**
@@ -142,6 +134,7 @@ public class ExecutionService {
      * @return ExecutionResponse representing current status
      */
     public ExecutionResponse startExecution(String projectId, String testCaseId, ExecutionRequest request, boolean sync) {
+        securityService.requirePermission(projectId, com.openautomate.model.auth.ProjectPermission.TEST_EXECUTE);
         Project project = projectRegistryService.findById(projectId)
                 .orElseThrow(() -> new ProjectNotFoundException(projectId));
         Path projectPath = Paths.get(project.getPath());
@@ -415,6 +408,7 @@ public class ExecutionService {
      * Retrieves the execution result by ID within a project, reading from memory or disk.
      */
     public ExecutionResponse getExecution(String projectId, String executionId) {
+        securityService.requirePermission(projectId, com.openautomate.model.auth.ProjectPermission.EXECUTION_READ);
         Project project = projectRegistryService.findById(projectId)
                 .orElseThrow(() -> new ProjectNotFoundException(projectId));
         Path projectPath = Paths.get(project.getPath());
@@ -427,6 +421,7 @@ public class ExecutionService {
      * Lists execution history for a project (memory + disk reports), newest first.
      */
     public List<ExecutionSummaryResponse> listExecutions(String projectId) {
+        securityService.requirePermission(projectId, com.openautomate.model.auth.ProjectPermission.EXECUTION_READ);
         Project project = projectRegistryService.findById(projectId)
                 .orElseThrow(() -> new ProjectNotFoundException(projectId));
         Path projectPath = Paths.get(project.getPath());

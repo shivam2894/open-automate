@@ -761,8 +761,12 @@ class PlaywrightWebRecorderIntegrationTest {
         java.util.concurrent.atomic.AtomicBoolean stopReading = new java.util.concurrent.atomic.AtomicBoolean(false);
         java.util.concurrent.atomic.AtomicInteger readErrors = new java.util.concurrent.atomic.AtomicInteger(0);
 
+        org.springframework.security.core.Authentication auth =
+                org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication();
+
         for (int i = 0; i < 8; i++) {
             readPool.submit(() -> {
+                org.springframework.security.core.context.SecurityContextHolder.getContext().setAuthentication(auth);
                 while (!stopReading.get()) {
                     try {
                         WebRecorderSessionResponse snap = recorderSessionService.getSession(projectId, sessionId);

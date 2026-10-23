@@ -46,6 +46,8 @@ class TestSuiteServiceTest {
     private ObjectRepositoryFilesystemService objectFilesystemService;
     @Mock
     private TestCaseValidationService testCaseValidationService;
+    @Mock
+    private com.openautomate.service.auth.ProjectSecurityService securityService;
 
     private TestSuiteService suiteService;
 
@@ -60,7 +62,8 @@ class TestSuiteServiceTest {
                 filesystemService,
                 testCaseFilesystemService,
                 objectFilesystemService,
-                testCaseValidationService
+                testCaseValidationService,
+                securityService
         );
 
         Project project = new Project(projectId, "Test Project", "desc", ProjectType.WEB, projectPath.toString(), Instant.now(), Instant.now());

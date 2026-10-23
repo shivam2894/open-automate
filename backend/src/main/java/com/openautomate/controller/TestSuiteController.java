@@ -28,10 +28,14 @@ public class TestSuiteController {
     private final ProjectRegistryService projectRegistryService;
     private final GitRepositoryService gitRepositoryService;
     private final com.openautomate.service.auth.ProjectSecurityService securityService;
+    private final com.openautomate.repository.SuiteExecutionJpaRepository suiteExecutionRepository;
 
     public TestSuiteController(TestSuiteService testSuiteService,
-                               SuiteExecutionService suiteExecutionService) {
-        this(testSuiteService, suiteExecutionService, null, null, null);
+                               SuiteExecutionService suiteExecutionService,
+                               ProjectRegistryService projectRegistryService,
+                               GitRepositoryService gitRepositoryService,
+                               com.openautomate.service.auth.ProjectSecurityService securityService) {
+        this(testSuiteService, suiteExecutionService, projectRegistryService, gitRepositoryService, securityService, null);
     }
 
     @Autowired
@@ -39,19 +43,24 @@ public class TestSuiteController {
                                SuiteExecutionService suiteExecutionService,
                                ProjectRegistryService projectRegistryService,
                                GitRepositoryService gitRepositoryService,
-                               @Autowired(required = false) com.openautomate.service.auth.ProjectSecurityService securityService) {
-        this.testSuiteService = testSuiteService;
-        this.suiteExecutionService = suiteExecutionService;
+                               com.openautomate.service.auth.ProjectSecurityService securityService,
+                               @Autowired(required = false) com.openautomate.repository.SuiteExecutionJpaRepository suiteExecutionRepository) {
+        this.testSuiteService = java.util.Objects.requireNonNull(testSuiteService, "TestSuiteService must not be null");
+        this.suiteExecutionService = java.util.Objects.requireNonNull(suiteExecutionService, "SuiteExecutionService must not be null");
         this.projectRegistryService = projectRegistryService;
         this.gitRepositoryService = gitRepositoryService;
-        this.securityService = securityService;
+        this.securityService = java.util.Objects.requireNonNull(securityService, "ProjectSecurityService must not be null");
+        this.suiteExecutionRepository = suiteExecutionRepository;
     }
 
-    public TestSuiteController(TestSuiteService testSuiteService,
-                               SuiteExecutionService suiteExecutionService,
-                               ProjectRegistryService projectRegistryService,
-                               GitRepositoryService gitRepositoryService) {
-        this(testSuiteService, suiteExecutionService, projectRegistryService, gitRepositoryService, null);
+    private void verifySuiteExecutionBelongsToProject(String projectId, String executionId) {
+        if (suiteExecutionRepository != null) {
+            suiteExecutionRepository.findById(executionId).ifPresent(entity -> {
+                if (entity.getProject() != null && !entity.getProject().getId().equals(projectId)) {
+                    securityService.verifyResourceBelongsToProject(entity.getProject().getId(), projectId, "SuiteExecution", executionId);
+                }
+            });
+        }
     }
 
     private String resolveHeadSha(String projectId) {
@@ -68,9 +77,7 @@ public class TestSuiteController {
     public ResponseEntity<TestSuiteResponse> createTestSuite(
             @PathVariable String projectId,
             @Valid @RequestBody CreateTestSuiteRequest request) {
-        if (securityService != null) {
-            securityService.requirePermission(projectId, com.openautomate.model.auth.ProjectPermission.TEST_SUITE_WRITE);
-        }
+        securityService.requirePermission(projectId, com.openautomate.model.auth.ProjectPermission.TEST_SUITE_WRITE);
         TestSuiteResponse created = testSuiteService.createTestSuite(projectId, request);
         String sha = resolveHeadSha(projectId);
         var resp = ResponseEntity.status(HttpStatus.CREATED);
@@ -86,9 +93,7 @@ public class TestSuiteController {
     @GetMapping("/suites")
     public ResponseEntity<List<TestSuiteResponse>> listTestSuites(
             @PathVariable String projectId) {
-        if (securityService != null) {
-            securityService.requirePermission(projectId, com.openautomate.model.auth.ProjectPermission.TEST_SUITE_READ);
-        }
+        securityService.requirePermission(projectId, com.openautomate.model.auth.ProjectPermission.TEST_SUITE_READ);
         List<TestSuiteResponse> suites = testSuiteService.listTestSuites(projectId);
         String sha = resolveHeadSha(projectId);
         var resp = ResponseEntity.ok();
@@ -105,9 +110,7 @@ public class TestSuiteController {
     public ResponseEntity<TestSuiteResponse> getTestSuite(
             @PathVariable String projectId,
             @PathVariable String suiteId) {
-        if (securityService != null) {
-            securityService.requirePermission(projectId, com.openautomate.model.auth.ProjectPermission.TEST_SUITE_READ);
-        }
+        securityService.requirePermission(projectId, com.openautomate.model.auth.ProjectPermission.TEST_SUITE_READ);
         TestSuiteResponse suite = testSuiteService.getTestSuite(projectId, suiteId);
         String sha = resolveHeadSha(projectId);
         var resp = ResponseEntity.ok();
@@ -126,9 +129,7 @@ public class TestSuiteController {
             @PathVariable String suiteId,
             @RequestHeader(value = "If-Match", required = false) String ifMatch,
             @Valid @RequestBody UpdateTestSuiteRequest request) {
-        if (securityService != null) {
-            securityService.requirePermission(projectId, com.openautomate.model.auth.ProjectPermission.TEST_SUITE_WRITE);
-        }
+        securityService.requirePermission(projectId, com.openautomate.model.auth.ProjectPermission.TEST_SUITE_WRITE);
         TestSuiteResponse updated = (ifMatch != null)
                 ? testSuiteService.updateTestSuite(projectId, suiteId, request, ifMatch)
                 : testSuiteService.updateTestSuite(projectId, suiteId, request);
@@ -148,9 +149,7 @@ public class TestSuiteController {
             @PathVariable String projectId,
             @PathVariable String suiteId,
             @RequestHeader(value = "If-Match", required = false) String ifMatch) {
-        if (securityService != null) {
-            securityService.requirePermission(projectId, com.openautomate.model.auth.ProjectPermission.TEST_SUITE_WRITE);
-        }
+        securityService.requirePermission(projectId, com.openautomate.model.auth.ProjectPermission.TEST_SUITE_WRITE);
         if (ifMatch != null) {
             testSuiteService.deleteTestSuite(projectId, suiteId, ifMatch);
         } else {
@@ -166,9 +165,7 @@ public class TestSuiteController {
     public ResponseEntity<TestSuiteResponse> duplicateTestSuite(
             @PathVariable String projectId,
             @PathVariable String suiteId) {
-        if (securityService != null) {
-            securityService.requirePermission(projectId, com.openautomate.model.auth.ProjectPermission.TEST_SUITE_WRITE);
-        }
+        securityService.requirePermission(projectId, com.openautomate.model.auth.ProjectPermission.TEST_SUITE_WRITE);
         TestSuiteResponse duplicated = testSuiteService.duplicateTestSuite(projectId, suiteId);
         String sha = resolveHeadSha(projectId);
         var resp = ResponseEntity.status(HttpStatus.CREATED);
@@ -187,9 +184,7 @@ public class TestSuiteController {
             @PathVariable String suiteId,
             @RequestHeader(value = "If-Match", required = false) String ifMatch,
             @Valid @RequestBody ReorderTestCasesRequest request) {
-        if (securityService != null) {
-            securityService.requirePermission(projectId, com.openautomate.model.auth.ProjectPermission.TEST_SUITE_WRITE);
-        }
+        securityService.requirePermission(projectId, com.openautomate.model.auth.ProjectPermission.TEST_SUITE_WRITE);
         TestSuiteResponse reordered = (ifMatch != null)
                 ? testSuiteService.reorderTestCases(projectId, suiteId, request, ifMatch)
                 : testSuiteService.reorderTestCases(projectId, suiteId, request);
@@ -209,9 +204,7 @@ public class TestSuiteController {
     public ResponseEntity<SuiteValidationResult> validateSuite(
             @PathVariable String projectId,
             @PathVariable String suiteId) {
-        if (securityService != null) {
-            securityService.requirePermission(projectId, com.openautomate.model.auth.ProjectPermission.TEST_SUITE_WRITE);
-        }
+        securityService.requirePermission(projectId, com.openautomate.model.auth.ProjectPermission.TEST_SUITE_WRITE);
         SuiteValidationResult result = testSuiteService.validateSuite(projectId, suiteId);
         return ResponseEntity.ok(result);
     }
@@ -224,9 +217,7 @@ public class TestSuiteController {
             @PathVariable String projectId,
             @PathVariable String suiteId,
             @RequestBody(required = false) StartSuiteExecutionRequest request) {
-        if (securityService != null) {
-            securityService.requirePermission(projectId, com.openautomate.model.auth.ProjectPermission.TEST_EXECUTE);
-        }
+        securityService.requirePermission(projectId, com.openautomate.model.auth.ProjectPermission.TEST_EXECUTE);
         SuiteExecutionResponse response = suiteExecutionService.startSuiteExecution(projectId, suiteId, request);
         return ResponseEntity.status(HttpStatus.ACCEPTED).body(response);
     }
@@ -239,9 +230,8 @@ public class TestSuiteController {
             @PathVariable String projectId,
             @PathVariable String suiteId,
             @PathVariable String executionId) {
-        if (securityService != null) {
-            securityService.requirePermission(projectId, com.openautomate.model.auth.ProjectPermission.EXECUTION_READ);
-        }
+        securityService.requirePermission(projectId, com.openautomate.model.auth.ProjectPermission.EXECUTION_READ);
+        verifySuiteExecutionBelongsToProject(projectId, executionId);
         SuiteExecutionResponse response = suiteExecutionService.getExecution(projectId, executionId);
         return ResponseEntity.ok(response);
     }
@@ -253,9 +243,7 @@ public class TestSuiteController {
     public ResponseEntity<List<SuiteExecutionResponse>> listSuiteExecutions(
             @PathVariable String projectId,
             @PathVariable String suiteId) {
-        if (securityService != null) {
-            securityService.requirePermission(projectId, com.openautomate.model.auth.ProjectPermission.EXECUTION_READ);
-        }
+        securityService.requirePermission(projectId, com.openautomate.model.auth.ProjectPermission.EXECUTION_READ);
         List<SuiteExecutionResponse> executions = suiteExecutionService.listExecutions(projectId, suiteId);
         return ResponseEntity.ok(executions);
     }
@@ -266,9 +254,7 @@ public class TestSuiteController {
     @GetMapping("/suite-executions")
     public ResponseEntity<List<SuiteExecutionResponse>> listAllProjectSuiteExecutions(
             @PathVariable String projectId) {
-        if (securityService != null) {
-            securityService.requirePermission(projectId, com.openautomate.model.auth.ProjectPermission.EXECUTION_READ);
-        }
+        securityService.requirePermission(projectId, com.openautomate.model.auth.ProjectPermission.EXECUTION_READ);
         List<SuiteExecutionResponse> executions = suiteExecutionService.listExecutions(projectId, null);
         return ResponseEntity.ok(executions);
     }
@@ -281,9 +267,8 @@ public class TestSuiteController {
             @PathVariable String projectId,
             @PathVariable(required = false) String suiteId,
             @PathVariable String executionId) {
-        if (securityService != null) {
-            securityService.requirePermission(projectId, com.openautomate.model.auth.ProjectPermission.EXECUTION_READ);
-        }
+        securityService.requirePermission(projectId, com.openautomate.model.auth.ProjectPermission.EXECUTION_READ);
+        verifySuiteExecutionBelongsToProject(projectId, executionId);
         org.springframework.core.io.Resource resource = suiteExecutionService.getSuiteReportResource(projectId, executionId, "json");
         return ResponseEntity.ok()
                 .header(org.springframework.http.HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"suite-execution-" + executionId + ".json\"")
@@ -299,9 +284,8 @@ public class TestSuiteController {
             @PathVariable String projectId,
             @PathVariable(required = false) String suiteId,
             @PathVariable String executionId) {
-        if (securityService != null) {
-            securityService.requirePermission(projectId, com.openautomate.model.auth.ProjectPermission.EXECUTION_READ);
-        }
+        securityService.requirePermission(projectId, com.openautomate.model.auth.ProjectPermission.EXECUTION_READ);
+        verifySuiteExecutionBelongsToProject(projectId, executionId);
         org.springframework.core.io.Resource resource = suiteExecutionService.getSuiteReportResource(projectId, executionId, "html");
         return ResponseEntity.ok()
                 .header(org.springframework.http.HttpHeaders.CONTENT_DISPOSITION, "inline; filename=\"suite-execution-" + executionId + ".html\"")

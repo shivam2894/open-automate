@@ -49,19 +49,12 @@ public class SuiteExecutionService {
     private final SuiteExecutionHistoryService historyService;
     private final com.openautomate.service.git.GitRepositoryService gitRepositoryService;
     private final com.openautomate.service.git.GitRevisionDefinitionResolver gitRevisionDefinitionResolver;
+    private final com.openautomate.service.auth.ProjectSecurityService securityService;
 
     private final ExecutorService suiteExecutor = Executors.newCachedThreadPool();
 
     // Track active runs to prevent concurrent execution of the same suite: projectId:suiteId -> suiteExecutionId
     private final ConcurrentHashMap<String, String> activeSuiteExecutions = new ConcurrentHashMap<>();
-
-    public SuiteExecutionService(ProjectRegistryService projectRegistryService,
-                                 TestSuiteService testSuiteService,
-                                 TestCaseFilesystemService testCaseFilesystemService,
-                                 ExecutionService executionService,
-                                 SuiteExecutionHistoryService historyService) {
-        this(projectRegistryService, testSuiteService, testCaseFilesystemService, executionService, historyService, null, null);
-    }
 
     @org.springframework.beans.factory.annotation.Autowired
     public SuiteExecutionService(ProjectRegistryService projectRegistryService,
@@ -70,20 +63,32 @@ public class SuiteExecutionService {
                                  ExecutionService executionService,
                                  SuiteExecutionHistoryService historyService,
                                  com.openautomate.service.git.GitRepositoryService gitRepositoryService,
-                                 com.openautomate.service.git.GitRevisionDefinitionResolver gitRevisionDefinitionResolver) {
-        this.projectRegistryService = projectRegistryService;
-        this.testSuiteService = testSuiteService;
-        this.testCaseFilesystemService = testCaseFilesystemService;
-        this.executionService = executionService;
-        this.historyService = historyService;
+                                 com.openautomate.service.git.GitRevisionDefinitionResolver gitRevisionDefinitionResolver,
+                                 com.openautomate.service.auth.ProjectSecurityService securityService) {
+        this.projectRegistryService = java.util.Objects.requireNonNull(projectRegistryService, "ProjectRegistryService must not be null");
+        this.testSuiteService = java.util.Objects.requireNonNull(testSuiteService, "TestSuiteService must not be null");
+        this.testCaseFilesystemService = java.util.Objects.requireNonNull(testCaseFilesystemService, "TestCaseFilesystemService must not be null");
+        this.executionService = java.util.Objects.requireNonNull(executionService, "ExecutionService must not be null");
+        this.historyService = java.util.Objects.requireNonNull(historyService, "SuiteExecutionHistoryService must not be null");
         this.gitRepositoryService = gitRepositoryService;
         this.gitRevisionDefinitionResolver = gitRevisionDefinitionResolver;
+        this.securityService = java.util.Objects.requireNonNull(securityService, "ProjectSecurityService must not be null");
+    }
+
+    public SuiteExecutionService(ProjectRegistryService projectRegistryService,
+                                 TestSuiteService testSuiteService,
+                                 TestCaseFilesystemService testCaseFilesystemService,
+                                 ExecutionService executionService,
+                                 SuiteExecutionHistoryService historyService,
+                                 com.openautomate.service.auth.ProjectSecurityService securityService) {
+        this(projectRegistryService, testSuiteService, testCaseFilesystemService, executionService, historyService, null, null, securityService);
     }
 
     /**
      * Initiates asynchronous sequential execution of a test suite.
      */
     public SuiteExecutionResponse startSuiteExecution(String projectId, String suiteId, StartSuiteExecutionRequest request) {
+        securityService.requirePermission(projectId, com.openautomate.model.auth.ProjectPermission.TEST_EXECUTE);
         Project project = projectRegistryService.findById(projectId)
                 .orElseThrow(() -> new ProjectNotFoundException(projectId));
         Path projectPath = Path.of(project.getPath());
@@ -379,6 +384,7 @@ public class SuiteExecutionService {
      * Retrieves an execution result by ID within a project.
      */
     public SuiteExecutionResponse getExecution(String projectId, String executionId) {
+        securityService.requirePermission(projectId, com.openautomate.model.auth.ProjectPermission.EXECUTION_READ);
         Project project = projectRegistryService.findById(projectId)
                 .orElseThrow(() -> new ProjectNotFoundException(projectId));
         Path projectPath = Path.of(project.getPath());
@@ -391,6 +397,7 @@ public class SuiteExecutionService {
      * Lists suite executions for a given project, optionally filtered by suite ID.
      */
     public List<SuiteExecutionResponse> listExecutions(String projectId, String suiteId) {
+        securityService.requirePermission(projectId, com.openautomate.model.auth.ProjectPermission.EXECUTION_READ);
         Project project = projectRegistryService.findById(projectId)
                 .orElseThrow(() -> new ProjectNotFoundException(projectId));
         Path projectPath = Path.of(project.getPath());
@@ -404,6 +411,7 @@ public class SuiteExecutionService {
      * Retrieves an exported suite report file (JSON or HTML) as a Spring Resource.
      */
     public org.springframework.core.io.Resource getSuiteReportResource(String projectId, String executionId, String extension) {
+        securityService.requirePermission(projectId, com.openautomate.model.auth.ProjectPermission.EXECUTION_READ);
         Project project = projectRegistryService.findById(projectId)
                 .orElseThrow(() -> new ProjectNotFoundException(projectId));
         Path projectPath = Path.of(project.getPath());

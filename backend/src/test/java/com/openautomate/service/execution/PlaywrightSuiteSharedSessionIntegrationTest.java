@@ -82,6 +82,8 @@ class PlaywrightSuiteSharedSessionIntegrationTest {
 
     @org.junit.jupiter.api.BeforeEach
     void setUpSecurityContext() {
+        org.springframework.security.core.context.SecurityContextHolder.setStrategyName(
+                org.springframework.security.core.context.SecurityContextHolder.MODE_INHERITABLETHREADLOCAL);
         if (!userRepository.existsByEmailIgnoreCase("suite@shared.test")) {
             suiteUser = new com.openautomate.repository.entity.UserEntity("suite@shared.test", "hash", "Suite User");
             suiteUser = userRepository.saveAndFlush(suiteUser);
@@ -95,6 +97,15 @@ class PlaywrightSuiteSharedSessionIntegrationTest {
         org.springframework.security.core.context.SecurityContextHolder.getContext().setAuthentication(auth);
     }
 
+    private void ensureAuthContext() {
+        if (org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication() == null && suiteUser != null) {
+            org.springframework.security.authentication.UsernamePasswordAuthenticationToken auth =
+                    new org.springframework.security.authentication.UsernamePasswordAuthenticationToken(
+                            suiteUser.getEmail(), null, List.of(new org.springframework.security.core.authority.SimpleGrantedAuthority("ROLE_USER")));
+            org.springframework.security.core.context.SecurityContextHolder.getContext().setAuthentication(auth);
+        }
+    }
+
     @AfterEach
     void cleanUpTestProjects() {
         for (String id : createdProjectIds) {
@@ -105,6 +116,8 @@ class PlaywrightSuiteSharedSessionIntegrationTest {
         }
         createdProjectIds.clear();
         org.springframework.security.core.context.SecurityContextHolder.clearContext();
+        org.springframework.security.core.context.SecurityContextHolder.setStrategyName(
+                org.springframework.security.core.context.SecurityContextHolder.MODE_THREADLOCAL);
     }
 
     @BeforeAll
@@ -366,6 +379,7 @@ class PlaywrightSuiteSharedSessionIntegrationTest {
 
         // Wait for sequential completion
         await().atMost(25, TimeUnit.SECONDS).untilAsserted(() -> {
+            ensureAuthContext();
             SuiteExecutionResponse res = suiteExecutionService.getExecution(projectId, initial.getSuiteExecutionId());
             assertThat(res.getStatus()).isEqualTo(SuiteExecutionStatus.PASSED);
             assertThat(res.getPassedCount()).isEqualTo(2);
@@ -427,6 +441,7 @@ class PlaywrightSuiteSharedSessionIntegrationTest {
         SuiteExecutionResponse initial = suiteExecutionService.startSuiteExecution(projectId, suite.getId(), startReq);
 
         await().atMost(25, TimeUnit.SECONDS).untilAsserted(() -> {
+            ensureAuthContext();
             SuiteExecutionResponse res = suiteExecutionService.getExecution(projectId, initial.getSuiteExecutionId());
             assertThat(res.getStatus()).isEqualTo(SuiteExecutionStatus.FAILED);
             assertThat(res.getPassedCount()).isEqualTo(1);
@@ -489,6 +504,7 @@ class PlaywrightSuiteSharedSessionIntegrationTest {
         SuiteExecutionResponse initial = suiteExecutionService.startSuiteExecution(projectId, suite.getId(), startReq);
 
         await().atMost(25, TimeUnit.SECONDS).untilAsserted(() -> {
+            ensureAuthContext();
             SuiteExecutionResponse res = suiteExecutionService.getExecution(projectId, initial.getSuiteExecutionId());
             assertThat(res.getStatus()).isEqualTo(SuiteExecutionStatus.FAILED);
             assertThat(res.getPassedCount()).isEqualTo(1);
@@ -543,6 +559,7 @@ class PlaywrightSuiteSharedSessionIntegrationTest {
         SuiteExecutionResponse exec2 = suiteExecutionService.startSuiteExecution(projectId, suite2.getId(), startReq);
 
         await().atMost(35, TimeUnit.SECONDS).untilAsserted(() -> {
+            ensureAuthContext();
             SuiteExecutionResponse r1 = suiteExecutionService.getExecution(projectId, exec1.getSuiteExecutionId());
             SuiteExecutionResponse r2 = suiteExecutionService.getExecution(projectId, exec2.getSuiteExecutionId());
             assertThat(r1.getStatus()).isEqualTo(SuiteExecutionStatus.PASSED);

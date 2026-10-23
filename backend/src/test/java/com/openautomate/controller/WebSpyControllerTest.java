@@ -42,6 +42,9 @@ class WebSpyControllerTest {
     @MockBean
     private WebSpySessionService spySessionService;
 
+    @MockBean
+    private com.openautomate.service.auth.ProjectSecurityService securityService;
+
     @Test
     void startSession_validUrl_returnsCreated() throws Exception {
         StartWebSpySessionRequest request = new StartWebSpySessionRequest("https://example.com", true);

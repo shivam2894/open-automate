@@ -20,11 +20,15 @@ public class ProjectGitCredentialService {
 
     private final ProjectGitCredentialJpaRepository credentialRepository;
     private final GitCredentialEncryptionService encryptionService;
+    private final com.openautomate.service.auth.ProjectSecurityService securityService;
 
+    @org.springframework.beans.factory.annotation.Autowired
     public ProjectGitCredentialService(ProjectGitCredentialJpaRepository credentialRepository,
-                                       GitCredentialEncryptionService encryptionService) {
-        this.credentialRepository = credentialRepository;
-        this.encryptionService = encryptionService;
+                                       GitCredentialEncryptionService encryptionService,
+                                       com.openautomate.service.auth.ProjectSecurityService securityService) {
+        this.credentialRepository = java.util.Objects.requireNonNull(credentialRepository, "ProjectGitCredentialJpaRepository must not be null");
+        this.encryptionService = java.util.Objects.requireNonNull(encryptionService, "GitCredentialEncryptionService must not be null");
+        this.securityService = java.util.Objects.requireNonNull(securityService, "ProjectSecurityService must not be null");
     }
 
     @Transactional
@@ -32,6 +36,7 @@ public class ProjectGitCredentialService {
         if (projectId == null || projectId.isBlank()) {
             throw new IllegalArgumentException("Project ID cannot be blank");
         }
+        securityService.requirePermission(projectId, com.openautomate.model.auth.ProjectPermission.GIT_CREDENTIAL_MANAGE);
         if (request.getToken() == null || request.getToken().isBlank()) {
             throw new IllegalArgumentException("Token cannot be blank");
         }
@@ -71,6 +76,7 @@ public class ProjectGitCredentialService {
         if (projectId == null || projectId.isBlank()) {
             return GitCredentialsPreviewResponse.none();
         }
+        securityService.requirePermission(projectId, com.openautomate.model.auth.ProjectPermission.GIT_CREDENTIAL_MANAGE);
         return credentialRepository.findByProjectId(projectId)
                 .map(entity -> new GitCredentialsPreviewResponse(
                         true,
@@ -90,6 +96,7 @@ public class ProjectGitCredentialService {
         if (projectId == null || projectId.isBlank()) {
             return Optional.empty();
         }
+        securityService.requirePermission(projectId, com.openautomate.model.auth.ProjectPermission.GIT_WRITE);
         return credentialRepository.findByProjectId(projectId)
                 .map(entity -> {
                     String decryptedUsername = entity.getEncryptedUsername() != null
@@ -105,6 +112,7 @@ public class ProjectGitCredentialService {
         if (projectId == null || projectId.isBlank()) {
             return;
         }
+        securityService.requirePermission(projectId, com.openautomate.model.auth.ProjectPermission.GIT_CREDENTIAL_MANAGE);
         credentialRepository.deleteByProjectId(projectId);
         log.info("Deleted Git credentials for project '{}'", projectId);
     }

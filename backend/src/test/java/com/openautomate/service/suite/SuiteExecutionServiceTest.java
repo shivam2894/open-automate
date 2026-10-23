@@ -45,6 +45,8 @@ class SuiteExecutionServiceTest {
     private TestCaseFilesystemService testCaseFilesystemService;
     @Mock
     private ExecutionService executionService;
+    @Mock
+    private com.openautomate.service.auth.ProjectSecurityService securityService;
 
     private SuiteExecutionHistoryService historyService;
     private SuiteExecutionService suiteExecutionService;
@@ -62,7 +64,8 @@ class SuiteExecutionServiceTest {
                 testSuiteService,
                 testCaseFilesystemService,
                 executionService,
-                historyService
+                historyService,
+                securityService
         );
 
         Project project = new Project(projectId, "Exec Project", "desc", ProjectType.WEB, projectPath.toString(), Instant.now(), Instant.now());

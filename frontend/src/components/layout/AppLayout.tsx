@@ -22,6 +22,7 @@ import {
   Search,
   LogOut,
   Users,
+  Shield,
 } from 'lucide-react';
 import { api } from '../../api/client';
 import { ProjectDetails, ProjectSummary } from '../../types';
@@ -398,6 +399,16 @@ export const AppLayout: React.FC = () => {
               <Link to="/" className="hover:text-slate-200 transition-colors">
                 Projects
               </Link>
+              {location.pathname.startsWith('/admin') && (
+                <>
+                  <span>/</span>
+                  <span className="text-brand-400 font-medium">Platform Administration</span>
+                  <span>/</span>
+                  <span className="text-slate-200 font-semibold">
+                    {location.pathname.includes('/admin/projects') ? 'Project Governance' : 'User Directory'}
+                  </span>
+                </>
+              )}
               {activeProject && (
                 <>
                   <span>/</span>
@@ -411,6 +422,21 @@ export const AppLayout: React.FC = () => {
             </div>
 
             <div className="text-xs text-slate-400 flex items-center gap-3 shrink-0">
+              {user?.roles?.includes('ROLE_ADMIN') && (
+                <Link
+                  to="/admin/users"
+                  className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold transition-colors border ${
+                    location.pathname.startsWith('/admin')
+                      ? 'bg-brand-500/20 text-brand-300 border-brand-500/30'
+                      : 'bg-slate-800/80 text-slate-300 hover:text-white hover:bg-slate-800 border-slate-700'
+                  }`}
+                  title="Platform User Administration"
+                >
+                  <Shield className="w-3.5 h-3.5 text-brand-400" />
+                  <span>Admin Console</span>
+                </Link>
+              )}
+
               <span className="px-2 py-0.5 rounded bg-slate-800 text-[11px] font-mono text-slate-300 border border-slate-700">
                 Playwright Core 1.48.0
               </span>

@@ -138,5 +138,18 @@ Platform administrators do not silently bypass project membership.
 | **Workspace Utility Endpoints** | | | | | |
 | `GET` | `/api/v1/workspace/default-location` | `WorkspaceController` | Authenticated | Any Active User | Safe directory location helper (non-project) |
 | *Note* | `/api/v1/workspace/browse` & `/validate` | *NOT IMPLEMENTED* | N/A | N/A | Non-existent endpoints; directory browsing handled natively or via default-location |
+| **Platform Administration: User Management (Stage 8E10)** | | | | | |
+| `POST` | `/api/v1/admin/users` | `AdminUserController` | `ROLE_ADMIN` | Platform Admin | Provisions user with temporary password |
+| `GET` | `/api/v1/admin/users` | `AdminUserController` | `ROLE_ADMIN` | Platform Admin | Paginated directory of platform users |
+| `GET` | `/api/v1/admin/users/{id}` | `AdminUserController` | `ROLE_ADMIN` | Platform Admin | Inspects single user details & owned projects |
+| `PATCH` | `/api/v1/admin/users/{id}/status` | `AdminUserController` | `ROLE_ADMIN` | Platform Admin | Updates account status (ACTIVE/SUSPENDED/DEACTIVATED) |
+| `POST` | `/api/v1/admin/users/{id}/reset-password` | `AdminUserController` | `ROLE_ADMIN` | Platform Admin | Issues temporary password and resets password flag |
+| `POST` | `/api/v1/admin/users/{id}/unlock` | `AdminUserController` | `ROLE_ADMIN` | Platform Admin | Resets failed login attempts and lockout |
+| **Platform Administration: Project Governance (Stage 8E11)** | | | | | |
+| `GET` | `/api/v1/admin/projects` | `AdminProjectController` | `ROLE_ADMIN` | Platform Admin | Global project registry with search, status filter, bounded pagination |
+| `GET` | `/api/v1/admin/projects/{id}` | `AdminProjectController` | `ROLE_ADMIN` | Platform Admin | Project governance metadata inspection |
+| `GET` | `/api/v1/admin/projects/{id}/members` | `AdminProjectController` | `ROLE_ADMIN` | Platform Admin | Project member list for transfer target selection |
+| `POST` | `/api/v1/admin/projects/{id}/transfer-ownership` | `AdminProjectController` | `ROLE_ADMIN` | Platform Admin | Explicit ownership reassignment under pessimistic lock with transactional audit |
+
 
 

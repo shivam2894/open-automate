@@ -53,22 +53,26 @@ public class WebSpySessionService {
     private final ObjectRepositoryService objectRepositoryService;
     private final PlaywrightLocatorResolver locatorResolver;
     private final ObjectMapper objectMapper;
+    private final com.openautomate.service.auth.ProjectSecurityService securityService;
 
     private final Map<String, WebSpySession> activeSessions = new ConcurrentHashMap<>();
     private final String spyAgentScript;
 
+    @org.springframework.beans.factory.annotation.Autowired
     public WebSpySessionService(ProjectRegistryService projectRegistryService,
                                 NetworkSafetyValidator networkSafetyValidator,
                                 LocatorCandidateGenerator candidateGenerator,
                                 ObjectRepositoryService objectRepositoryService,
                                 PlaywrightLocatorResolver locatorResolver,
-                                ObjectMapper objectMapper) {
-        this.projectRegistryService = projectRegistryService;
-        this.networkSafetyValidator = networkSafetyValidator;
-        this.candidateGenerator = candidateGenerator;
-        this.objectRepositoryService = objectRepositoryService;
-        this.locatorResolver = locatorResolver;
-        this.objectMapper = objectMapper;
+                                ObjectMapper objectMapper,
+                                com.openautomate.service.auth.ProjectSecurityService securityService) {
+        this.projectRegistryService = java.util.Objects.requireNonNull(projectRegistryService, "ProjectRegistryService must not be null");
+        this.networkSafetyValidator = java.util.Objects.requireNonNull(networkSafetyValidator, "NetworkSafetyValidator must not be null");
+        this.candidateGenerator = java.util.Objects.requireNonNull(candidateGenerator, "LocatorCandidateGenerator must not be null");
+        this.objectRepositoryService = java.util.Objects.requireNonNull(objectRepositoryService, "ObjectRepositoryService must not be null");
+        this.locatorResolver = java.util.Objects.requireNonNull(locatorResolver, "PlaywrightLocatorResolver must not be null");
+        this.objectMapper = java.util.Objects.requireNonNull(objectMapper, "ObjectMapper must not be null");
+        this.securityService = java.util.Objects.requireNonNull(securityService, "ProjectSecurityService must not be null");
         this.spyAgentScript = loadSpyAgentScript();
     }
 
@@ -76,6 +80,7 @@ public class WebSpySessionService {
      * Starts a new isolated Web Spy inspection session for the specified project.
      */
     public WebSpySessionResponse startSession(String projectId, StartWebSpySessionRequest request) {
+        securityService.requirePermission(projectId, com.openautomate.model.auth.ProjectPermission.SPY_USE);
         // 1. Verify project exists
         projectRegistryService.findById(projectId)
                 .orElseThrow(() -> new ProjectNotFoundException(projectId));
@@ -147,6 +152,7 @@ public class WebSpySessionService {
      * Retrieves the current state of a Web Spy session.
      */
     public WebSpySessionResponse getSession(String projectId, String sessionId) {
+        securityService.requirePermission(projectId, com.openautomate.model.auth.ProjectPermission.SPY_USE);
         WebSpySession session = getSessionOrThrow(projectId, sessionId);
         updateLivePageState(session);
         return toResponse(session);
@@ -156,6 +162,7 @@ public class WebSpySessionService {
      * Navigates the inspection session's page to a new URL.
      */
     public WebSpySessionResponse navigate(String projectId, String sessionId, NavigateSessionRequest request) {
+        securityService.requirePermission(projectId, com.openautomate.model.auth.ProjectPermission.SPY_USE);
         WebSpySession session = getSessionOrThrow(projectId, sessionId);
         String targetUrl = request.getUrl() != null ? request.getUrl().trim() : "";
         networkSafetyValidator.validateUrl(targetUrl);
@@ -185,6 +192,7 @@ public class WebSpySessionService {
      * Toggles element hover/click inspection mode in the live browser.
      */
     public WebSpySessionResponse toggleInspectMode(String projectId, String sessionId, ToggleInspectModeRequest request) {
+        securityService.requirePermission(projectId, com.openautomate.model.auth.ProjectPermission.SPY_USE);
         WebSpySession session = getSessionOrThrow(projectId, sessionId);
         session.setInspectModeActive(request.isEnabled());
 
@@ -205,6 +213,7 @@ public class WebSpySessionService {
      * Programmatically selects an element by CSS/XPath selector or viewport coordinates.
      */
     public WebSpySessionResponse selectElement(String projectId, String sessionId, SelectElementRequest request) {
+        securityService.requirePermission(projectId, com.openautomate.model.auth.ProjectPermission.SPY_USE);
         WebSpySession session = getSessionOrThrow(projectId, sessionId);
         Page page = session.getPage();
         if (page == null) {
@@ -243,6 +252,7 @@ public class WebSpySessionService {
      * Live-validates a candidate or custom locator against the active page in the session.
      */
     public ValidateLocatorResponse validateCustomLocator(String projectId, String sessionId, ValidateLocatorRequest request) {
+        securityService.requirePermission(projectId, com.openautomate.model.auth.ProjectPermission.SPY_USE);
         WebSpySession session = getSessionOrThrow(projectId, sessionId);
         Page page = session.getPage();
         if (page == null) {
@@ -290,6 +300,7 @@ public class WebSpySessionService {
      * Saves the currently selected element as a persistent TestObject in the active project's Object Repository.
      */
     public TestObjectResponse saveInspectedObject(String projectId, String sessionId, SaveInspectedObjectRequest request) {
+        securityService.requirePermission(projectId, com.openautomate.model.auth.ProjectPermission.OBJECT_WRITE);
         getSessionOrThrow(projectId, sessionId);
 
         // Delegate persistence and validation directly to existing ObjectRepositoryService
@@ -302,13 +313,11 @@ public class WebSpySessionService {
      * Closes an active Web Spy inspection session and releases all browser processes.
      */
     public void closeSession(String projectId, String sessionId) {
-        WebSpySession session = activeSessions.remove(sessionId);
+        securityService.requirePermission(projectId, com.openautomate.model.auth.ProjectPermission.SPY_USE);
+        WebSpySession session = activeSessions.get(sessionId);
         if (session != null) {
-            if (!session.getProjectId().equals(projectId)) {
-                // Restore if mismatched project
-                activeSessions.put(sessionId, session);
-                throw new WebSpySessionNotFoundException(projectId, sessionId);
-            }
+            securityService.verifyResourceBelongsToProject(session.getProjectId(), projectId, "WebSpySession", sessionId);
+            activeSessions.remove(sessionId);
             session.close();
         }
     }
@@ -346,7 +355,11 @@ public class WebSpySessionService {
 
     private WebSpySession getSessionOrThrow(String projectId, String sessionId) {
         WebSpySession session = activeSessions.get(sessionId);
-        if (session == null || !session.getProjectId().equals(projectId) || session.getStatus() == WebSpySessionStatus.CLOSED) {
+        if (session == null) {
+            throw new WebSpySessionNotFoundException(projectId, sessionId);
+        }
+        securityService.verifyResourceBelongsToProject(session.getProjectId(), projectId, "WebSpySession", sessionId);
+        if (session.getStatus() == WebSpySessionStatus.CLOSED) {
             throw new WebSpySessionNotFoundException(projectId, sessionId);
         }
         return session;

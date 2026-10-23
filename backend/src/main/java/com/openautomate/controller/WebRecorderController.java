@@ -19,24 +19,18 @@ public class WebRecorderController {
     private final WebRecorderSessionService recorderSessionService;
     private final com.openautomate.service.auth.ProjectSecurityService securityService;
 
-    public WebRecorderController(WebRecorderSessionService recorderSessionService) {
-        this(recorderSessionService, null);
-    }
-
     @org.springframework.beans.factory.annotation.Autowired
     public WebRecorderController(WebRecorderSessionService recorderSessionService,
-                                @org.springframework.beans.factory.annotation.Autowired(required = false) com.openautomate.service.auth.ProjectSecurityService securityService) {
-        this.recorderSessionService = recorderSessionService;
-        this.securityService = securityService;
+                                 com.openautomate.service.auth.ProjectSecurityService securityService) {
+        this.recorderSessionService = java.util.Objects.requireNonNull(recorderSessionService, "WebRecorderSessionService must not be null");
+        this.securityService = java.util.Objects.requireNonNull(securityService, "ProjectSecurityService must not be null");
     }
 
     @PostMapping("/sessions")
     public ResponseEntity<WebRecorderSessionResponse> startSession(
             @PathVariable String projectId,
             @Valid @RequestBody StartRecorderSessionRequest request) {
-        if (securityService != null) {
-            securityService.requirePermission(projectId, com.openautomate.model.auth.ProjectPermission.RECORDER_USE);
-        }
+        securityService.requirePermission(projectId, com.openautomate.model.auth.ProjectPermission.RECORDER_USE);
         WebRecorderSessionResponse response = recorderSessionService.startSession(projectId, request);
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
@@ -45,22 +39,17 @@ public class WebRecorderController {
     public ResponseEntity<WebRecorderSessionResponse> getSession(
             @PathVariable String projectId,
             @PathVariable String sessionId) {
-        if (securityService != null) {
-            securityService.requirePermission(projectId, com.openautomate.model.auth.ProjectPermission.RECORDER_USE);
-        }
+        securityService.requirePermission(projectId, com.openautomate.model.auth.ProjectPermission.RECORDER_USE);
         WebRecorderSessionResponse response = recorderSessionService.getSession(projectId, sessionId);
         return ResponseEntity.ok(response);
     }
 
-    @CrossOrigin(origins = "*")
     @PostMapping("/sessions/{sessionId}/events")
     public ResponseEntity<Void> receiveBrowserEvent(
             @PathVariable String projectId,
             @PathVariable String sessionId,
             @RequestBody String payloadJson) {
-        if (securityService != null) {
-            securityService.requirePermission(projectId, com.openautomate.model.auth.ProjectPermission.RECORDER_USE);
-        }
+        securityService.requirePermission(projectId, com.openautomate.model.auth.ProjectPermission.RECORDER_USE);
         recorderSessionService.receiveBrowserEvent(projectId, sessionId, payloadJson);
         return ResponseEntity.ok().build();
     }
@@ -70,9 +59,7 @@ public class WebRecorderController {
             @PathVariable String projectId,
             @PathVariable String sessionId,
             @Valid @RequestBody NavigateRecorderSessionRequest request) {
-        if (securityService != null) {
-            securityService.requirePermission(projectId, com.openautomate.model.auth.ProjectPermission.RECORDER_USE);
-        }
+        securityService.requirePermission(projectId, com.openautomate.model.auth.ProjectPermission.RECORDER_USE);
         WebRecorderSessionResponse response = recorderSessionService.navigate(projectId, sessionId, request.getUrl());
         return ResponseEntity.ok(response);
     }
@@ -81,9 +68,7 @@ public class WebRecorderController {
     public ResponseEntity<WebRecorderSessionResponse> pauseRecording(
             @PathVariable String projectId,
             @PathVariable String sessionId) {
-        if (securityService != null) {
-            securityService.requirePermission(projectId, com.openautomate.model.auth.ProjectPermission.RECORDER_USE);
-        }
+        securityService.requirePermission(projectId, com.openautomate.model.auth.ProjectPermission.RECORDER_USE);
         WebRecorderSessionResponse response = recorderSessionService.pauseRecording(projectId, sessionId);
         return ResponseEntity.ok(response);
     }
@@ -92,9 +77,7 @@ public class WebRecorderController {
     public ResponseEntity<WebRecorderSessionResponse> resumeRecording(
             @PathVariable String projectId,
             @PathVariable String sessionId) {
-        if (securityService != null) {
-            securityService.requirePermission(projectId, com.openautomate.model.auth.ProjectPermission.RECORDER_USE);
-        }
+        securityService.requirePermission(projectId, com.openautomate.model.auth.ProjectPermission.RECORDER_USE);
         WebRecorderSessionResponse response = recorderSessionService.resumeRecording(projectId, sessionId);
         return ResponseEntity.ok(response);
     }
@@ -103,9 +86,7 @@ public class WebRecorderController {
     public ResponseEntity<WebRecorderSessionResponse> stopRecording(
             @PathVariable String projectId,
             @PathVariable String sessionId) {
-        if (securityService != null) {
-            securityService.requirePermission(projectId, com.openautomate.model.auth.ProjectPermission.RECORDER_USE);
-        }
+        securityService.requirePermission(projectId, com.openautomate.model.auth.ProjectPermission.RECORDER_USE);
         WebRecorderSessionResponse response = recorderSessionService.stopRecording(projectId, sessionId);
         return ResponseEntity.ok(response);
     }
@@ -115,9 +96,7 @@ public class WebRecorderController {
             @PathVariable String projectId,
             @PathVariable String sessionId,
             @Valid @RequestBody AddRecorderAssertionRequest request) {
-        if (securityService != null) {
-            securityService.requirePermission(projectId, com.openautomate.model.auth.ProjectPermission.RECORDER_USE);
-        }
+        securityService.requirePermission(projectId, com.openautomate.model.auth.ProjectPermission.RECORDER_USE);
         WebRecorderSessionResponse response = recorderSessionService.addAssertion(projectId, sessionId, request);
         return ResponseEntity.ok(response);
     }
@@ -127,9 +106,7 @@ public class WebRecorderController {
             @PathVariable String projectId,
             @PathVariable String sessionId,
             @Valid @RequestBody UpdateRecordedStepsRequest request) {
-        if (securityService != null) {
-            securityService.requirePermission(projectId, com.openautomate.model.auth.ProjectPermission.RECORDER_USE);
-        }
+        securityService.requirePermission(projectId, com.openautomate.model.auth.ProjectPermission.RECORDER_USE);
         WebRecorderSessionResponse response = recorderSessionService.updateRecordedSteps(projectId, sessionId, request);
         return ResponseEntity.ok(response);
     }
@@ -139,9 +116,7 @@ public class WebRecorderController {
             @PathVariable String projectId,
             @PathVariable String sessionId,
             @Valid @RequestBody SaveRecordedTestCaseRequest request) {
-        if (securityService != null) {
-            securityService.requirePermission(projectId, com.openautomate.model.auth.ProjectPermission.TEST_CASE_WRITE);
-        }
+        securityService.requirePermission(projectId, com.openautomate.model.auth.ProjectPermission.TEST_CASE_WRITE);
         TestCaseResponse response = recorderSessionService.saveAsTestCase(projectId, sessionId, request);
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
@@ -150,9 +125,7 @@ public class WebRecorderController {
     public ResponseEntity<Void> discardSession(
             @PathVariable String projectId,
             @PathVariable String sessionId) {
-        if (securityService != null) {
-            securityService.requirePermission(projectId, com.openautomate.model.auth.ProjectPermission.RECORDER_USE);
-        }
+        securityService.requirePermission(projectId, com.openautomate.model.auth.ProjectPermission.RECORDER_USE);
         recorderSessionService.discardSession(projectId, sessionId);
         return ResponseEntity.noContent().build();
     }

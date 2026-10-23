@@ -62,24 +62,16 @@ public class ExecutionController {
                                ExecutionReportFilesystemService reportFilesystemService,
                                ExecutionReportExporter reportExporter,
                                @Autowired(required = false) ExecutionArtifactJpaRepository artifactRepository,
-                               @Autowired(required = false) com.openautomate.service.auth.ProjectSecurityService securityService,
+                               com.openautomate.service.auth.ProjectSecurityService securityService,
                                @Autowired(required = false) com.openautomate.repository.ExecutionJpaRepository executionRepository) {
-        this.executionService = executionService;
-        this.projectRegistryService = projectRegistryService;
-        this.storageService = storageService;
-        this.reportFilesystemService = reportFilesystemService;
-        this.reportExporter = reportExporter;
+        this.executionService = java.util.Objects.requireNonNull(executionService, "ExecutionService must not be null");
+        this.projectRegistryService = java.util.Objects.requireNonNull(projectRegistryService, "ProjectRegistryService must not be null");
+        this.storageService = java.util.Objects.requireNonNull(storageService, "ArtifactStorageService must not be null");
+        this.reportFilesystemService = java.util.Objects.requireNonNull(reportFilesystemService, "ExecutionReportFilesystemService must not be null");
+        this.reportExporter = java.util.Objects.requireNonNull(reportExporter, "ExecutionReportExporter must not be null");
         this.artifactRepository = artifactRepository;
-        this.securityService = securityService;
+        this.securityService = java.util.Objects.requireNonNull(securityService, "ProjectSecurityService must not be null");
         this.executionRepository = executionRepository;
-    }
-
-    public ExecutionController(ExecutionService executionService,
-                               ProjectRegistryService projectRegistryService,
-                               ArtifactStorageService storageService,
-                               ExecutionReportFilesystemService reportFilesystemService,
-                               ExecutionReportExporter reportExporter) {
-        this(executionService, projectRegistryService, storageService, reportFilesystemService, reportExporter, null, null, null);
     }
 
     /**
@@ -91,9 +83,7 @@ public class ExecutionController {
             @PathVariable String testCaseId,
             @RequestBody(required = false) ExecutionRequest request,
             @RequestParam(defaultValue = "false") boolean sync) {
-        if (securityService != null) {
-            securityService.requirePermission(projectId, com.openautomate.model.auth.ProjectPermission.TEST_EXECUTE);
-        }
+        securityService.requirePermission(projectId, com.openautomate.model.auth.ProjectPermission.TEST_EXECUTE);
         ExecutionResponse response = executionService.startExecution(projectId, testCaseId, request, sync);
         return ResponseEntity.status(HttpStatus.OK).body(response);
     }
@@ -105,9 +95,7 @@ public class ExecutionController {
     public ResponseEntity<ExecutionResponse> getExecution(
             @PathVariable String projectId,
             @PathVariable String executionId) {
-        if (securityService != null) {
-            securityService.requirePermission(projectId, com.openautomate.model.auth.ProjectPermission.EXECUTION_READ);
-        }
+        securityService.requirePermission(projectId, com.openautomate.model.auth.ProjectPermission.EXECUTION_READ);
         verifyExecutionBelongsToProject(projectId, executionId);
         ExecutionResponse response = executionService.getExecution(projectId, executionId);
         return ResponseEntity.ok(response);
@@ -119,9 +107,7 @@ public class ExecutionController {
     @GetMapping("/executions")
     public ResponseEntity<List<ExecutionSummaryResponse>> listExecutions(
             @PathVariable String projectId) {
-        if (securityService != null) {
-            securityService.requirePermission(projectId, com.openautomate.model.auth.ProjectPermission.EXECUTION_READ);
-        }
+        securityService.requirePermission(projectId, com.openautomate.model.auth.ProjectPermission.EXECUTION_READ);
         List<ExecutionSummaryResponse> response = executionService.listExecutions(projectId);
         return ResponseEntity.ok(response);
     }
@@ -133,9 +119,7 @@ public class ExecutionController {
     public ResponseEntity<Resource> getExecutionJsonReport(
             @PathVariable String projectId,
             @PathVariable String executionId) {
-        if (securityService != null) {
-            securityService.requirePermission(projectId, com.openautomate.model.auth.ProjectPermission.EXECUTION_READ);
-        }
+        securityService.requirePermission(projectId, com.openautomate.model.auth.ProjectPermission.EXECUTION_READ);
         verifyExecutionBelongsToProject(projectId, executionId);
         Project project = getProjectOrThrow(projectId);
         Path projectPath = Paths.get(project.getPath());
@@ -161,9 +145,7 @@ public class ExecutionController {
     public ResponseEntity<Resource> getExecutionHtmlReport(
             @PathVariable String projectId,
             @PathVariable String executionId) {
-        if (securityService != null) {
-            securityService.requirePermission(projectId, com.openautomate.model.auth.ProjectPermission.EXECUTION_READ);
-        }
+        securityService.requirePermission(projectId, com.openautomate.model.auth.ProjectPermission.EXECUTION_READ);
         verifyExecutionBelongsToProject(projectId, executionId);
         Project project = getProjectOrThrow(projectId);
         Path projectPath = Paths.get(project.getPath());
@@ -200,9 +182,7 @@ public class ExecutionController {
                 : filename;
         validateFilename(cleanFilename);
 
-        if (securityService != null) {
-            securityService.requirePermission(projectId, com.openautomate.model.auth.ProjectPermission.ARTIFACT_READ);
-        }
+        securityService.requirePermission(projectId, com.openautomate.model.auth.ProjectPermission.ARTIFACT_READ);
         verifyExecutionBelongsToProject(projectId, executionId);
 
         Project project = getProjectOrThrow(projectId);
@@ -245,9 +225,7 @@ public class ExecutionController {
                 : targetFilename;
         validateFilename(cleanFilename);
 
-        if (securityService != null) {
-            securityService.requirePermission(projectId, com.openautomate.model.auth.ProjectPermission.ARTIFACT_READ);
-        }
+        securityService.requirePermission(projectId, com.openautomate.model.auth.ProjectPermission.ARTIFACT_READ);
         verifyExecutionBelongsToProject(projectId, executionId);
 
         Project project = getProjectOrThrow(projectId);
@@ -281,9 +259,7 @@ public class ExecutionController {
             @PathVariable String projectId,
             @PathVariable String executionId) {
         validateId(executionId, "execution ID");
-        if (securityService != null) {
-            securityService.requirePermission(projectId, com.openautomate.model.auth.ProjectPermission.ARTIFACT_READ);
-        }
+        securityService.requirePermission(projectId, com.openautomate.model.auth.ProjectPermission.ARTIFACT_READ);
         verifyExecutionBelongsToProject(projectId, executionId);
 
         Project project = getProjectOrThrow(projectId);
@@ -326,11 +302,7 @@ public class ExecutionController {
         if (executionRepository != null) {
             executionRepository.findById(executionId).ifPresent(entity -> {
                 if (entity.getProject() != null && !entity.getProject().getId().equals(projectId)) {
-                    if (securityService != null) {
-                        securityService.verifyResourceBelongsToProject(entity.getProject().getId(), projectId, "Execution", executionId);
-                    } else {
-                        throw new org.springframework.security.access.AccessDeniedException("Execution '" + executionId + "' does not belong to project '" + projectId + "'");
-                    }
+                    securityService.verifyResourceBelongsToProject(entity.getProject().getId(), projectId, "Execution", executionId);
                 }
             });
         }

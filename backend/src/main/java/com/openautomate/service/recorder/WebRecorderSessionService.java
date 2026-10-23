@@ -61,6 +61,7 @@ public class WebRecorderSessionService {
     private final TestCaseService testCaseService;
     private final ProjectChangeService projectChangeService;
     private final ObjectMapper objectMapper;
+    private final com.openautomate.service.auth.ProjectSecurityService securityService;
 
     private final Map<String, WebRecorderSession> activeSessions = new ConcurrentHashMap<>();
     private final Map<String, WebRecorderSessionWorker> activeWorkers = new ConcurrentHashMap<>();
@@ -71,8 +72,9 @@ public class WebRecorderSessionService {
             LocatorCandidateGenerator candidateGenerator,
             ObjectRepositoryService objectRepositoryService,
             TestCaseService testCaseService,
-            ObjectMapper objectMapper) {
-        this(projectRegistryService, networkSafetyValidator, candidateGenerator, objectRepositoryService, testCaseService, null, objectMapper);
+            ObjectMapper objectMapper,
+            com.openautomate.service.auth.ProjectSecurityService securityService) {
+        this(projectRegistryService, networkSafetyValidator, candidateGenerator, objectRepositoryService, testCaseService, null, objectMapper, securityService);
     }
 
     @org.springframework.beans.factory.annotation.Autowired
@@ -82,14 +84,16 @@ public class WebRecorderSessionService {
             ObjectRepositoryService objectRepositoryService,
             TestCaseService testCaseService,
             ProjectChangeService projectChangeService,
-            ObjectMapper objectMapper) {
-        this.projectRegistryService = projectRegistryService;
-        this.networkSafetyValidator = networkSafetyValidator;
-        this.candidateGenerator = candidateGenerator;
-        this.objectRepositoryService = objectRepositoryService;
-        this.testCaseService = testCaseService;
+            ObjectMapper objectMapper,
+            com.openautomate.service.auth.ProjectSecurityService securityService) {
+        this.projectRegistryService = Objects.requireNonNull(projectRegistryService, "projectRegistryService must not be null");
+        this.networkSafetyValidator = Objects.requireNonNull(networkSafetyValidator, "networkSafetyValidator must not be null");
+        this.candidateGenerator = Objects.requireNonNull(candidateGenerator, "candidateGenerator must not be null");
+        this.objectRepositoryService = Objects.requireNonNull(objectRepositoryService, "objectRepositoryService must not be null");
+        this.testCaseService = Objects.requireNonNull(testCaseService, "testCaseService must not be null");
         this.projectChangeService = projectChangeService;
-        this.objectMapper = objectMapper;
+        this.objectMapper = Objects.requireNonNull(objectMapper, "objectMapper must not be null");
+        this.securityService = Objects.requireNonNull(securityService, "securityService must not be null");
         this.recorderAgentScript = loadRecorderAgentScript();
     }
 
@@ -99,6 +103,7 @@ public class WebRecorderSessionService {
      * session.
      */
     public WebRecorderSessionResponse startSession(String projectId, StartRecorderSessionRequest request) {
+        securityService.requirePermission(projectId, com.openautomate.model.auth.ProjectPermission.RECORDER_USE);
         projectRegistryService.findById(projectId)
                 .orElseThrow(() -> new ProjectNotFoundException(projectId));
 
@@ -141,6 +146,7 @@ public class WebRecorderSessionService {
      * Performs ZERO browser calls, driver pumping, or session mutations.
      */
     public WebRecorderSessionResponse getSession(String projectId, String sessionId) {
+        securityService.requirePermission(projectId, com.openautomate.model.auth.ProjectPermission.RECORDER_USE);
         WebRecorderSession session = getSessionOrThrow(projectId, sessionId);
         session.touch();
         return WebRecorderSessionResponse.fromModel(session);
@@ -152,6 +158,7 @@ public class WebRecorderSessionService {
      * to the session's dedicated worker thread.
      */
     public WebRecorderSessionResponse pauseRecording(String projectId, String sessionId) {
+        securityService.requirePermission(projectId, com.openautomate.model.auth.ProjectPermission.RECORDER_USE);
         WebRecorderSession session = getSessionOrThrow(projectId, sessionId);
         if (session.getStatus() != WebRecorderSessionStatus.RECORDING) {
             throw new WebRecorderException("Cannot pause session in status: " + session.getStatus());
@@ -176,6 +183,7 @@ public class WebRecorderSessionService {
      * to the session's dedicated worker thread.
      */
     public WebRecorderSessionResponse resumeRecording(String projectId, String sessionId) {
+        securityService.requirePermission(projectId, com.openautomate.model.auth.ProjectPermission.RECORDER_USE);
         WebRecorderSession session = getSessionOrThrow(projectId, sessionId);
         if (session.getStatus() != WebRecorderSessionStatus.PAUSED) {
             throw new WebRecorderException("Cannot resume session in status: " + session.getStatus());
@@ -202,6 +210,7 @@ public class WebRecorderSessionService {
      * Confined to the session's dedicated worker thread.
      */
     public WebRecorderSessionResponse stopRecording(String projectId, String sessionId) {
+        securityService.requirePermission(projectId, com.openautomate.model.auth.ProjectPermission.RECORDER_USE);
         WebRecorderSession session = getSessionOrThrow(projectId, sessionId);
         WebRecorderSessionWorker worker = activeWorkers.remove(sessionId);
         if (worker != null) {
@@ -219,6 +228,7 @@ public class WebRecorderSessionService {
      * Confined to the session's dedicated worker thread.
      */
     public WebRecorderSessionResponse navigate(String projectId, String sessionId, String rawUrl) {
+        securityService.requirePermission(projectId, com.openautomate.model.auth.ProjectPermission.RECORDER_USE);
         WebRecorderSession session = getSessionOrThrow(projectId, sessionId);
         if (session.getStatus() != WebRecorderSessionStatus.RECORDING) {
             throw new WebRecorderException("Cannot navigate session in status: " + session.getStatus());
@@ -240,6 +250,7 @@ public class WebRecorderSessionService {
      */
     public WebRecorderSessionResponse addAssertion(String projectId, String sessionId,
             AddRecorderAssertionRequest request) {
+        securityService.requirePermission(projectId, com.openautomate.model.auth.ProjectPermission.RECORDER_USE);
         WebRecorderSession session = getSessionOrThrow(projectId, sessionId);
 
         ActionType action = request.getActionType();
@@ -300,6 +311,7 @@ public class WebRecorderSessionService {
      */
     public WebRecorderSessionResponse updateRecordedSteps(String projectId, String sessionId,
             UpdateRecordedStepsRequest request) {
+        securityService.requirePermission(projectId, com.openautomate.model.auth.ProjectPermission.RECORDER_USE);
         WebRecorderSession session = getSessionOrThrow(projectId, sessionId);
 
         List<RecordedStep> updated = new ArrayList<>();
@@ -328,6 +340,7 @@ public class WebRecorderSessionService {
      * creates a versioned YAML test case, and closes the session.
      */
     public TestCaseResponse saveAsTestCase(String projectId, String sessionId, SaveRecordedTestCaseRequest request) {
+        securityService.requirePermission(projectId, com.openautomate.model.auth.ProjectPermission.TEST_CASE_WRITE);
         WebRecorderSession session = getSessionOrThrow(projectId, sessionId);
         var project = projectRegistryService.findById(projectId)
                 .orElseThrow(() -> new ProjectNotFoundException(projectId));
@@ -473,7 +486,12 @@ public class WebRecorderSessionService {
      * Closes and discards a Web Recorder session and its browser resources.
      */
     public void discardSession(String projectId, String sessionId) {
-        WebRecorderSession session = activeSessions.remove(sessionId);
+        securityService.requirePermission(projectId, com.openautomate.model.auth.ProjectPermission.RECORDER_USE);
+        WebRecorderSession session = activeSessions.get(sessionId);
+        if (session != null) {
+            securityService.verifyResourceBelongsToProject(session.getProjectId(), projectId, "WebRecorderSession", sessionId);
+            activeSessions.remove(sessionId);
+        }
         WebRecorderSessionWorker worker = activeWorkers.remove(sessionId);
         if (worker != null) {
             worker.discard();
@@ -491,6 +509,8 @@ public class WebRecorderSessionService {
      * and queues them for processing on the session's worker thread.
      */
     public void receiveBrowserEvent(String projectId, String sessionId, String payloadJson) {
+        securityService.requirePermission(projectId, com.openautomate.model.auth.ProjectPermission.RECORDER_USE);
+        getSessionOrThrow(projectId, sessionId);
         WebRecorderSessionWorker worker = activeWorkers.get(sessionId);
         if (worker != null) {
             worker.submitBrowserEvent(payloadJson);
@@ -804,9 +824,10 @@ public class WebRecorderSessionService {
 
     private WebRecorderSession getSessionOrThrow(String projectId, String sessionId) {
         WebRecorderSession session = activeSessions.get(sessionId);
-        if (session == null || !session.getProjectId().equals(projectId)) {
+        if (session == null) {
             throw new WebRecorderSessionNotFoundException(sessionId);
         }
+        securityService.verifyResourceBelongsToProject(session.getProjectId(), projectId, "WebRecorderSession", sessionId);
         return session;
     }
 

@@ -45,14 +45,7 @@ public class TestSuiteService {
     private final ObjectRepositoryFilesystemService objectFilesystemService;
     private final TestCaseValidationService testCaseValidationService;
     private final com.openautomate.service.git.GitRepositoryService gitRepositoryService;
-
-    public TestSuiteService(ProjectRegistryService registryService,
-                            TestSuiteFilesystemService filesystemService,
-                            TestCaseFilesystemService testCaseFilesystemService,
-                            ObjectRepositoryFilesystemService objectFilesystemService,
-                            TestCaseValidationService testCaseValidationService) {
-        this(registryService, filesystemService, testCaseFilesystemService, objectFilesystemService, testCaseValidationService, null);
-    }
+    private final com.openautomate.service.auth.ProjectSecurityService securityService;
 
     @org.springframework.beans.factory.annotation.Autowired
     public TestSuiteService(ProjectRegistryService registryService,
@@ -60,13 +53,24 @@ public class TestSuiteService {
                             TestCaseFilesystemService testCaseFilesystemService,
                             ObjectRepositoryFilesystemService objectFilesystemService,
                             TestCaseValidationService testCaseValidationService,
-                            com.openautomate.service.git.GitRepositoryService gitRepositoryService) {
-        this.registryService = registryService;
-        this.filesystemService = filesystemService;
-        this.testCaseFilesystemService = testCaseFilesystemService;
-        this.objectFilesystemService = objectFilesystemService;
-        this.testCaseValidationService = testCaseValidationService;
+                            com.openautomate.service.git.GitRepositoryService gitRepositoryService,
+                            com.openautomate.service.auth.ProjectSecurityService securityService) {
+        this.registryService = java.util.Objects.requireNonNull(registryService, "ProjectRegistryService must not be null");
+        this.filesystemService = java.util.Objects.requireNonNull(filesystemService, "TestSuiteFilesystemService must not be null");
+        this.testCaseFilesystemService = java.util.Objects.requireNonNull(testCaseFilesystemService, "TestCaseFilesystemService must not be null");
+        this.objectFilesystemService = java.util.Objects.requireNonNull(objectFilesystemService, "ObjectRepositoryFilesystemService must not be null");
+        this.testCaseValidationService = java.util.Objects.requireNonNull(testCaseValidationService, "TestCaseValidationService must not be null");
         this.gitRepositoryService = gitRepositoryService;
+        this.securityService = java.util.Objects.requireNonNull(securityService, "ProjectSecurityService must not be null");
+    }
+
+    public TestSuiteService(ProjectRegistryService registryService,
+                            TestSuiteFilesystemService filesystemService,
+                            TestCaseFilesystemService testCaseFilesystemService,
+                            ObjectRepositoryFilesystemService objectFilesystemService,
+                            TestCaseValidationService testCaseValidationService,
+                            com.openautomate.service.auth.ProjectSecurityService securityService) {
+        this(registryService, filesystemService, testCaseFilesystemService, objectFilesystemService, testCaseValidationService, null, securityService);
     }
 
     private Path resolveProjectPath(String projectId) {
@@ -79,6 +83,7 @@ public class TestSuiteService {
      * Creates a new test suite inside a project.
      */
     public TestSuiteResponse createTestSuite(String projectId, CreateTestSuiteRequest request) {
+        securityService.requirePermission(projectId, com.openautomate.model.auth.ProjectPermission.TEST_SUITE_WRITE);
         Path projectPath = resolveProjectPath(projectId);
         String trimmedName = request.getName() != null ? request.getName().trim() : "";
         if (trimmedName.isEmpty()) {
@@ -148,6 +153,7 @@ public class TestSuiteService {
      * Retrieves a test suite entity by ID.
      */
     public TestSuite getTestSuiteEntity(String projectId, String suiteId) {
+        securityService.requirePermission(projectId, com.openautomate.model.auth.ProjectPermission.TEST_SUITE_READ);
         Path projectPath = resolveProjectPath(projectId);
         return filesystemService.readTestSuite(projectPath, suiteId)
                 .orElseThrow(() -> new TestSuiteNotFoundException(projectId, suiteId));
@@ -157,6 +163,7 @@ public class TestSuiteService {
      * Retrieves a test suite response by ID, enriched with resolved test case names.
      */
     public TestSuiteResponse getTestSuite(String projectId, String suiteId) {
+        securityService.requirePermission(projectId, com.openautomate.model.auth.ProjectPermission.TEST_SUITE_READ);
         Path projectPath = resolveProjectPath(projectId);
         TestSuite suite = getTestSuiteEntity(projectId, suiteId);
         return resolveResponse(projectPath, suite);
@@ -166,6 +173,7 @@ public class TestSuiteService {
      * Lists all test suites belonging to a project.
      */
     public List<TestSuiteResponse> listTestSuites(String projectId) {
+        securityService.requirePermission(projectId, com.openautomate.model.auth.ProjectPermission.TEST_SUITE_READ);
         Path projectPath = resolveProjectPath(projectId);
         List<TestSuite> suites = filesystemService.listAllTestSuites(projectPath);
         return suites.stream()
@@ -185,6 +193,7 @@ public class TestSuiteService {
      * Updates an existing test suite with optimistic concurrency (If-Match header).
      */
     public TestSuiteResponse updateTestSuite(String projectId, String suiteId, UpdateTestSuiteRequest request, String ifMatch) {
+        securityService.requirePermission(projectId, com.openautomate.model.auth.ProjectPermission.TEST_SUITE_WRITE);
         Path projectPath = resolveProjectPath(projectId);
         TestSuite suite = getTestSuiteEntity(projectId, suiteId);
 
@@ -264,6 +273,7 @@ public class TestSuiteService {
      * Deletes a test suite safely with optimistic concurrency (If-Match header).
      */
     public void deleteTestSuite(String projectId, String suiteId, String ifMatch) {
+        securityService.requirePermission(projectId, com.openautomate.model.auth.ProjectPermission.TEST_SUITE_WRITE);
         Path projectPath = resolveProjectPath(projectId);
         // Verify existence
         getTestSuiteEntity(projectId, suiteId);
@@ -295,6 +305,7 @@ public class TestSuiteService {
      * Duplicates an existing test suite with a new unique ID and duplicate name.
      */
     public TestSuiteResponse duplicateTestSuite(String projectId, String suiteId) {
+        securityService.requirePermission(projectId, com.openautomate.model.auth.ProjectPermission.TEST_SUITE_WRITE);
         Path projectPath = resolveProjectPath(projectId);
         TestSuite original = getTestSuiteEntity(projectId, suiteId);
 
@@ -350,6 +361,7 @@ public class TestSuiteService {
      * Reorders test cases within a suite with optimistic concurrency (If-Match header).
      */
     public TestSuiteResponse reorderTestCases(String projectId, String suiteId, ReorderTestCasesRequest request, String ifMatch) {
+        securityService.requirePermission(projectId, com.openautomate.model.auth.ProjectPermission.TEST_SUITE_WRITE);
         Path projectPath = resolveProjectPath(projectId);
         TestSuite suite = getTestSuiteEntity(projectId, suiteId);
 
@@ -400,6 +412,7 @@ public class TestSuiteService {
      * and that test steps are valid.
      */
     public SuiteValidationResult validateSuite(String projectId, String suiteId) {
+        securityService.requirePermission(projectId, com.openautomate.model.auth.ProjectPermission.TEST_SUITE_WRITE);
         Path projectPath = resolveProjectPath(projectId);
         TestSuite suite = getTestSuiteEntity(projectId, suiteId);
         return validateSuiteDefinition(projectPath, suite);

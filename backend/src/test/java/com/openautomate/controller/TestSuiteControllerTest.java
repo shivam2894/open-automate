@@ -48,6 +48,9 @@ class TestSuiteControllerTest {
     @MockBean
     private com.openautomate.service.git.GitRepositoryService gitRepositoryService;
 
+    @MockBean
+    private com.openautomate.service.auth.ProjectSecurityService securityService;
+
     @Test
     void shouldCreateTestSuite() throws Exception {
         CreateTestSuiteRequest req = new CreateTestSuiteRequest("Regression Suite", "Regression suite desc", List.of("regression"), FailurePolicy.STOP_ON_FAILURE, List.of("tc-1"));
