@@ -108,6 +108,107 @@ public class OpenAutomateProperties {
         }
     }
 
+    /**
+     * Execution properties for Stage 9 multi-worker parallel execution and concurrency bounding.
+     */
+    private ExecutionProperties execution = new ExecutionProperties();
+
+    public ExecutionProperties getExecution() {
+        return execution;
+    }
+
+    public void setExecution(ExecutionProperties execution) {
+        this.execution = execution != null ? execution : new ExecutionProperties();
+    }
+
+    public static class ExecutionProperties {
+        private int maxGlobalWorkers = 16;
+        private int maxProjectWorkers = 8;
+        private int leaseTtlSeconds = 300; // 5-minute TTL
+        private long heartbeatIntervalMs = 20000; // 20-second heartbeat
+        private long recoveryIntervalMs = 30000; // 30-second recovery sweep
+
+        public int getMaxGlobalWorkers() {
+            return maxGlobalWorkers;
+        }
+
+        public void setMaxGlobalWorkers(int maxGlobalWorkers) {
+            this.maxGlobalWorkers = Math.max(2, maxGlobalWorkers);
+        }
+
+        public int getMaxProjectWorkers() {
+            return maxProjectWorkers;
+        }
+
+        public void setMaxProjectWorkers(int maxProjectWorkers) {
+            this.maxProjectWorkers = Math.max(1, maxProjectWorkers);
+        }
+
+        public int getLeaseTtlSeconds() {
+            return leaseTtlSeconds;
+        }
+
+        public void setLeaseTtlSeconds(int leaseTtlSeconds) {
+            this.leaseTtlSeconds = Math.max(10, leaseTtlSeconds);
+        }
+
+        public long getHeartbeatIntervalMs() {
+            return heartbeatIntervalMs;
+        }
+
+        public void setHeartbeatIntervalMs(long heartbeatIntervalMs) {
+            this.heartbeatIntervalMs = Math.max(1000, heartbeatIntervalMs);
+        }
+
+        public long getRecoveryIntervalMs() {
+            return recoveryIntervalMs;
+        }
+
+        public void setRecoveryIntervalMs(long recoveryIntervalMs) {
+            this.recoveryIntervalMs = Math.max(1000, recoveryIntervalMs);
+        }
+    }
+
+    private ScheduleProperties schedule = new ScheduleProperties();
+
+    public ScheduleProperties getSchedule() {
+        return schedule;
+    }
+
+    public void setSchedule(ScheduleProperties schedule) {
+        this.schedule = schedule;
+    }
+
+    public static class ScheduleProperties {
+        private boolean enabled = true;
+        private long pollIntervalMs = 5000;
+        private int threadPoolSize = 4;
+
+        public boolean isEnabled() {
+            return enabled;
+        }
+
+        public void setEnabled(boolean enabled) {
+            this.enabled = enabled;
+        }
+
+        public long getPollIntervalMs() {
+            return pollIntervalMs;
+        }
+
+        public void setPollIntervalMs(long pollIntervalMs) {
+            this.pollIntervalMs = Math.max(1000, pollIntervalMs);
+        }
+
+        public int getThreadPoolSize() {
+            return threadPoolSize;
+        }
+
+        public void setThreadPoolSize(int threadPoolSize) {
+            this.threadPoolSize = Math.max(1, threadPoolSize);
+        }
+    }
+
     public Path getDataDirPath() {
         return Paths.get(dataDir).toAbsolutePath().normalize();
     }

@@ -7,7 +7,9 @@ import {
   RotateCcw,
   Check,
   Info,
+  Globe,
 } from 'lucide-react';
+import { BrowserEngine } from '../../types';
 import {
   ExecutionSettings,
   DEFAULT_EXECUTION_SETTINGS,
@@ -28,7 +30,7 @@ export const ExecutionSettingsModal: React.FC<ExecutionSettingsModalProps> = ({
 }) => {
   if (!isOpen) return null;
 
-  const handleToggle = (key: keyof Omit<ExecutionSettings, 'traceRecordingMode'>) => {
+  const handleToggle = (key: keyof Omit<ExecutionSettings, 'traceRecordingMode' | 'browserEngine'>) => {
     onSettingsChange({
       ...settings,
       [key]: !settings[key],
@@ -39,6 +41,13 @@ export const ExecutionSettingsModal: React.FC<ExecutionSettingsModalProps> = ({
     onSettingsChange({
       ...settings,
       traceRecordingMode: mode,
+    });
+  };
+
+  const handleBrowserEngineChange = (engine: BrowserEngine) => {
+    onSettingsChange({
+      ...settings,
+      browserEngine: engine,
     });
   };
 
@@ -81,7 +90,85 @@ export const ExecutionSettingsModal: React.FC<ExecutionSettingsModalProps> = ({
 
         {/* Content Body */}
         <div className="p-6 space-y-6 max-h-[75vh] overflow-y-auto">
-          {/* Section 1: Playwright Tracing */}
+          {/* Section 1: Browser Engine */}
+          <div className="space-y-3">
+            <div className="flex items-center justify-between">
+              <label className="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
+                <Globe className="w-4 h-4 text-sky-400" />
+                <span>Browser Engine</span>
+              </label>
+              <span className="text-[11px] font-mono px-2 py-0.5 rounded bg-sky-950/60 text-sky-300 border border-sky-700/40">
+                {settings.browserEngine || 'CHROMIUM'}
+              </span>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+              {/* CHROMIUM */}
+              <button
+                type="button"
+                onClick={() => handleBrowserEngineChange('CHROMIUM')}
+                className={`flex flex-col text-left p-3 rounded-xl border transition-all ${
+                  (settings.browserEngine || 'CHROMIUM') === 'CHROMIUM'
+                    ? 'bg-sky-950/50 border-sky-500 text-white shadow-sm ring-1 ring-sky-500'
+                    : 'bg-slate-800/60 border-slate-700/70 text-slate-300 hover:bg-slate-800 hover:border-slate-600'
+                }`}
+              >
+                <div className="flex items-center justify-between w-full mb-1">
+                  <span className="text-xs font-bold">Chromium</span>
+                  {(settings.browserEngine || 'CHROMIUM') === 'CHROMIUM' && (
+                    <Check className="w-3.5 h-3.5 text-sky-400" />
+                  )}
+                </div>
+                <span className="text-[11px] text-slate-400 leading-tight">
+                  Google Chrome &amp; Chromium engine (Default)
+                </span>
+              </button>
+
+              {/* FIREFOX */}
+              <button
+                type="button"
+                onClick={() => handleBrowserEngineChange('FIREFOX')}
+                className={`flex flex-col text-left p-3 rounded-xl border transition-all ${
+                  settings.browserEngine === 'FIREFOX'
+                    ? 'bg-sky-950/50 border-sky-500 text-white shadow-sm ring-1 ring-sky-500'
+                    : 'bg-slate-800/60 border-slate-700/70 text-slate-300 hover:bg-slate-800 hover:border-slate-600'
+                }`}
+              >
+                <div className="flex items-center justify-between w-full mb-1">
+                  <span className="text-xs font-bold">Firefox</span>
+                  {settings.browserEngine === 'FIREFOX' && (
+                    <Check className="w-3.5 h-3.5 text-sky-400" />
+                  )}
+                </div>
+                <span className="text-[11px] text-slate-400 leading-tight">
+                  Mozilla Firefox Gecko engine
+                </span>
+              </button>
+
+              {/* WEBKIT */}
+              <button
+                type="button"
+                onClick={() => handleBrowserEngineChange('WEBKIT')}
+                className={`flex flex-col text-left p-3 rounded-xl border transition-all ${
+                  settings.browserEngine === 'WEBKIT'
+                    ? 'bg-sky-950/50 border-sky-500 text-white shadow-sm ring-1 ring-sky-500'
+                    : 'bg-slate-800/60 border-slate-700/70 text-slate-300 hover:bg-slate-800 hover:border-slate-600'
+                }`}
+              >
+                <div className="flex items-center justify-between w-full mb-1">
+                  <span className="text-xs font-bold">WebKit</span>
+                  {settings.browserEngine === 'WEBKIT' && (
+                    <Check className="w-3.5 h-3.5 text-sky-400" />
+                  )}
+                </div>
+                <span className="text-[11px] text-slate-400 leading-tight">
+                  Apple Safari WebKit engine
+                </span>
+              </button>
+            </div>
+          </div>
+
+          {/* Section 2: Playwright Tracing */}
           <div className="space-y-3">
             <div className="flex items-center justify-between">
               <label className="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
@@ -265,6 +352,9 @@ export const ExecutionSettingsModal: React.FC<ExecutionSettingsModalProps> = ({
               <span>Effective Configuration Preview</span>
             </div>
             <div className="flex flex-wrap gap-1.5 text-[11px]">
+              <span className="px-2 py-0.5 rounded bg-sky-950 text-sky-300 border border-sky-800/60 font-mono">
+                Engine: {settings.browserEngine || 'CHROMIUM'}
+              </span>
               <span className="px-2 py-0.5 rounded bg-indigo-950 text-indigo-300 border border-indigo-800/60 font-mono">
                 Tracing: {settings.traceRecordingMode}
               </span>

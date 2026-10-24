@@ -16,6 +16,7 @@ import {
   Download,
   FileCode,
   Eye,
+  Users,
 } from 'lucide-react';
 import { api } from '../../api/client';
 import { SuiteExecutionResult, TestCaseExecutionSummary, TraceArtifact } from '../../types';
@@ -68,7 +69,7 @@ export const SuiteExecutionModal: React.FC<SuiteExecutionModalProps> = ({
         setIsLoading(false);
 
         // Keep polling if not in terminal state
-        if (res.status === 'RUNNING' || res.status === 'QUEUED') {
+        if (res.status === 'RUNNING' || res.status === 'QUEUED' || res.status === 'CANCEL_PENDING') {
           pollTimeout = setTimeout(pollExecution, 600);
         }
       } catch (err: any) {
@@ -88,6 +89,23 @@ export const SuiteExecutionModal: React.FC<SuiteExecutionModalProps> = ({
     };
   }, [isOpen, projectId, suiteId, executionId]);
 
+  const [isCancelling, setIsCancelling] = useState(false);
+  const [cancelError, setCancelError] = useState<string | null>(null);
+
+  const handleCancelSuite = async () => {
+    if (!executionId || isCancelling) return;
+    setIsCancelling(true);
+    setCancelError(null);
+    try {
+      const updated = await api.cancelSuiteExecution(projectId, suiteId, executionId, 'Suite cancelled by user');
+      setExecution(updated);
+    } catch (err: any) {
+      setCancelError(err.message || 'Failed to cancel suite execution');
+    } finally {
+      setIsCancelling(false);
+    }
+  };
+
   if (!isOpen) return null;
 
   const total = execution?.totalTestCases || 0;
@@ -97,6 +115,8 @@ export const SuiteExecutionModal: React.FC<SuiteExecutionModalProps> = ({
   const completed = passed + failed;
   const percentComplete = total > 0 ? Math.round((completed / total) * 100) : 0;
   const isRunning = execution?.status === 'RUNNING' || execution?.status === 'QUEUED';
+  const isCancelPending = execution?.status === 'CANCEL_PENDING';
+  const isCancelled = execution?.status === 'CANCELLED';
 
   const renderStatusBadge = (status?: string) => {
     switch (status) {
@@ -119,6 +139,20 @@ export const SuiteExecutionModal: React.FC<SuiteExecutionModalProps> = ({
           <span className="flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-rose-950/80 text-rose-300 border border-rose-800">
             <AlertCircle className="w-3.5 h-3.5" />
             ERROR
+          </span>
+        );
+      case 'CANCEL_PENDING':
+        return (
+          <span className="flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-950/80 text-amber-300 border border-amber-800 animate-pulse">
+            <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+            CANCELLING...
+          </span>
+        );
+      case 'CANCELLED':
+        return (
+          <span className="flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-800 text-slate-300 border border-slate-700">
+            <StopCircle className="w-3.5 h-3.5 text-slate-400" />
+            CANCELLED
           </span>
         );
       case 'RUNNING':
@@ -194,6 +228,22 @@ export const SuiteExecutionModal: React.FC<SuiteExecutionModalProps> = ({
                       )}
                     </span>
                   )}
+                  {execution?.parallelWorkers && execution.parallelWorkers > 1 ? (
+                    <span className="flex items-center gap-1">
+                      <Users className="w-3.5 h-3.5 text-purple-400" />
+                      <span className="text-purple-300 font-medium">Parallel ({execution.parallelWorkers} workers)</span>
+                    </span>
+                  ) : (
+                    <span className="flex items-center gap-1">
+                      <span className="text-slate-400 font-medium">Sequential (1 worker)</span>
+                    </span>
+                  )}
+                  {execution?.browser && (
+                    <span className="flex items-center gap-1 font-mono text-[11px] px-2 py-0.5 rounded bg-sky-950/70 text-sky-300 border border-sky-800/60">
+                      <Globe className="w-3 h-3 text-sky-400" />
+                      <span>{execution.browser}</span>
+                    </span>
+                  )}
                 </div>
               </div>
             </div>
@@ -230,6 +280,26 @@ export const SuiteExecutionModal: React.FC<SuiteExecutionModalProps> = ({
                   <div className="font-semibold text-rose-100">Execution Aborted Early</div>
                   <div className="text-xs text-rose-300 mt-0.5">{execution.stopReason}</div>
                 </div>
+              </div>
+            )}
+
+            {/* Cancellation Notice Banner */}
+            {(isCancelPending || isCancelled) && execution?.cancellationReason && (
+              <div className="flex items-start gap-3 p-4 bg-amber-950/40 border border-amber-800/80 rounded-xl text-amber-200 text-sm">
+                <StopCircle className="w-5 h-5 text-amber-400 shrink-0 mt-0.5" />
+                <div>
+                  <div className="font-semibold text-amber-100">
+                    {isCancelPending ? 'Suite Cancellation Pending' : 'Suite Cancelled'}
+                  </div>
+                  <div className="text-xs text-amber-300 mt-0.5">{execution.cancellationReason}</div>
+                </div>
+              </div>
+            )}
+
+            {cancelError && (
+              <div className="flex items-start gap-3 p-3.5 bg-rose-950/40 border border-rose-800/60 rounded-xl text-rose-200 text-sm">
+                <AlertCircle className="w-5 h-5 text-rose-400 shrink-0 mt-0.5" />
+                <div>{cancelError}</div>
               </div>
             )}
 
@@ -291,7 +361,9 @@ export const SuiteExecutionModal: React.FC<SuiteExecutionModalProps> = ({
               <div className="flex items-center justify-between text-xs font-medium text-slate-300">
                 <span>
                   {isRunning
-                    ? `Running Test Case ${execution?.currentTestCaseIndex || completed + 1} of ${total}: ${execution?.currentTestCaseName || 'Initializing...'}`
+                    ? (execution?.parallelWorkers && execution.parallelWorkers > 1
+                        ? `Executing in parallel (${execution.parallelWorkers} workers) — ${completed} of ${total} finished`
+                        : `Running Test Case ${execution?.currentTestCaseIndex || completed + 1} of ${total}: ${execution?.currentTestCaseName || 'Initializing...'}`)
                     : `Completed ${completed} of ${total} test cases (${execution?.durationMs ? `${(execution.durationMs / 1000).toFixed(1)}s` : ''})`}
                 </span>
                 <span>{percentComplete}%</span>
@@ -308,10 +380,12 @@ export const SuiteExecutionModal: React.FC<SuiteExecutionModalProps> = ({
               </div>
             </div>
 
-            {/* Sequential Test Cases List */}
+            {/* Test Cases List */}
             <div className="space-y-3">
               <h3 className="text-sm font-bold text-slate-200">
-                Sequential Test Cases Run Breakdown
+                {execution?.parallelWorkers && execution.parallelWorkers > 1
+                  ? `Parallel Test Cases Execution Breakdown (${execution.parallelWorkers} workers)`
+                  : 'Sequential Test Cases Run Breakdown'}
               </h3>
 
               <div className="space-y-2">
@@ -336,10 +410,21 @@ export const SuiteExecutionModal: React.FC<SuiteExecutionModalProps> = ({
                           <span className="text-sm font-semibold text-slate-200 truncate">
                             {tcSummary.testCaseName}
                           </span>
+                          {tcSummary.iterationIndex && (
+                            <span className="px-1.5 py-0.5 rounded text-[10px] font-mono font-bold bg-purple-950/80 text-purple-300 border border-purple-800 shrink-0">
+                              Iteration {tcSummary.iterationIndex}{tcSummary.totalIterations ? `/${tcSummary.totalIterations}` : ''}
+                            </span>
+                          )}
                           <span className="text-xs text-slate-500 font-mono shrink-0">
                             {tcSummary.testCaseId}
                           </span>
                         </div>
+
+                        {tcSummary.iterationDataSummary && (
+                          <div className="text-[11px] text-purple-300 font-mono mt-0.5 truncate" title={tcSummary.iterationDataSummary}>
+                            Data: {tcSummary.iterationDataSummary}
+                          </div>
+                        )}
 
                         {tcSummary.errorMessage && (
                           <div className="text-xs text-rose-400 mt-1 truncate" title={tcSummary.errorMessage}>
@@ -433,7 +518,19 @@ export const SuiteExecutionModal: React.FC<SuiteExecutionModalProps> = ({
             </div>
 
             <div className="flex items-center gap-2">
-              {onReRun && !isRunning && (
+              {(isRunning || isCancelPending) && (
+                <button
+                  type="button"
+                  onClick={handleCancelSuite}
+                  disabled={isCancelling || isCancelPending}
+                  className="flex items-center gap-1.5 px-3 py-2 bg-rose-950/60 hover:bg-rose-900/80 text-rose-300 hover:text-rose-100 border border-rose-800/60 text-sm font-semibold rounded-xl transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                  title="Cancel active suite execution"
+                >
+                  <StopCircle className="w-4 h-4" />
+                  <span>{isCancelPending ? 'Cancelling...' : isCancelling ? 'Cancelling...' : 'Cancel Suite'}</span>
+                </button>
+              )}
+              {onReRun && !isRunning && !isCancelPending && (
                 <button
                   type="button"
                   onClick={() => onReRun(execution || undefined)}

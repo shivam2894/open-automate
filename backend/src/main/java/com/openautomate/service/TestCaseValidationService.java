@@ -99,22 +99,30 @@ public class TestCaseValidationService {
                                     "Parameter 'url' is required for OPEN_URL"));
                         } else {
                             String urlStr = urlObj.toString().trim();
-                            try {
-                                URI uri = URI.create(urlStr);
-                                String scheme = uri.getScheme();
-                                if (scheme == null) {
-                                    issues.add(ValidationIssue.error(stepId, stepIndex, "parameters.url",
-                                            "Invalid URL format: missing protocol scheme (e.g., https://) in '" + urlStr + "'"));
-                                } else if (!scheme.equalsIgnoreCase("http") && !scheme.equalsIgnoreCase("https")) {
-                                    issues.add(ValidationIssue.error(stepId, stepIndex, "parameters.url",
-                                            "Unsupported protocol scheme '" + scheme + "'. Supported schemes: http, https"));
-                                } else if (scheme.equalsIgnoreCase("http")) {
+                            if (urlStr.contains("${")) {
+                                // Variable parameterized URL (e.g., ${targetUrl} or https://${env}.example.com)
+                                if (urlStr.startsWith("http://")) {
                                     issues.add(ValidationIssue.warning(stepId, stepIndex, "parameters.url",
                                             "URL uses unencrypted HTTP; HTTPS is recommended"));
                                 }
-                            } catch (Exception ex) {
-                                issues.add(ValidationIssue.error(stepId, stepIndex, "parameters.url",
-                                        "Invalid URL syntax: " + ex.getMessage()));
+                            } else {
+                                try {
+                                    URI uri = URI.create(urlStr);
+                                    String scheme = uri.getScheme();
+                                    if (scheme == null) {
+                                        issues.add(ValidationIssue.error(stepId, stepIndex, "parameters.url",
+                                                "Invalid URL format: missing protocol scheme (e.g., https://) in '" + urlStr + "'"));
+                                    } else if (!scheme.equalsIgnoreCase("http") && !scheme.equalsIgnoreCase("https")) {
+                                        issues.add(ValidationIssue.error(stepId, stepIndex, "parameters.url",
+                                                "Unsupported protocol scheme '" + scheme + "'. Supported schemes: http, https"));
+                                    } else if (scheme.equalsIgnoreCase("http")) {
+                                        issues.add(ValidationIssue.warning(stepId, stepIndex, "parameters.url",
+                                                "URL uses unencrypted HTTP; HTTPS is recommended"));
+                                    }
+                                } catch (Exception ex) {
+                                    issues.add(ValidationIssue.error(stepId, stepIndex, "parameters.url",
+                                            "Invalid URL syntax: " + ex.getMessage()));
+                                }
                             }
                         }
                         break;

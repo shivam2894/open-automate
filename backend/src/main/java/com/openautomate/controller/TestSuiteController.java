@@ -237,6 +237,27 @@ public class TestSuiteController {
     }
 
     /**
+     * Requests cancellation of an in-flight or queued suite execution.
+     */
+    @PostMapping(value = {"/suites/{suiteId}/executions/{executionId}/cancel", "/suite-executions/{executionId}/cancel"})
+    public ResponseEntity<SuiteExecutionResponse> cancelSuiteExecution(
+            @PathVariable String projectId,
+            @PathVariable(required = false) String suiteId,
+            @PathVariable String executionId,
+            @RequestBody(required = false) com.openautomate.dto.execution.CancelExecutionRequest request) {
+        securityService.requirePermission(projectId, com.openautomate.model.auth.ProjectPermission.TEST_EXECUTE);
+        verifySuiteExecutionBelongsToProject(projectId, executionId);
+
+        String reason = request != null ? request.getReason() : null;
+        SuiteExecutionResponse response = suiteExecutionService.cancelSuiteExecution(projectId, suiteId, executionId, reason);
+
+        if (response.getStatus() == com.openautomate.model.suite.SuiteExecutionStatus.CANCEL_PENDING) {
+            return ResponseEntity.status(HttpStatus.ACCEPTED).body(response);
+        }
+        return ResponseEntity.ok(response);
+    }
+
+    /**
      * Lists suite execution history for a specific suite.
      */
     @GetMapping("/suites/{suiteId}/executions")

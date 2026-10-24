@@ -7,9 +7,15 @@ public enum ExecutionStatus {
     RUNNING,
     PASSED,
     FAILED,
-    ERROR;
+    ERROR,
+    CANCEL_PENDING,
+    CANCELLED;
 
     public boolean isTerminal() {
-        return this == PASSED || this == FAILED || this == ERROR;
+        return this == PASSED || this == FAILED || this == ERROR || this == CANCELLED;
+    }
+
+    public boolean isCancellable() {
+        return this == RUNNING || this == CANCEL_PENDING;
     }
 }

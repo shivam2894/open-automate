@@ -25,21 +25,32 @@ public class UpdateTestSuiteRequest {
 
     private SuiteBrowserMode browserMode;
 
+    private com.openautomate.model.execution.BrowserEngine browser;
+
+    @jakarta.validation.constraints.Min(value = 1, message = "parallelWorkers must be at least 1")
+    @jakarta.validation.constraints.Max(value = 8, message = "parallelWorkers cannot exceed 8")
+    private Integer parallelWorkers;
+
     private List<TestSuiteTestCaseLinkDto> testCases = new ArrayList<>();
 
     public UpdateTestSuiteRequest() {
     }
 
     public UpdateTestSuiteRequest(String name, String description, List<String> tags, FailurePolicy failurePolicy, List<TestSuiteTestCaseLinkDto> testCases) {
-        this(name, description, tags, failurePolicy, null, testCases);
+        this(name, description, tags, failurePolicy, null, null, testCases);
     }
 
     public UpdateTestSuiteRequest(String name, String description, List<String> tags, FailurePolicy failurePolicy, SuiteBrowserMode browserMode, List<TestSuiteTestCaseLinkDto> testCases) {
+        this(name, description, tags, failurePolicy, browserMode, null, testCases);
+    }
+
+    public UpdateTestSuiteRequest(String name, String description, List<String> tags, FailurePolicy failurePolicy, SuiteBrowserMode browserMode, Integer parallelWorkers, List<TestSuiteTestCaseLinkDto> testCases) {
         this.name = name;
         this.description = description;
         this.tags = tags != null ? tags : new ArrayList<>();
         this.failurePolicy = failurePolicy;
         this.browserMode = browserMode;
+        this.parallelWorkers = parallelWorkers;
         this.testCases = testCases != null ? testCases : new ArrayList<>();
     }
 
@@ -83,11 +94,27 @@ public class UpdateTestSuiteRequest {
         this.browserMode = browserMode;
     }
 
+    public Integer getParallelWorkers() {
+        return parallelWorkers;
+    }
+
+    public void setParallelWorkers(Integer parallelWorkers) {
+        this.parallelWorkers = parallelWorkers;
+    }
+
     public List<TestSuiteTestCaseLinkDto> getTestCases() {
         return testCases;
     }
 
     public void setTestCases(List<TestSuiteTestCaseLinkDto> testCases) {
         this.testCases = testCases != null ? testCases : new ArrayList<>();
+    }
+
+    public com.openautomate.model.execution.BrowserEngine getBrowser() {
+        return browser;
+    }
+
+    public void setBrowser(com.openautomate.model.execution.BrowserEngine browser) {
+        this.browser = browser;
     }
 }

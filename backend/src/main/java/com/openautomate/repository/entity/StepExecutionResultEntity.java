@@ -65,6 +65,12 @@ public class StepExecutionResultEntity {
     @Column(name = "diagnostic", columnDefinition = "TEXT")
     private String diagnostic;
 
+    @Column(name = "claim_generation", nullable = false)
+    private long claimGeneration = 1L;
+
+    @Column(name = "data_iteration_index", nullable = false)
+    private int dataIterationIndex = 1;
+
     @OneToMany(mappedBy = "stepResult", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.EAGER)
     @OrderBy("priority ASC")
     private List<StepLocatorAttemptEntity> locatorAttempts = new ArrayList<>();
@@ -89,6 +95,8 @@ public class StepExecutionResultEntity {
         entity.setDurationMs(model.getDurationMs());
         entity.setErrorMessage(model.getErrorMessage());
         entity.setDiagnostic(model.getDiagnostic());
+        entity.setClaimGeneration(model.getClaimGeneration() > 0 ? model.getClaimGeneration() : (parent != null ? parent.getClaimGeneration() : 1L));
+        entity.setDataIterationIndex(model.getDataIterationIndex() > 0 ? model.getDataIterationIndex() : 1);
 
         if (model.getFailureDetails() != null && model.getFailureDetails().getLocatorAttempts() != null) {
             for (LocatorAttempt attempt : model.getFailureDetails().getLocatorAttempts()) {
@@ -109,6 +117,8 @@ public class StepExecutionResultEntity {
         model.setStepName(this.stepName);
         model.setAction(this.action);
         model.setStatus(this.status);
+        model.setClaimGeneration(this.claimGeneration);
+        model.setDataIterationIndex(this.dataIterationIndex > 0 ? this.dataIterationIndex : 1);
         model.setResolvedObjectId(this.resolvedObjectId);
         model.setResolvedObjectName(this.resolvedObjectName);
         model.setMatchedLocatorStrategy(this.matchedLocatorStrategy);
@@ -249,6 +259,22 @@ public class StepExecutionResultEntity {
 
     public void setDiagnostic(String diagnostic) {
         this.diagnostic = diagnostic;
+    }
+
+    public long getClaimGeneration() {
+        return claimGeneration;
+    }
+
+    public void setClaimGeneration(long claimGeneration) {
+        this.claimGeneration = claimGeneration;
+    }
+
+    public int getDataIterationIndex() {
+        return dataIterationIndex;
+    }
+
+    public void setDataIterationIndex(int dataIterationIndex) {
+        this.dataIterationIndex = dataIterationIndex;
     }
 
     @Override

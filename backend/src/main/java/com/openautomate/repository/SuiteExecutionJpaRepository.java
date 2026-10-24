@@ -23,4 +23,41 @@ public interface SuiteExecutionJpaRepository extends JpaRepository<SuiteExecutio
             @Param("projectId") String projectId,
             @Param("suiteId") String suiteId
     );
+
+    @Query("SELECT s FROM SuiteExecutionEntity s WHERE s.triggerIdempotencyKey = :triggerIdempotencyKey")
+    Optional<SuiteExecutionEntity> findByTriggerIdempotencyKey(@Param("triggerIdempotencyKey") String triggerIdempotencyKey);
+
+    @Query("SELECT s FROM SuiteExecutionEntity s WHERE s.scheduleId = :scheduleId ORDER BY s.startTime DESC")
+    List<SuiteExecutionEntity> findByScheduleId(@Param("scheduleId") String scheduleId);
+
+    @org.springframework.data.jpa.repository.Modifying
+    @Query("UPDATE SuiteExecutionEntity s SET s.status = :newStatus, s.cancellationRequestedAt = :requestedAt, s.cancellationReason = :reason WHERE s.id = :id AND s.status IN :expectedStatuses")
+    int transitionStatusConditionally(
+            @Param("id") String id,
+            @Param("expectedStatuses") List<com.openautomate.model.suite.SuiteExecutionStatus> expectedStatuses,
+            @Param("newStatus") com.openautomate.model.suite.SuiteExecutionStatus newStatus,
+            @Param("requestedAt") java.time.Instant requestedAt,
+            @Param("reason") String reason
+    );
+
+    @org.springframework.data.jpa.repository.Modifying
+    @Query("UPDATE SuiteExecutionEntity s SET s.status = :newStatus, s.cleanupStatus = :cleanupStatus, s.endTime = :endTime, s.durationMs = :durationMs WHERE s.id = :id AND s.status = :expectedStatus")
+    int finalizeCancellation(
+            @Param("id") String id,
+            @Param("expectedStatus") com.openautomate.model.suite.SuiteExecutionStatus expectedStatus,
+            @Param("newStatus") com.openautomate.model.suite.SuiteExecutionStatus newStatus,
+            @Param("cleanupStatus") String cleanupStatus,
+            @Param("endTime") java.time.Instant endTime,
+            @Param("durationMs") Long durationMs
+    );
+
+    @org.springframework.data.jpa.repository.Modifying(clearAutomatically = true)
+    @Query("UPDATE SuiteExecutionEntity s SET s.status = :newStatus, s.cleanupStatus = :cleanupStatus, s.endTime = :endTime, s.failureSummary = :failureSummary WHERE s.status IN :activeStatuses")
+    int recoverOrphanedSuitesOnStartup(
+            @Param("activeStatuses") List<com.openautomate.model.suite.SuiteExecutionStatus> activeStatuses,
+            @Param("newStatus") com.openautomate.model.suite.SuiteExecutionStatus newStatus,
+            @Param("cleanupStatus") String cleanupStatus,
+            @Param("endTime") java.time.Instant endTime,
+            @Param("failureSummary") String failureSummary
+    );
 }

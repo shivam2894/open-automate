@@ -18,6 +18,8 @@ public class TestSuiteResponse {
     private List<String> tags = new ArrayList<>();
     private FailurePolicy failurePolicy;
     private SuiteBrowserMode browserMode;
+    private com.openautomate.model.execution.BrowserEngine browser;
+    private int parallelWorkers = 1;
     private List<TestSuiteTestCaseLinkResponse> testCases = new ArrayList<>();
     private int testCasesCount;
     private String createdAt;
@@ -36,6 +38,8 @@ public class TestSuiteResponse {
         resp.setTags(suite.getTags());
         resp.setFailurePolicy(suite.getFailurePolicy());
         resp.setBrowserMode(suite.getBrowserMode() != null ? suite.getBrowserMode() : SuiteBrowserMode.ISOLATED);
+        resp.setBrowser(suite.getBrowser() != null ? suite.getBrowser() : com.openautomate.model.execution.BrowserEngine.CHROMIUM);
+        resp.setParallelWorkers(suite.getParallelWorkers());
         resp.setTestCases(resolvedLinks != null ? resolvedLinks : new ArrayList<>());
         resp.setTestCasesCount(resolvedLinks != null ? resolvedLinks.size() : (suite.getTestCases() != null ? suite.getTestCases().size() : 0));
         resp.setCreatedAt(suite.getCreatedAt());
@@ -99,6 +103,14 @@ public class TestSuiteResponse {
         this.browserMode = browserMode;
     }
 
+    public int getParallelWorkers() {
+        return parallelWorkers;
+    }
+
+    public void setParallelWorkers(int parallelWorkers) {
+        this.parallelWorkers = parallelWorkers;
+    }
+
     public List<TestSuiteTestCaseLinkResponse> getTestCases() {
         return testCases;
     }
@@ -129,5 +141,13 @@ public class TestSuiteResponse {
 
     public void setUpdatedAt(String updatedAt) {
         this.updatedAt = updatedAt;
+    }
+
+    public com.openautomate.model.execution.BrowserEngine getBrowser() {
+        return browser != null ? browser : com.openautomate.model.execution.BrowserEngine.CHROMIUM;
+    }
+
+    public void setBrowser(com.openautomate.model.execution.BrowserEngine browser) {
+        this.browser = browser;
     }
 }

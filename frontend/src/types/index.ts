@@ -201,8 +201,8 @@ export interface TestCaseValidationResult {
   issues: ValidationIssue[];
 }
 
-export type ExecutionStatus = 'RUNNING' | 'PASSED' | 'FAILED' | 'ERROR';
-export type StepExecutionStatus = 'PASSED' | 'FAILED' | 'SKIPPED' | 'ERROR';
+export type ExecutionStatus = 'RUNNING' | 'PASSED' | 'FAILED' | 'ERROR' | 'CANCEL_PENDING' | 'CANCELLED';
+export type StepExecutionStatus = 'PASSED' | 'FAILED' | 'SKIPPED' | 'ERROR' | 'CANCELLED';
 
 export interface LocatorAttempt {
   priority: number;
@@ -239,6 +239,8 @@ export interface StepExecutionResult {
   diagnostic?: string;
   failureDetails?: StepFailureDetails;
   screenshotFilename?: string;
+  claimGeneration?: number;
+  dataIterationIndex?: number;
 }
 
 export interface ScreenshotArtifact {
@@ -260,12 +262,15 @@ export interface TraceArtifact {
   errorMessage?: string;
 }
 
+export type BrowserEngine = 'CHROMIUM' | 'FIREFOX' | 'WEBKIT';
+
 export interface ExecutionResult {
   executionId: string;
   projectId: string;
   testCaseId: string;
   testCaseName: string;
   status: ExecutionStatus;
+  browser?: BrowserEngine;
   startTime?: string;
   endTime?: string;
   durationMs: number;
@@ -285,6 +290,19 @@ export interface ExecutionResult {
   fullPageScreenshot?: boolean;
   traceMode?: 'OFF' | 'ON_FAILURE' | 'ALL';
   gitCommitSha?: string;
+  cancellationReason?: string;
+  cancellationRequestedAt?: string;
+  cleanupStatus?: string;
+  claimGeneration?: number;
+  claimedByWorker?: string;
+  claimExpiresAt?: string;
+  lastHeartbeatAt?: string;
+  dataIterationIndex?: number;
+  totalIterations?: number;
+  iterationDataSummary?: string;
+  datasetPath?: string;
+  datasetSha256?: string;
+  iterationVariables?: Record<string, string>;
 }
 
 export interface ExecutionSummary {
@@ -301,14 +319,39 @@ export interface ExecutionSummary {
   failedSteps: number;
   errorMessage?: string;
   gitCommitSha?: string;
+  cancellationReason?: string;
+  cancellationRequestedAt?: string;
+  cleanupStatus?: string;
 }
 
 export type TraceRecordingMode = 'OFF' | 'ON_FAILURE' | 'ALL';
+
+// Stage 9D: Data-Driven Execution Types
+export type DataProviderType = 'CSV' | 'JSON';
+
+export interface DataProviderConfig {
+  type: DataProviderType;
+  file: string;
+  mapping?: Record<string, string>;
+}
+
+export interface DatasetPreviewResponse {
+  valid: boolean;
+  format?: string;
+  filePath?: string;
+  sha256?: string;
+  rowCount: number;
+  columns: string[];
+  previewRows: Record<string, string>[];
+  errorMessage?: string;
+}
 
 export interface ExecutionRequest {
   headless?: boolean;
   timeoutMs?: number;
   slowMoMs?: number;
+  browser?: BrowserEngine;
+  browserEngine?: BrowserEngine;
   screenshotOnFailure?: boolean;
   screenshotBeforeStep?: boolean;
   screenshotAfterStep?: boolean;
@@ -320,6 +363,13 @@ export interface ExecutionRequest {
   captureFullPageScreenshots?: boolean;
   traceRecordingMode?: TraceRecordingMode;
   gitRevision?: string;
+  dataIterationIndex?: number;
+  totalIterations?: number;
+  iterationDataSummary?: string;
+  datasetPath?: string;
+  datasetSha256?: string;
+  iterationVariables?: Record<string, string>;
+  dataProvider?: DataProviderConfig;
 }
 
 // Stage 5: Web Spy / Object Spy Types
@@ -485,6 +535,7 @@ export interface TestSuiteTestCaseLink {
   testCaseName?: string;
   order: number;
   exists?: boolean;
+  dataProvider?: DataProviderConfig;
 }
 
 export interface TestSuite {
@@ -495,6 +546,8 @@ export interface TestSuite {
   tags: string[];
   failurePolicy: FailurePolicy;
   browserMode: SuiteBrowserMode;
+  browser?: BrowserEngine;
+  parallelWorkers?: number;
   testCases: TestSuiteTestCaseLink[];
   testCasesCount: number;
   createdAt: string;
@@ -507,6 +560,8 @@ export interface CreateTestSuitePayload {
   tags?: string[];
   failurePolicy?: FailurePolicy;
   browserMode?: SuiteBrowserMode;
+  browser?: BrowserEngine;
+  parallelWorkers?: number;
   testCaseIds?: string[];
 }
 
@@ -516,7 +571,9 @@ export interface UpdateTestSuitePayload {
   tags?: string[];
   failurePolicy?: FailurePolicy;
   browserMode?: SuiteBrowserMode;
-  testCases: { id?: string; testCaseId: string; order: number }[];
+  browser?: BrowserEngine;
+  parallelWorkers?: number;
+  testCases: { id?: string; testCaseId: string; order: number; dataProvider?: DataProviderConfig }[];
 }
 
 export interface ReorderTestCasesPayload {
@@ -528,6 +585,9 @@ export interface StartSuiteExecutionPayload {
   slowMoMs?: number;
   timeoutMs?: number;
   browserMode?: SuiteBrowserMode;
+  browser?: BrowserEngine;
+  browserEngine?: BrowserEngine;
+  parallelWorkers?: number;
   screenshotOnFailure?: boolean;
   screenshotBeforeStep?: boolean;
   screenshotAfterStep?: boolean;
@@ -541,9 +601,9 @@ export interface StartSuiteExecutionPayload {
   gitRevision?: string;
 }
 
-export type SuiteExecutionStatus = 'QUEUED' | 'RUNNING' | 'PASSED' | 'FAILED' | 'CANCELLED';
+export type SuiteExecutionStatus = 'QUEUED' | 'RUNNING' | 'PASSED' | 'FAILED' | 'CANCEL_PENDING' | 'CANCELLED' | 'ERROR';
 
-export type TestCaseExecutionSummaryStatus = 'QUEUED' | 'RUNNING' | 'PASSED' | 'FAILED' | 'ERROR' | 'NOT_RUN';
+export type TestCaseExecutionSummaryStatus = 'QUEUED' | 'RUNNING' | 'PASSED' | 'FAILED' | 'ERROR' | 'NOT_RUN' | 'CANCEL_PENDING' | 'CANCELLED';
 
 export interface TestCaseExecutionSummary {
   order: number;
@@ -554,6 +614,11 @@ export interface TestCaseExecutionSummary {
   durationMs: number;
   errorMessage?: string | null;
   traceArtifact?: TraceArtifact | null;
+  iterationIndex?: number | null;
+  totalIterations?: number | null;
+  iterationDataSummary?: string | null;
+  datasetPath?: string | null;
+  datasetSha256?: string | null;
 }
 
 export interface SuiteExecutionResult {
@@ -564,6 +629,8 @@ export interface SuiteExecutionResult {
   status: SuiteExecutionStatus;
   failurePolicy: FailurePolicy;
   browserMode: SuiteBrowserMode;
+  browser?: BrowserEngine;
+  parallelWorkers?: number;
   startTime?: string | null;
   endTime?: string | null;
   durationMs: number;
@@ -582,6 +649,11 @@ export interface SuiteExecutionResult {
   screenshotAfterStep?: boolean;
   fullPageScreenshot?: boolean;
   traceMode?: TraceRecordingMode;
+  cancellationReason?: string | null;
+  cancellationRequestedAt?: string | null;
+  cleanupStatus?: string | null;
+  datasetPath?: string | null;
+  datasetSha256?: string | null;
 }
 
 export interface SuiteValidationResult {
@@ -593,6 +665,62 @@ export interface SuiteValidationResult {
     message: string;
     severity: 'ERROR' | 'WARNING';
   }[];
+}
+
+// Stage 9E: Persistent Suite Scheduling Types
+export type MisfirePolicy = 'IGNORE' | 'FIRE_ONCE_ON_RESTART' | 'FIRE_ALL_MISSED';
+
+export interface SuiteSchedule {
+  id: string;
+  projectId: string;
+  suiteId: string;
+  name: string;
+  description?: string;
+  cronExpression: string;
+  timeZone: string;
+  enabled: boolean;
+  parallelWorkers: number;
+  headless: boolean;
+  browserMode: SuiteBrowserMode;
+  failurePolicy: FailurePolicy;
+  gitRevision?: string;
+  misfirePolicy: MisfirePolicy;
+  createdByUserId?: string;
+  serviceAccountId?: string;
+  createdAt?: string;
+  updatedAt?: string;
+  lastRunAt?: string;
+  lastRunStatus?: string;
+  nextRunAt?: string;
+}
+
+export interface CreateSchedulePayload {
+  suiteId: string;
+  name: string;
+  description?: string;
+  cronExpression: string;
+  timeZone?: string;
+  enabled?: boolean;
+  parallelWorkers?: number;
+  headless?: boolean;
+  browserMode?: SuiteBrowserMode;
+  failurePolicy?: FailurePolicy;
+  gitRevision?: string;
+  misfirePolicy?: MisfirePolicy;
+}
+
+export interface UpdateSchedulePayload {
+  name?: string;
+  description?: string;
+  cronExpression?: string;
+  timeZone?: string;
+  enabled?: boolean;
+  parallelWorkers?: number;
+  headless?: boolean;
+  browserMode?: SuiteBrowserMode;
+  failurePolicy?: FailurePolicy;
+  gitRevision?: string;
+  misfirePolicy?: MisfirePolicy;
 }
 
 // Stage 8C: Git Collaboration Types

@@ -120,6 +120,15 @@ public class TestSuiteService {
         String suiteId = "suite-" + UUID.randomUUID().toString().substring(0, 12);
         String now = Instant.now().toString();
 
+        int workers = (request.getParallelWorkers() != null) ? request.getParallelWorkers() : 1;
+        if (workers < 1 || workers > 8) {
+            throw new TestSuiteValidationException("parallelWorkers must be between 1 and 8 (received " + workers + ")");
+        }
+        SuiteBrowserMode mode = request.getBrowserMode() != null ? request.getBrowserMode() : SuiteBrowserMode.ISOLATED;
+        if (workers > 1 && mode == SuiteBrowserMode.SHARED_SESSION) {
+            throw new TestSuiteValidationException("Parallel execution (parallelWorkers=" + workers + ") requires ISOLATED browser mode and is incompatible with SHARED_SESSION.");
+        }
+
         TestSuite suite = new TestSuite();
         suite.setSchemaVersion("1.0");
         suite.setId(suiteId);
@@ -127,7 +136,9 @@ public class TestSuiteService {
         suite.setDescription(request.getDescription() != null ? request.getDescription().trim() : null);
         suite.setTags(cleanTags(request.getTags()));
         suite.setFailurePolicy(request.getFailurePolicy() != null ? request.getFailurePolicy() : FailurePolicy.CONTINUE_ON_FAILURE);
-        suite.setBrowserMode(request.getBrowserMode() != null ? request.getBrowserMode() : SuiteBrowserMode.ISOLATED);
+        suite.setBrowserMode(mode);
+        suite.setBrowser(request.getBrowser() != null ? request.getBrowser() : com.openautomate.model.execution.BrowserEngine.CHROMIUM);
+        suite.setParallelWorkers(workers);
         suite.setTestCases(links);
         suite.setCreatedAt(now);
         suite.setUpdatedAt(now);
@@ -229,7 +240,9 @@ public class TestSuiteService {
                     throw new TestCaseNotFoundException(projectId, tcId);
                 }
                 String linkId = (dto.getId() != null && !dto.getId().isBlank()) ? dto.getId() : UUID.randomUUID().toString();
-                links.add(new TestSuiteTestCaseLink(linkId, tcId, order++));
+                TestSuiteTestCaseLink link = new TestSuiteTestCaseLink(linkId, tcId, order++);
+                link.setDataProvider(dto.getDataProvider());
+                links.add(link);
             }
         }
 
@@ -241,6 +254,19 @@ public class TestSuiteService {
         }
         if (request.getBrowserMode() != null) {
             suite.setBrowserMode(request.getBrowserMode());
+        }
+        if (request.getBrowser() != null) {
+            suite.setBrowser(request.getBrowser());
+        }
+        if (request.getParallelWorkers() != null) {
+            int workers = request.getParallelWorkers();
+            if (workers < 1 || workers > 8) {
+                throw new TestSuiteValidationException("parallelWorkers must be between 1 and 8 (received " + workers + ")");
+            }
+            suite.setParallelWorkers(workers);
+        }
+        if (suite.getParallelWorkers() > 1 && suite.getBrowserMode() == SuiteBrowserMode.SHARED_SESSION) {
+            throw new TestSuiteValidationException("Parallel execution (parallelWorkers=" + suite.getParallelWorkers() + ") requires ISOLATED browser mode and is incompatible with SHARED_SESSION.");
         }
         suite.setTestCases(links);
         suite.setUpdatedAt(Instant.now().toString());
@@ -329,6 +355,7 @@ public class TestSuiteService {
         duplicate.setTags(new ArrayList<>(original.getTags()));
         duplicate.setFailurePolicy(original.getFailurePolicy());
         duplicate.setBrowserMode(original.getBrowserMode() != null ? original.getBrowserMode() : SuiteBrowserMode.ISOLATED);
+        duplicate.setParallelWorkers(original.getParallelWorkers());
         duplicate.setTestCases(clonedLinks);
         duplicate.setCreatedAt(now);
         duplicate.setUpdatedAt(now);
@@ -433,6 +460,14 @@ public class TestSuiteService {
             issues.add(new ValidationIssue("failurePolicy", "Failure policy must be defined", ValidationSeverity.ERROR));
         }
 
+        int workers = suite.getParallelWorkers();
+        if (workers < 1 || workers > 8) {
+            issues.add(new ValidationIssue("parallelWorkers", "Parallel workers must be between 1 and 8 (found: " + workers + ")", ValidationSeverity.ERROR));
+        }
+        if (workers > 1 && suite.getBrowserMode() == SuiteBrowserMode.SHARED_SESSION) {
+            issues.add(new ValidationIssue("browserMode", "Parallel execution (parallelWorkers=" + workers + ") requires ISOLATED browser mode and is incompatible with SHARED_SESSION", ValidationSeverity.ERROR));
+        }
+
         List<TestSuiteTestCaseLink> links = suite.getTestCases();
         if (links == null || links.isEmpty()) {
             issues.add(new ValidationIssue("testCases", "Suite must contain at least one test case", ValidationSeverity.ERROR));
@@ -472,6 +507,24 @@ public class TestSuiteService {
                     }
                 }
             }
+
+            if (link.getDataProvider() != null) {
+                com.openautomate.model.data.DataProviderConfig dp = link.getDataProvider();
+                if (dp.getFile() == null || dp.getFile().isBlank()) {
+                    issues.add(new ValidationIssue("testCases[" + i + "].dataProvider.file", "Data provider dataset file path cannot be empty", ValidationSeverity.ERROR));
+                } else {
+                    try {
+                        Path resolved = projectPath.resolve(dp.getFile().trim()).normalize();
+                        if (!java.nio.file.Files.exists(resolved)) {
+                            issues.add(new ValidationIssue("testCases[" + i + "].dataProvider.file", "Dataset file not found: " + dp.getFile(), ValidationSeverity.ERROR));
+                        } else if (java.nio.file.Files.isDirectory(resolved)) {
+                            issues.add(new ValidationIssue("testCases[" + i + "].dataProvider.file", "Dataset path must be a file, not a directory: " + dp.getFile(), ValidationSeverity.ERROR));
+                        }
+                    } catch (Exception ex) {
+                        issues.add(new ValidationIssue("testCases[" + i + "].dataProvider.file", "Invalid dataset file path: " + ex.getMessage(), ValidationSeverity.ERROR));
+                    }
+                }
+            }
         }
 
         return new SuiteValidationResult(issues);
@@ -489,7 +542,8 @@ public class TestSuiteService {
                         link.getTestCaseId(),
                         tcName,
                         link.getOrder(),
-                        exists
+                        exists,
+                        link.getDataProvider()
                 ));
             }
         }

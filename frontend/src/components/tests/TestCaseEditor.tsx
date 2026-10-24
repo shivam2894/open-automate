@@ -785,10 +785,13 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                     >
                       {step.action === 'OPEN_URL' && (
                         <>
-                          <label className="block text-[11px] font-semibold text-slate-400 uppercase tracking-wider flex items-center gap-1">
-                            <Globe className="w-3 h-3 text-slate-500" />
-                            <span>Target URL</span>
-                          </label>
+                          <div className="flex items-center justify-between">
+                            <label className="block text-[11px] font-semibold text-slate-400 uppercase tracking-wider flex items-center gap-1">
+                              <Globe className="w-3 h-3 text-slate-500" />
+                              <span>Target URL</span>
+                            </label>
+                            <span className="text-[10px] text-purple-400 font-mono">Supports {'${var}'}</span>
+                          </div>
                           <input
                             type="text"
                             value={step.parameters?.url || ''}
@@ -797,7 +800,7 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                                 parameters: { ...step.parameters, url: e.target.value },
                               })
                             }
-                            placeholder="https://example.com/login"
+                            placeholder="https://example.com/login or ${url}"
                             className="w-full px-3 py-1.5 bg-slate-900 border border-slate-700 rounded-lg text-xs font-mono text-white placeholder-slate-600 focus:outline-none focus:border-brand-500"
                           />
                         </>
@@ -805,10 +808,13 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
 
                       {step.action === 'SET_TEXT' && (
                         <>
-                          <label className="block text-[11px] font-semibold text-slate-400 uppercase tracking-wider flex items-center gap-1">
-                            <Type className="w-3 h-3 text-slate-500" />
-                            <span>Input Text</span>
-                          </label>
+                          <div className="flex items-center justify-between">
+                            <label className="block text-[11px] font-semibold text-slate-400 uppercase tracking-wider flex items-center gap-1">
+                              <Type className="w-3 h-3 text-slate-500" />
+                              <span>Input Text</span>
+                            </label>
+                            <span className="text-[10px] text-purple-400 font-mono">Supports {'${var}'}</span>
+                          </div>
                           <input
                             type="text"
                             value={step.parameters?.text ?? ''}
@@ -908,6 +914,7 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
               captureScreenshotsAfterStep: Boolean(prevExec.screenshotAfterStep),
               captureFullPageScreenshots: Boolean(prevExec.fullPageScreenshot),
               traceRecordingMode: prevExec.traceMode || 'ON_FAILURE',
+              browserEngine: prevExec.browser || executionSettings.browserEngine || 'CHROMIUM',
             };
           }
           handleExecuteCurrent(rerunSettings);

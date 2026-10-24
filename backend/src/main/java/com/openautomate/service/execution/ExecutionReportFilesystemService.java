@@ -2,6 +2,7 @@ package com.openautomate.service.execution;
 
 import com.openautomate.exception.ExecutionNotFoundException;
 import com.openautomate.exception.ProjectNotFoundException;
+import com.openautomate.exception.StaleWorkerFencedException;
 import com.openautomate.model.execution.ExecutionResult;
 import com.openautomate.model.execution.LocatorAttempt;
 import com.openautomate.model.execution.ScreenshotArtifact;
@@ -119,10 +120,13 @@ public class ExecutionReportFilesystemService {
             ProjectEntity project = projectRepository.findById(projectId)
                     .orElseThrow(() -> new ProjectNotFoundException("Project not found in PostgreSQL: " + projectId));
 
-            Optional<ExecutionEntity> existingOpt = executionRepository.findById(executionId);
+            Optional<ExecutionEntity> existingOpt = executionRepository.findByIdForShare(executionId);
             ExecutionEntity entity;
             if (existingOpt.isPresent()) {
                 entity = existingOpt.get();
+                if (result.getClaimGeneration() > 0 && entity.getClaimGeneration() > result.getClaimGeneration()) {
+                    throw new StaleWorkerFencedException(executionId, result.getClaimGeneration(), entity.getClaimGeneration());
+                }
                 entity.updateFromModel(result);
                 entity.getStepResults().clear();
                 entity.getArtifacts().clear();
@@ -133,6 +137,9 @@ public class ExecutionReportFilesystemService {
             // Step results and locator attempts
             if (result.getStepResults() != null) {
                 for (StepExecutionResult step : result.getStepResults()) {
+                    if (step.getClaimGeneration() <= 0 && result.getClaimGeneration() > 0) {
+                        step.setClaimGeneration(result.getClaimGeneration());
+                    }
                     StepExecutionResultEntity stepEntity = StepExecutionResultEntity.fromModel(step, entity);
                     entity.getStepResults().add(stepEntity);
                 }

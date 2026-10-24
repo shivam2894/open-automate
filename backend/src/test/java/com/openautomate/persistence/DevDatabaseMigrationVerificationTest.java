@@ -39,8 +39,8 @@ class DevDatabaseMigrationVerificationTest {
 
         MigrationInfo current = flyway.info().current();
         assertThat(current).isNotNull();
-        assertThat(current.getVersion().getVersion()).isEqualTo("2");
-        assertThat(current.getDescription()).isEqualTo("service accounts and api tokens");
+        assertThat(current.getVersion().getVersion()).isEqualTo("7");
+        assertThat(current.getDescription()).isEqualTo("stage 9e persistent suite scheduling");
         assertThat(current.getState().isApplied()).isTrue();
 
         // Verify that all expected tables exist in the public schema
@@ -64,7 +64,8 @@ class DevDatabaseMigrationVerificationTest {
                 "execution_artifacts",
                 "security_audit_events",
                 "service_accounts",
-                "api_tokens"
+                "api_tokens",
+                "suite_schedules"
         );
 
         // Verify that admin bootstrap initialized or has at least one user

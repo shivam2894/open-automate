@@ -14,6 +14,15 @@ public class ExecutionRequest {
     private Boolean screenshotAfterStep = false;
     private Boolean fullPageScreenshot = false;
     private com.openautomate.model.execution.TraceRecordingMode traceMode = com.openautomate.model.execution.TraceRecordingMode.ON_FAILURE;
+    private String executionId;
+
+    public String getExecutionId() {
+        return executionId;
+    }
+
+    public void setExecutionId(String executionId) {
+        this.executionId = executionId;
+    }
 
     public ExecutionRequest() {
     }
@@ -130,6 +139,13 @@ public class ExecutionRequest {
     }
 
     private String gitRevision;
+    private com.openautomate.model.data.DataProviderConfig dataProvider;
+    private Integer dataIterationIndex;
+    private Integer totalIterations;
+    private String iterationDataSummary;
+    private String datasetPath;
+    private String datasetSha256;
+    private java.util.Map<String, String> iterationVariables;
 
     public String getGitRevision() {
         return gitRevision;
@@ -137,5 +153,79 @@ public class ExecutionRequest {
 
     public void setGitRevision(String gitRevision) {
         this.gitRevision = gitRevision;
+    }
+
+    public com.openautomate.model.data.DataProviderConfig getDataProvider() {
+        return dataProvider;
+    }
+
+    public void setDataProvider(com.openautomate.model.data.DataProviderConfig dataProvider) {
+        this.dataProvider = dataProvider;
+    }
+
+    public Integer getDataIterationIndex() {
+        return dataIterationIndex;
+    }
+
+    public void setDataIterationIndex(Integer dataIterationIndex) {
+        this.dataIterationIndex = dataIterationIndex;
+    }
+
+    public Integer getTotalIterations() {
+        return totalIterations;
+    }
+
+    public void setTotalIterations(Integer totalIterations) {
+        this.totalIterations = totalIterations;
+    }
+
+    public String getIterationDataSummary() {
+        return iterationDataSummary;
+    }
+
+    public void setIterationDataSummary(String iterationDataSummary) {
+        this.iterationDataSummary = iterationDataSummary;
+    }
+
+    public String getDatasetPath() {
+        return datasetPath;
+    }
+
+    public void setDatasetPath(String datasetPath) {
+        this.datasetPath = datasetPath;
+    }
+
+    public String getDatasetSha256() {
+        return datasetSha256;
+    }
+
+    public void setDatasetSha256(String datasetSha256) {
+        this.datasetSha256 = datasetSha256;
+    }
+
+    public java.util.Map<String, String> getIterationVariables() {
+        return iterationVariables;
+    }
+
+    public void setIterationVariables(java.util.Map<String, String> iterationVariables) {
+        this.iterationVariables = iterationVariables;
+    }
+
+    private com.openautomate.model.execution.BrowserEngine browser = com.openautomate.model.execution.BrowserEngine.CHROMIUM;
+
+    public com.openautomate.model.execution.BrowserEngine getBrowser() {
+        return browser != null ? browser : com.openautomate.model.execution.BrowserEngine.CHROMIUM;
+    }
+
+    public void setBrowser(com.openautomate.model.execution.BrowserEngine browser) {
+        this.browser = browser != null ? browser : com.openautomate.model.execution.BrowserEngine.CHROMIUM;
+    }
+
+    public com.openautomate.model.execution.BrowserEngine getBrowserEngine() {
+        return getBrowser();
+    }
+
+    public void setBrowserEngine(com.openautomate.model.execution.BrowserEngine browserEngine) {
+        setBrowser(browserEngine);
     }
 }

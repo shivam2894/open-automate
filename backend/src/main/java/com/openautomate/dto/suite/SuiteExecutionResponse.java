@@ -7,6 +7,7 @@ import com.openautomate.model.suite.SuiteExecutionResult;
 import com.openautomate.model.suite.SuiteExecutionStatus;
 import com.openautomate.model.suite.TestCaseExecutionSummary;
 
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -20,6 +21,8 @@ public class SuiteExecutionResponse {
     private SuiteExecutionStatus status;
     private FailurePolicy failurePolicy;
     private SuiteBrowserMode browserMode;
+    private com.openautomate.model.execution.BrowserEngine browser;
+    private int parallelWorkers = 1;
     private String startTime;
     private String endTime;
     private long durationMs;
@@ -48,6 +51,8 @@ public class SuiteExecutionResponse {
         resp.setStatus(result.getStatus());
         resp.setFailurePolicy(result.getFailurePolicy());
         resp.setBrowserMode(result.getBrowserMode() != null ? result.getBrowserMode() : SuiteBrowserMode.ISOLATED);
+        resp.setBrowser(result.getBrowser() != null ? result.getBrowser() : com.openautomate.model.execution.BrowserEngine.CHROMIUM);
+        resp.setParallelWorkers(result.getParallelWorkers());
         resp.setStartTime(result.getStartTime() != null ? result.getStartTime().toString() : null);
         resp.setEndTime(result.getEndTime() != null ? result.getEndTime().toString() : null);
         resp.setDurationMs(result.getDurationMs());
@@ -67,7 +72,46 @@ public class SuiteExecutionResponse {
         resp.setScreenshotAfterStep(result.getScreenshotAfterStep());
         resp.setFullPageScreenshot(result.getFullPageScreenshot());
         resp.setTraceMode(result.getTraceMode());
+        resp.setCancellationReason(result.getCancellationReason());
+        resp.setCancellationRequestedAt(result.getCancellationRequestedAt() != null ? result.getCancellationRequestedAt().toString() : null);
+        resp.setCleanupStatus(result.getCleanupStatus());
+        resp.setScheduleId(result.getScheduleId());
+        resp.setTriggerIdempotencyKey(result.getTriggerIdempotencyKey());
         return resp;
+    }
+
+    private String cancellationReason;
+    private String cancellationRequestedAt;
+    private String cleanupStatus;
+    private String scheduleId;
+    private String triggerIdempotencyKey;
+
+    public String getCancellationReason() {
+        return cancellationReason;
+    }
+
+    public void setCancellationReason(String cancellationReason) {
+        this.cancellationReason = cancellationReason;
+    }
+
+    public Instant getCancellationRequestedAt() {
+        return cancellationRequestedAt != null ? Instant.parse(cancellationRequestedAt) : null;
+    }
+
+    public String getCancellationRequestedAtString() {
+        return cancellationRequestedAt;
+    }
+
+    public void setCancellationRequestedAt(String cancellationRequestedAt) {
+        this.cancellationRequestedAt = cancellationRequestedAt;
+    }
+
+    public String getCleanupStatus() {
+        return cleanupStatus;
+    }
+
+    public void setCleanupStatus(String cleanupStatus) {
+        this.cleanupStatus = cleanupStatus;
     }
 
     public String getSuiteExecutionId() {
@@ -124,6 +168,14 @@ public class SuiteExecutionResponse {
 
     public void setBrowserMode(SuiteBrowserMode browserMode) {
         this.browserMode = browserMode;
+    }
+
+    public int getParallelWorkers() {
+        return parallelWorkers;
+    }
+
+    public void setParallelWorkers(int parallelWorkers) {
+        this.parallelWorkers = parallelWorkers;
     }
 
     public String getStartTime() {
@@ -282,5 +334,29 @@ public class SuiteExecutionResponse {
 
     public void setGitCommitSha(String gitCommitSha) {
         this.gitCommitSha = gitCommitSha;
+    }
+
+    public String getScheduleId() {
+        return scheduleId;
+    }
+
+    public void setScheduleId(String scheduleId) {
+        this.scheduleId = scheduleId;
+    }
+
+    public String getTriggerIdempotencyKey() {
+        return triggerIdempotencyKey;
+    }
+
+    public void setTriggerIdempotencyKey(String triggerIdempotencyKey) {
+        this.triggerIdempotencyKey = triggerIdempotencyKey;
+    }
+
+    public com.openautomate.model.execution.BrowserEngine getBrowser() {
+        return browser != null ? browser : com.openautomate.model.execution.BrowserEngine.CHROMIUM;
+    }
+
+    public void setBrowser(com.openautomate.model.execution.BrowserEngine browser) {
+        this.browser = browser;
     }
 }

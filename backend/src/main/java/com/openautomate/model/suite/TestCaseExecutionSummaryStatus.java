@@ -9,5 +9,7 @@ public enum TestCaseExecutionSummaryStatus {
     PASSED,
     FAILED,
     ERROR,
-    NOT_RUN
+    NOT_RUN,
+    CANCEL_PENDING,
+    CANCELLED
 }

@@ -1,4 +1,4 @@
-import { TraceRecordingMode, ExecutionRequest, StartSuiteExecutionPayload } from '../types';
+import { TraceRecordingMode, ExecutionRequest, StartSuiteExecutionPayload, BrowserEngine } from '../types';
 
 export interface ExecutionSettings {
   captureScreenshotsOnFailure: boolean;
@@ -6,6 +6,7 @@ export interface ExecutionSettings {
   captureScreenshotsAfterStep: boolean;
   captureFullPageScreenshots: boolean;
   traceRecordingMode: TraceRecordingMode;
+  browserEngine?: BrowserEngine;
   gitRevision?: string;
 }
 
@@ -15,6 +16,7 @@ export const DEFAULT_EXECUTION_SETTINGS: ExecutionSettings = {
   captureScreenshotsAfterStep: false,
   captureFullPageScreenshots: false,
   traceRecordingMode: 'ON_FAILURE',
+  browserEngine: 'CHROMIUM',
   gitRevision: undefined,
 };
 
@@ -51,6 +53,13 @@ export function loadExecutionSettings(): ExecutionSettings {
         ? parsed.traceRecordingMode
         : DEFAULT_EXECUTION_SETTINGS.traceRecordingMode;
 
+    const browserEngine: BrowserEngine =
+      parsed.browserEngine === 'FIREFOX' ||
+      parsed.browserEngine === 'WEBKIT' ||
+      parsed.browserEngine === 'CHROMIUM'
+        ? parsed.browserEngine
+        : DEFAULT_EXECUTION_SETTINGS.browserEngine;
+
     return {
       captureScreenshotsOnFailure:
         typeof parsed.captureScreenshotsOnFailure === 'boolean'
@@ -69,6 +78,7 @@ export function loadExecutionSettings(): ExecutionSettings {
           ? parsed.captureFullPageScreenshots
           : DEFAULT_EXECUTION_SETTINGS.captureFullPageScreenshots,
       traceRecordingMode: traceMode,
+      browserEngine,
       gitRevision: typeof parsed.gitRevision === 'string' && parsed.gitRevision.trim() !== '' ? parsed.gitRevision.trim() : undefined,
     };
   } catch {
@@ -97,6 +107,12 @@ export function saveExecutionSettings(settings: ExecutionSettings): void {
         settings.traceRecordingMode === 'ON_FAILURE'
           ? settings.traceRecordingMode
           : 'ON_FAILURE',
+      browserEngine:
+        settings.browserEngine === 'FIREFOX' ||
+        settings.browserEngine === 'WEBKIT' ||
+        settings.browserEngine === 'CHROMIUM'
+          ? settings.browserEngine
+          : 'CHROMIUM',
       gitRevision: settings.gitRevision && settings.gitRevision.trim() !== '' ? settings.gitRevision.trim() : undefined,
     };
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(safePayload));
@@ -123,6 +139,8 @@ export function toExecutionRequestPayload(
     captureScreenshotsAfterStep: settings.captureScreenshotsAfterStep,
     captureFullPageScreenshots: settings.captureFullPageScreenshots,
     traceRecordingMode: settings.traceRecordingMode,
+    browser: settings.browserEngine || 'CHROMIUM',
+    browserEngine: settings.browserEngine || 'CHROMIUM',
     headless: true,
     gitRevision: settings.gitRevision && settings.gitRevision.trim() !== '' ? settings.gitRevision.trim() : undefined,
     ...overrides,
@@ -147,6 +165,8 @@ export function toSuiteExecutionPayload(
     captureScreenshotsAfterStep: settings.captureScreenshotsAfterStep,
     captureFullPageScreenshots: settings.captureFullPageScreenshots,
     traceRecordingMode: settings.traceRecordingMode,
+    browser: settings.browserEngine || 'CHROMIUM',
+    browserEngine: settings.browserEngine || 'CHROMIUM',
     headless: true,
     gitRevision: settings.gitRevision && settings.gitRevision.trim() !== '' ? settings.gitRevision.trim() : undefined,
     ...overrides,

@@ -8,5 +8,15 @@ public enum SuiteExecutionStatus {
     RUNNING,
     PASSED,
     FAILED,
-    CANCELLED
+    ERROR,
+    CANCEL_PENDING,
+    CANCELLED;
+
+    public boolean isTerminal() {
+        return this == PASSED || this == FAILED || this == ERROR || this == CANCELLED;
+    }
+
+    public boolean isCancellable() {
+        return this == QUEUED || this == RUNNING || this == CANCEL_PENDING;
+    }
 }

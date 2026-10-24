@@ -36,7 +36,7 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
     }
 
-    @ExceptionHandler({ProjectValidationException.class, TestObjectValidationException.class, TestCaseValidationException.class, TestSuiteValidationException.class, WebSpyException.class, WebRecorderException.class, InvalidMembershipOperationException.class})
+    @ExceptionHandler({ProjectValidationException.class, TestObjectValidationException.class, TestCaseValidationException.class, TestSuiteValidationException.class, ScheduleValidationException.class, WebSpyException.class, WebRecorderException.class, InvalidMembershipOperationException.class})
     public ResponseEntity<ApiErrorResponse> handleValidationExceptions(RuntimeException ex) {
         log.warn("Validation rejected: {}", ex.getMessage());
         ApiErrorResponse response = new ApiErrorResponse(
@@ -72,7 +72,7 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
     }
 
-    @ExceptionHandler({ProjectNotFoundException.class, TestObjectNotFoundException.class, TestCaseNotFoundException.class, TestSuiteNotFoundException.class, ExecutionNotFoundException.class, SuiteExecutionNotFoundException.class, WebSpySessionNotFoundException.class, WebRecorderSessionNotFoundException.class, java.util.NoSuchElementException.class})
+    @ExceptionHandler({ProjectNotFoundException.class, TestObjectNotFoundException.class, TestCaseNotFoundException.class, TestSuiteNotFoundException.class, ScheduleNotFoundException.class, ExecutionNotFoundException.class, SuiteExecutionNotFoundException.class, WebSpySessionNotFoundException.class, WebRecorderSessionNotFoundException.class, java.util.NoSuchElementException.class})
     public ResponseEntity<ApiErrorResponse> handleNotFoundExceptions(Exception ex) {
         log.warn("Entity not found: {}", ex.getMessage());
         ApiErrorResponse response = new ApiErrorResponse(
@@ -94,6 +94,20 @@ public class GlobalExceptionHandler {
                 Instant.now()
         );
         return ResponseEntity.status(HttpStatus.CONFLICT).body(response);
+    }
+
+    @ExceptionHandler(CapacityExceededException.class)
+    public ResponseEntity<ApiErrorResponse> handleCapacityExceeded(CapacityExceededException ex) {
+        log.warn("Capacity exceeded: {}", ex.getMessage());
+        ApiErrorResponse response = new ApiErrorResponse(
+                HttpStatus.TOO_MANY_REQUESTS.value(),
+                "Capacity Exceeded",
+                ex.getMessage(),
+                Instant.now()
+        );
+        return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
+                .header("Retry-After", "30")
+                .body(response);
     }
 
     @ExceptionHandler(GitConflictException.class)

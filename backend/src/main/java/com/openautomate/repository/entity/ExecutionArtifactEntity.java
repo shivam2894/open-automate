@@ -57,6 +57,9 @@ public class ExecutionArtifactEntity {
     @Column(name = "captured_at", nullable = false)
     private Instant capturedAt;
 
+    @Column(name = "claim_generation", nullable = false)
+    private long claimGeneration = 1L;
+
     public ExecutionArtifactEntity() {
     }
 
@@ -74,6 +77,7 @@ public class ExecutionArtifactEntity {
         entity.setStepIndex(screenshot.getStepIndex());
         entity.setScreenshotPhase(screenshot.getPhase());
         entity.setCapturedAt(screenshot.getCapturedAt() != null ? screenshot.getCapturedAt() : Instant.now());
+        entity.setClaimGeneration(parent != null ? parent.getClaimGeneration() : 1L);
         return entity;
     }
 
@@ -91,6 +95,7 @@ public class ExecutionArtifactEntity {
         entity.setTraceCaptureStatus(trace.getStatus());
         entity.setErrorMessage(trace.getErrorMessage());
         entity.setCapturedAt(trace.getCapturedAt() != null ? trace.getCapturedAt() : Instant.now());
+        entity.setClaimGeneration(parent != null ? parent.getClaimGeneration() : 1L);
         return entity;
     }
 
@@ -105,6 +110,7 @@ public class ExecutionArtifactEntity {
         entity.setFileSizeBytes(size);
         entity.setSha256Hash(sha256Hash);
         entity.setCapturedAt(Instant.now());
+        entity.setClaimGeneration(parent != null ? parent.getClaimGeneration() : 1L);
         return entity;
     }
 
@@ -238,6 +244,14 @@ public class ExecutionArtifactEntity {
 
     public void setCapturedAt(Instant capturedAt) {
         this.capturedAt = capturedAt;
+    }
+
+    public long getClaimGeneration() {
+        return claimGeneration;
+    }
+
+    public void setClaimGeneration(long claimGeneration) {
+        this.claimGeneration = claimGeneration;
     }
 
     @Override

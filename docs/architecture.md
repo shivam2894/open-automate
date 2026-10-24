@@ -13,6 +13,12 @@
 - **Stage 5: Web Spy / Object Spy (MVP)**: Interactive real-browser element inspection inspired by Katalon Studio. Isolated Chromium context with injected spy agent script (`openautomate-spy-agent.js`), live hover highlight, click interception with visual badge, element metadata extraction (`tagName`, `testId`, `role`, `id`, `name`, `type`, `innerText`, `placeholder`, `ariaLabel`, etc.), automated candidate generation across 8 prioritized strategies (`TEST_ID`, `ROLE`, `LABEL`, `PLACEHOLDER`, `TEXT`, `ALT_TEXT`, `CSS`, `XPATH`), live locator evaluation against the live DOM (match count and uniqueness check), seamless one-click saving into the project's YAML Object Repository, and dedicated session lifecycle with bounded idle expiration (15 min) and cleanup on shutdown.
 - **Stage 6: Web Recorder and Record & Playback (MVP)**: Interactive real-browser test recording inspired by the Katalon Studio recording workflow. Isolated Chromium browser context with injected recorder agent script (`openautomate-recorder-agent.js`), real DOM event capture (main-frame navigation `OPEN_URL`, user clicks `CLICK`, debounced text input `SET_TEXT`), strict zero-password recording guarantee, automatic semantic candidate locator generation and Object Repository object reuse via element signatures, live event timeline in React UI with pause/resume, step editing, reordering, deleting, and manual assertion additions (`VERIFY_ELEMENT_VISIBLE`, `VERIFY_TEXT`, `VERIFY_TEXT_EQUALS`), one-click saving to standard versioned YAML test cases, and immediate execution through the Stage 4 Playwright engine.
 - **Stage 7: Test Suites & Sequential Suite Execution**: Comprehensive grouping of test cases into reusable suites stored as versioned YAML in `<projectPath>/suites/<suiteId>.yaml`. Full CRUD operations, duplication with copy naming, test case membership with order preservation and duplicate link rejection, pure offline structural validation, sequential browser execution powered by the Stage 4 Playwright engine, two configurable failure policies (`CONTINUE_ON_FAILURE` vs. `STOP_ON_FAILURE` with `NOT_RUN` classification), atomic report persistence in `<projectPath>/reports/suites/<executionId>.yaml` surviving restarts, live execution progress modal with live counters and inspection links to detailed Stage 4 step results, and React workspace management UI.
+- **Stage 8: Enterprise Persistence, JGit Versioning, Artifact Hardening & RBAC**: PostgreSQL 14+ operational repositories, Flyway schema migrations, embedded Eclipse JGit version control for YAML definitions, configurable centralized artifact storage root with streaming SHA-256 verification, and enterprise authentication, role-based access control (RBAC), and service account API tokens.
+- **Stage 9A: Safe Execution Cancellation & Thread Cleanup**: Coordinated execution and suite cancellation (`CANCEL_PENDING` -> `CANCELLED`), non-blocking Playwright thread interrupt with 15s graceful and 5s SIGKILL escalation, atomic CAS state machine transitions, and verified database cleanup status (`CLEAN_EXIT`, `BROWSER_LEAK_WARNING`, `UNCONFIRMED_TIMEOUT`).
+- **Stage 9B: Multi-Worker Parallel Execution & Admission Control**: Dedicated parallel test suite execution (`PARALLEL` mode) powered by a two-tier admission control gatekeeper (`OpenAutomateConcurrencyGatekeeper`) enforcing a global limit of 16 concurrent workers and 8 workers per project with fair FIFO queueing and deterministic permit release.
+- **Stage 9C: Worker Heartbeats, Lease Recovery & Fencing Architecture**: Distributed lease model (`claim_expires_at`, 300s TTL, 20s heartbeat, 30s recovery sweeper), optimistic compare-and-set claim fencing (`claim_generation`), and stale worker write suppression preventing split-brain corruption.
+- **Stage 9D: Data-Driven Test Execution**: Native parameterization supporting CSV and JSON datasets, single-pass variable interpolation (`${var}`, `${data.var}`), workspace containment and 5 MB/500-row limits (`ProjectDataFileReader`), whole-file SHA-256 provenance, 5-layer sensitive data masking, and frontend dataset authoring, preview, and iteration results.
+- **Stage 9E: Persistent Suite Scheduling & Time-Triggered Execution**: Database-backed test suite scheduling (`suite_schedules` table, Flyway migration `V7`), dynamic `ThreadPoolTaskScheduler` manager, background polling and startup reload, timezone-aware next-run calculation, atomic CAS trigger claiming with deterministic idempotency keys (`scheduleId:scheduledInstant`), trigger-time creator authorization with auto-disable, immutable Git revision pinning via JGit commit trees, configurable misfire policies (`IGNORE`, `FIRE_ONCE_ON_RESTART`, `FIRE_ALL_MISSED`), headless execution propagation, concurrency gatekeeper integration, security audit events, and full React `ScheduleManagementModal` with presets and suite filter.
 
 ---
 
@@ -1369,7 +1375,269 @@ As established in Stage 8E1 and 8E2 (see `docs/security/stage-8e1-clean-slate-re
 - **Stage 8E11**: Administrative Project Governance & Ownership Override — **Completed & Audited** (`docs/security/stage-8e11-security-audit-report.md`).
 - **Stage 8E12**: API Tokens, Service Accounts, Database Ownership Invariants & Workspace Creation Lease Reconciliation Protocol — **Completed & Verified** (`docs/security/stage-8e12-implementation-report.md`).
 - **Stage 8F**: Enterprise Security Hardening & End-to-End Validation — **Completed & Audited**.
-- **Stage 9**: Test Suites Parallel Workers & Scheduling — **Strictly Blocked** until Stage 8 approval.
+- **Stage 9A**: Execution Cancellation and Lifecycle Correctness — **Completed & Verified** (`docs/project-context/stage-9a-cancellation-implementation-report.md`).
+- **Stage 9B**: Multi-Worker Parallel Execution — **Completed & Verified** (`docs/project-context/stage-9b-parallel-execution-implementation-report.md`).
+- **Stage 9C**: Worker Heartbeats, Lease Recovery & Claim-Generation Fencing — **Completed & Verified** (`docs/project-context/stage-9c-heartbeat-and-lease-recovery-implementation-report.md`).
+- **Stage 9D**: Data-Driven Test Execution — **Completed & Verified** (`docs/project-context/stage-9d-data-driven-execution-implementation-report.md`).
+- **Stage 9F**: Local Browser Matrix & Final Stage 9 Closeout — **Completed & Verified** ([`docs/project-context/stage-9f-implementation-and-closeout-report.md`](file:///Users/shivam/Desktop/open-automate/docs/project-context/stage-9f-implementation-and-closeout-report.md)).
 
+> **Deferred-Work Register**: For the full consolidated register of explicitly deferred capabilities, accepted single-node architectural boundaries, future roadmap candidates, and operational follow-ups, see [`docs/project-context/openautomate-deferred-work-register.md`](file:///Users/shivam/Desktop/open-automate/docs/project-context/openautomate-deferred-work-register.md).
 
+---
 
+## 16. Stage 9B — Multi-Worker Parallel Execution Architecture
+
+### 16.1 Overview and Execution Model
+Stage 9B introduces multi-worker parallel execution for test cases within test suites:
+- **Suite-Level Parallelism**: Test suites can configure `parallelWorkers: 1..8`.
+  - `parallelWorkers = 1`: Preserves existing deterministic sequential execution (`runSequentialSuite`).
+  - `parallelWorkers = 2..8`: Enables parallel execution across child test cases (`runParallelSuite`).
+- **Two-Tier Concurrency Gatekeeper**:
+  - Global Concurrency Ceiling: Hard ceiling of 16 active worker permits across the entire application instance (`openautomate.execution.max-global-workers=16`).
+  - Per-Project Fairness Ceiling: At most 8 concurrent workers per project (`openautomate.execution.max-project-workers=8`).
+  - Bounded permit acquisition with timeout (30s) returning HTTP 429 Too Many Requests (`CapacityExceededException`) if limits are exhausted.
+- **Strict Browser Isolation**:
+  - Parallel execution requires `browserMode = ISOLATED`.
+  - Combining `parallelWorkers > 1` with `browserMode = SHARED_SESSION` is rejected fast with HTTP 400 Bad Request at both suite creation/update and execution startup.
+  - Every concurrently executing test case receives its own thread-confined Playwright, Browser, BrowserContext, and Page instances.
+- **Cancellation & Lifecycle Integration (Stage 9A Baseline)**:
+  - Cancelling an in-flight parallel suite halts further child dispatch, marks unstarted children `NOT_RUN`, and propagates cancellation concurrently to all active child executions (`activeChildExecutionIds`).
+  - Active children follow `RUNNING -> CANCEL_PENDING -> CANCELLED` lifecycle.
+  - Permits are released safely via `WorkerPermit.close()` in `finally` blocks, preventing permit leaks under normal completion, failures, timeouts, and cancellation.
+- **Deterministic Result Aggregation**:
+  - Child test cases execute asynchronously across threads, and aggregate metrics (`passedCount`, `failedCount`, `notRunCount`, `testCaseResults`) update atomically.
+  - Terminal status is resolved with strict precedence: `ERROR > CANCELLED > FAILED > PASSED`.
+- **Database & Persistence**:
+  - Flyway migration `V4__stage_9b_parallel_execution.sql` adds `parallel_workers INT NOT NULL DEFAULT 1 CHECK (parallel_workers >= 1 AND parallel_workers <= 8)` to `suite_executions`.
+  - Child executions persist independent operational records and artifacts in PostgreSQL and disk.
+- **Security & Multi-Tenancy**:
+  - All suite operations enforce `ProjectSecurityService.requirePermission(projectId, TEST_EXECUTE)`.
+  - Spring Security `SecurityContext` is propagated across thread boundaries to parallel workers.
+
+---
+
+## 17. Stage 9C — Worker Heartbeats, Lease Recovery & Claim-Generation Fencing Architecture
+
+### 17.1 Worker Heartbeats and Lease Semantics
+- **5-Minute Lease TTL (`claim_expires_at`)**: Every active execution has an authoritative lease expiration timestamp in PostgreSQL (`claim_expires_at`). Default TTL is 300 seconds (5 minutes) from creation or latest heartbeat (`openautomate.execution.lease-ttl-seconds=300`).
+- **Heartbeat Daemon (`ExecutionHeartbeatService`)**:
+  - Background scheduler runs every 20 seconds (`openautomate.execution.heartbeat-interval-ms=20000`).
+  - Active workers register their `(executionId, claimGeneration)`.
+  - Heartbeat queries execute conditional database updates:
+    ```sql
+    UPDATE executions
+    SET last_heartbeat_at = :heartbeatAt,
+        claim_expires_at = :claimExpiresAt
+    WHERE id = :id
+      AND claim_generation = :generation
+      AND status = :expectedStatus
+    ```
+  - If a heartbeat update returns 0 affected rows, the worker is fenced out or terminal. The heartbeat service immediately unregisters the execution and flags `fencedExecutions.add(executionId)`.
+  - Workers check their fenced status before executing each test step and abort promptly if fenced.
+
+### 17.2 Claim-Generation Fencing Invariant
+- **The Core Fencing Invariant**:
+  > *After recovery or cancellation commits a newer claim generation `G + 1`, a worker holding an older claim generation `G` cannot commit protected writes.*
+- **Protected Write Paths**:
+  1. **Step Execution Results (`step_execution_results`)**: Carries `claim_generation BIGINT NOT NULL`. Verified under parent execution lock.
+  2. **Execution Artifacts (`execution_artifacts`)**: Carries `claim_generation BIGINT NOT NULL`.
+  3. **Execution Reports (`ExecutionReportFilesystemService.saveExecutionReport`)**: Enforces transactional parent read with `findByIdForShare(id)` (`SELECT ... FOR SHARE`). If `entity.getClaimGeneration() > result.getClaimGeneration()`, throws `StaleWorkerFencedException` and aborts the transaction without persisting steps or artifacts.
+  4. **Terminal Completion (`finalizeExecutionFenced`, `finalizeCancellationFenced`)**: Performs conditional atomic updates matching `claim_generation = :generation`. If 0 rows are updated, the completion update fails and the stale worker is fenced out.
+
+### 17.3 Expired-Lease Detection and Stale-Worker Recovery (`ExecutionRecoveryService`)
+- **Periodic Lease Sweeper**:
+  - Runs periodically every 30 seconds (`openautomate.execution.recovery-interval-ms=30000`).
+  - Identifies active candidates:
+    ```sql
+    SELECT * FROM executions
+    WHERE status IN ('RUNNING', 'CANCEL_PENDING')
+      AND claim_expires_at IS NOT NULL
+      AND claim_expires_at < NOW()
+    ```
+- **Atomic Compare-and-Set Recovery**:
+  - Executes single-statement conditional CAS:
+    ```sql
+    UPDATE executions
+    SET status = 'ERROR',
+        cleanup_status = 'UNCONFIRMED_TIMEOUT',
+        claim_generation = claim_generation + 1,
+        end_time = NOW(),
+        error_message = 'Execution lease expired; recovered by background watchdog'
+    WHERE id = :id
+      AND status IN ('RUNNING', 'CANCEL_PENDING')
+      AND claim_expires_at IS NOT NULL
+      AND claim_expires_at < NOW()
+    ```
+  - Exactly one recovery attempt wins the CAS race; losing attempts see 0 rows updated and back off safely.
+  - The generation increment fences any stale worker thread that may still be alive.
+- **Application Startup Sweeper**:
+  - On application boot (`ApplicationReadyEvent`), recovers any orphaned `RUNNING` or `CANCEL_PENDING` single executions and suite executions left behind from previous server process restarts, setting their status to `ERROR` (`cleanup_status = 'UNCONFIRMED_TIMEOUT'`).
+- **Security Audit Logging**:
+  - All recovery actions emit structured project audit events through `SecurityAuditService` (`EXECUTION_RECOVERY`).
+
+### 17.4 Thread, Browser and Permit Quarantine Boundaries
+- The database cannot verify that a hung worker thread or browser process has exited.
+- When a worker fails cleanup or its lease expires while the thread is still active, the permit is not immediately returned to the free pool.
+- `OpenAutomateConcurrencyGatekeeper` supports `quarantine(Thread workerThread)`: the permit is withheld from the concurrency pool until the background `quarantine-monitor` confirms the worker thread is dead (`isAlive() == false`), preventing hung threads from exceeding concurrency limits.
+- Playwright objects remain strictly confined to the owning worker thread. Watchdog and recovery threads never invoke Playwright APIs on foreign threads.
+
+### 17.5 Database & Flyway Schema
+- Forward-only migration `V5__stage_9c_heartbeats_and_lease_recovery.sql`:
+  - `executions`: `claimed_by_worker VARCHAR(128)`, `claim_expires_at TIMESTAMPTZ`, `claim_generation BIGINT NOT NULL DEFAULT 1`, `last_heartbeat_at TIMESTAMPTZ`.
+  - `step_execution_results`: `claim_generation BIGINT NOT NULL DEFAULT 1`.
+  - `execution_artifacts`: `claim_generation BIGINT NOT NULL DEFAULT 1`.
+  - Partial B-tree indexes for fast sweeper lookups on expired claims and active statuses.
+
+---
+
+## 18. Stage 9D — Data-Driven Test Execution Architecture
+
+### 18.1 Overview & Data Provider Model
+Stage 9D introduces native, bounded, data-driven test execution into OpenAutomate:
+- **Declarative YAML Binding**: Test Suite test case links (`TestSuiteTestCaseLink`) support an optional `dataProvider` configuration:
+  ```yaml
+  testCases:
+    - testCaseId: "tc-login"
+      order: 1
+      dataProvider:
+        type: CSV # or JSON
+        file: "data/users.csv"
+        mapping:
+          username: "email_address"
+          password: "plain_password"
+  ```
+- **Supported Formats**: CSV (`DataProviderType.CSV`) and JSON array or enveloped objects (`DataProviderType.JSON`).
+- **Workspace Containment**: Dataset files reside strictly within the project workspace, versioned alongside test definitions in Git.
+
+### 18.2 Ingestion Safety & Bounded Limits (`ProjectDataFileReader`)
+- **Path Traversal Defense**: All dataset file paths are normalized and resolved via `projectPath.resolve(filePath).normalize().toRealPath()`. Any path escaping the project directory boundary throws `DataFileNotFoundException` or `IllegalArgumentException`. Symlinks pointing outside the workspace root are strictly rejected.
+- **5 MB Buffer Limit**: Files are ingested through a bounded streaming buffer (`MAX_FILE_SIZE_BYTES = 5 * 1024 * 1024`). Attempting to read files exceeding 5 MB throws typed `DataFileTooLargeException` (HTTP 413).
+- **500 Rows Ceiling**: Datasets are constrained to at most 500 rows (`MAX_ROW_LIMIT = 500`). Datasets exceeding 500 rows throw `DataRowLimitExceededException` (HTTP 422), preventing unbounded virtual task explosion.
+- **Whole-File Integrity**: A full-file SHA-256 checksum is computed during ingestion and persisted with execution metadata, providing immutable dataset provenance.
+
+### 18.3 Virtual Task Expansion Model
+- **Pre-Execution Expansion**: In `SuiteExecutionService.startSuiteExecution`, links with data providers are parsed and expanded into $N$ virtual execution tasks (`SuiteExecutionTask`), where $N$ is the number of rows in the dataset.
+- **Reporting Metrics**: `totalTestCases` on the suite execution reflects the sum of all expanded tasks.
+- **Task Identification**: Display names are formatted as `<tcName> [<iterationIndex>/<totalIterations>]`.
+- **Worker Execution Compatibility**:
+  - In sequential mode (`runSequentialSuite`), iterations run in sequence `1..N`.
+  - In parallel mode (`runParallelSuite`), expanded tasks are dispatched across available worker permits (`1..8`), respecting the project concurrency limit.
+- **Failure Policy Semantics**: Under `STOP_ON_FAILURE`, any iteration failure halts subsequent unstarted iterations, which are marked `NOT_RUN`.
+
+### 18.4 Parameter Interpolation & Privacy Masking (`VariableInterpolator`)
+- **Syntax**: Supports `${varName}` and `${data.varName}` expressions within step parameters (`url`, `text`, `expectedText`).
+- **Mapping Resolution**: Looks up explicit column overrides in `DataProviderConfig.mapping`, falling back to direct column matching.
+- **Retention**: Unmatched variable expressions are left untouched to prevent unintended corruption of non-parameterized inputs.
+- **Five-Layer Privacy Masking**:
+  - Keys matching `(?i).*(password|passwd|pwd|secret|token).*` are evaluated in-memory during step execution.
+  - Automatically masked as `[MASKED]` in `iterationDataSummary` persisted in PostgreSQL.
+  - Masked in all logs, step result diagnostics, execution reports, and frontend UI displays.
+
+### 18.5 Database Schema & Flyway Migration (V6)
+- Migration `V6__stage_9d_data_driven_execution.sql`:
+  - `executions`: `data_iteration_index INT`, `total_iterations INT`, `iteration_data_summary TEXT`, `dataset_path VARCHAR(512)`, `dataset_sha256 VARCHAR(64)`.
+  - `step_execution_results`: `data_iteration_index INT`.
+  - `suite_executions`: `dataset_path VARCHAR(512)`, `dataset_sha256 VARCHAR(64)`.
+  - `suite_test_case_executions`: `iteration_index INT`, `total_iterations INT`, `iteration_data_summary TEXT`, `dataset_path VARCHAR(512)`, `dataset_sha256 VARCHAR(64)`.
+  - Composite Index: `idx_executions_iteration ON executions (project_id, test_case_id, data_iteration_index)`.
+
+---
+
+## 19. Stage 9E — Persistent Suite Scheduling & Time-Triggered Execution Architecture
+
+Stage 9E delivers robust, database-backed scheduling that automatically triggers test suite executions on defined cron schedules with full multi-tenant isolation, authorization, and Git revision pinning.
+
+### 19.1 Architectural Principles & Lifecycle
+1. **Authoritative Persistence**: All schedule definitions reside in the PostgreSQL `suite_schedules` table. In-memory scheduler registrations are reconstructed from the database on startup and kept in sync dynamically on CRUD operations.
+2. **Spring ThreadPoolTaskScheduler Manager**: `SuiteSchedulerManager` manages a bounded background thread pool (`openautomate.schedule.threadPoolSize=4`) that reconciles schedules on application ready (`ApplicationReadyEvent`), executes periodic polling for due occurrences (`openautomate.schedule.pollIntervalMs=5000`), and gracefully shuts down resources (`DisposableBean`).
+3. **Atomic CAS Trigger Protocol**: Competing processes or concurrent trigger loops claim due schedules using an atomic SQL update conditioned on `expectedNextRunAt` and lock availability:
+   ```sql
+   UPDATE suite_schedules
+   SET trigger_lock_until = :lockUntil, updated_at = :now
+   WHERE id = :scheduleId AND enabled = true
+     AND (trigger_lock_until IS NULL OR trigger_lock_until < :now)
+     AND (next_run_at = :expectedNextRunAt OR (next_run_at < :now AND :expectedNextRunAt < :now))
+   ```
+4. **Deterministic Idempotency Key**: Each trigger generates an idempotency key formatted as `scheduleId:scheduledInstant` (e.g., `sched-1:2026-10-25T00:00:00Z`). A UNIQUE constraint on `suite_executions.trigger_idempotency_key` guarantees that duplicate execution records can never be created.
+5. **Execution-Time Authorization & Auto-Disable**: At the trigger instant, the creator's user account and project membership are re-validated:
+   - User account must be `ACTIVE`.
+   - User must have an active project membership with `TEST_EXECUTE` role permissions (`OWNER` or `MAINTAINER`).
+   - If creator is deactivated, suspended, or removed, the execution is blocked, the schedule is automatically disabled (`enabled = false`), an audit event `SCHEDULE_EXECUTION_BLOCKED_UNAUTHORIZED` is emitted, and the trigger lock is safely cleared.
+6. **Immutable Git Revision Pinning**:
+   - The schedule's configured `gitRevision` (branch, tag, or SHA) is resolved to an exact immutable commit SHA using `GitRepositoryService.resolveRevision`.
+   - The test suite YAML definition is parsed directly from that commit tree using `GitRevisionDefinitionResolver.readTestSuiteAtRevision`.
+   - The immutable commit SHA is stamped on the resulting `suite_executions` and individual test case executions for cryptographic provenance.
+7. **Headless Execution & Concurrency Integration**:
+   - The schedule's `headless` setting is passed to `StartSuiteExecutionRequest` and propagated down to Playwright browser launch (`new LaunchOptions().setHeadless(true)`).
+   - Configured `parallelWorkers` (1 to 8) and `failurePolicy` are submitted through `OpenAutomateConcurrencyGatekeeper` (16 global workers, 8 per project), ensuring schedule triggers never bypass admission control.
+8. **Misfire Policies**:
+   - `FIRE_ONCE_ON_RESTART`: Executes the missed occurrence once upon restart, then advances `next_run_at` to the next future time.
+   - `IGNORE`: Discards all past missed executions and immediately advances `next_run_at` to the next future occurrence.
+   - `FIRE_ALL_MISSED`: Executes missed occurrences sequentially until caught up.
+
+### 19.2 Database Schema (Flyway V7)
+- **`suite_schedules`**:
+  - `id VARCHAR(64) PRIMARY KEY`
+  - `project_id VARCHAR(64) NOT NULL REFERENCES projects(id) ON DELETE CASCADE`
+  - `suite_id VARCHAR(64) NOT NULL`
+  - `name VARCHAR(255) NOT NULL`
+  - `description TEXT`
+  - `cron_expression VARCHAR(64) NOT NULL`
+  - `time_zone VARCHAR(64) NOT NULL DEFAULT 'UTC'`
+  - `enabled BOOLEAN NOT NULL DEFAULT true`
+  - `parallel_workers INT NOT NULL DEFAULT 1 CHECK (parallel_workers >= 1 AND parallel_workers <= 8)`
+  - `headless BOOLEAN NOT NULL DEFAULT true`
+  - `browser_mode VARCHAR(32) NOT NULL DEFAULT 'ISOLATED'`
+  - `failure_policy VARCHAR(32) NOT NULL DEFAULT 'CONTINUE_ON_FAILURE'`
+  - `git_revision VARCHAR(128) DEFAULT 'main'`
+  - `misfire_policy VARCHAR(32) NOT NULL DEFAULT 'FIRE_ONCE_ON_RESTART'`
+  - `trigger_lock_until TIMESTAMP WITH TIME ZONE`
+  - `created_by_user_id UUID NOT NULL REFERENCES users(id)`
+  - `service_account_id UUID REFERENCES service_accounts(id)`
+  - `created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP`
+  - `updated_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP`
+  - `last_run_at TIMESTAMP WITH TIME ZONE`
+  - `last_run_status VARCHAR(32)`
+  - `next_run_at TIMESTAMP WITH TIME ZONE`
+- **`suite_executions` enhancements**:
+  - `schedule_id VARCHAR(64) REFERENCES suite_schedules(id) ON DELETE SET NULL`
+  - `trigger_idempotency_key VARCHAR(128) UNIQUE`
+- **Indexes**:
+  - `idx_suite_schedules_due ON suite_schedules (enabled, next_run_at, trigger_lock_until)`
+  - `idx_suite_schedules_project ON suite_schedules (project_id, suite_id)`
+  - `idx_suite_executions_schedule ON suite_executions (schedule_id)`
+
+---
+
+## 20. Stage 9F — Local Browser Matrix & Final Stage 9 Closeout
+
+### 20.1 Overview and Execution Model
+Stage 9F completes the local browser-engine execution matrix and closes out Stage 9:
+- **Supported Engines**:
+  - `CHROMIUM`: Google Chrome / Chromium engine (default across test cases and suites).
+  - `FIREFOX`: Mozilla Firefox Gecko engine.
+  - `WEBKIT`: Apple Safari WebKit engine.
+- **Engine Polymorphism**:
+  - Encapsulated via `com.openautomate.model.execution.BrowserEngine` enum with `resolveBrowserType(Playwright)`.
+  - Supports string aliases (`chromium`, `firefox`, `webkit`, uppercase and lowercase) with `@JsonValue` and `@JsonCreator`.
+  - Automatically defaults to `CHROMIUM` if unspecified, maintaining strict backwards compatibility.
+- **Full Execution Path Propagation**:
+  - Propagated through `ExecutionRequest`, `ExecutionResponse`, `ExecutionResult`, `TestSuite`, `CreateTestSuiteRequest`, `UpdateTestSuiteRequest`, `TestSuiteResponse`, `StartSuiteExecutionRequest`, `SuiteExecutionResult`, and `SuiteExecutionResponse`.
+  - Propagated through sequential suite executions (`runSequentialSuite`) and multi-worker parallel suite executions (`runParallelSuite`).
+  - Thread-isolated Playwright instance per parallel worker guarantees engine independence.
+- **Zero Schema Migrations**:
+  - Test suite browser preference is stored directly in Git-backed YAML (`suites/<id>.yaml`) under `browser: CHROMIUM | FIREFOX | WEBKIT`.
+  - Execution result models record the active browser in operational JSON execution reports and API DTOs without database schema changes.
+- **Frontend Integration**:
+  - `ExecutionSettingsModal`: Added Browser Engine selection cards with visual status badges.
+  - `TestSuiteEditorModal`: Added Default Browser Engine radio group (`Chromium`, `Firefox`, `WebKit`).
+  - `ExecutionResultsModal`: Dynamic status indicator (`Running in Chromium / Firefox / WebKit`) and dynamic Engine card.
+  - `SuiteExecutionModal`: Added dynamic browser engine badge in execution header.
+  - `executionSettings.ts`: Full localStorage persistence and propagation across test case and suite rerun workflows.
+- **Verification Summary**:
+  - All 3 local browser engines verified with real Playwright browser binaries on macOS (`Darwin 24.3.0`).
+  - 5 targeted browser matrix integration tests passing (`PlaywrightBrowserMatrixIntegrationTest`).
+  - 3 targeted browser engine smoke tests passing (`PlaywrightBrowserMatrixSmokeTest`).
+  - 736 of 736 backend tests passing (`mvn test`).
+  - 168 of 168 frontend tests passing (`npm test -- --run`).
+  - Production frontend build succeeding with 0 TypeScript compiler errors (`npm run build`).

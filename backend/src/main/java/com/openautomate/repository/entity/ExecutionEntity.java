@@ -88,6 +88,45 @@ public class ExecutionEntity {
     @Column(name = "triggered_by", length = 64)
     private String triggeredBy;
 
+    @Column(name = "cancellation_requested_at")
+    private Instant cancellationRequestedAt;
+
+    @Column(name = "cancelled_by_user_id")
+    private java.util.UUID cancelledByUserId;
+
+    @Column(name = "cancellation_reason", length = 255)
+    private String cancellationReason;
+
+    @Column(name = "cleanup_status", length = 32, nullable = false)
+    private String cleanupStatus = "NOT_APPLICABLE";
+
+    @Column(name = "claimed_by_worker", length = 128)
+    private String claimedByWorker;
+
+    @Column(name = "claim_expires_at")
+    private Instant claimExpiresAt;
+
+    @Column(name = "claim_generation", nullable = false)
+    private long claimGeneration = 1L;
+
+    @Column(name = "last_heartbeat_at")
+    private Instant lastHeartbeatAt;
+
+    @Column(name = "data_iteration_index")
+    private Integer dataIterationIndex;
+
+    @Column(name = "total_iterations")
+    private Integer totalIterations;
+
+    @Column(name = "iteration_data_summary", columnDefinition = "TEXT")
+    private String iterationDataSummary;
+
+    @Column(name = "dataset_path", length = 1024)
+    private String datasetPath;
+
+    @Column(name = "dataset_sha256", length = 64)
+    private String datasetSha256;
+
     @OneToMany(mappedBy = "execution", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
     @OrderBy("stepIndex ASC")
     private List<StepExecutionResultEntity> stepResults = new ArrayList<>();
@@ -103,6 +142,13 @@ public class ExecutionEntity {
         ExecutionEntity entity = new ExecutionEntity();
         entity.setId(model.getExecutionId());
         entity.setProject(project);
+        entity.setCancellationRequestedAt(model.getCancellationRequestedAt());
+        entity.setCancellationReason(model.getCancellationReason());
+        entity.setCleanupStatus(model.getCleanupStatus() != null ? model.getCleanupStatus() : "NOT_APPLICABLE");
+        entity.setClaimedByWorker(model.getClaimedByWorker());
+        entity.setClaimExpiresAt(model.getClaimExpiresAt());
+        entity.setClaimGeneration(model.getClaimGeneration() > 0 ? model.getClaimGeneration() : 1L);
+        entity.setLastHeartbeatAt(model.getLastHeartbeatAt());
         entity.setTestCaseId(model.getTestCaseId());
         entity.setTestCaseName(model.getTestCaseName());
         entity.setGitCommitSha(model.getGitCommitSha());
@@ -127,6 +173,11 @@ public class ExecutionEntity {
         entity.setTraceMode(model.getTraceMode());
         entity.setJsonReportPath(model.getJsonReportPath());
         entity.setHtmlReportPath(model.getHtmlReportPath());
+        entity.setDataIterationIndex(model.getDataIterationIndex());
+        entity.setTotalIterations(model.getTotalIterations());
+        entity.setIterationDataSummary(model.getIterationDataSummary());
+        entity.setDatasetPath(model.getDatasetPath());
+        entity.setDatasetSha256(model.getDatasetSha256());
 
         return entity;
     }
@@ -159,6 +210,38 @@ public class ExecutionEntity {
         this.traceMode = model.getTraceMode();
         this.jsonReportPath = model.getJsonReportPath();
         this.htmlReportPath = model.getHtmlReportPath();
+        this.cancellationRequestedAt = model.getCancellationRequestedAt();
+        this.cancellationReason = model.getCancellationReason();
+        if (model.getCleanupStatus() != null) {
+            this.cleanupStatus = model.getCleanupStatus();
+        }
+        if (model.getClaimedByWorker() != null) {
+            this.claimedByWorker = model.getClaimedByWorker();
+        }
+        if (model.getClaimExpiresAt() != null) {
+            this.claimExpiresAt = model.getClaimExpiresAt();
+        }
+        if (model.getClaimGeneration() > 0) {
+            this.claimGeneration = model.getClaimGeneration();
+        }
+        if (model.getLastHeartbeatAt() != null) {
+            this.lastHeartbeatAt = model.getLastHeartbeatAt();
+        }
+        if (model.getDataIterationIndex() != null) {
+            this.dataIterationIndex = model.getDataIterationIndex();
+        }
+        if (model.getTotalIterations() != null) {
+            this.totalIterations = model.getTotalIterations();
+        }
+        if (model.getIterationDataSummary() != null) {
+            this.iterationDataSummary = model.getIterationDataSummary();
+        }
+        if (model.getDatasetPath() != null) {
+            this.datasetPath = model.getDatasetPath();
+        }
+        if (model.getDatasetSha256() != null) {
+            this.datasetSha256 = model.getDatasetSha256();
+        }
     }
 
     public ExecutionResult toModel() {
@@ -175,6 +258,18 @@ public class ExecutionEntity {
         model.setTotalSteps(this.totalSteps);
         model.setFailedStepIndex(this.failedStepIndex);
         model.setErrorMessage(this.errorMessage);
+        model.setCancellationRequestedAt(this.cancellationRequestedAt);
+        model.setCancellationReason(this.cancellationReason);
+        model.setCleanupStatus(this.cleanupStatus);
+        model.setClaimedByWorker(this.claimedByWorker);
+        model.setClaimExpiresAt(this.claimExpiresAt);
+        model.setClaimGeneration(this.claimGeneration);
+        model.setLastHeartbeatAt(this.lastHeartbeatAt);
+        model.setDataIterationIndex(this.dataIterationIndex);
+        model.setTotalIterations(this.totalIterations);
+        model.setIterationDataSummary(this.iterationDataSummary);
+        model.setDatasetPath(this.datasetPath);
+        model.setDatasetSha256(this.datasetSha256);
 
         if (this.failureCategory != null || this.failureTargetObjectId != null || this.errorMessage != null) {
             StepFailureDetails details = new StepFailureDetails();
@@ -429,6 +524,110 @@ public class ExecutionEntity {
 
     public void setArtifacts(Set<ExecutionArtifactEntity> artifacts) {
         this.artifacts = artifacts;
+    }
+
+    public Instant getCancellationRequestedAt() {
+        return cancellationRequestedAt;
+    }
+
+    public void setCancellationRequestedAt(Instant cancellationRequestedAt) {
+        this.cancellationRequestedAt = cancellationRequestedAt;
+    }
+
+    public java.util.UUID getCancelledByUserId() {
+        return cancelledByUserId;
+    }
+
+    public void setCancelledByUserId(java.util.UUID cancelledByUserId) {
+        this.cancelledByUserId = cancelledByUserId;
+    }
+
+    public String getCancellationReason() {
+        return cancellationReason;
+    }
+
+    public void setCancellationReason(String cancellationReason) {
+        this.cancellationReason = cancellationReason;
+    }
+
+    public String getCleanupStatus() {
+        return cleanupStatus;
+    }
+
+    public void setCleanupStatus(String cleanupStatus) {
+        this.cleanupStatus = cleanupStatus != null ? cleanupStatus : "NOT_APPLICABLE";
+    }
+
+    public String getClaimedByWorker() {
+        return claimedByWorker;
+    }
+
+    public void setClaimedByWorker(String claimedByWorker) {
+        this.claimedByWorker = claimedByWorker;
+    }
+
+    public Instant getClaimExpiresAt() {
+        return claimExpiresAt;
+    }
+
+    public void setClaimExpiresAt(Instant claimExpiresAt) {
+        this.claimExpiresAt = claimExpiresAt;
+    }
+
+    public long getClaimGeneration() {
+        return claimGeneration;
+    }
+
+    public void setClaimGeneration(long claimGeneration) {
+        this.claimGeneration = claimGeneration;
+    }
+
+    public Instant getLastHeartbeatAt() {
+        return lastHeartbeatAt;
+    }
+
+    public void setLastHeartbeatAt(Instant lastHeartbeatAt) {
+        this.lastHeartbeatAt = lastHeartbeatAt;
+    }
+
+    public Integer getDataIterationIndex() {
+        return dataIterationIndex;
+    }
+
+    public void setDataIterationIndex(Integer dataIterationIndex) {
+        this.dataIterationIndex = dataIterationIndex;
+    }
+
+    public Integer getTotalIterations() {
+        return totalIterations;
+    }
+
+    public void setTotalIterations(Integer totalIterations) {
+        this.totalIterations = totalIterations;
+    }
+
+    public String getIterationDataSummary() {
+        return iterationDataSummary;
+    }
+
+    public void setIterationDataSummary(String iterationDataSummary) {
+        this.iterationDataSummary = iterationDataSummary;
+    }
+
+    public String getDatasetPath() {
+        return datasetPath;
+    }
+
+    public void setDatasetPath(String datasetPath) {
+        this.datasetPath = datasetPath;
+    }
+
+    public String getDatasetSha256() {
+        return datasetSha256;
+    }
+
+    public void setDatasetSha256(String datasetSha256) {
+        this.datasetSha256 = datasetSha256;
     }
 
     @Override

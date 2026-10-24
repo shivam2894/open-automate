@@ -327,7 +327,8 @@ Executes 106 unit and integration tests covering:
 | `POST` | `/api/v1/projects/{projectId}/suites/{suiteId}/duplicate` | Duplicates suite with unique ID and name | `201 Created`, `404 Not Found` |
 | `PUT` | `/api/v1/projects/{projectId}/suites/{suiteId}/reorder` | Updates ordering of test cases within the suite | `200 OK`, `400 Bad Request`, `404 Not Found` |
 | `POST` | `/api/v1/projects/{projectId}/suites/{suiteId}/validate` | Validates suite structure, duplicate links, and test case existence | `200 OK`, `404 Not Found` |
-| `POST` | `/api/v1/projects/{projectId}/suites/{suiteId}/execute` | Asynchronously starts sequential suite execution (`ISOLATED` or `SHARED_SESSION`) | `202 Accepted`, `400 Bad Request`, `404 Not Found`, `409 Conflict` |
+| `POST` | `/api/v1/projects/{projectId}/suites/{suiteId}/execute` | Asynchronously starts suite execution (`ISOLATED` or `SHARED_SESSION`, sequential or parallel with `parallelWorkers: 1..8`) | `202 Accepted`, `400 Bad Request`, `404 Not Found`, `409 Conflict`, `429 Too Many Requests` |
+| `POST` | `/api/v1/projects/{projectId}/suites/{suiteId}/executions/{executionId}/cancel` | Cancels in-flight suite execution and propagates cancellation to active child executions | `200 OK`, `400 Bad Request`, `404 Not Found` |
 | `GET` | `/api/v1/projects/{projectId}/suites/{suiteId}/executions/{executionId}` | Retrieves live or historical suite execution progress and test case summaries | `200 OK`, `404 Not Found` |
 | `GET` | `/api/v1/projects/{projectId}/suites/{suiteId}/executions` | Lists historical executions for a specific suite (persisted on disk) | `200 OK`, `404 Not Found` |
 | `GET` | `/api/v1/projects/{projectId}/suite-executions` | Lists project-wide suite execution history | `200 OK`, `404 Not Found` |
@@ -406,4 +407,8 @@ Executes 106 unit and integration tests covering:
 - [x] **Stage 8E11**: Administrative Project Governance & Ownership Override (Admin project directory, non-member project inspection, administrative ownership override, orphan prevention)
 - [x] **Stage 8E12**: API Tokens, Service Accounts, Database Ownership Invariants & Workspace Creation Lease Reconciliation Protocol (Flyway V2 migration, dual token prefixes `oat_s_...` / `oat_p_...`, partial unique index `uq_project_single_owner`, composite FK `fk_projects_owner_membership`, deferred constraint trigger `trg_verify_project_owner_integrity`, workspace creation lease `.openautomate-creation-lease.json` reconciliation & quarantine, CI/CD pipeline integration, React Service Accounts UI)
 - [x] **Stage 8F**: Security Hardening & End-to-End Validation (Comprehensive multi-stage regression testing, cross-project IDOR defense, fault-injection audit rollback verification)
-- [ ] **Stage 9**: Test Suites Parallel Workers & Scheduling (*Strictly blocked until Stage 8 approval*)
+- [x] **Stage 9A**: Safe Execution Cancellation, Thread Cleanup & State Machine Correctness
+- [x] **Stage 9B**: Multi-Worker Parallel Execution & Admission Control (16 global workers, 8 per-project fairness limit)
+- [x] **Stage 9C**: Worker Heartbeats, Lease Recovery & Claim-Generation Fencing Architecture
+- [x] **Stage 9D**: Data-Driven Test Execution (CSV/JSON Datasets, Parameter Interpolation, Safe Ingestion & Workspace Containment, 5-Layer Sensitive Data Masking, Frontend Data Provider Authoring & Preview)
+- [x] **Stage 9F**: Local Browser Matrix & Final Stage 9 Closeout (Verified local Playwright engines for Chromium, Firefox, and WebKit on macOS; multi-engine propagation across test cases, sequential and parallel suites; dynamic ExecutionSettings with browser engine selection, suite editor integration, and real-time execution modal status reporting; full 736 backend and 168 frontend regression pass)

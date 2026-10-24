@@ -10,6 +10,7 @@ public class StartSuiteExecutionRequest {
     private Integer slowMoMs = 0;
     private Integer timeoutMs = 30000;
     private SuiteBrowserMode browserMode;
+    private Integer parallelWorkers;
 
     private Boolean screenshotOnFailure = true;
     private Boolean screenshotBeforeStep = false;
@@ -19,6 +20,14 @@ public class StartSuiteExecutionRequest {
     private String gitRevision;
 
     public StartSuiteExecutionRequest() {
+    }
+
+    public Integer getParallelWorkers() {
+        return parallelWorkers;
+    }
+
+    public void setParallelWorkers(Integer parallelWorkers) {
+        this.parallelWorkers = parallelWorkers;
     }
 
     public String getGitRevision() {
@@ -151,5 +160,42 @@ public class StartSuiteExecutionRequest {
 
     public void setTraceRecordingMode(com.openautomate.model.execution.TraceRecordingMode traceRecordingMode) {
         setTraceMode(traceRecordingMode);
+    }
+
+    private String scheduleId;
+    private String triggerIdempotencyKey;
+
+    public String getScheduleId() {
+        return scheduleId;
+    }
+
+    public void setScheduleId(String scheduleId) {
+        this.scheduleId = scheduleId;
+    }
+
+    public String getTriggerIdempotencyKey() {
+        return triggerIdempotencyKey;
+    }
+
+    public void setTriggerIdempotencyKey(String triggerIdempotencyKey) {
+        this.triggerIdempotencyKey = triggerIdempotencyKey;
+    }
+
+    private com.openautomate.model.execution.BrowserEngine browser;
+
+    public com.openautomate.model.execution.BrowserEngine getBrowser() {
+        return browser;
+    }
+
+    public void setBrowser(com.openautomate.model.execution.BrowserEngine browser) {
+        this.browser = browser;
+    }
+
+    public com.openautomate.model.execution.BrowserEngine getBrowserEngine() {
+        return getBrowser();
+    }
+
+    public void setBrowserEngine(com.openautomate.model.execution.BrowserEngine browserEngine) {
+        setBrowser(browserEngine);
     }
 }

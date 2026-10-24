@@ -22,6 +22,8 @@ vi.mock('../api/client', () => ({
     listAllProjectSuiteExecutions: vi.fn(),
     listTestCases: vi.fn(),
     getExecution: vi.fn(),
+    validateDataset: vi.fn(),
+    previewDataset: vi.fn(),
     getSuiteHtmlReportUrl: vi.fn((p, s, e) => `/api/v1/projects/${p}/suites/${s}/executions/${e}/report.html`),
     getSuiteJsonReportUrl: vi.fn((p, s, e) => `/api/v1/projects/${p}/suites/${s}/executions/${e}/report.json`),
   },
@@ -279,6 +281,8 @@ describe('Stage 7: Test Suites Frontend', () => {
           tags: [],
           failurePolicy: 'STOP_ON_FAILURE',
           browserMode: 'ISOLATED',
+          browser: 'CHROMIUM',
+          parallelWorkers: 1,
           testCaseIds: ['tc-1', 'tc-2'],
         });
         expect(onSaved).toHaveBeenCalledWith(createdSuite);
@@ -297,6 +301,7 @@ describe('Stage 7: Test Suites Frontend', () => {
         tags: [],
         failurePolicy: 'CONTINUE_ON_FAILURE',
         browserMode: 'SHARED_SESSION',
+        parallelWorkers: 1,
         testCasesCount: 1,
         testCases: [
           { id: 'link-1', testCaseId: 'tc-1', testCaseName: 'Login Test', order: 1, exists: true },
@@ -328,6 +333,9 @@ describe('Stage 7: Test Suites Frontend', () => {
       const sharedRadio = screen.getByLabelText(/Shared Session/i);
       fireEvent.click(sharedRadio);
 
+      // Verify Shared Session Incompatibility notice is shown
+      expect(screen.getByText(/Shared Session Incompatibility/i)).toBeInTheDocument();
+
       // Add Test Case 1
       fireEvent.click(screen.getByRole('button', { name: /Add Test Case/i }));
 
@@ -341,10 +349,80 @@ describe('Stage 7: Test Suites Frontend', () => {
           tags: [],
           failurePolicy: 'CONTINUE_ON_FAILURE',
           browserMode: 'SHARED_SESSION',
+          browser: 'CHROMIUM',
+          parallelWorkers: 1,
           testCaseIds: ['tc-1'],
         });
         expect(onSaved).toHaveBeenCalledWith(createdSuite);
         expect(onClose).toHaveBeenCalled();
+      });
+    });
+
+    it('creates a test suite with parallelWorkers = 4 in ISOLATED mode', async () => {
+      const onSaved = vi.fn();
+      const onClose = vi.fn();
+
+      const createdSuite: TestSuite = {
+        schemaVersion: '1.0',
+        id: 'suite-parallel',
+        name: 'Parallel Smoke Suite',
+        tags: [],
+        failurePolicy: 'CONTINUE_ON_FAILURE',
+        browserMode: 'ISOLATED',
+        parallelWorkers: 4,
+        testCasesCount: 2,
+        testCases: [
+          { id: 'link-1', testCaseId: 'tc-1', testCaseName: 'TC 1', order: 1, exists: true },
+          { id: 'link-2', testCaseId: 'tc-2', testCaseName: 'TC 2', order: 2, exists: true },
+        ],
+        createdAt: '2026-10-24T12:00:00Z',
+        updatedAt: '2026-10-24T12:00:00Z',
+      };
+      vi.mocked(api.createTestSuite).mockResolvedValue(createdSuite);
+
+      render(
+        <TestSuiteEditorModal
+          isOpen={true}
+          projectId="proj-1"
+          suiteId={null}
+          onClose={onClose}
+          onSaved={onSaved}
+        />
+      );
+
+      await waitFor(() => {
+        expect(screen.getByPlaceholderText('e.g. Smoke_Regression_Suite')).toBeInTheDocument();
+      });
+
+      fireEvent.change(screen.getByPlaceholderText('e.g. Smoke_Regression_Suite'), {
+        target: { value: 'Parallel Smoke Suite' },
+      });
+
+      // Adjust slider to 4 workers
+      const slider = screen.getByRole('slider');
+      fireEvent.change(slider, { target: { value: '4' } });
+
+      expect(screen.getByText('Parallel (4 workers)')).toBeInTheDocument();
+
+      // Add Test Cases
+      fireEvent.click(screen.getByRole('button', { name: /Add Test Case/i }));
+      fireEvent.change(screen.getByRole('combobox'), { target: { value: 'tc-2' } });
+      fireEvent.click(screen.getByRole('button', { name: /Add Test Case/i }));
+
+      // Submit
+      fireEvent.click(screen.getByRole('button', { name: 'Create Suite' }));
+
+      await waitFor(() => {
+        expect(api.createTestSuite).toHaveBeenCalledWith('proj-1', {
+          name: 'Parallel Smoke Suite',
+          description: undefined,
+          tags: [],
+          failurePolicy: 'CONTINUE_ON_FAILURE',
+          browserMode: 'ISOLATED',
+          browser: 'CHROMIUM',
+          parallelWorkers: 4,
+          testCaseIds: ['tc-1', 'tc-2'],
+        });
       });
     });
 
@@ -463,6 +541,206 @@ describe('Stage 7: Test Suites Frontend', () => {
       expect(screen.getByText('Gateway connection failed')).toBeInTheDocument();
       expect(screen.getByText('NOT RUN')).toBeInTheDocument();
       expect(screen.getByText('Inspect Result')).toBeInTheDocument();
+    });
+
+    it('displays parallel workers badge and parallel execution breakdown header', async () => {
+      const parallelExecution: SuiteExecutionResult = {
+        suiteExecutionId: 'sexec-parallel',
+        projectId: 'proj-1',
+        suiteId: 'suite-003',
+        suiteName: 'Fast Parallel Suite',
+        status: 'RUNNING',
+        failurePolicy: 'CONTINUE_ON_FAILURE',
+        browserMode: 'ISOLATED',
+        parallelWorkers: 4,
+        durationMs: 2100,
+        totalTestCases: 4,
+        passedCount: 1,
+        failedCount: 0,
+        notRunCount: 0,
+        currentTestCaseIndex: 2,
+        testCaseResults: [
+          {
+            order: 1,
+            testCaseId: 'tc-1',
+            testCaseName: 'TC 1',
+            executionId: 'exec-tc-1',
+            status: 'PASSED',
+            durationMs: 950,
+          },
+          {
+            order: 2,
+            testCaseId: 'tc-2',
+            testCaseName: 'TC 2',
+            executionId: 'exec-tc-2',
+            status: 'RUNNING',
+            durationMs: 0,
+          },
+          {
+            order: 3,
+            testCaseId: 'tc-3',
+            testCaseName: 'TC 3',
+            executionId: 'exec-tc-3',
+            status: 'RUNNING',
+            durationMs: 0,
+          },
+          {
+            order: 4,
+            testCaseId: 'tc-4',
+            testCaseName: 'TC 4',
+            executionId: null,
+            status: 'QUEUED',
+            durationMs: 0,
+          },
+        ],
+      };
+
+      vi.mocked(api.getSuiteExecution).mockResolvedValue(parallelExecution);
+
+      render(
+        <SuiteExecutionModal
+          isOpen={true}
+          projectId="proj-1"
+          suiteId="suite-003"
+          executionId="sexec-parallel"
+          onClose={vi.fn()}
+        />
+      );
+
+      await waitFor(() => {
+        expect(screen.getByText('Parallel (4 workers)')).toBeInTheDocument();
+        expect(screen.getByText('Parallel Test Cases Execution Breakdown (4 workers)')).toBeInTheDocument();
+        expect(screen.getByText(/Executing in parallel \(4 workers\) — 1 of 4 finished/i)).toBeInTheDocument();
+      });
+    });
+
+    it('renders data-driven iteration badges and masked iteration summaries in suite execution', async () => {
+      const dataDrivenExecution: SuiteExecutionResult = {
+        suiteExecutionId: 'sexec-data-driven',
+        projectId: 'proj-1',
+        suiteId: 'suite-001',
+        suiteName: 'Data Driven Suite',
+        status: 'PASSED',
+        failurePolicy: 'CONTINUE_ON_FAILURE',
+        browserMode: 'ISOLATED',
+        durationMs: 4500,
+        totalTestCases: 2,
+        passedCount: 2,
+        failedCount: 0,
+        notRunCount: 0,
+        currentTestCaseIndex: 2,
+        testCaseResults: [
+          {
+            order: 1,
+            testCaseId: 'tc-login',
+            testCaseName: 'Login Test [1/2]',
+            executionId: 'exec-1',
+            status: 'PASSED',
+            durationMs: 2100,
+            iterationIndex: 1,
+            totalIterations: 2,
+            iterationDataSummary: 'username=admin, password=[MASKED]',
+            datasetPath: 'data/users.csv',
+            datasetSha256: 'abc123456789',
+          },
+          {
+            order: 2,
+            testCaseId: 'tc-login',
+            testCaseName: 'Login Test [2/2]',
+            executionId: 'exec-2',
+            status: 'PASSED',
+            durationMs: 2400,
+            iterationIndex: 2,
+            totalIterations: 2,
+            iterationDataSummary: 'username=guest, password=[MASKED]',
+            datasetPath: 'data/users.csv',
+            datasetSha256: 'abc123456789',
+          },
+        ],
+      };
+
+      vi.mocked(api.getSuiteExecution).mockResolvedValue(dataDrivenExecution);
+
+      render(
+        <SuiteExecutionModal
+          isOpen={true}
+          projectId="proj-1"
+          suiteId="suite-001"
+          executionId="sexec-data-driven"
+          onClose={vi.fn()}
+        />
+      );
+
+      await waitFor(() => {
+        expect(screen.getByText('Login Test [1/2]')).toBeInTheDocument();
+        expect(screen.getByText('Iteration 1/2')).toBeInTheDocument();
+        expect(screen.getByText('Data: username=admin, password=[MASKED]')).toBeInTheDocument();
+        expect(screen.getByText('Login Test [2/2]')).toBeInTheDocument();
+        expect(screen.getByText('Iteration 2/2')).toBeInTheDocument();
+        expect(screen.getByText('Data: username=guest, password=[MASKED]')).toBeInTheDocument();
+      });
+    });
+
+    it('configures, validates and previews Data Provider in TestSuiteEditorModal', async () => {
+      vi.mocked(api.listTestCases).mockResolvedValue([
+        { id: 'tc-1', name: 'Login Test', description: '', tags: [], stepCount: 2, createdAt: '', updatedAt: '' },
+      ]);
+      vi.mocked(api.getTestSuite).mockResolvedValue(mockSuites[0]);
+      vi.mocked(api.validateDataset).mockResolvedValue({
+        valid: true,
+        format: 'CSV',
+        filePath: 'data/users.csv',
+        sha256: '9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08',
+        rowCount: 3,
+        columns: ['username', 'password', 'role'],
+        previewRows: [
+          { username: 'admin', password: 'secret', role: 'ADMIN' },
+          { username: 'user1', password: 'pwd', role: 'USER' },
+        ],
+      });
+
+      render(
+        <TestSuiteEditorModal
+          isOpen={true}
+          projectId="proj-1"
+          suiteId="suite-001"
+          onClose={vi.fn()}
+          onSaved={vi.fn()}
+        />
+      );
+
+      await waitFor(() => {
+        expect(screen.getByDisplayValue('Smoke Test Suite')).toBeInTheDocument();
+      });
+
+      // Find the first "Data Provider" button on the first link
+      const dpButtons = screen.getAllByRole('button', { name: /Data Provider/i });
+      expect(dpButtons.length).toBeGreaterThan(0);
+      fireEvent.click(dpButtons[0]);
+
+      // Now Data-Driven Test Configuration drawer should be expanded
+      await waitFor(() => {
+        expect(screen.getByText('Data-Driven Test Configuration')).toBeInTheDocument();
+      });
+
+      // Type file path
+      const pathInput = screen.getByPlaceholderText('e.g. data/users.csv or data/test-cases.json');
+      fireEvent.change(pathInput, { target: { value: 'data/users.csv' } });
+
+      // Click "Validate & Preview"
+      const validateBtn = screen.getByRole('button', { name: /Validate & Preview/i });
+      fireEvent.click(validateBtn);
+
+      await waitFor(() => {
+        expect(api.validateDataset).toHaveBeenCalledWith('proj-1', {
+          file: 'data/users.csv',
+          type: 'CSV',
+        });
+        expect(screen.getByText(/Valid Dataset: 3 rows, 3 columns/i)).toBeInTheDocument();
+        expect(screen.getByText(/SHA-256: 9f86d081884c7d65/i)).toBeInTheDocument();
+        expect(screen.getByText('admin')).toBeInTheDocument();
+        expect(screen.getByText('user1')).toBeInTheDocument();
+      });
     });
   });
 });

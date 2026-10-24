@@ -472,6 +472,7 @@ export const TestCaseListSection: React.FC<TestCaseListSectionProps> = ({ projec
               captureScreenshotsAfterStep: Boolean(prevExec.screenshotAfterStep),
               captureFullPageScreenshots: Boolean(prevExec.fullPageScreenshot),
               traceRecordingMode: prevExec.traceMode || 'ON_FAILURE',
+              browserEngine: prevExec.browser || executionSettings.browserEngine || 'CHROMIUM',
             };
           }
           const target = testCases.find((t) => t.id === tcId) || ({ id: tcId, name: tcId } as TestCaseSummary);

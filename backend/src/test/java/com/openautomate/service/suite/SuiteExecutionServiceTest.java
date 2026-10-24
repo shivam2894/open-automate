@@ -389,7 +389,7 @@ class SuiteExecutionServiceTest {
 
         await().atMost(5, TimeUnit.SECONDS).untilAsserted(() -> {
             SuiteExecutionResponse finished = suiteExecutionService.getExecution(projectId, initial.getSuiteExecutionId());
-            assertThat(finished.getStatus()).isEqualTo(SuiteExecutionStatus.FAILED);
+            assertThat(finished.getStatus()).isEqualTo(SuiteExecutionStatus.ERROR);
         });
 
         // mockSession.close() MUST be called in finally block

@@ -39,6 +39,9 @@ public class SuiteExecutionEntity {
     @Column(name = "browser_mode", length = 32, nullable = false)
     private SuiteBrowserMode browserMode;
 
+    @Column(name = "parallel_workers", nullable = false)
+    private int parallelWorkers = 1;
+
     @Column(name = "git_commit_sha", length = 64)
     private String gitCommitSha;
 
@@ -97,6 +100,30 @@ public class SuiteExecutionEntity {
     @Column(name = "triggered_by", length = 64)
     private String triggeredBy;
 
+    @Column(name = "cancellation_requested_at")
+    private Instant cancellationRequestedAt;
+
+    @Column(name = "cancelled_by_user_id")
+    private java.util.UUID cancelledByUserId;
+
+    @Column(name = "cancellation_reason", length = 255)
+    private String cancellationReason;
+
+    @Column(name = "cleanup_status", length = 32, nullable = false)
+    private String cleanupStatus = "NOT_APPLICABLE";
+
+    @Column(name = "dataset_path", length = 1024)
+    private String datasetPath;
+
+    @Column(name = "dataset_sha256", length = 64)
+    private String datasetSha256;
+
+    @Column(name = "schedule_id", length = 64)
+    private String scheduleId;
+
+    @Column(name = "trigger_idempotency_key", length = 128, unique = true)
+    private String triggerIdempotencyKey;
+
     @OneToMany(mappedBy = "suiteExecution", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
     @OrderBy("runOrder ASC")
     private List<SuiteTestCaseExecutionEntity> testCaseResults = new ArrayList<>();
@@ -109,11 +136,15 @@ public class SuiteExecutionEntity {
         SuiteExecutionEntity entity = new SuiteExecutionEntity();
         entity.setId(model.getSuiteExecutionId());
         entity.setProject(project);
+        entity.setCancellationRequestedAt(model.getCancellationRequestedAt());
+        entity.setCancellationReason(model.getCancellationReason());
+        entity.setCleanupStatus(model.getCleanupStatus() != null ? model.getCleanupStatus() : "NOT_APPLICABLE");
         entity.setSuiteId(model.getSuiteId());
         entity.setSuiteName(model.getSuiteName());
         entity.setStatus(model.getStatus());
         entity.setFailurePolicy(model.getFailurePolicy());
         entity.setBrowserMode(model.getBrowserMode());
+        entity.setParallelWorkers(model.getParallelWorkers());
         entity.setGitCommitSha(model.getGitCommitSha());
         entity.setStartTime(model.getStartTime() != null ? model.getStartTime() : Instant.now());
         entity.setEndTime(model.getEndTime());
@@ -131,6 +162,10 @@ public class SuiteExecutionEntity {
         entity.setScreenshotBeforeStep(model.getScreenshotBeforeStep());
         entity.setScreenshotAfterStep(model.getScreenshotAfterStep());
         entity.setTraceMode(model.getTraceMode());
+        entity.setDatasetPath(model.getDatasetPath());
+        entity.setDatasetSha256(model.getDatasetSha256());
+        entity.setScheduleId(model.getScheduleId());
+        entity.setTriggerIdempotencyKey(model.getTriggerIdempotencyKey());
         return entity;
     }
 
@@ -141,6 +176,7 @@ public class SuiteExecutionEntity {
         this.status = model.getStatus();
         this.failurePolicy = model.getFailurePolicy();
         this.browserMode = model.getBrowserMode();
+        this.parallelWorkers = model.getParallelWorkers();
         this.gitCommitSha = model.getGitCommitSha();
         if (model.getStartTime() != null) {
             this.startTime = model.getStartTime();
@@ -158,9 +194,26 @@ public class SuiteExecutionEntity {
         this.failureSummary = model.getFailureSummary();
         this.screenshotOnFailure = model.getScreenshotOnFailure();
         this.screenshotBeforeStep = model.getScreenshotBeforeStep();
+        this.cancellationRequestedAt = model.getCancellationRequestedAt();
+        this.cancellationReason = model.getCancellationReason();
+        if (model.getCleanupStatus() != null) {
+            this.cleanupStatus = model.getCleanupStatus();
+        }
         this.screenshotAfterStep = model.getScreenshotAfterStep();
         this.fullPageScreenshot = model.getFullPageScreenshot();
         this.traceMode = model.getTraceMode();
+        if (model.getDatasetPath() != null) {
+            this.datasetPath = model.getDatasetPath();
+        }
+        if (model.getDatasetSha256() != null) {
+            this.datasetSha256 = model.getDatasetSha256();
+        }
+        if (model.getScheduleId() != null) {
+            this.scheduleId = model.getScheduleId();
+        }
+        if (model.getTriggerIdempotencyKey() != null) {
+            this.triggerIdempotencyKey = model.getTriggerIdempotencyKey();
+        }
     }
 
     public SuiteExecutionResult toModel() {
@@ -172,6 +225,7 @@ public class SuiteExecutionEntity {
         model.setStatus(this.status);
         model.setFailurePolicy(this.failurePolicy);
         model.setBrowserMode(this.browserMode);
+        model.setParallelWorkers(this.parallelWorkers);
         model.setGitCommitSha(this.gitCommitSha);
         model.setStartTime(this.startTime);
         model.setEndTime(this.endTime);
@@ -186,10 +240,17 @@ public class SuiteExecutionEntity {
         model.setStopReason(this.stopReason);
         model.setFailureSummary(this.failureSummary);
         model.setScreenshotOnFailure(this.screenshotOnFailure);
+        model.setDatasetPath(this.datasetPath);
+        model.setDatasetSha256(this.datasetSha256);
         model.setScreenshotBeforeStep(this.screenshotBeforeStep);
         model.setScreenshotAfterStep(this.screenshotAfterStep);
         model.setFullPageScreenshot(this.fullPageScreenshot);
         model.setTraceMode(this.traceMode);
+        model.setCancellationRequestedAt(this.cancellationRequestedAt);
+        model.setCancellationReason(this.cancellationReason);
+        model.setCleanupStatus(this.cleanupStatus);
+        model.setScheduleId(this.scheduleId);
+        model.setTriggerIdempotencyKey(this.triggerIdempotencyKey);
 
         if (this.testCaseResults != null) {
             List<TestCaseExecutionSummary> cases = new ArrayList<>();
@@ -256,6 +317,14 @@ public class SuiteExecutionEntity {
 
     public void setBrowserMode(SuiteBrowserMode browserMode) {
         this.browserMode = browserMode;
+    }
+
+    public int getParallelWorkers() {
+        return parallelWorkers >= 1 ? parallelWorkers : 1;
+    }
+
+    public void setParallelWorkers(int parallelWorkers) {
+        this.parallelWorkers = parallelWorkers >= 1 ? parallelWorkers : 1;
     }
 
     public Instant getStartTime() {
@@ -416,6 +485,70 @@ public class SuiteExecutionEntity {
 
     public void setGitCommitSha(String gitCommitSha) {
         this.gitCommitSha = gitCommitSha;
+    }
+
+    public Instant getCancellationRequestedAt() {
+        return cancellationRequestedAt;
+    }
+
+    public void setCancellationRequestedAt(Instant cancellationRequestedAt) {
+        this.cancellationRequestedAt = cancellationRequestedAt;
+    }
+
+    public java.util.UUID getCancelledByUserId() {
+        return cancelledByUserId;
+    }
+
+    public void setCancelledByUserId(java.util.UUID cancelledByUserId) {
+        this.cancelledByUserId = cancelledByUserId;
+    }
+
+    public String getCancellationReason() {
+        return cancellationReason;
+    }
+
+    public void setCancellationReason(String cancellationReason) {
+        this.cancellationReason = cancellationReason;
+    }
+
+    public String getCleanupStatus() {
+        return cleanupStatus;
+    }
+
+    public void setCleanupStatus(String cleanupStatus) {
+        this.cleanupStatus = cleanupStatus != null ? cleanupStatus : "NOT_APPLICABLE";
+    }
+
+    public String getDatasetPath() {
+        return datasetPath;
+    }
+
+    public void setDatasetPath(String datasetPath) {
+        this.datasetPath = datasetPath;
+    }
+
+    public String getDatasetSha256() {
+        return datasetSha256;
+    }
+
+    public void setDatasetSha256(String datasetSha256) {
+        this.datasetSha256 = datasetSha256;
+    }
+
+    public String getScheduleId() {
+        return scheduleId;
+    }
+
+    public void setScheduleId(String scheduleId) {
+        this.scheduleId = scheduleId;
+    }
+
+    public String getTriggerIdempotencyKey() {
+        return triggerIdempotencyKey;
+    }
+
+    public void setTriggerIdempotencyKey(String triggerIdempotencyKey) {
+        this.triggerIdempotencyKey = triggerIdempotencyKey;
     }
 
     @Override

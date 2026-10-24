@@ -20,6 +20,7 @@ public class SuiteExecutionResult {
     private SuiteExecutionStatus status = SuiteExecutionStatus.QUEUED;
     private FailurePolicy failurePolicy = FailurePolicy.CONTINUE_ON_FAILURE;
     private SuiteBrowserMode browserMode = SuiteBrowserMode.ISOLATED;
+    private int parallelWorkers = 1;
     private Instant startTime;
     private Instant endTime;
     private long durationMs;
@@ -39,17 +40,30 @@ public class SuiteExecutionResult {
     }
 
     public SuiteExecutionResult(String suiteExecutionId, String projectId, String suiteId, String suiteName, FailurePolicy failurePolicy) {
-        this(suiteExecutionId, projectId, suiteId, suiteName, failurePolicy, SuiteBrowserMode.ISOLATED);
+        this(suiteExecutionId, projectId, suiteId, suiteName, failurePolicy, SuiteBrowserMode.ISOLATED, 1);
     }
 
     public SuiteExecutionResult(String suiteExecutionId, String projectId, String suiteId, String suiteName, FailurePolicy failurePolicy, SuiteBrowserMode browserMode) {
+        this(suiteExecutionId, projectId, suiteId, suiteName, failurePolicy, browserMode, 1);
+    }
+
+    public SuiteExecutionResult(String suiteExecutionId, String projectId, String suiteId, String suiteName, FailurePolicy failurePolicy, SuiteBrowserMode browserMode, int parallelWorkers) {
         this.suiteExecutionId = suiteExecutionId;
         this.projectId = projectId;
         this.suiteId = suiteId;
         this.suiteName = suiteName;
         this.failurePolicy = failurePolicy != null ? failurePolicy : FailurePolicy.CONTINUE_ON_FAILURE;
         this.browserMode = browserMode != null ? browserMode : SuiteBrowserMode.ISOLATED;
+        this.parallelWorkers = parallelWorkers >= 1 ? parallelWorkers : 1;
         this.status = SuiteExecutionStatus.QUEUED;
+    }
+
+    public int getParallelWorkers() {
+        return parallelWorkers >= 1 ? parallelWorkers : 1;
+    }
+
+    public void setParallelWorkers(int parallelWorkers) {
+        this.parallelWorkers = parallelWorkers >= 1 ? parallelWorkers : 1;
     }
 
     public String getSuiteExecutionId() {
@@ -264,5 +278,89 @@ public class SuiteExecutionResult {
 
     public void setGitCommitSha(String gitCommitSha) {
         this.gitCommitSha = gitCommitSha;
+    }
+
+    private String cancellationReason;
+    private Instant cancellationRequestedAt;
+    private java.util.UUID cancelledByUserId;
+    private String cleanupStatus = "NOT_APPLICABLE";
+
+    public String getCancellationReason() {
+        return cancellationReason;
+    }
+
+    public void setCancellationReason(String cancellationReason) {
+        this.cancellationReason = cancellationReason;
+    }
+
+    public Instant getCancellationRequestedAt() {
+        return cancellationRequestedAt;
+    }
+
+    public void setCancellationRequestedAt(Instant cancellationRequestedAt) {
+        this.cancellationRequestedAt = cancellationRequestedAt;
+    }
+
+    public java.util.UUID getCancelledByUserId() {
+        return cancelledByUserId;
+    }
+
+    public void setCancelledByUserId(java.util.UUID cancelledByUserId) {
+        this.cancelledByUserId = cancelledByUserId;
+    }
+
+    public String getCleanupStatus() {
+        return cleanupStatus;
+    }
+
+    public void setCleanupStatus(String cleanupStatus) {
+        this.cleanupStatus = cleanupStatus != null ? cleanupStatus : "NOT_APPLICABLE";
+    }
+
+    private String datasetPath;
+    private String datasetSha256;
+    private String scheduleId;
+    private String triggerIdempotencyKey;
+
+    public String getDatasetPath() {
+        return datasetPath;
+    }
+
+    public void setDatasetPath(String datasetPath) {
+        this.datasetPath = datasetPath;
+    }
+
+    public String getDatasetSha256() {
+        return datasetSha256;
+    }
+
+    public void setDatasetSha256(String datasetSha256) {
+        this.datasetSha256 = datasetSha256;
+    }
+
+    public String getScheduleId() {
+        return scheduleId;
+    }
+
+    public void setScheduleId(String scheduleId) {
+        this.scheduleId = scheduleId;
+    }
+
+    public String getTriggerIdempotencyKey() {
+        return triggerIdempotencyKey;
+    }
+
+    public void setTriggerIdempotencyKey(String triggerIdempotencyKey) {
+        this.triggerIdempotencyKey = triggerIdempotencyKey;
+    }
+
+    private com.openautomate.model.execution.BrowserEngine browser = com.openautomate.model.execution.BrowserEngine.CHROMIUM;
+
+    public com.openautomate.model.execution.BrowserEngine getBrowser() {
+        return browser != null ? browser : com.openautomate.model.execution.BrowserEngine.CHROMIUM;
+    }
+
+    public void setBrowser(com.openautomate.model.execution.BrowserEngine browser) {
+        this.browser = browser != null ? browser : com.openautomate.model.execution.BrowserEngine.CHROMIUM;
     }
 }

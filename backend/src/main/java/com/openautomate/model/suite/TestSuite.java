@@ -19,6 +19,8 @@ public class TestSuite {
     private List<String> tags = new ArrayList<>();
     private FailurePolicy failurePolicy = FailurePolicy.CONTINUE_ON_FAILURE;
     private SuiteBrowserMode browserMode = SuiteBrowserMode.ISOLATED;
+    private com.openautomate.model.execution.BrowserEngine browser = com.openautomate.model.execution.BrowserEngine.CHROMIUM;
+    private int parallelWorkers = 1;
     private List<TestSuiteTestCaseLink> testCases = new ArrayList<>();
     private String createdAt;
     private String updatedAt;
@@ -29,11 +31,18 @@ public class TestSuite {
     public TestSuite(String id, String name, String description, List<String> tags,
                      FailurePolicy failurePolicy, List<TestSuiteTestCaseLink> testCases,
                      String createdAt, String updatedAt) {
-        this(id, name, description, tags, failurePolicy, SuiteBrowserMode.ISOLATED, testCases, createdAt, updatedAt);
+        this(id, name, description, tags, failurePolicy, SuiteBrowserMode.ISOLATED, 1, testCases, createdAt, updatedAt);
     }
 
     public TestSuite(String id, String name, String description, List<String> tags,
                      FailurePolicy failurePolicy, SuiteBrowserMode browserMode,
+                     List<TestSuiteTestCaseLink> testCases, String createdAt, String updatedAt) {
+        this(id, name, description, tags, failurePolicy, browserMode, 1, testCases, createdAt, updatedAt);
+    }
+
+    public TestSuite(String id, String name, String description, List<String> tags,
+                     FailurePolicy failurePolicy, SuiteBrowserMode browserMode,
+                     int parallelWorkers,
                      List<TestSuiteTestCaseLink> testCases, String createdAt, String updatedAt) {
         this.schemaVersion = "1.0";
         this.id = id;
@@ -44,11 +53,16 @@ public class TestSuite {
         }
         this.failurePolicy = failurePolicy != null ? failurePolicy : FailurePolicy.CONTINUE_ON_FAILURE;
         this.browserMode = browserMode != null ? browserMode : SuiteBrowserMode.ISOLATED;
+        this.parallelWorkers = parallelWorkers;
         if (testCases != null) {
             this.testCases = new ArrayList<>(testCases);
         }
         this.createdAt = createdAt;
         this.updatedAt = updatedAt;
+    }
+
+    public TestSuite(String name, FailurePolicy failurePolicy, SuiteBrowserMode browserMode, int parallelWorkers) {
+        this(null, name, null, null, failurePolicy, browserMode, parallelWorkers, null, null, null);
     }
 
     public String getSchemaVersion() {
@@ -107,6 +121,22 @@ public class TestSuite {
         this.browserMode = browserMode != null ? browserMode : SuiteBrowserMode.ISOLATED;
     }
 
+    public com.openautomate.model.execution.BrowserEngine getBrowser() {
+        return browser != null ? browser : com.openautomate.model.execution.BrowserEngine.CHROMIUM;
+    }
+
+    public void setBrowser(com.openautomate.model.execution.BrowserEngine browser) {
+        this.browser = browser != null ? browser : com.openautomate.model.execution.BrowserEngine.CHROMIUM;
+    }
+
+    public int getParallelWorkers() {
+        return parallelWorkers;
+    }
+
+    public void setParallelWorkers(int parallelWorkers) {
+        this.parallelWorkers = parallelWorkers;
+    }
+
     public List<TestSuiteTestCaseLink> getTestCases() {
         return testCases;
     }
@@ -143,12 +173,13 @@ public class TestSuite {
                 Objects.equals(tags, testSuite.tags) &&
                 failurePolicy == testSuite.failurePolicy &&
                 browserMode == testSuite.browserMode &&
+                parallelWorkers == testSuite.parallelWorkers &&
                 Objects.equals(testCases, testSuite.testCases);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(schemaVersion, id, name, description, tags, failurePolicy, browserMode, testCases);
+        return Objects.hash(schemaVersion, id, name, description, tags, failurePolicy, browserMode, parallelWorkers, testCases);
     }
 
     @Override
@@ -158,6 +189,7 @@ public class TestSuite {
                 ", name='" + name + '\'' +
                 ", failurePolicy=" + failurePolicy +
                 ", browserMode=" + browserMode +
+                ", parallelWorkers=" + parallelWorkers +
                 ", testCasesCount=" + (testCases != null ? testCases.size() : 0) +
                 '}';
     }

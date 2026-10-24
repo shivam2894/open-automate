@@ -18,6 +18,11 @@ public class TestCaseExecutionSummary {
     private long durationMs;
     private String errorMessage;
     private com.openautomate.model.execution.TraceArtifact traceArtifact;
+    private Integer iterationIndex;
+    private Integer totalIterations;
+    private String iterationDataSummary;
+    private String datasetPath;
+    private String datasetSha256;
 
     public TestCaseExecutionSummary() {
     }
@@ -26,6 +31,16 @@ public class TestCaseExecutionSummary {
         this.order = order;
         this.testCaseId = testCaseId;
         this.testCaseName = testCaseName;
+        this.status = TestCaseExecutionSummaryStatus.QUEUED;
+    }
+
+    public TestCaseExecutionSummary(int order, String testCaseId, String testCaseName, Integer iterationIndex, Integer totalIterations, String iterationDataSummary) {
+        this.order = order;
+        this.testCaseId = testCaseId;
+        this.testCaseName = testCaseName;
+        this.iterationIndex = iterationIndex;
+        this.totalIterations = totalIterations;
+        this.iterationDataSummary = iterationDataSummary;
         this.status = TestCaseExecutionSummaryStatus.QUEUED;
     }
 
@@ -91,6 +106,46 @@ public class TestCaseExecutionSummary {
 
     public void setTraceArtifact(com.openautomate.model.execution.TraceArtifact traceArtifact) {
         this.traceArtifact = traceArtifact;
+    }
+
+    public Integer getIterationIndex() {
+        return iterationIndex;
+    }
+
+    public void setIterationIndex(Integer iterationIndex) {
+        this.iterationIndex = iterationIndex;
+    }
+
+    public Integer getTotalIterations() {
+        return totalIterations;
+    }
+
+    public void setTotalIterations(Integer totalIterations) {
+        this.totalIterations = totalIterations;
+    }
+
+    public String getIterationDataSummary() {
+        return iterationDataSummary;
+    }
+
+    public void setIterationDataSummary(String iterationDataSummary) {
+        this.iterationDataSummary = iterationDataSummary;
+    }
+
+    public String getDatasetPath() {
+        return datasetPath;
+    }
+
+    public void setDatasetPath(String datasetPath) {
+        this.datasetPath = datasetPath;
+    }
+
+    public String getDatasetSha256() {
+        return datasetSha256;
+    }
+
+    public void setDatasetSha256(String datasetSha256) {
+        this.datasetSha256 = datasetSha256;
     }
 
     @Override

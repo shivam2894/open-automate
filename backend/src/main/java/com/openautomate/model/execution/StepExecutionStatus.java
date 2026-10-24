@@ -7,6 +7,7 @@ public enum StepExecutionStatus {
     PASSED,
     FAILED,
     SKIPPED,
+    CANCELLED,
     ERROR;
 
     public boolean isTerminal() {

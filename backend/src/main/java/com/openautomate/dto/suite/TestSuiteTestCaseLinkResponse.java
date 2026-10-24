@@ -10,16 +10,22 @@ public class TestSuiteTestCaseLinkResponse {
     private String testCaseName;
     private int order;
     private boolean exists;
+    private com.openautomate.model.data.DataProviderConfig dataProvider;
 
     public TestSuiteTestCaseLinkResponse() {
     }
 
     public TestSuiteTestCaseLinkResponse(String id, String testCaseId, String testCaseName, int order, boolean exists) {
+        this(id, testCaseId, testCaseName, order, exists, null);
+    }
+
+    public TestSuiteTestCaseLinkResponse(String id, String testCaseId, String testCaseName, int order, boolean exists, com.openautomate.model.data.DataProviderConfig dataProvider) {
         this.id = id;
         this.testCaseId = testCaseId;
         this.testCaseName = testCaseName;
         this.order = order;
         this.exists = exists;
+        this.dataProvider = dataProvider;
     }
 
     public String getId() {
@@ -60,5 +66,13 @@ public class TestSuiteTestCaseLinkResponse {
 
     public void setExists(boolean exists) {
         this.exists = exists;
+    }
+
+    public com.openautomate.model.data.DataProviderConfig getDataProvider() {
+        return dataProvider;
+    }
+
+    public void setDataProvider(com.openautomate.model.data.DataProviderConfig dataProvider) {
+        this.dataProvider = dataProvider;
     }
 }

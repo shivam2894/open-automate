@@ -14,6 +14,7 @@ import com.openautomate.dto.execution.ExecutionSummaryResponse;
 import com.openautomate.exception.ExecutionNotFoundException;
 import com.openautomate.exception.GitOperationException;
 import com.openautomate.exception.ProjectNotFoundException;
+import com.openautomate.exception.StaleWorkerFencedException;
 import com.openautomate.exception.TestCaseValidationException;
 import com.openautomate.model.Project;
 import com.openautomate.model.TestCase;
@@ -51,6 +52,8 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.locks.ReentrantLock;
 import java.util.stream.Collectors;
 
@@ -75,13 +78,137 @@ public class ExecutionService {
     private final GitRepositoryService gitRepositoryService;
     private final GitRevisionDefinitionResolver gitRevisionDefinitionResolver;
     private final com.openautomate.service.auth.ProjectSecurityService securityService;
+    private final com.openautomate.repository.ExecutionJpaRepository executionJpaRepository;
+    private final com.openautomate.service.auth.SecurityAuditService securityAuditService;
+    private final ExecutionHeartbeatService heartbeatService;
+    private final com.openautomate.service.data.VariableInterpolator variableInterpolator;
+    private final com.openautomate.service.data.ProjectDataFileReader dataFileReader;
 
     private final ExecutorService executorService = Executors.newCachedThreadPool();
+    private final ScheduledExecutorService cleanupWatchdogExecutor = Executors.newSingleThreadScheduledExecutor(r -> {
+        Thread t = new Thread(r, "execution-cleanup-watchdog");
+        t.setDaemon(true);
+        return t;
+    });
+
+    private volatile long cleanupTimeoutMs = 10000; // 10s default
 
     // In-memory execution history: executionId -> ExecutionResult
     private final ConcurrentHashMap<String, ExecutionResult> executionsById = new ConcurrentHashMap<>();
     // In-memory project execution deque: projectId -> Deque of ExecutionResults (newest first)
     private final ConcurrentHashMap<String, Deque<ExecutionResult>> projectExecutions = new ConcurrentHashMap<>();
+    // Active in-flight execution contexts: executionId -> ActiveExecutionContext
+    private final ConcurrentHashMap<String, ActiveExecutionContext> activeExecutionContexts = new ConcurrentHashMap<>();
+
+    public ConcurrentHashMap<String, ExecutionResult> getExecutionsById() {
+        return executionsById;
+    }
+
+    public void setCleanupTimeoutMs(long cleanupTimeoutMs) {
+        this.cleanupTimeoutMs = cleanupTimeoutMs;
+    }
+
+    public long getCleanupTimeoutMs() {
+        return cleanupTimeoutMs;
+    }
+
+    public static class ActiveExecutionContext {
+        private final String executionId;
+        private final String projectId;
+        private volatile Thread workerThread;
+        private final java.util.concurrent.atomic.AtomicBoolean cancellationRequested = new java.util.concurrent.atomic.AtomicBoolean(false);
+        private volatile String cancellationReason;
+        private volatile Instant cancellationRequestedAt;
+        private volatile UUID cancelledByUserId;
+        private final java.util.concurrent.CountDownLatch completionLatch = new java.util.concurrent.CountDownLatch(1);
+        private volatile long claimGeneration = 1L;
+        private volatile String workerId;
+        private final java.util.concurrent.atomic.AtomicBoolean fenced = new java.util.concurrent.atomic.AtomicBoolean(false);
+
+        public ActiveExecutionContext(String executionId, String projectId, Thread workerThread) {
+            this.executionId = executionId;
+            this.projectId = projectId;
+            this.workerThread = workerThread;
+        }
+
+        public String getExecutionId() {
+            return executionId;
+        }
+
+        public String getProjectId() {
+            return projectId;
+        }
+
+        public void setWorkerThread(Thread workerThread) {
+            this.workerThread = workerThread;
+        }
+
+        public Thread getWorkerThread() {
+            return workerThread;
+        }
+
+        public boolean isCancellationRequested() {
+            return cancellationRequested.get();
+        }
+
+        public boolean requestCancellation(String reason, UUID userId) {
+            if (cancellationRequested.compareAndSet(false, true)) {
+                this.cancellationReason = reason;
+                this.cancellationRequestedAt = Instant.now();
+                this.cancelledByUserId = userId;
+                return true;
+            }
+            return false;
+        }
+
+        public String getCancellationReason() {
+            return cancellationReason;
+        }
+
+        public Instant getCancellationRequestedAt() {
+            return cancellationRequestedAt;
+        }
+
+        public UUID getCancelledByUserId() {
+            return cancelledByUserId;
+        }
+
+        public void markCompleted() {
+            completionLatch.countDown();
+        }
+
+        public boolean isCompleted() {
+            return completionLatch.getCount() == 0;
+        }
+
+        public boolean awaitCompletion(long timeout, java.util.concurrent.TimeUnit unit) throws InterruptedException {
+            return completionLatch.await(timeout, unit);
+        }
+
+        public long getClaimGeneration() {
+            return claimGeneration;
+        }
+
+        public void setClaimGeneration(long claimGeneration) {
+            this.claimGeneration = claimGeneration;
+        }
+
+        public String getWorkerId() {
+            return workerId;
+        }
+
+        public void setWorkerId(String workerId) {
+            this.workerId = workerId;
+        }
+
+        public boolean isFenced() {
+            return fenced.get();
+        }
+
+        public void setFenced(boolean isFenced) {
+            fenced.set(isFenced);
+        }
+    }
 
     @Autowired
     public ExecutionService(ProjectRegistryService projectRegistryService,
@@ -91,9 +218,14 @@ public class ExecutionService {
                             StepExecutor stepExecutor,
                             ArtifactStorageService storageService,
                             ExecutionReportFilesystemService reportFilesystemService,
-                            GitRepositoryService gitRepositoryService,
-                            GitRevisionDefinitionResolver gitRevisionDefinitionResolver,
-                            com.openautomate.service.auth.ProjectSecurityService securityService) {
+                            @Autowired(required = false) GitRepositoryService gitRepositoryService,
+                            @Autowired(required = false) GitRevisionDefinitionResolver gitRevisionDefinitionResolver,
+                            com.openautomate.service.auth.ProjectSecurityService securityService,
+                            @Autowired(required = false) com.openautomate.repository.ExecutionJpaRepository executionJpaRepository,
+                            @Autowired(required = false) com.openautomate.service.auth.SecurityAuditService securityAuditService,
+                            @Autowired(required = false) ExecutionHeartbeatService heartbeatService,
+                            @Autowired(required = false) com.openautomate.service.data.VariableInterpolator variableInterpolator,
+                            @Autowired(required = false) com.openautomate.service.data.ProjectDataFileReader dataFileReader) {
         this.projectRegistryService = java.util.Objects.requireNonNull(projectRegistryService, "ProjectRegistryService must not be null");
         this.testCaseService = java.util.Objects.requireNonNull(testCaseService, "TestCaseService must not be null");
         this.validationService = java.util.Objects.requireNonNull(validationService, "TestCaseValidationService must not be null");
@@ -104,6 +236,64 @@ public class ExecutionService {
         this.gitRepositoryService = gitRepositoryService;
         this.gitRevisionDefinitionResolver = gitRevisionDefinitionResolver;
         this.securityService = java.util.Objects.requireNonNull(securityService, "ProjectSecurityService must not be null");
+        this.executionJpaRepository = executionJpaRepository;
+        this.securityAuditService = securityAuditService;
+        this.heartbeatService = heartbeatService;
+        this.variableInterpolator = variableInterpolator != null ? variableInterpolator : new com.openautomate.service.data.VariableInterpolator();
+        this.dataFileReader = dataFileReader;
+    }
+
+    public ExecutionService(ProjectRegistryService projectRegistryService,
+                            TestCaseService testCaseService,
+                            TestCaseValidationService validationService,
+                            ObjectRepositoryFilesystemService objectFilesystemService,
+                            StepExecutor stepExecutor,
+                            ArtifactStorageService storageService,
+                            ExecutionReportFilesystemService reportFilesystemService,
+                            GitRepositoryService gitRepositoryService,
+                            GitRevisionDefinitionResolver gitRevisionDefinitionResolver,
+                            com.openautomate.service.auth.ProjectSecurityService securityService,
+                            com.openautomate.repository.ExecutionJpaRepository executionJpaRepository,
+                            com.openautomate.service.auth.SecurityAuditService securityAuditService) {
+        this(projectRegistryService,
+             testCaseService,
+             validationService,
+             objectFilesystemService,
+             stepExecutor,
+             storageService,
+             reportFilesystemService,
+             gitRepositoryService,
+             gitRevisionDefinitionResolver,
+             securityService,
+             executionJpaRepository,
+             securityAuditService,
+             null,
+             null,
+             null);
+    }
+
+    public ExecutionService(ProjectRegistryService projectRegistryService,
+                            TestCaseService testCaseService,
+                            TestCaseValidationService validationService,
+                            ObjectRepositoryFilesystemService objectFilesystemService,
+                            StepExecutor stepExecutor,
+                            ArtifactStorageService storageService,
+                            ExecutionReportFilesystemService reportFilesystemService,
+                            GitRepositoryService gitRepositoryService,
+                            GitRevisionDefinitionResolver gitRevisionDefinitionResolver,
+                            com.openautomate.service.auth.ProjectSecurityService securityService) {
+        this(projectRegistryService,
+             testCaseService,
+             validationService,
+             objectFilesystemService,
+             stepExecutor,
+             storageService,
+             reportFilesystemService,
+             gitRepositoryService,
+             gitRevisionDefinitionResolver,
+             securityService,
+             null,
+             null);
     }
 
     public ExecutionService(ProjectRegistryService projectRegistryService,
@@ -117,11 +307,29 @@ public class ExecutionService {
              validationService,
              objectFilesystemService,
              stepExecutor,
+             securityService,
+             null);
+    }
+
+    public ExecutionService(ProjectRegistryService projectRegistryService,
+                            TestCaseService testCaseService,
+                            TestCaseValidationService validationService,
+                            ObjectRepositoryFilesystemService objectFilesystemService,
+                            StepExecutor stepExecutor,
+                            com.openautomate.service.auth.ProjectSecurityService securityService,
+                            com.openautomate.service.auth.SecurityAuditService securityAuditService) {
+        this(projectRegistryService,
+             testCaseService,
+             validationService,
+             objectFilesystemService,
+             stepExecutor,
              new com.openautomate.service.storage.LocalFilesystemArtifactStorageService((com.openautomate.config.OpenAutomateProperties) null, projectRegistryService),
              new ExecutionReportFilesystemService(new com.openautomate.service.storage.LocalFilesystemArtifactStorageService((com.openautomate.config.OpenAutomateProperties) null, projectRegistryService), new ExecutionReportExporter()),
              null,
              null,
-             securityService);
+             securityService,
+             null,
+             securityAuditService);
     }
 
     /**
@@ -144,9 +352,15 @@ public class ExecutionService {
         TestCase testCase = target.testCase;
         TestObjectResolver objectResolver = target.objectResolver;
 
-        String executionId = UUID.randomUUID().toString();
+        String executionId = (execRequest.getExecutionId() != null && !execRequest.getExecutionId().isBlank())
+                ? execRequest.getExecutionId().trim()
+                : UUID.randomUUID().toString();
         ExecutionResult result = new ExecutionResult(executionId, projectId, testCaseId, testCase.getName());
         result.setGitCommitSha(target.commitSha);
+        result.setClaimGeneration(1L);
+        result.setClaimedByWorker(Thread.currentThread().getName());
+        result.setClaimExpiresAt(Instant.now().plusSeconds(300));
+        result.setLastHeartbeatAt(Instant.now());
         int totalSteps = testCase.getSteps() != null ? testCase.getSteps().size() : 0;
         result.setTotalSteps(totalSteps);
         result.setScreenshotOnFailure(execRequest.getScreenshotOnFailure());
@@ -154,15 +368,42 @@ public class ExecutionService {
         result.setScreenshotAfterStep(execRequest.getScreenshotAfterStep());
         result.setFullPageScreenshot(execRequest.getFullPageScreenshot());
         result.setTraceMode(execRequest.getTraceMode());
+        result.setDataIterationIndex(execRequest.getDataIterationIndex());
+        result.setTotalIterations(execRequest.getTotalIterations());
+        result.setIterationDataSummary(execRequest.getIterationDataSummary());
+        result.setDatasetPath(execRequest.getDatasetPath());
+        result.setDatasetSha256(execRequest.getDatasetSha256());
+        result.setBrowser(execRequest.getBrowser() != null ? execRequest.getBrowser() : com.openautomate.model.execution.BrowserEngine.CHROMIUM);
 
         recordExecution(result);
         reportFilesystemService.recordExecutionState(result);
 
+        ActiveExecutionContext activeContext = new ActiveExecutionContext(executionId, projectId, null);
+        activeContext.setClaimGeneration(result.getClaimGeneration());
+        activeContext.setWorkerId(Thread.currentThread().getName());
+        activeExecutionContexts.put(executionId, activeContext);
+
         if (sync) {
-            runExecution(projectPath, result, testCase, execRequest, objectResolver);
+            activeContext.setWorkerThread(Thread.currentThread());
+            activeContext.setWorkerId(Thread.currentThread().getName());
+            try {
+                runExecution(projectPath, result, testCase, execRequest, objectResolver, activeContext);
+            } finally {
+                activeContext.markCompleted();
+                activeExecutionContexts.remove(executionId);
+            }
             return ExecutionResponse.fromDomain(result);
         } else {
-            executorService.submit(() -> runExecution(projectPath, result, testCase, execRequest, objectResolver));
+            executorService.submit(() -> {
+                activeContext.setWorkerThread(Thread.currentThread());
+                activeContext.setWorkerId(Thread.currentThread().getName());
+                try {
+                    runExecution(projectPath, result, testCase, execRequest, objectResolver, activeContext);
+                } finally {
+                    activeContext.markCompleted();
+                    activeExecutionContexts.remove(executionId);
+                }
+            });
             return ExecutionResponse.fromDomain(result);
         }
     }
@@ -174,8 +415,11 @@ public class ExecutionService {
     public SharedBrowserSession createSharedBrowserSession(ExecutionRequest request) {
         ExecutionRequest execRequest = request != null ? request : new ExecutionRequest();
         String sessionId = "shared-session-" + UUID.randomUUID().toString().substring(0, 8);
-        log.info("Creating shared browser session '{}' (headless={}, timeoutMs={}, traceMode={})",
-                sessionId, execRequest.getHeadless(), execRequest.getTimeoutMs(), execRequest.getTraceMode());
+        com.openautomate.model.execution.BrowserEngine engine = execRequest.getBrowser() != null
+                ? execRequest.getBrowser()
+                : com.openautomate.model.execution.BrowserEngine.CHROMIUM;
+        log.info("Creating shared browser session '{}' (engine={}, headless={}, timeoutMs={}, traceMode={})",
+                sessionId, engine, execRequest.getHeadless(), execRequest.getTimeoutMs(), execRequest.getTraceMode());
 
         Playwright playwright = Playwright.create();
         try {
@@ -183,7 +427,8 @@ public class ExecutionService {
                     .setHeadless(execRequest.getHeadless())
                     .setSlowMo(execRequest.getSlowMoMs());
 
-            Browser browser = playwright.chromium().launch(launchOptions);
+            BrowserType browserType = engine.resolveBrowserType(playwright);
+            Browser browser = browserType.launch(launchOptions);
             BrowserContext context = browser.newContext();
             context.setDefaultTimeout(execRequest.getTimeoutMs());
 
@@ -225,9 +470,15 @@ public class ExecutionService {
         TestCase testCase = target.testCase;
         TestObjectResolver objectResolver = target.objectResolver;
 
-        String executionId = UUID.randomUUID().toString();
+        String executionId = (execRequest.getExecutionId() != null && !execRequest.getExecutionId().isBlank())
+                ? execRequest.getExecutionId().trim()
+                : UUID.randomUUID().toString();
         ExecutionResult result = new ExecutionResult(executionId, projectId, testCaseId, testCase.getName());
         result.setGitCommitSha(target.commitSha);
+        result.setClaimGeneration(1L);
+        result.setClaimedByWorker(Thread.currentThread().getName());
+        result.setClaimExpiresAt(Instant.now().plusSeconds(300));
+        result.setLastHeartbeatAt(Instant.now());
         int totalSteps = testCase.getSteps() != null ? testCase.getSteps().size() : 0;
         result.setTotalSteps(totalSteps);
         result.setScreenshotOnFailure(execRequest.getScreenshotOnFailure());
@@ -235,9 +486,20 @@ public class ExecutionService {
         result.setScreenshotAfterStep(execRequest.getScreenshotAfterStep());
         result.setFullPageScreenshot(execRequest.getFullPageScreenshot());
         result.setTraceMode(execRequest.getTraceMode());
+        result.setDataIterationIndex(execRequest.getDataIterationIndex());
+        result.setTotalIterations(execRequest.getTotalIterations());
+        result.setIterationDataSummary(execRequest.getIterationDataSummary());
+        result.setDatasetPath(execRequest.getDatasetPath());
+        result.setDatasetSha256(execRequest.getDatasetSha256());
+        result.setBrowser(execRequest.getBrowser() != null ? execRequest.getBrowser() : com.openautomate.model.execution.BrowserEngine.CHROMIUM);
 
         recordExecution(result);
         reportFilesystemService.recordExecutionState(result);
+
+        ActiveExecutionContext activeContext = new ActiveExecutionContext(executionId, projectId, Thread.currentThread());
+        activeContext.setClaimGeneration(result.getClaimGeneration());
+        activeContext.setWorkerId(Thread.currentThread().getName());
+        activeExecutionContexts.put(executionId, activeContext);
 
         boolean tracingChunkStarted = false;
         if (execRequest.getTraceMode() != TraceRecordingMode.OFF && sharedSession.getContext() != null) {
@@ -250,8 +512,15 @@ public class ExecutionService {
             }
         }
 
+        if (heartbeatService != null) {
+            heartbeatService.register(result.getExecutionId(), activeContext.getClaimGeneration(), activeContext.getWorkerId());
+        }
+
         try {
-            runExecutionOnPage(projectPath, result, testCase, execRequest, sharedSession.getPage(), objectResolver);
+            runExecutionOnPage(projectPath, result, testCase, execRequest, sharedSession.getPage(), objectResolver, activeContext);
+        } catch (StaleWorkerFencedException swfe) {
+            log.warn("Shared execution {} worker was fenced out (generation {}). Halting cleanly.",
+                    result.getExecutionId(), activeContext.getClaimGeneration());
         } catch (PlaywrightException pe) {
             log.error("Playwright error during shared execution {} for test case '{}': {}", result.getExecutionId(), testCase.getName(), pe.getMessage(), pe);
             result.setStatus(ExecutionStatus.ERROR);
@@ -294,12 +563,87 @@ public class ExecutionService {
                 result.setTraceArtifact(TraceArtifact.statusOnly(TraceCaptureStatus.DISABLED));
             }
 
+            // Handle cancellation state and cleanup confirmation in shared session
+            if (activeContext.isCancellationRequested()) {
+                result.setCancellationReason(activeContext.getCancellationReason());
+                result.setCancellationRequestedAt(activeContext.getCancellationRequestedAt());
+                result.setCancelledByUserId(activeContext.getCancelledByUserId());
+                boolean cleanupSuccess = true;
+                try {
+                    if (sharedSession.getPage() != null && sharedSession.getPage().isClosed()) {
+                        cleanupSuccess = false;
+                    }
+                } catch (Exception ex) {
+                    cleanupSuccess = false;
+                }
+                if (!cleanupSuccess) {
+                    result.setStatus(ExecutionStatus.ERROR);
+                    result.setCleanupStatus("UNCONFIRMED_TIMEOUT");
+                    result.setErrorMessage("Cancellation cleanup could not be confirmed in shared session");
+                } else if (result.getStatus() == ExecutionStatus.ERROR) {
+                    result.setCleanupStatus("CLEAN_EXIT");
+                } else if (result.getStatus() == ExecutionStatus.FAILED) {
+                    result.setCleanupStatus("CLEAN_EXIT");
+                } else {
+                    result.setStatus(ExecutionStatus.CANCELLED);
+                    result.setCleanupStatus("CLEAN_EXIT");
+                }
+            } else {
+                if (result.getCleanupStatus() == null) {
+                    result.setCleanupStatus("CLEAN_EXIT");
+                }
+            }
+
             // Persist report and export HTML/JSON
             try {
                 reportFilesystemService.saveExecutionReport(projectPath, result);
             } catch (Exception ex) {
                 log.error("Failed to persist execution report for {}: {}", result.getExecutionId(), ex.getMessage(), ex);
             }
+
+            // Database status finalization for cancellation or completion with claim_generation fencing
+            if (executionJpaRepository != null && activeContext != null) {
+                try {
+                    if (activeContext.isCancellationRequested()) {
+                        int updated = executionJpaRepository.finalizeCancellationFenced(
+                                result.getExecutionId(),
+                                activeContext.getClaimGeneration(),
+                                ExecutionStatus.CANCEL_PENDING,
+                                result.getStatus(),
+                                result.getCleanupStatus(),
+                                result.getEndTime(),
+                                result.getDurationMs()
+                        );
+                        if (updated == 0) {
+                            log.warn("Database status finalization: zero rows updated in finalizeCancellationFenced for {}", result.getExecutionId());
+                        }
+                    } else {
+                        int updated = executionJpaRepository.finalizeExecutionFenced(
+                                result.getExecutionId(),
+                                activeContext.getClaimGeneration(),
+                                ExecutionStatus.RUNNING,
+                                result.getStatus(),
+                                result.getCleanupStatus(),
+                                result.getEndTime(),
+                                result.getDurationMs(),
+                                result.getErrorMessage(),
+                                result.getFailedStepIndex()
+                        );
+                        if (updated == 0) {
+                            log.warn("Database status finalization: zero rows updated in finalizeExecutionFenced for {}. Worker is fenced.", result.getExecutionId());
+                        }
+                    }
+                } catch (Exception ex) {
+                    log.warn("Database status finalization for shared execution {} failed: {}", result.getExecutionId(), ex.getMessage());
+                }
+            }
+
+            if (heartbeatService != null) {
+                heartbeatService.unregister(result.getExecutionId());
+            }
+
+            activeContext.markCompleted();
+            activeExecutionContexts.remove(executionId);
 
             log.info("Completed execution {} (shared session '{}') for test case '{}': status={}, duration={}ms",
                     result.getExecutionId(), sharedSession.getSessionId(), testCase.getName(), result.getStatus(), result.getDurationMs());
@@ -432,9 +776,185 @@ public class ExecutionService {
                 .collect(Collectors.toList());
     }
 
+    public ActiveExecutionContext getActiveExecutionContext(String executionId) {
+        return activeExecutionContexts.get(executionId);
+    }
+
+    /**
+     * Cancels an in-flight or queued execution, or safely returns terminal status if already completed.
+     */
+    @org.springframework.transaction.annotation.Transactional
+    public ExecutionResponse cancelExecution(String projectId, String executionId, String reason) {
+        securityService.requirePermission(projectId, com.openautomate.model.auth.ProjectPermission.TEST_EXECUTE);
+
+        Project project = projectRegistryService.findById(projectId)
+                .orElseThrow(() -> new ProjectNotFoundException(projectId));
+        Path projectPath = Paths.get(project.getPath());
+
+        ExecutionResult result = executionsById.get(executionId);
+        if (result == null) {
+            result = reportFilesystemService.getExecution(projectPath, projectId, executionId);
+        }
+        if (result == null) {
+            throw new ExecutionNotFoundException(projectId, executionId);
+        }
+
+        if (!projectId.equals(result.getProjectId())) {
+            log.warn("IDOR attempt: execution {} belongs to project {}, not requested project {}",
+                    executionId, result.getProjectId(), projectId);
+            throw new ExecutionNotFoundException(projectId, executionId);
+        }
+
+        // Idempotency: If already in a terminal state (PASSED, FAILED, ERROR, CANCELLED), return existing result (HTTP 200)
+        if (result.getStatus().isTerminal()) {
+            log.info("Execution {} is already in terminal state {}, cancellation is a no-op",
+                    executionId, result.getStatus());
+            return ExecutionResponse.fromDomain(result);
+        }
+
+        // Idempotency: If already CANCEL_PENDING, return current state (HTTP 202)
+        if (result.getStatus() == ExecutionStatus.CANCEL_PENDING) {
+            log.info("Execution {} is already in CANCEL_PENDING state", executionId);
+            return ExecutionResponse.fromDomain(result);
+        }
+
+        com.openautomate.repository.entity.UserEntity currentUser = null;
+        try {
+            currentUser = securityService.getCurrentUser();
+        } catch (Exception ignored) {}
+
+        UUID userId = currentUser != null ? currentUser.getId() : null;
+        String email = currentUser != null ? currentUser.getEmail() : null;
+
+        Instant requestedAt = Instant.now();
+        String sanitizedReason = (reason != null && !reason.isBlank()) ? reason.trim() : "User cancellation request";
+
+        // Transition RUNNING -> CANCEL_PENDING
+        result.setStatus(ExecutionStatus.CANCEL_PENDING);
+        result.setCancellationReason(sanitizedReason);
+        result.setCancellationRequestedAt(requestedAt);
+        result.setCancelledByUserId(userId);
+
+        // Signal active execution context
+        ActiveExecutionContext activeContext = activeExecutionContexts.get(executionId);
+        if (activeContext != null) {
+            activeContext.requestCancellation(sanitizedReason, userId);
+            scheduleCancellationTimeoutWatchdog(projectId, executionId, projectPath, activeContext, result);
+        }
+
+        // Update database status conditionally
+        if (executionJpaRepository != null) {
+            try {
+                executionJpaRepository.transitionStatusConditionally(
+                        executionId,
+                        ExecutionStatus.RUNNING,
+                        ExecutionStatus.CANCEL_PENDING,
+                        requestedAt,
+                        sanitizedReason
+                );
+            } catch (Exception ex) {
+                log.warn("Database status transition for execution {} failed: {}", executionId, ex.getMessage());
+            }
+        }
+
+        // Record security audit event transactionally
+        if (securityAuditService != null) {
+            securityAuditService.recordProjectAuditEventTransactional(
+                    "EXECUTION_CANCEL_REQUESTED",
+                    userId,
+                    email,
+                    projectId,
+                    java.util.Map.of(
+                            "executionId", executionId,
+                            "testCaseId", result.getTestCaseId() != null ? result.getTestCaseId() : "",
+                            "reason", sanitizedReason
+                    )
+            );
+        }
+
+        reportFilesystemService.recordExecutionState(result);
+        log.info("Execution {} transitioned to CANCEL_PENDING (requested by user {})", executionId, email);
+
+        return ExecutionResponse.fromDomain(result);
+    }
+
+    private void scheduleCancellationTimeoutWatchdog(String projectId, String executionId, Path projectPath, ActiveExecutionContext activeContext, ExecutionResult result) {
+        cleanupWatchdogExecutor.schedule(() -> {
+            try {
+                if (activeContext != null && !activeContext.isCompleted()) {
+                    log.warn("Cancellation cleanup for execution {} exceeded timeout ({}ms). Enforcing UNCONFIRMED_TIMEOUT.",
+                            executionId, cleanupTimeoutMs);
+                    Thread worker = activeContext.getWorkerThread();
+                    if (worker != null) {
+                        worker.interrupt();
+                    }
+                    if (result.getStatus() == ExecutionStatus.CANCEL_PENDING) {
+                        result.setStatus(ExecutionStatus.ERROR);
+                        result.setCleanupStatus("UNCONFIRMED_TIMEOUT");
+                        result.setErrorMessage("Cancellation cleanup timed out: worker failed to complete teardown within timeout threshold");
+                        result.setEndTime(Instant.now());
+                        if (result.getStartTime() != null) {
+                            result.setDurationMs(Duration.between(result.getStartTime(), result.getEndTime()).toMillis());
+                        }
+                        reportFilesystemService.recordExecutionState(result);
+                        try {
+                            reportFilesystemService.saveExecutionReport(projectPath, result);
+                        } catch (Exception ex) {
+                            log.warn("Failed to persist execution report on cleanup timeout: {}", ex.getMessage());
+                        }
+                        if (executionJpaRepository != null) {
+                            try {
+                                executionJpaRepository.finalizeCancellation(
+                                        executionId,
+                                        ExecutionStatus.CANCEL_PENDING,
+                                        ExecutionStatus.ERROR,
+                                        "UNCONFIRMED_TIMEOUT",
+                                        result.getEndTime(),
+                                        result.getDurationMs()
+                                );
+                            } catch (Exception ex) {
+                                log.warn("Failed to update database for execution {} timeout: {}", executionId, ex.getMessage());
+                            }
+                        }
+                    }
+                }
+            } catch (Throwable t) {
+                log.error("Error in cancellation cleanup watchdog for execution {}: {}", executionId, t.getMessage(), t);
+            }
+        }, cleanupTimeoutMs, TimeUnit.MILLISECONDS);
+    }
+
     private void runExecution(Path projectPath, ExecutionResult result, TestCase testCase, ExecutionRequest request, TestObjectResolver objectResolver) {
+        runExecution(projectPath, result, testCase, request, objectResolver, activeExecutionContexts.get(result.getExecutionId()));
+    }
+
+    private void runExecution(Path projectPath, ExecutionResult result, TestCase testCase, ExecutionRequest request, TestObjectResolver objectResolver, ActiveExecutionContext activeContext) {
         log.info("Starting execution {} for test case '{}' ({}) in project {}",
                 result.getExecutionId(), testCase.getName(), testCase.getId(), result.getProjectId());
+
+        // Fast-path: If cancellation was requested before execution actually started
+        if (activeContext != null && activeContext.isCancellationRequested()) {
+            log.info("Execution {} was cancelled before start. Skipping all steps.", result.getExecutionId());
+            List<TestStep> steps = testCase.getSteps() != null ? testCase.getSteps() : List.of();
+            for (int i = 0; i < steps.size(); i++) {
+                TestStep step = steps.get(i);
+                StepExecutionResult skipped = new StepExecutionResult(step.getId(), i + 1, step.getName(), step.getAction());
+                skipped.setStatus(StepExecutionStatus.SKIPPED);
+                skipped.setDurationMs(0);
+                result.getStepResults().add(skipped);
+            }
+            result.setStatus(ExecutionStatus.CANCELLED);
+            result.setCleanupStatus("CLEAN_EXIT");
+            result.setCancellationReason(activeContext.getCancellationReason());
+            result.setCancellationRequestedAt(activeContext.getCancellationRequestedAt());
+            result.setCancelledByUserId(activeContext.getCancelledByUserId());
+            result.setEndTime(Instant.now());
+            if (result.getStartTime() != null) {
+                result.setDurationMs(Duration.between(result.getStartTime(), result.getEndTime()).toMillis());
+            }
+            reportFilesystemService.saveExecutionReport(projectPath, result);
+            return;
+        }
 
         int timeoutMs = request.getTimeoutMs();
         Playwright playwright = null;
@@ -443,13 +963,23 @@ public class ExecutionService {
         Page page = null;
         boolean tracingStarted = false;
 
+        if (heartbeatService != null) {
+            heartbeatService.register(result.getExecutionId(), activeContext.getClaimGeneration(), activeContext.getWorkerId());
+        }
+
+        com.openautomate.model.execution.BrowserEngine engine = request.getBrowser() != null
+                ? request.getBrowser()
+                : com.openautomate.model.execution.BrowserEngine.CHROMIUM;
+        result.setBrowser(engine);
+
         try {
             playwright = Playwright.create();
             BrowserType.LaunchOptions launchOptions = new BrowserType.LaunchOptions()
                     .setHeadless(request.getHeadless())
                     .setSlowMo(request.getSlowMoMs());
 
-            browser = playwright.chromium().launch(launchOptions);
+            BrowserType browserType = engine.resolveBrowserType(playwright);
+            browser = browserType.launch(launchOptions);
             context = browser.newContext();
             context.setDefaultTimeout(timeoutMs);
 
@@ -466,8 +996,11 @@ public class ExecutionService {
 
             page = context.newPage();
 
-            runExecutionOnPage(projectPath, result, testCase, request, page, objectResolver);
+            runExecutionOnPage(projectPath, result, testCase, request, page, objectResolver, activeContext);
 
+        } catch (StaleWorkerFencedException swfe) {
+            log.warn("Execution {} worker was fenced out (generation {}). Halting cleanly.",
+                    result.getExecutionId(), activeContext.getClaimGeneration());
         } catch (PlaywrightException pe) {
             log.error("Playwright browser infrastructure error during execution {}: {}", result.getExecutionId(), pe.getMessage(), pe);
             result.setStatus(ExecutionStatus.ERROR);
@@ -513,18 +1046,48 @@ public class ExecutionService {
                 result.setTraceArtifact(TraceArtifact.statusOnly(TraceCaptureStatus.DISABLED));
             }
 
-            // Guaranteed cleanup of Playwright resources
+            // Guaranteed cleanup of Playwright resources on worker thread
+            boolean cleanupSuccess = true;
             if (page != null) {
-                try { page.close(); } catch (Exception ignored) {}
+                try { page.close(); } catch (Exception ex) { cleanupSuccess = false; log.warn("Page close failed: {}", ex.getMessage()); }
             }
             if (context != null) {
-                try { context.close(); } catch (Exception ignored) {}
+                try { context.close(); } catch (Exception ex) { cleanupSuccess = false; log.warn("Context close failed: {}", ex.getMessage()); }
             }
             if (browser != null) {
-                try { browser.close(); } catch (Exception ignored) {}
+                try { browser.close(); } catch (Exception ex) { cleanupSuccess = false; log.warn("Browser close failed: {}", ex.getMessage()); }
             }
             if (playwright != null) {
-                try { playwright.close(); } catch (Exception ignored) {}
+                try { playwright.close(); } catch (Exception ex) { cleanupSuccess = false; log.warn("Playwright close failed: {}", ex.getMessage()); }
+            }
+
+            // Lifecycle correctness: handle cancellation and cleanup confirmation
+            if (activeContext != null && activeContext.isCancellationRequested()) {
+                result.setCancellationReason(activeContext.getCancellationReason());
+                result.setCancellationRequestedAt(activeContext.getCancellationRequestedAt());
+                result.setCancelledByUserId(activeContext.getCancelledByUserId());
+                if (!cleanupSuccess) {
+                    result.setStatus(ExecutionStatus.ERROR);
+                    result.setCleanupStatus("UNCONFIRMED_TIMEOUT");
+                    result.setErrorMessage("Cancellation cleanup could not be confirmed: Playwright resource close failed");
+                    log.error("Execution {} cancelled but cleanup unconfirmed -> ERROR (UNCONFIRMED_TIMEOUT)", result.getExecutionId());
+                } else if (result.getStatus() == ExecutionStatus.ERROR) {
+                    // Precedence: ERROR > CANCELLED
+                    result.setCleanupStatus("CLEAN_EXIT");
+                    log.info("Execution {} encountered ERROR before/during cancellation; preserving ERROR (ERROR > CANCELLED)", result.getExecutionId());
+                } else if (result.getStatus() == ExecutionStatus.FAILED) {
+                    // Precedence: completed failed test retains FAILED outcome
+                    result.setCleanupStatus("CLEAN_EXIT");
+                    log.info("Execution {} failed before cancellation took effect; preserving FAILED", result.getExecutionId());
+                } else {
+                    result.setStatus(ExecutionStatus.CANCELLED);
+                    result.setCleanupStatus("CLEAN_EXIT");
+                    log.info("Execution {} cancelled cleanly (CLEAN_EXIT)", result.getExecutionId());
+                }
+            } else {
+                if (result.getCleanupStatus() == null) {
+                    result.setCleanupStatus(cleanupSuccess ? "CLEAN_EXIT" : "UNCONFIRMED_TIMEOUT");
+                }
             }
 
             // Persist report and export HTML/JSON
@@ -534,26 +1097,103 @@ public class ExecutionService {
                 log.error("Failed to persist execution report for {}: {}", result.getExecutionId(), ex.getMessage(), ex);
             }
 
+            // Database status finalization with claim_generation fencing
+            if (executionJpaRepository != null && activeContext != null) {
+                try {
+                    if (activeContext.isCancellationRequested()) {
+                        int updated = executionJpaRepository.finalizeCancellationFenced(
+                                result.getExecutionId(),
+                                activeContext.getClaimGeneration(),
+                                ExecutionStatus.CANCEL_PENDING,
+                                result.getStatus(),
+                                result.getCleanupStatus(),
+                                result.getEndTime(),
+                                result.getDurationMs()
+                        );
+                        if (updated == 0) {
+                            log.warn("Database status finalization: zero rows updated in finalizeCancellationFenced for {}", result.getExecutionId());
+                        }
+                    } else {
+                        int updated = executionJpaRepository.finalizeExecutionFenced(
+                                result.getExecutionId(),
+                                activeContext.getClaimGeneration(),
+                                ExecutionStatus.RUNNING,
+                                result.getStatus(),
+                                result.getCleanupStatus(),
+                                result.getEndTime(),
+                                result.getDurationMs(),
+                                result.getErrorMessage(),
+                                result.getFailedStepIndex()
+                        );
+                        if (updated == 0) {
+                            log.warn("Database status finalization: zero rows updated in finalizeExecutionFenced for {}. Worker is fenced.", result.getExecutionId());
+                        }
+                    }
+                } catch (Exception ex) {
+                    log.warn("Database status finalization for execution {} failed: {}", result.getExecutionId(), ex.getMessage());
+                }
+            }
+
+            if (heartbeatService != null) {
+                heartbeatService.unregister(result.getExecutionId());
+            }
+
             log.info("Completed execution {} for test case '{}': status={}, duration={}ms",
                     result.getExecutionId(), testCase.getName(), result.getStatus(), result.getDurationMs());
         }
     }
 
-    private void runExecutionOnPage(Path projectPath, ExecutionResult result, TestCase testCase, ExecutionRequest request, Page page, TestObjectResolver objectResolver) {
+    private void runExecutionOnPage(Path projectPath, ExecutionResult result, TestCase testCase, ExecutionRequest request, Page page, TestObjectResolver objectResolver, ActiveExecutionContext activeContext) {
         int timeoutMs = request.getTimeoutMs();
         List<TestStep> steps = testCase.getSteps() != null ? testCase.getSteps() : List.of();
         boolean hadFailure = false;
 
+        java.util.Map<String, String> rowVariables = request.getIterationVariables();
+        java.util.Map<String, String> columnMapping = (request.getDataProvider() != null && request.getDataProvider().getMapping() != null)
+                ? request.getDataProvider().getMapping()
+                : (testCase.getDataProvider() != null && testCase.getDataProvider().getMapping() != null ? testCase.getDataProvider().getMapping() : null);
+        int currentIteration = request.getDataIterationIndex() != null ? request.getDataIterationIndex() : 1;
+
         for (int i = 0; i < steps.size(); i++) {
-            TestStep step = steps.get(i);
+            TestStep rawStep = steps.get(i);
             int stepIndex = i + 1;
+
+            TestStep step = (rowVariables != null && !rowVariables.isEmpty() && variableInterpolator != null)
+                    ? variableInterpolator.interpolateStep(rawStep, rowVariables, columnMapping)
+                    : rawStep;
 
             if (hadFailure) {
                 StepExecutionResult skipped = new StepExecutionResult(step.getId(), stepIndex, step.getName(), step.getAction());
                 skipped.setStatus(StepExecutionStatus.SKIPPED);
                 skipped.setDurationMs(0);
+                skipped.setClaimGeneration(activeContext != null ? activeContext.getClaimGeneration() : 1L);
+                skipped.setDataIterationIndex(currentIteration);
                 result.getStepResults().add(skipped);
                 continue;
+            }
+
+            // Fencing check before starting step
+            if (activeContext != null && (activeContext.isFenced() || (heartbeatService != null && heartbeatService.isFenced(result.getExecutionId())))) {
+                log.warn("Execution {} worker is fenced out. Halting before step {} ('{}')",
+                        result.getExecutionId(), stepIndex, step.getName());
+                throw new StaleWorkerFencedException(result.getExecutionId(), activeContext.getClaimGeneration(), null);
+            }
+
+            // Cooperative cancellation check before starting the step
+            if (activeContext != null && activeContext.isCancellationRequested()) {
+                log.info("Execution {} was cancelled. Halting before step {} ('{}')",
+                        result.getExecutionId(), stepIndex, step.getName());
+                for (int j = i; j < steps.size(); j++) {
+                    TestStep remStep = steps.get(j);
+                    StepExecutionResult skipped = new StepExecutionResult(remStep.getId(), j + 1, remStep.getName(), remStep.getAction());
+                    skipped.setStatus(StepExecutionStatus.SKIPPED);
+                    skipped.setDurationMs(0);
+                    skipped.setClaimGeneration(activeContext != null ? activeContext.getClaimGeneration() : 1L);
+                    skipped.setDataIterationIndex(currentIteration);
+                    result.getStepResults().add(skipped);
+                }
+                result.setStatus(ExecutionStatus.CANCEL_PENDING);
+                break;
             }
 
             // Pre-step screenshot if requested
@@ -562,6 +1202,8 @@ public class ExecutionService {
             }
 
             StepExecutionResult stepResult = stepExecutor.executeStep(page, result.getProjectId(), step, stepIndex, timeoutMs, objectResolver);
+            stepResult.setClaimGeneration(activeContext != null ? activeContext.getClaimGeneration() : 1L);
+            stepResult.setDataIterationIndex(currentIteration);
             result.getStepResults().add(stepResult);
 
             if (stepResult.getStatus() == StepExecutionStatus.FAILED) {
@@ -595,7 +1237,11 @@ public class ExecutionService {
         }
 
         if (!hadFailure) {
-            result.setStatus(ExecutionStatus.PASSED);
+            if (activeContext != null && activeContext.isCancellationRequested()) {
+                result.setStatus(ExecutionStatus.CANCEL_PENDING);
+            } else {
+                result.setStatus(ExecutionStatus.PASSED);
+            }
         }
     }
 
@@ -658,5 +1304,6 @@ public class ExecutionService {
     @PreDestroy
     public void shutdown() {
         executorService.shutdown();
+        cleanupWatchdogExecutor.shutdown();
     }
 }

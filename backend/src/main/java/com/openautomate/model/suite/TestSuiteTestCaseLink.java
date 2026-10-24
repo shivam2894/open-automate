@@ -13,6 +13,7 @@ public class TestSuiteTestCaseLink {
     private String id;
     private String testCaseId;
     private int order;
+    private com.openautomate.model.data.DataProviderConfig dataProvider;
 
     public TestSuiteTestCaseLink() {
     }
@@ -21,6 +22,17 @@ public class TestSuiteTestCaseLink {
         this.id = id;
         this.testCaseId = testCaseId;
         this.order = order;
+    }
+
+    public TestSuiteTestCaseLink(String id, String testCaseId, int order, com.openautomate.model.data.DataProviderConfig dataProvider) {
+        this.id = id;
+        this.testCaseId = testCaseId;
+        this.order = order;
+        this.dataProvider = dataProvider;
+    }
+
+    public TestSuiteTestCaseLink(int order, String testCaseId) {
+        this("link-" + order, testCaseId, order);
     }
 
     public String getId() {
@@ -45,6 +57,14 @@ public class TestSuiteTestCaseLink {
 
     public void setOrder(int order) {
         this.order = order;
+    }
+
+    public com.openautomate.model.data.DataProviderConfig getDataProvider() {
+        return dataProvider;
+    }
+
+    public void setDataProvider(com.openautomate.model.data.DataProviderConfig dataProvider) {
+        this.dataProvider = dataProvider;
     }
 
     @Override

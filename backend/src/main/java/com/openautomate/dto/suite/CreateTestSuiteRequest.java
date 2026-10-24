@@ -25,22 +25,38 @@ public class CreateTestSuiteRequest {
 
     private SuiteBrowserMode browserMode = SuiteBrowserMode.ISOLATED;
 
+    private com.openautomate.model.execution.BrowserEngine browser = com.openautomate.model.execution.BrowserEngine.CHROMIUM;
+
+    @jakarta.validation.constraints.Min(value = 1, message = "parallelWorkers must be at least 1")
+    @jakarta.validation.constraints.Max(value = 8, message = "parallelWorkers cannot exceed 8")
+    private Integer parallelWorkers = 1;
+
     private List<String> testCaseIds = new ArrayList<>();
 
     public CreateTestSuiteRequest() {
     }
 
     public CreateTestSuiteRequest(String name, String description, List<String> tags, FailurePolicy failurePolicy, List<String> testCaseIds) {
-        this(name, description, tags, failurePolicy, SuiteBrowserMode.ISOLATED, testCaseIds);
+        this(name, description, tags, failurePolicy, SuiteBrowserMode.ISOLATED, 1, testCaseIds);
     }
 
     public CreateTestSuiteRequest(String name, String description, List<String> tags, FailurePolicy failurePolicy, SuiteBrowserMode browserMode, List<String> testCaseIds) {
+        this(name, description, tags, failurePolicy, browserMode, 1, testCaseIds);
+    }
+
+    public CreateTestSuiteRequest(String name, String description, List<String> tags, FailurePolicy failurePolicy, SuiteBrowserMode browserMode, Integer parallelWorkers, List<String> testCaseIds) {
         this.name = name;
         this.description = description;
         this.tags = tags != null ? tags : new ArrayList<>();
         this.failurePolicy = failurePolicy != null ? failurePolicy : FailurePolicy.CONTINUE_ON_FAILURE;
         this.browserMode = browserMode != null ? browserMode : SuiteBrowserMode.ISOLATED;
+        this.parallelWorkers = parallelWorkers != null ? parallelWorkers : 1;
         this.testCaseIds = testCaseIds != null ? testCaseIds : new ArrayList<>();
+    }
+
+    public CreateTestSuiteRequest(String name, String description, List<String> tags, FailurePolicy failurePolicy, SuiteBrowserMode browserMode, com.openautomate.model.execution.BrowserEngine browser, Integer parallelWorkers, List<String> testCaseIds) {
+        this(name, description, tags, failurePolicy, browserMode, parallelWorkers, testCaseIds);
+        this.browser = browser != null ? browser : com.openautomate.model.execution.BrowserEngine.CHROMIUM;
     }
 
     public String getName() {
@@ -83,11 +99,27 @@ public class CreateTestSuiteRequest {
         this.browserMode = browserMode != null ? browserMode : SuiteBrowserMode.ISOLATED;
     }
 
+    public Integer getParallelWorkers() {
+        return parallelWorkers != null ? parallelWorkers : 1;
+    }
+
+    public void setParallelWorkers(Integer parallelWorkers) {
+        this.parallelWorkers = parallelWorkers != null ? parallelWorkers : 1;
+    }
+
     public List<String> getTestCaseIds() {
         return testCaseIds;
     }
 
     public void setTestCaseIds(List<String> testCaseIds) {
         this.testCaseIds = testCaseIds != null ? testCaseIds : new ArrayList<>();
+    }
+
+    public com.openautomate.model.execution.BrowserEngine getBrowser() {
+        return browser != null ? browser : com.openautomate.model.execution.BrowserEngine.CHROMIUM;
+    }
+
+    public void setBrowser(com.openautomate.model.execution.BrowserEngine browser) {
+        this.browser = browser != null ? browser : com.openautomate.model.execution.BrowserEngine.CHROMIUM;
     }
 }

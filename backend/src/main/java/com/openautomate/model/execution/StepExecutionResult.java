@@ -146,4 +146,24 @@ public class StepExecutionResult {
     public void setScreenshotFilename(String screenshotFilename) {
         this.screenshotFilename = screenshotFilename;
     }
+
+    private long claimGeneration = 1L;
+
+    public long getClaimGeneration() {
+        return claimGeneration;
+    }
+
+    public void setClaimGeneration(long claimGeneration) {
+        this.claimGeneration = claimGeneration;
+    }
+
+    private int dataIterationIndex = 1;
+
+    public int getDataIterationIndex() {
+        return dataIterationIndex;
+    }
+
+    public void setDataIterationIndex(int dataIterationIndex) {
+        this.dataIterationIndex = dataIterationIndex;
+    }
 }

@@ -161,7 +161,7 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
           setExecution(res);
           setIsLoading(false);
 
-          if (res.status === 'RUNNING') {
+          if (res.status === 'RUNNING' || res.status === 'CANCEL_PENDING') {
             pollTimer = setTimeout(fetchStatus, 800);
           }
         }
@@ -183,6 +183,23 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
     };
   }, [isOpen, projectId, executionId]);
 
+  const [isCancelling, setIsCancelling] = useState(false);
+  const [cancelError, setCancelError] = useState<string | null>(null);
+
+  const handleCancel = async () => {
+    if (!executionId || isCancelling) return;
+    setIsCancelling(true);
+    setCancelError(null);
+    try {
+      const updated = await api.cancelExecution(projectId, executionId, 'Cancelled by user');
+      setExecution(updated);
+    } catch (err: any) {
+      setCancelError(err.message || 'Failed to cancel execution');
+    } finally {
+      setIsCancelling(false);
+    }
+  };
+
   const toggleDiagnostic = (index: number) => {
     setExpandedDiagnostics((prev) => ({
       ...prev,
@@ -203,6 +220,8 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
   };
 
   const isRunning = execution?.status === 'RUNNING';
+  const isCancelPending = execution?.status === 'CANCEL_PENDING';
+  const isCancelled = execution?.status === 'CANCELLED';
   const isPassed = execution?.status === 'PASSED';
   const isFailed = execution?.status === 'FAILED';
   const isError = execution?.status === 'ERROR';
@@ -307,6 +326,10 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
                     className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold ${
                       isRunning
                         ? 'bg-blue-500/20 text-blue-300 border border-blue-500/30 animate-pulse'
+                        : isCancelPending
+                        ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30 animate-pulse'
+                        : isCancelled
+                        ? 'bg-slate-500/20 text-slate-300 border border-slate-500/30'
                         : isPassed
                         ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
                         : isFailed
@@ -314,16 +337,44 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
                         : 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
                     }`}
                   >
-                    {isRunning && 'Running in Chromium'}
+                    {isRunning && `Running in ${execution?.browser ? (execution.browser === 'CHROMIUM' ? 'Chromium' : execution.browser === 'FIREFOX' ? 'Firefox' : 'WebKit') : 'Chromium'}`}
+                    {isCancelPending && 'Cancelling...'}
+                    {isCancelled && 'CANCELLED'}
                     {isPassed && 'PASSED'}
                     {isFailed && 'FAILED'}
                     {isError && 'ERROR'}
                   </span>
                 )}
+                {execution && execution.dataIterationIndex !== undefined && execution.dataIterationIndex !== null && (
+                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-purple-950/80 text-purple-300 border border-purple-800">
+                    Iteration {execution.dataIterationIndex}{execution.totalIterations ? ` of ${execution.totalIterations}` : ''}
+                  </span>
+                )}
               </div>
-              <p className="text-xs text-slate-400 mt-0.5">
-                Execution ID: <span className="font-mono text-slate-300">{executionId}</span>
-              </p>
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-slate-400 mt-0.5">
+                <span>
+                  Execution ID: <span className="font-mono text-slate-300">{executionId}</span>
+                </span>
+                {execution?.claimGeneration && (
+                  <span className="text-slate-400">
+                    Gen: <span className="font-mono text-slate-300">{execution.claimGeneration}</span>
+                  </span>
+                )}
+                {execution?.claimedByWorker && (
+                  <span className="text-slate-400">
+                    Worker: <span className="font-mono text-slate-300">{execution.claimedByWorker}</span>
+                  </span>
+                )}
+                {execution?.cleanupStatus && execution.cleanupStatus !== 'NOT_APPLICABLE' && (
+                  <span className={`text-[10px] px-1.5 py-0.5 rounded font-mono ${
+                    execution.cleanupStatus === 'CLEAN_EXIT' ? 'bg-emerald-950/60 text-emerald-400 border border-emerald-800/40' :
+                    execution.cleanupStatus === 'UNCONFIRMED_TIMEOUT' ? 'bg-rose-950/60 text-rose-400 border border-rose-800/40' :
+                    'bg-slate-800 text-slate-400 border border-slate-700'
+                  }`}>
+                    {execution.cleanupStatus}
+                  </span>
+                )}
+              </div>
             </div>
           </div>
 
@@ -354,6 +405,56 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
                 <span>Error Loading Execution</span>
               </div>
               <p>{fetchError}</p>
+            </div>
+          )}
+
+          {/* Cancel Error */}
+          {cancelError && (
+            <div className="p-3 rounded-xl bg-red-950/40 border border-red-800/50 text-red-200 text-xs flex items-center gap-2">
+              <AlertCircle className="w-4 h-4 text-red-400 shrink-0" />
+              <span>{cancelError}</span>
+            </div>
+          )}
+
+          {/* Cancellation Notice */}
+          {isCancelled && execution?.cancellationReason && (
+            <div className="p-3 rounded-xl bg-slate-800/80 border border-slate-700 text-slate-300 text-xs flex items-center gap-2">
+              <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0" />
+              <span>Cancellation Reason: {execution.cancellationReason}</span>
+            </div>
+          )}
+
+          {/* Unconfirmed Cleanup Warning */}
+          {execution?.cleanupStatus === 'UNCONFIRMED_TIMEOUT' && (
+            <div className="p-3 rounded-xl bg-rose-950/40 border border-rose-800/50 text-rose-200 text-xs flex items-center gap-2">
+              <AlertTriangle className="w-4 h-4 text-rose-400 shrink-0" />
+              <span>Browser cleanup unconfirmed: worker thread timed out or became unresponsive. Concurrency capacity quarantined.</span>
+            </div>
+          )}
+
+          {/* Data-Driven Iteration Context */}
+          {execution && (execution.dataIterationIndex !== undefined || execution.iterationDataSummary || execution.datasetPath) && (
+            <div className="p-3.5 rounded-xl bg-purple-950/30 border border-purple-800/60 text-purple-200 text-xs flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-2 flex-wrap">
+                <span className="px-2 py-0.5 rounded bg-purple-900/60 border border-purple-700 font-bold text-[11px] text-purple-200">
+                  Iteration {execution.dataIterationIndex || 1}{execution.totalIterations ? ` / ${execution.totalIterations}` : ''}
+                </span>
+                {execution.iterationDataSummary && (
+                  <span className="font-mono text-purple-300 text-xs">
+                    {execution.iterationDataSummary}
+                  </span>
+                )}
+              </div>
+              {execution.datasetPath && (
+                <div className="flex items-center gap-2 text-slate-400 font-mono text-[11px]">
+                  <span>Source: {execution.datasetPath}</span>
+                  {execution.datasetSha256 && (
+                    <span className="text-[10px] text-slate-500" title={`SHA-256: ${execution.datasetSha256}`}>
+                      ({execution.datasetSha256.substring(0, 8)}...)
+                    </span>
+                  )}
+                </div>
+              )}
             </div>
           )}
 
@@ -390,7 +491,9 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
                 </div>
                 <div className="truncate">
                   <span className="text-[10px] font-medium text-slate-400 uppercase tracking-wider block">Engine</span>
-                  <span className="text-xs font-semibold text-slate-200 truncate block">Playwright Chromium (Headless)</span>
+                  <span className="text-xs font-semibold text-slate-200 truncate block">
+                    Playwright {execution?.browser ? (execution.browser === 'CHROMIUM' ? 'Chromium' : execution.browser === 'FIREFOX' ? 'Firefox' : 'WebKit') : 'Chromium'} (Headless)
+                  </span>
                 </div>
               </div>
             </div>
@@ -402,6 +505,11 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
               <div className="flex items-center gap-2 text-slate-300 flex-wrap">
                 <Sliders className="w-3.5 h-3.5 text-brand-400 shrink-0" />
                 <span className="font-semibold text-slate-200">Execution Settings:</span>
+                {execution.browser && (
+                  <span className="px-2 py-0.5 rounded bg-sky-950/70 text-sky-300 border border-sky-700/50 font-mono text-[11px]">
+                    Engine: {execution.browser}
+                  </span>
+                )}
                 {execution.traceMode || execution.screenshotOnFailure !== undefined ? (
                   <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
                     <span className="px-2 py-0.5 rounded bg-indigo-950/70 text-indigo-300 border border-indigo-700/50 font-mono">
@@ -995,7 +1103,27 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
           </div>
 
           <div className="flex items-center gap-2">
-            {!isRunning && onReRun && execution && (
+            {(isRunning || isCancelPending) && (
+              <button
+                type="button"
+                onClick={handleCancel}
+                disabled={isCancelPending || isCancelling}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-rose-950/40 hover:bg-rose-900/60 text-rose-300 border border-rose-800/60 rounded-lg text-xs font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                {isCancelPending || isCancelling ? (
+                  <>
+                    <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                    <span>Cancelling...</span>
+                  </>
+                ) : (
+                  <>
+                    <X className="w-3.5 h-3.5 text-rose-400" />
+                    <span>Cancel Execution</span>
+                  </>
+                )}
+              </button>
+            )}
+            {!isRunning && !isCancelPending && onReRun && execution && (
               <button
                 type="button"
                 onClick={() => onReRun(execution.testCaseId, execution)}

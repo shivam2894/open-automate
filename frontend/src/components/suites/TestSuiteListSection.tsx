@@ -18,11 +18,14 @@ import {
   Globe,
   Layers,
   Settings,
+  Users,
+  Clock,
 } from 'lucide-react';
 import { api, ApiClientError } from '../../api/client';
 import { TestSuite, SuiteExecutionResult } from '../../types';
 import { TestSuiteEditorModal } from './TestSuiteEditorModal';
 import { SuiteExecutionModal } from './SuiteExecutionModal';
+import { ScheduleManagementModal } from './ScheduleManagementModal';
 import { ConfirmModal } from '../common/ConfirmModal';
 import { ExecutionSettingsModal } from '../execution/ExecutionSettingsModal';
 import {
@@ -60,6 +63,15 @@ export const TestSuiteListSection: React.FC<TestSuiteListSectionProps> = ({ proj
 
   // Show history drawer
   const [showHistory, setShowHistory] = useState(false);
+
+  // Stage 9E: Schedules modal state
+  const [isScheduleModalOpen, setIsScheduleModalOpen] = useState(false);
+  const [selectedScheduleSuiteId, setSelectedScheduleSuiteId] = useState<string | null>(null);
+
+  const handleOpenSchedules = (suiteId?: string) => {
+    setSelectedScheduleSuiteId(suiteId || null);
+    setIsScheduleModalOpen(true);
+  };
 
   // Execution & Evidence Settings (Stage 8.1)
   const [executionSettings, setExecutionSettings] = useState<ExecutionSettings>(() => loadExecutionSettings());
@@ -221,6 +233,15 @@ export const TestSuiteListSection: React.FC<TestSuiteListSectionProps> = ({ proj
           </button>
 
           <button
+            onClick={() => handleOpenSchedules()}
+            className="flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-xl border bg-slate-900 hover:bg-slate-800 text-slate-300 border-slate-800 transition-colors shadow-sm"
+            title="Manage Suite Schedules"
+          >
+            <Clock className="w-4 h-4 text-purple-400" />
+            <span>Schedules</span>
+          </button>
+
+          <button
             onClick={handleOpenCreate}
             className="flex items-center gap-2 px-4 py-2 bg-brand-600 hover:bg-brand-500 text-white text-xs font-semibold rounded-xl transition-all shadow-lg shadow-brand-500/20"
           >
@@ -334,6 +355,15 @@ export const TestSuiteListSection: React.FC<TestSuiteListSectionProps> = ({ proj
                       <span className="text-[10px] uppercase font-mono px-1.5 py-0.5 bg-slate-800 text-slate-400 rounded border border-slate-700 ml-2">
                         {exec.browserMode === 'SHARED_SESSION' ? 'Shared' : 'Isolated'}
                       </span>
+                      {exec.parallelWorkers && exec.parallelWorkers > 1 ? (
+                        <span className="text-[10px] font-mono px-1.5 py-0.5 bg-purple-950/60 text-purple-300 rounded border border-purple-800 ml-2">
+                          {exec.parallelWorkers} Workers
+                        </span>
+                      ) : (
+                        <span className="text-[10px] font-mono px-1.5 py-0.5 bg-slate-800 text-slate-400 rounded border border-slate-700 ml-2">
+                          1 Worker
+                        </span>
+                      )}
                     </div>
                   </div>
 
@@ -438,6 +468,18 @@ export const TestSuiteListSection: React.FC<TestSuiteListSectionProps> = ({ proj
                         </span>
                       )}
 
+                      {/* Parallel Workers Badge */}
+                      {suite.parallelWorkers && suite.parallelWorkers > 1 ? (
+                        <span className="flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-purple-950/60 text-purple-300 border border-purple-800">
+                          <Users className="w-3 h-3 text-purple-400" />
+                          {suite.parallelWorkers} Workers
+                        </span>
+                      ) : (
+                        <span className="flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-800/80 text-slate-400 border border-slate-700">
+                          Sequential
+                        </span>
+                      )}
+
                       {/* Test Cases Count */}
                       <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-800 text-slate-300 border border-slate-700">
                         {suite.testCasesCount || suite.testCases?.length || 0} Test Cases
@@ -498,6 +540,14 @@ export const TestSuiteListSection: React.FC<TestSuiteListSectionProps> = ({ proj
                     >
                       <Play className="w-3.5 h-3.5 fill-white" />
                       <span>{isExecutingThis ? 'Starting...' : 'Run Suite'}</span>
+                    </button>
+
+                    <button
+                      onClick={() => handleOpenSchedules(suite.id)}
+                      className="p-2 text-slate-400 hover:text-purple-400 hover:bg-slate-800 rounded-xl border border-slate-800 transition-colors"
+                      title="Manage Schedules for this Suite"
+                    >
+                      <Clock className="w-4 h-4" />
                     </button>
 
                     <button
@@ -567,6 +617,7 @@ export const TestSuiteListSection: React.FC<TestSuiteListSectionProps> = ({ proj
                   captureScreenshotsAfterStep: Boolean(prevExec.screenshotAfterStep),
                   captureFullPageScreenshots: Boolean(prevExec.fullPageScreenshot),
                   traceRecordingMode: prevExec.traceMode || 'ON_FAILURE',
+                  browserEngine: prevExec.browser || executionSettings.browserEngine || 'CHROMIUM',
                 };
               }
               handleExecuteSuite(currentSuite, rerunSettings);
@@ -595,6 +646,15 @@ export const TestSuiteListSection: React.FC<TestSuiteListSectionProps> = ({ proj
         onClose={() => setIsSettingsOpen(false)}
         settings={executionSettings}
         onSettingsChange={handleSettingsChange}
+      />
+
+      {/* Stage 9E: Schedule Management Modal */}
+      <ScheduleManagementModal
+        isOpen={isScheduleModalOpen}
+        onClose={() => setIsScheduleModalOpen(false)}
+        projectId={projectId}
+        initialSuiteId={selectedScheduleSuiteId}
+        suites={suites}
       />
     </div>
   );

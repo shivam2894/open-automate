@@ -102,6 +102,27 @@ public class ExecutionController {
     }
 
     /**
+     * Cancels an in-flight or queued execution, or safely returns terminal status if already completed.
+     */
+    @PostMapping("/executions/{executionId}/cancel")
+    public ResponseEntity<ExecutionResponse> cancelExecution(
+            @PathVariable String projectId,
+            @PathVariable String executionId,
+            @RequestBody(required = false) com.openautomate.dto.execution.CancelExecutionRequest request) {
+        validateId(executionId, "execution ID");
+        securityService.requirePermission(projectId, com.openautomate.model.auth.ProjectPermission.TEST_EXECUTE);
+        verifyExecutionBelongsToProject(projectId, executionId);
+
+        String reason = request != null ? request.getReason() : null;
+        ExecutionResponse response = executionService.cancelExecution(projectId, executionId, reason);
+
+        if (response.getStatus() == com.openautomate.model.execution.ExecutionStatus.CANCEL_PENDING) {
+            return ResponseEntity.status(HttpStatus.ACCEPTED).body(response);
+        }
+        return ResponseEntity.ok(response);
+    }
+
+    /**
      * Lists execution history for the project, newest first.
      */
     @GetMapping("/executions")

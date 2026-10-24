@@ -37,10 +37,14 @@ describe('ExecutionSettings', () => {
         captureScreenshotsAfterStep: true,
         captureFullPageScreenshots: true,
         traceRecordingMode: 'ALL',
+        browserEngine: 'FIREFOX',
       };
       saveExecutionSettings(custom);
       const loaded = loadExecutionSettings();
-      expect(loaded).toEqual(custom);
+      expect(loaded).toEqual({
+        ...custom,
+        gitRevision: undefined,
+      });
     });
 
     it('gracefully recovers from invalid localStorage JSON', () => {

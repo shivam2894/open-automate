@@ -18,6 +18,7 @@ public class TestCase {
     private String description;
     private List<String> tags = new ArrayList<>();
     private List<TestStep> steps = new ArrayList<>();
+    private com.openautomate.model.data.DataProviderConfig dataProvider;
     private String createdAt;
     private String updatedAt;
 
@@ -101,6 +102,14 @@ public class TestCase {
 
     public void setUpdatedAt(String updatedAt) {
         this.updatedAt = updatedAt;
+    }
+
+    public com.openautomate.model.data.DataProviderConfig getDataProvider() {
+        return dataProvider;
+    }
+
+    public void setDataProvider(com.openautomate.model.data.DataProviderConfig dataProvider) {
+        this.dataProvider = dataProvider;
     }
 
     @Override

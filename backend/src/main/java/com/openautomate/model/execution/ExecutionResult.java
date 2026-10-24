@@ -231,4 +231,134 @@ public class ExecutionResult {
     public void setGitCommitSha(String gitCommitSha) {
         this.gitCommitSha = gitCommitSha;
     }
+
+    private String cancellationReason;
+    private Instant cancellationRequestedAt;
+    private java.util.UUID cancelledByUserId;
+    private String cleanupStatus = "NOT_APPLICABLE";
+
+    public String getCancellationReason() {
+        return cancellationReason;
+    }
+
+    public void setCancellationReason(String cancellationReason) {
+        this.cancellationReason = cancellationReason;
+    }
+
+    public Instant getCancellationRequestedAt() {
+        return cancellationRequestedAt;
+    }
+
+    public void setCancellationRequestedAt(Instant cancellationRequestedAt) {
+        this.cancellationRequestedAt = cancellationRequestedAt;
+    }
+
+    public java.util.UUID getCancelledByUserId() {
+        return cancelledByUserId;
+    }
+
+    public void setCancelledByUserId(java.util.UUID cancelledByUserId) {
+        this.cancelledByUserId = cancelledByUserId;
+    }
+
+    public String getCleanupStatus() {
+        return cleanupStatus;
+    }
+
+    public void setCleanupStatus(String cleanupStatus) {
+        this.cleanupStatus = cleanupStatus != null ? cleanupStatus : "NOT_APPLICABLE";
+    }
+
+    private String claimedByWorker;
+    private Instant claimExpiresAt;
+    private long claimGeneration = 1L;
+    private Instant lastHeartbeatAt;
+
+    public String getClaimedByWorker() {
+        return claimedByWorker;
+    }
+
+    public void setClaimedByWorker(String claimedByWorker) {
+        this.claimedByWorker = claimedByWorker;
+    }
+
+    public Instant getClaimExpiresAt() {
+        return claimExpiresAt;
+    }
+
+    public void setClaimExpiresAt(Instant claimExpiresAt) {
+        this.claimExpiresAt = claimExpiresAt;
+    }
+
+    public long getClaimGeneration() {
+        return claimGeneration;
+    }
+
+    public void setClaimGeneration(long claimGeneration) {
+        this.claimGeneration = claimGeneration;
+    }
+
+    public Instant getLastHeartbeatAt() {
+        return lastHeartbeatAt;
+    }
+
+    public void setLastHeartbeatAt(Instant lastHeartbeatAt) {
+        this.lastHeartbeatAt = lastHeartbeatAt;
+    }
+
+    private Integer dataIterationIndex;
+    private Integer totalIterations;
+    private String iterationDataSummary;
+    private String datasetPath;
+    private String datasetSha256;
+
+    public Integer getDataIterationIndex() {
+        return dataIterationIndex;
+    }
+
+    public void setDataIterationIndex(Integer dataIterationIndex) {
+        this.dataIterationIndex = dataIterationIndex;
+    }
+
+    public Integer getTotalIterations() {
+        return totalIterations;
+    }
+
+    public void setTotalIterations(Integer totalIterations) {
+        this.totalIterations = totalIterations;
+    }
+
+    public String getIterationDataSummary() {
+        return iterationDataSummary;
+    }
+
+    public void setIterationDataSummary(String iterationDataSummary) {
+        this.iterationDataSummary = iterationDataSummary;
+    }
+
+    public String getDatasetPath() {
+        return datasetPath;
+    }
+
+    public void setDatasetPath(String datasetPath) {
+        this.datasetPath = datasetPath;
+    }
+
+    public String getDatasetSha256() {
+        return datasetSha256;
+    }
+
+    public void setDatasetSha256(String datasetSha256) {
+        this.datasetSha256 = datasetSha256;
+    }
+
+    private BrowserEngine browser = BrowserEngine.CHROMIUM;
+
+    public BrowserEngine getBrowser() {
+        return browser != null ? browser : BrowserEngine.CHROMIUM;
+    }
+
+    public void setBrowser(BrowserEngine browser) {
+        this.browser = browser != null ? browser : BrowserEngine.CHROMIUM;
+    }
 }

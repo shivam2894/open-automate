@@ -36,6 +36,10 @@ import {
   StartSuiteExecutionPayload,
   SuiteExecutionResult,
   SuiteValidationResult,
+  SuiteSchedule,
+  CreateSchedulePayload,
+  UpdateSchedulePayload,
+  DatasetPreviewResponse,
   GitStatusResponse,
   GitCommitSummary,
   GitCommitDetail,
@@ -466,6 +470,23 @@ export const api = {
     return handleResponse<ExecutionResult>(res);
   },
 
+  async cancelExecution(
+    projectId: string,
+    executionId: string,
+    reason?: string
+  ): Promise<ExecutionResult> {
+    const url = `${BASE_URL}/projects/${encodeURIComponent(projectId)}/executions/${encodeURIComponent(executionId)}/cancel`;
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+      },
+      body: JSON.stringify({ reason: reason || 'User cancellation request' }),
+    });
+    return handleResponse<ExecutionResult>(res);
+  },
+
   async listExecutions(projectId: string): Promise<ExecutionSummary[]> {
     const res = await fetch(`${BASE_URL}/projects/${encodeURIComponent(projectId)}/executions`, {
       method: 'GET',
@@ -794,6 +815,18 @@ export const api = {
     return handleResponse<SuiteExecutionResult>(res);
   },
 
+  async cancelSuiteExecution(projectId: string, suiteId: string, executionId: string, reason?: string): Promise<SuiteExecutionResult> {
+    const res = await fetch(`${BASE_URL}/projects/${encodeURIComponent(projectId)}/suites/${encodeURIComponent(suiteId)}/executions/${encodeURIComponent(executionId)}/cancel`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+      },
+      body: JSON.stringify({ reason: reason || 'User cancellation request' }),
+    });
+    return handleResponse<SuiteExecutionResult>(res);
+  },
+
   async listSuiteExecutions(projectId: string, suiteId: string): Promise<SuiteExecutionResult[]> {
     const res = await fetch(`${BASE_URL}/projects/${encodeURIComponent(projectId)}/suites/${encodeURIComponent(suiteId)}/executions`, {
       method: 'GET',
@@ -808,6 +841,107 @@ export const api = {
       headers: { Accept: 'application/json' },
     });
     return handleResponse<SuiteExecutionResult[]>(res);
+  },
+
+  // Stage 9D: Data-Driven Execution APIs
+  async validateDataset(
+    projectId: string,
+    payload: { file: string; type?: string }
+  ): Promise<DatasetPreviewResponse> {
+    const res = await fetch(`${BASE_URL}/projects/${encodeURIComponent(projectId)}/datasets/validate`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+      },
+      body: JSON.stringify(payload),
+    });
+    return handleResponse<DatasetPreviewResponse>(res);
+  },
+
+  async previewDataset(
+    projectId: string,
+    file: string,
+    type?: string
+  ): Promise<DatasetPreviewResponse> {
+    const params = new URLSearchParams({ file });
+    if (type) {
+      params.append('type', type);
+    }
+    const res = await fetch(`${BASE_URL}/projects/${encodeURIComponent(projectId)}/datasets/preview?${params.toString()}`, {
+      method: 'GET',
+      headers: { Accept: 'application/json' },
+    });
+    return handleResponse<DatasetPreviewResponse>(res);
+  },
+
+  // Stage 9E: Persistent Suite Scheduling APIs
+
+  async listSchedules(projectId: string, suiteId?: string): Promise<SuiteSchedule[]> {
+    const url = suiteId
+      ? `${BASE_URL}/projects/${encodeURIComponent(projectId)}/schedules?suiteId=${encodeURIComponent(suiteId)}`
+      : `${BASE_URL}/projects/${encodeURIComponent(projectId)}/schedules`;
+    const res = await fetch(url, {
+      method: 'GET',
+      headers: { Accept: 'application/json' },
+    });
+    return handleResponse<SuiteSchedule[]>(res);
+  },
+
+  async getSchedule(projectId: string, scheduleId: string): Promise<SuiteSchedule> {
+    const res = await fetch(`${BASE_URL}/projects/${encodeURIComponent(projectId)}/schedules/${encodeURIComponent(scheduleId)}`, {
+      method: 'GET',
+      headers: { Accept: 'application/json' },
+    });
+    return handleResponse<SuiteSchedule>(res);
+  },
+
+  async createSchedule(projectId: string, payload: CreateSchedulePayload): Promise<SuiteSchedule> {
+    const res = await fetch(`${BASE_URL}/projects/${encodeURIComponent(projectId)}/schedules`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+      },
+      body: JSON.stringify(payload),
+    });
+    return handleResponse<SuiteSchedule>(res);
+  },
+
+  async updateSchedule(projectId: string, scheduleId: string, payload: UpdateSchedulePayload): Promise<SuiteSchedule> {
+    const res = await fetch(`${BASE_URL}/projects/${encodeURIComponent(projectId)}/schedules/${encodeURIComponent(scheduleId)}`, {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+      },
+      body: JSON.stringify(payload),
+    });
+    return handleResponse<SuiteSchedule>(res);
+  },
+
+  async toggleSchedule(projectId: string, scheduleId: string, enabled: boolean): Promise<SuiteSchedule> {
+    const res = await fetch(`${BASE_URL}/projects/${encodeURIComponent(projectId)}/schedules/${encodeURIComponent(scheduleId)}/toggle?enabled=${enabled}`, {
+      method: 'PATCH',
+      headers: { Accept: 'application/json' },
+    });
+    return handleResponse<SuiteSchedule>(res);
+  },
+
+  async deleteSchedule(projectId: string, scheduleId: string): Promise<void> {
+    const res = await fetch(`${BASE_URL}/projects/${encodeURIComponent(projectId)}/schedules/${encodeURIComponent(scheduleId)}`, {
+      method: 'DELETE',
+      headers: { Accept: 'application/json' },
+    });
+    return handleResponse<void>(res);
+  },
+
+  async triggerSchedule(projectId: string, scheduleId: string): Promise<void> {
+    const res = await fetch(`${BASE_URL}/projects/${encodeURIComponent(projectId)}/schedules/${encodeURIComponent(scheduleId)}/trigger`, {
+      method: 'POST',
+      headers: { Accept: 'application/json' },
+    });
+    return handleResponse<void>(res);
   },
 
   // Stage 8C: Git Collaboration

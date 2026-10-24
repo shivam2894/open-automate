@@ -60,7 +60,44 @@ public class ExecutionResponse {
         resp.setFullPageScreenshot(result.getFullPageScreenshot());
         resp.setTraceMode(result.getTraceMode());
         resp.setGitCommitSha(result.getGitCommitSha());
+        resp.setCancellationReason(result.getCancellationReason());
+        resp.setCancellationRequestedAt(result.getCancellationRequestedAt() != null ? result.getCancellationRequestedAt().toString() : null);
+        resp.setCleanupStatus(result.getCleanupStatus());
+        resp.setClaimGeneration(result.getClaimGeneration());
+        resp.setClaimedByWorker(result.getClaimedByWorker());
+        resp.setClaimExpiresAt(result.getClaimExpiresAt() != null ? result.getClaimExpiresAt().toString() : null);
+        resp.setLastHeartbeatAt(result.getLastHeartbeatAt() != null ? result.getLastHeartbeatAt().toString() : null);
+        resp.setBrowser(result.getBrowser());
         return resp;
+    }
+
+    private com.openautomate.model.execution.BrowserEngine browser;
+    private String cancellationReason;
+    private String cancellationRequestedAt;
+    private String cleanupStatus;
+
+    public String getCancellationReason() {
+        return cancellationReason;
+    }
+
+    public void setCancellationReason(String cancellationReason) {
+        this.cancellationReason = cancellationReason;
+    }
+
+    public String getCancellationRequestedAt() {
+        return cancellationRequestedAt;
+    }
+
+    public void setCancellationRequestedAt(String cancellationRequestedAt) {
+        this.cancellationRequestedAt = cancellationRequestedAt;
+    }
+
+    public String getCleanupStatus() {
+        return cleanupStatus;
+    }
+
+    public void setCleanupStatus(String cleanupStatus) {
+        this.cleanupStatus = cleanupStatus;
     }
 
     private String gitCommitSha;
@@ -258,5 +295,50 @@ public class ExecutionResponse {
 
     public void setTraceMode(com.openautomate.model.execution.TraceRecordingMode traceMode) {
         this.traceMode = traceMode;
+    }
+
+    private Long claimGeneration;
+    private String claimedByWorker;
+    private String claimExpiresAt;
+    private String lastHeartbeatAt;
+
+    public Long getClaimGeneration() {
+        return claimGeneration;
+    }
+
+    public void setClaimGeneration(Long claimGeneration) {
+        this.claimGeneration = claimGeneration;
+    }
+
+    public String getClaimedByWorker() {
+        return claimedByWorker;
+    }
+
+    public void setClaimedByWorker(String claimedByWorker) {
+        this.claimedByWorker = claimedByWorker;
+    }
+
+    public String getClaimExpiresAt() {
+        return claimExpiresAt;
+    }
+
+    public void setClaimExpiresAt(String claimExpiresAt) {
+        this.claimExpiresAt = claimExpiresAt;
+    }
+
+    public String getLastHeartbeatAt() {
+        return lastHeartbeatAt;
+    }
+
+    public void setLastHeartbeatAt(String lastHeartbeatAt) {
+        this.lastHeartbeatAt = lastHeartbeatAt;
+    }
+
+    public com.openautomate.model.execution.BrowserEngine getBrowser() {
+        return browser != null ? browser : com.openautomate.model.execution.BrowserEngine.CHROMIUM;
+    }
+
+    public void setBrowser(com.openautomate.model.execution.BrowserEngine browser) {
+        this.browser = browser;
     }
 }

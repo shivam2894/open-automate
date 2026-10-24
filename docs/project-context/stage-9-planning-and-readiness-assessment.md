@@ -1385,6 +1385,11 @@ graph TD
   - Frontend production build succeeds (`npm run build`).
   - Full regression validation of Stages 0–8.
 
+> [!NOTE]
+> **Authoritative Scope Clarification (Post-Stage 9E Reconciliation)**:
+> In accordance with the authoritative Deferred-Work Register (`openautomate-deferred-work-register.md`), Stage 9F is titled **Stage 9F: Local Browser Matrix & Final Stage 9 Closeout**. It unifies the planned local browser matrix verification (validating local execution against supported Playwright Chromium, Firefox, and WebKit engines, launch configurations, test isolation, and compatibility with completed Stages 9A–9E) with the integrated hardening, multi-stage regression, single-node concurrent-load verification, and final Stage 9 closeout specified above.
+> Distributed browser-grid dispatch, remote worker registration, centralized cluster worker queues, and clustered locks are explicitly excluded from Stage 9F and assigned to future post-Stage-9 milestones (Milestone 10 and Milestone 11).
+
 ---
 
 ## 21. Testing and Regression Strategy

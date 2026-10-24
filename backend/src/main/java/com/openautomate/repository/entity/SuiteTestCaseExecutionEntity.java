@@ -41,6 +41,15 @@ public class SuiteTestCaseExecutionEntity {
     @Column(name = "error_message", columnDefinition = "TEXT")
     private String errorMessage;
 
+    @Column(name = "iteration_index", nullable = false)
+    private int iterationIndex = 1;
+
+    @Column(name = "total_iterations", nullable = false)
+    private int totalIterations = 1;
+
+    @Column(name = "iteration_data_summary", columnDefinition = "TEXT")
+    private String iterationDataSummary;
+
     public SuiteTestCaseExecutionEntity() {
     }
 
@@ -56,6 +65,9 @@ public class SuiteTestCaseExecutionEntity {
         entity.setStatus(model.getStatus());
         entity.setDurationMs(model.getDurationMs());
         entity.setErrorMessage(model.getErrorMessage());
+        entity.setIterationIndex(model.getIterationIndex() != null && model.getIterationIndex() > 0 ? model.getIterationIndex() : 1);
+        entity.setTotalIterations(model.getTotalIterations() != null && model.getTotalIterations() > 0 ? model.getTotalIterations() : 1);
+        entity.setIterationDataSummary(model.getIterationDataSummary());
         return entity;
     }
 
@@ -68,6 +80,9 @@ public class SuiteTestCaseExecutionEntity {
         model.setStatus(this.status);
         model.setDurationMs(this.durationMs);
         model.setErrorMessage(this.errorMessage);
+        model.setIterationIndex(this.iterationIndex);
+        model.setTotalIterations(this.totalIterations);
+        model.setIterationDataSummary(this.iterationDataSummary);
         return model;
     }
 
@@ -141,6 +156,30 @@ public class SuiteTestCaseExecutionEntity {
 
     public void setErrorMessage(String errorMessage) {
         this.errorMessage = errorMessage;
+    }
+
+    public int getIterationIndex() {
+        return iterationIndex;
+    }
+
+    public void setIterationIndex(int iterationIndex) {
+        this.iterationIndex = iterationIndex;
+    }
+
+    public int getTotalIterations() {
+        return totalIterations;
+    }
+
+    public void setTotalIterations(int totalIterations) {
+        this.totalIterations = totalIterations;
+    }
+
+    public String getIterationDataSummary() {
+        return iterationDataSummary;
+    }
+
+    public void setIterationDataSummary(String iterationDataSummary) {
+        this.iterationDataSummary = iterationDataSummary;
     }
 
     @Override

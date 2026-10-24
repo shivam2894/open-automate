@@ -409,25 +409,26 @@ The table below records the verified test figures from the latest authoritative 
 
 ## Section H — Known Issues, Boundaries and Operational Limitations
 
+> **Authoritative Consolidated Register**: All deferred items, accepted architectural limitations, and future roadmap candidates are formally tracked in [`docs/project-context/openautomate-deferred-work-register.md`](file:///Users/shivam/Desktop/open-automate/docs/project-context/openautomate-deferred-work-register.md).
+
 The following items represent confirmed boundaries, documented limitations, and deferred capabilities:
 
-1. **Finding F-03 — Single-JVM Concurrency Lock Boundary**:
+1. **Finding F-03 — Single-JVM Concurrency Lock Boundary (`LIM-B01`)**:
    - `ProjectConcurrencyLockService` coordinates workspace operations using an in-memory `ConcurrentHashMap<String, ReentrantLock>`.
    - *Status*: Confirmed design boundary. Fully thread-safe for single-node desktop and server deployments (the Stage 8 architecture).
    - *Cluster Requirement*: Horizontal scaling across multiple OpenAutomate nodes (enterprise post-Stage 9 roadmap) will require distributed coordination, such as PostgreSQL Advisory Locks (`pg_advisory_lock` keyed by project ID hash) or Redis Redlock.
-2. **Live Jenkins Server Daemon Verification**:
+2. **Live Jenkins Server Daemon Verification (`VAL-D01`)**:
    - Testing of the Jenkins Declarative Pipeline was performed against Spring Boot's HTTP engine using MockMvc in [`JenkinsCiCdIntegrationWorkflowTest.java`](file:///Users/shivam/Desktop/open-automate/backend/src/test/java/com/openautomate/security/JenkinsCiCdIntegrationWorkflowTest.java) rather than provisioning a live external Jenkins master and agent.
    - *Status*: Verified contract fidelity at the HTTP request/response level; live daemon testing is an operational deployment activity.
-3. **Personal Access Tokens (PAT) UI Integration**:
+3. **Personal Access Tokens (PAT) UI Integration (`DEF-A01`)**:
    - Backend APIs for personal access tokens (`/api/v1/tokens/personal/**`) are complete and tested.
    - *Status*: Intentionally Class D (API-only). An interactive user-profile settings screen for personal access tokens is scheduled post-Stage 9.
-4. **Platform Audit Log Explorer UI**:
+4. **Platform Audit Log Explorer UI (`DEF-A02`)**:
    - Transactional audit event recording via `SecurityAuditService` is complete and verified in PostgreSQL (`security_audit_events`).
    - *Status*: Intentionally Class D (API-only). A dedicated admin UI audit log explorer is designated as an enterprise observability feature post-Stage 9.
 5. **Execution Cancellation REST Endpoints**:
-   - Lifecycle enum `SuiteExecutionStatus.CANCELLED` exists in domain models.
-   - *Status*: Dedicated `/api/v1/projects/{projectId}/executions/{id}/cancel` and `/suites/{id}/cancel` REST endpoints are planned alongside Stage 9 multi-worker execution.
-6. **Web Recorder Real-World Target Verification Protocol**:
+   - Dedicated `/api/v1/projects/{projectId}/executions/{id}/cancel` and `/suites/{id}/cancel` REST endpoints were planned during Stage 8 and were **fully implemented, tested, and closed in Stage 9A**.
+6. **Web Recorder Real-World Target Verification Protocol (`VAL-D02`)**:
    - Stage 6 Web Recorder is under active verification against real-world websites (e.g. SauceDemo). Per `AGENTS.md` Section 4, agents must never assume recorder defects are resolved without testing navigation correlation, flush guarantees, timeline polling, and password masking.
 
 ---
@@ -453,12 +454,16 @@ The authoritative specification in [`docs/architecture.md`](file:///Users/shivam
 
 *Note*: Features such as runtime self-healing locators and clustered multi-node advisory locking belong to broader post-Stage 9 enterprise roadmap considerations.
 
-### I.3 Strict Stage 9 Gate Policy
+### I.3 Stage 9 Implementation & Sub-Stage Boundary Policy
 
-> [!CAUTION]
-> ### **STAGE 9 IS STRICTLY BLOCKED**
-> **Do NOT begin implementing Stage 9.**  
-> In accordance with `AGENTS.md`, `docs/architecture.md`, and the Stage 8 closeout verdict, no parallel worker pools, distributed queues, or scheduling infrastructure may be introduced until the human product owner explicitly reviews the Stage 8 closeout and authorizes Stage 9 to proceed.
+> [!NOTE]
+> ### **STAGE 9 (9A–9F) FULLY COMPLETED & CLOSED**
+> - **Stage 9A (Safe Cancellation & Cleanup)**: COMPLETED & VERIFIED.
+> - **Stage 9B (Multi-Worker Parallel Execution & Admission Control)**: COMPLETED & VERIFIED.
+> - **Stage 9C (Worker Heartbeats, Lease Recovery & Fencing)**: COMPLETED & VERIFIED.
+> - **Stage 9D (Data-Driven Test Execution)**: COMPLETED & VERIFIED.
+> - **Stage 9E (Scheduled & Headless Autonomous Test Execution)**: COMPLETED & VERIFIED.
+> - **Stage 9F (Local Browser Matrix & Final Stage 9 Closeout)**: COMPLETED & VERIFIED ([`docs/project-context/stage-9f-implementation-and-closeout-report.md`](file:///Users/shivam/Desktop/open-automate/docs/project-context/stage-9f-implementation-and-closeout-report.md)).
 
 ---
 
@@ -472,12 +477,12 @@ All future AI agent sessions taking over this repository must adhere to the foll
 4. **Verify Documentation Freshness**: Check whether any new migration, report, or specification has been committed since this context document was authored.
 5. **Inspect Active Source Code**: Never rely exclusively on historical reports. Verify current class signatures, controllers, entities, and tests in `backend/` and `frontend/`.
 6. **Check Git Status Before Modifying**: Perform a read-only check of `git status`. Always preserve existing user modifications and untracked files.
-7. **Maintain Strict Scope**: Never jump ahead to unassigned or blocked stages (Stage 9 remains strictly blocked).
+7. **Maintain Strict Scope**: Never jump ahead to unassigned or blocked stages (Milestones 10–11 remain strictly unstarted).
 8. **Preserve Fixed Invariants**: Never weaken security filters, remove CSRF protections, bypass project tenancy checks, or dilute database triggers.
 9. **No Dual-Writes or Unmanaged DDL**: Schema updates must be strictly versioned Flyway SQL migrations.
 10. **Execute Required Quality Gates**: When authorized to write code, always run the full test gates before declaring completion:
-    - Backend: `mvn test` (must pass 616+ tests).
-    - Frontend: `npm test -- --run` (must pass 154+ tests).
+    - Backend: `mvn test` (must pass 736+ tests).
+    - Frontend: `npm test -- --run` (must pass 168+ tests).
     - Build: `npm run build` (must compile with 0 errors).
 11. **Report Results Accurately**: Attribute claims to empirical test outputs or specific documents. Never invent test passes.
 12. **Update Architecture Documentation**: Update `docs/architecture.md`, `README.md`, and this context document when authorized implementation work changes architecture or lifecycle behavior.
