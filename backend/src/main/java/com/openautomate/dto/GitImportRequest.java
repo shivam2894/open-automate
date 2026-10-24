@@ -24,15 +24,20 @@ public class GitImportRequest {
     private String token;
     private boolean saveCredentials = false;
     private boolean reuseExisting = false;
+    private boolean overwriteExisting = false;
 
     public GitImportRequest() {
     }
 
     public GitImportRequest(String name, String location, String remoteUrl, String branchOrTag, String username, String token, boolean saveCredentials) {
-        this(name, location, remoteUrl, branchOrTag, username, token, saveCredentials, false);
+        this(name, location, remoteUrl, branchOrTag, username, token, saveCredentials, false, false);
     }
 
     public GitImportRequest(String name, String location, String remoteUrl, String branchOrTag, String username, String token, boolean saveCredentials, boolean reuseExisting) {
+        this(name, location, remoteUrl, branchOrTag, username, token, saveCredentials, reuseExisting, false);
+    }
+
+    public GitImportRequest(String name, String location, String remoteUrl, String branchOrTag, String username, String token, boolean saveCredentials, boolean reuseExisting, boolean overwriteExisting) {
         this.name = name;
         this.location = location;
         this.remoteUrl = remoteUrl;
@@ -41,6 +46,7 @@ public class GitImportRequest {
         this.token = token;
         this.saveCredentials = saveCredentials;
         this.reuseExisting = reuseExisting;
+        this.overwriteExisting = overwriteExisting;
     }
 
     public String getName() {
@@ -107,6 +113,14 @@ public class GitImportRequest {
         this.reuseExisting = reuseExisting;
     }
 
+    public boolean isOverwriteExisting() {
+        return overwriteExisting;
+    }
+
+    public void setOverwriteExisting(boolean overwriteExisting) {
+        this.overwriteExisting = overwriteExisting;
+    }
+
     @Override
     public String toString() {
         return "GitImportRequest{" +
@@ -116,6 +130,8 @@ public class GitImportRequest {
                 ", username='" + username + '\'' +
                 ", token='[REDACTED]'" +
                 ", saveCredentials=" + saveCredentials +
+                ", reuseExisting=" + reuseExisting +
+                ", overwriteExisting=" + overwriteExisting +
                 '}';
     }
 }

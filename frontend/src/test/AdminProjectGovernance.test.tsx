@@ -155,8 +155,7 @@ describe('Stage 8E11 Admin Project Governance Frontend Tests', () => {
       </MemoryRouter>
     );
 
-    expect(screen.getByText('Platform Administration')).toBeInTheDocument();
-    expect(screen.getByText('Project Governance')).toBeInTheDocument();
+    expect(screen.getByText('Project Governance & Ownership')).toBeInTheDocument();
 
     await waitFor(() => {
       expect(screen.getByText('Alpha Ecommerce App')).toBeInTheDocument();

@@ -10,6 +10,7 @@ import {
   Shield,
   UserCheck,
   UserX,
+  Info,
 } from 'lucide-react';
 import { api, ApiClientError } from '../../api/client';
 import {
@@ -44,6 +45,25 @@ export const ServiceAccountsSection: React.FC<ServiceAccountsSectionProps> = ({ 
   const [tokenExpiryDays, setTokenExpiryDays] = useState<number>(90);
   const [tokenScopes, setTokenScopes] = useState<string>('TEST_EXECUTE,EXECUTION_READ');
   const [submittingToken, setSubmittingToken] = useState<boolean>(false);
+
+  const isScopeSelected = (scopeName: string) => {
+    return tokenScopes
+      .split(',')
+      .map((s) => s.trim())
+      .includes(scopeName);
+  };
+
+  const toggleScope = (scopeName: string) => {
+    const current = tokenScopes
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean);
+    if (current.includes(scopeName)) {
+      setTokenScopes(current.filter((s) => s !== scopeName).join(', '));
+    } else {
+      setTokenScopes([...current, scopeName].join(', '));
+    }
+  };
 
   // One-time secret display modal
   const [newlyIssuedToken, setNewlyIssuedToken] = useState<CreateApiTokenResponse | null>(null);
@@ -535,7 +555,7 @@ export const ServiceAccountsSection: React.FC<ServiceAccountsSectionProps> = ({ 
       {/* Modal: Issue API Token */}
       {showCreateTokenModal && selectedSa && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
-          <div className="bg-slate-900 border border-slate-800 rounded-xl max-w-md w-full p-5 space-y-4 shadow-xl">
+          <div className="bg-slate-900 border border-slate-800 rounded-xl max-w-xl w-full p-5 space-y-4 shadow-xl max-h-[90vh] overflow-y-auto">
             <h3 className="text-base font-semibold text-white">Issue API Token for {selectedSa.name}</h3>
             <form onSubmit={handleCreateToken} className="space-y-3">
               <div>
@@ -572,6 +592,200 @@ export const ServiceAccountsSection: React.FC<ServiceAccountsSectionProps> = ({ 
                   className="w-full px-3 py-1.5 bg-slate-800 border border-slate-700 rounded-lg text-sm text-white focus:outline-none focus:border-indigo-500"
                 />
                 <span className="text-[11px] text-slate-500">e.g. TEST_EXECUTE, EXECUTION_READ, PROJECT_READ</span>
+              </div>
+
+              {/* Note: Explanation of Scopes */}
+              <div className="p-3.5 rounded-xl bg-slate-950/80 border border-slate-800 text-[11px] text-slate-300 space-y-2.5">
+                <div className="flex items-center gap-1.5 font-semibold text-indigo-400">
+                  <Info className="w-3.5 h-3.5 shrink-0" />
+                  <span>Available Token Scopes &amp; Explanations</span>
+                </div>
+                <p className="text-slate-400 text-[11px] leading-relaxed">
+                  Scopes restrict the capabilities this token can execute within the service account&apos;s assigned role (<strong className="text-slate-200">{selectedSa.role}</strong>). Click any scope badge to toggle it in the list above:
+                </p>
+
+                <div className="space-y-2 text-[11px] max-h-52 overflow-y-auto pr-1 divide-y divide-slate-800/60">
+                  {/* Execution & CI/CD */}
+                  <div className="pt-1 first:pt-0">
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block mb-1">
+                      Execution &amp; CI/CD
+                    </span>
+                    <div className="space-y-1">
+                      <div className="flex items-start gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => toggleScope('TEST_EXECUTE')}
+                          className={`font-mono font-semibold px-1.5 py-0.5 rounded text-[10px] shrink-0 transition-colors ${
+                            isScopeSelected('TEST_EXECUTE')
+                              ? 'bg-indigo-600/30 text-indigo-300 border border-indigo-500/50'
+                              : 'bg-slate-800 text-slate-400 hover:text-white'
+                          }`}
+                        >
+                          TEST_EXECUTE
+                        </button>
+                        <span className="text-slate-400">Trigger test suite and test case executions (required for Jenkins/CI runners).</span>
+                      </div>
+                      <div className="flex items-start gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => toggleScope('EXECUTION_READ')}
+                          className={`font-mono font-semibold px-1.5 py-0.5 rounded text-[10px] shrink-0 transition-colors ${
+                            isScopeSelected('EXECUTION_READ')
+                              ? 'bg-indigo-600/30 text-indigo-300 border border-indigo-500/50'
+                              : 'bg-slate-800 text-slate-400 hover:text-white'
+                          }`}
+                        >
+                          EXECUTION_READ
+                        </button>
+                        <span className="text-slate-400">Poll execution status, live progress, and step result summaries.</span>
+                      </div>
+                      <div className="flex items-start gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => toggleScope('ARTIFACT_READ')}
+                          className={`font-mono font-semibold px-1.5 py-0.5 rounded text-[10px] shrink-0 transition-colors ${
+                            isScopeSelected('ARTIFACT_READ')
+                              ? 'bg-indigo-600/30 text-indigo-300 border border-indigo-500/50'
+                              : 'bg-slate-800 text-slate-400 hover:text-white'
+                          }`}
+                        >
+                          ARTIFACT_READ
+                        </button>
+                        <span className="text-slate-400">Download execution artifacts (Playwright traces, failure screenshots, HTML/JSON reports).</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Project & Test Definitions */}
+                  <div className="pt-2">
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block mb-1">
+                      Project &amp; Test Definitions
+                    </span>
+                    <div className="space-y-1">
+                      <div className="flex items-start gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => toggleScope('PROJECT_READ')}
+                          className={`font-mono font-semibold px-1.5 py-0.5 rounded text-[10px] shrink-0 transition-colors ${
+                            isScopeSelected('PROJECT_READ')
+                              ? 'bg-indigo-600/30 text-indigo-300 border border-indigo-500/50'
+                              : 'bg-slate-800 text-slate-400 hover:text-white'
+                          }`}
+                        >
+                          PROJECT_READ
+                        </button>
+                        <span className="text-slate-400">View project details, workspace layout, and configuration.</span>
+                      </div>
+                      <div className="flex items-start gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => toggleScope('PROJECT_UPDATE')}
+                          className={`font-mono font-semibold px-1.5 py-0.5 rounded text-[10px] shrink-0 transition-colors ${
+                            isScopeSelected('PROJECT_UPDATE')
+                              ? 'bg-indigo-600/30 text-indigo-300 border border-indigo-500/50'
+                              : 'bg-slate-800 text-slate-400 hover:text-white'
+                          }`}
+                        >
+                          PROJECT_UPDATE
+                        </button>
+                        <span className="text-slate-400">Update project name and description.</span>
+                      </div>
+                      <div className="flex items-start gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => toggleScope('TEST_CASE_READ')}
+                          className={`font-mono font-semibold px-1.5 py-0.5 rounded text-[10px] shrink-0 transition-colors ${
+                            isScopeSelected('TEST_CASE_READ')
+                              ? 'bg-indigo-600/30 text-indigo-300 border border-indigo-500/50'
+                              : 'bg-slate-800 text-slate-400 hover:text-white'
+                          }`}
+                        >
+                          TEST_CASE_READ
+                        </button>
+                        <span className="text-slate-400">Read test case steps, keywords, and assertions.</span>
+                      </div>
+                      <div className="flex items-start gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => toggleScope('TEST_CASE_WRITE')}
+                          className={`font-mono font-semibold px-1.5 py-0.5 rounded text-[10px] shrink-0 transition-colors ${
+                            isScopeSelected('TEST_CASE_WRITE')
+                              ? 'bg-indigo-600/30 text-indigo-300 border border-indigo-500/50'
+                              : 'bg-slate-800 text-slate-400 hover:text-white'
+                          }`}
+                        >
+                          TEST_CASE_WRITE
+                        </button>
+                        <span className="text-slate-400">Create, modify, or delete test case definitions.</span>
+                      </div>
+                      <div className="flex items-start gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => toggleScope('TEST_SUITE_READ')}
+                          className={`font-mono font-semibold px-1.5 py-0.5 rounded text-[10px] shrink-0 transition-colors ${
+                            isScopeSelected('TEST_SUITE_READ')
+                              ? 'bg-indigo-600/30 text-indigo-300 border border-indigo-500/50'
+                              : 'bg-slate-800 text-slate-400 hover:text-white'
+                          }`}
+                        >
+                          TEST_SUITE_READ
+                        </button>
+                        <span className="text-slate-400">Read test suite YAML definitions and test case links.</span>
+                      </div>
+                      <div className="flex items-start gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => toggleScope('TEST_SUITE_WRITE')}
+                          className={`font-mono font-semibold px-1.5 py-0.5 rounded text-[10px] shrink-0 transition-colors ${
+                            isScopeSelected('TEST_SUITE_WRITE')
+                              ? 'bg-indigo-600/30 text-indigo-300 border border-indigo-500/50'
+                              : 'bg-slate-800 text-slate-400 hover:text-white'
+                          }`}
+                        >
+                          TEST_SUITE_WRITE
+                        </button>
+                        <span className="text-slate-400">Create, edit, and configure test suites.</span>
+                      </div>
+                      <div className="flex items-start gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => toggleScope('OBJECT_READ')}
+                          className={`font-mono font-semibold px-1.5 py-0.5 rounded text-[10px] shrink-0 transition-colors ${
+                            isScopeSelected('OBJECT_READ')
+                              ? 'bg-indigo-600/30 text-indigo-300 border border-indigo-500/50'
+                              : 'bg-slate-800 text-slate-400 hover:text-white'
+                          }`}
+                        >
+                          OBJECT_READ
+                        </button>
+                        <span className="text-slate-400">Read Object Repository test objects and multi-strategy locators.</span>
+                      </div>
+                      <div className="flex items-start gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => toggleScope('OBJECT_WRITE')}
+                          className={`font-mono font-semibold px-1.5 py-0.5 rounded text-[10px] shrink-0 transition-colors ${
+                            isScopeSelected('OBJECT_WRITE')
+                              ? 'bg-indigo-600/30 text-indigo-300 border border-indigo-500/50'
+                              : 'bg-slate-800 text-slate-400 hover:text-white'
+                          }`}
+                        >
+                          OBJECT_WRITE
+                        </button>
+                        <span className="text-slate-400">Create, modify, and manage test objects and locator strategies.</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="pt-2 border-t border-slate-800/80 text-[10px] text-slate-400 space-y-1">
+                  <p>
+                    <strong className="text-slate-300">Wildcard grant:</strong> Enter <code className="text-indigo-300 font-mono">*</code> or leave blank to inherit all permissions of role <strong className="text-slate-200">{selectedSa.role}</strong>.
+                  </p>
+                  <p className="text-amber-400/90">
+                    <strong className="text-amber-300">Safety Invariant:</strong> Machine tokens cannot exceed the service account&apos;s role and cannot perform project deletion, ownership transfer, or manage Git credentials.
+                  </p>
+                </div>
               </div>
 
               <div className="flex justify-end gap-2 pt-2 border-t border-slate-800">

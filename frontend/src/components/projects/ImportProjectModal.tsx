@@ -14,6 +14,7 @@ import {
   RefreshCw,
   FolderCheck,
   Info,
+  Trash2,
 } from 'lucide-react';
 import { api, ApiClientError } from '../../api/client';
 import { ProjectSummary, InspectDestinationResponse } from '../../types';
@@ -54,6 +55,7 @@ export const ImportProjectModal: React.FC<ImportProjectModalProps> = ({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [hasManuallyEditedName, setHasManuallyEditedName] = useState(false);
+  const [showOverwriteConfirm, setShowOverwriteConfirm] = useState(false);
 
   useEffect(() => {
     if (isOpen) {
@@ -65,6 +67,7 @@ export const ImportProjectModal: React.FC<ImportProjectModalProps> = ({
       setToken('');
       setSaveCredentials(false);
       setHasManuallyEditedName(false);
+      setShowOverwriteConfirm(false);
 
       setZipName('');
       setSelectedFile(null);
@@ -149,8 +152,12 @@ export const ImportProjectModal: React.FC<ImportProjectModalProps> = ({
     }
   };
 
-  const handleGitSubmit = async (e: React.FormEvent, reuseExisting = false) => {
-    e.preventDefault();
+  const handleGitSubmit = async (
+    e?: React.FormEvent,
+    reuseExisting = false,
+    overwriteExisting = false
+  ) => {
+    if (e) e.preventDefault();
     setErrorMessage(null);
 
     if (!gitName.trim()) {
@@ -159,6 +166,17 @@ export const ImportProjectModal: React.FC<ImportProjectModalProps> = ({
     }
     if (!reuseExisting && !remoteUrl.trim()) {
       setErrorMessage('Remote repository URL is required');
+      return;
+    }
+
+    // If an existing unregistered directory is detected, and user hasn't chosen reuse or confirmed overwrite, prompt first
+    if (
+      !reuseExisting &&
+      !overwriteExisting &&
+      destinationInspection?.directoryExists &&
+      !destinationInspection?.registered
+    ) {
+      setShowOverwriteConfirm(true);
       return;
     }
 
@@ -173,6 +191,7 @@ export const ImportProjectModal: React.FC<ImportProjectModalProps> = ({
         token: token.trim() || undefined,
         saveCredentials,
         reuseExisting,
+        overwriteExisting,
       });
 
       onProjectImported(imported);
@@ -183,7 +202,13 @@ export const ImportProjectModal: React.FC<ImportProjectModalProps> = ({
       } else if (err instanceof Error) {
         setErrorMessage(err.message);
       } else {
-        setErrorMessage(reuseExisting ? 'Failed to reuse existing project directory' : 'Failed to import project from Git repository');
+        setErrorMessage(
+          reuseExisting
+            ? 'Failed to reuse existing project directory'
+            : overwriteExisting
+            ? 'Failed to overwrite directory and import from Git repository'
+            : 'Failed to import project from Git repository'
+        );
       }
     } finally {
       setIsSubmitting(false);
@@ -490,7 +515,7 @@ export const ImportProjectModal: React.FC<ImportProjectModalProps> = ({
                       </div>
                     )}
 
-                    <div className="pt-1">
+                    <div className="pt-1 flex items-center gap-2.5 flex-wrap">
                       <button
                         type="button"
                         onClick={(e) => handleGitSubmit(e, true)}
@@ -500,17 +525,43 @@ export const ImportProjectModal: React.FC<ImportProjectModalProps> = ({
                         <FolderCheck className="w-3.5 h-3.5" />
                         <span>Reuse Existing Directory &amp; Register</span>
                       </button>
+                      <button
+                        type="button"
+                        onClick={() => setShowOverwriteConfirm(true)}
+                        disabled={isSubmitting}
+                        className="px-3 py-1.5 bg-slate-800/90 hover:bg-red-500/15 border border-slate-700 hover:border-red-500/30 text-slate-300 hover:text-red-300 rounded-lg font-semibold text-xs transition-colors flex items-center gap-1.5 disabled:opacity-50"
+                        title="Delete existing files and clone fresh from Git"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                        <span>Delete &amp; Clone Fresh</span>
+                      </button>
                     </div>
                   </div>
                 )}
 
                 {/* Case 3: Invalid / non-project directory conflict */}
                 {!destinationInspection.registered && !destinationInspection.validProject && (
-                  <div className="p-3 bg-red-500/10 border border-red-500/25 rounded-xl text-xs text-red-300 flex items-start gap-2">
-                    <AlertCircle className="w-4 h-4 text-red-400 flex-shrink-0 mt-0.5" />
-                    <span>
-                      A non-project directory or file already exists at this location (<code className="font-mono text-white">{destinationInspection.targetPath}</code>). Please choose a different project name or location.
-                    </span>
+                  <div className="p-3.5 bg-amber-500/10 border border-amber-500/25 rounded-xl text-xs text-amber-200 space-y-2.5">
+                    <div className="flex items-start gap-2">
+                      <AlertCircle className="w-4 h-4 text-amber-400 flex-shrink-0 mt-0.5" />
+                      <div>
+                        <p className="font-semibold text-white">Existing directory found at destination</p>
+                        <p className="text-amber-200/80 mt-0.5 leading-relaxed">
+                          A directory or file already exists at <code className="font-mono text-white">{destinationInspection.targetPath}</code>. You can delete it to perform a fresh clone from Git.
+                        </p>
+                      </div>
+                    </div>
+                    <div className="pt-1">
+                      <button
+                        type="button"
+                        onClick={() => setShowOverwriteConfirm(true)}
+                        disabled={isSubmitting}
+                        className="px-3.5 py-1.5 bg-red-600/80 hover:bg-red-600 text-white rounded-lg font-semibold text-xs transition-colors flex items-center gap-1.5 shadow-sm"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                        <span>Delete Existing &amp; Clone Fresh</span>
+                      </button>
+                    </div>
                   </div>
                 )}
               </div>
@@ -529,7 +580,6 @@ export const ImportProjectModal: React.FC<ImportProjectModalProps> = ({
                 type="submit"
                 disabled={
                   isSubmitting ||
-                  (destinationInspection?.directoryExists && !destinationInspection?.validProject) ||
                   destinationInspection?.registered
                 }
                 className="px-5 py-2 bg-purple-600 hover:bg-purple-500 text-white text-xs font-bold rounded-xl transition-colors shadow-sm flex items-center gap-1.5 disabled:opacity-50"
@@ -640,6 +690,80 @@ export const ImportProjectModal: React.FC<ImportProjectModalProps> = ({
           </form>
         )}
       </div>
+
+      {/* Overwrite & Fresh Clone Confirmation Modal */}
+      {showOverwriteConfirm && (
+        <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm animate-fadeIn">
+          <div className="relative w-full max-w-md bg-slate-900 border border-amber-500/30 rounded-2xl shadow-2xl p-6 text-slate-100 animate-scaleIn">
+            <button
+              type="button"
+              onClick={() => setShowOverwriteConfirm(false)}
+              disabled={isSubmitting}
+              className="absolute top-4 right-4 p-1 rounded-lg text-slate-400 hover:text-slate-200 hover:bg-slate-800 transition-colors"
+              aria-label="Close"
+            >
+              <X className="w-4 h-4" />
+            </button>
+
+            <div className="flex items-center gap-3 mb-4">
+              <div className="p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-400">
+                <AlertTriangle className="w-5 h-5" />
+              </div>
+              <div>
+                <h3 className="text-sm font-bold text-white tracking-tight">
+                  Delete Existing Files &amp; Clone Fresh?
+                </h3>
+                <p className="text-[11px] text-slate-400">
+                  Directory conflict detected on disk
+                </p>
+              </div>
+            </div>
+
+            <div className="space-y-3 text-xs text-slate-300">
+              <p>
+                An existing directory was found on disk at:
+              </p>
+              <div className="p-2.5 bg-slate-950/80 border border-slate-800 rounded-xl font-mono text-[11px] text-amber-300 break-all select-all">
+                {destinationInspection?.targetPath || `${gitLocation}/${gitName}`}
+              </div>
+              <p>
+                Proceeding will <strong className="text-red-400 font-semibold">permanently delete all existing files and folders</strong> in this directory from your machine, and clone a fresh copy from Git:
+              </p>
+              {remoteUrl && (
+                <div className="p-2.5 bg-slate-950/80 border border-slate-800 rounded-xl font-mono text-[11px] text-purple-300 break-all select-all">
+                  {remoteUrl}
+                </div>
+              )}
+              <p className="text-[11px] text-slate-400 italic">
+                This action cannot be undone.
+              </p>
+            </div>
+
+            <div className="flex items-center justify-end gap-2.5 mt-6 pt-4 border-t border-slate-800">
+              <button
+                type="button"
+                onClick={() => setShowOverwriteConfirm(false)}
+                disabled={isSubmitting}
+                className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold rounded-xl transition-colors cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setShowOverwriteConfirm(false);
+                  handleGitSubmit(undefined, false, true);
+                }}
+                disabled={isSubmitting}
+                className="px-4 py-2 bg-red-600 hover:bg-red-500 text-white text-xs font-bold rounded-xl transition-colors shadow-sm flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+                <span>Delete &amp; Clone Fresh</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

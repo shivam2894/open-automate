@@ -74,6 +74,8 @@ export const AppLayout: React.FC = () => {
   const [isProjectSwitcherOpen, setIsProjectSwitcherOpen] = useState(false);
   const [projectFilterQuery, setProjectFilterQuery] = useState('');
   const switcherRef = useRef<HTMLDivElement>(null);
+  const userMenuRef = useRef<HTMLDivElement>(null);
+  const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
   const currentTab = searchParams.get('tab') || 'objects';
 
   const [isAdminExpanded, setIsAdminExpanded] = useState<boolean>(() =>
@@ -86,6 +88,12 @@ export const AppLayout: React.FC = () => {
     }
   }, [location.pathname]);
 
+  // Close menus when route changes
+  useEffect(() => {
+    setIsUserMenuOpen(false);
+    setIsProjectSwitcherOpen(false);
+  }, [location.pathname]);
+
   // Toggle sidebar collapse
   const handleToggleCollapse = () => {
     setIsCollapsed((prev) => {
@@ -95,15 +103,28 @@ export const AppLayout: React.FC = () => {
     });
   };
 
-  // Close project switcher when clicking outside
+  // Close dropdowns when clicking outside or pressing Escape
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
       if (switcherRef.current && !switcherRef.current.contains(event.target as Node)) {
         setIsProjectSwitcherOpen(false);
       }
+      if (userMenuRef.current && !userMenuRef.current.contains(event.target as Node)) {
+        setIsUserMenuOpen(false);
+      }
+    };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setIsProjectSwitcherOpen(false);
+        setIsUserMenuOpen(false);
+      }
     };
     document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
   }, []);
 
   // Fetch projects and current project details when workspace changes
@@ -489,73 +510,197 @@ export const AppLayout: React.FC = () => {
           {/* Top Breadcrumb & Status Header */}
           <header className="h-14 flex-shrink-0 flex items-center justify-between px-6 border-b border-slate-800 bg-slate-900/60 backdrop-blur-sm">
             <div className="flex items-center gap-2 text-xs text-slate-400 truncate">
-              <Link to="/" className="hover:text-slate-200 transition-colors">
-                Projects
-              </Link>
-              {location.pathname.startsWith('/admin') && (
+              {location.pathname.startsWith('/admin') ? (
                 <>
-                  <span>/</span>
-                  <span className="text-brand-400 font-medium">Platform Administration</span>
-                  <span>/</span>
+                  <Link
+                    to="/admin/projects"
+                    className="text-slate-400 hover:text-slate-200 transition-colors font-medium"
+                  >
+                    Admin Console
+                  </Link>
+                  <span className="text-slate-600">/</span>
                   <span className="text-slate-200 font-semibold">
                     {location.pathname.includes('/admin/projects') ? 'Project Governance' : 'User Directory'}
                   </span>
                 </>
-              )}
-              {activeProject && (
+              ) : (
                 <>
-                  <span>/</span>
-                  <span className="text-slate-300 font-semibold truncate">{activeProject.name}</span>
-                  <span>/</span>
-                  <span className="text-brand-400 font-medium capitalize">
-                    {PROJECT_NAV_ITEMS.find((n) => n.id === currentTab)?.label || 'Object Repository'}
-                  </span>
+                  <Link to="/" className="hover:text-slate-200 transition-colors">
+                    Projects
+                  </Link>
+                  {activeProject && (
+                    <>
+                      <span className="text-slate-600">/</span>
+                      <span className="text-slate-300 font-semibold truncate">{activeProject.name}</span>
+                      <span className="text-slate-600">/</span>
+                      <span className="text-brand-400 font-medium capitalize">
+                        {PROJECT_NAV_ITEMS.find((n) => n.id === currentTab)?.label || 'Object Repository'}
+                      </span>
+                    </>
+                  )}
                 </>
               )}
             </div>
 
             <div className="text-xs text-slate-400 flex items-center gap-3 shrink-0">
               {user && (
-                <div className="flex items-center gap-2.5 pl-2.5 pr-1.5 py-1 rounded-xl bg-slate-900/90 border border-slate-800 shadow-sm">
-                  {/* User Avatar */}
-                  <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-brand-500 to-teal-600 text-white font-bold text-xs flex items-center justify-center shadow-inner uppercase shrink-0 ring-1 ring-white/10">
-                    {(user.fullName || user.email).charAt(0)}
-                  </div>
-
-                  {/* Name and Role */}
-                  <div className="hidden sm:flex flex-col text-left">
-                    <span className="text-xs font-semibold text-slate-200 leading-tight truncate max-w-[150px]">
-                      {user.fullName || user.email}
-                    </span>
-                    <div className="flex items-center gap-1 mt-0.5">
-                      <span
-                        className={`inline-flex items-center px-1.5 py-0.2 rounded text-[9px] font-mono font-medium border ${
-                          user.roles?.includes('ROLE_ADMIN')
-                            ? 'bg-purple-500/15 text-purple-300 border-purple-500/30'
-                            : 'bg-slate-800 text-slate-400 border-slate-700/80'
-                        }`}
-                      >
-                        {user.roles?.includes('ROLE_ADMIN') ? 'Admin' : 'Member'}
-                      </span>
-                    </div>
-                  </div>
-
-                  {/* Vertical Divider */}
-                  <div className="h-5 w-px bg-slate-800 mx-0.5" />
-
-                  {/* Logout Button */}
+                <div className="relative" ref={userMenuRef}>
                   <button
                     type="button"
-                    onClick={async () => {
-                      await logout();
-                      navigate('/login', { replace: true });
-                    }}
-                    className="p-1.5 rounded-lg text-slate-400 hover:text-red-400 hover:bg-red-500/10 border border-transparent hover:border-red-500/20 transition-all cursor-pointer"
-                    title="Sign Out"
-                    aria-label="Sign Out"
+                    onClick={() => setIsUserMenuOpen((prev) => !prev)}
+                    className={`group flex items-center gap-2.5 px-2.5 py-1.5 rounded-xl transition-all cursor-pointer select-none border focus:outline-none focus:ring-2 focus:ring-brand-500/40 ${
+                      isUserMenuOpen
+                        ? 'bg-slate-800 border-slate-700 shadow-md ring-1 ring-white/10'
+                        : 'bg-slate-900/80 hover:bg-slate-800/80 border-slate-800 hover:border-slate-700/80 shadow-sm'
+                    }`}
+                    aria-expanded={isUserMenuOpen}
+                    aria-haspopup="true"
+                    aria-label="User profile menu"
+                    title={user.fullName || user.email}
                   >
-                    <LogOut className="w-3.5 h-3.5" />
+                    {/* User Avatar with status dot */}
+                    <div className="relative shrink-0">
+                      <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-brand-500 to-teal-600 text-white font-bold text-xs flex items-center justify-center shadow-inner uppercase ring-1 ring-white/15">
+                        {(user.fullName || user.email).charAt(0)}
+                      </div>
+                      <span
+                        className="absolute -bottom-0.5 -right-0.5 w-2 h-2 rounded-full bg-emerald-400 ring-2 ring-slate-900"
+                        title="Session Active"
+                      />
+                    </div>
+
+                    {/* Name and Role */}
+                    <div className="hidden sm:flex flex-col text-left">
+                      <span className="text-xs font-semibold text-slate-200 group-hover:text-white transition-colors leading-tight truncate max-w-[140px]">
+                        {user.fullName || user.email}
+                      </span>
+                      <div className="flex items-center gap-1 mt-0.5">
+                        <span
+                          className={`inline-flex items-center px-1.5 py-0.2 rounded text-[9px] font-mono font-medium border ${
+                            user.roles?.includes('ROLE_ADMIN')
+                              ? 'bg-purple-500/15 text-purple-300 border-purple-500/30'
+                              : 'bg-slate-800 text-slate-400 border-slate-700/80'
+                          }`}
+                        >
+                          {user.roles?.includes('ROLE_ADMIN') ? 'Admin' : 'Member'}
+                        </span>
+                      </div>
+                    </div>
+
+                    {/* Chevron Indicator */}
+                    <ChevronDown
+                      className={`w-3.5 h-3.5 text-slate-400 group-hover:text-slate-200 transition-transform duration-200 shrink-0 ${
+                        isUserMenuOpen ? 'rotate-180 text-brand-400' : ''
+                      }`}
+                    />
                   </button>
+
+                  {/* Enterprise Dropdown Menu */}
+                  {isUserMenuOpen && (
+                    <div className="absolute right-0 mt-2 w-72 rounded-2xl bg-slate-900/95 border border-slate-800 shadow-2xl backdrop-blur-md z-50 overflow-hidden animate-fadeIn text-left divide-y divide-slate-800/80">
+                      {/* Header Profile Summary */}
+                      <div className="p-4 bg-gradient-to-b from-slate-800/40 to-transparent">
+                        <div className="flex items-start gap-3">
+                          <div className="relative shrink-0">
+                            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-brand-500 to-teal-600 text-white font-bold text-sm flex items-center justify-center shadow-md uppercase ring-2 ring-white/10">
+                              {(user.fullName || user.email).charAt(0)}
+                            </div>
+                            <span
+                              className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-emerald-400 ring-2 ring-slate-900"
+                              title="Active Session"
+                            />
+                          </div>
+                          <div className="min-w-0 flex-1">
+                            <p className="text-sm font-semibold text-white truncate">
+                              {user.fullName || 'User'}
+                            </p>
+                            <p className="text-xs text-slate-400 truncate mt-0.5">
+                              {user.email}
+                            </p>
+                            <div className="flex items-center gap-1.5 mt-2 flex-wrap">
+                              <span
+                                className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-mono font-medium border ${
+                                  user.roles?.includes('ROLE_ADMIN')
+                                    ? 'bg-purple-500/15 text-purple-300 border-purple-500/30'
+                                    : 'bg-slate-800 text-slate-300 border-slate-700'
+                                }`}
+                              >
+                                {user.roles?.includes('ROLE_ADMIN') ? (
+                                  <>
+                                    <Shield className="w-2.5 h-2.5 text-purple-400" />
+                                    <span>Administrator</span>
+                                  </>
+                                ) : (
+                                  <>
+                                    <Users className="w-2.5 h-2.5 text-slate-400" />
+                                    <span>Workspace Member</span>
+                                  </>
+                                )}
+                              </span>
+                              <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10px] font-medium bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+                                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                                <span>Active</span>
+                              </span>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Navigation Quick Links (for Admins) */}
+                      {user.roles?.includes('ROLE_ADMIN') && (
+                        <div className="p-1.5 space-y-0.5">
+                          <div className="px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+                            Admin Console
+                          </div>
+                          <Link
+                            to="/admin/users"
+                            onClick={() => setIsUserMenuOpen(false)}
+                            className="flex items-center justify-between px-2.5 py-2 rounded-xl text-xs text-slate-300 hover:text-white hover:bg-slate-800/70 transition-colors group"
+                          >
+                            <div className="flex items-center gap-2.5">
+                              <Users className="w-4 h-4 text-slate-400 group-hover:text-purple-400 transition-colors" />
+                              <span>User Directory</span>
+                            </div>
+                            <span className="text-[10px] text-slate-500 group-hover:text-slate-400">Manage</span>
+                          </Link>
+                          <Link
+                            to="/admin/projects"
+                            onClick={() => setIsUserMenuOpen(false)}
+                            className="flex items-center justify-between px-2.5 py-2 rounded-xl text-xs text-slate-300 hover:text-white hover:bg-slate-800/70 transition-colors group"
+                          >
+                            <div className="flex items-center gap-2.5">
+                              <FolderKanban className="w-4 h-4 text-slate-400 group-hover:text-purple-400 transition-colors" />
+                              <span>Project Governance</span>
+                            </div>
+                            <span className="text-[10px] text-slate-500 group-hover:text-slate-400">Ownership</span>
+                          </Link>
+                        </div>
+                      )}
+
+                      {/* Sign Out Action */}
+                      <div className="p-1.5">
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            setIsUserMenuOpen(false);
+                            await logout();
+                            navigate('/login', { replace: true });
+                          }}
+                          className="w-full flex items-center justify-between px-2.5 py-2 rounded-xl text-xs font-medium text-slate-300 hover:text-red-400 hover:bg-red-500/10 border border-transparent hover:border-red-500/20 transition-all cursor-pointer group"
+                          title="Sign Out"
+                          aria-label="Sign Out"
+                        >
+                          <div className="flex items-center gap-2.5">
+                            <LogOut className="w-4 h-4 text-slate-400 group-hover:text-red-400 transition-colors" />
+                            <span className="font-semibold">Sign Out</span>
+                          </div>
+                          <span className="text-[10px] text-slate-500 group-hover:text-red-400/80 font-mono">
+                            End Session
+                          </span>
+                        </button>
+                      </div>
+                    </div>
+                  )}
                 </div>
               )}
             </div>

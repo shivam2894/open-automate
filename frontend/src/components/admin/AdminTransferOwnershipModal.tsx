@@ -247,7 +247,7 @@ export const AdminTransferOwnershipModal: React.FC<AdminTransferOwnershipModalPr
                   Former owner <strong className="text-slate-200">{project.ownerFullName}</strong> will be demoted to <strong className="text-slate-300">MAINTAINER</strong>.
                 </li>
                 <li>
-                  This action is recorded in the immutable platform security audit log (<code className="text-brand-300 font-mono">ADMIN_PROJECT_OWNERSHIP_OVERRIDE</code>).
+                  This action is recorded in the immutable platform security audit log.
                 </li>
               </ul>
             </div>

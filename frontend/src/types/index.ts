@@ -55,6 +55,7 @@ export interface GitImportPayload {
   token?: string;
   saveCredentials?: boolean;
   reuseExisting?: boolean;
+  overwriteExisting?: boolean;
 }
 
 export interface WorkspaceConfig {

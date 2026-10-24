@@ -25,6 +25,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.util.FileSystemUtils;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -97,6 +98,29 @@ public class ProjectImportService {
                 throw new ProjectConflictException("A project at path '" + projectPath + "' is already registered in OpenAutomate");
             }
             directoryCreatedByUs = false;
+        } else if (request.isOverwriteExisting()) {
+            projectPath = filesystemService.resolveProjectPath(request.getLocation(), trimmedName);
+            if (registryService.findByPath(projectPath.toString()).isPresent()) {
+                throw new ProjectConflictException("A project at path '" + projectPath + "' is already registered in OpenAutomate");
+            }
+            if (Files.exists(projectPath)) {
+                log.info("Deleting existing unregistered project directory before Git clone: {}", projectPath);
+                filesystemService.deleteProjectDirectory(projectPath);
+            }
+            Path parentDir = projectPath.getParent();
+            if (parentDir != null) {
+                if (!Files.exists(parentDir)) {
+                    try {
+                        Files.createDirectories(parentDir);
+                    } catch (IOException e) {
+                        throw new FilesystemOperationException("Failed to create parent workspace directory: " + parentDir, e);
+                    }
+                }
+                if (!Files.isDirectory(parentDir) || !Files.isWritable(parentDir)) {
+                    throw new ProjectValidationException("The destination workspace location is not writable: " + parentDir);
+                }
+            }
+            directoryCreatedByUs = true;
         } else {
             // Resolve and validate target path
             projectPath = filesystemService.resolveAndValidateProjectPath(request.getLocation(), trimmedName);

@@ -9,7 +9,6 @@ import {
   ArrowRightLeft,
   ChevronLeft,
   ChevronRight,
-  Shield,
 } from 'lucide-react';
 import { api, ApiClientError } from '../api/client';
 import { AdminProjectSummary } from '../types';
@@ -70,12 +69,6 @@ export const AdminProjectsPage: React.FC = () => {
       {/* Top Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-slate-800">
         <div>
-          <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-brand-500/10 border border-brand-500/20 text-brand-400 text-xs font-semibold uppercase tracking-wider mb-2">
-            <Shield className="w-3.5 h-3.5" />
-            <span>Platform Administration</span>
-            <span className="text-slate-600">/</span>
-            <span className="text-slate-300">Project Governance</span>
-          </div>
           <h1 className="text-2xl font-bold text-white tracking-tight flex items-center gap-2.5">
             <FolderKanban className="w-7 h-7 text-brand-400" />
             <span>Project Governance & Ownership</span>

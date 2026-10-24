@@ -71,6 +71,13 @@ class ProjectImportServiceTest {
 
         when(filesystemService.resolveAndValidateProjectPath(any(), anyString()))
                 .thenAnswer(inv -> tempDir.resolve((String) inv.getArgument(1)));
+        when(filesystemService.resolveProjectPath(any(), anyString()))
+                .thenAnswer(inv -> tempDir.resolve((String) inv.getArgument(1)));
+        doAnswer(inv -> {
+            Path p = inv.getArgument(0);
+            FileSystemUtils.deleteRecursively(p.toFile());
+            return null;
+        }).when(filesystemService).deleteProjectDirectory(any());
 
         importService = new ProjectImportService(
                 filesystemService,
@@ -130,6 +137,80 @@ class ProjectImportServiceTest {
         assertThat(Files.exists(projectDir.resolve("README.md"))).isTrue();
 
         verify(registryService, times(1)).save(any(Project.class));
+    }
+
+    @Test
+    @DisplayName("importFromGit with overwriteExisting=true deletes existing directory and clones fresh")
+    void importFromGit_withOverwriteExisting_deletesOldFilesAndClonesFresh() throws Exception {
+        // Create bare repo
+        Path bareRepoDir = tempDir.resolve("remote-repo-overwrite.git");
+        Git.init().setBare(true).setDirectory(bareRepoDir.toFile()).call().close();
+
+        Path workDir = tempDir.resolve("work-seed-overwrite");
+        try (Git seedGit = Git.init().setDirectory(workDir.toFile()).setInitialBranch("main").call()) {
+            Files.writeString(workDir.resolve("NEW_REMOTE.md"), "# From Fresh Git Clone");
+            seedGit.add().addFilepattern(".").call();
+            seedGit.commit().setMessage("Seed fresh commit").setAuthor("Test", "test@local").call();
+            seedGit.remoteAdd().setName("origin").setUri(new org.eclipse.jgit.transport.URIish(bareRepoDir.toUri().toString())).call();
+            seedGit.push().setRemote("origin").call();
+        }
+
+        // Create an existing leftover directory on disk with old files
+        Path existingDir = tempDir.resolve("OverwriteProject");
+        Files.createDirectories(existingDir);
+        Files.writeString(existingDir.resolve("stale_old_file.txt"), "stale content to be deleted");
+
+        when(registryService.findByName("OverwriteProject")).thenReturn(Optional.empty());
+        when(registryService.findByPath(anyString())).thenReturn(Optional.empty());
+
+        GitImportRequest req = new GitImportRequest(
+                "OverwriteProject",
+                null,
+                bareRepoDir.toUri().toString(),
+                "main",
+                null,
+                null,
+                false,
+                false,
+                true // overwriteExisting = true
+        );
+
+        ProjectSummaryResponse res = importService.importFromGit(req);
+
+        assertThat(res).isNotNull();
+        assertThat(res.getName()).isEqualTo("OverwriteProject");
+
+        // Old file must be deleted, fresh remote file must exist
+        assertThat(Files.exists(existingDir.resolve("stale_old_file.txt"))).isFalse();
+        assertThat(Files.exists(existingDir.resolve("NEW_REMOTE.md"))).isTrue();
+        assertThat(Files.exists(existingDir.resolve(".git"))).isTrue();
+        assertThat(Files.exists(existingDir.resolve("automate.yaml"))).isTrue();
+    }
+
+    @Test
+    @DisplayName("importFromGit with overwriteExisting=false throws ProjectConflictException when directory exists")
+    void importFromGit_withoutOverwriteExisting_throwsConflict() throws Exception {
+        Path existingDir = tempDir.resolve("ConflictProject");
+        Files.createDirectories(existingDir);
+
+        when(registryService.findByName("ConflictProject")).thenReturn(Optional.empty());
+        when(registryService.findByPath(anyString())).thenReturn(Optional.empty());
+
+        GitImportRequest req = new GitImportRequest(
+                "ConflictProject",
+                null,
+                "https://github.com/test/repo.git",
+                "main",
+                null,
+                null,
+                false,
+                false,
+                false
+        );
+
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> importService.importFromGit(req))
+                .isInstanceOf(com.openautomate.exception.ProjectConflictException.class)
+                .hasMessageContaining("already exists");
     }
 
     @Test
