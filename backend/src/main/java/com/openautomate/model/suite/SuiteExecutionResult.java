@@ -363,4 +363,31 @@ public class SuiteExecutionResult {
     public void setBrowser(com.openautomate.model.execution.BrowserEngine browser) {
         this.browser = browser != null ? browser : com.openautomate.model.execution.BrowserEngine.CHROMIUM;
     }
+
+    private Boolean dataDriven;
+
+    public Boolean getDataDriven() {
+        return dataDriven;
+    }
+
+    public void setDataDriven(Boolean dataDriven) {
+        this.dataDriven = dataDriven;
+    }
+
+    public boolean isDataDriven() {
+        if (Boolean.TRUE.equals(dataDriven)) {
+            return true;
+        }
+        if (datasetPath != null && !datasetPath.isBlank()) {
+            return true;
+        }
+        if (testCaseResults != null && testCaseResults.stream().anyMatch(tc ->
+                (tc.getDatasetId() != null && !tc.getDatasetId().isBlank()) ||
+                (tc.getDatasetPath() != null && !tc.getDatasetPath().isBlank()) ||
+                (tc.getTotalIterations() != null && tc.getTotalIterations() > 1) ||
+                (tc.getIterationIndex() != null && tc.getIterationIndex() > 1))) {
+            return true;
+        }
+        return false;
+    }
 }

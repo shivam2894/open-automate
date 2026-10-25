@@ -246,6 +246,7 @@ Executes 180 unit and integration tests covering:
 - **Stage 6 Web Recorder UI**: Interactive launcher with URL safety validation, live session status indicator ("RECORDING" / "PAUSED" / "STOPPED"), pause and resume controls, captured action timeline with step badges, inline step parameter editing, step reordering (up/down) and deletion, manual assertion builder modal (`VERIFY_ELEMENT_VISIBLE`, `VERIFY_TEXT`, `VERIFY_TEXT_EQUALS`), test case saving with editable name/description/tags, discard confirmation modal, and immediate post-save playback via Stage 4 runner.
 - **Stage 7 Test Suites UI**: Test suite list with search, tag filters, and latest execution status; test suite creation and editing modal with failure policy selector (`CONTINUE_ON_FAILURE` vs `STOP_ON_FAILURE`); ordered test cases sequence with Move Up/Down controls and duplicate test case prevention; pure offline suite validation; live sequential execution progress modal with live counters and stop reason alert; inspection links directly opening detailed Stage 4 execution results; and historical suite executions drawer.
 - **Stage 8 Execution Evidence & Reports UI**: Direct download buttons for standalone HTML and structured JSON execution reports; fully embedded official **Playwright Trace Viewer (v1.48.0)** with action timeline, Before/Action/After DOM snapshots, and network/console inspectors; canonical Playwright Trace (.zip) export; trace status badges (`RECORDED`, `DISCARDED`, `DISABLED`, `FAILED`); evidence screenshot gallery with thumbnail previews and full-resolution lightbox viewer; step-level screenshot preview buttons; and test suite report downloads.
+- **External Playwright Trace Import & Library Viewer UI**: Dedicated Trace Viewer navigation tab (`/workspace/:id?tab=traces`) supporting drag-and-drop and file browsing for external Playwright trace archives (`.zip`), multi-phase upload & validation progress, project-scoped SHA-256 deduplication, sortable and searchable trace library with "External Import" provenance badge, inline display rename, direct archive download, and one-click in-app inspection via the reused official Playwright Trace Viewer modal.
 - **Centralized Data Manager UI**:
   - Data Manager tab and searchable catalog with format filters and SHA-256 chips.
   - Drag-and-drop Import modal supporting 7 file formats with overwrite protection.
@@ -375,6 +376,17 @@ Executes 180 unit and integration tests covering:
 | `GET` | `/api/v1/projects/{projectId}/executions/{executionId}/artifacts/traces/{filename}` | Downloads Playwright trace archive (`trace.zip`) | `200 OK`, `400 Bad Request`, `404 Not Found` |
 | `GET` | `/api/v1/projects/{projectId}/suites/{suiteId}/executions/{executionId}/report.json` | Downloads structured JSON suite execution report | `200 OK`, `404 Not Found` |
 | `GET` | `/api/v1/projects/{projectId}/suites/{suiteId}/executions/{executionId}/report.html` | Downloads standalone HTML suite execution report | `200 OK`, `404 Not Found` |
+
+### Playwright Trace Import & Library Viewer
+
+| Method | Endpoint | Description | Status Codes |
+| :--- | :--- | :--- | :--- |
+| `POST` | `/api/v1/projects/{projectId}/traces/imported` | Uploads and validates an external Playwright trace archive (`.zip`) | `201 Created`, `400 Bad Request`, `404 Not Found` |
+| `GET` | `/api/v1/projects/{projectId}/traces/imported` | Lists all imported traces for a project (ordered by newest first) | `200 OK`, `404 Not Found` |
+| `GET` | `/api/v1/projects/{projectId}/traces/imported/{traceId}` | Retrieves metadata for a specific imported trace | `200 OK`, `404 Not Found` |
+| `PUT` | `/api/v1/projects/{projectId}/traces/imported/{traceId}/rename` | Renames the user-friendly display name of an imported trace | `200 OK`, `400 Bad Request`, `404 Not Found` |
+| `GET` | `/api/v1/projects/{projectId}/traces/imported/{traceId}/content` | Streams trace archive (`inline` for viewer, `?download=true` for attachment) | `200 OK`, `404 Not Found` |
+| `DELETE` | `/api/v1/projects/{projectId}/traces/imported/{traceId}` | Permanently deletes trace metadata and managed storage artifact | `204 No Content`, `404 Not Found` |
 
 ### Git-Backed Definitions & Collaboration (Stage 8C)
 

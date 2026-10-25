@@ -262,6 +262,32 @@ export interface TraceArtifact {
   errorMessage?: string;
 }
 
+export interface ImportedTrace {
+  id: string;
+  projectId: string;
+  name: string;
+  originalFilename: string;
+  storagePath: string;
+  sizeBytes: number;
+  sha256Hash: string;
+  validationStatus: string;
+  errorMessage?: string;
+  browserName?: string;
+  browserVersion?: string;
+  traceDurationMs?: number;
+  metadata?: Record<string, any>;
+  createdAt: string;
+  updatedAt: string;
+  createdByUserId?: string;
+  updatedByUserId?: string;
+  viewerUrl: string;
+  downloadUrl: string;
+}
+
+export interface RenameTraceRequest {
+  name: string;
+}
+
 export type BrowserEngine = 'CHROMIUM' | 'FIREFOX' | 'WEBKIT';
 
 export interface ExecutionResult {
@@ -655,9 +681,33 @@ export interface SuiteExecutionResult {
   traceMode?: TraceRecordingMode;
   cancellationReason?: string | null;
   cancellationRequestedAt?: string | null;
-  cleanupStatus?: string | null;
   datasetPath?: string | null;
   datasetSha256?: string | null;
+  dataDriven?: boolean;
+  isDataDriven?: boolean;
+  testCaseGroups?: TestCaseGroupSummary[];
+}
+
+export interface TestCaseGroupSummary {
+  testCaseId: string;
+  testCaseName: string;
+  dataDriven: boolean;
+  datasetPath?: string | null;
+  datasetId?: string | null;
+  totalIterations: number;
+  completedIterations: number;
+  passedCount: number;
+  failedCount: number;
+  runningCount: number;
+  pendingCount: number;
+  cancelledCount: number;
+  errorCount: number;
+  status: TestCaseExecutionSummaryStatus;
+  durationMs: number;
+  errorMessage?: string | null;
+  executionId?: string | null;
+  traceArtifact?: TraceArtifact | null;
+  iterations: TestCaseExecutionSummary[];
 }
 
 export interface SuiteValidationResult {
@@ -913,4 +963,120 @@ export interface RegisterExistingProjectPayload {
 }
 
 export * from './auth';
+
+// Execution Analytics & Metrics Types
+export interface OutcomeDistributionItem {
+  status: string;
+  count: number;
+  percentage: number;
+}
+
+export interface TimeSeriesBucket {
+  timestamp: string;
+  label: string;
+  total: number;
+  passed: number;
+  failed: number;
+  error: number;
+  cancelled: number;
+  passRate: number | null;
+}
+
+export interface DurationMetrics {
+  averageDurationMs: number;
+  medianDurationMs: number;
+  p90DurationMs: number;
+  minDurationMs: number;
+  maxDurationMs: number;
+  sampleCount: number;
+}
+
+export interface SlowestTestCaseItem {
+  testCaseId: string;
+  testCaseName: string;
+  executionCount: number;
+  averageDurationMs: number;
+  maxDurationMs: number;
+  mostRecentStatus: string;
+}
+
+export interface FailureProneTestCaseItem {
+  testCaseId: string;
+  testCaseName: string;
+  failureCount: number;
+  executionCount: number;
+  failureRate: number;
+  mostRecentFailureAt: string | null;
+  lowSample: boolean;
+}
+
+export interface RecentExecutionItem {
+  executionId: string;
+  testCaseId: string;
+  testCaseName: string;
+  status: string;
+  startTime: string;
+  durationMs: number;
+  browser: string;
+  dataDriven: boolean;
+  iterationIndex?: number;
+  totalIterations?: number;
+}
+
+export interface PeriodComparison {
+  hasPreviousPeriod: boolean;
+  passRateDelta?: number;
+  failedExecutionsDeltaPercent?: number;
+  averageDurationDeltaPercent?: number;
+  totalExecutionsDeltaPercent?: number;
+}
+
+export interface ProjectExecutionAnalyticsResponse {
+  projectId: string;
+  timeRange: string;
+  periodStart: string;
+  periodEnd: string;
+  totalExecutions: number;
+  passedExecutions: number;
+  failedExecutions: number;
+  errorExecutions: number;
+  cancelledExecutions: number;
+  activeExecutions: number;
+  passRate: number | null;
+  totalDistinctTestCases: number;
+  totalIterationsExecuted: number;
+  averageDurationMs: number;
+  totalSuiteExecutions: number;
+  passedSuiteExecutions: number;
+  failedSuiteExecutions: number;
+  suitePassRate: number | null;
+  averageSuiteDurationMs: number;
+  periodComparison: PeriodComparison;
+  outcomeDistribution: OutcomeDistributionItem[];
+  timeSeries: TimeSeriesBucket[];
+  durationMetrics: DurationMetrics;
+  slowestTestCases: SlowestTestCaseItem[];
+  failureProneTestCases: FailureProneTestCaseItem[];
+  recentExecutions: RecentExecutionItem[];
+}
+
+export interface EntityHistoricalAnalyticsResponse {
+  entityId: string;
+  entityName: string;
+  entityType: 'TEST_CASE' | 'TEST_SUITE';
+  timeRange: string;
+  periodStart: string;
+  periodEnd: string;
+  totalExecutions: number;
+  passedCount: number;
+  failedCount: number;
+  errorCount: number;
+  passRate: number | null;
+  averageDurationMs: number;
+  mostRecentResult: string | null;
+  lastSuccessfulExecutionAt: string | null;
+  mostRecentFailureAt: string | null;
+  timeSeries: TimeSeriesBucket[];
+  recentExecutions: RecentExecutionItem[];
+}
 

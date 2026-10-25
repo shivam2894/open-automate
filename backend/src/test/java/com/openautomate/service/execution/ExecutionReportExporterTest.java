@@ -104,5 +104,185 @@ class ExecutionReportExporterTest {
         assertThat(html).contains("Login");
         assertThat(html).contains("Checkout");
         assertThat(html).contains("100%");
+        assertThat(html).contains("donut-chart-container");
+        assertThat(html).contains("<svg");
+        assertThat(html).doesNotContain("<script src=");
+    }
+
+    @Test
+    @DisplayName("Exports Data-Driven Suite HTML with grouped test cases and expandable iterations")
+    void testSuiteHtmlExportDataDrivenGroupedSummary() {
+        SuiteExecutionResult suiteResult = new SuiteExecutionResult(
+                "sexec-dd",
+                "p1",
+                "suite-data",
+                "Data Driven Search Suite",
+                FailurePolicy.CONTINUE_ON_FAILURE,
+                SuiteBrowserMode.ISOLATED
+        );
+        suiteResult.setStatus(SuiteExecutionStatus.FAILED);
+        suiteResult.setDurationMs(8000);
+        suiteResult.setStartTime(Instant.now());
+        suiteResult.setDataDriven(true);
+        suiteResult.setDatasetPath("datasets/search.csv");
+
+        TestCaseExecutionSummary iter1 = new TestCaseExecutionSummary(1, "tc-search", "Search [1/3]");
+        iter1.setStatus(TestCaseExecutionSummaryStatus.PASSED);
+        iter1.setDurationMs(1200);
+        iter1.setIterationIndex(1);
+        iter1.setTotalIterations(3);
+        iter1.setIterationDataSummary("query='laptop'");
+
+        TestCaseExecutionSummary iter2 = new TestCaseExecutionSummary(2, "tc-search", "Search [2/3]");
+        iter2.setStatus(TestCaseExecutionSummaryStatus.FAILED);
+        iter2.setDurationMs(1500);
+        iter2.setIterationIndex(2);
+        iter2.setTotalIterations(3);
+        iter2.setErrorMessage("Element timed out");
+        iter2.setIterationDataSummary("query='phone'");
+
+        TestCaseExecutionSummary iter3 = new TestCaseExecutionSummary(3, "tc-search", "Search [3/3]");
+        iter3.setStatus(TestCaseExecutionSummaryStatus.PASSED);
+        iter3.setDurationMs(1100);
+        iter3.setIterationIndex(3);
+        iter3.setTotalIterations(3);
+        iter3.setIterationDataSummary("query='tablet'");
+
+        suiteResult.setTestCaseResults(List.of(iter1, iter2, iter3));
+
+        String html = exporter.exportSuiteToHtml(suiteResult);
+
+        assertThat(html).contains("Data-Driven Test Case Groups");
+        assertThat(html).contains("Search");
+        assertThat(html).contains("details class=\"group-accordion\"");
+        assertThat(html).contains("query=&#39;phone&#39;");
+        assertThat(html).contains("Element timed out");
+        assertThat(html).contains("67%"); // 2 of 3 passed = 67%
+        assertThat(html).contains("donut-chart-container");
+        assertThat(html).doesNotContain("<script src=");
+        assertThat(html).doesNotContain("cdn.jsdelivr");
+    }
+
+    @Test
+    @DisplayName("Exports individual test execution HTML with slowest steps ranking and SVG donut")
+    void testExecutionHtmlExportSlowestStepsAndChart() {
+        ExecutionResult result = new ExecutionResult("exec-slow", "p1", "tc-flow", "Checkout Flow Test");
+        result.setStatus(ExecutionStatus.PASSED);
+        result.setDurationMs(5000);
+        result.setStartTime(Instant.now());
+        result.setEndTime(Instant.now());
+        result.setTotalSteps(3);
+
+        StepExecutionResult step1 = new StepExecutionResult("s-1", 1, "Open Home Page", ActionType.OPEN_URL);
+        step1.setStatus(StepExecutionStatus.PASSED);
+        step1.setDurationMs(800);
+
+        StepExecutionResult step2 = new StepExecutionResult("s-2", 2, "Load Catalog Products", ActionType.VERIFY_ELEMENT_VISIBLE);
+        step2.setStatus(StepExecutionStatus.PASSED);
+        step2.setDurationMs(3200); // Slowest step
+
+        StepExecutionResult step3 = new StepExecutionResult("s-3", 3, "Click Add to Cart", ActionType.CLICK);
+        step3.setStatus(StepExecutionStatus.PASSED);
+        step3.setDurationMs(500);
+
+        result.setStepResults(List.of(step1, step2, step3));
+
+        String html = exporter.exportExecutionToHtml(result);
+
+        assertThat(html).contains("Slowest Steps Performance Ranking");
+        assertThat(html).contains("Load Catalog Products");
+        assertThat(html).contains("3200 ms");
+        assertThat(html).contains("donut-chart-container");
+        assertThat(html).contains("100%");
+        assertThat(html).doesNotContain("<script src=");
+    }
+
+    @Test
+    @DisplayName("Empty execution without terminal steps renders em dash instead of invented percentage")
+    void testExecutionHtmlEmptyTerminalStepsRendersEmDash() {
+        ExecutionResult result = new ExecutionResult("exec-empty", "p1", "tc-empty", "Empty Steps Test");
+        result.setStatus(ExecutionStatus.RUNNING);
+        result.setDurationMs(0);
+        result.setStartTime(Instant.now());
+        result.setTotalSteps(0);
+
+        String html = exporter.exportExecutionToHtml(result);
+
+        assertThat(html).contains("(—)");
+        assertThat(html).contains(">—</text>");
+        assertThat(html).doesNotContain("RUNNING <span style=\"font-size:16px;color:#fff;\">(0%)</span>");
+    }
+
+    @Test
+    @DisplayName("Suite execution report accounts for CANCELLED test cases in terminal denominator and chart")
+    void testSuiteHtmlExportWithCancelledTestCases() {
+        SuiteExecutionResult suiteResult = new SuiteExecutionResult(
+                "sexec-canc",
+                "p1",
+                "suite-canc",
+                "Cancelled Mixed Suite",
+                FailurePolicy.CONTINUE_ON_FAILURE,
+                SuiteBrowserMode.ISOLATED
+        );
+        suiteResult.setStatus(SuiteExecutionStatus.CANCELLED);
+        suiteResult.setDurationMs(3000);
+        suiteResult.setStartTime(Instant.now());
+        suiteResult.setTotalTestCases(2);
+
+        TestCaseExecutionSummary tc1 = new TestCaseExecutionSummary(1, "tc-1", "Step 1 Passed");
+        tc1.setStatus(TestCaseExecutionSummaryStatus.PASSED);
+        tc1.setDurationMs(1500);
+
+        TestCaseExecutionSummary tc2 = new TestCaseExecutionSummary(2, "tc-2", "Step 2 Cancelled");
+        tc2.setStatus(TestCaseExecutionSummaryStatus.CANCELLED);
+        tc2.setDurationMs(500);
+
+        suiteResult.setTestCaseResults(List.of(tc1, tc2));
+
+        String html = exporter.exportSuiteToHtml(suiteResult);
+
+        // 1 passed / (1 passed + 1 cancelled) = 50%
+        assertThat(html).contains("(50%)");
+        assertThat(html).contains("Cancelled: 1");
+        assertThat(html).contains("Cancelled Mixed Suite");
+    }
+
+    @Test
+    @DisplayName("Hostile test names and SVG injection payloads are safely HTML-entity escaped")
+    void testHostilePayloadsInSvgAndHtmlAreEscaped() {
+        ExecutionResult result = new ExecutionResult(
+                "exec-hostile",
+                "p1",
+                "tc-xss",
+                "\" onmouseover=\"alert('xss')\" <svg onload=alert(1)>"
+        );
+        result.setStatus(ExecutionStatus.FAILED);
+        result.setDurationMs(1000);
+        result.setStartTime(Instant.now());
+        result.setErrorMessage("Secret token: token='ghp_SECRET_TOKEN_12345' leaked");
+
+        StepExecutionResult step = new StepExecutionResult(
+                "s-1",
+                1,
+                "<script>evil()</script>",
+                ActionType.CLICK
+        );
+        step.setStatus(StepExecutionStatus.FAILED);
+        step.setErrorMessage("Error with password='superSecretPassword!' inside");
+        result.setStepResults(List.of(step));
+
+        String html = exporter.exportExecutionToHtml(result);
+
+        // Raw hostile payloads must NOT exist
+        assertThat(html).doesNotContain("<svg onload=alert(1)>");
+        assertThat(html).doesNotContain("<script>evil()</script>");
+        assertThat(html).doesNotContain("ghp_SECRET_TOKEN_12345");
+        assertThat(html).doesNotContain("superSecretPassword!");
+
+        // Protected masks and escaped entities must exist
+        assertThat(html).contains("[PROTECTED]");
+        assertThat(html).contains("&lt;script&gt;evil()&lt;/script&gt;");
+        assertThat(html).contains("&quot; onmouseover=&quot;alert(&#39;xss&#39;)&quot; &lt;svg onload=alert(1)&gt;");
     }
 }
+

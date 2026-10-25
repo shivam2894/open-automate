@@ -191,4 +191,33 @@ class TestSuiteControllerTest {
                 .andExpect(jsonPath("$.suiteExecutionId").value("sexec-1"))
                 .andExpect(jsonPath("$.status").value("PASSED"));
     }
+
+    @Test
+    void shouldReturnDataDrivenExecutionWithTestCaseGroups() throws Exception {
+        SuiteExecutionResponse resp = new SuiteExecutionResponse();
+        resp.setSuiteExecutionId("sexec-dd-1");
+        resp.setStatus(SuiteExecutionStatus.RUNNING);
+        resp.setDataDriven(true);
+
+        var group1 = new com.openautomate.dto.suite.SuiteTestCaseGroupResponse();
+        group1.setTestCaseId("tc-1");
+        group1.setTestCaseName("Login Test");
+        group1.setDataDriven(true);
+        group1.setTotalIterations(2);
+        group1.setCompletedIterations(1);
+        group1.setPassedCount(1);
+        group1.setStatus(com.openautomate.model.suite.TestCaseExecutionSummaryStatus.RUNNING);
+
+        resp.setTestCaseGroups(List.of(group1));
+
+        when(suiteExecutionService.getExecution("proj-1", "sexec-dd-1")).thenReturn(resp);
+
+        mockMvc.perform(get("/api/v1/projects/proj-1/suites/suite-1/executions/sexec-dd-1"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.suiteExecutionId").value("sexec-dd-1"))
+                .andExpect(jsonPath("$.dataDriven").value(true))
+                .andExpect(jsonPath("$.testCaseGroups[0].testCaseId").value("tc-1"))
+                .andExpect(jsonPath("$.testCaseGroups[0].totalIterations").value(2))
+                .andExpect(jsonPath("$.testCaseGroups[0].completedIterations").value(1));
+    }
 }

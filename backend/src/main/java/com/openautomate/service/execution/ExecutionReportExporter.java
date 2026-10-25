@@ -4,8 +4,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import com.openautomate.model.execution.*;
-import com.openautomate.model.suite.SuiteExecutionResult;
-import com.openautomate.model.suite.TestCaseExecutionSummary;
+import com.openautomate.model.suite.*;
 import org.springframework.stereotype.Component;
 
 import java.time.ZoneId;
@@ -57,6 +56,74 @@ public class ExecutionReportExporter {
         }
     }
 
+    public record ChartSegment(String label, int value, String color) {}
+
+    /**
+     * Generates a self-contained, offline-compatible SVG donut chart with legend and center summary.
+     */
+    public static String renderStaticSvgDonut(int total, List<ChartSegment> segments, String centerTitle, String centerSubtitle) {
+        StringBuilder sb = new StringBuilder();
+        int size = 260;
+        int strokeWidth = 26;
+        int radius = (size - strokeWidth) / 2; // 117
+        int center = size / 2; // 130
+        double circumference = 2 * Math.PI * radius; // approx 735.13
+
+        sb.append("<div class=\"donut-chart-container\">\n");
+        sb.append("  <div class=\"donut-svg-wrapper\">\n");
+        sb.append("    <svg width=\"").append(size).append("\" height=\"").append(size).append("\" viewBox=\"0 0 ")
+                .append(size).append(" ").append(size).append("\">\n");
+
+        // Background track circle
+        sb.append("      <circle cx=\"").append(center).append("\" cy=\"").append(center).append("\" r=\"").append(radius)
+                .append("\" fill=\"none\" stroke=\"#1e293b\" stroke-width=\"").append(strokeWidth).append("\" />\n");
+
+        if (total > 0) {
+            double accumulated = 0.0;
+            for (ChartSegment seg : segments) {
+                if (seg.value() <= 0) continue;
+                double fraction = (double) seg.value() / total;
+                double strokeLength = fraction * circumference;
+                double strokeOffset = -accumulated * circumference;
+                accumulated += fraction;
+
+                sb.append("      <circle cx=\"").append(center).append("\" cy=\"").append(center).append("\" r=\"").append(radius)
+                        .append("\" fill=\"none\" stroke=\"").append(seg.color()).append("\" stroke-width=\"").append(strokeWidth)
+                        .append("\" stroke-dasharray=\"").append(String.format(java.util.Locale.US, "%.2f %.2f", strokeLength, circumference))
+                        .append("\" stroke-dashoffset=\"").append(String.format(java.util.Locale.US, "%.2f", strokeOffset))
+                        .append("\" transform=\"rotate(-90 ").append(center).append(" ").append(center).append(")\" />\n");
+            }
+        }
+
+        // Center text
+        sb.append("      <text x=\"").append(center).append("\" y=\"").append(center - 5)
+                .append("\" text-anchor=\"middle\" dominant-baseline=\"central\" fill=\"#ffffff\" font-size=\"34\" font-weight=\"800\" font-family=\"sans-serif\">")
+                .append(escapeHtml(centerTitle)).append("</text>\n");
+        if (centerSubtitle != null && !centerSubtitle.isBlank()) {
+            sb.append("      <text x=\"").append(center).append("\" y=\"").append(center + 24)
+                    .append("\" text-anchor=\"middle\" fill=\"#94a3b8\" font-size=\"12\" font-weight=\"700\" font-family=\"sans-serif\" letter-spacing=\"0.08em\">")
+                    .append(escapeHtml(centerSubtitle)).append("</text>\n");
+        }
+
+        sb.append("    </svg>\n");
+        sb.append("  </div>\n");
+
+        // Structured Legend Pills
+        sb.append("  <div class=\"donut-legend\">\n");
+        for (ChartSegment seg : segments) {
+            int pct = total > 0 ? (int) Math.round(((double) seg.value() / total) * 100) : 0;
+            sb.append("    <div class=\"legend-pill\">\n");
+            sb.append("      <span class=\"legend-dot\" style=\"background-color:").append(seg.color()).append(";\"></span>\n");
+            sb.append("      <span class=\"legend-label\">").append(escapeHtml(seg.label())).append("</span>\n");
+            sb.append("      <span class=\"legend-val\">").append(seg.value()).append(" <span class=\"text-dim\">(").append(pct).append("%)</span></span>\n");
+            sb.append("    </div>\n");
+        }
+        sb.append("  </div>\n");
+        sb.append("</div>\n");
+
+        return sb.toString();
+    }
+
     /**
      * Generates a self-contained, beautifully styled HTML report for an individual test execution.
      */
@@ -82,9 +149,21 @@ public class ExecutionReportExporter {
         String durationStr = String.format("%.2f s", result.getDurationMs() / 1000.0);
 
         List<StepExecutionResult> steps = result.getStepResults() != null ? result.getStepResults() : List.of();
+        int totalSteps = result.getTotalSteps() > 0 ? result.getTotalSteps() : steps.size();
         long passedCount = steps.stream().filter(s -> s.getStatus() == StepExecutionStatus.PASSED).count();
-        long failedCount = steps.stream().filter(s -> s.getStatus() == StepExecutionStatus.FAILED || s.getStatus() == StepExecutionStatus.ERROR).count();
-        long skippedCount = steps.stream().filter(s -> s.getStatus() == StepExecutionStatus.SKIPPED).count();
+        long failedCount = steps.stream().filter(s -> s.getStatus() == StepExecutionStatus.FAILED).count();
+        long errorCount = steps.stream().filter(s -> s.getStatus() == StepExecutionStatus.ERROR).count();
+        long skippedCount = steps.stream().filter(s -> s.getStatus() == StepExecutionStatus.SKIPPED || s.getStatus() == StepExecutionStatus.CANCELLED).count();
+        long notRunCount = Math.max(0, totalSteps - (passedCount + failedCount + errorCount + skippedCount));
+        long terminalStepCount = passedCount + failedCount + errorCount;
+        int stepPassRate = terminalStepCount > 0 ? (int) Math.round(((double) passedCount / terminalStepCount) * 100) : 0;
+
+        List<ChartSegment> segments = List.of(
+                new ChartSegment("Passed", (int) passedCount, "#10b981"),
+                new ChartSegment("Failed", (int) failedCount, "#ef4444"),
+                new ChartSegment("Error", (int) errorCount, "#f59e0b"),
+                new ChartSegment("Skipped", (int) (skippedCount + notRunCount), "#64748b")
+        );
 
         sb.append("<!DOCTYPE html>\n");
         sb.append("<html lang=\"en\">\n");
@@ -111,31 +190,54 @@ public class ExecutionReportExporter {
         sb.append("        <span><strong>Execution ID:</strong> <code>").append(escapeHtml(result.getExecutionId())).append("</code></span>\n");
         sb.append("        <span><strong>Project ID:</strong> <code>").append(escapeHtml(result.getProjectId())).append("</code></span>\n");
         sb.append("        <span><strong>Test Case ID:</strong> <code>").append(escapeHtml(result.getTestCaseId())).append("</code></span>\n");
+        if (result.getBrowser() != null) {
+            sb.append("        <span><strong>Browser:</strong> <code>").append(escapeHtml(String.valueOf(result.getBrowser()))).append("</code></span>\n");
+        }
+        if (result.getDataIterationIndex() != null) {
+            sb.append("        <span><strong>Iteration:</strong> <code>").append(result.getDataIterationIndex())
+                    .append(result.getTotalIterations() != null ? " / " + result.getTotalIterations() : "").append("</code></span>\n");
+        }
         sb.append("      </div>\n");
         sb.append("    </header>\n");
 
-        // Summary Metric Cards
-        sb.append("    <div class=\"grid-metrics\">\n");
-        sb.append("      <div class=\"metric-card\">\n");
-        sb.append("        <div class=\"metric-label\">Duration</div>\n");
-        sb.append("        <div class=\"metric-value\">").append(durationStr).append("</div>\n");
-        sb.append("        <div class=\"metric-sub\">Started: ").append(escapeHtml(startTimeStr)).append("</div>\n");
+        // Redesigned Executive Hero Section
+        sb.append("    <div class=\"analytics-hero-panel\">\n");
+        sb.append("      <div class=\"hero-chart-card\">\n");
+        sb.append("        <div class=\"card-title-bar\"><span class=\"card-title-text\">TEST RUN OUTCOME</span></div>\n");
+        sb.append(renderStaticSvgDonut(totalSteps, segments, terminalStepCount > 0 ? (stepPassRate + "%") : "—", "PASS RATE"));
         sb.append("      </div>\n");
-        sb.append("      <div class=\"metric-card\">\n");
-        sb.append("        <div class=\"metric-label\">Steps Total</div>\n");
-        sb.append("        <div class=\"metric-value\">").append(result.getTotalSteps()).append("</div>\n");
-        sb.append("        <div class=\"metric-sub\">Passed: ").append(passedCount).append(" | Failed: ").append(failedCount).append(" | Skipped: ").append(skippedCount).append("</div>\n");
-        sb.append("      </div>\n");
-        sb.append("      <div class=\"metric-card\">\n");
-        sb.append("        <div class=\"metric-label\">Trace Recording</div>\n");
-        String traceStatus = result.getTraceArtifact() != null && result.getTraceArtifact().getStatus() != null
-                ? result.getTraceArtifact().getStatus().name() : "N/A";
-        sb.append("        <div class=\"metric-value\">").append(escapeHtml(traceStatus)).append("</div>\n");
-        if (result.getTraceArtifact() != null && result.getTraceArtifact().getStorageKey() != null) {
-            sb.append("        <div class=\"metric-sub\"><a href=\"").append(escapeHtml(result.getTraceArtifact().getStorageKey())).append("\" download>Download trace.zip</a></div>\n");
+
+        sb.append("      <div class=\"hero-kpi-grid\">\n");
+        sb.append("        <div class=\"kpi-card\">\n");
+        sb.append("          <div class=\"kpi-label\">OVERALL RESULT</div>\n");
+        sb.append("          <div class=\"kpi-value-row\">\n");
+        sb.append("            <span class=\"kpi-status-text\" style=\"color:").append(statusColor).append(";\">").append(escapeHtml(status)).append("</span>\n");
+        if (terminalStepCount > 0) {
+            sb.append("            <span class=\"kpi-rate-badge\" style=\"border-color:").append(statusColor).append(";color:").append(statusColor).append(";\">(").append(stepPassRate).append("%)</span>\n");
         } else {
-            sb.append("        <div class=\"metric-sub\">Archive: Not generated</div>\n");
+            sb.append("            <span class=\"kpi-rate-badge\" style=\"border-color:var(--border);color:var(--text-muted);\">(").append("—").append(")</span>\n");
         }
+        sb.append("          </div>\n");
+        sb.append("          <div class=\"kpi-subtext\">").append(passedCount).append(" of ").append(totalSteps).append(" steps passed</div>\n");
+        sb.append("        </div>\n");
+
+        sb.append("        <div class=\"kpi-card\">\n");
+        sb.append("          <div class=\"kpi-label\">EXECUTION DURATION</div>\n");
+        sb.append("          <div class=\"kpi-value\">").append(durationStr).append("</div>\n");
+        sb.append("          <div class=\"kpi-subtext\">Total elapsed execution runtime</div>\n");
+        sb.append("        </div>\n");
+
+        sb.append("        <div class=\"kpi-card\">\n");
+        sb.append("          <div class=\"kpi-label\">STEPS BREAKDOWN</div>\n");
+        sb.append("          <div class=\"kpi-value\">").append(totalSteps).append(" <span class=\"kpi-unit-type\">Steps</span></div>\n");
+        sb.append("          <div class=\"kpi-subtext\">Passed: ").append(passedCount).append(" | Failed: ").append(failedCount + errorCount).append(" | Skipped: ").append(skippedCount + notRunCount).append("</div>\n");
+        sb.append("        </div>\n");
+
+        sb.append("        <div class=\"kpi-card\">\n");
+        sb.append("          <div class=\"kpi-label\">EXECUTION TIMELINE</div>\n");
+        sb.append("          <div class=\"kpi-time-item\"><span class=\"time-tag\">Start</span> <code>").append(escapeHtml(startTimeStr)).append("</code></div>\n");
+        sb.append("          <div class=\"kpi-time-item\"><span class=\"time-tag\">End</span> <code>").append(escapeHtml(endTimeStr)).append("</code></div>\n");
+        sb.append("        </div>\n");
         sb.append("      </div>\n");
         sb.append("    </div>\n");
 
@@ -144,7 +246,7 @@ public class ExecutionReportExporter {
         sb.append("    <div class=\"grid-metrics\" style=\"margin-bottom:28px;\">\n");
         sb.append("      <div class=\"metric-card\">\n");
         sb.append("        <div class=\"metric-label\">Trace Recording Mode</div>\n");
-        String traceModeLabel = result.getTraceMode() != null ? result.getTraceMode().name() : "Unavailable (historical execution)";
+        String traceModeLabel = result.getTraceMode() != null ? result.getTraceMode().name() : "Unavailable";
         sb.append("        <div class=\"metric-value\" style=\"font-size:16px;\">").append(escapeHtml(traceModeLabel)).append("</div>\n");
         sb.append("      </div>\n");
         sb.append("      <div class=\"metric-card\">\n");
@@ -203,6 +305,35 @@ public class ExecutionReportExporter {
                 sb.append("      </div>\n");
             }
             sb.append("    </div>\n");
+        }
+
+        // Slowest Steps Duration Analysis
+        if (!steps.isEmpty()) {
+            List<StepExecutionResult> slowestSteps = steps.stream()
+                    .filter(s -> s.getDurationMs() > 0)
+                    .sorted((a, b) -> Long.compare(b.getDurationMs(), a.getDurationMs()))
+                    .limit(5)
+                    .toList();
+
+            if (!slowestSteps.isEmpty()) {
+                long maxDuration = slowestSteps.get(0).getDurationMs();
+                sb.append("    <div class=\"section-title\">Slowest Steps Performance Ranking</div>\n");
+                sb.append("    <div class=\"metric-card\" style=\"margin-bottom:28px;\">\n");
+                for (StepExecutionResult slow : slowestSteps) {
+                    double pct = maxDuration > 0 ? ((double) slow.getDurationMs() / maxDuration) * 100 : 0;
+                    String barColor = slow.getStatus() == StepExecutionStatus.PASSED ? "#10b981" : "#ef4444";
+                    sb.append("      <div style=\"margin-bottom:10px;\">\n");
+                    sb.append("        <div style=\"display:flex;justify-content:space-between;font-size:12px;margin-bottom:3px;\">\n");
+                    sb.append("          <span><strong>Step ").append(slow.getStepIndex()).append(":</strong> ")
+                            .append(escapeHtml(slow.getStepName())).append(" <span class=\"text-dim\">(").append(slow.getAction()).append(")</span></span>\n");
+                    sb.append("          <span class=\"font-mono\">").append(slow.getDurationMs()).append(" ms</span>\n");
+                    sb.append("        </div>\n");
+                    sb.append("        <div class=\"bar-container\"><div class=\"bar-fill\" style=\"width:").append(String.format(java.util.Locale.US, "%.1f", pct))
+                            .append("%;background:").append(barColor).append(";\"></div></div>\n");
+                    sb.append("      </div>\n");
+                }
+                sb.append("    </div>\n");
+            }
         }
 
         // Steps Table
@@ -277,20 +408,50 @@ public class ExecutionReportExporter {
         String statusColor = switch (status) {
             case "PASSED" -> "#10b981";
             case "FAILED", "ERROR" -> "#ef4444";
-            case "STOPPED" -> "#f59e0b";
+            case "STOPPED", "CANCELLED" -> "#f59e0b";
             default -> "#6b7280";
         };
         String statusBg = switch (status) {
             case "PASSED" -> "rgba(16, 185, 129, 0.15)";
             case "FAILED", "ERROR" -> "rgba(239, 68, 68, 0.15)";
-            case "STOPPED" -> "rgba(245, 158, 11, 0.15)";
+            case "STOPPED", "CANCELLED" -> "rgba(245, 158, 11, 0.15)";
             default -> "rgba(107, 114, 128, 0.15)";
         };
 
         String startTimeStr = result.getStartTime() != null ? TIME_FORMATTER.format(result.getStartTime()) : "N/A";
+        String endTimeStr = result.getEndTime() != null ? TIME_FORMATTER.format(result.getEndTime()) : "N/A";
         String durationStr = String.format("%.2f s", result.getDurationMs() / 1000.0);
 
         List<TestCaseExecutionSummary> tcSummaries = result.getTestCaseResults() != null ? result.getTestCaseResults() : List.of();
+
+        // Check if data-driven
+        boolean isDataDriven = Boolean.TRUE.equals(result.getDataDriven()) ||
+                (result.getDatasetPath() != null && !result.getDatasetPath().isBlank()) ||
+                tcSummaries.stream().anyMatch(tc -> (tc.getTotalIterations() != null && tc.getTotalIterations() > 1) || (tc.getIterationIndex() != null && tc.getIterationIndex() > 1));
+
+        // Group test cases if data-driven
+        java.util.Map<String, java.util.List<TestCaseExecutionSummary>> groupedByTestCase = new java.util.LinkedHashMap<>();
+        for (TestCaseExecutionSummary tc : tcSummaries) {
+            String key = tc.getTestCaseId() != null ? tc.getTestCaseId() : tc.getTestCaseName();
+            groupedByTestCase.computeIfAbsent(key, k -> new java.util.ArrayList<>()).add(tc);
+        }
+
+        int totalPlannedUnits = isDataDriven ? tcSummaries.size() : (result.getTotalTestCases() > 0 ? result.getTotalTestCases() : tcSummaries.size());
+        long passedCount = tcSummaries.stream().filter(tc -> tc.getStatus() == TestCaseExecutionSummaryStatus.PASSED).count();
+        long failedCount = tcSummaries.stream().filter(tc -> tc.getStatus() == TestCaseExecutionSummaryStatus.FAILED).count();
+        long errorCount = tcSummaries.stream().filter(tc -> tc.getStatus() == TestCaseExecutionSummaryStatus.ERROR).count();
+        long cancelledCount = tcSummaries.stream().filter(tc -> tc.getStatus() == TestCaseExecutionSummaryStatus.CANCELLED).count();
+        long skippedCount = tcSummaries.stream().filter(tc -> tc.getStatus() == TestCaseExecutionSummaryStatus.NOT_RUN).count();
+        long terminalUnits = passedCount + failedCount + errorCount + cancelledCount;
+        int passRate = terminalUnits > 0 ? (int) Math.round(((double) passedCount / terminalUnits) * 100) : 0;
+
+        List<ChartSegment> segments = List.of(
+                new ChartSegment("Passed", (int) passedCount, "#10b981"),
+                new ChartSegment("Failed", (int) failedCount, "#ef4444"),
+                new ChartSegment("Error", (int) errorCount, "#f59e0b"),
+                new ChartSegment("Cancelled", (int) cancelledCount, "#94a3b8"),
+                new ChartSegment("Not Run", (int) skippedCount, "#64748b")
+        );
 
         sb.append("<!DOCTYPE html>\n");
         sb.append("<html lang=\"en\">\n");
@@ -319,27 +480,50 @@ public class ExecutionReportExporter {
         sb.append("        <span><strong>Suite ID:</strong> <code>").append(escapeHtml(result.getSuiteId())).append("</code></span>\n");
         sb.append("        <span><strong>Browser Mode:</strong> <code>").append(escapeHtml(String.valueOf(result.getBrowserMode()))).append("</code></span>\n");
         sb.append("        <span><strong>Failure Policy:</strong> <code>").append(escapeHtml(String.valueOf(result.getFailurePolicy()))).append("</code></span>\n");
+        if (isDataDriven) {
+            sb.append("        <span class=\"badge-strat\">DATA-DRIVEN SUITE</span>\n");
+        }
         sb.append("      </div>\n");
         sb.append("    </header>\n");
 
-        // Summary Metric Cards
-        sb.append("    <div class=\"grid-metrics\">\n");
-        sb.append("      <div class=\"metric-card\">\n");
-        sb.append("        <div class=\"metric-label\">Suite Duration</div>\n");
-        sb.append("        <div class=\"metric-value\">").append(durationStr).append("</div>\n");
-        sb.append("        <div class=\"metric-sub\">Started: ").append(escapeHtml(startTimeStr)).append("</div>\n");
+        // Redesigned Executive Hero Section
+        sb.append("    <div class=\"analytics-hero-panel\">\n");
+        sb.append("      <div class=\"hero-chart-card\">\n");
+        sb.append("        <div class=\"card-title-bar\"><span class=\"card-title-text\">TEST SUITE EXECUTION OUTCOME</span></div>\n");
+        sb.append(renderStaticSvgDonut(totalPlannedUnits, segments, terminalUnits > 0 ? (passRate + "%") : "—", "PASS RATE"));
         sb.append("      </div>\n");
-        sb.append("      <div class=\"metric-card\">\n");
-        sb.append("        <div class=\"metric-label\">Test Cases Total</div>\n");
-        sb.append("        <div class=\"metric-value\">").append(result.getTotalTestCases()).append("</div>\n");
-        sb.append("        <div class=\"metric-sub\">Passed: ").append(result.getPassedCount()).append(" | Failed: ").append(result.getFailedCount()).append(" | Not Run: ").append(result.getNotRunCount()).append("</div>\n");
-        sb.append("      </div>\n");
-        sb.append("      <div class=\"metric-card\">\n");
-        sb.append("        <div class=\"metric-label\">Pass Rate</div>\n");
-        int total = result.getTotalTestCases() > 0 ? result.getTotalTestCases() : 1;
-        int passRate = (int) Math.round(((double) result.getPassedCount() / total) * 100);
-        sb.append("        <div class=\"metric-value\">").append(passRate).append("%</div>\n");
-        sb.append("        <div class=\"metric-sub\">").append(result.getPassedCount()).append(" of ").append(result.getTotalTestCases()).append(" test cases</div>\n");
+
+        sb.append("      <div class=\"hero-kpi-grid\">\n");
+        sb.append("        <div class=\"kpi-card\">\n");
+        sb.append("          <div class=\"kpi-label\">OVERALL RESULT</div>\n");
+        sb.append("          <div class=\"kpi-value-row\">\n");
+        sb.append("            <span class=\"kpi-status-text\" style=\"color:").append(statusColor).append(";\">").append(escapeHtml(status)).append("</span>\n");
+        if (terminalUnits > 0) {
+            sb.append("            <span class=\"kpi-rate-badge\" style=\"border-color:").append(statusColor).append(";color:").append(statusColor).append(";\">(").append(passRate).append("%)</span>\n");
+        } else {
+            sb.append("            <span class=\"kpi-rate-badge\" style=\"border-color:var(--border);color:var(--text-muted);\">(").append("—").append(")</span>\n");
+        }
+        sb.append("          </div>\n");
+        sb.append("          <div class=\"kpi-subtext\">").append(passedCount).append(" of ").append(totalPlannedUnits).append(" ").append(isDataDriven ? "iterations" : "test cases").append(" passed</div>\n");
+        sb.append("        </div>\n");
+
+        sb.append("        <div class=\"kpi-card\">\n");
+        sb.append("          <div class=\"kpi-label\">SUITE DURATION</div>\n");
+        sb.append("          <div class=\"kpi-value\">").append(durationStr).append("</div>\n");
+        sb.append("          <div class=\"kpi-subtext\">Total elapsed execution runtime</div>\n");
+        sb.append("        </div>\n");
+
+        sb.append("        <div class=\"kpi-card\">\n");
+        sb.append("          <div class=\"kpi-label\">PLANNED EXECUTION UNITS</div>\n");
+        sb.append("          <div class=\"kpi-value\">").append(totalPlannedUnits).append(" <span class=\"kpi-unit-type\">").append(isDataDriven ? "Iterations" : "Test Cases").append("</span></div>\n");
+        sb.append("          <div class=\"kpi-subtext\">Passed: ").append(passedCount).append(" | Failed: ").append(failedCount + errorCount).append(" | Cancelled: ").append(cancelledCount).append(" | Not Run: ").append(skippedCount).append("</div>\n");
+        sb.append("        </div>\n");
+
+        sb.append("        <div class=\"kpi-card\">\n");
+        sb.append("          <div class=\"kpi-label\">EXECUTION TIMELINE</div>\n");
+        sb.append("          <div class=\"kpi-time-item\"><span class=\"time-tag\">Start</span> <code>").append(escapeHtml(startTimeStr)).append("</code></div>\n");
+        sb.append("          <div class=\"kpi-time-item\"><span class=\"time-tag\">End</span> <code>").append(escapeHtml(endTimeStr)).append("</code></div>\n");
+        sb.append("        </div>\n");
         sb.append("      </div>\n");
         sb.append("    </div>\n");
 
@@ -348,7 +532,7 @@ public class ExecutionReportExporter {
         sb.append("    <div class=\"grid-metrics\" style=\"margin-bottom:28px;\">\n");
         sb.append("      <div class=\"metric-card\">\n");
         sb.append("        <div class=\"metric-label\">Trace Recording Mode</div>\n");
-        String traceModeLabel = result.getTraceMode() != null ? result.getTraceMode().name() : "Unavailable (historical execution)";
+        String traceModeLabel = result.getTraceMode() != null ? result.getTraceMode().name() : "Unavailable";
         sb.append("        <div class=\"metric-value\" style=\"font-size:16px;\">").append(escapeHtml(traceModeLabel)).append("</div>\n");
         sb.append("      </div>\n");
         sb.append("      <div class=\"metric-card\">\n");
@@ -377,54 +561,158 @@ public class ExecutionReportExporter {
             sb.append("    </div>\n");
         }
 
-        // Test Cases Table
-        sb.append("    <div class=\"section-title\">Sequential Test Case Executions</div>\n");
-        sb.append("    <table class=\"steps-table\">\n");
-        sb.append("      <thead>\n");
-        sb.append("        <tr>\n");
-        sb.append("          <th style=\"width:40px;\">Order</th>\n");
-        sb.append("          <th>Test Case Name</th>\n");
-        sb.append("          <th>Test Case ID</th>\n");
-        sb.append("          <th>Execution Link</th>\n");
-        sb.append("          <th style=\"width:80px;\">Duration</th>\n");
-        sb.append("          <th style=\"width:90px;\">Status</th>\n");
-        sb.append("        </tr>\n");
-        sb.append("      </thead>\n");
-        sb.append("      <tbody>\n");
+        // Slowest Test Cases Ranking
+        List<TestCaseExecutionSummary> slowestCases = tcSummaries.stream()
+                .filter(tc -> tc.getDurationMs() > 0)
+                .sorted((a, b) -> Long.compare(b.getDurationMs(), a.getDurationMs()))
+                .limit(5)
+                .toList();
 
-        for (TestCaseExecutionSummary tc : tcSummaries) {
-            String tcStatus = tc.getStatus() != null ? tc.getStatus().name() : "UNKNOWN";
-            String badgeClass = switch (tcStatus) {
-                case "PASSED" -> "badge-passed";
-                case "FAILED", "ERROR" -> "badge-failed";
-                case "NOT_RUN" -> "badge-skipped";
-                default -> "badge-default";
-            };
-
-            sb.append("        <tr class=\"").append(tcStatus.equals("FAILED") || tcStatus.equals("ERROR") ? "tr-failed" : "").append("\">\n");
-            sb.append("          <td class=\"text-center font-mono\">").append(tc.getOrder()).append("</td>\n");
-            sb.append("          <td><strong>").append(escapeHtml(tc.getTestCaseName())).append("</strong>\n");
-            if (tc.getErrorMessage() != null && !tc.getErrorMessage().isBlank()) {
-                sb.append("            <div class=\"step-err-text\">").append(escapeHtml(maskSensitive(tc.getErrorMessage()))).append("</div>\n");
+        if (!slowestCases.isEmpty()) {
+            long maxCaseDuration = slowestCases.get(0).getDurationMs();
+            sb.append("    <div class=\"section-title\">Slowest Execution Units Ranking</div>\n");
+            sb.append("    <div class=\"metric-card\" style=\"margin-bottom:28px;\">\n");
+            for (TestCaseExecutionSummary slowTc : slowestCases) {
+                double pct = maxCaseDuration > 0 ? ((double) slowTc.getDurationMs() / maxCaseDuration) * 100 : 0;
+                String barColor = slowTc.getStatus() == TestCaseExecutionSummaryStatus.PASSED ? "#10b981" : "#ef4444";
+                sb.append("      <div style=\"margin-bottom:10px;\">\n");
+                sb.append("        <div style=\"display:flex;justify-content:space-between;font-size:12px;margin-bottom:3px;\">\n");
+                sb.append("          <span><strong>").append(escapeHtml(slowTc.getTestCaseName())).append("</strong> <code>")
+                        .append(escapeHtml(slowTc.getTestCaseId())).append("</code></span>\n");
+                sb.append("          <span class=\"font-mono\">").append(slowTc.getDurationMs()).append(" ms</span>\n");
+                sb.append("        </div>\n");
+                sb.append("        <div class=\"bar-container\"><div class=\"bar-fill\" style=\"width:").append(String.format(java.util.Locale.US, "%.1f", pct))
+                        .append("%;background:").append(barColor).append(";\"></div></div>\n");
+                sb.append("      </div>\n");
             }
-            sb.append("          </td>\n");
-            sb.append("          <td><code>").append(escapeHtml(tc.getTestCaseId())).append("</code></td>\n");
-            sb.append("          <td>\n");
-            if (tc.getExecutionId() != null) {
-                sb.append("            <a href=\"/api/v1/projects/").append(escapeHtml(result.getProjectId()))
-                        .append("/executions/").append(escapeHtml(tc.getExecutionId())).append("/report.html\" target=\"_blank\">View Execution Report (")
-                        .append(escapeHtml(tc.getExecutionId().substring(0, Math.min(8, tc.getExecutionId().length())))).append("...)</a>\n");
-            } else {
-                sb.append("            <span class=\"text-dim\">-</span>\n");
-            }
-            sb.append("          </td>\n");
-            sb.append("          <td class=\"font-mono\">").append(tc.getDurationMs()).append(" ms</td>\n");
-            sb.append("          <td><span class=\"badge ").append(badgeClass).append("\">").append(escapeHtml(tcStatus)).append("</span></td>\n");
-            sb.append("        </tr>\n");
+            sb.append("    </div>\n");
         }
 
-        sb.append("      </tbody>\n");
-        sb.append("    </table>\n");
+        // Data-Driven Hierarchical Summary or Sequential Table
+        if (isDataDriven && groupedByTestCase.size() > 0) {
+            sb.append("    <div class=\"section-title\">Data-Driven Test Case Groups (").append(groupedByTestCase.size()).append(" Configured Cases)</div>\n");
+            sb.append("    <div style=\"margin-bottom:32px;\">\n");
+
+            for (java.util.Map.Entry<String, java.util.List<TestCaseExecutionSummary>> entry : groupedByTestCase.entrySet()) {
+                java.util.List<TestCaseExecutionSummary> iters = entry.getValue();
+                TestCaseExecutionSummary first = iters.get(0);
+                String baseName = first.getTestCaseName().replaceFirst("\\s*\\[\\d+/\\d+\\]$", "");
+                int totalIters = first.getTotalIterations() != null && first.getTotalIterations() > 0 ? first.getTotalIterations() : iters.size();
+                long groupPassed = iters.stream().filter(it -> it.getStatus() == TestCaseExecutionSummaryStatus.PASSED).count();
+                long groupFailed = iters.stream().filter(it -> it.getStatus() == TestCaseExecutionSummaryStatus.FAILED || it.getStatus() == TestCaseExecutionSummaryStatus.ERROR).count();
+                long groupCompleted = groupPassed + groupFailed;
+                int groupPassRate = groupCompleted > 0 ? (int) Math.round(((double) groupPassed / groupCompleted) * 100) : 0;
+                long groupDuration = iters.stream().mapToLong(TestCaseExecutionSummary::getDurationMs).sum();
+
+                String groupStatusClass = groupFailed > 0 ? "badge-failed" : (groupPassed == totalIters ? "badge-passed" : "badge-default");
+                String groupStatusLabel = groupFailed > 0 ? "FAILED (" + groupFailed + ")" : (groupPassed == totalIters ? "PASSED" : "PARTIAL");
+
+                sb.append("      <details class=\"group-accordion\"").append(groupFailed > 0 ? " open" : "").append(">\n");
+                sb.append("        <summary>\n");
+                sb.append("          <div style=\"display:flex;align-items:center;gap:10px;flex-wrap:wrap;\">\n");
+                sb.append("            <span class=\"badge ").append(groupStatusClass).append("\">").append(groupStatusLabel).append("</span>\n");
+                sb.append("            <span style=\"font-size:14px;color:#fff;\">").append(escapeHtml(baseName)).append("</span>\n");
+                sb.append("            <code>").append(escapeHtml(entry.getKey())).append("</code>\n");
+                if (first.getDatasetPath() != null) {
+                    sb.append("            <span class=\"badge-strat\">").append(escapeHtml(first.getDatasetPath())).append("</span>\n");
+                }
+                sb.append("          </div>\n");
+                sb.append("          <div style=\"display:flex;align-items:center;gap:14px;font-size:12px;color:#94a3b8;\">\n");
+                sb.append("            <span><strong>").append(groupPassed).append("/").append(totalIters).append(" passed</strong> (").append(groupPassRate).append("%)</span>\n");
+                sb.append("            <span class=\"font-mono\">").append(String.format("%.2f s", groupDuration / 1000.0)).append("</span>\n");
+                sb.append("            <span style=\"color:#38bdf8;\">&#9662; Iterations</span>\n");
+                sb.append("          </div>\n");
+                sb.append("        </summary>\n");
+
+                // Inner table for iterations
+                sb.append("        <div style=\"padding:12px;\">\n");
+                sb.append("          <table class=\"steps-table\" style=\"margin-bottom:0;\">\n");
+                sb.append("            <thead><tr><th style=\"width:50px;\">Iter</th><th>Name / Data Summary</th><th>Execution Link</th><th style=\"width:80px;\">Duration</th><th style=\"width:80px;\">Status</th></tr></thead>\n");
+                sb.append("            <tbody>\n");
+                for (TestCaseExecutionSummary iter : iters) {
+                    String iterStatus = iter.getStatus() != null ? iter.getStatus().name() : "UNKNOWN";
+                    String iterBadgeClass = iterStatus.equals("PASSED") ? "badge-passed" : (iterStatus.equals("FAILED") || iterStatus.equals("ERROR") ? "badge-failed" : "badge-skipped");
+                    sb.append("              <tr class=\"").append(iterStatus.equals("FAILED") || iterStatus.equals("ERROR") ? "tr-failed" : "").append("\">\n");
+                    sb.append("                <td class=\"text-center font-mono\">#").append(iter.getIterationIndex() != null ? iter.getIterationIndex() : iter.getOrder()).append("</td>\n");
+                    sb.append("                <td>").append(escapeHtml(iter.getTestCaseName()));
+                    if (iter.getIterationDataSummary() != null && !iter.getIterationDataSummary().isBlank()) {
+                        sb.append("<div style=\"font-size:11px;color:#a78bfa;font-family:monospace;\">").append(escapeHtml(maskSensitive(iter.getIterationDataSummary()))).append("</div>");
+                    }
+                    if (iter.getErrorMessage() != null && !iter.getErrorMessage().isBlank()) {
+                        sb.append("<div class=\"step-err-text\">").append(escapeHtml(maskSensitive(iter.getErrorMessage()))).append("</div>");
+                    }
+                    sb.append("</td>\n");
+                    sb.append("                <td>");
+                    if (iter.getExecutionId() != null) {
+                        String shortExecId = iter.getExecutionId().substring(0, Math.min(8, iter.getExecutionId().length()));
+                        sb.append("<a href=\"/api/v1/projects/").append(escapeHtml(result.getProjectId()))
+                                .append("/executions/").append(escapeHtml(iter.getExecutionId())).append("/report.html\" class=\"report-link\" target=\"_blank\">")
+                                .append("<span>View</span> <code class=\"link-code\">(").append(escapeHtml(shortExecId)).append("...)</code> <span class=\"link-arrow\">&nearr;</span></a>");
+                    } else {
+                        sb.append("<span class=\"text-dim\">-</span>");
+                    }
+                    sb.append("</td>\n");
+                    sb.append("                <td class=\"font-mono\">").append(iter.getDurationMs()).append(" ms</td>\n");
+                    sb.append("                <td><span class=\"badge ").append(iterBadgeClass).append("\">").append(escapeHtml(iterStatus)).append("</span></td>\n");
+                    sb.append("              </tr>\n");
+                }
+                sb.append("            </tbody>\n");
+                sb.append("          </table>\n");
+                sb.append("        </div>\n");
+                sb.append("      </details>\n");
+            }
+            sb.append("    </div>\n");
+        } else {
+            // Standard Test Cases Table
+            sb.append("    <div class=\"section-title\">Sequential Test Case Executions</div>\n");
+            sb.append("    <table class=\"steps-table\">\n");
+            sb.append("      <thead>\n");
+            sb.append("        <tr>\n");
+            sb.append("          <th style=\"width:40px;\">Order</th>\n");
+            sb.append("          <th>Test Case Name</th>\n");
+            sb.append("          <th>Test Case ID</th>\n");
+            sb.append("          <th>Execution Link</th>\n");
+            sb.append("          <th style=\"width:80px;\">Duration</th>\n");
+            sb.append("          <th style=\"width:90px;\">Status</th>\n");
+            sb.append("        </tr>\n");
+            sb.append("      </thead>\n");
+            sb.append("      <tbody>\n");
+
+            for (TestCaseExecutionSummary tc : tcSummaries) {
+                String tcStatus = tc.getStatus() != null ? tc.getStatus().name() : "UNKNOWN";
+                String badgeClass = switch (tcStatus) {
+                    case "PASSED" -> "badge-passed";
+                    case "FAILED", "ERROR" -> "badge-failed";
+                    case "NOT_RUN" -> "badge-skipped";
+                    default -> "badge-default";
+                };
+
+                sb.append("        <tr class=\"").append(tcStatus.equals("FAILED") || tcStatus.equals("ERROR") ? "tr-failed" : "").append("\">\n");
+                sb.append("          <td class=\"text-center font-mono\">").append(tc.getOrder()).append("</td>\n");
+                sb.append("          <td><strong>").append(escapeHtml(tc.getTestCaseName())).append("</strong>\n");
+                if (tc.getErrorMessage() != null && !tc.getErrorMessage().isBlank()) {
+                    sb.append("            <div class=\"step-err-text\">").append(escapeHtml(maskSensitive(tc.getErrorMessage()))).append("</div>\n");
+                }
+                sb.append("          </td>\n");
+                sb.append("          <td><code>").append(escapeHtml(tc.getTestCaseId())).append("</code></td>\n");
+                sb.append("          <td>\n");
+                if (tc.getExecutionId() != null) {
+                    String shortExecId = tc.getExecutionId().substring(0, Math.min(8, tc.getExecutionId().length()));
+                    sb.append("            <a href=\"/api/v1/projects/").append(escapeHtml(result.getProjectId()))
+                            .append("/executions/").append(escapeHtml(tc.getExecutionId())).append("/report.html\" class=\"report-link\" target=\"_blank\">")
+                            .append("<span>View Report</span> <code class=\"link-code\">(").append(escapeHtml(shortExecId)).append("...)</code> <span class=\"link-arrow\">&nearr;</span></a>\n");
+                } else {
+                    sb.append("            <span class=\"text-dim\">-</span>\n");
+                }
+                sb.append("          </td>\n");
+                sb.append("          <td class=\"font-mono\">").append(tc.getDurationMs()).append(" ms</td>\n");
+                sb.append("          <td><span class=\"badge ").append(badgeClass).append("\">").append(escapeHtml(tcStatus)).append("</span></td>\n");
+                sb.append("        </tr>\n");
+            }
+
+            sb.append("      </tbody>\n");
+            sb.append("    </table>\n");
+        }
 
         // Footer
         sb.append("    <footer class=\"footer\">\n");
@@ -450,6 +738,12 @@ public class ExecutionReportExporter {
             }
             * { box-sizing: border-box; margin: 0; padding: 0; }
             body { background: var(--bg); color: var(--text); font-family: var(--font-family); font-size: 14px; line-height: 1.5; padding: 32px 16px; }
+            a { color: #38bdf8; text-decoration: none; transition: color 0.15s ease; }
+            a:hover { color: #7dd3fc; }
+            .report-link { display: inline-flex; align-items: center; gap: 5px; padding: 3px 8px; background: rgba(56, 189, 248, 0.1); border: 1px solid rgba(56, 189, 248, 0.3); border-radius: 6px; color: #38bdf8; font-size: 11px; font-weight: 600; text-decoration: none; transition: all 0.15s ease; white-space: nowrap; }
+            .report-link:hover { background: rgba(56, 189, 248, 0.22); border-color: #38bdf8; color: #ffffff; text-decoration: none; }
+            .report-link .link-code { font-family: monospace; font-size: 10px; color: #7dd3fc; background: rgba(15, 23, 42, 0.6); padding: 1px 4px; border-radius: 3px; border: 1px solid rgba(56, 189, 248, 0.2); }
+            .report-link .link-arrow { font-size: 11px; opacity: 0.85; }
             .container { max-width: 1100px; margin: 0 auto; }
             .header { padding-bottom: 24px; border-bottom: 1px solid var(--border); margin-bottom: 24px; }
             .brand { font-size: 11px; text-transform: uppercase; font-weight: 700; letter-spacing: 0.1em; color: #38bdf8; margin-bottom: 6px; }
@@ -495,6 +789,37 @@ public class ExecutionReportExporter {
             .shot-header { display: flex; justify-content: space-between; align-items: center; padding: 8px 12px; font-size: 11px; font-weight: 600; color: var(--text-muted); background: #0f172a; border-bottom: 1px solid var(--border); }
             .shot-header a { color: #38bdf8; text-decoration: none; }
             .shot-img { width: 100%; display: block; object-fit: cover; aspect-ratio: 16 / 9; background: #000; }
+            .analytics-hero-panel { display: grid; grid-template-columns: 1fr; gap: 20px; margin-bottom: 28px; }
+            @media (min-width: 960px) { .analytics-hero-panel { grid-template-columns: 360px 1fr; align-items: stretch; } }
+            .hero-chart-card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 24px; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+            .card-title-bar { width: 100%; margin-bottom: 12px; text-align: center; }
+            .card-title-text { font-size: 11px; text-transform: uppercase; font-weight: 700; letter-spacing: 0.08em; color: var(--text-muted); }
+            .donut-chart-container { display: flex; flex-direction: column; align-items: center; width: 100%; }
+            .donut-svg-wrapper { position: relative; width: 260px; height: 260px; margin: 0 auto; flex-shrink: 0; }
+            .donut-svg-wrapper svg { width: 100%; height: 100%; display: block; }
+            .donut-legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; width: 100%; margin-top: 18px; }
+            .legend-pill { background: rgba(15, 23, 42, 0.6); border: 1px solid var(--border); border-radius: 8px; padding: 6px 10px; display: flex; align-items: center; gap: 8px; font-size: 12px; }
+            .legend-dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; flex-shrink: 0; }
+            .legend-label { color: var(--text-muted); }
+            .legend-val { color: #fff; font-weight: 700; font-family: monospace; }
+            .hero-kpi-grid { display: grid; grid-template-columns: 1fr; gap: 16px; }
+            @media (min-width: 580px) { .hero-kpi-grid { grid-template-columns: 1fr 1fr; } }
+            .kpi-card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 20px 22px; display: flex; flex-direction: column; justify-content: center; }
+            .kpi-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-muted); font-weight: 700; margin-bottom: 6px; }
+            .kpi-value { font-size: 26px; font-weight: 800; color: #fff; letter-spacing: -0.02em; }
+            .kpi-unit-type { font-size: 14px; font-weight: 600; color: var(--text-muted); }
+            .kpi-value-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+            .kpi-status-text { font-size: 26px; font-weight: 800; letter-spacing: -0.02em; }
+            .kpi-rate-badge { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 9999px; border: 1px solid; background: rgba(15, 23, 42, 0.4); }
+            .kpi-subtext { font-size: 12px; color: var(--text-muted); margin-top: 6px; }
+            .kpi-time-item { display: flex; align-items: center; gap: 8px; margin-top: 6px; font-size: 12px; }
+            .time-tag { font-size: 10px; font-weight: 700; text-transform: uppercase; color: var(--text-muted); width: 38px; flex-shrink: 0; }
+            .bar-container { background: #0f172a; border-radius: 6px; height: 8px; width: 100%; overflow: hidden; margin-top: 4px; }
+            .bar-fill { height: 100%; border-radius: 6px; }
+            details.group-accordion { background: var(--card); border: 1px solid var(--border); border-radius: 10px; margin-bottom: 12px; overflow: hidden; }
+            details.group-accordion summary { cursor: pointer; padding: 14px 18px; font-weight: 600; list-style: none; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; background: rgba(15, 23, 42, 0.4); }
+            details.group-accordion summary::-webkit-details-marker { display: none; }
+            details.group-accordion[open] summary { border-bottom: 1px solid var(--border); }
             .footer { text-align: center; font-size: 11px; color: var(--text-muted); padding: 24px 0; border-top: 1px solid var(--border); }
             """;
     }

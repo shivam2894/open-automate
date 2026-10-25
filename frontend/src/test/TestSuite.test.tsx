@@ -674,12 +674,24 @@ describe('Stage 7: Test Suites Frontend', () => {
       );
 
       await waitFor(() => {
-        expect(screen.getByText('Login Test [1/2]')).toBeInTheDocument();
-        expect(screen.getByText('Iteration 1/2')).toBeInTheDocument();
-        expect(screen.getByText('Data: username=admin, password=[MASKED]')).toBeInTheDocument();
-        expect(screen.getByText('Login Test [2/2]')).toBeInTheDocument();
-        expect(screen.getByText('Iteration 2/2')).toBeInTheDocument();
-        expect(screen.getByText('Data: username=guest, password=[MASKED]')).toBeInTheDocument();
+        // Main screen displays exactly one summary card for the test case
+        expect(screen.getByText('Login Test')).toBeInTheDocument();
+        expect(screen.getByText(/2 \/ 2 iterations completed/)).toBeInTheDocument();
+        expect(screen.getByText(/2 Passed/)).toBeInTheDocument();
+        // Flat iteration cards are NOT rendered on the main screen
+        expect(screen.queryByText('Login Test [1/2]')).not.toBeInTheDocument();
+        expect(screen.queryByText('Login Test [2/2]')).not.toBeInTheDocument();
+      });
+
+      // Clicking View Iterations opens the detailed iteration view
+      const viewIterBtn = screen.getByRole('button', { name: /View Iterations \(2\)/i });
+      fireEvent.click(viewIterBtn);
+
+      await waitFor(() => {
+        expect(screen.getByText('#1')).toBeInTheDocument();
+        expect(screen.getByText('#2')).toBeInTheDocument();
+        expect(screen.getByText('username=admin, password=[MASKED]')).toBeInTheDocument();
+        expect(screen.getByText('username=guest, password=[MASKED]')).toBeInTheDocument();
       });
     });
 

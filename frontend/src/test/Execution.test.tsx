@@ -146,8 +146,8 @@ describe('ExecutionResultsModal', () => {
 
     expect(screen.getByText('2.34s')).toBeInTheDocument();
     expect(screen.getByText('2 / 2 Passed')).toBeInTheDocument();
-    expect(screen.getByText('Open Login Page')).toBeInTheDocument();
-    expect(screen.getByText('Click Sign In')).toBeInTheDocument();
+    expect(screen.getAllByText('Open Login Page').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Click Sign In').length).toBeGreaterThan(0);
     expect(screen.getByText(/login_button/)).toBeInTheDocument();
     expect(screen.getByText('TEST_ID: btn-signin')).toBeInTheDocument();
   });

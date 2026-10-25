@@ -83,6 +83,7 @@ import {
   AdminProjectPageResponse,
   AdminProjectMember,
   AdminTransferOwnershipPayload,
+  ImportedTrace,
   AdminTransferOwnershipResponse,
   ServiceAccount,
   CreateServiceAccountPayload,
@@ -92,6 +93,8 @@ import {
   CreatePersonalTokenPayload,
   RotateApiTokenPayload,
   CreateApiTokenResponse,
+  ProjectExecutionAnalyticsResponse,
+  EntityHistoricalAnalyticsResponse,
 } from '../types';
 
 export class ApiClientError extends Error {
@@ -521,6 +524,62 @@ export const api = {
 
   getEmbeddedTraceViewerUrl(projectId: string, executionId: string, filename: string = 'trace.zip'): string {
     const traceUrl = this.getExecutionTraceUrl(projectId, executionId, filename);
+    const fullTraceUrl = traceUrl.startsWith('http') ? traceUrl : `${window.location.origin}${traceUrl}`;
+    return `/trace-viewer/index.html?trace=${encodeURIComponent(fullTraceUrl)}`;
+  },
+
+  // External Playwright Trace Import & Viewer
+  async importTrace(projectId: string, file: File): Promise<ImportedTrace> {
+    const formData = new FormData();
+    formData.append('file', file);
+    const res = await authFetch(`${BASE_URL}/projects/${encodeURIComponent(projectId)}/traces/imported`, {
+      method: 'POST',
+      body: formData,
+    });
+    return handleResponse<ImportedTrace>(res);
+  },
+
+  async listImportedTraces(projectId: string): Promise<ImportedTrace[]> {
+    const res = await authFetch(`${BASE_URL}/projects/${encodeURIComponent(projectId)}/traces/imported`, {
+      method: 'GET',
+      headers: { Accept: 'application/json' },
+    });
+    return handleResponse<ImportedTrace[]>(res);
+  },
+
+  async getImportedTrace(projectId: string, traceId: string): Promise<ImportedTrace> {
+    const res = await authFetch(`${BASE_URL}/projects/${encodeURIComponent(projectId)}/traces/imported/${encodeURIComponent(traceId)}`, {
+      method: 'GET',
+      headers: { Accept: 'application/json' },
+    });
+    return handleResponse<ImportedTrace>(res);
+  },
+
+  async renameImportedTrace(projectId: string, traceId: string, name: string): Promise<ImportedTrace> {
+    const res = await authFetch(`${BASE_URL}/projects/${encodeURIComponent(projectId)}/traces/imported/${encodeURIComponent(traceId)}/rename`, {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+      },
+      body: JSON.stringify({ name }),
+    });
+    return handleResponse<ImportedTrace>(res);
+  },
+
+  async deleteImportedTrace(projectId: string, traceId: string): Promise<void> {
+    const res = await authFetch(`${BASE_URL}/projects/${encodeURIComponent(projectId)}/traces/imported/${encodeURIComponent(traceId)}`, {
+      method: 'DELETE',
+    });
+    await handleResponse<void>(res);
+  },
+
+  getImportedTraceContentUrl(projectId: string, traceId: string, download: boolean = false): string {
+    return `${BASE_URL}/projects/${encodeURIComponent(projectId)}/traces/imported/${encodeURIComponent(traceId)}/content${download ? '?download=true' : ''}`;
+  },
+
+  getEmbeddedImportedTraceViewerUrl(projectId: string, traceId: string): string {
+    const traceUrl = this.getImportedTraceContentUrl(projectId, traceId);
     const fullTraceUrl = traceUrl.startsWith('http') ? traceUrl : `${window.location.origin}${traceUrl}`;
     return `/trace-viewer/index.html?trace=${encodeURIComponent(fullTraceUrl)}`;
   },
@@ -1622,6 +1681,73 @@ export const api = {
       await handleResponse<void>(res);
     }
   },
+
+  // Execution Analytics & Metrics
+  async getProjectExecutionAnalytics(
+    projectId: string,
+    timeRange: string = '7d',
+    from?: string,
+    to?: string
+  ): Promise<ProjectExecutionAnalyticsResponse> {
+    const params = new URLSearchParams();
+    if (timeRange) params.append('timeRange', timeRange);
+    if (from) params.append('from', from);
+    if (to) params.append('to', to);
+    const queryString = params.toString() ? `?${params.toString()}` : '';
+    const res = await authFetch(
+      `${BASE_URL}/projects/${encodeURIComponent(projectId)}/analytics/executions${queryString}`,
+      {
+        method: 'GET',
+        headers: { Accept: 'application/json' },
+      }
+    );
+    return handleResponse<ProjectExecutionAnalyticsResponse>(res);
+  },
+
+  async getTestCaseAnalyticsHistory(
+    projectId: string,
+    testCaseId: string,
+    timeRange: string = '7d',
+    from?: string,
+    to?: string
+  ): Promise<EntityHistoricalAnalyticsResponse> {
+    const params = new URLSearchParams();
+    if (timeRange) params.append('timeRange', timeRange);
+    if (from) params.append('from', from);
+    if (to) params.append('to', to);
+    const queryString = params.toString() ? `?${params.toString()}` : '';
+    const res = await authFetch(
+      `${BASE_URL}/projects/${encodeURIComponent(projectId)}/analytics/test-cases/${encodeURIComponent(testCaseId)}${queryString}`,
+      {
+        method: 'GET',
+        headers: { Accept: 'application/json' },
+      }
+    );
+    return handleResponse<EntityHistoricalAnalyticsResponse>(res);
+  },
+
+  async getSuiteAnalyticsHistory(
+    projectId: string,
+    suiteId: string,
+    timeRange: string = '7d',
+    from?: string,
+    to?: string
+  ): Promise<EntityHistoricalAnalyticsResponse> {
+    const params = new URLSearchParams();
+    if (timeRange) params.append('timeRange', timeRange);
+    if (from) params.append('from', from);
+    if (to) params.append('to', to);
+    const queryString = params.toString() ? `?${params.toString()}` : '';
+    const res = await authFetch(
+      `${BASE_URL}/projects/${encodeURIComponent(projectId)}/analytics/suites/${encodeURIComponent(suiteId)}${queryString}`,
+      {
+        method: 'GET',
+        headers: { Accept: 'application/json' },
+      }
+    );
+    return handleResponse<EntityHistoricalAnalyticsResponse>(res);
+  },
 };
+
 
 

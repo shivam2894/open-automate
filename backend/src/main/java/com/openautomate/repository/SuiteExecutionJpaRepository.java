@@ -24,6 +24,21 @@ public interface SuiteExecutionJpaRepository extends JpaRepository<SuiteExecutio
             @Param("suiteId") String suiteId
     );
 
+    @Query("SELECT s FROM SuiteExecutionEntity s WHERE s.project.id = :projectId AND s.startTime >= :since AND s.startTime < :until ORDER BY s.startTime DESC")
+    List<SuiteExecutionEntity> findByProjectIdAndStartTimeBetween(
+            @Param("projectId") String projectId,
+            @Param("since") java.time.Instant since,
+            @Param("until") java.time.Instant until
+    );
+
+    @Query("SELECT s FROM SuiteExecutionEntity s WHERE s.project.id = :projectId AND s.suiteId = :suiteId AND s.startTime >= :since AND s.startTime < :until ORDER BY s.startTime DESC")
+    List<SuiteExecutionEntity> findByProjectIdAndSuiteIdAndStartTimeBetween(
+            @Param("projectId") String projectId,
+            @Param("suiteId") String suiteId,
+            @Param("since") java.time.Instant since,
+            @Param("until") java.time.Instant until
+    );
+
     @Query("SELECT s FROM SuiteExecutionEntity s WHERE s.triggerIdempotencyKey = :triggerIdempotencyKey")
     Optional<SuiteExecutionEntity> findByTriggerIdempotencyKey(@Param("triggerIdempotencyKey") String triggerIdempotencyKey);
 

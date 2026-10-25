@@ -493,6 +493,12 @@ public class SuiteExecutionService {
                 effectiveWorkers
         );
         result.setGitCommitSha(commitSha);
+        boolean hasDataProviders = snapshotLinks != null && snapshotLinks.stream().anyMatch(l ->
+                l.getDataProvider() != null && l.getDataProvider().getDatasetId() != null && !l.getDataProvider().getDatasetId().isBlank());
+        result.setDataDriven(hasDataProviders);
+        if (hasDataProviders) {
+            result.setDatasetPath("data-driven");
+        }
         if (request != null) {
             result.setScheduleId(request.getScheduleId());
             result.setTriggerIdempotencyKey(request.getTriggerIdempotencyKey());
@@ -766,7 +772,9 @@ public class SuiteExecutionService {
             throw new TestSuiteValidationException(ex.getMessage());
         }
 
-        result.setDatasetPath(suiteDatasetPath);
+        if (suiteDatasetPath != null) {
+            result.setDatasetPath(suiteDatasetPath);
+        }
         result.setDatasetSha256(suiteDatasetSha256);
         result.setTotalTestCases(tasks.size());
         result.setTestCaseResults(summaries);
@@ -1525,22 +1533,26 @@ public class SuiteExecutionService {
         Path projectPath = Path.of(project.getPath());
 
         Path reportPath = historyService.resolveExecutionReportPath(projectPath, executionId, extension);
-        if (!java.nio.file.Files.exists(reportPath)) {
-            SuiteExecutionResult result = historyService.getExecution(projectPath, projectId, executionId);
-            if ("html".equals(extension)) {
-                String html = historyService.getReportExporter().exportSuiteToHtml(result);
-                try {
-                    java.nio.file.Files.writeString(reportPath, html, java.nio.charset.StandardCharsets.UTF_8);
-                } catch (java.io.IOException e) {
-                    log.error("Failed to generate suite html report: {}", e.getMessage());
+        SuiteExecutionResult result = historyService.getExecution(projectPath, projectId, executionId);
+        if ("html".equals(extension)) {
+            String html = historyService.getReportExporter().exportSuiteToHtml(result);
+            try {
+                if (reportPath.getParent() != null) {
+                    java.nio.file.Files.createDirectories(reportPath.getParent());
                 }
-            } else if ("json".equals(extension)) {
-                String json = historyService.getReportExporter().exportSuiteToJson(result);
-                try {
-                    java.nio.file.Files.writeString(reportPath, json, java.nio.charset.StandardCharsets.UTF_8);
-                } catch (java.io.IOException e) {
-                    log.error("Failed to generate suite json report: {}", e.getMessage());
+                java.nio.file.Files.writeString(reportPath, html, java.nio.charset.StandardCharsets.UTF_8);
+            } catch (java.io.IOException e) {
+                log.error("Failed to generate suite html report: {}", e.getMessage());
+            }
+        } else if ("json".equals(extension) && !java.nio.file.Files.exists(reportPath)) {
+            String json = historyService.getReportExporter().exportSuiteToJson(result);
+            try {
+                if (reportPath.getParent() != null) {
+                    java.nio.file.Files.createDirectories(reportPath.getParent());
                 }
+                java.nio.file.Files.writeString(reportPath, json, java.nio.charset.StandardCharsets.UTF_8);
+            } catch (java.io.IOException e) {
+                log.error("Failed to generate suite json report: {}", e.getMessage());
             }
         }
 

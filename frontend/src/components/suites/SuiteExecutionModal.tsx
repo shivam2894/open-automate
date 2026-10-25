@@ -17,11 +17,22 @@ import {
   FileCode,
   Eye,
   Users,
+  Database,
+  ListTree,
+  PieChart,
 } from 'lucide-react';
 import { api } from '../../api/client';
-import { SuiteExecutionResult, TestCaseExecutionSummary, TraceArtifact } from '../../types';
+import { SuiteExecutionResult, TestCaseExecutionSummary, TraceArtifact, TestCaseGroupSummary } from '../../types';
 import { ExecutionResultsModal } from '../execution/ExecutionResultsModal';
 import { TraceViewerModal } from '../execution/TraceViewerModal';
+import { TestCaseIterationsModal } from './TestCaseIterationsModal';
+import { DonutChart, DonutSegment } from '../analytics/DonutChart';
+import { SegmentedProgressBar } from '../analytics/SegmentedProgressBar';
+import {
+  isDataDrivenSuite,
+  getTestCaseGroups,
+  calculateSuiteExecutionMetrics,
+} from '../../utils/suiteExecutionGrouping';
 
 interface SuiteExecutionModalProps {
   isOpen: boolean;
@@ -51,6 +62,9 @@ export const SuiteExecutionModal: React.FC<SuiteExecutionModalProps> = ({
     testCaseName: string;
     traceArtifact?: TraceArtifact | null;
   } | null>(null);
+
+  // Hierarchical view: Selected data-driven test case group for iteration inspection
+  const [selectedGroup, setSelectedGroup] = useState<TestCaseGroupSummary | null>(null);
 
   useEffect(() => {
     if (!isOpen || !executionId) {
@@ -113,10 +127,23 @@ export const SuiteExecutionModal: React.FC<SuiteExecutionModalProps> = ({
   const failed = execution?.failedCount || 0;
   const notRun = execution?.notRunCount || 0;
   const completed = passed + failed;
-  const percentComplete = total > 0 ? Math.round((completed / total) * 100) : 0;
   const isRunning = execution?.status === 'RUNNING' || execution?.status === 'QUEUED';
   const isCancelPending = execution?.status === 'CANCEL_PENDING';
   const isCancelled = execution?.status === 'CANCELLED';
+
+  const isDataDriven = isDataDrivenSuite(execution);
+  const testCaseGroups = isDataDriven ? getTestCaseGroups(execution) : [];
+  const metrics = isDataDriven ? calculateSuiteExecutionMetrics(testCaseGroups) : null;
+
+  // Keep selectedGroup in sync with live polled execution
+  useEffect(() => {
+    if (selectedGroup && testCaseGroups.length > 0) {
+      const updated = testCaseGroups.find((g) => g.testCaseId === selectedGroup.testCaseId);
+      if (updated) {
+        setSelectedGroup(updated);
+      }
+    }
+  }, [execution]);
 
   const renderStatusBadge = (status?: string) => {
     switch (status) {
@@ -182,7 +209,7 @@ export const SuiteExecutionModal: React.FC<SuiteExecutionModalProps> = ({
   return (
     <>
       <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm overflow-y-auto">
-        <div className="relative w-full max-w-4xl bg-slate-900 border border-slate-800 rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[92vh]">
+        <div className="relative w-full max-w-5xl bg-slate-900 border border-slate-800 rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[92vh]">
           {/* Header */}
           <div className="flex items-center justify-between px-6 py-4 border-b border-slate-800 bg-slate-900/60">
             <div className="flex items-center gap-3">
@@ -244,6 +271,12 @@ export const SuiteExecutionModal: React.FC<SuiteExecutionModalProps> = ({
                       <span>{execution.browser}</span>
                     </span>
                   )}
+                  {isDataDriven && metrics && (
+                    <span className="flex items-center gap-1 font-mono text-[11px] px-2 py-0.5 rounded bg-purple-950/70 text-purple-300 border border-purple-800/60">
+                      <Database className="w-3 h-3 text-purple-400" />
+                      <span>Data-Driven ({metrics.totalConfiguredTestCases} cases · {metrics.totalPlannedUnits} iterations)</span>
+                    </span>
+                  )}
                 </div>
               </div>
             </div>
@@ -303,25 +336,167 @@ export const SuiteExecutionModal: React.FC<SuiteExecutionModalProps> = ({
               </div>
             )}
 
-            {/* Metrics & Progress Bar */}
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-              <div className="p-3.5 bg-slate-950/70 border border-slate-800 rounded-xl text-center">
-                <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider">Total</span>
-                <div className="text-xl font-bold text-white mt-1">{total}</div>
-              </div>
-              <div className="p-3.5 bg-emerald-950/20 border border-emerald-900/40 rounded-xl text-center">
-                <span className="text-xs font-semibold text-emerald-400 uppercase tracking-wider">Passed</span>
-                <div className="text-xl font-bold text-emerald-300 mt-1">{passed}</div>
-              </div>
-              <div className="p-3.5 bg-rose-950/20 border border-rose-900/40 rounded-xl text-center">
-                <span className="text-xs font-semibold text-rose-400 uppercase tracking-wider">Failed</span>
-                <div className="text-xl font-bold text-rose-300 mt-1">{failed}</div>
-              </div>
-              <div className="p-3.5 bg-slate-950/70 border border-slate-800 rounded-xl text-center">
-                <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider">Not Run</span>
-                <div className="text-xl font-bold text-slate-400 mt-1">{notRun}</div>
-              </div>
-            </div>
+            {/* Suite Metrics KPI Cards */}
+            {(() => {
+              const plannedUnitsCount = isDataDriven && metrics ? metrics.totalPlannedUnits : total;
+              const completedUnitsCount = isDataDriven && metrics ? metrics.completedUnits : completed;
+              const passedUnitsCount = isDataDriven && metrics ? metrics.passedUnits : passed;
+              const failedUnitsCount = isDataDriven && metrics ? metrics.failedUnits : failed;
+              const runningUnitsCount = isDataDriven && metrics ? metrics.runningUnits : (isRunning ? 1 : 0);
+              const pendingUnitsCount = isDataDriven && metrics ? metrics.pendingUnits : notRun;
+              const cancelledUnitsCount = isDataDriven && metrics ? metrics.cancelledUnits : (isCancelled ? Math.max(0, total - completed) : 0);
+              const nonDataDrivenTerminal = completed + cancelledUnitsCount;
+              const passRatePercent = isDataDriven && metrics
+                ? metrics.passRate
+                : (nonDataDrivenTerminal > 0 ? Math.round((passed / nonDataDrivenTerminal) * 100) : null);
+              const durationLabel = execution?.durationMs
+                ? `${(execution.durationMs / 1000).toFixed(1)}s`
+                : (isDataDriven && metrics && metrics.totalDurationMs > 0 ? `${(metrics.totalDurationMs / 1000).toFixed(1)}s` : isRunning ? 'In progress...' : '—');
+              const overallPercent = plannedUnitsCount > 0 ? Math.min(100, Math.round((completedUnitsCount / plannedUnitsCount) * 100)) : 0;
+
+              const donutSegments: DonutSegment[] = [
+                { label: 'Passed', value: passedUnitsCount, color: '#10b981' },
+                { label: 'Failed', value: failedUnitsCount, color: '#f43f5e' },
+                ...(cancelledUnitsCount > 0 ? [{ label: 'Cancelled', value: cancelledUnitsCount, color: '#64748b' }] : []),
+                ...(isRunning && runningUnitsCount > 0 ? [{ label: 'Running', value: runningUnitsCount, color: '#3b82f6' }] : []),
+                ...(isRunning && pendingUnitsCount > 0 ? [{ label: 'Pending', value: pendingUnitsCount, color: '#475569' }] : []),
+              ];
+
+              return (
+                <div className="space-y-4">
+                  {/* KPI Summary Grid */}
+                  <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2.5">
+                    <div className="p-3 bg-slate-950/70 border border-slate-800 rounded-xl text-center">
+                      <span className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider block">
+                        {isDataDriven ? 'Total Units' : 'Total'}
+                      </span>
+                      <div className="text-xl font-bold text-white mt-0.5">{plannedUnitsCount}</div>
+                      <span className="text-[10px] text-slate-500">{isDataDriven ? 'Iterations' : 'Test Cases'}</span>
+                    </div>
+
+                    <div className="p-3 bg-slate-950/70 border border-slate-800 rounded-xl text-center">
+                      <span className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider block">Completed</span>
+                      <div className="text-xl font-bold text-slate-200 mt-0.5">{completedUnitsCount}</div>
+                      <span className="text-[10px] text-slate-500">{overallPercent}% of planned</span>
+                    </div>
+
+                    <div className="p-3 bg-emerald-950/20 border border-emerald-900/40 rounded-xl text-center">
+                      <span className="text-[11px] font-semibold text-emerald-400 uppercase tracking-wider block">Passed</span>
+                      <div className="text-xl font-bold text-emerald-300 mt-0.5">{passedUnitsCount}</div>
+                      <span className="text-[10px] text-emerald-500/80">Success</span>
+                    </div>
+
+                    <div className="p-3 bg-rose-950/20 border border-rose-900/40 rounded-xl text-center">
+                      <span className="text-[11px] font-semibold text-rose-400 uppercase tracking-wider block">Failed</span>
+                      <div className="text-xl font-bold text-rose-300 mt-0.5">{failedUnitsCount}</div>
+                      <span className="text-[10px] text-rose-500/80">{failedUnitsCount > 0 ? 'Action required' : 'None'}</span>
+                    </div>
+
+                    <div className="p-3 bg-brand-950/20 border border-brand-900/40 rounded-xl text-center">
+                      <span className="text-[11px] font-semibold text-brand-400 uppercase tracking-wider block">Running / Pending</span>
+                      <div className="text-xl font-bold text-brand-300 mt-0.5">
+                        {runningUnitsCount} <span className="text-xs text-slate-500 font-normal">/ {pendingUnitsCount}</span>
+                      </div>
+                      <span className="text-[10px] text-brand-500/80">{isRunning ? 'Active run' : 'Completed'}</span>
+                    </div>
+
+                    <div className="p-3 bg-slate-950/70 border border-slate-800 rounded-xl text-center">
+                      <span className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider block">Pass Rate</span>
+                      <div className={`text-xl font-bold mt-0.5 ${passRatePercent !== null ? (passRatePercent >= 90 ? 'text-emerald-400' : passRatePercent >= 70 ? 'text-amber-400' : 'text-rose-400') : 'text-slate-500'}`}>
+                        {passRatePercent !== null ? `${passRatePercent}%` : '—'}
+                      </div>
+                      <span className="text-[10px] text-slate-500">{completedUnitsCount > 0 ? `${passedUnitsCount} of ${completedUnitsCount}` : 'No terminal units'}</span>
+                    </div>
+
+                    <div className="p-3 bg-slate-950/70 border border-slate-800 rounded-xl text-center col-span-2 sm:col-span-1">
+                      <span className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider block">Duration</span>
+                      <div className="text-xl font-bold text-slate-200 mt-0.5 font-mono">{durationLabel}</div>
+                      <span className="text-[10px] text-slate-500">Total elapsed</span>
+                    </div>
+                  </div>
+
+                  {/* Outcome Visualization & Progress Panel */}
+                  <div className="p-4 bg-slate-950/60 border border-slate-800/80 rounded-2xl flex flex-col md:flex-row items-center justify-between gap-6">
+                    <div className="flex-1 w-full space-y-3">
+                      <div className="flex items-center justify-between text-xs font-semibold text-slate-200">
+                        <span className="flex items-center gap-2">
+                          <PieChart className="w-4 h-4 text-brand-400" />
+                          <span>
+                            {isDataDriven && metrics
+                              ? (isRunning
+                                  ? (execution?.parallelWorkers && execution.parallelWorkers > 1
+                                      ? `Executing in parallel (${execution.parallelWorkers} workers) — ${metrics.completedUnits} of ${metrics.totalPlannedUnits} complete`
+                                      : `Executing suite iterations — ${metrics.completedUnits} of ${metrics.totalPlannedUnits} complete (${metrics.runningUnits} running)`)
+                                  : `Completed ${metrics.completedUnits} of ${metrics.totalPlannedUnits} iterations across ${metrics.totalConfiguredTestCases} test cases (${execution?.durationMs ? `${(execution.durationMs / 1000).toFixed(1)}s` : ''})`)
+                              : (isRunning
+                                  ? (execution?.parallelWorkers && execution.parallelWorkers > 1
+                                      ? `Executing in parallel (${execution.parallelWorkers} workers) — ${completed} of ${total} finished`
+                                      : `Running Test Case ${execution?.currentTestCaseIndex || completed + 1} of ${total}: ${execution?.currentTestCaseName || 'Initializing...'}`)
+                                  : `Completed ${completed} of ${total} test cases (${execution?.durationMs ? `${(execution.durationMs / 1000).toFixed(1)}s` : ''})`)}
+                          </span>
+                        </span>
+                        <span className="font-mono text-slate-400">
+                          {overallPercent}%
+                        </span>
+                      </div>
+
+                      <SegmentedProgressBar
+                        total={plannedUnitsCount}
+                        height="h-3"
+                        segments={[
+                          { label: 'Passed', count: passedUnitsCount, color: '#10b981' },
+                          { label: 'Failed', count: failedUnitsCount, color: '#f43f5e' },
+                          { label: 'Cancelled', count: cancelledUnitsCount, color: '#64748b' },
+                          { label: 'Running', count: runningUnitsCount, color: '#3b82f6', pulse: isRunning },
+                          { label: 'Pending', count: pendingUnitsCount, color: '#334155' },
+                        ]}
+                      />
+
+                      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-400">
+                        <span className="flex items-center gap-1.5">
+                          <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 shrink-0" />
+                          <span className="text-slate-300 font-semibold">{passedUnitsCount}</span> Passed
+                        </span>
+                        <span className="flex items-center gap-1.5">
+                          <span className="w-2.5 h-2.5 rounded-full bg-rose-500 shrink-0" />
+                          <span className="text-slate-300 font-semibold">{failedUnitsCount}</span> Failed
+                        </span>
+                        {cancelledUnitsCount > 0 && (
+                          <span className="flex items-center gap-1.5">
+                            <span className="w-2.5 h-2.5 rounded-full bg-slate-500 shrink-0" />
+                            <span className="text-slate-300 font-semibold">{cancelledUnitsCount}</span> Cancelled
+                          </span>
+                        )}
+                        {runningUnitsCount > 0 && (
+                          <span className="flex items-center gap-1.5">
+                            <span className="w-2.5 h-2.5 rounded-full bg-blue-500 animate-pulse shrink-0" />
+                            <span className="text-slate-300 font-semibold">{runningUnitsCount}</span> Running
+                          </span>
+                        )}
+                        {pendingUnitsCount > 0 && (
+                          <span className="flex items-center gap-1.5">
+                            <span className="w-2.5 h-2.5 rounded-full bg-slate-700 shrink-0" />
+                            <span className="text-slate-400">{pendingUnitsCount}</span> Pending
+                          </span>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Donut Chart with Outcomes */}
+                    <div className="shrink-0 pt-2 md:pt-0 border-t md:border-t-0 md:border-l border-slate-800 md:pl-6">
+                      <DonutChart
+                        size={120}
+                        thickness={16}
+                        segments={donutSegments}
+                        centerValue={passRatePercent !== null ? `${passRatePercent}%` : `${overallPercent}%`}
+                        centerLabel={passRatePercent !== null ? 'Pass Rate' : 'Progress'}
+                        showLegend={false}
+                      />
+                    </div>
+                  </div>
+                </div>
+              );
+            })()}
 
             {/* Effective Execution Settings */}
             {execution && (
@@ -356,131 +531,278 @@ export const SuiteExecutionModal: React.FC<SuiteExecutionModalProps> = ({
               </div>
             )}
 
-            {/* Live Progress Bar */}
-            <div className="space-y-1.5">
-              <div className="flex items-center justify-between text-xs font-medium text-slate-300">
-                <span>
-                  {isRunning
-                    ? (execution?.parallelWorkers && execution.parallelWorkers > 1
-                        ? `Executing in parallel (${execution.parallelWorkers} workers) — ${completed} of ${total} finished`
-                        : `Running Test Case ${execution?.currentTestCaseIndex || completed + 1} of ${total}: ${execution?.currentTestCaseName || 'Initializing...'}`)
-                    : `Completed ${completed} of ${total} test cases (${execution?.durationMs ? `${(execution.durationMs / 1000).toFixed(1)}s` : ''})`}
-                </span>
-                <span>{percentComplete}%</span>
-              </div>
-              <div className="w-full h-2.5 bg-slate-800 rounded-full overflow-hidden flex">
-                <div
-                  className="bg-emerald-500 transition-all duration-300"
-                  style={{ width: `${total > 0 ? (passed / total) * 100 : 0}%` }}
-                />
-                <div
-                  className="bg-rose-500 transition-all duration-300"
-                  style={{ width: `${total > 0 ? (failed / total) * 100 : 0}%` }}
-                />
-              </div>
-            </div>
-
             {/* Test Cases List */}
-            <div className="space-y-3">
-              <h3 className="text-sm font-bold text-slate-200">
-                {execution?.parallelWorkers && execution.parallelWorkers > 1
-                  ? `Parallel Test Cases Execution Breakdown (${execution.parallelWorkers} workers)`
-                  : 'Sequential Test Cases Run Breakdown'}
-              </h3>
+            {isDataDriven && metrics ? (
+              <div className="space-y-3">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <h3 className="text-sm font-bold text-slate-200">
+                      Configured Test Cases ({testCaseGroups.length})
+                    </h3>
+                    <p className="text-xs text-slate-400 mt-0.5">
+                      Click a data-driven test case to inspect its individual dataset iterations.
+                    </p>
+                  </div>
+                  {execution?.parallelWorkers && execution.parallelWorkers > 1 && (
+                    <span className="text-xs text-purple-300 bg-purple-950/60 border border-purple-800/60 px-2.5 py-1 rounded-lg">
+                      Parallel Workers: {execution.parallelWorkers}
+                    </span>
+                  )}
+                </div>
 
-              <div className="space-y-2">
-                {execution?.testCaseResults?.map((tcSummary: TestCaseExecutionSummary) => (
-                  <div
-                    key={tcSummary.order}
-                    className={`flex items-center justify-between p-3.5 rounded-xl border transition-all ${
-                      tcSummary.status === 'RUNNING'
-                        ? 'bg-brand-950/20 border-brand-500/40 shadow-sm'
-                        : tcSummary.status === 'FAILED' || tcSummary.status === 'ERROR'
-                        ? 'bg-rose-950/10 border-rose-900/30'
-                        : 'bg-slate-950/50 border-slate-800/80'
-                    }`}
-                  >
-                    <div className="flex items-center gap-3 min-w-0 flex-1 mr-4">
-                      <div className="w-6 h-6 rounded-md bg-slate-800 text-slate-300 text-xs font-bold flex items-center justify-center shrink-0">
-                        {tcSummary.order}
-                      </div>
+                <div className="space-y-2.5">
+                  {testCaseGroups.map((group: TestCaseGroupSummary, index: number) => {
+                    const groupPercent =
+                      group.totalIterations > 0
+                        ? Math.min(100, Math.round((group.completedIterations / group.totalIterations) * 100))
+                        : 0;
 
-                      <div className="min-w-0 flex-1">
-                        <div className="flex items-center gap-2 min-w-0">
-                          <span className="text-sm font-semibold text-slate-200 truncate">
-                            {tcSummary.testCaseName}
-                          </span>
-                          {tcSummary.iterationIndex && (
-                            <span className="px-1.5 py-0.5 rounded text-[10px] font-mono font-bold bg-purple-950/80 text-purple-300 border border-purple-800 shrink-0">
-                              Iteration {tcSummary.iterationIndex}{tcSummary.totalIterations ? `/${tcSummary.totalIterations}` : ''}
-                            </span>
-                          )}
-                          <span className="text-xs text-slate-500 font-mono shrink-0">
-                            {tcSummary.testCaseId}
-                          </span>
+                    return (
+                      <div
+                        key={group.testCaseId + '-' + index}
+                        className={`flex flex-col sm:flex-row sm:items-center justify-between p-4 rounded-xl border gap-3 transition-all ${
+                          group.status === 'RUNNING'
+                            ? 'bg-brand-950/20 border-brand-500/40 shadow-sm'
+                            : group.status === 'FAILED' || group.status === 'ERROR'
+                            ? 'bg-rose-950/10 border-rose-900/30'
+                            : 'bg-slate-950/50 border-slate-800/80 hover:border-slate-700'
+                        }`}
+                      >
+                        <div className="flex items-start sm:items-center gap-3 min-w-0 flex-1">
+                          <div className="w-7 h-7 rounded-lg bg-slate-800 text-slate-300 text-xs font-bold flex items-center justify-center shrink-0 mt-0.5 sm:mt-0">
+                            {index + 1}
+                          </div>
+
+                          <div className="min-w-0 flex-1 space-y-1.5">
+                            <div className="flex items-center gap-2 flex-wrap min-w-0">
+                              <span className="text-sm font-semibold text-white truncate">
+                                {group.testCaseName}
+                              </span>
+                              {renderStatusBadge(group.status)}
+                              {group.dataDriven ? (
+                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-mono font-medium bg-purple-950/80 text-purple-300 border border-purple-800 shrink-0">
+                                  <Database className="w-3 h-3 text-purple-400" />
+                                  <span>{group.datasetPath || 'Dataset Attached'}</span>
+                                </span>
+                              ) : (
+                                <span className="px-2 py-0.5 rounded text-[11px] font-medium bg-slate-800 text-slate-300 border border-slate-700 shrink-0">
+                                  Single Execution
+                                </span>
+                              )}
+                              <span className="text-xs text-slate-500 font-mono shrink-0">
+                                {group.testCaseId}
+                              </span>
+                            </div>
+
+                            {group.dataDriven ? (
+                              <div className="space-y-1">
+                                <div className="flex items-center gap-3 text-xs text-slate-300 flex-wrap">
+                                  <span className="font-semibold text-slate-200">
+                                    {group.completedIterations} / {group.totalIterations} iterations completed ({groupPercent}%)
+                                  </span>
+                                  <span className="text-slate-500">•</span>
+                                  <span className="text-slate-400 flex items-center gap-1.5 flex-wrap">
+                                    <span className="text-emerald-300 font-medium">{group.passedCount} Passed</span>
+                                    <span>·</span>
+                                    <span className="text-rose-300 font-medium">{group.failedCount} Failed</span>
+                                    {group.runningCount > 0 && (
+                                      <>
+                                        <span>·</span>
+                                        <span className="text-brand-300 font-medium">{group.runningCount} Running</span>
+                                      </>
+                                    )}
+                                    <span>·</span>
+                                    <span className="text-slate-400 font-medium">{group.pendingCount} Pending</span>
+                                    {group.cancelledCount > 0 && (
+                                      <>
+                                        <span>·</span>
+                                        <span className="text-amber-400 font-medium">{group.cancelledCount} Cancelled</span>
+                                      </>
+                                    )}
+                                  </span>
+                                </div>
+
+                                <div className="w-full max-w-md h-1.5 bg-slate-800 rounded-full overflow-hidden flex">
+                                  <div
+                                    className="bg-emerald-500 transition-all duration-300"
+                                    style={{ width: `${group.totalIterations > 0 ? (group.passedCount / group.totalIterations) * 100 : 0}%` }}
+                                  />
+                                  <div
+                                    className="bg-rose-500 transition-all duration-300"
+                                    style={{ width: `${group.totalIterations > 0 ? (group.failedCount / group.totalIterations) * 100 : 0}%` }}
+                                  />
+                                  <div
+                                    className="bg-brand-500 transition-all duration-300 animate-pulse"
+                                    style={{ width: `${group.totalIterations > 0 ? (group.runningCount / group.totalIterations) * 100 : 0}%` }}
+                                  />
+                                </div>
+                              </div>
+                            ) : (
+                              group.errorMessage && (
+                                <div className="text-xs text-rose-400 truncate max-w-lg" title={group.errorMessage}>
+                                  {group.errorMessage}
+                                </div>
+                              )
+                            )}
+                          </div>
                         </div>
 
-                        {tcSummary.iterationDataSummary && (
-                          <div className="text-[11px] text-purple-300 font-mono mt-0.5 truncate" title={tcSummary.iterationDataSummary}>
-                            Data: {tcSummary.iterationDataSummary}
-                          </div>
-                        )}
-
-                        {tcSummary.errorMessage && (
-                          <div className="text-xs text-rose-400 mt-1 truncate" title={tcSummary.errorMessage}>
-                            {tcSummary.errorMessage}
-                          </div>
-                        )}
-                      </div>
-                    </div>
-
-                    <div className="flex items-center gap-3 shrink-0">
-                      {tcSummary.durationMs > 0 && (
-                        <span className="text-xs text-slate-400 font-mono whitespace-nowrap">
-                          {(tcSummary.durationMs / 1000).toFixed(2)}s
-                        </span>
-                      )}
-
-                      <div className="shrink-0">
-                        {renderStatusBadge(tcSummary.status)}
-                      </div>
-
-                      {tcSummary.executionId && (
-                        <>
-                          {(tcSummary.traceArtifact?.status === 'RECORDED' || tcSummary.status === 'FAILED' || tcSummary.status === 'ERROR') && (
-                            <button
-                              type="button"
-                              onClick={() =>
-                                setViewingTraceTc({
-                                  executionId: tcSummary.executionId!,
-                                  testCaseName: tcSummary.testCaseName,
-                                  traceArtifact: tcSummary.traceArtifact,
-                                })
-                              }
-                              className="flex items-center gap-1.5 px-3 py-1 text-xs font-semibold text-indigo-300 bg-indigo-950/60 hover:bg-indigo-900/70 hover:text-white rounded-lg border border-indigo-700/60 transition-colors shrink-0 whitespace-nowrap"
-                              title="View official Playwright trace for this test case"
-                            >
-                              <Eye className="w-3.5 h-3.5 text-indigo-400" />
-                              <span>View Trace</span>
-                            </button>
+                        <div className="flex items-center justify-end gap-2.5 shrink-0 self-end sm:self-center">
+                          {group.durationMs > 0 && (
+                            <span className="text-xs text-slate-400 font-mono whitespace-nowrap mr-1">
+                              {(group.durationMs / 1000).toFixed(2)}s
+                            </span>
                           )}
 
-                          <button
-                            type="button"
-                            onClick={() => setInspectedTcExecutionId(tcSummary.executionId!)}
-                            className="flex items-center gap-1.5 px-3 py-1 text-xs font-medium text-slate-300 bg-slate-800 hover:bg-slate-700 hover:text-white rounded-lg border border-slate-700 transition-colors shrink-0 whitespace-nowrap"
-                            title="View step execution breakdown & structured diagnostics"
-                          >
-                            <ExternalLink className="w-3.5 h-3.5" />
-                            <span>Inspect Result</span>
-                          </button>
-                        </>
-                      )}
-                    </div>
-                  </div>
-                ))}
+                          {group.dataDriven ? (
+                            <button
+                              type="button"
+                              onClick={() => setSelectedGroup(group)}
+                              className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-purple-300 bg-purple-950/60 hover:bg-purple-900/80 hover:text-white rounded-lg border border-purple-800/80 transition-colors shrink-0 shadow-sm"
+                            >
+                              <ListTree className="w-3.5 h-3.5 text-purple-400" />
+                              <span>View Iterations ({group.totalIterations})</span>
+                            </button>
+                          ) : (
+                            group.executionId && (
+                              <>
+                                {(group.traceArtifact?.status === 'RECORDED' || group.status === 'FAILED' || group.status === 'ERROR') && (
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      setViewingTraceTc({
+                                        executionId: group.executionId!,
+                                        testCaseName: group.testCaseName,
+                                        traceArtifact: group.traceArtifact,
+                                      })
+                                    }
+                                    className="flex items-center gap-1.5 px-3 py-1 text-xs font-semibold text-indigo-300 bg-indigo-950/60 hover:bg-indigo-900/70 hover:text-white rounded-lg border border-indigo-700/60 transition-colors shrink-0 whitespace-nowrap"
+                                    title="View official Playwright trace for this test case"
+                                  >
+                                    <Eye className="w-3.5 h-3.5 text-indigo-400" />
+                                    <span>View Trace</span>
+                                  </button>
+                                )}
+                                <button
+                                  type="button"
+                                  onClick={() => setInspectedTcExecutionId(group.executionId!)}
+                                  className="flex items-center gap-1.5 px-3 py-1 text-xs font-medium text-slate-300 bg-slate-800 hover:bg-slate-700 hover:text-white rounded-lg border border-slate-700 transition-colors shrink-0 whitespace-nowrap"
+                                  title="View step execution breakdown & structured diagnostics"
+                                >
+                                  <ExternalLink className="w-3.5 h-3.5" />
+                                  <span>Inspect Result</span>
+                                </button>
+                              </>
+                            )
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
               </div>
-            </div>
+            ) : (
+              <div className="space-y-3">
+                <h3 className="text-sm font-bold text-slate-200">
+                  {execution?.parallelWorkers && execution.parallelWorkers > 1
+                    ? `Parallel Test Cases Execution Breakdown (${execution.parallelWorkers} workers)`
+                    : 'Sequential Test Cases Run Breakdown'}
+                </h3>
+
+                <div className="space-y-2">
+                  {execution?.testCaseResults?.map((tcSummary: TestCaseExecutionSummary) => (
+                    <div
+                      key={tcSummary.order}
+                      className={`flex flex-col sm:flex-row sm:items-center justify-between p-3.5 rounded-xl border gap-3 transition-all ${
+                        tcSummary.status === 'RUNNING'
+                          ? 'bg-brand-950/20 border-brand-500/40 shadow-sm'
+                          : tcSummary.status === 'FAILED' || tcSummary.status === 'ERROR'
+                          ? 'bg-rose-950/10 border-rose-900/30'
+                          : 'bg-slate-950/50 border-slate-800/80'
+                      }`}
+                    >
+                      <div className="flex items-start sm:items-center gap-3 min-w-0 flex-1">
+                        <div className="w-6 h-6 rounded-md bg-slate-800 text-slate-300 text-xs font-bold flex items-center justify-center shrink-0 mt-0.5 sm:mt-0">
+                          {tcSummary.order}
+                        </div>
+
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center gap-2 flex-wrap min-w-0">
+                            <span className="text-sm font-semibold text-slate-200 truncate">
+                              {tcSummary.testCaseName}
+                            </span>
+                            {tcSummary.iterationIndex && (
+                              <span className="px-1.5 py-0.5 rounded text-[10px] font-mono font-bold bg-purple-950/80 text-purple-300 border border-purple-800 shrink-0">
+                                Iteration {tcSummary.iterationIndex}{tcSummary.totalIterations ? `/${tcSummary.totalIterations}` : ''}
+                              </span>
+                            )}
+                            <span className="text-xs text-slate-500 font-mono shrink-0">
+                              {tcSummary.testCaseId}
+                            </span>
+                          </div>
+
+                          {tcSummary.iterationDataSummary && (
+                            <div className="text-[11px] text-purple-300 font-mono mt-0.5 truncate" title={tcSummary.iterationDataSummary}>
+                              Data: {tcSummary.iterationDataSummary}
+                            </div>
+                          )}
+
+                          {tcSummary.errorMessage && (
+                            <div className="text-xs text-rose-400 mt-1 truncate" title={tcSummary.errorMessage}>
+                              {tcSummary.errorMessage}
+                            </div>
+                          )}
+                        </div>
+                      </div>
+
+                      <div className="flex items-center gap-2.5 flex-wrap sm:flex-nowrap shrink-0 self-end sm:self-center">
+                        {tcSummary.durationMs > 0 && (
+                          <span className="text-xs text-slate-400 font-mono whitespace-nowrap">
+                            {(tcSummary.durationMs / 1000).toFixed(2)}s
+                          </span>
+                        )}
+
+                        <div className="shrink-0">
+                          {renderStatusBadge(tcSummary.status)}
+                        </div>
+
+                        {tcSummary.executionId && (
+                          <>
+                            {(tcSummary.traceArtifact?.status === 'RECORDED' || tcSummary.status === 'FAILED' || tcSummary.status === 'ERROR') && (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setViewingTraceTc({
+                                    executionId: tcSummary.executionId!,
+                                    testCaseName: tcSummary.testCaseName,
+                                    traceArtifact: tcSummary.traceArtifact,
+                                  })
+                                }
+                                className="flex items-center gap-1.5 px-3 py-1 text-xs font-semibold text-indigo-300 bg-indigo-950/60 hover:bg-indigo-900/70 hover:text-white rounded-lg border border-indigo-700/60 transition-colors shrink-0 whitespace-nowrap"
+                                title="View official Playwright trace for this test case"
+                              >
+                                <Eye className="w-3.5 h-3.5 text-indigo-400" />
+                                <span>View Trace</span>
+                              </button>
+                            )}
+
+                            <button
+                              type="button"
+                              onClick={() => setInspectedTcExecutionId(tcSummary.executionId!)}
+                              className="flex items-center gap-1.5 px-3 py-1 text-xs font-medium text-slate-300 bg-slate-800 hover:bg-slate-700 hover:text-white rounded-lg border border-slate-700 transition-colors shrink-0 whitespace-nowrap"
+                              title="View step execution breakdown & structured diagnostics"
+                            >
+                              <ExternalLink className="w-3.5 h-3.5" />
+                              <span>Inspect Result</span>
+                            </button>
+                          </>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
 
           {/* Modal Footer */}
@@ -571,6 +893,17 @@ export const SuiteExecutionModal: React.FC<SuiteExecutionModalProps> = ({
           testCaseName={viewingTraceTc.testCaseName}
           traceArtifact={viewingTraceTc.traceArtifact}
           onClose={() => setViewingTraceTc(null)}
+        />
+      )}
+
+      {/* Embedded Dedicated TestCaseIterationsModal */}
+      {selectedGroup && (
+        <TestCaseIterationsModal
+          isOpen={Boolean(selectedGroup)}
+          group={selectedGroup}
+          onClose={() => setSelectedGroup(null)}
+          onInspectResult={(id) => setInspectedTcExecutionId(id)}
+          onViewTrace={(tc) => setViewingTraceTc(tc)}
         />
       )}
     </>

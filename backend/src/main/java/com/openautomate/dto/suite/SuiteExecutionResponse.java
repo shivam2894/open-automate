@@ -77,8 +77,17 @@ public class SuiteExecutionResponse {
         resp.setCleanupStatus(result.getCleanupStatus());
         resp.setScheduleId(result.getScheduleId());
         resp.setTriggerIdempotencyKey(result.getTriggerIdempotencyKey());
+        resp.setDatasetPath(result.getDatasetPath());
+        resp.setDatasetSha256(result.getDatasetSha256());
+        resp.setDataDriven(result.isDataDriven());
+        resp.setTestCaseGroups(buildTestCaseGroups(result.getTestCaseResults()));
         return resp;
     }
+
+    private boolean dataDriven;
+    private String datasetPath;
+    private String datasetSha256;
+    private List<SuiteTestCaseGroupResponse> testCaseGroups = new ArrayList<>();
 
     private String cancellationReason;
     private String cancellationRequestedAt;
@@ -358,5 +367,155 @@ public class SuiteExecutionResponse {
 
     public void setBrowser(com.openautomate.model.execution.BrowserEngine browser) {
         this.browser = browser;
+    }
+
+    public boolean isDataDriven() {
+        return dataDriven;
+    }
+
+    public void setDataDriven(boolean dataDriven) {
+        this.dataDriven = dataDriven;
+    }
+
+    public String getDatasetPath() {
+        return datasetPath;
+    }
+
+    public void setDatasetPath(String datasetPath) {
+        this.datasetPath = datasetPath;
+    }
+
+    public String getDatasetSha256() {
+        return datasetSha256;
+    }
+
+    public void setDatasetSha256(String datasetSha256) {
+        this.datasetSha256 = datasetSha256;
+    }
+
+    public List<SuiteTestCaseGroupResponse> getTestCaseGroups() {
+        return testCaseGroups;
+    }
+
+    public void setTestCaseGroups(List<SuiteTestCaseGroupResponse> testCaseGroups) {
+        this.testCaseGroups = testCaseGroups != null ? testCaseGroups : new ArrayList<>();
+    }
+
+    public static List<SuiteTestCaseGroupResponse> buildTestCaseGroups(List<TestCaseExecutionSummary> summaries) {
+        if (summaries == null || summaries.isEmpty()) {
+            return new ArrayList<>();
+        }
+
+        List<SuiteTestCaseGroupResponse> groups = new ArrayList<>();
+        SuiteTestCaseGroupResponse currentGroup = null;
+
+        for (TestCaseExecutionSummary summary : summaries) {
+            boolean isDataDriven = (summary.getTotalIterations() != null && summary.getTotalIterations() > 1)
+                    || (summary.getIterationIndex() != null && summary.getIterationIndex() > 1)
+                    || (summary.getDatasetId() != null && !summary.getDatasetId().isBlank())
+                    || (summary.getDatasetPath() != null && !summary.getDatasetPath().isBlank());
+
+            String baseName = summary.getTestCaseName() != null
+                    ? summary.getTestCaseName().replaceFirst("\\s*\\[\\d+/\\d+\\]$", "")
+                    : summary.getTestCaseId();
+
+            if (isDataDriven) {
+                boolean continuesCurrent = currentGroup != null
+                        && currentGroup.isDataDriven()
+                        && summary.getTestCaseId() != null
+                        && summary.getTestCaseId().equals(currentGroup.getTestCaseId())
+                        && currentGroup.getIterations().size() < currentGroup.getTotalIterations();
+
+                if (!continuesCurrent) {
+                    currentGroup = new SuiteTestCaseGroupResponse();
+                    currentGroup.setTestCaseId(summary.getTestCaseId());
+                    currentGroup.setTestCaseName(baseName);
+                    currentGroup.setDataDriven(true);
+                    currentGroup.setDatasetPath(summary.getDatasetPath());
+                    currentGroup.setDatasetId(summary.getDatasetId());
+                    int totalIters = summary.getTotalIterations() != null && summary.getTotalIterations() > 0
+                            ? summary.getTotalIterations()
+                            : 1;
+                    currentGroup.setTotalIterations(totalIters);
+                    groups.add(currentGroup);
+                }
+
+                currentGroup.getIterations().add(summary);
+            } else {
+                currentGroup = new SuiteTestCaseGroupResponse();
+                currentGroup.setTestCaseId(summary.getTestCaseId());
+                currentGroup.setTestCaseName(baseName);
+                currentGroup.setDataDriven(false);
+                currentGroup.setTotalIterations(1);
+                currentGroup.setExecutionId(summary.getExecutionId());
+                currentGroup.setTraceArtifact(summary.getTraceArtifact());
+                currentGroup.setErrorMessage(summary.getErrorMessage());
+                currentGroup.getIterations().add(summary);
+                groups.add(currentGroup);
+            }
+        }
+
+        for (SuiteTestCaseGroupResponse group : groups) {
+            int passed = 0;
+            int failed = 0;
+            int running = 0;
+            int pending = 0;
+            int cancelled = 0;
+            int errors = 0;
+            long duration = 0;
+            String firstError = null;
+
+            for (TestCaseExecutionSummary s : group.getIterations()) {
+                duration += s.getDurationMs();
+                if (firstError == null && s.getErrorMessage() != null && !s.getErrorMessage().isBlank()) {
+                    firstError = s.getErrorMessage();
+                }
+
+                com.openautomate.model.suite.TestCaseExecutionSummaryStatus st =
+                        s.getStatus() != null ? s.getStatus() : com.openautomate.model.suite.TestCaseExecutionSummaryStatus.QUEUED;
+                switch (st) {
+                    case PASSED -> passed++;
+                    case FAILED -> failed++;
+                    case ERROR -> { failed++; errors++; }
+                    case RUNNING, CANCEL_PENDING -> running++;
+                    case CANCELLED -> cancelled++;
+                    case QUEUED, NOT_RUN -> pending++;
+                }
+            }
+
+            group.setPassedCount(passed);
+            group.setFailedCount(failed);
+            group.setRunningCount(running);
+            group.setPendingCount(pending);
+            group.setCancelledCount(cancelled);
+            group.setErrorCount(errors);
+            group.setCompletedIterations(passed + failed + cancelled);
+            group.setDurationMs(duration);
+            if (group.getErrorMessage() == null) {
+                group.setErrorMessage(firstError);
+            }
+
+            if (running > 0) {
+                group.setStatus(com.openautomate.model.suite.TestCaseExecutionSummaryStatus.RUNNING);
+            } else if (failed > 0) {
+                group.setStatus(com.openautomate.model.suite.TestCaseExecutionSummaryStatus.FAILED);
+            } else if (cancelled > 0) {
+                group.setStatus(com.openautomate.model.suite.TestCaseExecutionSummaryStatus.CANCELLED);
+            } else if (passed > 0 && passed == group.getTotalIterations()) {
+                group.setStatus(com.openautomate.model.suite.TestCaseExecutionSummaryStatus.PASSED);
+            } else if (passed > 0 && pending == 0) {
+                group.setStatus(com.openautomate.model.suite.TestCaseExecutionSummaryStatus.PASSED);
+            } else if (pending == group.getTotalIterations()) {
+                group.setStatus(com.openautomate.model.suite.TestCaseExecutionSummaryStatus.QUEUED);
+            } else {
+                group.setStatus(com.openautomate.model.suite.TestCaseExecutionSummaryStatus.QUEUED);
+            }
+
+            if (!group.isDataDriven() && !group.getIterations().isEmpty()) {
+                group.setStatus(group.getIterations().get(0).getStatus());
+            }
+        }
+
+        return groups;
     }
 }

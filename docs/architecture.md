@@ -933,7 +933,49 @@ Stage 8.2 completes the in-app trace inspection experience by serving the offici
 #### 6. Compatibility & Known Limitations
 - **Format Compatibility**: Fully compatible with all traces recorded under `ON_FAILURE` and `ALL` modes, including chunked traces from `SHARED_SESSION` suites.
 - **Discarded / Disabled Traces**: If trace recording was `OFF` or discarded on successful runs (`ON_FAILURE`), the UI displays an informative status explanation instead of a broken button.
-- **Current Limitations**: Authentication and multi-user RBAC have not yet been implemented (OpenAutomate currently operates on local filesystem workspaces).
+
+### 9.11 External Playwright Trace Import & Library Viewer
+
+OpenAutomate enables users to import external Playwright trace archives (`.zip`) produced by external CI/CD pipelines, CLI runs, or local test suites, and inspect them directly inside OpenAutomate using the existing embedded Playwright Trace Viewer.
+
+#### 1. End-to-End Workflow
+1. User navigates to **Trace Viewer** in the left sidebar navigation (`/workspace/:id?tab=traces`).
+2. User drags and drops or browses for a Playwright trace archive (`.zip` up to 150 MB).
+3. The backend validates archive integrity, rejects zip bombs/path traversals, extracts metadata (browser name, browser version, action count, duration), and streams to managed storage.
+4. SHA-256 deduplication detects identical trace uploads within the project, avoiding duplicate physical files.
+5. Imported trace appears in the sortable, searchable trace library with "External Import" provenance badge.
+6. User clicks **Open Trace**, which seamlessly reuses the existing `TraceViewerModal` to load the archive into the embedded Playwright Trace Viewer v1.48.0 iframe.
+7. User can download the original archive, rename the display title, or safely delete the trace and its managed storage artifacts.
+
+#### 2. Archive Security & Validation Safeguards
+Untrusted upload archives are validated under strict defensive policies before persistence:
+- **Archive Format**: Strictly `.zip` archives.
+- **Upload Limit**: Maximum 150 MB compressed archive size.
+- **Decompression Limit**: Maximum 600 MB total uncompressed size (preventing zip bombs).
+- **Entry Limits**: Maximum 15,000 zip entries; maximum 100 MB per individual entry.
+- **Path Traversal Defense**: Rejects any entry containing `..`, `/`, `\`, or absolute paths.
+- **Playwright Trace Signature**: Requires presence of essential Playwright trace events (`.trace` or `.network` entries, e.g. `trace.trace`, `trace.network`, `test.trace`).
+
+#### 3. Database Persistence (`V9__imported_playwright_traces.sql`)
+Operational metadata is persisted in the PostgreSQL `imported_traces` table via forward-only migration:
+- `id` (VARCHAR(64), Primary Key)
+- `project_id` (VARCHAR(64), Foreign Key to `projects`)
+- `name` (VARCHAR(255), user-friendly display name)
+- `original_filename` (VARCHAR(255), original filename for safe download headers)
+- `storage_path` (VARCHAR(512), managed relative storage key)
+- `size_bytes` (BIGINT)
+- `sha256_hash` (VARCHAR(64), indexed for duplicate detection)
+- `validation_status` (VARCHAR(32), e.g. `READY`, `FAILED`)
+- `browser_name`, `browser_version`, `trace_duration_ms`, `metadata` (JSONB)
+- `created_at`, `updated_at`, `created_by_user_id`, `updated_by_user_id`
+
+#### 4. REST API Endpoints
+- `POST /api/v1/projects/{projectId}/traces/imported`: Ingest multipart trace archive.
+- `GET /api/v1/projects/{projectId}/traces/imported`: List all imported traces for project (ordered by creation date desc).
+- `GET /api/v1/projects/{projectId}/traces/imported/{traceId}`: Retrieve trace metadata.
+- `PUT /api/v1/projects/{projectId}/traces/imported/{traceId}/rename`: Rename display name without touching physical archive.
+- `GET /api/v1/projects/{projectId}/traces/imported/{traceId}/content`: Stream trace archive (default `inline` for viewer, `?download=true` for browser download attachment).
+- `DELETE /api/v1/projects/{projectId}/traces/imported/{traceId}`: Permanently delete trace metadata and managed storage artifact.
 
 ---
 
@@ -1831,4 +1873,95 @@ When a data-driven test suite initiates execution:
   - Mapping profile selector dropdown.
   - Summary card displaying total rows, columns, and format.
   - Direct test case variable overrides table.
+
+---
+
+## 22. Hierarchical Data-Driven Test Suite Execution Architecture
+
+### 22.1 Overview & System Hierarchy
+For large datasets, rendering every individual iteration as a card on the main suite execution screen creates visual clutter and hinders monitoring. The hierarchical execution-monitoring system reorganizes execution visualization into a 4-tier model:
+
+$$\text{Test Suite} \longrightarrow \text{Test Cases} \longrightarrow \text{Iterations} \longrightarrow \text{Individual Execution Results}$$
+
+- **Scenario A (Non-Data-Driven Suites)**: When no test case in the suite configures a Data Provider, the existing execution modal, flat test-case cards, and interactions are preserved unconditionally.
+- **Scenario B (Data-Driven & Mixed Suites)**: When at least one test case uses a Data Provider, the hierarchical interface activates:
+  - The main suite screen renders **exactly one summary card per configured test case**.
+  - A 50-iteration test case renders as a single card with live iteration metrics (`completed / total iterations`, breakdown of `Passed`, `Failed`, `Running`, `Pending`).
+  - Clicking `"View Iterations (N)"` on a data-driven card opens the dedicated `TestCaseIterationsModal`.
+  - Non-data-driven test cases in mixed suites are displayed as single execution units (`1 / 1`) with direct result inspection.
+
+### 22.2 Authoritative Progress Calculation
+- **Terminal States**: `completedIterations = passed + failed + error + cancelled`.
+- **Active Iteration Exclusion**: Iterations in `RUNNING` or `CANCEL_PENDING` states are strictly excluded from completed counts to prevent premature completion reporting.
+- **Percent Complete**: `Math.round((completedIterations / totalIterations) * 100)`, with divide-by-zero protection (0% when total is 0).
+- **Mixed Suite Aggregation**: Total planned units equals the sum of planned iterations for data-driven cases plus 1 for each non-data-driven case. Suite totals reconcile exactly across all terminal and pending states.
+
+### 22.3 Backend DTOs & Grouping API
+- `SuiteTestCaseGroupResponse`: Authoritative server-side aggregation containing `testCaseId`, `testCaseName`, `dataDriven`, `datasetPath`, `totalIterations`, `completedIterations`, status counts (`passedCount`, `failedCount`, `runningCount`, `pendingCount`, `cancelledCount`, `errorCount`), `durationMs`, and lightweight `iterations` summaries.
+- `SuiteExecutionResponse.buildTestCaseGroups(...)`: Static helper that aggregates raw iteration summaries into groups without introducing N+1 queries.
+- `SuiteExecutionService`: Automatically flags `result.setDataDriven(hasDataProviders)` during execution initialization, guaranteeing that initialization failures retain data-driven status.
+
+### 22.4 Frontend Iteration Detail Modal (`TestCaseIterationsModal`)
+- **Bounded Rendering & Pagination**: High-efficiency paginated table with configurable page sizes (10, 20, 50, 100 rows) preventing DOM exhaustion on large datasets.
+- **Filtering & Search**: Status filter chips (`All`, `Passed`, `Failed`, `Running`, `Pending`) and search bar filtering by iteration index, input data, or error message.
+- **Strict Privacy Masking**: Sensitive variables and input parameters are masked in summaries.
+- **Seamless Result Inspection**: Clicking `"Inspect"` delegates directly to the existing execution result modal (`onInspectResult`), loading the specific iteration's step-by-step traces, logs, and screenshots.
+
+---
+
+## 23. Enterprise Execution Analytics & Metrics Architecture
+
+### 23.1 System Overview & Placements
+
+The Execution Analytics and Metrics architecture provides enterprise-grade observability and diagnostic insights across automated test runs without introducing separate unmanaged datastores or third-party charting dependencies:
+
+1. **Placement A — Project Execution Analytics Dashboard**:
+   - Project-scoped navigation entry (`Execution Analytics`) located beneath `Executions`.
+   - Comprehensive KPI summary cards (Total Runs, Passed, Failed, Errors, Pass Rate %, Unique Tests, Iterations, Average Duration).
+   - Period-over-period delta comparisons with equivalent preceding intervals (`24h`, `7d`, `30d`, `90d`, custom).
+   - Responsive pure SVG outcome distribution donut chart with interactive click-to-filter capability.
+   - Switchable time-series volume and reliability chart (Volume, Outcomes, Pass Rate trend).
+   - Execution duration distribution benchmarks (P50 Median, Average, P90, Min, Max).
+   - Ranked performance tables for slowest test cases and most failure-prone test cases (with low-sample indicators).
+   - Recent execution activity table with direct link to inspect execution traces and screenshots.
+2. **Placement B — Test Suite Execution Summary**:
+   - Enhanced modal summary view with 7 KPI metrics: Planned Units, Completed, Passed, Failed, Running/Pending, Pass Rate %, and Total Duration.
+   - Interactive segmented progress bar and SVG outcome donut chart.
+   - Preserves non-data-driven flat execution presentation while maintaining hierarchical aggregation for data-driven suites.
+3. **Placement C — Individual Test Execution Results**:
+   - Step outcome summary visualization: Total steps, Passed, Failed, Skipped/Not Run, with a segmented progress bar.
+   - Slowest steps performance ranking bar chart identifying execution bottlenecks versus functional defects.
+   - Enhanced failure diagnostics context and sensitive data masking.
+4. **Placement D — Offline-Capable HTML Execution Reports**:
+   - Downloadable standalone HTML reports generated with embedded SVG charts and CSS.
+   - Zero external scripts, CDN calls, or internet connectivity required.
+   - Hierarchical `<details>` accordions grouping data-driven test cases and iterations.
+5. **Placement E — Test Case and Test Suite Historical Trends**:
+   - Entity-specific historical trends (`GET /projects/{projectId}/analytics/test-cases/{testCaseId}` and `/suites/{suiteId}`) exposing pass rate over time, duration trend, and last success/failure timestamps.
+
+### 23.2 Metric Calculations & Counting Rules
+
+- **Pass Rate**:
+  $$\text{Pass Rate} = \frac{\text{Passed Units}}{\text{Completed Terminal Units}} \times 100$$
+  where $\text{Completed Terminal Units} = \text{Passed} + \text{Failed} + \text{Error} + \text{Cancelled}$. Non-terminal units (`RUNNING`, `CANCEL_PENDING`, `QUEUED`) are strictly excluded from the denominator. If terminal units equal 0, pass rate displays as `—`.
+- **Completion Percentage**:
+  $$\text{Completion Percentage} = \min\left(100, \frac{\text{Completed Terminal Units}}{\text{Total Planned Units}} \times 100\right)$$
+- **Zero Double-Counting**:
+  - Suite executions and individual test case executions represent distinct execution boundaries and are aggregated separately.
+  - Test case runs are counted under "Total Runs", while test suite executions are displayed in a dedicated "Suite Runs Summary" banner.
+- **Period Comparisons**:
+  - Compares the selected window $[T_{\text{start}}, T_{\text{end}}]$ with the equivalent preceding duration $[T_{\text{start}} - \Delta T, T_{\text{start}}]$.
+  - Pass rate change is expressed in percentage points ($\text{pp}$).
+  - Failure count, volume, and average duration changes are expressed as relative percentage changes ($\%$).
+
+### 23.3 REST API Endpoints & Authorization
+
+| Endpoint | Method | Permission Required | Description |
+| :--- | :--- | :--- | :--- |
+| `/api/v1/projects/{projectId}/analytics/executions` | `GET` | `EXECUTION_READ` | Aggregated analytics, time-series, durations, and rankings for project (`timeRange`, `from`, `to`). |
+| `/api/v1/projects/{projectId}/analytics/test-cases/{testCaseId}` | `GET` | `EXECUTION_READ` | Historical execution trend metrics for a specific test case (`timeRange`, `from`, `to`). |
+| `/api/v1/projects/{projectId}/analytics/suites/{suiteId}` | `GET` | `EXECUTION_READ` | Historical execution trend metrics for a specific test suite (`timeRange`, `from`, `to`). |
+
+All endpoints enforce `ProjectSecurityService.requirePermission(projectId, ProjectPermission.EXECUTION_READ)`. Unauthenticated requests receive 401/403, non-members receive 403 Forbidden, and cross-project/non-existent entities return 404 Not Found. Custom date ranges require valid timestamps (`from < to`, no future start dates) or reject with 400 Bad Request.
+
 

@@ -24,6 +24,21 @@ public interface ExecutionJpaRepository extends JpaRepository<ExecutionEntity, S
             @Param("testCaseId") String testCaseId
     );
 
+    @Query("SELECT e FROM ExecutionEntity e WHERE e.project.id = :projectId AND e.startTime >= :since AND e.startTime < :until ORDER BY e.startTime DESC")
+    List<ExecutionEntity> findByProjectIdAndStartTimeBetween(
+            @Param("projectId") String projectId,
+            @Param("since") java.time.Instant since,
+            @Param("until") java.time.Instant until
+    );
+
+    @Query("SELECT e FROM ExecutionEntity e WHERE e.project.id = :projectId AND e.testCaseId = :testCaseId AND e.startTime >= :since AND e.startTime < :until ORDER BY e.startTime DESC")
+    List<ExecutionEntity> findByProjectIdAndTestCaseIdAndStartTimeBetween(
+            @Param("projectId") String projectId,
+            @Param("testCaseId") String testCaseId,
+            @Param("since") java.time.Instant since,
+            @Param("until") java.time.Instant until
+    );
+
     @org.springframework.data.jpa.repository.Modifying
     @Query("UPDATE ExecutionEntity e SET e.status = :newStatus, e.cancellationRequestedAt = :requestedAt, e.cancellationReason = :reason WHERE e.id = :id AND e.status = :expectedStatus")
     int transitionStatusConditionally(

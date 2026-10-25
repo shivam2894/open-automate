@@ -22,6 +22,7 @@ import {
   Users,
   Key,
   Database,
+  Activity,
 } from 'lucide-react';
 import { api, ApiClientError } from '../api/client';
 import { ProjectDetails } from '../types';
@@ -35,9 +36,11 @@ import { GitCollaborationSection } from '../components/git/GitCollaborationSecti
 import { ProjectMembersSection } from '../components/projects/ProjectMembersSection';
 import { ServiceAccountsSection } from '../components/projects/ServiceAccountsSection';
 import { DatasetManagementSection } from '../components/data/DatasetManagementSection';
+import { TraceViewerSection } from '../components/trace/TraceViewerSection';
+import { ExecutionAnalyticsSection } from '../components/analytics/ExecutionAnalyticsSection';
 import { InAppLayoutContext } from '../components/layout/AppLayout';
 
-type TabType = 'overview' | 'objects' | 'spy' | 'recorder' | 'tests' | 'suites' | 'data' | 'executions' | 'git' | 'structure' | 'members' | 'service-accounts';
+type TabType = 'overview' | 'objects' | 'spy' | 'recorder' | 'tests' | 'suites' | 'data' | 'executions' | 'analytics' | 'traces' | 'git' | 'structure' | 'members' | 'service-accounts';
 
 export const ProjectWorkspacePage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
@@ -280,6 +283,17 @@ export const ProjectWorkspacePage: React.FC = () => {
               <span>Executions</span>
             </button>
             <button
+              onClick={() => setActiveTab('traces')}
+              className={`flex items-center gap-2 px-4 py-2.5 text-sm font-semibold rounded-t-xl transition-colors border-b-2 -mb-px ${
+                activeTab === 'traces'
+                  ? 'text-indigo-400 border-indigo-500 bg-slate-800/80'
+                  : 'text-slate-400 border-transparent hover:text-slate-200 hover:bg-slate-800/40'
+              }`}
+            >
+              <Activity className="w-4 h-4" />
+              <span>Trace Viewer</span>
+            </button>
+            <button
               onClick={() => setActiveTab('git')}
               className={`flex items-center gap-2 px-4 py-2.5 text-sm font-semibold rounded-t-xl transition-colors border-b-2 -mb-px ${
                 activeTab === 'git'
@@ -488,6 +502,19 @@ export const ProjectWorkspacePage: React.FC = () => {
 
       {activeTab === 'executions' && (
         <ExecutionHistorySection projectId={project.id} />
+      )}
+
+      {activeTab === 'analytics' && (
+        <div className="animate-fadeIn">
+          <ExecutionAnalyticsSection
+            projectId={project.id}
+            onNavigateToTab={(tab) => setActiveTab(tab as TabType)}
+          />
+        </div>
+      )}
+
+      {activeTab === 'traces' && (
+        <TraceViewerSection projectId={project.id} />
       )}
 
       {activeTab === 'git' && (

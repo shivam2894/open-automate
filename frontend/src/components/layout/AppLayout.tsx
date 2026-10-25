@@ -26,6 +26,7 @@ import {
   Key,
   ChevronDown,
   Database,
+  BarChart3,
 } from 'lucide-react';
 import { api } from '../../api/client';
 import { ProjectDetails, ProjectSummary } from '../../types';
@@ -49,6 +50,7 @@ const PROJECT_NAV_ITEMS: NavItem[] = [
   { id: 'suites', label: 'Test Suites', icon: FolderKanban },
   { id: 'data', label: 'Data Manager', icon: Database },
   { id: 'executions', label: 'Executions', icon: History },
+  { id: 'analytics', label: 'Execution Analytics', icon: BarChart3 },
   { id: 'git', label: 'Git Collaboration', icon: GitBranch },
   { id: 'structure', label: 'Project Files', icon: Folder },
   { id: 'members', label: 'Team Members', icon: Users },
@@ -163,6 +165,29 @@ export const AppLayout: React.FC = () => {
   const handleSelectNavSection = (sectionId: string) => {
     if (!activeProjectId) return;
     navigate(`/workspace/${activeProjectId}?tab=${sectionId}`);
+  };
+
+  const isTraceViewerActive = Boolean(currentTab === 'traces' && location.pathname.includes('/workspace/'));
+
+  const handleOpenTraceViewer = async () => {
+    if (activeProjectId) {
+      navigate(`/workspace/${activeProjectId}?tab=traces`);
+      return;
+    }
+    if (allProjects.length > 0) {
+      navigate(`/workspace/${allProjects[0].id}?tab=traces`);
+      return;
+    }
+    try {
+      const projects = await api.listProjects();
+      if (projects.length > 0) {
+        navigate(`/workspace/${projects[0].id}?tab=traces`);
+      } else {
+        setIsCreateModalOpen(true);
+      }
+    } catch {
+      // fallback
+    }
   };
 
   const filteredProjects = allProjects.filter((p) =>
@@ -302,6 +327,46 @@ export const AppLayout: React.FC = () => {
               >
                 <Plus className="w-4 h-4 shrink-0" />
                 {!isCollapsed && <span>New Project</span>}
+              </button>
+
+              {/* Trace Viewer Action Button (Global / Workspace) */}
+              <button
+                type="button"
+                onClick={handleOpenTraceViewer}
+                className={`group w-full flex items-center gap-2.5 rounded-xl transition-all duration-200 cursor-pointer mt-2.5 focus:outline-none focus:ring-2 focus:ring-indigo-400/60 ${
+                  isCollapsed ? 'justify-center p-2.5 text-xs' : 'px-3 py-2 text-xs'
+                } ${
+                  isTraceViewerActive
+                    ? 'bg-gradient-to-r from-indigo-600 to-indigo-700 text-white font-bold border border-indigo-400/80 shadow-md shadow-indigo-600/35 ring-1 ring-indigo-400/40'
+                    : 'bg-gradient-to-r from-indigo-950/70 via-indigo-900/40 to-slate-900/90 hover:from-indigo-900/80 hover:via-indigo-850/60 hover:to-slate-850 text-indigo-200 hover:text-white border border-indigo-500/40 hover:border-indigo-400/80 shadow-sm shadow-indigo-950/60 hover:shadow-md hover:shadow-indigo-500/20'
+                }`}
+                title="Playwright Trace Viewer"
+                aria-label="Playwright Trace Viewer"
+              >
+                <div
+                  className={`p-1 rounded-lg transition-colors shrink-0 ${
+                    isTraceViewerActive
+                      ? 'bg-white/20 text-white'
+                      : 'bg-indigo-500/15 text-indigo-400 group-hover:bg-indigo-500/25 group-hover:text-indigo-300'
+                  }`}
+                >
+                  <Activity className="w-3.5 h-3.5" />
+                </div>
+
+                {!isCollapsed && (
+                  <>
+                    <span className="font-semibold tracking-tight">Trace Viewer</span>
+                    <span
+                      className={`ml-auto text-[9px] font-bold tracking-wider uppercase px-1.5 py-0.5 rounded border transition-colors ${
+                        isTraceViewerActive
+                          ? 'bg-indigo-950/60 text-indigo-200 border-indigo-400/40'
+                          : 'bg-indigo-500/10 text-indigo-300/90 border-indigo-500/25 group-hover:bg-indigo-500/20 group-hover:border-indigo-500/40 group-hover:text-indigo-200'
+                      }`}
+                    >
+                      Playwright
+                    </span>
+                  </>
+                )}
               </button>
             </div>
 
@@ -536,7 +601,9 @@ export const AppLayout: React.FC = () => {
                       <span className="text-slate-300 font-semibold truncate">{activeProject.name}</span>
                       <span className="text-slate-600">/</span>
                       <span className="text-brand-400 font-medium capitalize">
-                        {PROJECT_NAV_ITEMS.find((n) => n.id === currentTab)?.label || 'Object Repository'}
+                        {currentTab === 'traces'
+                          ? 'Trace Viewer'
+                          : PROJECT_NAV_ITEMS.find((n) => n.id === currentTab)?.label || 'Object Repository'}
                       </span>
                     </>
                   )}

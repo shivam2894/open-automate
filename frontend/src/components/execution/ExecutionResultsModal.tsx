@@ -21,10 +21,12 @@ import {
   Film,
   Eye,
   Sliders,
+  BarChart3,
 } from 'lucide-react';
 import { api } from '../../api/client';
 import { ExecutionResult, LocatorAttempt, ScreenshotArtifact } from '../../types';
 import { TraceViewerModal } from './TraceViewerModal';
+import { SegmentedProgressBar } from '../analytics/SegmentedProgressBar';
 
 interface ExecutionResultsModalProps {
   isOpen: boolean;
@@ -229,6 +231,18 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
   // Authoritative total step count: preserves original plan count even while running or when failed
   const totalSteps = execution?.totalSteps ?? execution?.stepResults?.length ?? 0;
   const passedSteps = execution?.stepResults?.filter((s) => s.status === 'PASSED').length || 0;
+  const failedSteps = execution?.stepResults?.filter((s) => s.status === 'FAILED' || s.status === 'ERROR').length || 0;
+  const skippedSteps = execution?.stepResults?.filter((s) => s.status === 'SKIPPED' || s.status === 'CANCELLED').length || 0;
+  const notRunSteps = Math.max(0, totalSteps - (passedSteps + failedSteps + skippedSteps));
+
+  const slowestSteps = useMemo(() => {
+    if (!execution?.stepResults) return [];
+    return execution.stepResults
+      .filter((s) => s.durationMs !== undefined && s.durationMs > 0)
+      .slice()
+      .sort((a, b) => (b.durationMs || 0) - (a.durationMs || 0))
+      .slice(0, 5);
+  }, [execution?.stepResults]);
 
   // Resolved failed step & failure details
   const errorInfo = useMemo(() => {
@@ -295,7 +309,7 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div className="fixed inset-0 z-[70] overflow-y-auto bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
       <div className="bg-slate-900 border border-slate-700/80 rounded-2xl w-full max-w-4xl shadow-2xl flex flex-col max-h-[90vh] overflow-hidden animate-fadeIn">
         {/* Header */}
         <div className="p-5 border-b border-slate-800 flex items-center justify-between gap-4 bg-slate-900/90 shrink-0">
@@ -496,6 +510,78 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
                   </span>
                 </div>
               </div>
+            </div>
+          )}
+
+          {/* Step Outcome Summary & Duration Analysis */}
+          {execution && totalSteps > 0 && (
+            <div className="p-3.5 rounded-xl bg-slate-800/40 border border-slate-700/60 space-y-3">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+                <div className="flex items-center gap-2 font-semibold text-slate-200">
+                  <BarChart3 className="w-4 h-4 text-indigo-400" />
+                  <span>Step Execution Breakdown</span>
+                </div>
+                <div className="flex items-center gap-3 text-slate-300 font-mono text-[11px]">
+                  <span>Total: <strong className="text-white">{totalSteps}</strong></span>
+                  <span className="text-emerald-400">Passed: <strong>{passedSteps}</strong></span>
+                  {failedSteps > 0 && <span className="text-rose-400">Failed: <strong>{failedSteps}</strong></span>}
+                  {(skippedSteps > 0 || notRunSteps > 0) && (
+                    <span className="text-slate-400">Skipped/Not run: <strong>{skippedSteps + notRunSteps}</strong></span>
+                  )}
+                </div>
+              </div>
+
+              {/* Segmented Progress Bar for Steps */}
+              <SegmentedProgressBar
+                total={totalSteps}
+                height="h-2"
+                segments={[
+                  { label: 'Passed', count: passedSteps, color: '#10b981' },
+                  { label: 'Failed', count: failedSteps, color: '#ef4444' },
+                  { label: 'Skipped', count: skippedSteps + notRunSteps, color: '#64748b' },
+                ]}
+              />
+
+              {/* Slowest Steps Ranking */}
+              {slowestSteps.length > 0 && (
+                <div className="mt-3 pt-3 border-t border-slate-700/40 space-y-1.5">
+                  <div className="flex items-center justify-between text-[11px] text-slate-400 font-medium">
+                    <span>Slowest Steps Performance Ranking</span>
+                    <span>Duration</span>
+                  </div>
+                  <div className="space-y-1.5">
+                    {slowestSteps.map((step, idx) => {
+                      const maxDuration = slowestSteps[0].durationMs || 1;
+                      const pct = Math.max(5, Math.min(100, ((step.durationMs || 0) / maxDuration) * 100));
+                      const isStepFail = step.status === 'FAILED' || step.status === 'ERROR';
+                      return (
+                        <div key={idx} className="flex items-center justify-between gap-3 text-xs bg-slate-900/40 p-1.5 rounded-lg border border-slate-800">
+                          <div className="flex items-center gap-2 min-w-0 flex-1">
+                            <span className="font-mono text-[10px] text-slate-400 w-5 shrink-0">#{step.stepIndex}</span>
+                            <span className="truncate text-slate-300 font-medium">{step.stepName}</span>
+                            {isStepFail && (
+                              <span className="rounded bg-rose-950/60 text-rose-400 border border-rose-800/40 px-1 py-0.2 text-[9px] font-semibold shrink-0">
+                                Failed
+                              </span>
+                            )}
+                          </div>
+                          <div className="flex items-center gap-2 shrink-0">
+                            <div className="w-20 h-1.5 bg-slate-800 rounded-full overflow-hidden hidden sm:block">
+                              <div
+                                className={`h-full rounded-full ${isStepFail ? 'bg-rose-500' : 'bg-indigo-500'}`}
+                                style={{ width: `${pct}%` }}
+                              />
+                            </div>
+                            <span className="font-mono text-xs font-semibold text-slate-200 w-14 text-right">
+                              {((step.durationMs || 0) / 1000).toFixed(2)}s
+                            </span>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
             </div>
           )}
 

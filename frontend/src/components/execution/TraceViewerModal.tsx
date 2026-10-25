@@ -13,12 +13,17 @@ import {
 import { api } from '../../api/client';
 import { TraceArtifact } from '../../types';
 
-interface TraceViewerModalProps {
+export interface TraceViewerModalProps {
   isOpen: boolean;
   projectId: string;
-  executionId: string;
+  executionId?: string;
   testCaseName?: string;
   traceArtifact?: TraceArtifact | null;
+  customViewerUrl?: string;
+  customDownloadUrl?: string;
+  customDownloadFilename?: string;
+  sourceType?: 'EXECUTION' | 'EXTERNAL_IMPORT';
+  traceSizeFormatted?: string;
   onClose: () => void;
 }
 
@@ -28,6 +33,11 @@ export const TraceViewerModal: React.FC<TraceViewerModalProps> = ({
   executionId,
   testCaseName,
   traceArtifact,
+  customViewerUrl,
+  customDownloadUrl,
+  customDownloadFilename,
+  sourceType = 'EXECUTION',
+  traceSizeFormatted,
   onClose,
 }) => {
   const [isFullscreen, setIsFullscreen] = useState(false);
@@ -45,22 +55,77 @@ export const TraceViewerModal: React.FC<TraceViewerModalProps> = ({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [isOpen, onClose]);
 
-  // Reset loading state when executionId or key changes
+  // Reset loading state when executionId, customViewerUrl, or key changes
   useEffect(() => {
     if (isOpen) {
       setIframeLoading(true);
       setIframeError(null);
     }
-  }, [isOpen, executionId, key]);
+  }, [isOpen, executionId, customViewerUrl, key]);
 
   if (!isOpen) return null;
 
-  const rawFilename = traceArtifact?.filename || 'trace.zip';
+  const rawFilename = customDownloadFilename || traceArtifact?.filename || 'trace.zip';
   const downloadFilename = rawFilename.endsWith('.zip') ? rawFilename : `${rawFilename}.zip`;
-  const downloadUrl = api.getExecutionTraceUrl(projectId, executionId, downloadFilename);
-  const viewerUrl = api.getEmbeddedTraceViewerUrl(projectId, executionId, downloadFilename);
 
-  const isTraceAvailable = !traceArtifact || traceArtifact.status === 'RECORDED';
+  const downloadUrl = customDownloadUrl
+    ? customDownloadUrl
+    : executionId
+    ? api.getExecutionTraceUrl(projectId, executionId, downloadFilename)
+    : '';
+
+  /**
+   * Ensures that if a viewerUrl contains a ?trace= parameter, that trace URL
+   * starts with http://, https://, or blob: (using window.location.origin if relative).
+   * The Playwright Trace Viewer ServiceWorker (sw.bundle.js) requires the trace URL to
+   * start with http or blob, otherwise it treats it as a local file (file?path=...)
+   * which fails with a 404.
+   */
+  const ensureAbsoluteTraceViewerUrl = (url: string): string => {
+    if (!url || typeof window === 'undefined') return url;
+    try {
+      const parsed = new URL(url, window.location.origin);
+      const traceParam = parsed.searchParams.get('trace');
+      if (
+        traceParam &&
+        !traceParam.startsWith('http://') &&
+        !traceParam.startsWith('https://') &&
+        !traceParam.startsWith('blob:')
+      ) {
+        const absoluteTraceUrl = new URL(traceParam, window.location.origin).toString();
+        parsed.searchParams.set('trace', absoluteTraceUrl);
+        return parsed.pathname + parsed.search + parsed.hash;
+      }
+      return url;
+    } catch {
+      return url;
+    }
+  };
+
+  const rawViewerUrl = customViewerUrl
+    ? customViewerUrl
+    : executionId
+    ? api.getEmbeddedTraceViewerUrl(projectId, executionId, downloadFilename)
+    : '';
+
+  const viewerUrl = ensureAbsoluteTraceViewerUrl(rawViewerUrl);
+
+  const isTraceAvailable =
+    sourceType === 'EXTERNAL_IMPORT'
+      ? Boolean(viewerUrl)
+      : !traceArtifact || traceArtifact.status === 'RECORDED';
+
+  const displayTitle =
+    testCaseName ||
+    (sourceType === 'EXTERNAL_IMPORT'
+      ? customDownloadFilename || 'Imported Trace'
+      : executionId || 'Trace');
+
+  const formattedSize =
+    traceSizeFormatted ||
+    (traceArtifact?.fileSizeBytes
+      ? `${Math.max(1, Math.round(traceArtifact.fileSizeBytes / 1024))} KB`
+      : null);
 
   const handleRetry = () => {
     setIframeLoading(true);
@@ -77,7 +142,7 @@ export const TraceViewerModal: React.FC<TraceViewerModalProps> = ({
       role="dialog"
       aria-modal="true"
       aria-labelledby="trace-viewer-title"
-      className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-slate-950/80 backdrop-blur-md animate-in fade-in duration-200"
+      className="fixed inset-0 z-[70] flex items-center justify-center p-2 sm:p-4 bg-slate-950/80 backdrop-blur-md animate-in fade-in duration-200"
     >
       <div
         className={`bg-slate-900 border border-slate-700/80 rounded-2xl shadow-2xl flex flex-col overflow-hidden transition-all duration-300 ${
@@ -97,24 +162,31 @@ export const TraceViewerModal: React.FC<TraceViewerModalProps> = ({
                 <h2
                   id="trace-viewer-title"
                   className="text-base font-bold text-white truncate max-w-md sm:max-w-xl"
-                  title={testCaseName || executionId}
+                  title={displayTitle}
                 >
-                  {testCaseName ? `Trace: ${testCaseName}` : `Trace: ${executionId}`}
+                  Trace: {displayTitle}
                 </h2>
                 <span className="px-2 py-0.5 text-[10px] font-semibold bg-indigo-950/60 text-indigo-300 border border-indigo-800/60 rounded-full shrink-0">
                   Playwright Trace Viewer v1.48.0
                 </span>
-                {traceArtifact?.status === 'RECORDED' && (
+                {sourceType === 'EXTERNAL_IMPORT' && (
+                  <span className="px-2 py-0.5 text-[10px] font-semibold bg-cyan-950/60 text-cyan-300 border border-cyan-800/60 rounded-full shrink-0">
+                    External Import
+                  </span>
+                )}
+                {formattedSize && (
                   <span className="flex items-center gap-1 px-2 py-0.5 text-[10px] font-medium bg-emerald-950/60 text-emerald-400 border border-emerald-800/60 rounded-full shrink-0">
                     <CheckCircle2 className="w-3 h-3" />
-                    <span>
-                      {Math.max(1, Math.round((traceArtifact.fileSizeBytes || 0) / 1024))} KB
-                    </span>
+                    <span>{formattedSize}</span>
                   </span>
                 )}
               </div>
               <p className="text-xs text-slate-400 font-mono truncate">
-                Execution: {executionId}
+                {sourceType === 'EXTERNAL_IMPORT'
+                  ? 'Source: External Playwright Import'
+                  : executionId
+                  ? `Execution: ${executionId}`
+                  : ''}
               </p>
             </div>
           </div>

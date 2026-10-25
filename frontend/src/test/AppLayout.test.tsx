@@ -107,6 +107,11 @@ describe('AppLayout persistent left-side project navigation', () => {
 
     // Verify search param updated
     expect(screen.getByTestId('location-display')).toHaveTextContent('/workspace/proj-1?tab=git');
+
+    // Click on "Trace Viewer" button below "New Project"
+    const traceViewerBtn = screen.getByRole('button', { name: /Playwright Trace Viewer/i });
+    fireEvent.click(traceViewerBtn);
+    expect(screen.getByTestId('location-display')).toHaveTextContent('/workspace/proj-1?tab=traces');
   });
 
   it('toggles collapsible sidebar between expanded and compact icon-only mode', async () => {
