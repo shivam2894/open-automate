@@ -11,6 +11,7 @@ import {
 import { api } from '../../api/client';
 import { ExecutionSummary } from '../../types';
 import { ExecutionResultsModal } from './ExecutionResultsModal';
+import { ExpandableErrorMessage } from '../common/ExpandableErrorMessage';
 
 interface ExecutionHistorySectionProps {
   projectId: string;
@@ -185,9 +186,12 @@ export const ExecutionHistorySection: React.FC<ExecutionHistorySectionProps> = (
                     </div>
 
                     {item.errorMessage && (
-                      <p className="text-[11px] text-rose-400 font-mono mt-1 line-clamp-1">
-                        {item.errorMessage}
-                      </p>
+                      <div className="mt-1">
+                        <ExpandableErrorMessage
+                          message={item.errorMessage}
+                          contextTitle={`${item.testCaseName || item.testCaseId} Execution Failure`}
+                        />
+                      </div>
                     )}
                   </div>
                 </div>

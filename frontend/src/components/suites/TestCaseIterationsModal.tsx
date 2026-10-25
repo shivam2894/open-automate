@@ -14,9 +14,10 @@ import {
   ChevronLeft,
   ChevronRight,
   Filter,
-  Code2,
 } from 'lucide-react';
 import { TestCaseGroupSummary, TestCaseExecutionSummary, TraceArtifact } from '../../types';
+import { DatasetViewerModal } from '../common/DatasetViewerModal';
+import { ExpandableErrorMessage } from '../common/ExpandableErrorMessage';
 
 interface TestCaseIterationsModalProps {
   isOpen: boolean;
@@ -326,21 +327,20 @@ export const TestCaseIterationsModal: React.FC<TestCaseIterationsModalProps> = (
           ) : (
             <div className="border border-slate-800 rounded-xl overflow-hidden shadow-sm">
               <div className="overflow-x-auto">
-                <table className="w-full text-left text-xs min-w-[640px]">
+                <table className="w-full text-left text-xs">
                   <thead className="bg-slate-950/90 text-slate-400 border-b border-slate-800">
                     <tr>
-                      <th className="py-2.5 px-3.5 font-semibold w-24">Iteration</th>
-                      <th className="py-2.5 px-3.5 font-semibold w-28">Status</th>
-                      <th className="py-2.5 px-3.5 font-semibold">Input Data (Masked)</th>
+                      <th className="py-2.5 px-3.5 font-semibold w-20">Iteration</th>
+                      <th className="py-2.5 px-3.5 font-semibold w-44">Status</th>
+                      <th className="py-2.5 px-3.5 font-semibold w-36">Input Data (Masked)</th>
                       <th className="py-2.5 px-3.5 font-semibold w-24 text-right">Duration</th>
-                      <th className="py-2.5 px-3.5 font-semibold w-52 text-right">Actions</th>
+                      <th className="py-2.5 px-3.5 font-semibold w-40 text-right">Actions</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-800/60 bg-slate-900/60">
                     {paginatedIterations.map((iter: TestCaseExecutionSummary) => {
                       const iterNum = iter.iterationIndex || iter.order;
                       const hasData = Boolean(iter.iterationDataSummary && iter.iterationDataSummary.trim().length > 0);
-                      const isDataLong = Boolean(hasData && iter.iterationDataSummary!.length > 36);
 
                       return (
                         <tr
@@ -357,35 +357,35 @@ export const TestCaseIterationsModal: React.FC<TestCaseIterationsModalProps> = (
                             #{iterNum}
                           </td>
                           <td className="py-2.5 px-3.5">
-                            {renderStatusBadge(iter.status)}
+                            <div className="flex flex-col gap-1 items-start">
+                              {renderStatusBadge(iter.status)}
+                              {iter.errorMessage && (
+                                <ExpandableErrorMessage
+                                  message={iter.errorMessage}
+                                  contextTitle={`${group?.testCaseName} (Iter #${iterNum}) Failure`}
+                                  className="mt-0.5"
+                                />
+                              )}
+                            </div>
                           </td>
                           <td className="py-2.5 px-3.5">
                             {hasData ? (
-                              <div className="flex items-center gap-2 max-w-md">
-                                <span
-                                  className="font-mono text-[11px] text-purple-300 bg-purple-950/40 px-2 py-0.5 rounded border border-purple-800/40 truncate max-w-[280px]"
-                                  title={iter.iterationDataSummary || undefined}
-                                >
-                                  {iter.iterationDataSummary}
-                                </span>
-                                {isDataLong && (
-                                  <button
-                                    type="button"
-                                    onClick={() =>
-                                      setViewingDataSummary({
-                                        iterNum,
-                                        summary: iter.iterationDataSummary!,
-                                      })
-                                    }
-                                    className="text-[11px] font-medium text-purple-400 hover:text-purple-200 underline underline-offset-2 shrink-0"
-                                    title="View complete input variables in dialog"
-                                  >
-                                    View Data
-                                  </button>
-                                )}
-                              </div>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setViewingDataSummary({
+                                    iterNum,
+                                    summary: iter.iterationDataSummary!,
+                                  })
+                                }
+                                className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold text-purple-300 bg-purple-950/50 hover:bg-purple-950/80 rounded-lg border border-purple-800/60 hover:border-purple-600 transition-colors shadow-sm"
+                                title="View iteration dataset variables"
+                              >
+                                <Database className="w-3.5 h-3.5 text-purple-400" />
+                                <span>View Dataset</span>
+                              </button>
                             ) : (
-                              <span className="text-slate-500 italic">No variables</span>
+                              <span className="text-slate-500 italic text-xs">No variables</span>
                             )}
                           </td>
                           <td className="py-2.5 px-3.5 font-mono text-slate-400 text-right whitespace-nowrap">
@@ -488,56 +488,16 @@ export const TestCaseIterationsModal: React.FC<TestCaseIterationsModalProps> = (
         </div>
       </div>
 
-      {/* Raw Input Data Inspection Modal */}
+      {/* Dedicated Dataset Viewer Modal */}
       {viewingDataSummary && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label={`Input Data for Iteration #${viewingDataSummary.iterNum}`}
-          className="fixed inset-0 z-[80] flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm animate-in fade-in duration-150"
-        >
-          <div className="relative w-full max-w-lg bg-slate-900 border border-slate-700 rounded-2xl shadow-2xl overflow-hidden flex flex-col">
-            <div className="flex items-center justify-between px-5 py-3.5 border-b border-slate-800 bg-slate-950/80">
-              <div className="flex items-center gap-2.5">
-                <div className="p-1.5 bg-purple-500/10 text-purple-400 rounded-lg border border-purple-500/20">
-                  <Code2 className="w-4 h-4" />
-                </div>
-                <div>
-                  <h3 className="text-sm font-bold text-white">
-                    Iteration #{viewingDataSummary.iterNum} — Input Data
-                  </h3>
-                  <span className="text-[11px] text-slate-400">
-                    Masked dataset variables applied to this execution
-                  </span>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => setViewingDataSummary(null)}
-                className="p-1.5 text-slate-400 hover:text-slate-200 hover:bg-slate-800 rounded-lg transition-colors"
-                title="Close dialog"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            <div className="p-5 max-h-[60vh] overflow-y-auto">
-              <pre className="font-mono text-xs text-purple-300 bg-slate-950 p-4 rounded-xl border border-slate-800/80 whitespace-pre-wrap break-words leading-relaxed select-text">
-                {viewingDataSummary.summary}
-              </pre>
-            </div>
-
-            <div className="flex justify-end px-5 py-3 border-t border-slate-800 bg-slate-950/50">
-              <button
-                type="button"
-                onClick={() => setViewingDataSummary(null)}
-                className="px-4 py-1.5 text-xs font-semibold text-slate-200 bg-slate-800 hover:bg-slate-700 rounded-lg border border-slate-700 transition-colors"
-              >
-                Close
-              </button>
-            </div>
-          </div>
-        </div>
+        <DatasetViewerModal
+          isOpen={Boolean(viewingDataSummary)}
+          iterationIndex={viewingDataSummary.iterNum}
+          totalIterations={group?.totalIterations}
+          testCaseName={group?.testCaseName}
+          datasetSummary={viewingDataSummary.summary}
+          onClose={() => setViewingDataSummary(null)}
+        />
       )}
     </div>
   );

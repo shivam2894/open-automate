@@ -23,7 +23,7 @@ public class ExecutionReportExporter {
     private static final DateTimeFormatter TIME_FORMATTER = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss z")
             .withZone(ZoneId.systemDefault());
 
-    private static final Pattern PASSWORD_PATTERN = Pattern.compile("(?i)(password|passwd|pwd|secret|token)(\\s*[:=]?\\s*['\"])([^'\"]+)(['\"])");
+    private static final Pattern PASSWORD_PATTERN = Pattern.compile("(?i)(['\"]?(?:password|passwd|pwd|secret|token)['\"]?\\s*[:=]?\\s*['\"])([^'\"]+)(['\"])");
 
     public ExecutionReportExporter() {
         this.jsonMapper = new ObjectMapper()
@@ -57,6 +57,52 @@ public class ExecutionReportExporter {
     }
 
     public record ChartSegment(String label, int value, String color) {}
+
+    /**
+     * Renders a compact View Dataset button for an execution iteration.
+     */
+    public static String renderViewDatasetButton(int iterationNum, String testCaseName, String datasetSummary) {
+        if (datasetSummary == null || datasetSummary.isBlank()) return "";
+        String sanitized = maskSensitive(datasetSummary);
+        StringBuilder sb = new StringBuilder();
+        sb.append("<div class=\"dataset-btn-wrapper\">\n");
+        sb.append("  <button type=\"button\" class=\"btn-view-dataset\" onclick=\"openDatasetModal(this)\" ")
+                .append("data-iter=\"#").append(iterationNum).append("\" ")
+                .append("data-tc=\"").append(escapeHtml(testCaseName)).append("\" ")
+                .append("data-dataset=\"").append(escapeHtml(sanitized)).append("\">\n");
+        sb.append("    <svg width=\"12\" height=\"12\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><ellipse cx=\"12\" cy=\"5\" rx=\"9\" ry=\"3\"/><path d=\"M3 5V19A9 3 0 0 0 21 19V5\"/><path d=\"M3 12A9 3 0 0 0 21 12\"/></svg>\n");
+        sb.append("    <span>View Dataset</span>\n");
+        sb.append("  </button>\n");
+        sb.append("</div>\n");
+        return sb.toString();
+    }
+
+    /**
+     * Renders a failure message with truncation at 120 characters, hover tooltip, and clickable modal trigger.
+     */
+    public static String renderExpandableErrorMessage(String rawMessage, String contextTitle) {
+        if (rawMessage == null || rawMessage.isBlank()) return "";
+        String sanitized = maskSensitive(rawMessage);
+        int maxLen = 48;
+        if (sanitized.length() <= maxLen) {
+            return "<div class=\"step-err-text\">" + escapeHtml(sanitized) + "</div>";
+        }
+
+        String preview = sanitized.substring(0, 45).trim() + "...";
+        StringBuilder sb = new StringBuilder();
+        sb.append("<div class=\"expandable-error-container\">\n");
+        sb.append("  <div class=\"expandable-error-preview\" tabindex=\"0\" role=\"button\" aria-label=\"Inspect full failure message\" ")
+                .append("onclick=\"openErrorModal(this)\" ")
+                .append("onkeydown=\"if(event.key==='Enter'||event.key===' '){event.preventDefault();openErrorModal(this);}\" ")
+                .append("data-title=\"").append(escapeHtml(contextTitle != null ? contextTitle : "Failure Diagnostics")).append("\" ")
+                .append("data-full-error=\"").append(escapeHtml(sanitized)).append("\">\n");
+        sb.append("    <span class=\"err-text-preview\">").append(escapeHtml(preview)).append("</span>\n");
+        sb.append("    <span class=\"err-more-chip\">View Full</span>\n");
+        sb.append("    <div class=\"err-hover-tooltip\">").append(escapeHtml(sanitized)).append("</div>\n");
+        sb.append("  </div>\n");
+        sb.append("</div>\n");
+        return sb.toString();
+    }
 
     /**
      * Generates a self-contained, offline-compatible SVG donut chart with legend and center summary.
@@ -196,6 +242,9 @@ public class ExecutionReportExporter {
         if (result.getDataIterationIndex() != null) {
             sb.append("        <span><strong>Iteration:</strong> <code>").append(result.getDataIterationIndex())
                     .append(result.getTotalIterations() != null ? " / " + result.getTotalIterations() : "").append("</code></span>\n");
+            if (result.getIterationDataSummary() != null && !result.getIterationDataSummary().isBlank()) {
+                sb.append("        <span>").append(renderViewDatasetButton(result.getDataIterationIndex(), result.getTestCaseName(), result.getIterationDataSummary())).append("</span>\n");
+            }
         }
         sb.append("      </div>\n");
         sb.append("    </header>\n");
@@ -365,7 +414,7 @@ public class ExecutionReportExporter {
             sb.append("          <td class=\"text-center font-mono\">").append(step.getStepIndex()).append("</td>\n");
             sb.append("          <td><strong>").append(escapeHtml(step.getStepName())).append("</strong>\n");
             if (step.getErrorMessage() != null && !step.getErrorMessage().isBlank()) {
-                sb.append("            <div class=\"step-err-text\">").append(escapeHtml(maskSensitive(step.getErrorMessage()))).append("</div>\n");
+                sb.append(renderExpandableErrorMessage(step.getErrorMessage(), "Step #" + step.getStepIndex() + ": " + step.getStepName()));
             }
             sb.append("          </td>\n");
             sb.append("          <td><code>").append(escapeHtml(String.valueOf(step.getAction()))).append("</code></td>\n");
@@ -392,6 +441,7 @@ public class ExecutionReportExporter {
         sb.append("    </footer>\n");
 
         sb.append("  </div>\n");
+        sb.append(renderReportModalsAndScript());
         sb.append("</body>\n");
         sb.append("</html>\n");
 
@@ -632,16 +682,20 @@ public class ExecutionReportExporter {
                 for (TestCaseExecutionSummary iter : iters) {
                     String iterStatus = iter.getStatus() != null ? iter.getStatus().name() : "UNKNOWN";
                     String iterBadgeClass = iterStatus.equals("PASSED") ? "badge-passed" : (iterStatus.equals("FAILED") || iterStatus.equals("ERROR") ? "badge-failed" : "badge-skipped");
+                    int iterIdx = iter.getIterationIndex() != null ? iter.getIterationIndex() : iter.getOrder();
                     sb.append("              <tr class=\"").append(iterStatus.equals("FAILED") || iterStatus.equals("ERROR") ? "tr-failed" : "").append("\">\n");
-                    sb.append("                <td class=\"text-center font-mono\">#").append(iter.getIterationIndex() != null ? iter.getIterationIndex() : iter.getOrder()).append("</td>\n");
-                    sb.append("                <td>").append(escapeHtml(iter.getTestCaseName()));
+                    sb.append("                <td class=\"text-center font-mono\">#").append(iterIdx).append("</td>\n");
+                    sb.append("                <td>\n");
+                    sb.append("                  <div class=\"iter-name-stack\">\n");
+                    sb.append("                    <div class=\"iter-test-name\"><strong>").append(escapeHtml(iter.getTestCaseName())).append("</strong></div>\n");
                     if (iter.getIterationDataSummary() != null && !iter.getIterationDataSummary().isBlank()) {
-                        sb.append("<div style=\"font-size:11px;color:#a78bfa;font-family:monospace;\">").append(escapeHtml(maskSensitive(iter.getIterationDataSummary()))).append("</div>");
+                        sb.append("                    <div class=\"iter-dataset-wrapper\">").append(renderViewDatasetButton(iterIdx, iter.getTestCaseName(), iter.getIterationDataSummary())).append("</div>\n");
                     }
                     if (iter.getErrorMessage() != null && !iter.getErrorMessage().isBlank()) {
-                        sb.append("<div class=\"step-err-text\">").append(escapeHtml(maskSensitive(iter.getErrorMessage()))).append("</div>");
+                        sb.append(renderExpandableErrorMessage(iter.getErrorMessage(), iter.getTestCaseName() + " (Iter #" + iterIdx + ")"));
                     }
-                    sb.append("</td>\n");
+                    sb.append("                  </div>\n");
+                    sb.append("                </td>\n");
                     sb.append("                <td>");
                     if (iter.getExecutionId() != null) {
                         String shortExecId = iter.getExecutionId().substring(0, Math.min(8, iter.getExecutionId().length()));
@@ -691,7 +745,7 @@ public class ExecutionReportExporter {
                 sb.append("          <td class=\"text-center font-mono\">").append(tc.getOrder()).append("</td>\n");
                 sb.append("          <td><strong>").append(escapeHtml(tc.getTestCaseName())).append("</strong>\n");
                 if (tc.getErrorMessage() != null && !tc.getErrorMessage().isBlank()) {
-                    sb.append("            <div class=\"step-err-text\">").append(escapeHtml(maskSensitive(tc.getErrorMessage()))).append("</div>\n");
+                    sb.append(renderExpandableErrorMessage(tc.getErrorMessage(), tc.getTestCaseName() + " (Order #" + tc.getOrder() + ")"));
                 }
                 sb.append("          </td>\n");
                 sb.append("          <td><code>").append(escapeHtml(tc.getTestCaseId())).append("</code></td>\n");
@@ -720,10 +774,188 @@ public class ExecutionReportExporter {
         sb.append("    </footer>\n");
 
         sb.append("  </div>\n");
+        sb.append(renderReportModalsAndScript());
         sb.append("</body>\n");
         sb.append("</html>\n");
 
         return sb.toString();
+    }
+
+    public static String renderReportModalsAndScript() {
+        return """
+            <!-- Standalone Offline Dataset Modal -->
+            <div id="datasetModalOverlay" class="report-modal-backdrop" style="display:none;" onclick="if(event.target===this)closeDatasetModal()">
+              <div class="report-modal" role="dialog" aria-modal="true" aria-labelledby="datasetModalTitle">
+                <div class="report-modal-header">
+                  <div class="modal-title-group">
+                    <div class="modal-icon-badge dataset-badge-icon">
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5V19A9 3 0 0 0 21 19V5"/><path d="M3 12A9 3 0 0 0 21 12"/></svg>
+                    </div>
+                    <div>
+                      <h3 id="datasetModalTitle" class="modal-title">Iteration Dataset</h3>
+                      <div id="datasetModalSubtitle" class="modal-subtitle">Variables applied to this iteration</div>
+                    </div>
+                  </div>
+                  <button type="button" class="modal-close-btn" onclick="closeDatasetModal()" aria-label="Close dialog">&times;</button>
+                </div>
+                <div id="datasetModalBody" class="report-modal-body"></div>
+                <div class="report-modal-footer">
+                  <button type="button" class="btn-modal-action" onclick="copyDatasetModalText(this)">Copy JSON</button>
+                  <button type="button" class="btn-modal-primary" onclick="closeDatasetModal()">Close</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Standalone Offline Failure Message Modal -->
+            <div id="errorModalOverlay" class="report-modal-backdrop" style="display:none;" onclick="if(event.target===this)closeErrorModal()">
+              <div class="report-modal" role="dialog" aria-modal="true" aria-labelledby="errorModalTitle">
+                <div class="report-modal-header">
+                  <div class="modal-title-group">
+                    <div class="modal-icon-badge error-badge-icon">
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+                    </div>
+                    <div>
+                      <h3 id="errorModalTitle" class="modal-title">Failure Diagnostics</h3>
+                      <div class="modal-subtitle">Complete un-truncated error message and execution trace</div>
+                    </div>
+                  </div>
+                  <button type="button" class="modal-close-btn" onclick="closeErrorModal()" aria-label="Close dialog">&times;</button>
+                </div>
+                <div class="report-modal-body">
+                  <pre id="errorModalBody" class="error-modal-pre"></pre>
+                </div>
+                <div class="report-modal-footer">
+                  <button type="button" class="btn-modal-action" onclick="copyErrorModalText(this)">Copy Message</button>
+                  <button type="button" class="btn-modal-primary" onclick="closeErrorModal()">Close</button>
+                </div>
+              </div>
+            </div>
+
+            <script>
+            var lastDatasetJson = '';
+            var lastErrorText = '';
+
+            function openDatasetModal(btn) {
+              var iter = btn.getAttribute('data-iter') || '';
+              var tc = btn.getAttribute('data-tc') || '';
+              var raw = btn.getAttribute('data-dataset') || '';
+              lastDatasetJson = raw;
+
+              document.getElementById('datasetModalTitle').textContent = (tc ? tc + ' — ' : '') + 'Iteration ' + iter + ' Dataset';
+              document.getElementById('datasetModalSubtitle').textContent = 'Masked dataset variables applied to this execution';
+
+              var body = document.getElementById('datasetModalBody');
+              body.innerHTML = '';
+
+              var rows = [];
+              try {
+                var parsed = JSON.parse(raw);
+                if (parsed && typeof parsed === 'object') {
+                  if (Array.isArray(parsed)) {
+                    rows = parsed.map(function(item, idx) { return { key: '[' + idx + ']', val: typeof item === 'object' ? JSON.stringify(item, null, 2) : String(item) }; });
+                  } else {
+                    rows = Object.entries(parsed).map(function(e) { return { key: e[0], val: typeof e[1] === 'object' ? JSON.stringify(e[1], null, 2) : String(e[1]) }; });
+                  }
+                }
+              } catch (e) {
+                if (raw.indexOf('=') !== -1 || raw.indexOf(':') !== -1) {
+                  var parts = raw.split(/,(?=(?:[^"']*["'][^"']*["'])*[^"']*$)/);
+                  rows = parts.map(function(p) {
+                    var eqIdx = p.indexOf('=') !== -1 ? p.indexOf('=') : p.indexOf(':');
+                    if (eqIdx !== -1) {
+                      return { key: p.substring(0, eqIdx).trim(), val: p.substring(eqIdx + 1).trim() };
+                    }
+                    return { key: '-', val: p.trim() };
+                  });
+                }
+              }
+
+              if (rows.length > 0) {
+                var table = document.createElement('table');
+                table.className = 'dataset-modal-table';
+                table.innerHTML = '<thead><tr><th style="width:35%;">Variable / Field</th><th>Applied Value</th></tr></thead><tbody></tbody>';
+                var tbody = table.querySelector('tbody');
+                rows.forEach(function(r) {
+                  var tr = document.createElement('tr');
+                  var tdKey = document.createElement('td');
+                  tdKey.className = 'font-mono dataset-key-cell';
+                  tdKey.textContent = r.key;
+                  var tdVal = document.createElement('td');
+                  tdVal.className = 'font-mono dataset-val-cell';
+                  tdVal.textContent = r.val;
+                  tr.appendChild(tdKey);
+                  tr.appendChild(tdVal);
+                  tbody.appendChild(tr);
+                });
+                body.appendChild(table);
+              } else if (raw.trim()) {
+                var pre = document.createElement('pre');
+                pre.className = 'dataset-modal-pre';
+                pre.textContent = raw;
+                body.appendChild(pre);
+              } else {
+                var empty = document.createElement('div');
+                empty.className = 'dataset-modal-empty';
+                empty.textContent = 'No variables recorded for this iteration.';
+                body.appendChild(empty);
+              }
+
+              document.getElementById('datasetModalOverlay').style.display = 'flex';
+              document.body.style.overflow = 'hidden';
+            }
+
+            function closeDatasetModal() {
+              document.getElementById('datasetModalOverlay').style.display = 'none';
+              document.body.style.overflow = '';
+            }
+
+            function copyDatasetModalText(btn) {
+              if (!lastDatasetJson) return;
+              if (navigator.clipboard) {
+                navigator.clipboard.writeText(lastDatasetJson).then(function() {
+                  var orig = btn.textContent;
+                  btn.textContent = 'Copied!';
+                  setTimeout(function() { btn.textContent = orig; }, 1500);
+                });
+              }
+            }
+
+            function openErrorModal(el) {
+              var fullError = el.getAttribute('data-full-error') || '';
+              var title = el.getAttribute('data-title') || 'Failure Diagnostics';
+              lastErrorText = fullError;
+
+              document.getElementById('errorModalTitle').textContent = title;
+              document.getElementById('errorModalBody').textContent = fullError;
+
+              document.getElementById('errorModalOverlay').style.display = 'flex';
+              document.body.style.overflow = 'hidden';
+            }
+
+            function closeErrorModal() {
+              document.getElementById('errorModalOverlay').style.display = 'none';
+              document.body.style.overflow = '';
+            }
+
+            function copyErrorModalText(btn) {
+              if (!lastErrorText) return;
+              if (navigator.clipboard) {
+                navigator.clipboard.writeText(lastErrorText).then(function() {
+                  var orig = btn.textContent;
+                  btn.textContent = 'Copied!';
+                  setTimeout(function() { btn.textContent = orig; }, 1500);
+                });
+              }
+            }
+
+            document.addEventListener('keydown', function(e) {
+              if (e.key === 'Escape') {
+                closeDatasetModal();
+                closeErrorModal();
+              }
+            });
+            </script>
+            """;
     }
 
     private String getBaseCss() {
@@ -744,6 +976,42 @@ public class ExecutionReportExporter {
             .report-link:hover { background: rgba(56, 189, 248, 0.22); border-color: #38bdf8; color: #ffffff; text-decoration: none; }
             .report-link .link-code { font-family: monospace; font-size: 10px; color: #7dd3fc; background: rgba(15, 23, 42, 0.6); padding: 1px 4px; border-radius: 3px; border: 1px solid rgba(56, 189, 248, 0.2); }
             .report-link .link-arrow { font-size: 11px; opacity: 0.85; }
+            .btn-view-dataset { display: inline-flex; align-items: center; gap: 5px; padding: 2px 8px; font-size: 11px; font-weight: 600; color: #c084fc; background: rgba(168, 85, 247, 0.12); border: 1px solid rgba(168, 85, 247, 0.3); border-radius: 6px; cursor: pointer; transition: all 0.15s ease; white-space: nowrap; }
+            .iter-name-stack { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
+            .iter-test-name { color: #f8fafc; font-size: 13px; line-height: 1.3; }
+            .iter-dataset-wrapper { margin-top: 1px; }
+            .expandable-error-container { position: relative; display: inline-block; max-width: 100%; margin-top: 4px; }
+            .expandable-error-preview { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; font-family: monospace; font-size: 11px; color: #f87171; background: rgba(239, 68, 68, 0.08); padding: 3px 8px; border-radius: 6px; border: 1px solid rgba(239, 68, 68, 0.25); max-width: 100%; transition: all 0.15s ease; outline: none; }
+            .expandable-error-preview:hover, .expandable-error-preview:focus-visible { background: rgba(239, 68, 68, 0.18); border-color: #f87171; color: #fca5a5; }
+            .err-text-preview { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 210px; }
+            .err-more-chip { font-size: 10px; font-weight: 700; background: rgba(239, 68, 68, 0.22); border: 1px solid rgba(239, 68, 68, 0.4); color: #fca5a5; padding: 1px 6px; border-radius: 4px; flex-shrink: 0; }
+            .err-hover-tooltip { display: none; position: absolute; z-index: 1000; bottom: calc(100% + 6px); left: 0; max-width: 520px; min-width: 260px; background: #020617; border: 1px solid #475569; border-radius: 8px; padding: 10px 14px; font-size: 11px; font-family: monospace; color: #fca5a5; white-space: pre-wrap; word-break: break-word; line-height: 1.5; box-shadow: 0 10px 25px -5px rgba(0,0,0,0.85); pointer-events: none; }
+            .expandable-error-preview:hover .err-hover-tooltip, .expandable-error-preview:focus-visible .err-hover-tooltip { display: block; }
+            .report-modal-backdrop { position: fixed; inset: 0; z-index: 9999; background: rgba(15, 23, 42, 0.85); backdrop-filter: blur(4px); display: flex; align-items: center; justify-content: center; padding: 16px; }
+            .report-modal { background: #0f172a; border: 1px solid #334155; border-radius: 14px; width: 100%; max-width: 680px; max-height: 85vh; display: flex; flex-direction: column; box-shadow: 0 25px 50px -12px rgba(0,0,0,0.8); overflow: hidden; }
+            .report-modal-header { display: flex; align-items: center; justify-content: space-between; padding: 16px 20px; border-bottom: 1px solid #1e293b; background: #090d16; }
+            .modal-title-group { display: flex; align-items: center; gap: 10px; }
+            .modal-icon-badge { width: 32px; height: 32px; border-radius: 8px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+            .dataset-badge-icon { background: rgba(168, 85, 247, 0.15); border: 1px solid rgba(168, 85, 247, 0.3); color: #c084fc; }
+            .error-badge-icon { background: rgba(239, 68, 68, 0.15); border: 1px solid rgba(239, 68, 68, 0.3); color: #f87171; }
+            .modal-title { font-size: 14px; font-weight: 700; color: #f8fafc; }
+            .modal-subtitle { font-size: 11px; color: #94a3b8; margin-top: 2px; }
+            .modal-close-btn { background: transparent; border: none; font-size: 22px; line-height: 1; color: #94a3b8; cursor: pointer; padding: 4px 8px; border-radius: 6px; }
+            .modal-close-btn:hover { color: #fff; background: #1e293b; }
+            .report-modal-body { padding: 20px; overflow-y: auto; max-height: 60vh; font-size: 13px; }
+            .report-modal-footer { display: flex; align-items: center; justify-content: flex-end; gap: 10px; padding: 14px 20px; border-top: 1px solid #1e293b; background: #090d16; }
+            .btn-modal-action { background: #1e293b; border: 1px solid #334155; color: #cbd5e1; padding: 6px 14px; border-radius: 8px; font-size: 12px; font-weight: 600; cursor: pointer; transition: all 0.15s ease; }
+            .btn-modal-action:hover { background: #334155; color: #fff; }
+            .btn-modal-primary { background: #38bdf8; border: none; color: #0f172a; padding: 6px 16px; border-radius: 8px; font-size: 12px; font-weight: 700; cursor: pointer; transition: all 0.15s ease; }
+            .btn-modal-primary:hover { background: #7dd3fc; }
+            .dataset-modal-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+            .dataset-modal-table th { background: #1e293b; text-align: left; padding: 8px 12px; font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; color: #94a3b8; border-bottom: 1px solid #334155; }
+            .dataset-modal-table td { padding: 9px 12px; border-bottom: 1px solid #1e293b; vertical-align: top; }
+            .dataset-key-cell { color: #c084fc; font-weight: 600; }
+            .dataset-val-cell { color: #f8fafc; word-break: break-all; }
+            .dataset-modal-pre { background: #020617; border: 1px solid #1e293b; border-radius: 8px; padding: 14px; font-family: monospace; font-size: 12px; color: #c084fc; white-space: pre-wrap; word-break: break-word; }
+            .dataset-modal-empty { color: #94a3b8; font-style: italic; text-align: center; padding: 24px; }
+            .error-modal-pre { background: #020617; border: 1px solid rgba(239, 68, 68, 0.3); border-radius: 8px; padding: 16px; font-family: monospace; font-size: 12px; color: #fca5a5; white-space: pre-wrap; word-break: break-word; line-height: 1.6; max-height: 50vh; overflow-y: auto; }
             .container { max-width: 1100px; margin: 0 auto; }
             .header { padding-bottom: 24px; border-bottom: 1px solid var(--border); margin-bottom: 24px; }
             .brand { font-size: 11px; text-transform: uppercase; font-weight: 700; letter-spacing: 0.1em; color: #38bdf8; margin-bottom: 6px; }
@@ -780,7 +1048,7 @@ public class ExecutionReportExporter {
             .steps-table td { padding: 12px 14px; border-bottom: 1px solid var(--border); font-size: 13px; vertical-align: top; }
             .steps-table tr:last-child td { border-bottom: none; }
             .tr-failed { background: rgba(239, 68, 68, 0.05); }
-            .step-err-text { color: #f87171; font-family: monospace; font-size: 11px; margin-top: 4px; word-break: break-word; }
+            .step-err-text { color: #f87171; font-family: monospace; font-size: 11px; margin-top: 4px; max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
             .text-center { text-align: center; }
             .font-mono { font-family: monospace; }
             .text-dim { color: var(--text-muted); }
@@ -843,6 +1111,6 @@ public class ExecutionReportExporter {
 
     public static String maskSensitive(String text) {
         if (text == null) return "";
-        return PASSWORD_PATTERN.matcher(text).replaceAll("$1$2[PROTECTED]$4");
+        return PASSWORD_PATTERN.matcher(text).replaceAll("$1[PROTECTED]$3");
     }
 }

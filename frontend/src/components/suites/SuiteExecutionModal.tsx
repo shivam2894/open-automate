@@ -33,6 +33,8 @@ import {
   getTestCaseGroups,
   calculateSuiteExecutionMetrics,
 } from '../../utils/suiteExecutionGrouping';
+import { DatasetViewerModal } from '../common/DatasetViewerModal';
+import { ExpandableErrorMessage } from '../common/ExpandableErrorMessage';
 
 interface SuiteExecutionModalProps {
   isOpen: boolean;
@@ -65,6 +67,14 @@ export const SuiteExecutionModal: React.FC<SuiteExecutionModalProps> = ({
 
   // Hierarchical view: Selected data-driven test case group for iteration inspection
   const [selectedGroup, setSelectedGroup] = useState<TestCaseGroupSummary | null>(null);
+
+  // Dataset viewer modal state
+  const [viewingDataset, setViewingDataset] = useState<{
+    iterationIndex?: number | null;
+    totalIterations?: number | null;
+    testCaseName?: string | null;
+    datasetSummary?: string | null;
+  } | null>(null);
 
   useEffect(() => {
     if (!isOpen || !executionId) {
@@ -210,83 +220,106 @@ export const SuiteExecutionModal: React.FC<SuiteExecutionModalProps> = ({
     <>
       <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm overflow-y-auto">
         <div className="relative w-full max-w-5xl bg-slate-900 border border-slate-800 rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[92vh]">
-          {/* Header */}
-          <div className="flex items-center justify-between px-6 py-4 border-b border-slate-800 bg-slate-900/60">
-            <div className="flex items-center gap-3">
-              <div className="p-2 bg-brand-500/10 text-brand-400 rounded-lg">
-                <Layers className="w-5 h-5" />
-              </div>
-              <div>
-                <div className="flex items-center gap-2.5">
-                  <h2 className="text-lg font-bold text-white">
-                    {execution ? execution.suiteName : 'Suite Execution'}
-                  </h2>
-                  {renderStatusBadge(execution?.status)}
+          {/* Enterprise Header */}
+          <div className="px-6 py-4 border-b border-slate-800 bg-slate-900/90 shrink-0">
+            {/* Top Row: Suite Identity & Status & Actions */}
+            <div className="flex items-center justify-between gap-4">
+              <div className="flex items-center gap-3.5 min-w-0">
+                <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-brand-500/20 to-indigo-500/10 border border-brand-500/30 flex items-center justify-center text-brand-400 shadow-sm shrink-0">
+                  <Layers className="w-5 h-5" />
                 </div>
-                <div className="flex items-center gap-3 text-xs text-slate-400 mt-0.5">
-                  <span className="font-mono">ID: {executionId}</span>
-                  {execution?.failurePolicy && (
-                    <span className="flex items-center gap-1">
-                      {execution.failurePolicy === 'STOP_ON_FAILURE' ? (
-                        <>
-                          <ShieldAlert className="w-3.5 h-3.5 text-rose-400" />
-                          <span className="text-rose-300 font-medium">Stop on Failure</span>
-                        </>
-                      ) : (
-                        <>
-                          <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
-                          <span className="text-emerald-300 font-medium">Continue on Failure</span>
-                        </>
-                      )}
-                    </span>
-                  )}
-                  {execution?.browserMode && (
-                    <span className="flex items-center gap-1">
-                      {execution.browserMode === 'SHARED_SESSION' ? (
-                        <>
-                          <Globe className="w-3.5 h-3.5 text-cyan-400" />
-                          <span className="text-cyan-300 font-medium">Shared Session</span>
-                        </>
-                      ) : (
-                        <>
-                          <Layers className="w-3.5 h-3.5 text-slate-400" />
-                          <span className="text-slate-300 font-medium">Isolated</span>
-                        </>
-                      )}
-                    </span>
-                  )}
-                  {execution?.parallelWorkers && execution.parallelWorkers > 1 ? (
-                    <span className="flex items-center gap-1">
-                      <Users className="w-3.5 h-3.5 text-purple-400" />
-                      <span className="text-purple-300 font-medium">Parallel ({execution.parallelWorkers} workers)</span>
-                    </span>
-                  ) : (
-                    <span className="flex items-center gap-1">
-                      <span className="text-slate-400 font-medium">Sequential (1 worker)</span>
-                    </span>
-                  )}
-                  {execution?.browser && (
-                    <span className="flex items-center gap-1 font-mono text-[11px] px-2 py-0.5 rounded bg-sky-950/70 text-sky-300 border border-sky-800/60">
-                      <Globe className="w-3 h-3 text-sky-400" />
-                      <span>{execution.browser}</span>
-                    </span>
-                  )}
-                  {isDataDriven && metrics && (
-                    <span className="flex items-center gap-1 font-mono text-[11px] px-2 py-0.5 rounded bg-purple-950/70 text-purple-300 border border-purple-800/60">
-                      <Database className="w-3 h-3 text-purple-400" />
-                      <span>Data-Driven ({metrics.totalConfiguredTestCases} cases · {metrics.totalPlannedUnits} iterations)</span>
-                    </span>
-                  )}
+                <div className="min-w-0">
+                  <div className="flex items-center gap-3 flex-wrap">
+                    <h2 className="text-xl font-bold text-white tracking-tight truncate">
+                      {execution ? execution.suiteName : 'Suite Execution'}
+                    </h2>
+                    {renderStatusBadge(execution?.status)}
+                  </div>
                 </div>
               </div>
+
+              <button
+                type="button"
+                onClick={onClose}
+                className="p-1.5 text-slate-400 hover:text-white hover:bg-slate-800 rounded-lg transition-colors shrink-0"
+                aria-label="Close suite execution view"
+                title="Close"
+              >
+                <X className="w-5 h-5" />
+              </button>
             </div>
 
-            <button
-              onClick={onClose}
-              className="p-1.5 text-slate-400 hover:text-slate-200 hover:bg-slate-800 rounded-lg transition-colors"
-            >
-              <X className="w-5 h-5" />
-            </button>
+            {/* Metadata Ribbon: Harmonious, Uniform Enterprise Chips */}
+            <div className="flex items-center gap-2 flex-wrap mt-3 pt-3 border-t border-slate-800/60 text-xs">
+              {/* Execution ID */}
+              <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-slate-950/80 border border-slate-800 text-slate-300 font-mono text-[11px] shadow-sm">
+                <span className="text-slate-300 select-all">ID: {executionId}</span>
+              </div>
+
+              {/* Failure Policy */}
+              {execution?.failurePolicy && (
+                <div className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border text-xs font-medium shadow-sm ${
+                  execution.failurePolicy === 'STOP_ON_FAILURE'
+                    ? 'bg-rose-950/40 border-rose-800/60 text-rose-300'
+                    : 'bg-emerald-950/40 border-emerald-800/60 text-emerald-300'
+                }`}>
+                  {execution.failurePolicy === 'STOP_ON_FAILURE' ? (
+                    <>
+                      <ShieldAlert className="w-3.5 h-3.5 text-rose-400 shrink-0" />
+                      <span>Stop on Failure</span>
+                    </>
+                  ) : (
+                    <>
+                      <ShieldCheck className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                      <span>Continue on Failure</span>
+                    </>
+                  )}
+                </div>
+              )}
+
+              {/* Browser Mode / Session Isolation */}
+              {execution?.browserMode && (
+                <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-slate-950/80 border border-slate-800 text-slate-300 text-xs font-medium shadow-sm">
+                  {execution.browserMode === 'SHARED_SESSION' ? (
+                    <>
+                      <Globe className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
+                      <span className="text-cyan-300">Shared Session</span>
+                    </>
+                  ) : (
+                    <>
+                      <Layers className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                      <span className="text-slate-300">Isolated</span>
+                    </>
+                  )}
+                </div>
+              )}
+
+              {/* Concurrency / Parallel Workers */}
+              <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-slate-950/80 border border-slate-800 text-slate-300 text-xs font-medium shadow-sm">
+                <Users className="w-3.5 h-3.5 text-purple-400 shrink-0" />
+                <span>
+                  {execution?.parallelWorkers && execution.parallelWorkers > 1
+                    ? `Parallel (${execution.parallelWorkers} workers)`
+                    : 'Sequential (1 worker)'}
+                </span>
+              </div>
+
+              {/* Browser Engine */}
+              {execution?.browser && (
+                <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-sky-950/50 border border-sky-800/60 text-sky-300 text-xs font-medium font-mono shadow-sm">
+                  <Globe className="w-3.5 h-3.5 text-sky-400 shrink-0" />
+                  <span>{execution.browser.toLowerCase()}</span>
+                </div>
+              )}
+
+              {/* Data-Driven Execution Summary */}
+              {isDataDriven && metrics && (
+                <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-purple-950/50 border border-purple-800/60 text-purple-300 text-xs font-medium shadow-sm">
+                  <Database className="w-3.5 h-3.5 text-purple-400 shrink-0" />
+                  <span>Data-Driven ({metrics.totalConfiguredTestCases} cases · {metrics.totalPlannedUnits} iterations)</span>
+                </div>
+              )}
+            </div>
           </div>
 
           {/* Modal Content */}
@@ -639,9 +672,11 @@ export const SuiteExecutionModal: React.FC<SuiteExecutionModalProps> = ({
                               </div>
                             ) : (
                               group.errorMessage && (
-                                <div className="text-xs text-rose-400 truncate max-w-lg" title={group.errorMessage}>
-                                  {group.errorMessage}
-                                </div>
+                                <ExpandableErrorMessage
+                                  message={group.errorMessage}
+                                  contextTitle={`${group.testCaseName} Failure`}
+                                  className="mt-1"
+                                />
                               )
                             )}
                           </div>
@@ -742,15 +777,32 @@ export const SuiteExecutionModal: React.FC<SuiteExecutionModalProps> = ({
                           </div>
 
                           {tcSummary.iterationDataSummary && (
-                            <div className="text-[11px] text-purple-300 font-mono mt-0.5 truncate" title={tcSummary.iterationDataSummary}>
-                              Data: {tcSummary.iterationDataSummary}
+                            <div className="mt-1">
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setViewingDataset({
+                                    iterationIndex: tcSummary.iterationIndex,
+                                    totalIterations: tcSummary.totalIterations,
+                                    testCaseName: tcSummary.testCaseName,
+                                    datasetSummary: tcSummary.iterationDataSummary,
+                                  })
+                                }
+                                className="inline-flex items-center gap-1.5 px-2 py-0.5 text-[11px] font-semibold text-purple-300 bg-purple-950/50 hover:bg-purple-950/80 rounded border border-purple-800/60 hover:border-purple-600 transition-colors"
+                                title="View iteration dataset variables"
+                              >
+                                <Database className="w-3 h-3 text-purple-400" />
+                                <span>View Dataset</span>
+                              </button>
                             </div>
                           )}
 
                           {tcSummary.errorMessage && (
-                            <div className="text-xs text-rose-400 mt-1 truncate" title={tcSummary.errorMessage}>
-                              {tcSummary.errorMessage}
-                            </div>
+                            <ExpandableErrorMessage
+                              message={tcSummary.errorMessage}
+                              contextTitle={`${tcSummary.testCaseName} Failure`}
+                              className="mt-1"
+                            />
                           )}
                         </div>
                       </div>
@@ -904,6 +956,18 @@ export const SuiteExecutionModal: React.FC<SuiteExecutionModalProps> = ({
           onClose={() => setSelectedGroup(null)}
           onInspectResult={(id) => setInspectedTcExecutionId(id)}
           onViewTrace={(tc) => setViewingTraceTc(tc)}
+        />
+      )}
+
+      {/* Dataset Variables Viewer Modal */}
+      {viewingDataset && (
+        <DatasetViewerModal
+          isOpen={Boolean(viewingDataset)}
+          iterationIndex={viewingDataset.iterationIndex}
+          totalIterations={viewingDataset.totalIterations}
+          testCaseName={viewingDataset.testCaseName}
+          datasetSummary={viewingDataset.datasetSummary}
+          onClose={() => setViewingDataset(null)}
         />
       )}
     </>

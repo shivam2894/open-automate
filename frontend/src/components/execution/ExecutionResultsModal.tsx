@@ -22,11 +22,14 @@ import {
   Eye,
   Sliders,
   BarChart3,
+  Database,
 } from 'lucide-react';
 import { api } from '../../api/client';
 import { ExecutionResult, LocatorAttempt, ScreenshotArtifact } from '../../types';
 import { TraceViewerModal } from './TraceViewerModal';
 import { SegmentedProgressBar } from '../analytics/SegmentedProgressBar';
+import { DatasetViewerModal } from '../common/DatasetViewerModal';
+import { ExpandableErrorMessage } from '../common/ExpandableErrorMessage';
 
 interface ExecutionResultsModalProps {
   isOpen: boolean;
@@ -139,6 +142,7 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
   const [previewScreenshotTitle, setPreviewScreenshotTitle] = useState<string | null>(null);
   const [showTraceViewer, setShowTraceViewer] = useState(false);
   const [failedImages, setFailedImages] = useState<Record<string, boolean>>({});
+  const [isViewingDataset, setIsViewingDataset] = useState(false);
 
   const activeExecutionId = execution?.executionId || (execution as any)?.id || executionId || '';
 
@@ -454,9 +458,15 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
                   Iteration {execution.dataIterationIndex || 1}{execution.totalIterations ? ` / ${execution.totalIterations}` : ''}
                 </span>
                 {execution.iterationDataSummary && (
-                  <span className="font-mono text-purple-300 text-xs">
-                    {execution.iterationDataSummary}
-                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setIsViewingDataset(true)}
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold text-purple-300 bg-purple-900/60 hover:bg-purple-900 border border-purple-700 hover:border-purple-500 transition-colors shadow-sm"
+                    title="View iteration dataset variables"
+                  >
+                    <Database className="w-3.5 h-3.5 text-purple-400" />
+                    <span>View Dataset</span>
+                  </button>
                 )}
               </div>
               {execution.datasetPath && (
@@ -1086,8 +1096,11 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
                       {hasDiagnostic && expandedDiagnostics[idx] && (
                         <div className="mt-2.5 p-3 rounded-lg bg-slate-950/80 border border-slate-800 text-xs space-y-2.5">
                           {/* Concise Summary */}
-                          <div className="text-rose-400 font-medium">
-                            {stepCleanMsg}
+                          <div className="font-medium">
+                            <ExpandableErrorMessage
+                              message={stepCleanMsg}
+                              contextTitle={`Step ${step.stepIndex} (${step.action}) Failure`}
+                            />
                           </div>
 
                           {/* Assertion expected vs actual */}
@@ -1295,6 +1308,18 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
           testCaseName={execution.testCaseId}
           traceArtifact={execution.traceArtifact}
           onClose={() => setShowTraceViewer(false)}
+        />
+      )}
+
+      {/* Dataset Variables Viewer Modal */}
+      {isViewingDataset && execution && (
+        <DatasetViewerModal
+          isOpen={isViewingDataset}
+          iterationIndex={execution.dataIterationIndex}
+          totalIterations={execution.totalIterations}
+          testCaseName={execution.testCaseName}
+          datasetSummary={execution.iterationDataSummary}
+          onClose={() => setIsViewingDataset(false)}
         />
       )}
     </div>

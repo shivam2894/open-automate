@@ -690,8 +690,17 @@ describe('Stage 7: Test Suites Frontend', () => {
       await waitFor(() => {
         expect(screen.getByText('#1')).toBeInTheDocument();
         expect(screen.getByText('#2')).toBeInTheDocument();
-        expect(screen.getByText('username=admin, password=[MASKED]')).toBeInTheDocument();
-        expect(screen.getByText('username=guest, password=[MASKED]')).toBeInTheDocument();
+        // Replaced inline dataset summaries with View Dataset action buttons
+        expect(screen.getAllByRole('button', { name: /View Dataset/i })).toHaveLength(2);
+      });
+
+      // Clicking View Dataset opens the dedicated dataset viewer modal
+      fireEvent.click(screen.getAllByRole('button', { name: /View Dataset/i })[0]);
+      await waitFor(() => {
+        expect(screen.getByText(/Iteration #1/i)).toBeInTheDocument();
+        expect(screen.getByText('username')).toBeInTheDocument();
+        expect(screen.getByText('admin')).toBeInTheDocument();
+        expect(screen.getByText('[MASKED]')).toBeInTheDocument();
       });
     });
 

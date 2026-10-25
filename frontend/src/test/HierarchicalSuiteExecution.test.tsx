@@ -337,9 +337,21 @@ describe('Hierarchical Data-Driven Test Suite Execution UI', () => {
 
     await waitFor(() => {
       expect(screen.getByText('#5')).toBeInTheDocument();
-      expect(screen.getByText('username=hacker, role=blocked')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /View Dataset/i })).toBeInTheDocument();
       expect(screen.queryByText('#12')).not.toBeInTheDocument();
     });
+
+    // Clicking View Dataset opens modal and displays the variables
+    fireEvent.click(screen.getByRole('button', { name: /View Dataset/i }));
+    await waitFor(() => {
+      expect(screen.getByText(/Iteration #5/i)).toBeInTheDocument();
+      expect(screen.getByText('username')).toBeInTheDocument();
+      expect(screen.getByText('hacker')).toBeInTheDocument();
+    });
+
+    // Close the dataset viewer modal
+    const closeDatasetModalBtn = screen.getByRole('button', { name: /Close dialog/i });
+    fireEvent.click(closeDatasetModalBtn);
 
     // Close iteration modal using Done button
     const doneBtn = screen.getByRole('button', { name: /Done/i });

@@ -284,5 +284,100 @@ class ExecutionReportExporterTest {
         assertThat(html).contains("&lt;script&gt;evil()&lt;/script&gt;");
         assertThat(html).contains("&quot; onmouseover=&quot;alert(&#39;xss&#39;)&quot; &lt;svg onload=alert(1)&gt;");
     }
+
+    @Test
+    @DisplayName("renderViewDatasetButton generates compact action with masked data and safe attributes")
+    void testRenderViewDatasetButton() {
+        String rawDataset = "{\"username\":\"standard_user\",\"password\":\"superSecret!\"}";
+        String btnHtml = ExecutionReportExporter.renderViewDatasetButton(3, "Login Test", rawDataset);
+
+        assertThat(btnHtml).contains("class=\"btn-view-dataset\"");
+        assertThat(btnHtml).contains("data-iter=\"#3\"");
+        assertThat(btnHtml).contains("data-tc=\"Login Test\"");
+        assertThat(btnHtml).contains("View Dataset");
+        assertThat(btnHtml).doesNotContain("superSecret!");
+        assertThat(btnHtml).contains("[PROTECTED]");
+        assertThat(btnHtml).contains("&quot;password&quot;:&quot;[PROTECTED]&quot;");
+
+        // Empty/null summary returns empty string
+        assertThat(ExecutionReportExporter.renderViewDatasetButton(1, "Test", null)).isEmpty();
+        assertThat(ExecutionReportExporter.renderViewDatasetButton(1, "Test", "   ")).isEmpty();
+    }
+
+    @Test
+    @DisplayName("renderExpandableErrorMessage truncates long messages and preserves short ones")
+    void testRenderExpandableErrorMessage() {
+        // Short message (< 120 chars)
+        String shortMsg = "Step 2 failed: Element timed out after 5000ms";
+        String shortHtml = ExecutionReportExporter.renderExpandableErrorMessage(shortMsg, "Context");
+        assertThat(shortHtml).contains("class=\"step-err-text\"");
+        assertThat(shortHtml).contains(shortMsg);
+        assertThat(shortHtml).doesNotContain("err-more-chip");
+        assertThat(shortHtml).doesNotContain("...");
+
+        // Long message (> 120 chars)
+        String longMsg = "Step 10 (Click btn_remove_sauce_labs_bolt_t_shirt) failed: The target element 'btn_remove_sauce_labs_bolt_t_shirt' could not be located on the page after cascading 8 priority locator strategies.";
+        String longHtml = ExecutionReportExporter.renderExpandableErrorMessage(longMsg, "Test-2 (Iter #3)");
+        assertThat(longHtml).contains("class=\"expandable-error-container\"");
+        assertThat(longHtml).contains("class=\"expandable-error-preview\"");
+        assertThat(longHtml).contains("class=\"err-text-preview\"");
+        assertThat(longHtml).contains("class=\"err-more-chip\"");
+        assertThat(longHtml).contains("View Full");
+        assertThat(longHtml).contains("...");
+        assertThat(longHtml).contains("class=\"err-hover-tooltip\"");
+        assertThat(longHtml).contains("data-title=\"Test-2 (Iter #3)\"");
+        assertThat(longHtml).contains("data-full-error=");
+
+        // Sensitive password in error is masked
+        String secretError = "Validation failed: password='superSecretPassword!' is invalid and exceeded length limit of 120 characters in system diagnostic log trace!";
+        String secretHtml = ExecutionReportExporter.renderExpandableErrorMessage(secretError, "Security Test");
+        assertThat(secretHtml).doesNotContain("superSecretPassword!");
+        assertThat(secretHtml).contains("[PROTECTED]");
+
+        // Empty/null returns empty string
+        assertThat(ExecutionReportExporter.renderExpandableErrorMessage(null, null)).isEmpty();
+        assertThat(ExecutionReportExporter.renderExpandableErrorMessage("   ", null)).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Standalone suite HTML report embeds dataset and error modal overlays and offline script")
+    void testStandaloneSuiteHtmlReportEmbedsModalsAndScript() {
+        SuiteExecutionResult suiteResult = new SuiteExecutionResult(
+                "sexec-modal-check",
+                "p1",
+                "suite-1",
+                "Modal Check Suite",
+                FailurePolicy.CONTINUE_ON_FAILURE,
+                SuiteBrowserMode.ISOLATED
+        );
+        suiteResult.setStatus(SuiteExecutionStatus.FAILED);
+        suiteResult.setDataDriven(true);
+
+        TestCaseExecutionSummary iter = new TestCaseExecutionSummary(1, "tc-1", "Data Iteration [1/1]");
+        iter.setStatus(TestCaseExecutionSummaryStatus.FAILED);
+        iter.setIterationIndex(1);
+        iter.setIterationDataSummary("{\"user\":\"test_user\",\"password\":\"secret123\"}");
+        iter.setErrorMessage("Step 5 failed: Long diagnostic error message explaining that element could not be found anywhere on current document DOM hierarchy after timeout");
+        suiteResult.setTestCaseResults(List.of(iter));
+
+        String html = exporter.exportSuiteToHtml(suiteResult);
+
+        // Contains View Dataset button and NOT inline data summary
+        assertThat(html).contains("class=\"btn-view-dataset\"");
+        assertThat(html).contains("class=\"iter-name-stack\"");
+        assertThat(html).contains("data-dataset=");
+        assertThat(html).doesNotContain("{\"user\":\"test_user\""); // Not displayed inline in cell text
+
+        // Contains expandable error message with preview
+        assertThat(html).contains("class=\"expandable-error-container\"");
+        assertThat(html).contains("View Full");
+
+        // Contains offline modals and script
+        assertThat(html).contains("id=\"datasetModalOverlay\"");
+        assertThat(html).contains("id=\"errorModalOverlay\"");
+        assertThat(html).contains("function openDatasetModal(");
+        assertThat(html).contains("function openErrorModal(");
+        assertThat(html).contains("e.key === 'Escape'");
+    }
 }
 
