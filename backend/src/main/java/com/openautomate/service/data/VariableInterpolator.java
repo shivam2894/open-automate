@@ -20,8 +20,8 @@ public class VariableInterpolator {
 
     private static final Logger log = LoggerFactory.getLogger(VariableInterpolator.class);
 
-    // Matches ${varName} or ${data.varName}
-    private static final Pattern VARIABLE_PATTERN = Pattern.compile("\\$\\{([a-zA-Z0-9_.-]+)\\}");
+    // Matches ${varName}, {varName}, ${data.varName}, or {data.varName}
+    private static final Pattern VARIABLE_PATTERN = Pattern.compile("\\$?\\{([a-zA-Z0-9_.-]+)\\}");
     // Matches sensitive parameter names
     private static final Pattern SENSITIVE_KEY_PATTERN = Pattern.compile("(?i).*(password|passwd|pwd|secret|token).*");
 
@@ -45,7 +45,7 @@ public class VariableInterpolator {
      * @return interpolated string with variable values substituted
      */
     public String interpolate(String input, Map<String, String> rowVariables, Map<String, String> columnMapping) {
-        if (input == null || !input.contains("${")) {
+        if (input == null || !input.contains("{")) {
             return input;
         }
 
@@ -202,5 +202,35 @@ public class VariableInterpolator {
             }
         }
         return combined;
+    }
+
+    /**
+     * Extracts all variable names referenced in test steps via ${varName} or ${data.varName}.
+     */
+    public static Set<String> extractVariableNames(List<TestStep> steps) {
+        Set<String> variables = new LinkedHashSet<>();
+        if (steps == null) return variables;
+        for (TestStep step : steps) {
+            if (step.getParameters() != null) {
+                for (Object val : step.getParameters().values()) {
+                    if (val instanceof String) {
+                        extractVariablesFromString((String) val, variables);
+                    }
+                }
+            }
+        }
+        return variables;
+    }
+
+    private static void extractVariablesFromString(String str, Set<String> variables) {
+        if (str == null || !str.contains("{")) return;
+        Matcher matcher = VARIABLE_PATTERN.matcher(str);
+        while (matcher.find()) {
+            String token = matcher.group(1);
+            if (token.startsWith("data.")) {
+                token = token.substring(5);
+            }
+            variables.add(token);
+        }
     }
 }

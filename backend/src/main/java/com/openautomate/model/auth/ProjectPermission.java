@@ -23,6 +23,10 @@ public enum ProjectPermission {
     TEST_SUITE_READ(Set.of(ProjectRole.OWNER, ProjectRole.MAINTAINER, ProjectRole.VIEWER)),
     TEST_SUITE_WRITE(Set.of(ProjectRole.OWNER, ProjectRole.MAINTAINER)),
 
+    DATASET_READ(Set.of(ProjectRole.OWNER, ProjectRole.MAINTAINER, ProjectRole.VIEWER)),
+    DATASET_WRITE(Set.of(ProjectRole.OWNER, ProjectRole.MAINTAINER)),
+    DATASET_DELETE(Set.of(ProjectRole.OWNER, ProjectRole.MAINTAINER)),
+
     TEST_EXECUTE(Set.of(ProjectRole.OWNER, ProjectRole.MAINTAINER)),
     EXECUTION_READ(Set.of(ProjectRole.OWNER, ProjectRole.MAINTAINER, ProjectRole.VIEWER)),
     ARTIFACT_READ(Set.of(ProjectRole.OWNER, ProjectRole.MAINTAINER, ProjectRole.VIEWER)),

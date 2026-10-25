@@ -23,6 +23,10 @@ public class TestCaseExecutionSummary {
     private String iterationDataSummary;
     private String datasetPath;
     private String datasetSha256;
+    private String datasetId;
+    private String datasetSnapshotId;
+    private String mappingId;
+    private String resolvedMapping;
 
     public TestCaseExecutionSummary() {
     }
@@ -146,6 +150,38 @@ public class TestCaseExecutionSummary {
 
     public void setDatasetSha256(String datasetSha256) {
         this.datasetSha256 = datasetSha256;
+    }
+
+    public String getDatasetId() {
+        return datasetId;
+    }
+
+    public void setDatasetId(String datasetId) {
+        this.datasetId = datasetId;
+    }
+
+    public String getDatasetSnapshotId() {
+        return datasetSnapshotId;
+    }
+
+    public void setDatasetSnapshotId(String datasetSnapshotId) {
+        this.datasetSnapshotId = datasetSnapshotId;
+    }
+
+    public String getMappingId() {
+        return mappingId;
+    }
+
+    public void setMappingId(String mappingId) {
+        this.mappingId = mappingId;
+    }
+
+    public String getResolvedMapping() {
+        return resolvedMapping;
+    }
+
+    public void setResolvedMapping(String resolvedMapping) {
+        this.resolvedMapping = resolvedMapping;
     }
 
     @Override

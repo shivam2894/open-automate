@@ -155,9 +155,44 @@ In accordance with `AGENTS.md` and OpenAutomate reverse-engineering protocols, t
 
 ---
 
-## 6. Conclusion & Next Milestones
+## 6. Dataset Upload and Management Enhancement (Stage 9D Usability Extension)
 
-Stage 9D is **complete, verified, and closed**. All data-driven test execution capabilities adhere strictly to clean-room architectural standards, enterprise security guidelines, and reverse-engineering evidence protocols.
+### 6.1 Usability Gap & Architectural Resolution
+Prior to this enhancement, Data Providers required users to manually type a server-relative file path (`data/users.csv`), assuming files had been manually staged via shell or SSH into the project workspace. To support remote server and container deployments without host filesystem access, a complete browser-driven dataset upload and management workflow was delivered:
+1. **Multipart Upload API**:
+   - `POST /api/v1/projects/{projectId}/datasets` and `/upload` supporting `multipart/form-data`.
+   - Streaming ingestion to isolated temporary buffer files (`.tmp.<uuid>`) with atomic move (`StandardCopyOption.ATOMIC_MOVE`) to `<projectPath>/data/<fileName>`.
+   - Strict filename regex (`^[a-zA-Z0-9._-]+$`) and explicit path traversal rejection (`..`, `/`, `\\`).
+   - Hard limit enforcement: 5 MB file size limit and 500 rows limit validated before committing.
+   - Duplicate collision detection returning HTTP 409 `DatasetConflictException` unless explicit `overwrite=true` is requested.
+2. **Project Files Integration**:
+   - `GET /api/v1/projects/{projectId}/datasets` discovering all eligible `.csv` and `.json` datasets under `data/`, building column/row metadata and computing suite cross-references.
+   - `DELETE /api/v1/projects/{projectId}/datasets` enforcing reference-aware deletion (HTTP 409 `DatasetInUseException` if bound to active test suites unless `force=true`).
+   - React component `DatasetManagementSection` integrated into the Project Overview `structure` tab under `data/` directory.
+3. **Edit Test Suite Modal Integration**:
+   - Native file browser and drag-and-drop dropzone.
+   - Automatic Data Provider path population (`data/<fileName>`) upon successful upload.
+   - Attached dataset card with format badge, row count, column count, replace file action, and detach action.
+   - Duplicate conflict resolution banner with "Overwrite & Replace" action.
+   - Real-time "Validate & Preview" inline execution table.
 
-- **Completed Stage**: Stage 9D (Data-Driven Test Execution).
-- **Next Planned Milestone**: Stage 9E (Scheduled & Headless Autonomous Test Execution). Stage 9E will be undertaken in a separate, dedicated session.
+### 6.2 Test Coverage
+- **Backend**:
+  - `ProjectDatasetServiceTest`: 11/11 tests passing (CSV/JSON upload, size limits, duplicate collision, path traversal rejection, reference-aware deletion, force deletion).
+  - `DatasetControllerTest`: 11/11 tests passing (upload, list, delete, validate, preview, 403 forbidden checks, 409 conflict checks).
+  - `DataDrivenSuiteExecutionIntegrationTest`: 2/2 tests passing.
+  - `ProjectDataFileReaderTest`: 8/8 tests passing.
+- **Frontend**:
+  - `DatasetUploadAndManagement.test.tsx`: 7/7 tests passing (CSV upload, size limit rejection, conflict overwrite, detach, dataset listing, unreferenced deletion, referenced force deletion).
+  - `TestSuite.test.tsx`: 14/14 tests passing.
+  - Full frontend suite: **175 of 175 tests passing** across 25 test files.
+  - Production build: `npm run build` completed with 0 errors.
+
+---
+
+## 7. Conclusion & Next Milestones
+
+Stage 9D (including the Dataset Upload & Management Enhancement) is **fully implemented, verified, and closed**.
+
+- **Completed Subsystems**: Stage 9D Data-Driven Execution Engine, Variable Interpolation, Masking, Multipart Dataset Upload API, Project Files Dataset Management, and Test Suite Data Provider UX.
+- **Next Milestone**: Stage 9E (Persistent Suite Scheduling & Time-Triggered Execution) and Stage 9F (Local Browser Matrix & Closeout) are documented in their respective authoritative reports.

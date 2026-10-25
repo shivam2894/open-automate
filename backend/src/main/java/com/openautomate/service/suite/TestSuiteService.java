@@ -46,6 +46,12 @@ public class TestSuiteService {
     private final TestCaseValidationService testCaseValidationService;
     private final com.openautomate.service.git.GitRepositoryService gitRepositoryService;
     private final com.openautomate.service.auth.ProjectSecurityService securityService;
+    private com.openautomate.repository.DatasetJpaRepository datasetRepository;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setDatasetRepository(com.openautomate.repository.DatasetJpaRepository datasetRepository) {
+        this.datasetRepository = datasetRepository;
+    }
 
     @org.springframework.beans.factory.annotation.Autowired
     public TestSuiteService(ProjectRegistryService registryService,
@@ -62,6 +68,18 @@ public class TestSuiteService {
         this.testCaseValidationService = java.util.Objects.requireNonNull(testCaseValidationService, "TestCaseValidationService must not be null");
         this.gitRepositoryService = gitRepositoryService;
         this.securityService = java.util.Objects.requireNonNull(securityService, "ProjectSecurityService must not be null");
+    }
+
+    public TestSuiteService(ProjectRegistryService registryService,
+                            TestSuiteFilesystemService filesystemService,
+                            TestCaseFilesystemService testCaseFilesystemService,
+                            ObjectRepositoryFilesystemService objectFilesystemService,
+                            TestCaseValidationService testCaseValidationService,
+                            com.openautomate.service.git.GitRepositoryService gitRepositoryService,
+                            com.openautomate.service.auth.ProjectSecurityService securityService,
+                            com.openautomate.repository.DatasetJpaRepository datasetRepository) {
+        this(registryService, filesystemService, testCaseFilesystemService, objectFilesystemService, testCaseValidationService, gitRepositoryService, securityService);
+        this.datasetRepository = datasetRepository;
     }
 
     public TestSuiteService(ProjectRegistryService registryService,
@@ -510,18 +528,11 @@ public class TestSuiteService {
 
             if (link.getDataProvider() != null) {
                 com.openautomate.model.data.DataProviderConfig dp = link.getDataProvider();
-                if (dp.getFile() == null || dp.getFile().isBlank()) {
-                    issues.add(new ValidationIssue("testCases[" + i + "].dataProvider.file", "Data provider dataset file path cannot be empty", ValidationSeverity.ERROR));
-                } else {
-                    try {
-                        Path resolved = projectPath.resolve(dp.getFile().trim()).normalize();
-                        if (!java.nio.file.Files.exists(resolved)) {
-                            issues.add(new ValidationIssue("testCases[" + i + "].dataProvider.file", "Dataset file not found: " + dp.getFile(), ValidationSeverity.ERROR));
-                        } else if (java.nio.file.Files.isDirectory(resolved)) {
-                            issues.add(new ValidationIssue("testCases[" + i + "].dataProvider.file", "Dataset path must be a file, not a directory: " + dp.getFile(), ValidationSeverity.ERROR));
-                        }
-                    } catch (Exception ex) {
-                        issues.add(new ValidationIssue("testCases[" + i + "].dataProvider.file", "Invalid dataset file path: " + ex.getMessage(), ValidationSeverity.ERROR));
+                if (dp.getDatasetId() == null || dp.getDatasetId().isBlank()) {
+                    issues.add(new ValidationIssue("testCases[" + i + "].dataProvider.datasetId", "Data provider dataset ID cannot be empty", ValidationSeverity.ERROR));
+                } else if (datasetRepository != null) {
+                    if (datasetRepository.findById(dp.getDatasetId().trim()).isEmpty()) {
+                        issues.add(new ValidationIssue("testCases[" + i + "].dataProvider.datasetId", "Dataset not found: " + dp.getDatasetId(), ValidationSeverity.ERROR));
                     }
                 }
             }

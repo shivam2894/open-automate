@@ -39,7 +39,12 @@ import {
   SuiteSchedule,
   CreateSchedulePayload,
   UpdateSchedulePayload,
-  DatasetPreviewResponse,
+  DatasetUploadResponse,
+  DatasetMetadata,
+  DatasetGridResponse,
+  DatasetVariableMapping,
+  CreateMappingRequest,
+  SaveDatasetEditsRequest,
   GitStatusResponse,
   GitCommitSummary,
   GitCommitDetail,
@@ -843,12 +848,59 @@ export const api = {
     return handleResponse<SuiteExecutionResult[]>(res);
   },
 
-  // Stage 9D: Data-Driven Execution APIs
-  async validateDataset(
+  // Centralized Data Manager APIs
+  async uploadDataset(
     projectId: string,
-    payload: { file: string; type?: string }
-  ): Promise<DatasetPreviewResponse> {
-    const res = await fetch(`${BASE_URL}/projects/${encodeURIComponent(projectId)}/datasets/validate`, {
+    file: File,
+    format?: string,
+    overwrite?: boolean
+  ): Promise<DatasetUploadResponse> {
+    const formData = new FormData();
+    formData.append('file', file);
+    if (format) {
+      formData.append('format', format);
+    }
+    if (overwrite) {
+      formData.append('overwrite', 'true');
+    }
+
+    const res = await authFetch(`${BASE_URL}/projects/${encodeURIComponent(projectId)}/datasets/import`, {
+      method: 'POST',
+      body: formData,
+    });
+    return handleResponse<DatasetUploadResponse>(res);
+  },
+
+  async listDatasets(projectId: string): Promise<DatasetMetadata[]> {
+    const res = await authFetch(`${BASE_URL}/projects/${encodeURIComponent(projectId)}/datasets`, {
+      method: 'GET',
+      headers: { Accept: 'application/json' },
+    });
+    return handleResponse<DatasetMetadata[]>(res);
+  },
+
+  async getDataset(projectId: string, datasetId: string): Promise<DatasetMetadata> {
+    const res = await authFetch(`${BASE_URL}/projects/${encodeURIComponent(projectId)}/datasets/${encodeURIComponent(datasetId)}`, {
+      method: 'GET',
+      headers: { Accept: 'application/json' },
+    });
+    return handleResponse<DatasetMetadata>(res);
+  },
+
+  async getDatasetGrid(projectId: string, datasetId: string, page = 1, pageSize = 50): Promise<DatasetGridResponse> {
+    const res = await authFetch(`${BASE_URL}/projects/${encodeURIComponent(projectId)}/datasets/${encodeURIComponent(datasetId)}/grid?page=${page}&pageSize=${pageSize}`, {
+      method: 'GET',
+      headers: { Accept: 'application/json' },
+    });
+    return handleResponse<DatasetGridResponse>(res);
+  },
+
+  async saveDatasetEdits(
+    projectId: string,
+    datasetId: string,
+    payload: SaveDatasetEditsRequest
+  ): Promise<DatasetMetadata> {
+    const res = await authFetch(`${BASE_URL}/projects/${encodeURIComponent(projectId)}/datasets/${encodeURIComponent(datasetId)}/save`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -856,23 +908,93 @@ export const api = {
       },
       body: JSON.stringify(payload),
     });
-    return handleResponse<DatasetPreviewResponse>(res);
+    return handleResponse<DatasetMetadata>(res);
   },
 
-  async previewDataset(
-    projectId: string,
-    file: string,
-    type?: string
-  ): Promise<DatasetPreviewResponse> {
-    const params = new URLSearchParams({ file });
-    if (type) {
-      params.append('type', type);
+  async downloadDataset(projectId: string, datasetId: string): Promise<Blob> {
+    const res = await authFetch(`${BASE_URL}/projects/${encodeURIComponent(projectId)}/datasets/${encodeURIComponent(datasetId)}/download`, {
+      method: 'GET',
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({ message: 'Download failed' }));
+      throw new Error(err.message || 'Download failed');
     }
-    const res = await fetch(`${BASE_URL}/projects/${encodeURIComponent(projectId)}/datasets/preview?${params.toString()}`, {
+    return res.blob();
+  },
+
+  async deleteDataset(projectId: string, datasetId: string): Promise<void> {
+    const res = await authFetch(`${BASE_URL}/projects/${encodeURIComponent(projectId)}/datasets/${encodeURIComponent(datasetId)}`, {
+      method: 'DELETE',
+    });
+    if (!res.ok) {
+      await handleResponse<void>(res);
+    }
+  },
+
+  async listDatasetMappings(projectId: string, datasetId: string): Promise<DatasetVariableMapping[]> {
+    const res = await authFetch(`${BASE_URL}/projects/${encodeURIComponent(projectId)}/datasets/${encodeURIComponent(datasetId)}/mappings`, {
       method: 'GET',
       headers: { Accept: 'application/json' },
     });
-    return handleResponse<DatasetPreviewResponse>(res);
+    return handleResponse<DatasetVariableMapping[]>(res);
+  },
+
+  async createDatasetMapping(
+    projectId: string,
+    datasetId: string,
+    payload: CreateMappingRequest
+  ): Promise<DatasetVariableMapping> {
+    const res = await authFetch(`${BASE_URL}/projects/${encodeURIComponent(projectId)}/datasets/${encodeURIComponent(datasetId)}/mappings`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+      },
+      body: JSON.stringify(payload),
+    });
+    return handleResponse<DatasetVariableMapping>(res);
+  },
+
+  async updateDatasetMapping(
+    projectId: string,
+    datasetId: string,
+    mappingId: string,
+    payload: CreateMappingRequest
+  ): Promise<DatasetVariableMapping> {
+    const res = await authFetch(`${BASE_URL}/projects/${encodeURIComponent(projectId)}/datasets/${encodeURIComponent(datasetId)}/mappings/${encodeURIComponent(mappingId)}`, {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+      },
+      body: JSON.stringify(payload),
+    });
+    return handleResponse<DatasetVariableMapping>(res);
+  },
+
+  async deleteDatasetMapping(projectId: string, datasetId: string, mappingId: string): Promise<void> {
+    const res = await authFetch(`${BASE_URL}/projects/${encodeURIComponent(projectId)}/datasets/${encodeURIComponent(datasetId)}/mappings/${encodeURIComponent(mappingId)}`, {
+      method: 'DELETE',
+    });
+    if (!res.ok) {
+      await handleResponse<void>(res);
+    }
+  },
+
+  async autoMatchDatasetColumns(
+    projectId: string,
+    datasetId: string,
+    variables: string[]
+  ): Promise<Record<string, string>> {
+    const res = await authFetch(`${BASE_URL}/projects/${encodeURIComponent(projectId)}/datasets/${encodeURIComponent(datasetId)}/mappings/auto-match`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+      },
+      body: JSON.stringify(variables),
+    });
+    return handleResponse<Record<string, string>>(res);
   },
 
   // Stage 9E: Persistent Suite Scheduling APIs

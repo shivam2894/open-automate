@@ -1355,16 +1355,18 @@ graph TD
   - Add Parallel Workers input/slider to `TestSuiteEditorModal`.
   - Show worker count in `SuiteExecutionModal`.
 
-### Increment 9D — Data-Driven CSV/JSON Parameter Provider & Iteration Runner
-- **Objective**: Allow test cases in suites to bind external CSV/JSON datasets and execute iterations over data rows.
+### Increment 9D — Data-Driven CSV/JSON Parameter Provider, Iteration Runner & Dataset Management
+- **Objective**: Allow test cases in suites to bind external CSV/JSON datasets, upload datasets directly via the UI, manage files in project workspace `data/`, and execute parameter iterations over data rows.
 - **Backend Changes**:
   - Add `com.fasterxml.jackson.dataformat:jackson-dataformat-csv:2.17.2` dependency.
   - Extend `TestSuiteTestCaseLink` with `DataProviderConfig` (`type`, `file`, `mapping`).
   - Implement `ProjectDataFileReader` with `.toRealPath()` symlink and path traversal defenses under project lock, opening file channels directly under lock with bounded complete-file buffering and SHA-256 calculation.
+  - Implement `ProjectDatasetService` and `DatasetController` for multipart upload (`POST /upload`), listing (`GET`), and reference-aware deletion (`DELETE`) with explicit overwrite and force guards.
   - Implement parameter binding and variable interpolation `${var}` in `StepExecutor`.
   - Update `SuiteExecutionService` to expand data-driven links into virtual iteration executions.
 - **Frontend Changes**:
-  - Add Data Provider configuration section in `TestSuiteEditorModal`.
+  - Add Data Provider configuration section in `TestSuiteEditorModal` with native file selection, drag-and-drop upload, automatic path population (`data/<fileName>`), collision detection banner, and detach action.
+  - Add `DatasetManagementSection` to Project Files (`structure` tab) providing dataset listing, column/row metadata badges, suite reference indicators, preview modal, and reference-aware deletion with warning modal.
 
 ### Increment 9E — Persistent Suite Scheduling & Time-Triggered Execution
 - **Objective**: Implement database-backed cron scheduling for test suites with automated execution, immutable Git revision pinning, and security verification.

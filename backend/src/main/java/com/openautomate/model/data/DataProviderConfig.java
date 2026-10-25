@@ -7,53 +7,57 @@ import java.util.Map;
 import java.util.Objects;
 
 /**
- * Configuration for binding external CSV/JSON datasets to test cases or suite links.
+ * Configuration for binding managed datasets and mapping profiles to test cases or suite links.
  */
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public class DataProviderConfig {
 
-    private DataProviderType type = DataProviderType.CSV;
-    private String file;
-    private Map<String, String> mapping = new LinkedHashMap<>();
+    private String datasetId;
+    private String mappingId;
+    private Map<String, String> mappingOverrides = new LinkedHashMap<>();
 
     public DataProviderConfig() {
     }
 
-    public DataProviderConfig(DataProviderType type, String file) {
-        this.type = type;
-        this.file = file;
+    public DataProviderConfig(String datasetId) {
+        this.datasetId = datasetId;
     }
 
-    public DataProviderConfig(DataProviderType type, String file, Map<String, String> mapping) {
-        this.type = type;
-        this.file = file;
-        if (mapping != null) {
-            this.mapping = new LinkedHashMap<>(mapping);
+    public DataProviderConfig(String datasetId, String mappingId) {
+        this.datasetId = datasetId;
+        this.mappingId = mappingId;
+    }
+
+    public DataProviderConfig(String datasetId, String mappingId, Map<String, String> mappingOverrides) {
+        this.datasetId = datasetId;
+        this.mappingId = mappingId;
+        if (mappingOverrides != null) {
+            this.mappingOverrides = new LinkedHashMap<>(mappingOverrides);
         }
     }
 
-    public DataProviderType getType() {
-        return type;
+    public String getDatasetId() {
+        return datasetId;
     }
 
-    public void setType(DataProviderType type) {
-        this.type = type;
+    public void setDatasetId(String datasetId) {
+        this.datasetId = datasetId;
     }
 
-    public String getFile() {
-        return file;
+    public String getMappingId() {
+        return mappingId;
     }
 
-    public void setFile(String file) {
-        this.file = file;
+    public void setMappingId(String mappingId) {
+        this.mappingId = mappingId;
     }
 
-    public Map<String, String> getMapping() {
-        return mapping;
+    public Map<String, String> getMappingOverrides() {
+        return mappingOverrides;
     }
 
-    public void setMapping(Map<String, String> mapping) {
-        this.mapping = mapping != null ? new LinkedHashMap<>(mapping) : new LinkedHashMap<>();
+    public void setMappingOverrides(Map<String, String> mappingOverrides) {
+        this.mappingOverrides = mappingOverrides != null ? new LinkedHashMap<>(mappingOverrides) : new LinkedHashMap<>();
     }
 
     @Override
@@ -61,22 +65,22 @@ public class DataProviderConfig {
         if (this == o) return true;
         if (o == null || getClass() != o.getClass()) return false;
         DataProviderConfig that = (DataProviderConfig) o;
-        return type == that.type &&
-                Objects.equals(file, that.file) &&
-                Objects.equals(mapping, that.mapping);
+        return Objects.equals(datasetId, that.datasetId) &&
+                Objects.equals(mappingId, that.mappingId) &&
+                Objects.equals(mappingOverrides, that.mappingOverrides);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(type, file, mapping);
+        return Objects.hash(datasetId, mappingId, mappingOverrides);
     }
 
     @Override
     public String toString() {
         return "DataProviderConfig{" +
-                "type=" + type +
-                ", file='" + file + '\'' +
-                ", mapping=" + mapping +
+                "datasetId='" + datasetId + '\'' +
+                ", mappingId='" + mappingId + '\'' +
+                ", mappingOverrides=" + mappingOverrides +
                 '}';
     }
 }

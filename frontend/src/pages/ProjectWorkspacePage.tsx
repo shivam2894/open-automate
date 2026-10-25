@@ -21,6 +21,7 @@ import {
   GitBranch as GitBranchIcon,
   Users,
   Key,
+  Database,
 } from 'lucide-react';
 import { api, ApiClientError } from '../api/client';
 import { ProjectDetails } from '../types';
@@ -33,9 +34,10 @@ import { TestSuiteListSection } from '../components/suites/TestSuiteListSection'
 import { GitCollaborationSection } from '../components/git/GitCollaborationSection';
 import { ProjectMembersSection } from '../components/projects/ProjectMembersSection';
 import { ServiceAccountsSection } from '../components/projects/ServiceAccountsSection';
+import { DatasetManagementSection } from '../components/data/DatasetManagementSection';
 import { InAppLayoutContext } from '../components/layout/AppLayout';
 
-type TabType = 'overview' | 'objects' | 'spy' | 'recorder' | 'tests' | 'suites' | 'executions' | 'git' | 'structure' | 'members' | 'service-accounts';
+type TabType = 'overview' | 'objects' | 'spy' | 'recorder' | 'tests' | 'suites' | 'data' | 'executions' | 'git' | 'structure' | 'members' | 'service-accounts';
 
 export const ProjectWorkspacePage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
@@ -254,6 +256,17 @@ export const ProjectWorkspacePage: React.FC = () => {
             >
               <FolderKanban className="w-4 h-4" />
               <span>Test Suites</span>
+            </button>
+            <button
+              onClick={() => setActiveTab('data')}
+              className={`flex items-center gap-2 px-4 py-2.5 text-sm font-semibold rounded-t-xl transition-colors border-b-2 -mb-px ${
+                activeTab === 'data'
+                  ? 'text-indigo-400 border-indigo-500 bg-slate-800/80'
+                  : 'text-slate-400 border-transparent hover:text-slate-200 hover:bg-slate-800/40'
+              }`}
+            >
+              <Database className="w-4 h-4" />
+              <span>Data Manager</span>
             </button>
             <button
               onClick={() => setActiveTab('executions')}
@@ -564,6 +577,12 @@ export const ProjectWorkspacePage: React.FC = () => {
               </div>
             </div>
           </div>
+        </div>
+      )}
+
+      {activeTab === 'data' && (
+        <div className="animate-fadeIn h-full">
+          <DatasetManagementSection projectId={project.id} />
         </div>
       )}
 

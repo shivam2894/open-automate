@@ -50,6 +50,19 @@ public class SuiteTestCaseExecutionEntity {
     @Column(name = "iteration_data_summary", columnDefinition = "TEXT")
     private String iterationDataSummary;
 
+    @Column(name = "dataset_id", length = 64)
+    private String datasetId;
+
+    @Column(name = "dataset_snapshot_id", length = 64)
+    private String datasetSnapshotId;
+
+    @Column(name = "mapping_id", length = 64)
+    private String mappingId;
+
+    @org.hibernate.annotations.JdbcTypeCode(org.hibernate.type.SqlTypes.JSON)
+    @Column(name = "resolved_mapping", columnDefinition = "jsonb")
+    private String resolvedMapping;
+
     public SuiteTestCaseExecutionEntity() {
     }
 
@@ -68,6 +81,10 @@ public class SuiteTestCaseExecutionEntity {
         entity.setIterationIndex(model.getIterationIndex() != null && model.getIterationIndex() > 0 ? model.getIterationIndex() : 1);
         entity.setTotalIterations(model.getTotalIterations() != null && model.getTotalIterations() > 0 ? model.getTotalIterations() : 1);
         entity.setIterationDataSummary(model.getIterationDataSummary());
+        entity.setDatasetId(model.getDatasetId());
+        entity.setDatasetSnapshotId(model.getDatasetSnapshotId());
+        entity.setMappingId(model.getMappingId());
+        entity.setResolvedMapping(model.getResolvedMapping());
         return entity;
     }
 
@@ -83,6 +100,10 @@ public class SuiteTestCaseExecutionEntity {
         model.setIterationIndex(this.iterationIndex);
         model.setTotalIterations(this.totalIterations);
         model.setIterationDataSummary(this.iterationDataSummary);
+        model.setDatasetId(this.datasetId);
+        model.setDatasetSnapshotId(this.datasetSnapshotId);
+        model.setMappingId(this.mappingId);
+        model.setResolvedMapping(this.resolvedMapping);
         return model;
     }
 
@@ -180,6 +201,38 @@ public class SuiteTestCaseExecutionEntity {
 
     public void setIterationDataSummary(String iterationDataSummary) {
         this.iterationDataSummary = iterationDataSummary;
+    }
+
+    public String getDatasetId() {
+        return datasetId;
+    }
+
+    public void setDatasetId(String datasetId) {
+        this.datasetId = datasetId;
+    }
+
+    public String getDatasetSnapshotId() {
+        return datasetSnapshotId;
+    }
+
+    public void setDatasetSnapshotId(String datasetSnapshotId) {
+        this.datasetSnapshotId = datasetSnapshotId;
+    }
+
+    public String getMappingId() {
+        return mappingId;
+    }
+
+    public void setMappingId(String mappingId) {
+        this.mappingId = mappingId;
+    }
+
+    public String getResolvedMapping() {
+        return resolvedMapping;
+    }
+
+    public void setResolvedMapping(String resolvedMapping) {
+        this.resolvedMapping = resolvedMapping;
     }
 
     @Override

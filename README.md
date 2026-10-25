@@ -135,7 +135,7 @@ cd backend
 mvn test
 ```
 
-Executes 242 unit and integration tests covering:
+Executes 750+ unit, integration, and security tests covering:
 - Project creation, listing, retrieval, and non-destructive unregistration.
 - Path traversal and security validations.
 - Concurrency, registry persistence, and corrupt registry recovery.
@@ -205,6 +205,12 @@ Executes 242 unit and integration tests covering:
   - Pre-existing destination protection: failed Git and ZIP imports track directory creation and never delete pre-existing user directories.
   - Git Import destination inspection and non-destructive HEAD commit comparison: resolves local HEAD SHA and queries remote branch/tag HEAD SHA via JGit `lsRemoteRepository` (zero local/remote modifications); non-blocking warning with abbreviated commit SHAs if commits differ.
   - Reusing and registering existing project directories directly without re-cloning or overwriting local state.
+- **Centralized Data Manager**:
+  - Flyway V8 schema migration (`datasets`, `dataset_variable_mappings`, `dataset_execution_snapshots`, and `suite_test_case_executions` alterations).
+  - Multi-format ingestion handlers: CSV/TSV (RFC 4180), JSON (arrays and object wrappers), Excel XLS/XLSX (Apache POI 5.3.0, ZIP bomb ratio defense, formula cached evaluation, missing `<v>` fallback, formula injection defense), XML (XXE defense with disallowed DOCTYPE and external entities), and YAML/YML (SafeConstructor).
+  - Suite execution integration: point-in-time snapshot persistence with atomic deduplication (`insertOrReuseSnapshot`), 4-tier variable mapping resolution, frozen mapping audit in `suite_test_case_executions.resolved_mapping`, and fail-fast initialization rollback.
+  - Concurrency & crash recovery: Project ReadWriteLock, optimistic locking (`version`), pre-edit backup (`.bak`), atomic move (`.tmp`), startup reconciler.
+  - RBAC: `DATASET_READ`, `DATASET_WRITE`, `DATASET_DELETE` with security audit logging.
 
 ### Frontend Tests (Vitest + React Testing Library)
 
@@ -213,7 +219,7 @@ cd frontend
 npm test -- --run
 ```
 
-Executes 106 unit and integration tests covering:
+Executes 180 unit and integration tests covering:
 - Projects list view (empty, loading, and populated states) and Project Import Modal (Git URL & ZIP archive with size limits).
 - Project creation with Git options (`INIT_LOCAL`, `CONNECT_REMOTE`, `DEFERRED`).
 - First-class Git Collaboration section with repository status, upstream tracking, ahead/behind badges, AES-256-GCM credentials management, grouped working tree changes, commit comparison, and unified/side-by-side diff viewers.
@@ -221,7 +227,7 @@ Executes 106 unit and integration tests covering:
 - Projects list view (empty, loading, and populated states).
 - Project creation form validation and submission.
 - Backend API error banner presentation.
-- Project workspace metadata, tab switcher (Object Repository, Web Spy, Web Recorder, Test Cases, Test Suites, Executions, Project Overview).
+- Project workspace metadata, tab switcher (Object Repository, Web Spy, Web Recorder, Test Cases, Test Suites, Executions, Data Manager, Project Overview).
 - Non-destructive unregister confirmation workflow.
 - Object repository searchable listing and category filtering.
 - Dynamic locator management (adding, reordering up/down, toggling enabled, exact matching).
@@ -240,6 +246,12 @@ Executes 106 unit and integration tests covering:
 - **Stage 6 Web Recorder UI**: Interactive launcher with URL safety validation, live session status indicator ("RECORDING" / "PAUSED" / "STOPPED"), pause and resume controls, captured action timeline with step badges, inline step parameter editing, step reordering (up/down) and deletion, manual assertion builder modal (`VERIFY_ELEMENT_VISIBLE`, `VERIFY_TEXT`, `VERIFY_TEXT_EQUALS`), test case saving with editable name/description/tags, discard confirmation modal, and immediate post-save playback via Stage 4 runner.
 - **Stage 7 Test Suites UI**: Test suite list with search, tag filters, and latest execution status; test suite creation and editing modal with failure policy selector (`CONTINUE_ON_FAILURE` vs `STOP_ON_FAILURE`); ordered test cases sequence with Move Up/Down controls and duplicate test case prevention; pure offline suite validation; live sequential execution progress modal with live counters and stop reason alert; inspection links directly opening detailed Stage 4 execution results; and historical suite executions drawer.
 - **Stage 8 Execution Evidence & Reports UI**: Direct download buttons for standalone HTML and structured JSON execution reports; fully embedded official **Playwright Trace Viewer (v1.48.0)** with action timeline, Before/Action/After DOM snapshots, and network/console inspectors; canonical Playwright Trace (.zip) export; trace status badges (`RECORDED`, `DISCARDED`, `DISABLED`, `FAILED`); evidence screenshot gallery with thumbnail previews and full-resolution lightbox viewer; step-level screenshot preview buttons; and test suite report downloads.
+- **Centralized Data Manager UI**:
+  - Data Manager tab and searchable catalog with format filters and SHA-256 chips.
+  - Drag-and-drop Import modal supporting 7 file formats with overwrite protection.
+  - Interactive direct-cell input `DatasetGridEditor` with dirty-row tracking, row add/delete, pagination, and conflict resolution banner.
+  - Variable mapping profiles modal with auto-match and default toggle.
+  - Modernized Test Suite Editor Data Provider drawer with dataset and mapping dropdowns.
 
 ---
 
@@ -333,6 +345,23 @@ Executes 106 unit and integration tests covering:
 | `GET` | `/api/v1/projects/{projectId}/suites/{suiteId}/executions` | Lists historical executions for a specific suite (persisted on disk) | `200 OK`, `404 Not Found` |
 | `GET` | `/api/v1/projects/{projectId}/suite-executions` | Lists project-wide suite execution history | `200 OK`, `404 Not Found` |
 
+### Centralized Data Manager & Datasets
+
+| Method | Endpoint | Description | Status Codes |
+| :--- | :--- | :--- | :--- |
+| `POST` | `/api/v1/projects/{projectId}/datasets/upload` | Ingests multipart dataset file (CSV, TSV, JSON, XLS, XLSX, XML, YAML/YML) with format parsing and security validation, saving to `<projectPath>/data/` | `200 OK`, `400 Bad Request`, `403 Forbidden`, `404 Not Found`, `409 Conflict`, `413 Payload Too Large` |
+| `GET` | `/api/v1/projects/{projectId}/datasets` | Lists all datasets for the project with formats, columns, row counts, sizes, SHA-256 hashes, and in-use flags | `200 OK`, `403 Forbidden`, `404 Not Found` |
+| `GET` | `/api/v1/projects/{projectId}/datasets/{datasetId}` | Retrieves full dataset metadata | `200 OK`, `403 Forbidden`, `404 Not Found` |
+| `GET` | `/api/v1/projects/{projectId}/datasets/{datasetId}/download` | Downloads raw dataset file with appropriate MIME type | `200 OK`, `403 Forbidden`, `404 Not Found` |
+| `DELETE` | `/api/v1/projects/{projectId}/datasets/{datasetId}` | Deletes dataset; rejects with 409 Conflict if actively used by running suites | `204 No Content`, `400 Bad Request`, `403 Forbidden`, `404 Not Found`, `409 Conflict` |
+| `GET` | `/api/v1/projects/{projectId}/datasets/{datasetId}/grid` | Fetches dataset grid rows with pagination and column definitions | `200 OK`, `403 Forbidden`, `404 Not Found` |
+| `PUT` | `/api/v1/projects/{projectId}/datasets/{datasetId}/grid` | Saves modified cell/row edits with optimistic version check (`expectedVersion`), pre-edit backup, and atomic move | `200 OK`, `400 Bad Request`, `403 Forbidden`, `404 Not Found`, `409 Conflict` |
+| `GET` | `/api/v1/projects/{projectId}/datasets/{datasetId}/mappings` | Lists named column-to-variable mapping profiles for the dataset | `200 OK`, `403 Forbidden`, `404 Not Found` |
+| `POST` | `/api/v1/projects/{projectId}/datasets/{datasetId}/mappings` | Creates a new named variable mapping profile | `201 Created`, `400 Bad Request`, `403 Forbidden`, `404 Not Found`, `409 Conflict` |
+| `PUT` | `/api/v1/projects/{projectId}/datasets/{datasetId}/mappings/{mappingId}` | Updates variable mapping rules and default profile toggle | `200 OK`, `400 Bad Request`, `403 Forbidden`, `404 Not Found`, `409 Conflict` |
+| `DELETE` | `/api/v1/projects/{projectId}/datasets/{datasetId}/mappings/{mappingId}` | Deletes named variable mapping profile | `204 No Content`, `403 Forbidden`, `404 Not Found` |
+| `POST` | `/api/v1/projects/{projectId}/datasets/{datasetId}/mappings/auto-match` | Computes automatic column-to-variable matching candidates against test case parameters | `200 OK`, `400 Bad Request`, `403 Forbidden`, `404 Not Found` |
+
 ### Persistent Execution Evidence, Screenshots & Reports (Stage 8)
 
 | Method | Endpoint | Description | Status Codes |
@@ -410,5 +439,7 @@ Executes 106 unit and integration tests covering:
 - [x] **Stage 9A**: Safe Execution Cancellation, Thread Cleanup & State Machine Correctness
 - [x] **Stage 9B**: Multi-Worker Parallel Execution & Admission Control (16 global workers, 8 per-project fairness limit)
 - [x] **Stage 9C**: Worker Heartbeats, Lease Recovery & Claim-Generation Fencing Architecture
-- [x] **Stage 9D**: Data-Driven Test Execution (CSV/JSON Datasets, Parameter Interpolation, Safe Ingestion & Workspace Containment, 5-Layer Sensitive Data Masking, Frontend Data Provider Authoring & Preview)
+- [x] **Stage 9D**: Data-Driven Test Execution & Dataset Management (Native CSV/JSON parameterization, Single-Pass Variable Interpolation, Browser-Driven File Upload & Replacement, Project Files Dataset Management, Reference-Aware Deletion, Safe Ingestion & Workspace Containment, 5-Layer Sensitive Data Masking, Frontend Data Provider Authoring & Preview)
 - [x] **Stage 9F**: Local Browser Matrix & Final Stage 9 Closeout (Verified local Playwright engines for Chromium, Firefox, and WebKit on macOS; multi-engine propagation across test cases, sequential and parallel suites; dynamic ExecutionSettings with browser engine selection, suite editor integration, and real-time execution modal status reporting; full 736 backend and 168 frontend regression pass)
+- [x] **Centralized Data Manager**: Multi-format managed dataset subsystem (CSV, TSV, JSON, XLS, XLSX, XML, YAML/YML), authoritative storage under `<projectPath>/data/`, Flyway V8 schema (`datasets`, `dataset_variable_mappings`, `dataset_execution_snapshots`), immutable point-in-time snapshots with native UPSERT deduplication, 4-tier variable interpolation, pessimistic & optimistic concurrency controls, pre-edit backup & startup crash recovery reconciler, dataset RBAC (`DATASET_READ`, `DATASET_WRITE`, `DATASET_DELETE`), interactive React grid editor with dirty-row tracking, variable mapping profiles modal, and modernized Test Suite Editor.
+

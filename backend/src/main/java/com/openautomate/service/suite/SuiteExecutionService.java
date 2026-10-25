@@ -57,6 +57,31 @@ public class SuiteExecutionService {
     private final com.openautomate.service.execution.OpenAutomateConcurrencyGatekeeper concurrencyGatekeeper;
     private final com.openautomate.service.data.ProjectDataFileReader dataFileReader;
     private final com.openautomate.service.data.VariableInterpolator variableInterpolator;
+    private com.openautomate.repository.DatasetJpaRepository datasetRepository;
+    private com.openautomate.repository.DatasetVariableMappingJpaRepository mappingRepository;
+    private com.openautomate.repository.DatasetExecutionSnapshotJpaRepository snapshotRepository;
+    private com.openautomate.service.data.format.DatasetFormatRegistry datasetFormatRegistry;
+    private final com.fasterxml.jackson.databind.ObjectMapper objectMapper = new com.fasterxml.jackson.databind.ObjectMapper();
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setDatasetRepository(com.openautomate.repository.DatasetJpaRepository datasetRepository) {
+        this.datasetRepository = datasetRepository;
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setMappingRepository(com.openautomate.repository.DatasetVariableMappingJpaRepository mappingRepository) {
+        this.mappingRepository = mappingRepository;
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setSnapshotRepository(com.openautomate.repository.DatasetExecutionSnapshotJpaRepository snapshotRepository) {
+        this.snapshotRepository = snapshotRepository;
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setDatasetFormatRegistry(com.openautomate.service.data.format.DatasetFormatRegistry datasetFormatRegistry) {
+        this.datasetFormatRegistry = datasetFormatRegistry;
+    }
 
     private final ExecutorService suiteExecutor = Executors.newCachedThreadPool();
     private final ScheduledExecutorService suiteCleanupWatchdogExecutor = Executors.newSingleThreadScheduledExecutor(r -> {
@@ -95,11 +120,26 @@ public class SuiteExecutionService {
         private final String iterationDataSummary;
         private final String datasetPath;
         private final String datasetSha256;
+        private final String datasetId;
+        private final String datasetSnapshotId;
+        private final String mappingId;
+        private final String resolvedMapping;
 
         public SuiteExecutionTask(int taskIndex, int order, String testCaseId, String testCaseName,
                                   Integer iterationIndex, Integer totalIterations,
                                   Map<String, String> iterationVariables, String iterationDataSummary,
                                   String datasetPath, String datasetSha256) {
+            this(taskIndex, order, testCaseId, testCaseName, iterationIndex, totalIterations,
+                    iterationVariables, iterationDataSummary, datasetPath, datasetSha256,
+                    null, null, null, null);
+        }
+
+        public SuiteExecutionTask(int taskIndex, int order, String testCaseId, String testCaseName,
+                                  Integer iterationIndex, Integer totalIterations,
+                                  Map<String, String> iterationVariables, String iterationDataSummary,
+                                  String datasetPath, String datasetSha256,
+                                  String datasetId, String datasetSnapshotId,
+                                  String mappingId, String resolvedMapping) {
             this.taskIndex = taskIndex;
             this.order = order;
             this.testCaseId = testCaseId;
@@ -110,6 +150,10 @@ public class SuiteExecutionService {
             this.iterationDataSummary = iterationDataSummary;
             this.datasetPath = datasetPath;
             this.datasetSha256 = datasetSha256;
+            this.datasetId = datasetId;
+            this.datasetSnapshotId = datasetSnapshotId;
+            this.mappingId = mappingId;
+            this.resolvedMapping = resolvedMapping;
         }
 
         public int getTaskIndex() { return taskIndex; }
@@ -122,6 +166,10 @@ public class SuiteExecutionService {
         public String getIterationDataSummary() { return iterationDataSummary; }
         public String getDatasetPath() { return datasetPath; }
         public String getDatasetSha256() { return datasetSha256; }
+        public String getDatasetId() { return datasetId; }
+        public String getDatasetSnapshotId() { return datasetSnapshotId; }
+        public String getMappingId() { return mappingId; }
+        public String getResolvedMapping() { return resolvedMapping; }
     }
 
     public static class ActiveSuiteContext {
@@ -365,7 +413,7 @@ public class SuiteExecutionService {
             if (gitRepositoryService != null) {
                 if (rawRevision == null || rawRevision.isBlank()) {
                     GitStatusResponse status = gitRepositoryService.getRepositoryStatus(projectPath);
-                    if (status.getConflictingFiles() != null && !status.getConflictingFiles().isEmpty()) {
+                    if (status != null && status.getConflictingFiles() != null && !status.getConflictingFiles().isEmpty()) {
                         throw new GitOperationException("Cannot execute suite: repository has unresolved merge conflicts in "
                                 + status.getConflictingFiles().size() + " file(s). Please resolve conflicts before executing.");
                     }
@@ -459,82 +507,263 @@ public class SuiteExecutionService {
         String suiteDatasetPath = null;
         String suiteDatasetSha256 = null;
 
-        for (TestSuiteTestCaseLink link : snapshotLinks) {
-            String tcName = link.getTestCaseId();
-            if (commitSha != null && gitRevisionDefinitionResolver != null) {
-                try {
-                    TestCase tcAtRev = gitRevisionDefinitionResolver.readTestCaseAtRevision(projectPath, commitSha, link.getTestCaseId());
-                    if (tcAtRev != null && tcAtRev.getName() != null) {
-                        tcName = tcAtRev.getName();
-                    }
-                } catch (Exception ex) {
-                    log.warn("Could not read test case {} from revision {}: {}", link.getTestCaseId(), commitSha, ex.getMessage());
-                }
-            } else {
-                Optional<TestCase> tcOpt = testCaseFilesystemService.readTestCase(projectPath, link.getTestCaseId());
-                if (tcOpt.isPresent() && tcOpt.get().getName() != null) {
-                    tcName = tcOpt.get().getName();
-                }
-            }
+        try {
+            // Pre-persist initial suite execution record so foreign-key relations
+            // (such as dataset_execution_snapshots referencing suite_executions) are valid
+            historyService.saveExecutionReport(projectPath, result);
 
-            if (link.getDataProvider() != null && link.getDataProvider().getFile() != null && !link.getDataProvider().getFile().isBlank()) {
-                com.openautomate.service.data.DatasetParseResult dataset = dataFileReader.readDataset(projectPath, link.getDataProvider().getFile(), link.getDataProvider().getType());
-                if (suiteDatasetPath == null) {
-                    suiteDatasetPath = link.getDataProvider().getFile();
-                    suiteDatasetSha256 = dataset.getSha256();
+            for (TestSuiteTestCaseLink link : snapshotLinks) {
+                String tcName = link.getTestCaseId();
+                List<com.openautomate.model.TestStep> tcSteps = Collections.emptyList();
+                if (commitSha != null && gitRevisionDefinitionResolver != null) {
+                    try {
+                        TestCase tcAtRev = gitRevisionDefinitionResolver.readTestCaseAtRevision(projectPath, commitSha, link.getTestCaseId());
+                        if (tcAtRev != null) {
+                            if (tcAtRev.getName() != null) {
+                                tcName = tcAtRev.getName();
+                            }
+                            if (tcAtRev.getSteps() != null) {
+                                tcSteps = tcAtRev.getSteps();
+                            }
+                        }
+                    } catch (Exception ex) {
+                        log.warn("Could not read test case {} from revision {}: {}", link.getTestCaseId(), commitSha, ex.getMessage());
+                    }
+                } else {
+                    Optional<TestCase> tcOpt = testCaseFilesystemService.readTestCase(projectPath, link.getTestCaseId());
+                    if (tcOpt.isPresent()) {
+                        if (tcOpt.get().getName() != null) {
+                            tcName = tcOpt.get().getName();
+                        }
+                        if (tcOpt.get().getSteps() != null) {
+                            tcSteps = tcOpt.get().getSteps();
+                        }
+                    }
                 }
-                List<Map<String, String>> rows = dataset.getRows();
-                int totalRows = rows.size();
-                if (totalRows == 0) {
-                    throw new TestSuiteValidationException(String.format("Data file '%s' configured for test case '%s' contains no data rows.", link.getDataProvider().getFile(), tcName));
-                }
-                for (int r = 0; r < totalRows; r++) {
-                    int iterIndex = r + 1;
-                    Map<String, String> rowData = rows.get(r);
-                    Map<String, String> mappedVars = variableInterpolator.prepareIterationVariables(rowData, link.getDataProvider().getMapping());
-                    String maskedSummary = variableInterpolator.buildMaskedDataSummary(mappedVars);
-                    String iterName = String.format("%s [%d/%d]", tcName, iterIndex, totalRows);
+
+                if (link.getDataProvider() != null && link.getDataProvider().getDatasetId() != null && !link.getDataProvider().getDatasetId().isBlank()) {
+                    String datasetIdStr = link.getDataProvider().getDatasetId().trim();
+
+                    if (datasetRepository == null) {
+                        throw new TestSuiteValidationException("Dataset repository is unavailable for resolving dataset: " + datasetIdStr);
+                    }
+
+                    com.openautomate.repository.entity.DatasetEntity dataset = datasetRepository.findById(datasetIdStr)
+                            .orElseThrow(() -> new TestSuiteValidationException("Dataset not found: " + datasetIdStr));
+
+                    if (!projectId.equals(dataset.getProjectId())) {
+                        throw new TestSuiteValidationException("Dataset '" + dataset.getName() + "' does not belong to project " + projectId);
+                    }
+
+                    Path datasetFile = projectPath.resolve(dataset.getStoragePath()).normalize();
+                    if (!java.nio.file.Files.exists(datasetFile)) {
+                        throw new TestSuiteValidationException("Dataset file on disk not found: " + dataset.getStoragePath());
+                    }
+
+                    // Read and parse under project lock
+                    com.openautomate.model.data.TabularDataset parsed;
+                    ReentrantLock projLock = gitRepositoryService != null ? gitRepositoryService.getProjectLock(projectPath) : null;
+                    if (projLock != null) {
+                        projLock.lock();
+                    }
+                    try (java.io.InputStream in = java.nio.file.Files.newInputStream(datasetFile)) {
+                        com.openautomate.service.data.format.DatasetFormatHandler handler =
+                                datasetFormatRegistry != null ? datasetFormatRegistry.resolveHandler(dataset.getFormat())
+                                        : new com.openautomate.service.data.format.DatasetFormatRegistry().resolveHandler(dataset.getFormat());
+                        parsed = handler.parse(in, dataset.getName());
+                    } catch (Exception ex) {
+                        throw new TestSuiteValidationException("Failed to read dataset '" + dataset.getName() + "': " + ex.getMessage());
+                    } finally {
+                        if (projLock != null) {
+                            projLock.unlock();
+                        }
+                    }
+
+                    if (parsed.getRows().isEmpty()) {
+                        throw new TestSuiteValidationException(String.format("Dataset '%s' configured for test case '%s' contains no data rows.", dataset.getName(), tcName));
+                    }
+
+                    // Insert or reuse snapshot
+                    String snapshotId = null;
+                    if (snapshotRepository != null) {
+                        try {
+                            String columnsJson = objectMapper.writeValueAsString(parsed.getColumns());
+                            String rowsJson = objectMapper.writeValueAsString(parsed.getRows());
+                            snapshotId = snapshotRepository.insertOrReuseSnapshot(
+                                    UUID.randomUUID().toString(),
+                                    executionId,
+                                    dataset.getId(),
+                                    dataset.getName(),
+                                    dataset.getVersion(),
+                                    dataset.getSha256Hash(),
+                                    dataset.getFormat(),
+                                    parsed.getRows().size(),
+                                    columnsJson,
+                                    rowsJson
+                            );
+                        } catch (Exception ex) {
+                            log.error("Failed to insert or reuse snapshot for dataset {}: {}", dataset.getId(), ex.getMessage(), ex);
+                            throw new TestSuiteValidationException("Snapshot creation failed: " + ex.getMessage());
+                        }
+                    }
+
+                    // Resolve Mapping per variable (Tiers 1-4)
+                    Set<String> requiredVars = com.openautomate.service.data.VariableInterpolator.extractVariableNames(tcSteps);
+
+                    // Tier 1: Link-level overrides
+                    Map<String, String> linkOverrides = link.getDataProvider().getMappingOverrides() != null
+                            ? link.getDataProvider().getMappingOverrides() : Collections.emptyMap();
+
+                    // Tier 2: Named profile
+                    Map<String, String> namedRules = Collections.emptyMap();
+                    String mappingIdStr = link.getDataProvider().getMappingId();
+                    if (mappingIdStr != null && !mappingIdStr.isBlank()) {
+                        if (mappingRepository != null) {
+                            com.openautomate.repository.entity.DatasetVariableMappingEntity profile = mappingRepository.findById(mappingIdStr.trim())
+                                    .orElseThrow(() -> new TestSuiteValidationException("Mapping profile not found: " + mappingIdStr));
+                            if (!dataset.getId().equals(profile.getDatasetId())) {
+                                throw new TestSuiteValidationException("Mapping profile '" + profile.getName() + "' does not belong to dataset " + dataset.getName());
+                            }
+                            if (profile.getMappingRules() != null && !profile.getMappingRules().isBlank()) {
+                                try {
+                                    namedRules = objectMapper.readValue(profile.getMappingRules(), new com.fasterxml.jackson.core.type.TypeReference<Map<String, String>>() {});
+                                } catch (Exception ignored) {}
+                            }
+                        }
+                    }
+
+                    // Tier 3: Default profile
+                    Map<String, String> defaultRules = Collections.emptyMap();
+                    if (mappingRepository != null) {
+                        Optional<com.openautomate.repository.entity.DatasetVariableMappingEntity> defaultProfile =
+                                mappingRepository.findByDatasetIdAndIsDefaultTrue(dataset.getId());
+                        if (defaultProfile.isPresent() && defaultProfile.get().getMappingRules() != null && !defaultProfile.get().getMappingRules().isBlank()) {
+                            try {
+                                defaultRules = objectMapper.readValue(defaultProfile.get().getMappingRules(), new com.fasterxml.jackson.core.type.TypeReference<Map<String, String>>() {});
+                            } catch (Exception ignored) {}
+                        }
+                    }
+
+                    // Tier 4: Direct column match against parsed.getColumns()
+                    Set<String> availableColumns = new HashSet<>(parsed.getColumns());
+
+                    Map<String, String> resolvedMapping = new LinkedHashMap<>();
+                    if (requiredVars.isEmpty()) {
+                        for (String col : parsed.getColumns()) {
+                            resolvedMapping.put(col, col);
+                        }
+                    } else {
+                        for (String varName : requiredVars) {
+                            String matchedCol = null;
+                            if (linkOverrides.containsKey(varName)) {
+                                matchedCol = linkOverrides.get(varName);
+                            } else if (namedRules.containsKey(varName)) {
+                                matchedCol = namedRules.get(varName);
+                            } else if (defaultRules.containsKey(varName)) {
+                                matchedCol = defaultRules.get(varName);
+                            } else if (availableColumns.contains(varName)) {
+                                // Tier 4 (Fallback): Exact, case-sensitive direct column match
+                                matchedCol = varName;
+                            }
+
+                            if (matchedCol == null || !availableColumns.contains(matchedCol)) {
+                                throw new TestSuiteValidationException("Dataset mapping validation failed: Required variable '" + varName
+                                        + "' cannot be satisfied (matched column: '" + matchedCol + "') in dataset '" + dataset.getName() + "'");
+                            }
+                            resolvedMapping.put(varName, matchedCol);
+                        }
+                    }
+
+                    String resolvedMappingJson = null;
+                    try {
+                        resolvedMappingJson = objectMapper.writeValueAsString(resolvedMapping);
+                    } catch (Exception ignored) {}
+
+                    if (suiteDatasetPath == null) {
+                        suiteDatasetPath = dataset.getStoragePath();
+                        suiteDatasetSha256 = dataset.getSha256Hash();
+                    }
+
+                    List<Map<String, String>> rows = parsed.getRows();
+                    int totalRows = rows.size();
+                    for (int r = 0; r < totalRows; r++) {
+                        int iterIndex = r + 1;
+                        Map<String, String> rowData = rows.get(r);
+                        Map<String, String> mappedVars = new LinkedHashMap<>();
+                        for (Map.Entry<String, String> entry : resolvedMapping.entrySet()) {
+                            mappedVars.put(entry.getKey(), rowData.getOrDefault(entry.getValue(), ""));
+                        }
+                        String maskedSummary = variableInterpolator.buildMaskedDataSummary(mappedVars);
+                        String iterName = String.format("%s [%d/%d]", tcName, iterIndex, totalRows);
+                        SuiteExecutionTask task = new SuiteExecutionTask(
+                                tasks.size(),
+                                taskOrder++,
+                                link.getTestCaseId(),
+                                iterName,
+                                iterIndex,
+                                totalRows,
+                                mappedVars,
+                                maskedSummary,
+                                dataset.getStoragePath(),
+                                dataset.getSha256Hash(),
+                                dataset.getId().toString(),
+                                snapshotId,
+                                link.getDataProvider().getMappingId(),
+                                resolvedMappingJson
+                        );
+                        tasks.add(task);
+                        TestCaseExecutionSummary summary = new TestCaseExecutionSummary(
+                                task.getOrder(),
+                                task.getTestCaseId(),
+                                task.getTestCaseName(),
+                                task.getIterationIndex(),
+                                task.getTotalIterations(),
+                                task.getIterationDataSummary()
+                        );
+                        summary.setDatasetPath(task.getDatasetPath());
+                        summary.setDatasetSha256(task.getDatasetSha256());
+                        summary.setDatasetId(task.getDatasetId());
+                        summary.setDatasetSnapshotId(task.getDatasetSnapshotId());
+                        summary.setMappingId(task.getMappingId());
+                        summary.setResolvedMapping(task.getResolvedMapping());
+                        summaries.add(summary);
+                    }
+                } else {
                     SuiteExecutionTask task = new SuiteExecutionTask(
                             tasks.size(),
                             taskOrder++,
                             link.getTestCaseId(),
-                            iterName,
-                            iterIndex,
-                            totalRows,
-                            mappedVars,
-                            maskedSummary,
-                            link.getDataProvider().getFile(),
-                            dataset.getSha256()
+                            tcName,
+                            null,
+                            null,
+                            null,
+                            null,
+                            null,
+                            null,
+                            null,
+                            null,
+                            null,
+                            null
                     );
                     tasks.add(task);
-                    TestCaseExecutionSummary summary = new TestCaseExecutionSummary(
-                            task.getOrder(),
-                            task.getTestCaseId(),
-                            task.getTestCaseName(),
-                            task.getIterationIndex(),
-                            task.getTotalIterations(),
-                            task.getIterationDataSummary()
-                    );
-                    summary.setDatasetPath(task.getDatasetPath());
-                    summary.setDatasetSha256(task.getDatasetSha256());
-                    summaries.add(summary);
+                    summaries.add(new TestCaseExecutionSummary(task.getOrder(), task.getTestCaseId(), task.getTestCaseName()));
                 }
-            } else {
-                SuiteExecutionTask task = new SuiteExecutionTask(
-                        tasks.size(),
-                        taskOrder++,
-                        link.getTestCaseId(),
-                        tcName,
-                        null,
-                        null,
-                        null,
-                        null,
-                        null,
-                        null
-                );
-                tasks.add(task);
-                summaries.add(new TestCaseExecutionSummary(task.getOrder(), task.getTestCaseId(), task.getTestCaseName()));
             }
+        } catch (Exception ex) {
+            activeSuiteExecutions.remove(lockKey);
+            result.setStatus(SuiteExecutionStatus.FAILED);
+            result.setEndTime(Instant.now());
+            result.setFailureSummary("Initialization failed: " + ex.getMessage());
+            result.setStopReason(ex.getMessage());
+            try {
+                historyService.saveExecutionReport(projectPath, result);
+            } catch (Exception saveEx) {
+                log.error("Failed to persist failed initialization state: {}", saveEx.getMessage());
+            }
+            if (ex instanceof RuntimeException) {
+                throw (RuntimeException) ex;
+            }
+            throw new TestSuiteValidationException(ex.getMessage());
         }
 
         result.setDatasetPath(suiteDatasetPath);
@@ -542,8 +771,9 @@ public class SuiteExecutionService {
         result.setTotalTestCases(tasks.size());
         result.setTestCaseResults(summaries);
 
-        // Record initial state in memory
+        // Record initial state in memory and update persistent execution record with queued tasks
         historyService.recordExecutionState(result);
+        historyService.saveExecutionReport(projectPath, result);
 
         // Asynchronously execute on worker thread
         StartSuiteExecutionRequest execReq = request != null ? request : new StartSuiteExecutionRequest();

@@ -63,14 +63,10 @@ public class ProjectDataFileReader {
      * Reads, verifies, and parses a dataset referenced by a DataProviderConfig.
      */
     public DatasetParseResult readDataset(Path projectPath, DataProviderConfig config) {
-        if (config == null || config.getFile() == null || config.getFile().trim().isEmpty()) {
-            throw new IllegalArgumentException("DataProviderConfig and dataset file path must not be null or blank");
+        if (config == null || config.getDatasetId() == null || config.getDatasetId().trim().isEmpty()) {
+            throw new IllegalArgumentException("DataProviderConfig and dataset ID must not be null or blank");
         }
-
-        String rawFilePath = config.getFile().trim();
-        DataProviderType declaredType = config.getType();
-
-        return readDataset(projectPath, rawFilePath, declaredType);
+        return readDataset(projectPath, config.getDatasetId().trim(), (DataProviderType) null);
     }
 
     /**

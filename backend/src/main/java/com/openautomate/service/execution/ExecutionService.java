@@ -1149,9 +1149,6 @@ public class ExecutionService {
         boolean hadFailure = false;
 
         java.util.Map<String, String> rowVariables = request.getIterationVariables();
-        java.util.Map<String, String> columnMapping = (request.getDataProvider() != null && request.getDataProvider().getMapping() != null)
-                ? request.getDataProvider().getMapping()
-                : (testCase.getDataProvider() != null && testCase.getDataProvider().getMapping() != null ? testCase.getDataProvider().getMapping() : null);
         int currentIteration = request.getDataIterationIndex() != null ? request.getDataIterationIndex() : 1;
 
         for (int i = 0; i < steps.size(); i++) {
@@ -1159,7 +1156,7 @@ public class ExecutionService {
             int stepIndex = i + 1;
 
             TestStep step = (rowVariables != null && !rowVariables.isEmpty() && variableInterpolator != null)
-                    ? variableInterpolator.interpolateStep(rawStep, rowVariables, columnMapping)
+                    ? variableInterpolator.interpolateStep(rawStep, rowVariables, null)
                     : rawStep;
 
             if (hadFailure) {

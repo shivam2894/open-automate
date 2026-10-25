@@ -19,6 +19,8 @@
 - **Stage 9C: Worker Heartbeats, Lease Recovery & Fencing Architecture**: Distributed lease model (`claim_expires_at`, 300s TTL, 20s heartbeat, 30s recovery sweeper), optimistic compare-and-set claim fencing (`claim_generation`), and stale worker write suppression preventing split-brain corruption.
 - **Stage 9D: Data-Driven Test Execution**: Native parameterization supporting CSV and JSON datasets, single-pass variable interpolation (`${var}`, `${data.var}`), workspace containment and 5 MB/500-row limits (`ProjectDataFileReader`), whole-file SHA-256 provenance, 5-layer sensitive data masking, and frontend dataset authoring, preview, and iteration results.
 - **Stage 9E: Persistent Suite Scheduling & Time-Triggered Execution**: Database-backed test suite scheduling (`suite_schedules` table, Flyway migration `V7`), dynamic `ThreadPoolTaskScheduler` manager, background polling and startup reload, timezone-aware next-run calculation, atomic CAS trigger claiming with deterministic idempotency keys (`scheduleId:scheduledInstant`), trigger-time creator authorization with auto-disable, immutable Git revision pinning via JGit commit trees, configurable misfire policies (`IGNORE`, `FIRE_ONCE_ON_RESTART`, `FIRE_ALL_MISSED`), headless execution propagation, concurrency gatekeeper integration, security audit events, and full React `ScheduleManagementModal` with presets and suite filter.
+- **Stage 9F: Local Browser Matrix & Final Stage 9 Closeout**: Verified local Playwright engines for Chromium, Firefox, and WebKit on macOS; multi-engine propagation across test cases, sequential and parallel suites; dynamic ExecutionSettings with browser engine selection, suite editor integration, and real-time execution modal status reporting.
+- **Centralized Data Manager**: Enterprise centralized dataset management system under `<projectPath>/data/`. Multi-format parser engine (CSV, TSV, JSON, XLS, XLSX via Apache POI 5.3.0, XML with XXE defense, YAML/YML with safe SnakeYAML), PostgreSQL metadata catalog (`datasets`), named variable mapping profiles (`dataset_variable_mappings`), immutable execution snapshots with atomic deduplication (`dataset_execution_snapshots`), 4-tier variable interpolation, interactive grid editor with dirty-row tracking and optimistic concurrency (`version`), pre-edit backup & atomic file replace, startup crash recovery reconciler, dataset-level RBAC (`DATASET_READ`, `DATASET_WRITE`, `DATASET_DELETE`), and modernized Test Suite Editor.
 
 ---
 
@@ -1500,14 +1502,16 @@ Stage 9D introduces native, bounded, data-driven test execution into OpenAutomat
     - testCaseId: "tc-login"
       order: 1
       dataProvider:
-        type: CSV # or JSON
-        file: "data/users.csv"
-        mapping:
-          username: "email_address"
-          password: "plain_password"
+        datasetId: "ds_users_prod"
+        mappingId: "map_qa_env"
+        mappingOverrides:
+          customVar: "col_header"
   ```
-- **Supported Formats**: CSV (`DataProviderType.CSV`) and JSON array or enveloped objects (`DataProviderType.JSON`).
-- **Workspace Containment**: Dataset files reside strictly within the project workspace, versioned alongside test definitions in Git.
+- **Supported Formats**: CSV, TSV, JSON, XLS, XLSX, XML, YAML, YML (managed via Centralized Data Manager).
+- **Workspace Containment**: Dataset files reside strictly within `<projectPath>/data/`, managed authoritatively via the Data Manager catalog.
+
+> [!NOTE]
+> **Subsystem Evolution**: The initial Stage 9D file-based data provider format (`dataProvider.file`) was superseded by the **Centralized Data Manager** (Section 21). Suites now reference managed datasets by persistent identifier (`dataProvider.datasetId`), bind to named mapping profiles (`dataProvider.mappingId`), support 8 data formats, and capture immutable deduplicated snapshots at execution start. Raw filesystem-path execution is completely removed.
 
 ### 18.2 Ingestion Safety & Bounded Limits (`ProjectDataFileReader`)
 - **Path Traversal Defense**: All dataset file paths are normalized and resolved via `projectPath.resolve(filePath).normalize().toRealPath()`. Any path escaping the project directory boundary throws `DataFileNotFoundException` or `IllegalArgumentException`. Symlinks pointing outside the workspace root are strictly rejected.
@@ -1540,6 +1544,25 @@ Stage 9D introduces native, bounded, data-driven test execution into OpenAutomat
   - `suite_executions`: `dataset_path VARCHAR(512)`, `dataset_sha256 VARCHAR(64)`.
   - `suite_test_case_executions`: `iteration_index INT`, `total_iterations INT`, `iteration_data_summary TEXT`, `dataset_path VARCHAR(512)`, `dataset_sha256 VARCHAR(64)`.
   - Composite Index: `idx_executions_iteration ON executions (project_id, test_case_id, data_iteration_index)`.
+
+### 18.6 Dataset Upload & Management Workflow (Stage 9D Enhancement)
+To eliminate reliance on shell access or manual filesystem staging on remote servers, Stage 9D incorporates production-grade browser-driven dataset upload and lifecycle management:
+- **Project-Scoped Multipart Endpoints**:
+  - `POST /api/v1/projects/{projectId}/datasets` and `/upload`: Accepts multipart `file`, optional `format` (`CSV` | `JSON`), and `overwrite` flag (`false` by default). Returns `DatasetUploadResponse` containing filename, relative path, row count, column names, size in bytes, SHA-256 checksum, and initial preview rows.
+  - `GET /api/v1/projects/{projectId}/datasets`: Discovers all eligible `.csv` and `.json` files in `<projectPath>/data/`, parses column headers/row counts, and cross-references active test suites to report `referencedSuites`.
+  - `DELETE /api/v1/projects/{projectId}/datasets?file=<fileName>&force=<boolean>`: Safely deletes a dataset file. Rejects with HTTP 409 `DatasetInUseException` if currently bound to any active test suite unless `force=true` is explicitly provided.
+- **Security & Multi-Tenant Isolation**:
+  - Upload and deletion require `ProjectPermission.TEST_SUITE_WRITE`; listing and preview require `ProjectPermission.TEST_SUITE_READ` enforced by `ProjectSecurityService`.
+  - Filename sanitization (`^[a-zA-Z0-9._-]+$`) and explicit rejection of path traversal sequences (`..`, `/`, `\\`) guarantee strict workspace containment.
+  - Audited via `SecurityAuditService.recordProjectAuditEvent` (`DATASET_UPLOADED`, `DATASET_DELETED`) capturing user ID, email, IP, project ID, and file metadata.
+- **Atomic Storage & Mounted Volume Compatibility**:
+  - Destination physically resolves to `<configured-workspace-root>/<projectPath>/data/<fileName>`.
+  - Uploads stream to temporary buffer files (`.tmp.<uuid>`) before atomic rename (`StandardCopyOption.ATOMIC_MOVE`), ensuring incomplete uploads are never visible to test executions.
+  - Duplicate uploads without `overwrite=true` reject with HTTP 409 `DatasetConflictException`.
+  - Compatible with Docker/Kubernetes persistent volume mounts configured at `OPENAUTOMATE_WORKSPACE_ROOT` (or default `~/openautomate-workspace`).
+- **Frontend Integration**:
+  - **Edit Test Suite Modal**: Drag-and-drop dropzone with native file picker (`.csv`, `.json`), automatic Data Provider path population (`data/<fileName>`), attached dataset card displaying row count/columns, collision banner with "Overwrite & Replace", and detach action.
+  - **Project Files (`structure` tab)**: Dedicated `DatasetManagementSection` under `data/` displaying dataset cards with format tags, valid/invalid badges, row/column counts, suite usage indicators (`Used by: <suiteId>`), in-browser modal preview, and reference-aware deletion with warning modal.
 
 ---
 
@@ -1641,3 +1664,171 @@ Stage 9F completes the local browser-engine execution matrix and closes out Stag
   - 736 of 736 backend tests passing (`mvn test`).
   - 168 of 168 frontend tests passing (`npm test -- --run`).
   - Production frontend build succeeding with 0 TypeScript compiler errors (`npm run build`).
+
+---
+
+## 21. Centralized Data Manager Architecture
+
+### 21.1 Overview and System Goals
+The Centralized Data Manager replaces ad-hoc filesystem-based data provider files with a first-class, managed data management subsystem for OpenAutomate. It provides:
+1. **Managed Storage**: Authoritative files stored under `<projectPath>/data/<datasetId>.<format>` with project-relative path containment and automatic directory provisioning.
+2. **PostgreSQL Catalog**: The `datasets` table maintains dataset metadata, column definitions (JSONB array), row counts, file sizes, SHA-256 provenance hashes, and optimistic lock versions.
+3. **Multi-Format Ingestion**: Unified parsing for CSV, TSV, JSON, XLS, XLSX, XML, and YAML/YML with enterprise security defenses (XXE, ZIP bombs, formula injection, arbitrary deserialization).
+4. **Execution Snapshots**: Point-in-time immutable copies stored in `dataset_execution_snapshots` with atomic deduplication (`UNIQUE(suite_execution_id, dataset_sha256)`) via native PostgreSQL UPSERT.
+5. **Reusable Variable Mappings**: Named column-to-variable profiles stored in `dataset_variable_mappings` supporting default profiles and 4-tier precedence resolution.
+6. **Concurrent Editing & Crash Recovery**: Pessimistic read/write locks, optimistic version checks, pre-edit backup (`.bak`), atomic file swap, and automatic startup recovery for orphaned temporary files.
+7. **Clean-Start Governance**: Zero backwards compatibility or fallbacks for legacy Stage 9D `dataProvider.file` configurations.
+
+### 21.2 Database Schema (Flyway V8 Migration)
+Flyway migration `V8__centralized_data_manager.sql` establishes four foundational schema components:
+- **`datasets`**:
+  - `id VARCHAR(64) PRIMARY KEY`
+  - `project_id VARCHAR(64) NOT NULL REFERENCES projects(id) ON DELETE CASCADE`
+  - `name VARCHAR(255) NOT NULL`
+  - `description TEXT`
+  - `format VARCHAR(16) NOT NULL` (e.g., `CSV`, `TSV`, `JSON`, `XLS`, `XLSX`, `XML`, `YAML`)
+  - `file_path VARCHAR(512) NOT NULL` (relative path, e.g., `data/<id>.<ext>`)
+  - `file_size_bytes BIGINT NOT NULL`
+  - `row_count INT NOT NULL DEFAULT 0`
+  - `columns JSONB NOT NULL DEFAULT '[]'::jsonb`
+  - `sha256 VARCHAR(64) NOT NULL`
+  - `version INT NOT NULL DEFAULT 1` (optimistic locking)
+  - `created_by_user_id UUID REFERENCES users(id) ON DELETE SET NULL`
+  - `created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP`
+  - `updated_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP`
+  - Constraints & Indexes: `UNIQUE(project_id, name)`, `idx_datasets_project_id`, `idx_datasets_sha256`.
+- **`dataset_variable_mappings`**:
+  - `id VARCHAR(64) PRIMARY KEY`
+  - `dataset_id VARCHAR(64) NOT NULL REFERENCES datasets(id) ON DELETE CASCADE`
+  - `project_id VARCHAR(64) NOT NULL REFERENCES projects(id) ON DELETE CASCADE`
+  - `name VARCHAR(255) NOT NULL`
+  - `description TEXT`
+  - `is_default BOOLEAN NOT NULL DEFAULT false`
+  - `column_variable_rules JSONB NOT NULL DEFAULT '{}'::jsonb`
+  - `created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP`
+  - `updated_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP`
+  - Constraints & Indexes: `UNIQUE(dataset_id, name)`, `idx_dataset_variable_mappings_dataset`.
+- **`dataset_execution_snapshots`**:
+  - `id VARCHAR(64) PRIMARY KEY`
+  - `suite_execution_id VARCHAR(64) NOT NULL REFERENCES suite_executions(id) ON DELETE CASCADE`
+  - `dataset_id VARCHAR(64) REFERENCES datasets(id) ON DELETE SET NULL`
+  - `dataset_name VARCHAR(255) NOT NULL`
+  - `dataset_format VARCHAR(16) NOT NULL`
+  - `dataset_sha256 VARCHAR(64) NOT NULL`
+  - `columns JSONB NOT NULL DEFAULT '[]'::jsonb`
+  - `rows_data JSONB NOT NULL DEFAULT '[]'::jsonb`
+  - `row_count INT NOT NULL DEFAULT 0`
+  - `captured_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP`
+  - Constraints & Indexes: `UNIQUE(suite_execution_id, dataset_sha256)`, `idx_dataset_snapshots_execution`.
+- **`suite_test_case_executions` Alterations**:
+  - Added `dataset_snapshot_id VARCHAR(64) REFERENCES dataset_execution_snapshots(id) ON DELETE SET NULL`
+  - Added `iteration_index INT DEFAULT 0`
+  - Added `resolved_mapping JSONB DEFAULT '{}'::jsonb`
+  - Indexes: `idx_suite_tc_exec_snapshot (dataset_snapshot_id)`.
+
+### 21.3 Multi-Format Ingestion & Defenses
+The format handler registry (`DatasetFormatRegistry`) delegates parsing to format-specific implementations:
+- **CSV & TSV (`CsvDatasetFormatHandler`)**:
+  - Powered by Apache Commons CSV (RFC 4180).
+  - Explicit header detection, whitespace trimming, empty-row suppression, and automatic comma/tab delimiter detection.
+- **JSON (`JsonDatasetFormatHandler`)**:
+  - Powered by Jackson `ObjectMapper`.
+  - Accepts top-level JSON array of flat objects or root object containing a single array property.
+- **Excel XLS & XLSX (`ExcelDatasetFormatHandler`)**:
+  - Powered by Apache POI 5.3.0 (`poi`, `poi-ooxml`).
+  - **ZIP-Bomb Defense**: Sets POIXML `setMinInflateRatio(0.01)` to prevent decompressive expansion attacks.
+  - **Formula Evaluation**: Evaluates formula cells with `DataFormatter.formatRawCellContents()` using cached formula results without triggering external recalculation.
+  - **Missing `<v>` Fallback**: Safely handles OpenXML cells missing explicit `<v>` elements.
+  - **Error Value Classification**: Maps Excel `#VALUE!`, `#REF!`, `#DIV/0!`, `#N/A` errors to descriptive error strings.
+  - **Formula Injection Mitigation**: Escapes cells prefixed with `=`, `+`, `-`, or `@` to neutralize DDE injection risks upon export.
+- **XML (`XmlDatasetFormatHandler`)**:
+  - Custom DOM flattening parser with strict **XXE Defense**:
+    - `FEATURE_SECURE_PROCESSING = true`
+    - `disallow-doctype-decl = true`
+    - Disables external general entities and external parameter entities.
+  - Parses repeated row elements into uniform columns.
+- **YAML & YML (`YamlDatasetFormatHandler`)**:
+  - Powered by SnakeYAML with `SafeConstructor`.
+  - Rejects custom tags, executable Java objects, or polymorphic class loaders.
+- **Format Ingestion Limits (Version 4.2.0 Specification)**:
+  - Maximum file size: 5 MB (`5,242,880` bytes checked before ingestion).
+  - Maximum row limit: 500 rows (`MAX_DATASET_ROWS`).
+  - Maximum column limit: 100 columns (`MAX_DATASET_COLUMNS`).
+  - Maximum total cells: 50,000 cells (`MAX_DATASET_CELLS`).
+  - Maximum cell content length: 32,768 characters (`MAX_CELL_LENGTH`).
+
+### 21.4 Suite Execution Snapshot Lifecycle & Variable Resolution
+When a data-driven test suite initiates execution:
+1. **Atomic Snapshot Capture**:
+   - Computes whole-file SHA-256 of the dataset.
+   - Executes native SQL `insertOrReuseSnapshot`:
+     ```sql
+     INSERT INTO dataset_execution_snapshots (id, suite_execution_id, dataset_id, dataset_name, dataset_format, dataset_sha256, columns, rows_data, row_count, captured_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?::jsonb, ?::jsonb, ?, NOW())
+     ON CONFLICT (suite_execution_id, dataset_sha256) DO NOTHING;
+     ```
+   - If a snapshot for that execution and content SHA-256 already exists, it is reused.
+   - If the dataset is deleted, renamed, or modified on disk during execution, the running suite remains unaffected because it executes entirely against the immutable snapshot rows in PostgreSQL.
+2. **4-Tier Variable Mapping Precedence**:
+   For each test case in the suite, variable mappings are resolved using the following order:
+   - **Tier 1 (Highest)**: Inline `mappingOverrides` defined in the suite configuration for that test case.
+   - **Tier 2**: Selected `mappingId` profile defined in the suite link.
+   - **Tier 3**: Default mapping profile flagged with `is_default = true` on the dataset.
+   - **Tier 4 (Fallback)**: Exact, case-sensitive direct column-name matching against dataset column headers.
+   - If the test case specifies no parameters, all dataset columns are matched to identical variable names by default.
+3. **Frozen Execution Audit**:
+   - The resolved mapping for each test case iteration is frozen and persisted as JSONB in `suite_test_case_executions.resolved_mapping`.
+   - Iteration index is recorded in `suite_test_case_executions.iteration_index`.
+4. **Fail-Fast Initialization Guard**:
+   - If a referenced `datasetId` does not exist or fails to parse, the suite execution fails immediately during the initialization phase:
+     - Sets status to `FAILED`.
+     - Records `stop_reason = "Dataset not found: <id>"` or error diagnostics.
+     - Releases any acquired concurrency permits.
+     - Dispatches zero worker threads.
+
+### 21.5 Concurrency, Safe Editing & Crash Recovery
+- **Locking Architecture**:
+  - Project-level `ReentrantReadWriteLock` prevents concurrent file read/write contention.
+  - Database row-level pessimistic locking (`findByIdForUpdate` with `PESSIMISTIC_WRITE`) protects metadata during mutations.
+  - Optimistic locking via `version INT` detects concurrent UI modifications (throws `DatasetConflictException` resulting in HTTP `409 Conflict`).
+- **Safe 3-Step File Swap**:
+  1. Writes existing content to `<filePath>.bak`.
+  2. Writes modified dataset content to `<filePath>.tmp`.
+  3. Atomically replaces `<filePath>` with `<filePath>.tmp` via `Files.move(..., ATOMIC_MOVE, REPLACE_EXISTING)`.
+  4. Deletes `<filePath>.bak` upon successful transaction completion.
+- **Startup Crash Recovery Reconciler**:
+  - `DatasetEditorService.reconcileDanglingFiles()` executes on Spring Boot startup via `@PostConstruct`.
+  - Scans project `<projectPath>/data/` directories for lingering `.tmp` and `.bak` files from unexpected server terminations and cleans them up cleanly.
+- **In-Use Deletion Defense**:
+  - Attempting to delete a dataset referenced by an active suite execution (`RUNNING` or `QUEUED`) returns HTTP `409 Conflict`.
+
+### 21.6 Role-Based Access Control (RBAC) & Audit Events
+- **Dataset Permissions**:
+  - `DATASET_READ`: Required for listing, inspecting, downloading, previewing, and mapping evaluation. Granted to `OWNER`, `MAINTAINER`, `TESTER`, `VIEWER`.
+  - `DATASET_WRITE`: Required for uploading, modifying cells/rows in the grid editor, and managing mapping profiles. Granted to `OWNER`, `MAINTAINER`, `TESTER`.
+  - `DATASET_DELETE`: Required for permanently deleting datasets and mapping profiles. Granted to `OWNER`, `MAINTAINER`.
+- **Security Audit Events**:
+  - Emits structured audit events (`DATASET_UPLOAD`, `DATASET_EDIT`, `DATASET_DELETE`, `DATASET_MAPPING_CREATE`, `DATASET_MAPPING_DELETE`) to the `security_audit_logs` table.
+
+### 21.7 Frontend User Experience
+- **Dedicated Data Manager View**:
+  - Accessible via the **Data Manager** tab in the Project Workspace navigation.
+  - Searchable catalog with format filters (CSV, JSON, Excel, XML, YAML), row/column summary chips, SHA-256 provenance badges, and download triggers.
+- **Import Dataset Modal**:
+  - Drag-and-drop file ingestion supporting `.csv`, `.tsv`, `.json`, `.xls`, `.xlsx`, `.xml`, `.yaml`, `.yml`.
+  - Client-side format detection and overwrite confirmation checkbox.
+- **Direct-Cell Grid Editor**:
+  - High-performance tabular editor rendering live inputs in every cell.
+  - Tracks dirty row indices with visual highlight indicators.
+  - Add Row, Delete Row, and discard changes capabilities.
+  - Concurrent modification banner prompting reload upon version mismatch.
+- **Variable Mapping Profiles Modal**:
+  - Profile selector with create, rename, delete, and set default actions.
+  - Interactive column rule builder mapping dataset headers to test case variables.
+  - One-click Auto-Match to pair columns with test case parameters.
+- **Modernized Test Suite Editor**:
+  - Streamlined Data Provider drawer with dataset selection dropdown.
+  - Mapping profile selector dropdown.
+  - Summary card displaying total rows, columns, and format.
+  - Direct test case variable overrides table.
+

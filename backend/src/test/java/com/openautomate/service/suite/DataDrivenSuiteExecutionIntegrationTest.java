@@ -54,6 +54,8 @@ class DataDrivenSuiteExecutionIntegrationTest {
     private ExecutionService executionService;
     @Mock
     private ProjectSecurityService securityService;
+    @Mock
+    private com.openautomate.repository.DatasetJpaRepository datasetRepository;
 
     private SuiteExecutionHistoryService historyService;
     private ProjectDataFileReader dataFileReader;
@@ -86,6 +88,8 @@ class DataDrivenSuiteExecutionIntegrationTest {
                 dataFileReader,
                 variableInterpolator
         );
+        suiteExecutionService.setDatasetRepository(datasetRepository);
+        suiteExecutionService.setDatasetFormatRegistry(new com.openautomate.service.data.format.DatasetFormatRegistry());
 
         Project project = new Project(projectId, "Data Driven Project", "desc", ProjectType.WEB, projectPath.toString(), Instant.now(), Instant.now());
         lenient().when(projectRegistryService.findById(projectId)).thenReturn(Optional.of(project));
@@ -101,14 +105,22 @@ class DataDrivenSuiteExecutionIntegrationTest {
                 "bob,pass456\n";
         Files.writeString(csvFile, csvContent);
 
+        com.openautomate.repository.entity.DatasetEntity ds1 = new com.openautomate.repository.entity.DatasetEntity();
+        ds1.setId("ds-credentials");
+        ds1.setProjectId(projectId);
+        ds1.setName("credentials.csv");
+        ds1.setFormat("CSV");
+        ds1.setStoragePath("data/credentials.csv");
+        ds1.setSha256Hash("hash-cred");
+        ds1.setVersion(1);
+        lenient().when(datasetRepository.findById("ds-credentials")).thenReturn(Optional.of(ds1));
+
         // 1. Standard test case link
         TestSuiteTestCaseLink link1 = new TestSuiteTestCaseLink("l1", "tc-setup", 1);
 
         // 2. Data-driven test case link
         TestSuiteTestCaseLink link2 = new TestSuiteTestCaseLink("l2", "tc-login", 2);
-        DataProviderConfig config = new DataProviderConfig();
-        config.setType(DataProviderType.CSV);
-        config.setFile("data/credentials.csv");
+        DataProviderConfig config = new DataProviderConfig("ds-credentials");
         link2.setDataProvider(config);
 
         TestSuite suite = new TestSuite(
@@ -179,10 +191,18 @@ class DataDrivenSuiteExecutionIntegrationTest {
         String csvContent = "item\nitemA\nitemB\nitemC\n";
         Files.writeString(csvFile, csvContent);
 
+        com.openautomate.repository.entity.DatasetEntity ds2 = new com.openautomate.repository.entity.DatasetEntity();
+        ds2.setId("ds-items");
+        ds2.setProjectId(projectId);
+        ds2.setName("items.csv");
+        ds2.setFormat("CSV");
+        ds2.setStoragePath("data/items.csv");
+        ds2.setSha256Hash("hash-items");
+        ds2.setVersion(1);
+        lenient().when(datasetRepository.findById("ds-items")).thenReturn(Optional.of(ds2));
+
         TestSuiteTestCaseLink link = new TestSuiteTestCaseLink("l1", "tc-item", 1);
-        DataProviderConfig config = new DataProviderConfig();
-        config.setType(DataProviderType.CSV);
-        config.setFile("data/items.csv");
+        DataProviderConfig config = new DataProviderConfig("ds-items");
         link.setDataProvider(config);
 
         TestSuite suite = new TestSuite(

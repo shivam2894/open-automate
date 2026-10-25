@@ -13,13 +13,13 @@
 ### 1.1 Objective
 This register establishes the single authoritative, consolidated inventory of all deferred work, accepted architectural limitations, future roadmap candidates, and outstanding operational/integration verification activities across the OpenAutomate platform.
 
-The platform has successfully designed, implemented, and accepted **Stages 0 through 8F** and **Stages 9A through 9E**. During earlier development phases, specific capabilities were explicitly deferred, certain operational boundaries were accepted within approved scopes, and broader enterprise capabilities were documented as future roadmap candidates.
+The platform has successfully designed, implemented, and accepted **Stages 0 through 8F** and **Stages 9A through 9F**. During earlier development phases, specific capabilities were explicitly deferred, certain operational boundaries were accepted within approved scopes, and broader enterprise capabilities were documented as future roadmap candidates.
 
 This document consolidates these items to guarantee that:
 1. **No Explicitly Deferred Requirement is Lost**: Capabilities deliberately postponed are tracked with exact lineage, dependencies, and rationale.
-2. **Completed Stages are Protected**: Stages 0–8 and Stages 9A–9E are recognized as closed and verified. They must not be reopened without verifiable evidence of an in-scope defect.
+2. **Completed Stages are Protected**: Stages 0–8 and Stages 9A–9F are recognized as closed and verified. They must not be reopened without verifiable evidence of an in-scope defect.
 3. **Proposals are Distinguished from Approved Work**: Unapproved candidate features are classified separately from binding architectural commitments.
-4. **Stage 9F Scope is Reconciled and Guarded**: Stage 9F remains unstarted and is strictly decoupled from horizontal clustered coordination.
+4. **Stage 9F Scope is Reconciled and Guarded**: Stage 9F (Local Browser Matrix & Final Stage 9 Closeout) is completed and verified; horizontal clustered coordination and remote browser grid dispatch are decoupled and assigned strictly to Milestones 10 and 11.
 5. **Architectural Traceability is Preserved**: All entries trace back to decompiled reverse-engineering artifacts, design assessments, implementation reports, and audit scorecards.
 
 ---
@@ -42,9 +42,10 @@ This document consolidates these items to guarantee that:
 | **Stage 9A** | Safe Execution Cancellation & Thread Cleanup | `CANCEL_PENDING -> CANCELLED`, Playwright thread interrupt, CAS transitions | **COMPLETED & CLOSED** | Multi-worker parallel cancellation deferred to 9B | Stage 7, 8 |
 | **Stage 9B** | Multi-Worker Parallel Execution & Gatekeeper | 16 global / 8 project workers, two-tier permit gatekeeper, browser isolation | **COMPLETED & CLOSED** | Single-node thread pool only; remote grid dispatch deferred | Stage 9A |
 | **Stage 9C** | Worker Heartbeats, Lease Recovery & Fencing | 300s lease TTL, 20s heartbeat, CAS recovery sweeper, `claim_generation` | **COMPLETED & CLOSED** | Single-node lease recovery; multi-node leader election deferred | Stage 9B |
-| **Stage 9D** | Data-Driven Test Execution | CSV/JSON datasets, variable interpolation, workspace containment, masking | **COMPLETED & CLOSED** | Excel `.xlsx` datasets deferred | Stage 9B |
+| **Stage 9D** | Data-Driven Test Execution & Dataset Upload | CSV/JSON datasets, variable interpolation, workspace containment, masking, browser-driven upload, Project Files management | **COMPLETED & CLOSED** | Direct raw-path execution superseded by Centralized Data Manager | Stage 9B |
 | **Stage 9E** | Persistent Suite Scheduling & Time-Triggered Execution | Flyway V7, `suite_schedules`, dynamic `ThreadPoolTaskScheduler`, atomic CAS | **COMPLETED & CLOSED** | Clustered multi-node distributed locks deferred | Stage 8E, 9B |
 | **Stage 9F** | Local Browser Matrix & Final Stage 9 Closeout | Local Chromium, Firefox, WebKit execution, 9A–9E compatibility, integrated regression, single-node load, final closeout | **COMPLETED & CLOSED** | Multi-node grid dispatch deferred to Milestone 11 | Stage 9E |
+| **Centralized Data Manager** | Multi-Format Managed Dataset Subsystem | CSV, TSV, JSON, XLS, XLSX, XML, YAML/YML, managed `<projectPath>/data/` storage, Flyway V8 schema, immutable point-in-time snapshots with UPSERT deduplication, 4-tier variable interpolation, pessimistic & optimistic concurrency controls, crash recovery, dataset RBAC, React grid editor & mapping profiles | **COMPLETED & CLOSED** | None | Stage 9D |
 
 ---
 
@@ -79,14 +80,14 @@ The following capabilities were explicitly evaluated during approved design or i
 - **Dependencies**: Stage 8E12 (Workspace Creation Lease Reconciliation).
 - **Validity**: Deferral remains valid.
 
-### `DEF-A04`: Excel (`.xlsx`) Data Provider Ingestion
+### `DEF-A04`: Excel (`.xlsx`, `.xls`) Data Provider Ingestion
 - **Original Source**: `reverse-engineering/next-steps.md` §5.2, `docs/project-context/stage-9-planning-and-readiness-assessment.md` §14.1, `docs/project-context/stage-9d-data-driven-execution-implementation-report.md` §2.
 - **Original Wording**: *"Data-Driven Data Providers: Support for CSV, JSON, and Excel (.xlsx) datasets mapped to test case parameters... OpenAutomate intentionally implements CSV and JSON to eliminate heavyweight Apache POI dependencies."*
-- **Reason for Deferral**: Katalon Studio relies on heavyweight Apache POI / COM libraries for Excel handling. OpenAutomate deliberately constrained Stage 9D to lightweight, streaming CSV and JSON datasets via `jackson-dataformat-csv` to maintain sub-second startup times and low memory footprints. Binary spreadsheet ingestion (`.xlsx`) was deferred.
-- **Current State**: CSV and JSON datasets fully supported with workspace containment, SHA-256 digests, and 5-layer masking. Excel `.xlsx` files are rejected.
-- **Planned Milestone**: Future Enterprise Data Extensions.
-- **Dependencies**: Stage 9D (`ProjectDataFileReader` architecture).
-- **Validity**: Deferral remains valid.
+- **Reason for Prior Deferral**: In Stage 9D, binary spreadsheet ingestion (`.xlsx`) was temporarily deferred to maintain minimal dependencies.
+- **Resolution**: Fully resolved and implemented via the **Centralized Data Manager** using Apache POI 5.3.0 (`ExcelDatasetFormatHandler`). Implemented with full ZIP-bomb defenses (`setMinInflateRatio(0.01)`), cached formula extraction without script execution, `#VALUE!`/`#REF!` error reporting, missing `<v>` tag tolerance, macro-enabled `.xlsm` rejection, and formula injection escaping.
+- **Status**: **COMPLETED & RESOLVED** (Centralized Data Manager, Version 4.2.0).
+- **Dependencies**: Centralized Data Manager subsystem.
+- **Validity**: Deferral closed — capability fully implemented and verified.
 
 ### `DEF-A05`: Test Case Level Automated Retries (`retryOnFailure`)
 - **Original Source**: `reverse-engineering/clone-architecture.md` §4.4, `reverse-engineering/next-steps.md` §5.2.

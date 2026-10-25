@@ -19,6 +19,7 @@ import {
   Database,
   ChevronDown,
   ChevronRight,
+  FileSpreadsheet,
 } from 'lucide-react';
 import { api, ApiClientError } from '../../api/client';
 import {
@@ -29,9 +30,8 @@ import {
   BrowserEngine,
   TestCaseSummary,
   SuiteValidationResult,
-  DataProviderConfig,
-  DataProviderType,
-  DatasetPreviewResponse,
+  DatasetMetadata,
+  DatasetVariableMapping,
 } from '../../types';
 
 interface TestSuiteEditorModalProps {
@@ -67,13 +67,12 @@ export const TestSuiteEditorModal: React.FC<TestSuiteEditorModalProps> = ({
   const [validationResult, setValidationResult] = useState<SuiteValidationResult | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
-  // Stage 9D: Data Provider State
+  // Centralized Data Manager State
   const [expandedDpLinkId, setExpandedDpLinkId] = useState<string | null>(null);
-  const [dpValidatingLinkId, setDpValidatingLinkId] = useState<string | null>(null);
-  const [dpPreviewMap, setDpPreviewMap] = useState<Record<string, DatasetPreviewResponse>>({});
-  const [dpErrorMap, setDpErrorMap] = useState<Record<string, string>>({});
+  const [availableDatasets, setAvailableDatasets] = useState<DatasetMetadata[]>([]);
+  const [datasetMappingsMap, setDatasetMappingsMap] = useState<Record<string, DatasetVariableMapping[]>>({});
 
-  // Load available project test cases & suite if editing
+  // Load available project test cases, datasets & suite if editing
   useEffect(() => {
     if (!isOpen) return;
 
@@ -83,8 +82,12 @@ export const TestSuiteEditorModal: React.FC<TestSuiteEditorModalProps> = ({
       setValidationResult(null);
 
       try {
-        const tcList = await api.listTestCases(projectId);
+        const [tcList, dsList] = await Promise.all([
+          api.listTestCases(projectId),
+          api.listDatasets(projectId).catch(() => [] as DatasetMetadata[]),
+        ]);
         setAvailableTestCases(tcList);
+        setAvailableDatasets(dsList);
         if (tcList.length > 0) {
           setSelectedTcId(tcList[0].id);
         }
@@ -99,6 +102,16 @@ export const TestSuiteEditorModal: React.FC<TestSuiteEditorModalProps> = ({
           setBrowser(suite.browser || 'CHROMIUM');
           setParallelWorkers(suite.parallelWorkers && suite.parallelWorkers >= 1 ? suite.parallelWorkers : 1);
           setTestCases(suite.testCases || []);
+
+          // Preload mappings for any test case with a datasetId
+          for (const tc of suite.testCases || []) {
+            if (tc.dataProvider?.datasetId) {
+              const dsId = tc.dataProvider.datasetId;
+              api.listDatasetMappings(projectId, dsId).then((mappings) => {
+                setDatasetMappingsMap((prev) => ({ ...prev, [dsId]: mappings }));
+              }).catch(() => {});
+            }
+          }
         } else {
           setName('');
           setDescription('');
@@ -172,7 +185,15 @@ export const TestSuiteEditorModal: React.FC<TestSuiteEditorModalProps> = ({
     setValidationResult(null);
   };
 
-  // Stage 9D: Data Provider Handlers
+  // Centralized Data Manager Handlers
+  const loadMappingsForDataset = async (datasetId: string) => {
+    if (!datasetId || datasetMappingsMap[datasetId]) return;
+    try {
+      const list = await api.listDatasetMappings(projectId, datasetId);
+      setDatasetMappingsMap((prev) => ({ ...prev, [datasetId]: list }));
+    } catch (ignored) {}
+  };
+
   const handleToggleDataProvider = (index: number) => {
     const updated = [...testCases];
     const item = updated[index];
@@ -185,9 +206,9 @@ export const TestSuiteEditorModal: React.FC<TestSuiteEditorModalProps> = ({
       updated[index] = {
         ...item,
         dataProvider: {
-          type: 'CSV',
-          file: '',
-          mapping: {},
+          datasetId: '',
+          mappingId: undefined,
+          mappingOverrides: {},
         },
       };
       setExpandedDpLinkId(item.id);
@@ -196,77 +217,87 @@ export const TestSuiteEditorModal: React.FC<TestSuiteEditorModalProps> = ({
     setValidationResult(null);
   };
 
-  const handleUpdateDataProvider = (index: number, dp: DataProviderConfig) => {
+  const handleSelectDataset = (index: number, datasetId: string) => {
     const updated = [...testCases];
-    updated[index] = { ...updated[index], dataProvider: dp };
+    const item = updated[index];
+    updated[index] = {
+      ...item,
+      dataProvider: {
+        ...item.dataProvider,
+        datasetId: datasetId || undefined,
+        mappingId: undefined,
+      },
+    };
+    if (datasetId) {
+      loadMappingsForDataset(datasetId);
+    }
     setTestCases(updated);
     setValidationResult(null);
   };
 
-  const handleValidateDataset = async (link: TestSuiteTestCaseLink) => {
-    if (!link.dataProvider?.file?.trim()) {
-      setDpErrorMap((prev) => ({ ...prev, [link.id]: 'Please enter a dataset file path' }));
-      return;
-    }
-
-    setDpValidatingLinkId(link.id);
-    setDpErrorMap((prev) => {
-      const next = { ...prev };
-      delete next[link.id];
-      return next;
-    });
-
-    try {
-      const res = await api.validateDataset(projectId, {
-        file: link.dataProvider.file.trim(),
-        type: link.dataProvider.type,
-      });
-      setDpPreviewMap((prev) => ({ ...prev, [link.id]: res }));
-      if (!res.valid && res.errorMessage) {
-        setDpErrorMap((prev) => ({ ...prev, [link.id]: res.errorMessage! }));
-      }
-    } catch (err: any) {
-      const msg = err.apiError?.message || err.message || 'Dataset validation failed';
-      setDpErrorMap((prev) => ({ ...prev, [link.id]: msg }));
-    } finally {
-      setDpValidatingLinkId(null);
-    }
+  const handleSelectMapping = (index: number, mappingId: string) => {
+    const updated = [...testCases];
+    const item = updated[index];
+    updated[index] = {
+      ...item,
+      dataProvider: {
+        ...item.dataProvider,
+        mappingId: mappingId || undefined,
+      },
+    };
+    setTestCases(updated);
+    setValidationResult(null);
   };
 
-  const handleAddMapping = (linkIndex: number) => {
+  const handleAddOverride = (linkIndex: number) => {
     const link = testCases[linkIndex];
     if (!link.dataProvider) return;
-    const currentMapping = link.dataProvider.mapping || {};
-    const newKey = `var_${Object.keys(currentMapping).length + 1}`;
-    handleUpdateDataProvider(linkIndex, {
-      ...link.dataProvider,
-      mapping: { ...currentMapping, [newKey]: '' },
-    });
+    const current = link.dataProvider.mappingOverrides || {};
+    const newVar = `var_${Object.keys(current).length + 1}`;
+    const updated = [...testCases];
+    updated[linkIndex] = {
+      ...link,
+      dataProvider: {
+        ...link.dataProvider,
+        mappingOverrides: { ...current, [newVar]: '' },
+      },
+    };
+    setTestCases(updated);
   };
 
-  const handleUpdateMapping = (linkIndex: number, oldKey: string, newKey: string, columnVal: string) => {
+  const handleUpdateOverride = (linkIndex: number, oldVar: string, newVar: string, colVal: string) => {
     const link = testCases[linkIndex];
     if (!link.dataProvider) return;
-    const currentMapping = { ...(link.dataProvider.mapping || {}) };
-    if (oldKey !== newKey) {
-      delete currentMapping[oldKey];
+    const current = { ...(link.dataProvider.mappingOverrides || {}) };
+    if (oldVar !== newVar) {
+      delete current[oldVar];
     }
-    currentMapping[newKey] = columnVal;
-    handleUpdateDataProvider(linkIndex, {
-      ...link.dataProvider,
-      mapping: currentMapping,
-    });
+    current[newVar] = colVal;
+    const updated = [...testCases];
+    updated[linkIndex] = {
+      ...link,
+      dataProvider: {
+        ...link.dataProvider,
+        mappingOverrides: current,
+      },
+    };
+    setTestCases(updated);
   };
 
-  const handleRemoveMapping = (linkIndex: number, keyToRemove: string) => {
+  const handleRemoveOverride = (linkIndex: number, varName: string) => {
     const link = testCases[linkIndex];
     if (!link.dataProvider) return;
-    const currentMapping = { ...(link.dataProvider.mapping || {}) };
-    delete currentMapping[keyToRemove];
-    handleUpdateDataProvider(linkIndex, {
-      ...link.dataProvider,
-      mapping: currentMapping,
-    });
+    const current = { ...(link.dataProvider.mappingOverrides || {}) };
+    delete current[varName];
+    const updated = [...testCases];
+    updated[linkIndex] = {
+      ...link,
+      dataProvider: {
+        ...link.dataProvider,
+        mappingOverrides: current,
+      },
+    };
+    setTestCases(updated);
   };
 
   const handleValidate = async () => {
@@ -329,7 +360,7 @@ export const TestSuiteEditorModal: React.FC<TestSuiteEditorModalProps> = ({
             id: tc.id,
             testCaseId: tc.testCaseId,
             order: idx + 1,
-            dataProvider: tc.dataProvider?.file?.trim() ? tc.dataProvider : undefined,
+            dataProvider: tc.dataProvider?.datasetId ? tc.dataProvider : undefined,
           })),
         });
       } else {
@@ -343,7 +374,7 @@ export const TestSuiteEditorModal: React.FC<TestSuiteEditorModalProps> = ({
           parallelWorkers: browserMode === 'SHARED_SESSION' ? 1 : parallelWorkers,
           testCaseIds: testCases.map((tc) => tc.testCaseId),
         });
-        if (testCases.some((tc) => tc.dataProvider?.file?.trim())) {
+        if (testCases.some((tc) => tc.dataProvider?.datasetId)) {
           savedSuite = await api.updateTestSuite(projectId, savedSuite.id, {
             name: savedSuite.name,
             description: savedSuite.description || undefined,
@@ -356,7 +387,7 @@ export const TestSuiteEditorModal: React.FC<TestSuiteEditorModalProps> = ({
               id: savedSuite.testCases[idx]?.id || tc.id,
               testCaseId: tc.testCaseId,
               order: idx + 1,
-              dataProvider: tc.dataProvider?.file?.trim() ? tc.dataProvider : undefined,
+              dataProvider: tc.dataProvider?.datasetId ? tc.dataProvider : undefined,
             })),
           });
         }
@@ -713,27 +744,43 @@ export const TestSuiteEditorModal: React.FC<TestSuiteEditorModalProps> = ({
               </div>
             ) : (
               <div className="p-3.5 bg-slate-950/60 border border-slate-800 rounded-xl space-y-3">
-                <div className="flex items-center gap-3">
-                  <Users className="w-4 h-4 text-purple-400 shrink-0" />
-                  <input
-                    type="range"
-                    min="1"
-                    max="8"
-                    step="1"
-                    value={parallelWorkers}
-                    onChange={(e) => setParallelWorkers(parseInt(e.target.value, 10))}
-                    className="w-full accent-purple-500 cursor-pointer h-2 bg-slate-800 rounded-lg"
-                  />
-                  <span className="text-sm font-bold text-white font-mono w-6 text-center">
+                <div className="flex items-start gap-3">
+                  <Users className="w-4 h-4 text-purple-400 shrink-0 mt-0.5" />
+                  <div className="flex-1 space-y-1.5">
+                    <input
+                      type="range"
+                      min="1"
+                      max="8"
+                      step="1"
+                      value={parallelWorkers}
+                      onChange={(e) => setParallelWorkers(parseInt(e.target.value, 10))}
+                      className="w-full accent-purple-500 cursor-pointer h-2 bg-slate-800 rounded-lg block"
+                    />
+                    <div className="flex justify-between text-[11px] font-mono select-none">
+                      {[1, 2, 3, 4, 5, 6, 7, 8].map((num) => (
+                        <button
+                          key={num}
+                          type="button"
+                          onClick={() => setParallelWorkers(num)}
+                          className={`w-4 text-center transition-colors cursor-pointer hover:text-purple-300 ${
+                            parallelWorkers === num
+                              ? 'text-purple-400 font-bold'
+                              : 'text-slate-500'
+                          }`}
+                          title={`${num} worker${num > 1 ? 's' : ''}${num === 1 ? ' (Sequential)' : num === 8 ? ' (Max Project)' : ''}`}
+                        >
+                          {num}
+                        </button>
+                      ))}
+                    </div>
+                    <div className="flex justify-between text-[10px] text-slate-500 font-mono select-none">
+                      <span>Sequential</span>
+                      <span>Max Project</span>
+                    </div>
+                  </div>
+                  <span className="text-sm font-bold text-white font-mono w-6 text-center shrink-0">
                     {parallelWorkers}
                   </span>
-                </div>
-                <div className="flex justify-between text-[11px] text-slate-500 font-mono">
-                  <span>1 (Sequential)</span>
-                  <span>2</span>
-                  <span>4</span>
-                  <span>6</span>
-                  <span>8 (Max Project)</span>
                 </div>
                 <p className="text-xs text-slate-400 leading-relaxed">
                   {parallelWorkers === 1
@@ -796,9 +843,6 @@ export const TestSuiteEditorModal: React.FC<TestSuiteEditorModalProps> = ({
                 {testCases.map((link, idx) => {
                   const isExpanded = expandedDpLinkId === link.id;
                   const hasDp = !!link.dataProvider;
-                  const preview = dpPreviewMap[link.id];
-                  const dpError = dpErrorMap[link.id];
-                  const isValidatingThis = dpValidatingLinkId === link.id;
 
                   return (
                     <div
@@ -822,10 +866,10 @@ export const TestSuiteEditorModal: React.FC<TestSuiteEditorModalProps> = ({
                                   Missing in Repo
                                 </span>
                               )}
-                              {hasDp && link.dataProvider?.file && (
+                              {hasDp && link.dataProvider?.datasetId && (
                                 <span className="px-1.5 py-0.5 rounded text-[10px] font-mono font-semibold bg-purple-950 text-purple-300 border border-purple-800 flex items-center gap-1">
                                   <Database className="w-3 h-3 text-purple-400" />
-                                  <span>{link.dataProvider.type}: {link.dataProvider.file}</span>
+                                  <span>Dataset: {availableDatasets.find((d) => d.id === link.dataProvider?.datasetId)?.name || link.dataProvider.datasetId}</span>
                                 </span>
                               )}
                             </div>
@@ -845,7 +889,7 @@ export const TestSuiteEditorModal: React.FC<TestSuiteEditorModalProps> = ({
                                 setExpandedDpLinkId(isExpanded ? null : link.id);
                               }
                             }}
-                            title="Configure Data Provider (CSV/JSON)"
+                            title="Configure Data Provider (Centralized Dataset)"
                             className={`flex items-center gap-1 px-2.5 py-1 text-xs font-semibold rounded-lg border transition-colors ${
                               hasDp
                                 ? 'bg-purple-950/70 text-purple-300 border-purple-800 hover:bg-purple-900/80'
@@ -890,7 +934,7 @@ export const TestSuiteEditorModal: React.FC<TestSuiteEditorModalProps> = ({
 
                       {/* Data Provider Configuration Panel */}
                       {hasDp && isExpanded && (
-                        <div className="mt-3 pt-3 border-t border-purple-950/80 space-y-3 bg-slate-900/60 p-3 rounded-xl border border-slate-800/80">
+                        <div className="mt-3 pt-3 border-t border-purple-950/80 space-y-3.5 bg-slate-900/60 p-4 rounded-xl border border-slate-800/80">
                           <div className="flex items-center justify-between">
                             <div className="flex items-center gap-2">
                               <Database className="w-4 h-4 text-purple-400" />
@@ -907,166 +951,143 @@ export const TestSuiteEditorModal: React.FC<TestSuiteEditorModalProps> = ({
                             </button>
                           </div>
 
-                          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                            <div>
-                              <label className="block text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-1">
-                                Dataset Format
-                              </label>
-                              <select
-                                value={link.dataProvider?.type || 'CSV'}
-                                onChange={(e) =>
-                                  handleUpdateDataProvider(idx, {
-                                    ...link.dataProvider!,
-                                    type: e.target.value as DataProviderType,
-                                  })
-                                }
-                                className="w-full px-3 py-1.5 bg-slate-950 border border-slate-700 rounded-lg text-xs text-white focus:outline-none focus:border-purple-500"
-                              >
-                                <option value="CSV">CSV (.csv)</option>
-                                <option value="JSON">JSON (.json)</option>
-                              </select>
-                            </div>
-
-                            <div className="sm:col-span-2">
-                              <label className="block text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-1">
-                                Dataset File Path (Relative to Workspace)
-                              </label>
-                              <div className="flex items-center gap-2">
-                                <input
-                                  type="text"
-                                  value={link.dataProvider?.file || ''}
-                                  onChange={(e) =>
-                                    handleUpdateDataProvider(idx, {
-                                      ...link.dataProvider!,
-                                      file: e.target.value,
-                                    })
-                                  }
-                                  placeholder="e.g. data/users.csv or data/test-cases.json"
-                                  className="flex-1 px-3 py-1.5 bg-slate-950 border border-slate-700 rounded-lg text-xs font-mono text-white placeholder-slate-600 focus:outline-none focus:border-purple-500"
-                                />
-                                <button
-                                  type="button"
-                                  onClick={() => handleValidateDataset(link)}
-                                  disabled={isValidatingThis || !link.dataProvider?.file?.trim()}
-                                  className="flex items-center gap-1.5 px-3 py-1.5 bg-purple-950/80 hover:bg-purple-900 border border-purple-800 text-purple-200 text-xs font-semibold rounded-lg transition-colors disabled:opacity-50 shrink-0"
-                                >
-                                  <RefreshCw className={`w-3.5 h-3.5 ${isValidatingThis ? 'animate-spin' : ''}`} />
-                                  <span>Validate & Preview</span>
-                                </button>
+                          {availableDatasets.length === 0 ? (
+                            <div className="p-3 bg-amber-500/10 border border-amber-500/30 rounded-lg text-amber-200 text-xs flex items-start gap-2.5">
+                              <AlertCircle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+                              <div>
+                                <p className="font-semibold text-white">No Datasets Found in Project</p>
+                                <p className="text-slate-300 mt-0.5">
+                                  Use the <strong>Data Manager</strong> section in the project sidebar to import or create datasets first.
+                                </p>
                               </div>
                             </div>
-                          </div>
-
-                          {/* Variable Mapping Section */}
-                          <div className="space-y-1.5 pt-1">
-                            <div className="flex items-center justify-between">
-                              <span className="text-[11px] font-semibold text-slate-300">
-                                Variable Overrides / Mapping (Optional)
-                              </span>
-                              <button
-                                type="button"
-                                onClick={() => handleAddMapping(idx)}
-                                className="text-[11px] text-purple-400 hover:text-purple-300 flex items-center gap-1"
-                              >
-                                <Plus className="w-3 h-3" />
-                                <span>Add Column Mapping</span>
-                              </button>
-                            </div>
-                            <p className="text-[10px] text-slate-500">
-                              By default, parameter {'${col}'} maps directly to dataset column <code className="text-purple-300">col</code>. Add mappings to alias different variable names.
-                            </p>
-
-                            {Object.entries(link.dataProvider?.mapping || {}).map(([vKey, cVal], mIdx) => (
-                              <div key={mIdx} className="flex items-center gap-2">
-                                <input
-                                  type="text"
-                                  value={vKey}
-                                  onChange={(e) => handleUpdateMapping(idx, vKey, e.target.value, cVal)}
-                                  placeholder="Variable (e.g. username)"
-                                  className="flex-1 px-2.5 py-1 bg-slate-950 border border-slate-700 rounded text-xs font-mono text-white focus:outline-none focus:border-purple-500"
-                                />
-                                <span className="text-slate-500 text-xs">→</span>
-                                <input
-                                  type="text"
-                                  value={cVal}
-                                  onChange={(e) => handleUpdateMapping(idx, vKey, vKey, e.target.value)}
-                                  placeholder="Dataset Column (e.g. user_email)"
-                                  className="flex-1 px-2.5 py-1 bg-slate-950 border border-slate-700 rounded text-xs font-mono text-white focus:outline-none focus:border-purple-500"
-                                />
-                                <button
-                                  type="button"
-                                  onClick={() => handleRemoveMapping(idx, vKey)}
-                                  className="p-1 text-slate-500 hover:text-red-400 transition-colors"
-                                  title="Remove mapping"
-                                >
-                                  <Trash2 className="w-3.5 h-3.5" />
-                                </button>
-                              </div>
-                            ))}
-                          </div>
-
-                          {/* Validation Error Banner */}
-                          {dpError && (
-                            <div className="p-2.5 rounded-lg bg-red-950/60 border border-red-800 text-red-200 text-xs flex items-center gap-2">
-                              <AlertCircle className="w-4 h-4 text-red-400 shrink-0" />
-                              <span>{dpError}</span>
-                            </div>
-                          )}
-
-                          {/* Preview Result */}
-                          {preview && preview.valid && (
-                            <div className="space-y-2 p-2.5 rounded-lg bg-purple-950/20 border border-purple-800/40">
-                              <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                                <div className="flex items-center gap-2 text-emerald-400 font-semibold">
-                                  <CheckCircle2 className="w-4 h-4" />
-                                  <span>Valid Dataset: {preview.rowCount} rows, {preview.columns?.length || 0} columns</span>
+                          ) : (
+                            <div className="space-y-3">
+                              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                <div>
+                                  <label className="block text-[11px] font-semibold text-slate-300 uppercase tracking-wider mb-1">
+                                    Select Dataset *
+                                  </label>
+                                  <select
+                                    value={link.dataProvider?.datasetId || ''}
+                                    onChange={(e) => handleSelectDataset(idx, e.target.value)}
+                                    className="w-full px-3 py-1.5 bg-slate-950 border border-slate-700 rounded-lg text-xs text-white focus:outline-none focus:border-purple-500"
+                                  >
+                                    <option value="">-- Choose a Dataset --</option>
+                                    {availableDatasets.map((ds) => (
+                                      <option key={ds.id} value={ds.id}>
+                                        {ds.name} ({ds.format}, {ds.rowCount} rows, v{ds.version})
+                                      </option>
+                                    ))}
+                                  </select>
                                 </div>
-                                {preview.sha256 && (
-                                  <span className="text-[10px] font-mono text-slate-500">
-                                    SHA-256: {preview.sha256.substring(0, 16)}...
+
+                                <div>
+                                  <label className="block text-[11px] font-semibold text-slate-300 uppercase tracking-wider mb-1">
+                                    Variable Mapping Profile (Optional)
+                                  </label>
+                                  <select
+                                    value={link.dataProvider?.mappingId || ''}
+                                    onChange={(e) => handleSelectMapping(idx, e.target.value)}
+                                    disabled={!link.dataProvider?.datasetId}
+                                    className="w-full px-3 py-1.5 bg-slate-950 border border-slate-700 rounded-lg text-xs text-white focus:outline-none focus:border-purple-500 disabled:opacity-50"
+                                  >
+                                    <option value="">Direct Column Match (Default)</option>
+                                    {(datasetMappingsMap[link.dataProvider?.datasetId || ''] || []).map((m) => (
+                                      <option key={m.id} value={m.id}>
+                                        {m.name} {m.isDefault ? '(Default Profile)' : ''}
+                                      </option>
+                                    ))}
+                                  </select>
+                                </div>
+                              </div>
+
+                              {/* Selected Dataset Summary Card */}
+                              {(() => {
+                                const selDs = availableDatasets.find((d) => d.id === link.dataProvider?.datasetId);
+                                if (!selDs) return null;
+                                return (
+                                  <div className="p-2.5 bg-purple-950/20 border border-purple-800/40 rounded-lg text-xs text-slate-300 flex items-center justify-between flex-wrap gap-2">
+                                    <div className="flex items-center gap-2">
+                                      <FileSpreadsheet className="w-4 h-4 text-purple-400" />
+                                      <span className="font-semibold text-white">{selDs.name}</span>
+                                      <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-purple-500/20 text-purple-300 border border-purple-500/30">
+                                        {selDs.format}
+                                      </span>
+                                      <span className="text-slate-400">
+                                        {selDs.rowCount} rows &bull; {selDs.columns?.length || 0} columns
+                                      </span>
+                                    </div>
+                                    <div className="text-[11px] text-slate-400 font-mono truncate max-w-xs">
+                                      Columns: {selDs.columns.join(', ')}
+                                    </div>
+                                  </div>
+                                );
+                              })()}
+
+                              {/* Variable Overrides / Custom Mapping Rules */}
+                              <div className="space-y-2 pt-2 border-t border-slate-800">
+                                <div className="flex items-center justify-between">
+                                  <span className="text-[11px] font-semibold text-slate-300">
+                                    Variable Overrides / Custom Mapping (Optional)
                                   </span>
-                                )}
-                              </div>
-
-                              {preview.columns && preview.columns.length > 0 && (
-                                <div className="text-[11px] text-slate-400 flex items-center gap-1.5 flex-wrap">
-                                  <span className="font-semibold text-slate-300">Columns:</span>
-                                  {preview.columns.map((c, cIdx) => (
-                                    <span key={cIdx} className="px-1.5 py-0.5 rounded bg-slate-800 text-purple-300 font-mono text-[10px] border border-slate-700">
-                                      {c}
-                                    </span>
-                                  ))}
+                                  <button
+                                    type="button"
+                                    onClick={() => handleAddOverride(idx)}
+                                    disabled={!link.dataProvider?.datasetId}
+                                    className="text-[11px] text-purple-400 hover:text-purple-300 flex items-center gap-1 disabled:opacity-50"
+                                  >
+                                    <Plus className="w-3 h-3" />
+                                    <span>Add Variable Override</span>
+                                  </button>
                                 </div>
-                              )}
 
-                              {preview.previewRows && preview.previewRows.length > 0 && (
-                                <div className="overflow-x-auto max-h-36 rounded border border-slate-800">
-                                  <table className="w-full text-[11px] text-left border-collapse">
-                                    <thead className="bg-slate-900 text-slate-300 font-mono uppercase text-[10px]">
-                                      <tr>
-                                        <th className="px-2 py-1 border-b border-slate-800">#</th>
-                                        {preview.columns.map((col) => (
-                                          <th key={col} className="px-2 py-1 border-b border-slate-800 whitespace-nowrap">
-                                            {col}
-                                          </th>
-                                        ))}
-                                      </tr>
-                                    </thead>
-                                    <tbody className="divide-y divide-slate-800/50 bg-slate-950/60 font-mono text-slate-300">
-                                      {preview.previewRows.map((row, rIdx) => (
-                                        <tr key={rIdx} className="hover:bg-slate-900/40">
-                                          <td className="px-2 py-1 text-slate-500">{rIdx + 1}</td>
-                                          {preview.columns.map((col) => (
-                                            <td key={col} className="px-2 py-1 whitespace-nowrap text-slate-300">
-                                              {row[col] ?? ''}
-                                            </td>
+                                {Object.entries(link.dataProvider?.mappingOverrides || {}).map(([vKey, cVal], oIdx) => {
+                                  const selDs = availableDatasets.find((d) => d.id === link.dataProvider?.datasetId);
+                                  return (
+                                    <div key={oIdx} className="flex items-center gap-2">
+                                      <input
+                                        type="text"
+                                        value={vKey}
+                                        onChange={(e) => handleUpdateOverride(idx, vKey, e.target.value, cVal)}
+                                        placeholder="Variable (e.g. username)"
+                                        className="flex-1 px-2.5 py-1 bg-slate-950 border border-slate-700 rounded text-xs font-mono text-white focus:outline-none focus:border-purple-500"
+                                      />
+                                      <span className="text-slate-500 text-xs">→</span>
+                                      {selDs && selDs.columns.length > 0 ? (
+                                        <select
+                                          value={cVal}
+                                          onChange={(e) => handleUpdateOverride(idx, vKey, vKey, e.target.value)}
+                                          className="flex-1 px-2.5 py-1 bg-slate-950 border border-slate-700 rounded text-xs font-mono text-white focus:outline-none focus:border-purple-500"
+                                        >
+                                          <option value="">-- Choose Column --</option>
+                                          {selDs.columns.map((col) => (
+                                            <option key={col} value={col}>
+                                              {col}
+                                            </option>
                                           ))}
-                                        </tr>
-                                      ))}
-                                    </tbody>
-                                  </table>
-                                </div>
-                              )}
+                                        </select>
+                                      ) : (
+                                        <input
+                                          type="text"
+                                          value={cVal}
+                                          onChange={(e) => handleUpdateOverride(idx, vKey, vKey, e.target.value)}
+                                          placeholder="Dataset Column (e.g. user_email)"
+                                          className="flex-1 px-2.5 py-1 bg-slate-950 border border-slate-700 rounded text-xs font-mono text-white focus:outline-none focus:border-purple-500"
+                                        />
+                                      )}
+                                      <button
+                                        type="button"
+                                        onClick={() => handleRemoveOverride(idx, vKey)}
+                                        className="p-1 text-slate-500 hover:text-red-400 transition-colors"
+                                        title="Remove override"
+                                      >
+                                        <Trash2 className="w-3.5 h-3.5" />
+                                      </button>
+                                    </div>
+                                  );
+                                })}
+                              </div>
                             </div>
                           )}
                         </div>

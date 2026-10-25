@@ -24,6 +24,8 @@ vi.mock('../api/client', () => ({
     getExecution: vi.fn(),
     validateDataset: vi.fn(),
     previewDataset: vi.fn(),
+    listDatasets: vi.fn().mockResolvedValue([]),
+    listDatasetMappings: vi.fn().mockResolvedValue([]),
     getSuiteHtmlReportUrl: vi.fn((p, s, e) => `/api/v1/projects/${p}/suites/${s}/executions/${e}/report.html`),
     getSuiteJsonReportUrl: vi.fn((p, s, e) => `/api/v1/projects/${p}/suites/${s}/executions/${e}/report.json`),
   },
@@ -681,23 +683,26 @@ describe('Stage 7: Test Suites Frontend', () => {
       });
     });
 
-    it('configures, validates and previews Data Provider in TestSuiteEditorModal', async () => {
+    it('configures Centralized Data Provider in TestSuiteEditorModal', async () => {
       vi.mocked(api.listTestCases).mockResolvedValue([
         { id: 'tc-1', name: 'Login Test', description: '', tags: [], stepCount: 2, createdAt: '', updatedAt: '' },
       ]);
       vi.mocked(api.getTestSuite).mockResolvedValue(mockSuites[0]);
-      vi.mocked(api.validateDataset).mockResolvedValue({
-        valid: true,
-        format: 'CSV',
-        filePath: 'data/users.csv',
-        sha256: '9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08',
-        rowCount: 3,
-        columns: ['username', 'password', 'role'],
-        previewRows: [
-          { username: 'admin', password: 'secret', role: 'ADMIN' },
-          { username: 'user1', password: 'pwd', role: 'USER' },
-        ],
-      });
+      vi.mocked(api.listDatasets).mockResolvedValue([
+        {
+          id: 'ds-1',
+          projectId: 'proj-1',
+          name: 'users.csv',
+          format: 'CSV',
+          sizeBytes: 1024,
+          rowCount: 3,
+          columns: ['username', 'password', 'role'],
+          sha256: '9f86d081884c7d65',
+          version: 1,
+          createdAt: '2026-10-25T01:00:00Z',
+          updatedAt: '2026-10-25T01:00:00Z',
+        },
+      ]);
 
       render(
         <TestSuiteEditorModal
@@ -723,23 +728,15 @@ describe('Stage 7: Test Suites Frontend', () => {
         expect(screen.getByText('Data-Driven Test Configuration')).toBeInTheDocument();
       });
 
-      // Type file path
-      const pathInput = screen.getByPlaceholderText('e.g. data/users.csv or data/test-cases.json');
-      fireEvent.change(pathInput, { target: { value: 'data/users.csv' } });
-
-      // Click "Validate & Preview"
-      const validateBtn = screen.getByRole('button', { name: /Validate & Preview/i });
-      fireEvent.click(validateBtn);
+      // Select dataset from dropdown
+      const select = screen.getByDisplayValue('-- Choose a Dataset --');
+      fireEvent.change(select, { target: { value: 'ds-1' } });
 
       await waitFor(() => {
-        expect(api.validateDataset).toHaveBeenCalledWith('proj-1', {
-          file: 'data/users.csv',
-          type: 'CSV',
-        });
-        expect(screen.getByText(/Valid Dataset: 3 rows, 3 columns/i)).toBeInTheDocument();
-        expect(screen.getByText(/SHA-256: 9f86d081884c7d65/i)).toBeInTheDocument();
-        expect(screen.getByText('admin')).toBeInTheDocument();
-        expect(screen.getByText('user1')).toBeInTheDocument();
+        expect(screen.getAllByText(/users\.csv/i).length).toBeGreaterThan(0);
+        expect(screen.getAllByText(/3 rows/i).length).toBeGreaterThan(0);
+        expect(screen.getByText(/3 columns/i)).toBeInTheDocument();
+        expect(screen.getByText(/Columns: username, password, role/i)).toBeInTheDocument();
       });
     });
   });

@@ -96,6 +96,14 @@ public class ProjectSecurityService {
     }
 
     /**
+     * Returns the UUID of the current authenticated active user.
+     */
+    @Transactional(readOnly = true)
+    public UUID getCurrentUserId() {
+        return getCurrentUser().getId();
+    }
+
+    /**
      * Resolves the current user's role in the given project, if they are a member.
      */
     @Transactional(readOnly = true)

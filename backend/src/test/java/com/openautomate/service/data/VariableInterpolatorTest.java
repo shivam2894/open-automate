@@ -28,6 +28,15 @@ class VariableInterpolatorTest {
     }
 
     @Test
+    @DisplayName("Interpolates {varName} expressions without leading dollar sign")
+    void testInterpolationWithoutDollarSign() {
+        Map<String, String> row = Map.of("username", "testuser", "password", "secret");
+        String result = interpolator.interpolate("{username}:{password}", row, null);
+
+        assertThat(result).isEqualTo("testuser:secret");
+    }
+
+    @Test
     @DisplayName("Interpolates ${data.varName} prefix expressions")
     void testDataPrefixInterpolation() {
         Map<String, String> row = Map.of("email", "john@example.com");
@@ -120,5 +129,21 @@ class VariableInterpolatorTest {
         assertThat(summary).contains("\"token\":\"[MASKED]\"");
         assertThat(summary).doesNotContain("SuperSecret123!");
         assertThat(summary).doesNotContain("eyJhbGciOi...");
+    }
+
+    @Test
+    @DisplayName("Extracts variable names from test steps with either ${var} or {var} syntax")
+    void testExtractVariableNamesSupportsBothFormats() {
+        TestStep s1 = new TestStep();
+        s1.setParameters(Map.of("text", "${username}"));
+
+        TestStep s2 = new TestStep();
+        s2.setParameters(Map.of("text", "{password}"));
+
+        TestStep s3 = new TestStep();
+        s3.setParameters(Map.of("url", "https://example.com/{data.tenant}/${env}"));
+
+        java.util.Set<String> extracted = VariableInterpolator.extractVariableNames(java.util.List.of(s1, s2, s3));
+        assertThat(extracted).containsExactlyInAnyOrder("username", "password", "tenant", "env");
     }
 }

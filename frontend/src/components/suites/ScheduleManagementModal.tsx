@@ -772,14 +772,31 @@ export const ScheduleManagementModal: React.FC<ScheduleManagementModalProps> = (
                     type="range"
                     min="1"
                     max="8"
+                    step="1"
                     value={formParallelWorkers}
                     onChange={(e) => setFormParallelWorkers(parseInt(e.target.value, 10))}
-                    className="w-full accent-purple-500"
+                    className="w-full accent-purple-500 cursor-pointer block"
                   />
-                  <div className="flex justify-between text-[10px] text-slate-500 px-0.5">
-                    <span>1 (Sequential)</span>
-                    <span>4</span>
-                    <span>8 (Max)</span>
+                  <div className="flex justify-between text-[10px] font-mono select-none mt-1">
+                    {[1, 2, 3, 4, 5, 6, 7, 8].map((num) => (
+                      <button
+                        key={num}
+                        type="button"
+                        onClick={() => setFormParallelWorkers(num)}
+                        className={`w-4 text-center transition-colors cursor-pointer hover:text-purple-300 ${
+                          formParallelWorkers === num
+                            ? 'text-purple-400 font-bold'
+                            : 'text-slate-500'
+                        }`}
+                        title={`${num} worker${num > 1 ? 's' : ''}${num === 1 ? ' (Sequential)' : num === 8 ? ' (Max)' : ''}`}
+                      >
+                        {num}
+                      </button>
+                    ))}
+                  </div>
+                  <div className="flex justify-between text-[9px] text-slate-500 font-mono select-none">
+                    <span>Sequential</span>
+                    <span>Max</span>
                   </div>
                   {formErrors.parallelWorkers && (
                     <span className="text-[11px] text-rose-400 mt-1 block">{formErrors.parallelWorkers}</span>

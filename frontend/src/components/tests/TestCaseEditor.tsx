@@ -790,7 +790,7 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                               <Globe className="w-3 h-3 text-slate-500" />
                               <span>Target URL</span>
                             </label>
-                            <span className="text-[10px] text-purple-400 font-mono">Supports {'${var}'}</span>
+                            <span className="text-[10px] text-purple-400 font-mono">Supports {'${var}'} or {'{var}'}</span>
                           </div>
                           <input
                             type="text"
@@ -813,7 +813,7 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                               <Type className="w-3 h-3 text-slate-500" />
                               <span>Input Text</span>
                             </label>
-                            <span className="text-[10px] text-purple-400 font-mono">Supports {'${var}'}</span>
+                            <span className="text-[10px] text-purple-400 font-mono">Supports {'${var}'} or {'{var}'}</span>
                           </div>
                           <input
                             type="text"

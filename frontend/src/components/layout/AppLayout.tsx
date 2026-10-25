@@ -25,6 +25,7 @@ import {
   Shield,
   Key,
   ChevronDown,
+  Database,
 } from 'lucide-react';
 import { api } from '../../api/client';
 import { ProjectDetails, ProjectSummary } from '../../types';
@@ -46,6 +47,7 @@ const PROJECT_NAV_ITEMS: NavItem[] = [
   { id: 'recorder', label: 'Web Recorder', icon: Radio },
   { id: 'tests', label: 'Test Cases', icon: ListChecks },
   { id: 'suites', label: 'Test Suites', icon: FolderKanban },
+  { id: 'data', label: 'Data Manager', icon: Database },
   { id: 'executions', label: 'Executions', icon: History },
   { id: 'git', label: 'Git Collaboration', icon: GitBranch },
   { id: 'structure', label: 'Project Files', icon: Folder },
@@ -508,7 +510,7 @@ export const AppLayout: React.FC = () => {
         {/* Main Content Area */}
         <main className="flex-1 flex flex-col min-w-0 overflow-hidden bg-slate-900">
           {/* Top Breadcrumb & Status Header */}
-          <header className="h-14 flex-shrink-0 flex items-center justify-between px-6 border-b border-slate-800 bg-slate-900/60 backdrop-blur-sm">
+          <header className="relative z-40 h-14 flex-shrink-0 flex items-center justify-between px-6 border-b border-slate-800 bg-slate-900/60 backdrop-blur-sm">
             <div className="flex items-center gap-2 text-xs text-slate-400 truncate">
               {location.pathname.startsWith('/admin') ? (
                 <>
@@ -544,7 +546,7 @@ export const AppLayout: React.FC = () => {
 
             <div className="text-xs text-slate-400 flex items-center gap-3 shrink-0">
               {user && (
-                <div className="relative" ref={userMenuRef}>
+                <div className="relative z-50" ref={userMenuRef}>
                   <button
                     type="button"
                     onClick={() => setIsUserMenuOpen((prev) => !prev)}

@@ -326,12 +326,15 @@ export interface ExecutionSummary {
 
 export type TraceRecordingMode = 'OFF' | 'ON_FAILURE' | 'ALL';
 
-// Stage 9D: Data-Driven Execution Types
-export type DataProviderType = 'CSV' | 'JSON';
+export * from './dataset';
 
+// Data Provider Configuration
 export interface DataProviderConfig {
-  type: DataProviderType;
-  file: string;
+  datasetId?: string;
+  mappingId?: string;
+  mappingOverrides?: Record<string, string>;
+  type?: string;
+  file?: string;
   mapping?: Record<string, string>;
 }
 
@@ -345,6 +348,7 @@ export interface DatasetPreviewResponse {
   previewRows: Record<string, string>[];
   errorMessage?: string;
 }
+
 
 export interface ExecutionRequest {
   headless?: boolean;
