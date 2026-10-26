@@ -15,6 +15,8 @@ import com.openautomate.service.TestCaseService;
 import com.openautomate.service.TestCaseValidationService;
 import com.openautomate.service.auth.SecurityAuditService;
 import com.openautomate.service.auth.ProjectSecurityService;
+
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -74,8 +76,7 @@ class ExecutionCancellationLifecycleTest {
                 objectFilesystemService,
                 stepExecutor,
                 securityService,
-                auditService
-        );
+                auditService);
 
         project = new Project(projectId, "Cancellation Test Project", "Desc", ProjectType.WEB,
                 tempDir.toString(), Instant.now(), Instant.now());
@@ -102,7 +103,8 @@ class ExecutionCancellationLifecycleTest {
         executionService.getExecutionsById().put(executionId, activeResult);
 
         // When
-        ExecutionResponse response = executionService.cancelExecution(projectId, executionId, "User requested cancellation");
+        ExecutionResponse response = executionService.cancelExecution(projectId, executionId,
+                "User requested cancellation");
 
         // Then
         assertThat(response).isNotNull();
@@ -117,8 +119,7 @@ class ExecutionCancellationLifecycleTest {
                 any(),
                 any(),
                 eq(projectId),
-                any()
-        );
+                any());
     }
 
     @Test
@@ -169,7 +170,8 @@ class ExecutionCancellationLifecycleTest {
 
         executionService.getExecutionsById().put(executionId, pending);
 
-        ExecutionResponse response = executionService.cancelExecution(projectId, executionId, "Second cancellation attempt");
+        ExecutionResponse response = executionService.cancelExecution(projectId, executionId,
+                "Second cancellation attempt");
 
         assertThat(response).isNotNull();
         assertThat(response.getStatus()).isEqualTo(ExecutionStatus.CANCEL_PENDING);
@@ -202,8 +204,7 @@ class ExecutionCancellationLifecycleTest {
     @DisplayName("ActiveExecutionContext tracks cancellation request thread-safely")
     void activeExecutionContextTracksCancellationThreadSafely() {
         ExecutionService.ActiveExecutionContext ctx = new ExecutionService.ActiveExecutionContext(
-                executionId, projectId, Thread.currentThread()
-        );
+                executionId, projectId, Thread.currentThread());
 
         assertThat(ctx.isCancellationRequested()).isFalse();
 
@@ -244,8 +245,7 @@ class ExecutionCancellationLifecycleTest {
                 return executionService.cancelExecution(
                         projectId,
                         executionId,
-                        "Thread " + index + " cancel"
-                );
+                        "Thread " + index + " cancel");
             }));
         }
 
@@ -292,13 +292,13 @@ class ExecutionCancellationLifecycleTest {
         Thread dummyWorker = new Thread(() -> {
             try {
                 Thread.sleep(10000);
-            } catch (InterruptedException ignored) {}
+            } catch (InterruptedException ignored) {
+            }
         });
         dummyWorker.start();
 
         ExecutionService.ActiveExecutionContext ctx = new ExecutionService.ActiveExecutionContext(
-                executionId, projectId, dummyWorker
-        );
+                executionId, projectId, dummyWorker);
         // Register active context without completing its latch (simulates hung worker)
         executionService.getActiveExecutionContext(executionId); // null initially
         // Put in active contexts
@@ -306,8 +306,8 @@ class ExecutionCancellationLifecycleTest {
             java.lang.reflect.Field f = ExecutionService.class.getDeclaredField("activeExecutionContexts");
             f.setAccessible(true);
             @SuppressWarnings("unchecked")
-            ConcurrentHashMap<String, ExecutionService.ActiveExecutionContext> map =
-                    (ConcurrentHashMap<String, ExecutionService.ActiveExecutionContext>) f.get(executionService);
+            ConcurrentHashMap<String, ExecutionService.ActiveExecutionContext> map = (ConcurrentHashMap<String, ExecutionService.ActiveExecutionContext>) f
+                    .get(executionService);
             map.put(executionId, ctx);
         } catch (Exception ex) {
             throw new RuntimeException(ex);
@@ -330,6 +330,7 @@ class ExecutionCancellationLifecycleTest {
         dummyWorker.interrupt();
         try {
             dummyWorker.join(1000);
-        } catch (InterruptedException ignored) {}
+        } catch (InterruptedException ignored) {
+        }
     }
 }
