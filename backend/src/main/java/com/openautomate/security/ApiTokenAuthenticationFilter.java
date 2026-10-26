@@ -15,7 +15,12 @@ import org.springframework.http.MediaType;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.web.context.DelegatingSecurityContextRepository;
+import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
+import org.springframework.security.web.context.RequestAttributeSecurityContextRepository;
+import org.springframework.security.web.context.SecurityContextRepository;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
@@ -36,9 +41,14 @@ public class ApiTokenAuthenticationFilter extends OncePerRequestFilter {
     private final ApiTokenService apiTokenService;
     private final SecurityAuditService auditService;
     private final ObjectMapper objectMapper;
+    private final SecurityContextRepository securityContextRepository =
+            new DelegatingSecurityContextRepository(
+                    new RequestAttributeSecurityContextRepository(),
+                    new HttpSessionSecurityContextRepository()
+            );
 
     public ApiTokenAuthenticationFilter(
-            @org.springframework.beans.factory.annotation.Autowired(required = false) ApiTokenService apiTokenService,
+            @org.springframework.context.annotation.Lazy ApiTokenService apiTokenService,
             @org.springframework.beans.factory.annotation.Autowired(required = false) SecurityAuditService auditService,
             @org.springframework.beans.factory.annotation.Autowired(required = false) ObjectMapper objectMapper) {
         this.apiTokenService = apiTokenService;
@@ -66,7 +76,10 @@ public class ApiTokenAuthenticationFilter extends OncePerRequestFilter {
 
         try {
             Authentication authentication = apiTokenService.authenticateRawToken(rawToken);
-            SecurityContextHolder.getContext().setAuthentication(authentication);
+            SecurityContext context = SecurityContextHolder.createEmptyContext();
+            context.setAuthentication(authentication);
+            SecurityContextHolder.setContext(context);
+            securityContextRepository.saveContext(context, request, response);
 
             filterChain.doFilter(request, response);
         } catch (BadCredentialsException ex) {

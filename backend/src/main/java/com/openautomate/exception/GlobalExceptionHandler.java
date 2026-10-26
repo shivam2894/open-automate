@@ -36,7 +36,7 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
     }
 
-    @ExceptionHandler({ProjectValidationException.class, TestObjectValidationException.class, TestCaseValidationException.class, TestSuiteValidationException.class, ScheduleValidationException.class, WebSpyException.class, WebRecorderException.class, InvalidMembershipOperationException.class})
+    @ExceptionHandler({ProjectValidationException.class, TestObjectValidationException.class, TestCaseValidationException.class, TestSuiteValidationException.class, ScheduleValidationException.class, WebSpyException.class, WebRecorderException.class, InvalidMembershipOperationException.class, SecurityException.class})
     public ResponseEntity<ApiErrorResponse> handleValidationExceptions(RuntimeException ex) {
         log.warn("Validation rejected: {}", ex.getMessage());
         ApiErrorResponse response = new ApiErrorResponse(

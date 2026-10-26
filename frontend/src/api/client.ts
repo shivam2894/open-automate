@@ -95,6 +95,12 @@ import {
   CreateApiTokenResponse,
   ProjectExecutionAnalyticsResponse,
   EntityHistoricalAnalyticsResponse,
+  AuditPageResponse,
+  AuditQueryParams,
+  OrphanedDirectoryInfo,
+  QuarantineResult,
+  QuarantinedPageResponse,
+  PurgeQuarantinePayload,
 } from '../types';
 
 export class ApiClientError extends Error {
@@ -1746,6 +1752,92 @@ export const api = {
       }
     );
     return handleResponse<EntityHistoricalAnalyticsResponse>(res);
+  },
+
+  // Milestone 12 Phase 2: Administrator Audit Explorer
+  async queryAuditEvents(params?: AuditQueryParams): Promise<AuditPageResponse> {
+    const qp = new URLSearchParams();
+    if (params?.from) qp.append('from', params.from);
+    if (params?.to) qp.append('to', params.to);
+    if (params?.actor && params.actor.trim()) qp.append('actor', params.actor.trim());
+    if (params?.eventType && params.eventType.trim()) qp.append('eventType', params.eventType.trim());
+    if (params?.projectId && params.projectId.trim()) qp.append('projectId', params.projectId.trim());
+    if (params?.page !== undefined) qp.append('page', String(params.page));
+    if (params?.size !== undefined) qp.append('size', String(params.size));
+
+    const queryString = qp.toString() ? `?${qp.toString()}` : '';
+    const res = await authFetch(`${BASE_URL}/admin/audit-events${queryString}`, {
+      method: 'GET',
+      headers: { Accept: 'application/json' },
+    });
+    return handleResponse<AuditPageResponse>(res);
+  },
+
+  async exportAuditEventsCsv(params?: AuditQueryParams): Promise<Blob> {
+    const qp = new URLSearchParams();
+    if (params?.from) qp.append('from', params.from);
+    if (params?.to) qp.append('to', params.to);
+    if (params?.actor && params.actor.trim()) qp.append('actor', params.actor.trim());
+    if (params?.eventType && params.eventType.trim()) qp.append('eventType', params.eventType.trim());
+    if (params?.projectId && params.projectId.trim()) qp.append('projectId', params.projectId.trim());
+
+    const queryString = qp.toString() ? `?${qp.toString()}` : '';
+    const res = await authFetch(`${BASE_URL}/admin/audit-events/export${queryString}`, {
+      method: 'GET',
+      headers: { Accept: 'text/csv' },
+    });
+    if (!res.ok) {
+      let errorMessage = `Request failed with status ${res.status}`;
+      try {
+        const err = await res.json();
+        if (err && err.message) errorMessage = err.message;
+      } catch {
+        // Fallback to default
+      }
+      throw new ApiClientError(errorMessage, res.status);
+    }
+    return res.blob();
+  },
+
+  // Milestone 12 Phase 3: Workspace Maintenance & Quarantine Management
+  async listOrphanedDirectories(): Promise<OrphanedDirectoryInfo[]> {
+    const res = await authFetch(`${BASE_URL}/admin/maintenance/orphaned-directories`, {
+      method: 'GET',
+      headers: { Accept: 'application/json' },
+    });
+    return handleResponse<OrphanedDirectoryInfo[]>(res);
+  },
+
+  async quarantineOrphanedDirectory(dirName: string): Promise<QuarantineResult> {
+    const res = await authFetch(`${BASE_URL}/admin/maintenance/orphaned-directories/${encodeURIComponent(dirName)}/quarantine`, {
+      method: 'POST',
+      headers: { Accept: 'application/json' },
+    });
+    return handleResponse<QuarantineResult>(res);
+  },
+
+  async listQuarantinedDirectories(page: number = 0, size: number = 25): Promise<QuarantinedPageResponse> {
+    const qp = new URLSearchParams();
+    qp.append('page', String(page));
+    qp.append('size', String(size));
+    const res = await authFetch(`${BASE_URL}/admin/maintenance/quarantined-directories?${qp.toString()}`, {
+      method: 'GET',
+      headers: { Accept: 'application/json' },
+    });
+    return handleResponse<QuarantinedPageResponse>(res);
+  },
+
+  async purgeQuarantinedDirectory(quarantineId: string, confirmation: string): Promise<void> {
+    const payload: PurgeQuarantinePayload = { confirmation };
+    const res = await authFetch(`${BASE_URL}/admin/maintenance/quarantined-directories/${encodeURIComponent(quarantineId)}`, {
+      method: 'DELETE',
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+      },
+      body: JSON.stringify(payload),
+    });
+    return handleResponse<void>(res);
   },
 };
 

@@ -1,6 +1,9 @@
 package com.openautomate.service;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.openautomate.dto.maintenance.QuarantinedDirectoryInfo;
+import com.openautomate.dto.maintenance.QuarantinedPageResponse;
+import com.openautomate.model.QuarantineInfo;
 import com.openautomate.model.WorkspaceCreationLease;
 import com.openautomate.repository.ProjectJpaRepository;
 import com.openautomate.repository.entity.UserEntity;
@@ -226,6 +229,8 @@ public class WorkspaceReconciliationService {
                 } catch (Exception ignored) {}
             }
 
+            String classification = classifyDirectoryContents(canonicalCandidate);
+
             // Move to quarantine
             Path quarantineDir = canonicalRoot.resolve(QUARANTINE_DIR_NAME);
             Files.createDirectories(quarantineDir);
@@ -235,6 +240,9 @@ public class WorkspaceReconciliationService {
 
             Files.move(canonicalCandidate, destination, StandardCopyOption.ATOMIC_MOVE);
 
+            // Calculate directory metrics excluding metadata file
+            DirectoryMetrics metrics = calculateDirectoryMetrics(destination);
+
             UserEntity user = null;
             try {
                 if (securityService != null) {
@@ -243,17 +251,38 @@ public class WorkspaceReconciliationService {
             } catch (Exception ignored) {
                 // Background execution or test context without active session
             }
+            String operatorEmail = user != null ? user.getEmail() : "system";
+
+            // Write canonical .quarantine-info.json metadata
+            QuarantineInfo metadata = new QuarantineInfo(
+                    QuarantineInfo.CURRENT_SCHEMA_VERSION,
+                    quarantineDestName,
+                    dirName,
+                    canonicalCandidate.toString(),
+                    Instant.now(),
+                    operatorEmail,
+                    classification,
+                    "ORPHANED_WORKSPACE_RECONCILIATION",
+                    metrics.sizeBytes(),
+                    metrics.fileCount()
+            );
+            Path metaFile = destination.resolve(QuarantineInfo.METADATA_FILENAME);
+            objectMapper.writerWithDefaultPrettyPrinter().writeValue(metaFile.toFile(), metadata);
+
             if (auditService != null) {
                 auditService.recordAuditEvent(
                         "ORPHANED_WORKSPACE_QUARANTINED",
                         user != null ? user.getId() : null,
-                        user != null ? user.getEmail() : "system",
+                        operatorEmail,
                         "127.0.0.1",
                         "System/Reconciliation",
                         Map.of(
                                 "originalPath", canonicalCandidate.toString(),
                                 "quarantinedPath", destination.toString(),
-                                "directoryName", dirName
+                                "quarantineId", quarantineDestName,
+                                "directoryName", dirName,
+                                "sizeBytes", String.valueOf(metrics.sizeBytes()),
+                                "fileCount", String.valueOf(metrics.fileCount())
                         )
                 );
             }
@@ -269,18 +298,150 @@ public class WorkspaceReconciliationService {
     }
 
     /**
-     * Permanently deletes a directory from quarantine after administrative verification.
+     * Lists quarantined workspace entries with pagination and deterministic ordering.
      */
-    public void purgeQuarantinedDirectory(String quarantineId) {
-        if (quarantineId == null || quarantineId.isBlank() || quarantineId.contains("/") || quarantineId.contains("\\") || quarantineId.contains("..")) {
+    public com.openautomate.dto.maintenance.QuarantinedPageResponse listQuarantinedDirectories(int page, int size) {
+        List<com.openautomate.dto.maintenance.QuarantinedDirectoryInfo> all = listQuarantinedDirectories();
+        int totalElements = all.size();
+        int safePage = Math.max(0, page);
+        int safeSize = Math.min(100, Math.max(1, size));
+
+        int fromIndex = safePage * safeSize;
+        List<com.openautomate.dto.maintenance.QuarantinedDirectoryInfo> content;
+        if (fromIndex >= totalElements) {
+            content = Collections.emptyList();
+        } else {
+            int toIndex = Math.min(fromIndex + safeSize, totalElements);
+            content = all.subList(fromIndex, toIndex);
+        }
+
+        int totalPages = totalElements == 0 ? 0 : (int) Math.ceil((double) totalElements / safeSize);
+        boolean isLast = totalElements == 0 || safePage >= totalPages - 1;
+
+        return new com.openautomate.dto.maintenance.QuarantinedPageResponse(content, safePage, safeSize, totalElements, totalPages, isLast);
+    }
+
+    /**
+     * Discovers all quarantined workspace entries under .quarantine, validating canonical metadata.
+     */
+    public List<com.openautomate.dto.maintenance.QuarantinedDirectoryInfo> listQuarantinedDirectories() {
+        Path workspaceRoot = filesystemService.getDefaultWorkspacePath();
+        Path quarantineDir = workspaceRoot.resolve(QUARANTINE_DIR_NAME);
+        if (!Files.exists(quarantineDir) || !Files.isDirectory(quarantineDir)) {
+            return Collections.emptyList();
+        }
+
+        Path canonicalQuarantine;
+        try {
+            canonicalQuarantine = quarantineDir.toRealPath();
+        } catch (IOException e) {
+            log.warn("Cannot resolve canonical quarantine directory: {}", quarantineDir, e);
+            return Collections.emptyList();
+        }
+
+        List<com.openautomate.dto.maintenance.QuarantinedDirectoryInfo> results = new ArrayList<>();
+        try (Stream<Path> stream = Files.list(canonicalQuarantine)) {
+            for (Path candidate : stream.toList()) {
+                if (!Files.isDirectory(candidate) || Files.isSymbolicLink(candidate)) {
+                    continue;
+                }
+
+                Path canonicalCandidate;
+                try {
+                    canonicalCandidate = candidate.toRealPath();
+                } catch (IOException e) {
+                    log.warn("Skipping unresolvable candidate in quarantine: {}", candidate);
+                    continue;
+                }
+
+                if (!canonicalCandidate.startsWith(canonicalQuarantine) || !canonicalCandidate.getParent().equals(canonicalQuarantine)) {
+                    log.warn("Path traversal detected inside quarantine root: {}", candidate);
+                    continue;
+                }
+
+                String dirName = canonicalCandidate.getFileName().toString();
+                Optional<QuarantineInfo> metaOpt = readQuarantineMetadata(canonicalCandidate);
+
+                if (metaOpt.isPresent()) {
+                    QuarantineInfo meta = metaOpt.get();
+                    boolean idMatches = dirName.equals(meta.quarantineId());
+                    boolean eligible = idMatches && meta.originalDirName() != null && !meta.originalDirName().isBlank();
+                    String ineligibilityReason = eligible ? null : "Metadata quarantineId does not match directory name";
+
+                    results.add(new com.openautomate.dto.maintenance.QuarantinedDirectoryInfo(
+                            dirName,
+                            meta.originalDirName(),
+                            meta.quarantinedAt(),
+                            meta.quarantinedBy(),
+                            meta.classification(),
+                            meta.reason(),
+                            meta.directorySizeBytes(),
+                            meta.fileCount(),
+                            idMatches,
+                            eligible,
+                            ineligibilityReason
+                    ));
+                } else {
+                    Instant lastModified = null;
+                    try {
+                        lastModified = Files.getLastModifiedTime(canonicalCandidate).toInstant();
+                    } catch (IOException ignored) {}
+
+                    results.add(new com.openautomate.dto.maintenance.QuarantinedDirectoryInfo(
+                            dirName,
+                            null,
+                            lastModified,
+                            null,
+                            "UNVERIFIED",
+                            "UNKNOWN",
+                            0L,
+                            0,
+                            false,
+                            false,
+                            "Missing or malformed canonical .quarantine-info.json metadata"
+                    ));
+                }
+            }
+        } catch (IOException e) {
+            log.error("Failed to list quarantined directories in: {}", quarantineDir, e);
+        }
+
+        // Deterministic sorting: quarantinedAt DESC (nulls last), then quarantineId DESC
+        results.sort((a, b) -> {
+            if (a.quarantinedAt() == null && b.quarantinedAt() == null) {
+                return b.quarantineId().compareTo(a.quarantineId());
+            }
+            if (a.quarantinedAt() == null) return 1;
+            if (b.quarantinedAt() == null) return -1;
+            int cmp = b.quarantinedAt().compareTo(a.quarantinedAt());
+            return cmp != 0 ? cmp : b.quarantineId().compareTo(a.quarantineId());
+        });
+
+        return results;
+    }
+
+    /**
+     * Permanently deletes a directory from quarantine with two-step typed confirmation.
+     */
+    public void purgeQuarantinedDirectory(String quarantineId, String confirmation) {
+        if (quarantineId == null || quarantineId.isBlank() || quarantineId.trim().equals(".") || quarantineId.contains("/") || quarantineId.contains("\\") || quarantineId.contains("..")) {
             throw new IllegalArgumentException("Invalid quarantine ID: " + quarantineId);
+        }
+
+        if (confirmation == null || confirmation.isBlank()) {
+            throw new IllegalArgumentException("Confirmation is required to purge quarantined directory: " + quarantineId);
         }
 
         Path workspaceRoot = filesystemService.getDefaultWorkspacePath();
         Path quarantineDir = workspaceRoot.resolve(QUARANTINE_DIR_NAME);
-        Path target = quarantineDir.resolve(quarantineId).normalize();
+        Path target = quarantineDir.resolve(quarantineId.trim()).normalize();
 
-        if (!Files.exists(target) || !Files.isDirectory(target)) {
+        // Enforce target cannot be the quarantine root itself
+        if (target.equals(quarantineDir)) {
+            throw new SecurityException("Quarantine root itself cannot be purged");
+        }
+
+        if (!Files.exists(target, LinkOption.NOFOLLOW_LINKS) || !Files.isDirectory(target, LinkOption.NOFOLLOW_LINKS)) {
             throw new IllegalArgumentException("Quarantined directory not found: " + quarantineId);
         }
 
@@ -288,14 +449,62 @@ public class WorkspaceReconciliationService {
             throw new SecurityException("Symbolic links are strictly prohibited in quarantine");
         }
 
+        Path canonicalTarget;
+        Path canonicalQuarantine;
         try {
-            Path canonicalTarget = target.toRealPath();
-            Path canonicalQuarantine = quarantineDir.toRealPath();
+            canonicalTarget = target.toRealPath();
+            canonicalQuarantine = quarantineDir.toRealPath();
+        } catch (IOException e) {
+            throw new RuntimeException("Failed to resolve canonical quarantine path", e);
+        }
 
-            if (!canonicalTarget.startsWith(canonicalQuarantine) || !canonicalTarget.getParent().equals(canonicalQuarantine)) {
-                throw new SecurityException("Path traversal outside quarantine directory");
+        if (canonicalTarget.equals(canonicalQuarantine) || !canonicalTarget.startsWith(canonicalQuarantine) || !canonicalTarget.getParent().equals(canonicalQuarantine)) {
+            throw new SecurityException("Target cannot be quarantine root or outside quarantine directory");
+        }
+
+        ReentrantLock lock = lockService.getProjectLock(canonicalTarget);
+        lock.lock();
+        try {
+            // Re-check target existence and symlink status under lock (TOCTOU mitigation)
+            if (!Files.exists(canonicalTarget, LinkOption.NOFOLLOW_LINKS)
+                    || !Files.isDirectory(canonicalTarget, LinkOption.NOFOLLOW_LINKS)
+                    || Files.isSymbolicLink(canonicalTarget)) {
+                throw new IllegalArgumentException("Quarantined directory not found, is a symlink, or already purged: " + quarantineId);
             }
 
+            // Re-verify canonical relationship under lock
+            Path recheckedCanonical;
+            try {
+                recheckedCanonical = canonicalTarget.toRealPath();
+            } catch (IOException e) {
+                throw new SecurityException("Failed to verify canonical path under lock", e);
+            }
+            if (!recheckedCanonical.equals(canonicalTarget)
+                    || recheckedCanonical.equals(canonicalQuarantine)
+                    || !recheckedCanonical.getParent().equals(canonicalQuarantine)) {
+                throw new SecurityException("Target path modified during execution");
+            }
+
+            // Validate canonical metadata
+            Optional<QuarantineInfo> metaOpt = readQuarantineMetadata(canonicalTarget);
+            if (metaOpt.isEmpty()) {
+                throw new IllegalArgumentException("Quarantine entry '" + quarantineId + "' is not eligible for purge: missing or malformed canonical metadata");
+            }
+
+            QuarantineInfo meta = metaOpt.get();
+            if (!quarantineId.equals(meta.quarantineId()) || meta.originalDirName() == null || meta.originalDirName().isBlank()) {
+                throw new IllegalArgumentException("Quarantine entry '" + quarantineId + "' is not eligible for purge: metadata integrity mismatch");
+            }
+
+            // Validate two-step typed confirmation against originalDirName or immutable quarantineId
+            String trimmedConfirm = confirmation.trim();
+            boolean matchesOriginal = trimmedConfirm.equals(meta.originalDirName());
+            boolean matchesId = trimmedConfirm.equals(quarantineId);
+            if (!matchesOriginal && !matchesId) {
+                throw new IllegalArgumentException("Confirmation mismatch: expected '" + meta.originalDirName() + "' but received '" + confirmation + "'");
+            }
+
+            // Permanently delete from disk
             FileSystemUtils.deleteRecursively(canonicalTarget);
 
             UserEntity user = null;
@@ -306,6 +515,7 @@ public class WorkspaceReconciliationService {
             } catch (Exception ignored) {
                 // Background execution or test context without active session
             }
+
             if (auditService != null) {
                 auditService.recordAuditEvent(
                         "ORPHANED_DIRECTORY_PURGED",
@@ -315,16 +525,68 @@ public class WorkspaceReconciliationService {
                         "AdminPurge",
                         Map.of(
                                 "quarantineId", quarantineId,
-                                "path", canonicalTarget.toString()
+                                "originalDirName", meta.originalDirName(),
+                                "originalPath", meta.originalPath(),
+                                "directorySizeBytes", String.valueOf(meta.directorySizeBytes()),
+                                "fileCount", String.valueOf(meta.fileCount())
                         )
                 );
             }
 
-            log.info("Purged quarantined directory '{}'", canonicalTarget);
+            log.info("Permanently purged quarantined workspace '{}' (original name: '{}')", canonicalTarget, meta.originalDirName());
         } catch (IOException e) {
+            log.error("Failed to purge quarantined directory: {}", target, e);
             throw new RuntimeException("Failed to purge quarantined directory: " + e.getMessage(), e);
+        } finally {
+            lock.unlock();
         }
     }
+
+    /**
+     * Reads and validates canonical .quarantine-info.json metadata.
+     */
+    public Optional<QuarantineInfo> readQuarantineMetadata(Path dir) {
+        Path metaFile = dir.resolve(QuarantineInfo.METADATA_FILENAME);
+        if (!Files.exists(metaFile, LinkOption.NOFOLLOW_LINKS)
+                || Files.isSymbolicLink(metaFile)
+                || !Files.isRegularFile(metaFile, LinkOption.NOFOLLOW_LINKS)) {
+            log.warn("Quarantine metadata file is missing or a symbolic link in: {}", dir);
+            return Optional.empty();
+        }
+        try {
+            QuarantineInfo info = objectMapper.readValue(metaFile.toFile(), QuarantineInfo.class);
+            if (info == null || info.schemaVersion() == null
+                    || !QuarantineInfo.CURRENT_SCHEMA_VERSION.equals(info.schemaVersion())
+                    || info.quarantineId() == null || info.originalDirName() == null) {
+                log.warn("Corrupt or invalid quarantine metadata schema in: {}", dir);
+                return Optional.empty();
+            }
+            return Optional.of(info);
+        } catch (Exception e) {
+            log.warn("Failed to parse quarantine metadata in: {}", dir, e);
+            return Optional.empty();
+        }
+    }
+
+    private DirectoryMetrics calculateDirectoryMetrics(Path dir) {
+        long[] size = {0L};
+        int[] count = {0};
+        try (Stream<Path> stream = Files.walk(dir)) {
+            stream.forEach(p -> {
+                if (Files.isRegularFile(p) && !p.getFileName().toString().equals(QuarantineInfo.METADATA_FILENAME)) {
+                    try {
+                        size[0] += Files.size(p);
+                        count[0]++;
+                    } catch (IOException ignored) {}
+                }
+            });
+        } catch (IOException e) {
+            log.warn("Failed to calculate directory metrics for {}", dir, e);
+        }
+        return new DirectoryMetrics(size[0], count[0]);
+    }
+
+    private record DirectoryMetrics(long sizeBytes, int fileCount) {}
 
     private String classifyDirectoryContents(Path dir) {
         Set<String> templateNames = Set.of(

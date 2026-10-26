@@ -22,6 +22,7 @@ Future AI coding sessions working on this repository MUST adhere to these mandat
 8. **Update Architecture Documentation**: When making a significant design decision, updating an API schema, or changing lifecycle behavior, update `docs/architecture.md` and `README.md`.
 9. **Report Evidence and Gaps**: Every plan and summary must explicitly cite which `reverse-engineering/` documents were consulted, what evidence they provided, and what was inferred or unavailable.
 10. **Maintain Strict Scope**: Avoid rebuilding working functionality, introducing unsolicited dependencies, or jumping ahead to unassigned stages.
+11. **No Backward Compatibility for Development-Era Data or Architecture**: OpenAutomate is under active development. Never preserve obsolete architecture, duplicate representations, transitional shims, or compatibility adapters solely to support legacy development data or obsolete code. When changes are justified, refactor cleanly and use forward-only migrations. However, existing application functionality that depends on modified tables, services, APIs, or components must continue to work after changes; always update all affected consumers and write regression tests.
 
 ---
 

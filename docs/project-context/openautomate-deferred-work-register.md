@@ -56,29 +56,30 @@ The following capabilities were explicitly evaluated during approved design or i
 ### `DEF-A01`: Personal Access Token (PAT) Interactive Management UI
 - **Original Source**: `docs/security/stage-8-frontend-completeness-audit.md` §2.5 (Item 95), `docs/project-context/openautomate-project-context.md` §H.3.
 - **Original Wording**: *"Intentionally Class D (API-only). An interactive user-profile settings screen for personal access tokens is scheduled post-Stage 9."*
-- **Reason for Deferral**: The Stage 8 scope prioritized enterprise machine-to-machine CI/CD automation via Service Accounts (`oat_s_...`). While full backend support for personal tokens (`oat_p_...`) was implemented in `PersonalAccessTokenController` and verified via integration tests, the interactive user-profile settings screen was designated as Class D (API-only) to avoid inflating Stage 8 frontend scope.
-- **Current State**: Backend REST APIs (`/api/v1/tokens/personal/**`) and API client methods in `frontend/src/api/client.ts` are complete and operational. Dedicated user settings view does not exist.
-- **Planned Milestone**: Post-Stage 9 (Enterprise Identity & User Profile UX Milestone).
+- **Reason for Prior Deferral**: The Stage 8 scope prioritized enterprise machine-to-machine CI/CD automation via Service Accounts (`oat_s_...`). While full backend support for personal tokens (`oat_p_...`) was implemented in `ApiTokenController` (`/api/v1/auth/tokens`), the interactive user-profile settings screen was designated as Class D (API-only) to avoid inflating Stage 8 frontend scope.
+- **Resolution**: Fully resolved and implemented in **Milestone 12, Phase 1**. Implemented responsive, accessible React page [PersonalAccessTokensPage.tsx](file:///Users/shivam/Desktop/open-automate/frontend/src/pages/PersonalAccessTokensPage.tsx) at `/settings/tokens`, integrated navigation in [AppLayout.tsx](file:///Users/shivam/Desktop/open-automate/frontend/src/components/layout/AppLayout.tsx), one-time raw secret disclosure modal with copy-to-clipboard, revocation confirmation modal, and status indicators. Backed by [ApiTokenSummaryResponse.java](file:///Users/shivam/Desktop/open-automate/backend/src/main/java/com/openautomate/dto/token/ApiTokenSummaryResponse.java) aliases, backend integration tests in [PersonalAccessTokenIntegrationTest.java](file:///Users/shivam/Desktop/open-automate/backend/src/test/java/com/openautomate/controller/PersonalAccessTokenIntegrationTest.java) (10/10 passed), frontend Vitest suite in [PersonalAccessTokensPage.test.tsx](file:///Users/shivam/Desktop/open-automate/frontend/src/test/PersonalAccessTokensPage.test.tsx) (6/6 passed), and complete frontend test suite (217/217 passed).
+- **Status**: **COMPLETED & RESOLVED** (Milestone 12, Phase 1). See canonical plan: `docs/project-context/milestone-12-implementation-plan.md`.
 - **Dependencies**: Stage 8E4 (Authentication & User Session Context).
-- **Validity**: Deferral remains valid.
+- **Validity**: Deferral closed — capability fully implemented and verified.
+
 
 ### `DEF-A02`: Platform Audit Log Explorer UI
 - **Original Source**: `docs/security/stage-8-frontend-completeness-audit.md` §3.1 (Item 2), `docs/project-context/openautomate-project-context.md` §H.4.
 - **Original Wording**: *"Intentionally Class D (API-only). A dedicated admin UI audit log explorer is designated as an enterprise observability feature post-Stage 9."*
-- **Reason for Deferral**: Transactional audit event recording via `SecurityAuditService` to the PostgreSQL `security_audit_events` table was completed and verified. In single-tenant and dev environments, audit verification is accomplished via PostgreSQL queries and server logs. A full-page administrative audit log filtering UI with search and export was deferred to an enterprise observability milestone.
-- **Current State**: PostgreSQL schema (`security_audit_events`), `SecurityAuditEventEntity`, `SecurityAuditEventJpaRepository`, and service methods exist. Dedicated admin explorer UI does not exist.
-- **Planned Milestone**: Post-Stage 9 (Enterprise Observability & Compliance Milestone).
+- **Reason for Prior Deferral**: Transactional audit event recording via `SecurityAuditService` to the PostgreSQL `security_audit_events` table was completed and verified. In single-tenant and dev environments, audit verification was accomplished via PostgreSQL queries and server logs. A full-page administrative audit log filtering UI with search and export was deferred to an enterprise observability milestone.
+- **Resolution**: Fully resolved, implemented, and verified in **Milestone 12, Phase 2**. Implemented Flyway migration `V10__security_audit_actor_index.sql` and forward-only migration `V11__security_audit_lower_user_email_index.sql` (`lower(user_email) varchar_pattern_ops` delivering a 33x query speedup from 5.41ms to 0.16ms on 10,000 rows). Extended `SecurityAuditEventJpaRepository` with `JpaSpecificationExecutor`. Implemented `SecurityAuditQueryService` supporting half-open date interval queries (`createdAt >= from && createdAt < to`), actor UUID exact match and case-insensitive email prefix matching (`lower(userEmail) LIKE :term%`) with SQL wildcard escaping, event type and project ID filtering, deterministic sorting (`createdAt DESC, id DESC`), bounded pagination (max 100), and bounded streaming RFC 4180 CSV export with formula injection defense (`'`, `=`, `+`, `-`, `@`, `\t`, `\r` escaping), max 10,000 limit with `X-Export-Limit: 10000` header and `# EXPORT_CAPPED` trailer row signaling. Protected by `@PreAuthorize("hasRole('ROLE_ADMIN')")` in `AdminAuditController` with strict PAT privilege de-escalation enforcement and machine service account token denial (403 Forbidden). Implemented responsive, accessible React admin page `AdminAuditLogPage.tsx` at `/admin/audit`, registered in `App.tsx` and `AppLayout.tsx`, with details slide-over drawer and CSV export. Backed by backend integration tests in `AdminAuditExplorerIntegrationTest.java` (12/12 passed), frontend Vitest suite `AdminAuditLogPage.test.tsx` (7/7 passed), full frontend suite (224/224 passed), and production build `npm run build` (exit code 0).
+- **Status**: **COMPLETED, VERIFIED & RESOLVED** (Milestone 12, Phase 2). See canonical plan: `docs/project-context/milestone-12-implementation-plan.md`.
 - **Dependencies**: Stage 8E3 (Audit Persistence) and Stage 8E10 (Platform Admin UI).
-- **Validity**: Deferral remains valid.
+- **Validity**: Deferral closed — capability fully implemented and verified.
 
 ### `DEF-A03`: Operational Workspace Quarantine Management UI
 - **Original Source**: `docs/security/stage-8-frontend-completeness-audit.md` §2.6 (Items 103–105).
 - **Original Wording**: *"Orphaned directory reconciliation and quarantine maintenance are administrative lifecycle tasks triggered by cron scripts, deployment maintenance pipelines, or platform SREs via curl/automation... no user-facing screen was required or planned for Stage 8."*
-- **Reason for Deferral**: Endpoints `/api/v1/admin/maintenance/orphaned-directories`, `quarantine-orphaned`, and `purge-quarantine` are designated for operational cron jobs and SRE automation. A visual dashboard for inspecting and purging orphaned workspace directories was deferred.
-- **Current State**: Backend controller `AdminMaintenanceController` and service `WorkspaceReconciliationService` are fully functional and tested. UI is Class D (API-only).
-- **Planned Milestone**: Post-Stage 9 (Operational Maintenance & SRE Tooling Milestone).
+- **Reason for Prior Deferral**: In Stage 8, orphaned directory reconciliation and quarantine were implemented as backend APIs without an interactive UI.
+- **Resolution**: Fully resolved, implemented, and verified in **Milestone 12, Phase 3**. Features canonical `.quarantine-info.json` metadata format, paginated inventory endpoint (`GET /api/v1/admin/maintenance/quarantined-directories`), two-step typed confirmation permanent purge API (`DELETE /api/v1/admin/maintenance/quarantined-directories/{id}`) strictly requiring JSON request body with zero query-parameter fallback, audit logging (`ORPHANED_WORKSPACE_QUARANTINED`, `ORPHANED_DIRECTORY_PURGED`), strict path confinement, quarantine root protection, symlink rejection (`NOFOLLOW_LINKS`), TOCTOU revalidation under lock, API/UI data minimization (raw filesystem paths omitted), an operational React dashboard at `/admin/maintenance` with Detected Orphans and Quarantine Staging tabs, metadata inspection modal, and a two-step typed confirmation modal. Backed by `WorkspaceReconciliationIntegrationTest` (18/18 passed), `AdminMaintenancePage.test.tsx` (6/6 passed), full Vitest suite (230/230 passed across 33 files), and production build (`npm run build`).
+- **Status**: **COMPLETED, VERIFIED & RESOLVED** (Milestone 12, Phase 3). See canonical plan: `docs/project-context/milestone-12-implementation-plan.md`.
 - **Dependencies**: Stage 8E12 (Workspace Creation Lease Reconciliation).
-- **Validity**: Deferral remains valid.
+- **Validity**: Deferral closed — capability fully implemented, hardened, and verified.
 
 ### `DEF-A04`: Excel (`.xlsx`, `.xls`) Data Provider Ingestion
 - **Original Source**: `reverse-engineering/next-steps.md` §5.2, `docs/project-context/stage-9-planning-and-readiness-assessment.md` §14.1, `docs/project-context/stage-9d-data-driven-execution-implementation-report.md` §2.
@@ -289,12 +290,14 @@ graph TD
 - **Prerequisites**: Milestone 10 (Clustered Coordination).
 
 #### Milestone 12: Enterprise Identity & Observability UX
-- **Status**: Proposed.
+- **Status**: In Progress (Phase 1 & Phase 2 Complete).
+- **Canonical Plan**: `docs/project-context/milestone-12-implementation-plan.md`.
 - **Scope**:
-  - Personal Access Token (PAT) management screen in user profile (`DEF-A01`).
-  - Platform Administrator Audit Log Explorer UI with date filtering, actor search, and CSV export (`DEF-A02`).
-  - Operational maintenance dashboard for orphaned workspace directory quarantine and purge (`DEF-A03`).
+  - Personal Access Token (PAT) management screen in user profile (`DEF-A01`) — **Completed & Verified (Phase 1)**.
+  - Platform Administrator Audit Log Explorer UI with date filtering, actor search, and CSV export (`DEF-A02`) — **Completed & Verified (Phase 2)**.
+  - Operational maintenance dashboard for orphaned workspace directory quarantine and purge (`DEF-A03`) — Complete & Closed (Phase 3).
 - **Prerequisites**: Stage 8E10, Stage 8E12.
+
 
 #### Milestone 13: Execution Resilience & Self-Healing Locators
 - **Status**: Proposed Candidate.

@@ -1,5 +1,6 @@
 package com.openautomate.dto.token;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import java.time.Instant;
 import java.util.UUID;
 
@@ -14,7 +15,17 @@ public record ApiTokenSummaryResponse(
         Instant expiresAt,
         Instant lastUsedAt,
         Instant revokedAt,
-        boolean isExpired,
-        boolean isRevoked,
+        @JsonProperty("isExpired") boolean isExpired,
+        @JsonProperty("isRevoked") boolean isRevoked,
         Instant createdAt
-) {}
+) {
+    @JsonProperty("expired")
+    public boolean expired() {
+        return isExpired;
+    }
+
+    @JsonProperty("revoked")
+    public boolean revoked() {
+        return isRevoked;
+    }
+}

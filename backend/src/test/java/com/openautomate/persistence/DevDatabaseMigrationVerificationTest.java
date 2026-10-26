@@ -39,8 +39,8 @@ class DevDatabaseMigrationVerificationTest {
 
         MigrationInfo current = flyway.info().current();
         assertThat(current).isNotNull();
-        assertThat(current.getVersion().getVersion()).isEqualTo("9");
-        assertThat(current.getDescription()).isEqualTo("imported playwright traces");
+        assertThat(current.getVersion().getVersion()).isEqualTo("11");
+        assertThat(current.getDescription()).isEqualTo("security audit lower user email index");
         assertThat(current.getState().isApplied()).isTrue();
 
         // Verify that all expected tables exist in the public schema

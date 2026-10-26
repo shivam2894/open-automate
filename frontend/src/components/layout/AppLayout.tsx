@@ -26,6 +26,7 @@ import {
   ChevronDown,
   Database,
   BarChart3,
+  HardDrive,
 } from 'lucide-react';
 import { api } from '../../api/client';
 import { ProjectDetails, ProjectSummary } from '../../types';
@@ -313,6 +314,40 @@ export const AppLayout: React.FC = () => {
                         />
                         <span>Project Governance</span>
                       </Link>
+
+                      <Link
+                        to="/admin/audit"
+                        className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-medium transition-all ${
+                          location.pathname === '/admin/audit'
+                            ? 'bg-purple-500/20 text-purple-200 border border-purple-500/40 font-semibold shadow-sm'
+                            : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/60'
+                        }`}
+                        title="Audit Log Explorer"
+                      >
+                        <History
+                          className={`w-3.5 h-3.5 shrink-0 ${
+                            location.pathname === '/admin/audit' ? 'text-purple-400' : 'text-slate-400'
+                          }`}
+                        />
+                        <span>Audit Log Explorer</span>
+                      </Link>
+
+                      <Link
+                        to="/admin/maintenance"
+                        className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-medium transition-all ${
+                          location.pathname === '/admin/maintenance'
+                            ? 'bg-purple-500/20 text-purple-200 border border-purple-500/40 font-semibold shadow-sm'
+                            : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/60'
+                        }`}
+                        title="Workspace Maintenance"
+                      >
+                        <HardDrive
+                          className={`w-3.5 h-3.5 shrink-0 ${
+                            location.pathname === '/admin/maintenance' ? 'text-purple-400' : 'text-slate-400'
+                          }`}
+                        />
+                        <span>Workspace Maintenance</span>
+                      </Link>
                     </div>
                   )}
                 </div>
@@ -589,7 +624,13 @@ export const AppLayout: React.FC = () => {
                   </Link>
                   <span className="text-slate-600">/</span>
                   <span className="text-slate-200 font-semibold">
-                    {location.pathname.includes('/admin/projects') ? 'Project Governance' : 'User Directory'}
+                    {location.pathname.includes('/admin/projects')
+                      ? 'Project Governance'
+                      : location.pathname.includes('/admin/audit')
+                      ? 'Audit Log Explorer'
+                      : location.pathname.includes('/admin/maintenance')
+                      ? 'Workspace Maintenance'
+                      : 'User Directory'}
                   </span>
                 </>
               ) : (
@@ -717,6 +758,24 @@ export const AppLayout: React.FC = () => {
                         </div>
                       </div>
 
+                      {/* User Settings Links */}
+                      <div className="p-1.5 space-y-0.5">
+                        <div className="px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+                          Developer Settings
+                        </div>
+                        <Link
+                          to="/settings/tokens"
+                          onClick={() => setIsUserMenuOpen(false)}
+                          className="flex items-center justify-between px-2.5 py-2 rounded-xl text-xs text-slate-300 hover:text-white hover:bg-slate-800/70 transition-colors group"
+                        >
+                          <div className="flex items-center gap-2.5">
+                            <Key className="w-4 h-4 text-slate-400 group-hover:text-brand-400 transition-colors" />
+                            <span>Personal Access Tokens</span>
+                          </div>
+                          <span className="text-[10px] text-slate-500 group-hover:text-slate-400">API</span>
+                        </Link>
+                      </div>
+
                       {/* Navigation Quick Links (for Admins) */}
                       {user.roles?.includes('ROLE_ADMIN') && (
                         <div className="p-1.5 space-y-0.5">
@@ -744,6 +803,28 @@ export const AppLayout: React.FC = () => {
                               <span>Project Governance</span>
                             </div>
                             <span className="text-[10px] text-slate-500 group-hover:text-slate-400">Ownership</span>
+                          </Link>
+                          <Link
+                            to="/admin/audit"
+                            onClick={() => setIsUserMenuOpen(false)}
+                            className="flex items-center justify-between px-2.5 py-2 rounded-xl text-xs text-slate-300 hover:text-white hover:bg-slate-800/70 transition-colors group"
+                          >
+                            <div className="flex items-center gap-2.5">
+                              <History className="w-4 h-4 text-slate-400 group-hover:text-purple-400 transition-colors" />
+                              <span>Audit Log Explorer</span>
+                            </div>
+                            <span className="text-[10px] text-slate-500 group-hover:text-slate-400">Security</span>
+                          </Link>
+                          <Link
+                            to="/admin/maintenance"
+                            onClick={() => setIsUserMenuOpen(false)}
+                            className="flex items-center justify-between px-2.5 py-2 rounded-xl text-xs text-slate-300 hover:text-white hover:bg-slate-800/70 transition-colors group"
+                          >
+                            <div className="flex items-center gap-2.5">
+                              <HardDrive className="w-4 h-4 text-slate-400 group-hover:text-purple-400 transition-colors" />
+                              <span>Workspace Maintenance</span>
+                            </div>
+                            <span className="text-[10px] text-slate-500 group-hover:text-slate-400">Storage</span>
                           </Link>
                         </div>
                       )}

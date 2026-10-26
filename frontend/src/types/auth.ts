@@ -213,3 +213,79 @@ export interface CreateApiTokenResponse {
   createdAt: string;
 }
 
+export interface SecurityAuditEvent {
+  id: string;
+  eventType: string;
+  userId?: string | null;
+  userEmail?: string | null;
+  ipAddress?: string | null;
+  userAgent?: string | null;
+  projectId?: string | null;
+  serviceAccountId?: string | null;
+  details?: string | null;
+  createdAt: string;
+}
+
+export interface AuditPageResponse {
+  content: SecurityAuditEvent[];
+  page: number;
+  size: number;
+  totalElements: number;
+  totalPages: number;
+  last: boolean;
+}
+
+export interface AuditQueryParams {
+  from?: string;
+  to?: string;
+  actor?: string;
+  eventType?: string;
+  projectId?: string;
+  page?: number;
+  size?: number;
+}
+
+// Milestone 12 Phase 3: Workspace Maintenance & Quarantine Management
+export interface OrphanedDirectoryInfo {
+  dirName: string;
+  path: string;
+  classification: string;
+  hasLease: boolean;
+  leaseExpired: boolean;
+  lastModified?: string | null;
+}
+
+export interface QuarantineResult {
+  dirName: string;
+  quarantinedPath: string;
+  status: string;
+  message: string;
+}
+
+export interface QuarantinedDirectoryInfo {
+  quarantineId: string;
+  originalDirName: string;
+  quarantinedAt: string;
+  quarantinedBy: string;
+  classification: string;
+  reason: string;
+  directorySizeBytes: number;
+  fileCount: number;
+  metadataValid: boolean;
+  purgeEligible: boolean;
+  ineligibilityReason?: string | null;
+}
+
+export interface QuarantinedPageResponse {
+  content: QuarantinedDirectoryInfo[];
+  page: number;
+  size: number;
+  totalElements: number;
+  totalPages: number;
+  last: boolean;
+}
+
+export interface PurgeQuarantinePayload {
+  confirmation: string;
+}
+

@@ -72,7 +72,7 @@ public class SecurityConfig {
             @org.springframework.beans.factory.annotation.Autowired(required = false) SessionLifetimeFilter sessionLifetimeFilter,
             @org.springframework.beans.factory.annotation.Autowired(required = false) AccountStatusFilter accountStatusFilter,
             @org.springframework.beans.factory.annotation.Autowired(required = false) MustChangePasswordFilter mustChangePasswordFilter,
-            @org.springframework.beans.factory.annotation.Autowired(required = false) ApiTokenAuthenticationFilter apiTokenAuthenticationFilter) {
+            @org.springframework.context.annotation.Lazy ApiTokenAuthenticationFilter apiTokenAuthenticationFilter) {
         this.userDetailsService = userDetailsService;
         this.authenticationEntryPoint = authenticationEntryPoint != null ? authenticationEntryPoint : new JsonAuthenticationEntryPoint();
         this.accessDeniedHandler = accessDeniedHandler != null ? accessDeniedHandler : new JsonAccessDeniedHandler();
@@ -125,6 +125,7 @@ public class SecurityConfig {
             )
             .httpBasic(AbstractHttpConfigurer::disable)
             .formLogin(AbstractHttpConfigurer::disable)
+            .requestCache(cache -> cache.disable())
             .sessionManagement(session -> session
                 .sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED)
                 .sessionFixation(sf -> sf.changeSessionId())

@@ -1,5 +1,7 @@
 package com.openautomate.controller;
 
+import com.openautomate.dto.maintenance.PurgeQuarantineRequest;
+import com.openautomate.dto.maintenance.QuarantinedPageResponse;
 import com.openautomate.service.WorkspaceReconciliationService;
 import com.openautomate.service.WorkspaceReconciliationService.OrphanedDirectoryInfo;
 import com.openautomate.service.WorkspaceReconciliationService.QuarantineResult;
@@ -36,9 +38,24 @@ public class AdminMaintenanceController {
         return ResponseEntity.ok(result);
     }
 
+    @GetMapping("/quarantined-directories")
+    public ResponseEntity<QuarantinedPageResponse> listQuarantinedDirectories(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "25") int size) {
+        QuarantinedPageResponse response = reconciliationService.listQuarantinedDirectories(page, size);
+        return ResponseEntity.ok(response);
+    }
+
     @DeleteMapping("/quarantined-directories/{quarantineId}")
-    public ResponseEntity<Void> purgeQuarantinedDirectory(@PathVariable String quarantineId) {
-        reconciliationService.purgeQuarantinedDirectory(quarantineId);
+    public ResponseEntity<Void> purgeQuarantinedDirectory(
+            @PathVariable String quarantineId,
+            @RequestBody(required = false) PurgeQuarantineRequest request) {
+
+        if (request == null || request.confirmation() == null || request.confirmation().isBlank()) {
+            throw new IllegalArgumentException("Confirmation is required in request body to purge quarantined directory.");
+        }
+
+        reconciliationService.purgeQuarantinedDirectory(quarantineId, request.confirmation());
         return ResponseEntity.noContent().build();
     }
 }

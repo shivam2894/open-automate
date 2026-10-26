@@ -82,6 +82,13 @@ class ExecutionCancellationLifecycleTest {
         lenient().when(projectRegistryService.findById(projectId)).thenReturn(Optional.of(project));
     }
 
+    @AfterEach
+    void tearDown() {
+        if (executionService != null) {
+            executionService.shutdown();
+        }
+    }
+
     @Test
     @DisplayName("Active execution cancellation transitions to CANCEL_PENDING")
     void activeExecutionCancellationTransitionsToCancelPending() {
@@ -321,5 +328,8 @@ class ExecutionCancellationLifecycleTest {
         });
 
         dummyWorker.interrupt();
+        try {
+            dummyWorker.join(1000);
+        } catch (InterruptedException ignored) {}
     }
 }
