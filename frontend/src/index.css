@@ -4,6 +4,56 @@
 
 :root {
   font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+  color-scheme: dark;
+  --radius: 0.625rem;
+  --background: oklch(0.15 0.012 250);
+  --surface: oklch(0.18 0.014 250);
+  --surface-raised: oklch(0.225 0.016 250);
+  --foreground: oklch(0.97 0.005 250);
+  --card: oklch(0.2 0.015 250);
+  --card-foreground: oklch(0.97 0.005 250);
+  --popover: oklch(0.2 0.015 250);
+  --popover-foreground: oklch(0.97 0.005 250);
+  --primary: oklch(0.8 0.17 158);
+  --primary-strong: oklch(0.74 0.17 158);
+  --primary-deep: oklch(0.45 0.11 175);
+  --primary-soft: oklch(0.88 0.11 158);
+  --primary-foreground: oklch(0.17 0.03 170);
+  --secondary: oklch(0.18 0.014 250);
+  --secondary-foreground: oklch(0.97 0.005 250);
+  --muted: oklch(0.18 0.014 250);
+  --muted-foreground: oklch(0.72 0.02 250);
+  --accent: oklch(0.25 0.018 250);
+  --accent-foreground: oklch(0.97 0.005 250);
+  --destructive: oklch(0.72 0.17 15);
+  --destructive-foreground: oklch(0.97 0.005 250);
+  --border: oklch(0.3 0.018 250);
+  --input: oklch(0.3 0.018 250);
+  --input-strong: oklch(0.4 0.022 250);
+  --chrome-dot: oklch(0.32 0.015 250);
+  --ring: oklch(0.8 0.17 158);
+  --cyan: oklch(0.8 0.13 215);
+  --success: oklch(0.8 0.15 160);
+  --glow-primary: oklch(0.8 0.17 158 / 0.14);
+  --glow-primary-strong: oklch(0.8 0.17 158 / 0.6);
+  --highlight: oklch(0.8 0.17 158 / 0.18);
+  --highlight-clear: oklch(0.8 0.17 158 / 0);
+  --shadow-ink: oklch(0 0 0 / 0.75);
+  --grid-line: oklch(0.75 0.02 250 / 0.05);
+  --inner-hi: oklch(1 0 0 / 0.12);
+  --chart-1: oklch(0.8 0.17 158);
+  --chart-2: oklch(0.8 0.13 215);
+  --chart-3: oklch(0.82 0.15 85);
+  --chart-4: oklch(0.72 0.17 15);
+  --chart-5: oklch(0.72 0.02 250);
+  --sidebar: oklch(0.18 0.014 250);
+  --sidebar-foreground: oklch(0.97 0.005 250);
+  --sidebar-primary: oklch(0.8 0.17 158);
+  --sidebar-primary-foreground: oklch(0.17 0.03 170);
+  --sidebar-accent: oklch(0.25 0.018 250);
+  --sidebar-accent-foreground: oklch(0.97 0.005 250);
+  --sidebar-border: oklch(0.3 0.018 250);
+  --sidebar-ring: oklch(0.8 0.17 158);
 }
 
 body {
@@ -11,4 +61,50 @@ body {
   min-height: 100vh;
   background-color: #0b1120;
   color: #f1f5f9;
+}
+
+@keyframes tour-progress { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+.tour-progress { animation-name: tour-progress; animation-timing-function: linear; animation-fill-mode: forwards; transform-origin: left; }
+@media (prefers-reduced-motion: reduce) { .tour-progress { animation: none; } }
+
+/* Compact the product overview by available height, without clipping content. */
+@media (min-width: 1024px) {
+  .login-showcase-tour { gap: 1rem; }
+  .login-showcase-tour [role="tab"] { display: grid; grid-template-columns: auto 1fr; align-content: start; column-gap: 0.5rem; padding-top: 0.75rem; }
+  .login-showcase-tour [role="tab"] > span:nth-child(2) { align-self: start; padding-top: 0.125rem; font-size: 0; gap: 0; }
+  .login-showcase-tour [role="tab"] > span:nth-last-child(2) { margin-top: 0; font-size: 0.8125rem; line-height: 1.4; }
+  .login-showcase-tour [role="tab"] > span:last-child { grid-column: 1 / -1; font-size: 0.75rem; line-height: 1.4; }
+  .login-showcase-content { padding-bottom: 0; }
+  .login-showcase [aria-labelledby="capability-rail-title"] { gap: 0.75rem; }
+  .login-showcase [aria-labelledby="capability-rail-title"] li { gap: 0.5rem; padding: 0.5rem; }
+  .login-showcase [aria-labelledby="capability-rail-title"] li > span:last-child > span:first-child { font-size: 0.75rem; }
+  .login-showcase [aria-labelledby="capability-rail-title"] li > span:last-child > span:last-child { font-size: 0.625rem; line-height: 1.4; }
+}
+
+@media (min-width: 1024px) and (max-height: 900px) {
+  .login-showcase { padding-top: 1.25rem; padding-bottom: 1.25rem; }
+  .login-showcase-content { gap: 1rem; padding-top: 1rem; padding-bottom: 0; }
+  .login-showcase-heading h1 { font-size: 1.875rem; }
+  .login-showcase-heading > p:first-child { margin-bottom: 0.5rem; }
+  .login-showcase-heading h1 + p { margin-top: 0.5rem; }
+  .login-showcase-heading > p:last-child { line-height: 1.4; }
+  .login-showcase-tour .tour-stage { height: 280px; padding: 0.75rem; }
+  .login-showcase-tour [role="tab"] { padding-top: 0.625rem; }
+  .login-showcase-tour [role="tab"] > span:nth-last-child(2) { margin-top: 0; font-size: 0.8125rem; }
+  .login-showcase-tour [role="tab"] > span:last-child { font-size: 0.75rem; line-height: 1.4; }
+}
+
+@media (min-width: 1024px) and (max-height: 820px) {
+  .login-showcase { padding: 1rem 2rem; }
+  .login-showcase-content { gap: 0.875rem; padding-top: 0.875rem; }
+  .login-showcase-heading h1 { font-size: 1.75rem; }
+  .login-showcase-heading > p { font-size: 0.8125rem; }
+  .login-showcase-heading > p:first-child { font-size: 0.625rem; margin-bottom: 0.375rem; }
+  .login-showcase-heading > p:last-child { margin-top: 0.375rem; }
+  .login-showcase-tour { gap: 0.75rem; }
+  .login-showcase-tour .tour-stage { height: 232px; padding: 0.625rem; }
+  .login-showcase-tour .tour-stage > div { zoom: 0.8; }
+  .login-showcase-tour [role="tablist"] { column-gap: 0.75rem; }
+  .login-showcase-tour [role="tab"] > span:last-child { font-size: 0.6875rem; }
+  .login-showcase [aria-labelledby="capability-rail-title"] li > span.relative { width: 1.375rem; height: 1.375rem; }
 }

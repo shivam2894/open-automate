@@ -3,7 +3,6 @@ import { Outlet, Link, useLocation, useNavigate, useSearchParams } from 'react-r
 import {
   FolderOpen,
   Plus,
-  Terminal,
   Activity,
   Layers,
   PanelLeftClose,
@@ -32,6 +31,7 @@ import { api } from '../../api/client';
 import { ProjectDetails, ProjectSummary } from '../../types';
 import { CreateProjectModal } from '../projects/CreateProjectModal';
 import { useAuth } from '../../context/AuthContext';
+import appLogo from '../../assets/openautomate-logo.png';
 
 export const InAppLayoutContext = React.createContext<boolean>(false);
 
@@ -207,9 +207,11 @@ export const AppLayout: React.FC = () => {
             {/* Brand Header */}
             <div className="h-16 flex items-center justify-between px-3.5 border-b border-slate-800 flex-shrink-0">
               <Link to="/" className="flex items-center gap-3 overflow-hidden">
-                <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-brand-400 to-brand-600 flex items-center justify-center text-slate-950 font-black shadow-lg shadow-brand-500/20 flex-shrink-0">
-                  <Terminal className="w-5 h-5" />
-                </div>
+                <img
+                  src={appLogo}
+                  alt="OpenAutomate"
+                  className="w-9 h-9 object-contain rounded-xl flex-shrink-0"
+                />
                 {!isCollapsed && (
                   <div className="min-w-0">
                     <span className="font-bold text-base text-white tracking-tight truncate block">
