@@ -50,6 +50,7 @@ public class StepExecutor {
     public StepExecutionResult executeStep(Page page, String projectId, TestStep step, int stepIndex, int timeoutMs, TestObjectResolver objectResolver) {
         StepExecutionResult result = new StepExecutionResult(step.getId(), stepIndex, step.getName(), step.getAction());
         long startTime = System.currentTimeMillis();
+        log.debug("Executing step {} ('{}', action={}) in project {}", stepIndex, step.getName(), step.getAction(), projectId);
 
         try {
             ActionType action = step.getAction();
@@ -153,7 +154,10 @@ public class StepExecutor {
             failure.setTechnicalDetails(ex.getMessage());
             result.setFailureDetails(failure);
         } finally {
-            result.setDurationMs(Math.max(0, System.currentTimeMillis() - startTime));
+            long duration = Math.max(0, System.currentTimeMillis() - startTime);
+            result.setDurationMs(duration);
+            log.debug("Completed step {} ('{}', action={}) in {}ms with status={}",
+                    stepIndex, step.getName(), step.getAction(), duration, result.getStatus());
         }
 
         return result;
@@ -182,6 +186,7 @@ public class StepExecutor {
         String text = step.getParameters() != null && step.getParameters().get("text") != null
                 ? String.valueOf(step.getParameters().get("text"))
                 : "";
+        log.debug("Filling text in element '{}' for step {}", resolved.getTestObject().getName(), result.getStepIndex());
         resolved.getLocator().fill(text, new Locator.FillOptions().setTimeout(timeoutMs));
     }
 

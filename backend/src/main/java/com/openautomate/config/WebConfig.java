@@ -41,7 +41,7 @@ public class WebConfig implements WebMvcConfigurer {
                 .allowedOriginPatterns(defaultApiOrigins.toArray(new String[0]))
                 .allowedMethods("GET", "POST", "PUT", "DELETE", "OPTIONS", "PATCH")
                 .allowedHeaders("*")
-                .exposedHeaders("ETag", "If-Match", "Location")
+                .exposedHeaders("ETag", "If-Match", "Location", "X-Correlation-ID")
                 .allowCredentials(true);
 
         List<String> traceOrigins = new ArrayList<>(defaultApiOrigins);

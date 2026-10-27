@@ -3,7 +3,8 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { MemoryRouter, Routes, Route, useLocation } from 'react-router-dom';
 import { AppLayout } from '../components/layout/AppLayout';
 import { api } from '../api/client';
-import { ProjectSummary } from '../types';
+import { ProjectSummary, UserSafeProfile } from '../types';
+import * as AuthContextModule from '../context/AuthContext';
 
 vi.mock('../api/client', () => ({
   api: {
@@ -149,5 +150,200 @@ describe('AppLayout persistent left-side project navigation', () => {
     // Text labels reappear
     expect(screen.getByText('Active Workspace')).toBeInTheDocument();
     expect(screen.getAllByText('Alpha Project').length).toBeGreaterThan(0);
+  });
+});
+
+describe('AppLayout Admin Console navigation & Application Log Explorer', () => {
+  const mockAdminUser: UserSafeProfile = {
+    id: 'admin-1',
+    email: 'admin@openautomate.local',
+    fullName: 'Platform Administrator',
+    roles: ['ROLE_ADMIN'],
+    status: 'ACTIVE',
+    mustChangePassword: false,
+    lastLoginAt: '2026-10-27T00:00:00Z',
+  };
+
+  const mockStandardUser: UserSafeProfile = {
+    id: 'user-1',
+    email: 'user@openautomate.local',
+    fullName: 'Standard User',
+    roles: ['ROLE_USER'],
+    status: 'ACTIVE',
+    mustChangePassword: false,
+    lastLoginAt: null,
+  };
+
+  beforeEach(() => {
+    localStorage.clear();
+    vi.clearAllMocks();
+    vi.mocked(api.listProjects).mockResolvedValue([]);
+    vi.mocked(api.getDefaultWorkspace).mockResolvedValue({ defaultWorkspacePath: '/workspace' } as any);
+  });
+
+  it('renders Application Log Explorer in Admin Console sidebar and navigates to /admin/logs', async () => {
+    vi.spyOn(AuthContextModule, 'useAuth').mockReturnValue({
+      user: mockAdminUser,
+      isAuthenticated: true,
+      isLoading: false,
+      mustChangePassword: false,
+      login: vi.fn(),
+      logout: vi.fn(),
+      changePassword: vi.fn(),
+      refreshSession: vi.fn(),
+    });
+
+    render(
+      <MemoryRouter initialEntries={['/admin/projects']}>
+        <Routes>
+          <Route path="/" element={<AppLayout />}>
+            <Route path="admin/projects" element={<div>Project Governance Content<LocationDisplay /></div>} />
+            <Route path="admin/audit" element={<div>Audit Log Content<LocationDisplay /></div>} />
+            <Route path="admin/logs" element={<div>Application Log Content<LocationDisplay /></div>} />
+          </Route>
+        </Routes>
+      </MemoryRouter>
+    );
+
+    // Admin Console button should be visible in the sidebar
+    const adminConsoleBtn = screen.getByRole('button', { name: /Admin Console/i });
+    expect(adminConsoleBtn).toBeInTheDocument();
+
+    // Since we are at /admin/projects, the admin sub-navigation is expanded automatically
+    const userDirLink = screen.getByTitle('User Directory');
+    const projectGovLink = screen.getByTitle('Project Governance');
+    const auditLogLink = screen.getByTitle('Audit Log Explorer');
+    const appLogLink = screen.getByTitle('Application Log Explorer');
+    const maintLink = screen.getByTitle('Workspace Maintenance');
+
+    expect(userDirLink).toBeInTheDocument();
+    expect(projectGovLink).toBeInTheDocument();
+    expect(auditLogLink).toBeInTheDocument();
+    expect(appLogLink).toBeInTheDocument();
+    expect(maintLink).toBeInTheDocument();
+
+    // Click Application Log Explorer
+    fireEvent.click(appLogLink);
+
+    // Verify navigation
+    expect(screen.getByTestId('location-display')).toHaveTextContent('/admin/logs');
+
+    // Breadcrumb updates to Application Log Explorer
+    expect(screen.getByText('Application Log Explorer', { selector: 'span.font-semibold' })).toBeInTheDocument();
+
+    // Verify active styling on Application Log Explorer link
+    expect(appLogLink.className).toContain('border-purple-500/40');
+    expect(appLogLink.className).toContain('text-purple-200');
+  });
+
+  it('renders Application Log Explorer in user profile dropdown alongside Audit Log Explorer', async () => {
+    vi.spyOn(AuthContextModule, 'useAuth').mockReturnValue({
+      user: mockAdminUser,
+      isAuthenticated: true,
+      isLoading: false,
+      mustChangePassword: false,
+      login: vi.fn(),
+      logout: vi.fn(),
+      changePassword: vi.fn(),
+      refreshSession: vi.fn(),
+    });
+
+    render(
+      <MemoryRouter initialEntries={['/workspace/proj-1?tab=overview']}>
+        <Routes>
+          <Route path="/" element={<AppLayout />}>
+            <Route path="workspace/:id" element={<div>Workspace Page Content<LocationDisplay /></div>} />
+            <Route path="admin/audit" element={<div>Audit Log Content<LocationDisplay /></div>} />
+            <Route path="admin/logs" element={<div>Application Log Content<LocationDisplay /></div>} />
+          </Route>
+        </Routes>
+      </MemoryRouter>
+    );
+
+    // Open user profile menu
+    const profileBtn = screen.getByRole('button', { name: /User profile menu/i });
+    fireEvent.click(profileBtn);
+
+    // Both Audit Log Explorer and Application Log Explorer must be present in the dropdown
+    const dropdownAuditLink = screen.getByRole('link', { name: /Audit Log Explorer/i });
+    const dropdownAppLogLink = screen.getByRole('link', { name: /Application Log Explorer/i });
+
+    expect(dropdownAuditLink).toHaveAttribute('href', '/admin/audit');
+    expect(dropdownAppLogLink).toHaveAttribute('href', '/admin/logs');
+
+    // Click Application Log Explorer in dropdown
+    fireEvent.click(dropdownAppLogLink);
+
+    // Verify location
+    expect(screen.getByTestId('location-display')).toHaveTextContent('/admin/logs');
+  });
+
+  it('preserves Audit Log Explorer as a distinct route and label without conflicts', async () => {
+    vi.spyOn(AuthContextModule, 'useAuth').mockReturnValue({
+      user: mockAdminUser,
+      isAuthenticated: true,
+      isLoading: false,
+      mustChangePassword: false,
+      login: vi.fn(),
+      logout: vi.fn(),
+      changePassword: vi.fn(),
+      refreshSession: vi.fn(),
+    });
+
+    render(
+      <MemoryRouter initialEntries={['/admin/logs']}>
+        <Routes>
+          <Route path="/" element={<AppLayout />}>
+            <Route path="admin/audit" element={<div>Audit Log Content<LocationDisplay /></div>} />
+            <Route path="admin/logs" element={<div>Application Log Content<LocationDisplay /></div>} />
+          </Route>
+        </Routes>
+      </MemoryRouter>
+    );
+
+    // In sidebar, click Audit Log Explorer
+    const auditLogLink = screen.getByTitle('Audit Log Explorer');
+    expect(auditLogLink).toHaveAttribute('href', '/admin/audit');
+
+    fireEvent.click(auditLogLink);
+    expect(screen.getByTestId('location-display')).toHaveTextContent('/admin/audit');
+
+    // Breadcrumb updates to Audit Log Explorer
+    expect(screen.getByText('Audit Log Explorer', { selector: 'span.font-semibold' })).toBeInTheDocument();
+  });
+
+  it('hides Admin Console sidebar and profile links for non-admin users', async () => {
+    vi.spyOn(AuthContextModule, 'useAuth').mockReturnValue({
+      user: mockStandardUser,
+      isAuthenticated: true,
+      isLoading: false,
+      mustChangePassword: false,
+      login: vi.fn(),
+      logout: vi.fn(),
+      changePassword: vi.fn(),
+      refreshSession: vi.fn(),
+    });
+
+    render(
+      <MemoryRouter initialEntries={['/workspace/proj-1?tab=overview']}>
+        <Routes>
+          <Route path="/" element={<AppLayout />}>
+            <Route path="workspace/:id" element={<div>Workspace Page Content</div>} />
+          </Route>
+        </Routes>
+      </MemoryRouter>
+    );
+
+    // Admin Console button should not exist in sidebar
+    expect(screen.queryByRole('button', { name: /Admin Console/i })).not.toBeInTheDocument();
+    expect(screen.queryByTitle('Application Log Explorer')).not.toBeInTheDocument();
+
+    // Open user profile menu
+    const profileBtn = screen.getByRole('button', { name: /User profile menu/i });
+    fireEvent.click(profileBtn);
+
+    // Admin Console links must not be present in the dropdown
+    expect(screen.queryByRole('link', { name: /Application Log Explorer/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /Audit Log Explorer/i })).not.toBeInTheDocument();
   });
 });

@@ -1,5 +1,6 @@
 package com.openautomate.config;
 
+import jakarta.annotation.PostConstruct;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
 import java.nio.file.Path;
@@ -11,23 +12,90 @@ import java.util.List;
 public class OpenAutomateProperties {
 
     /**
+     * Master base directory for single-node volume-mounted deployments.
+     * When configured (e.g. /mnt/openautomate or via OPENAUTOMATE_BASE_DIR),
+     * dataDir, workspaces, artifacts (CENTRALIZED mode), logs, and playwright-browsers
+     * are automatically derived under this base directory unless explicitly overridden.
+     */
+    private String baseDir = "";
+
+    /**
      * Directory where application data (e.g. projects-registry.json) is persisted.
      */
-    private String dataDir = System.getProperty("user.home") + "/.openautomate";
+    private String dataDir = "";
 
     /**
      * Default parent directory for creating new projects.
      */
-    private String defaultWorkspace = System.getProperty("user.home") + "/openautomate-workspace";
+    private String defaultWorkspace = "";
 
     /**
      * Optional whitelist of allowed root directories for project creation.
-     * If empty, project creation must still be within a valid, writable path.
+     * If empty, project creation defaults to the default workspace under baseDir or user home.
      */
     private List<String> allowedWorkspaces = new ArrayList<>();
 
+    public OpenAutomateProperties() {
+        if (this.storage != null) {
+            this.storage.setParent(this);
+        }
+        if (this.logging != null) {
+            this.logging.setParent(this);
+        }
+    }
+
+    @PostConstruct
+    public void init() {
+        if (this.storage != null) {
+            this.storage.setParent(this);
+        }
+        if (this.logging != null) {
+            this.logging.setParent(this);
+        }
+        configurePlaywrightBrowsersPathIfUnset();
+    }
+
+    public void configurePlaywrightBrowsersPathIfUnset() {
+        if (baseDir != null && !baseDir.trim().isEmpty()) {
+            String currentPlaywrightPath = System.getProperty("playwright.browsers.path");
+            String envPlaywrightPath = System.getenv("PLAYWRIGHT_BROWSERS_PATH");
+            if ((currentPlaywrightPath == null || currentPlaywrightPath.isBlank())
+                    && (envPlaywrightPath == null || envPlaywrightPath.isBlank())) {
+                Path pwBrowsers = Paths.get(baseDir.trim(), "playwright-browsers").toAbsolutePath().normalize();
+                System.setProperty("playwright.browsers.path", pwBrowsers.toString());
+            }
+        }
+    }
+
+    public String getBaseDir() {
+        return baseDir != null ? baseDir.trim() : "";
+    }
+
+    public void setBaseDir(String baseDir) {
+        this.baseDir = baseDir;
+        if (this.storage != null) {
+            this.storage.setParent(this);
+        }
+        if (this.logging != null) {
+            this.logging.setParent(this);
+        }
+        configurePlaywrightBrowsersPathIfUnset();
+    }
+
+    public Path getBaseDirPath() {
+        String effective = getBaseDir();
+        return !effective.isEmpty() ? Paths.get(effective).toAbsolutePath().normalize() : null;
+    }
+
     public String getDataDir() {
-        return dataDir;
+        if (dataDir != null && !dataDir.trim().isEmpty()) {
+            return dataDir.trim();
+        }
+        String base = getBaseDir();
+        if (!base.isEmpty()) {
+            return Paths.get(base, "data").toString();
+        }
+        return Paths.get(System.getProperty("user.home"), ".openautomate").toString();
     }
 
     public void setDataDir(String dataDir) {
@@ -35,7 +103,14 @@ public class OpenAutomateProperties {
     }
 
     public String getDefaultWorkspace() {
-        return defaultWorkspace;
+        if (defaultWorkspace != null && !defaultWorkspace.trim().isEmpty()) {
+            return defaultWorkspace.trim();
+        }
+        String base = getBaseDir();
+        if (!base.isEmpty()) {
+            return Paths.get(base, "workspaces").toString();
+        }
+        return Paths.get(System.getProperty("user.home"), "openautomate-workspace").toString();
     }
 
     public void setDefaultWorkspace(String defaultWorkspace) {
@@ -43,7 +118,23 @@ public class OpenAutomateProperties {
     }
 
     public List<String> getAllowedWorkspaces() {
-        return allowedWorkspaces;
+        if (allowedWorkspaces != null && !allowedWorkspaces.isEmpty()) {
+            List<String> filtered = allowedWorkspaces.stream()
+                    .filter(s -> s != null && !s.trim().isEmpty())
+                    .map(String::trim)
+                    .toList();
+            if (!filtered.isEmpty()) {
+                return filtered;
+            }
+        }
+        String base = getBaseDir();
+        if (!base.isEmpty()) {
+            return List.of(getDefaultWorkspacePath().toString());
+        }
+        return List.of(
+                Paths.get(System.getProperty("user.home"), "openautomate-workspace").toString(),
+                Paths.get(System.getProperty("user.home"), "Desktop", "openautomate-workspace").toString()
+        );
     }
 
     public void setAllowedWorkspaces(List<String> allowedWorkspaces) {
@@ -63,19 +154,34 @@ public class OpenAutomateProperties {
     /**
      * Storage properties for persistent local filesystem artifacts.
      */
-    private StorageProperties storage = new StorageProperties();
+    private StorageProperties storage = new StorageProperties(this);
 
     public StorageProperties getStorage() {
+        if (storage != null && storage.parent == null) {
+            storage.setParent(this);
+        }
         return storage;
     }
 
     public void setStorage(StorageProperties storage) {
-        this.storage = storage;
+        this.storage = storage != null ? storage : new StorageProperties(this);
+        this.storage.setParent(this);
     }
 
     public static class StorageProperties {
         private StorageMode mode = null;
         private String artifactsDir = "";
+        private OpenAutomateProperties parent;
+
+        public StorageProperties() {}
+
+        public StorageProperties(OpenAutomateProperties parent) {
+            this.parent = parent;
+        }
+
+        public void setParent(OpenAutomateProperties parent) {
+            this.parent = parent;
+        }
 
         public StorageMode getMode() {
             return mode;
@@ -86,7 +192,13 @@ public class OpenAutomateProperties {
         }
 
         public String getArtifactsDir() {
-            return artifactsDir;
+            if (artifactsDir != null && !artifactsDir.trim().isEmpty()) {
+                return artifactsDir.trim();
+            }
+            if (parent != null && !parent.getBaseDir().isEmpty()) {
+                return Paths.get(parent.getBaseDir(), "artifacts").toString();
+            }
+            return "";
         }
 
         public void setArtifactsDir(String artifactsDir) {
@@ -97,14 +209,16 @@ public class OpenAutomateProperties {
             if (mode != null) {
                 return mode == StorageMode.CENTRALIZED;
             }
-            return artifactsDir != null && !artifactsDir.trim().isEmpty();
+            String effectiveDir = getArtifactsDir();
+            return effectiveDir != null && !effectiveDir.trim().isEmpty();
         }
 
         public Path getArtifactsDirPath() {
-            if (artifactsDir == null || artifactsDir.trim().isEmpty()) {
+            String effectiveDir = getArtifactsDir();
+            if (effectiveDir == null || effectiveDir.trim().isEmpty()) {
                 return Paths.get(System.getProperty("user.home"), ".openautomate", "artifacts").normalize();
             }
-            return Paths.get(artifactsDir.trim()).toAbsolutePath().normalize();
+            return Paths.get(effectiveDir.trim()).toAbsolutePath().normalize();
         }
     }
 
@@ -209,11 +323,102 @@ public class OpenAutomateProperties {
         }
     }
 
+    /**
+     * Logging properties for enterprise file logging, node identification, and rolling policies.
+     */
+    private LoggingProperties logging = new LoggingProperties(this);
+
+    public LoggingProperties getLogging() {
+        if (logging != null && logging.parent == null) {
+            logging.setParent(this);
+        }
+        return logging;
+    }
+
+    public void setLogging(LoggingProperties logging) {
+        this.logging = logging != null ? logging : new LoggingProperties(this);
+        this.logging.setParent(this);
+    }
+
+    public static class LoggingProperties {
+        private String dir = "";
+        private String nodeId = "node-1";
+        private String maxFileSize = "50MB";
+        private String maxHistory = "30d";
+        private String totalSizeCap = "2GB";
+        private OpenAutomateProperties parent;
+
+        public LoggingProperties() {}
+
+        public LoggingProperties(OpenAutomateProperties parent) {
+            this.parent = parent;
+        }
+
+        public void setParent(OpenAutomateProperties parent) {
+            this.parent = parent;
+        }
+
+        public String getDir() {
+            if (dir != null && !dir.trim().isEmpty()) {
+                return dir.trim();
+            }
+            if (parent != null && !parent.getBaseDir().isEmpty()) {
+                return Paths.get(parent.getBaseDir(), "logs").toString();
+            }
+            return "";
+        }
+
+        public void setDir(String dir) {
+            this.dir = dir;
+        }
+
+        public String getNodeId() {
+            return nodeId;
+        }
+
+        public void setNodeId(String nodeId) {
+            this.nodeId = nodeId;
+        }
+
+        public String getMaxFileSize() {
+            return maxFileSize;
+        }
+
+        public void setMaxFileSize(String maxFileSize) {
+            this.maxFileSize = maxFileSize;
+        }
+
+        public String getMaxHistory() {
+            return maxHistory;
+        }
+
+        public void setMaxHistory(String maxHistory) {
+            this.maxHistory = maxHistory;
+        }
+
+        public String getTotalSizeCap() {
+            return totalSizeCap;
+        }
+
+        public void setTotalSizeCap(String totalSizeCap) {
+            this.totalSizeCap = totalSizeCap;
+        }
+
+        public Path getLogDirPath(String defaultDataDir) {
+            String effectiveDir = getDir();
+            if (effectiveDir != null && !effectiveDir.trim().isEmpty()) {
+                return Paths.get(effectiveDir.trim()).toAbsolutePath().normalize();
+            }
+            return Paths.get(defaultDataDir, "logs").toAbsolutePath().normalize();
+        }
+    }
+
     public Path getDataDirPath() {
-        return Paths.get(dataDir).toAbsolutePath().normalize();
+        return Paths.get(getDataDir()).toAbsolutePath().normalize();
     }
 
     public Path getDefaultWorkspacePath() {
-        return Paths.get(defaultWorkspace).toAbsolutePath().normalize();
+        return Paths.get(getDefaultWorkspace()).toAbsolutePath().normalize();
     }
 }
+

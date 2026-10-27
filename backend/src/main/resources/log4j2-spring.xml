@@ -1,0 +1,568 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Configuration status="WARN" monitorInterval="30">
+    <Properties>
+        <Property name="LOG_DIR">${spring:openautomate.logging.dir:-${sys:openautomate.logging.dir:-${env:OPENAUTOMATE_LOG_DIR:-${sys:openautomate.base-dir:-${env:OPENAUTOMATE_BASE_DIR:-${sys:user.home}/.openautomate}}/logs}}}</Property>
+        <Property name="NODE_ID">${spring:openautomate.logging.node-id:-${sys:openautomate.node.id:-${env:OPENAUTOMATE_NODE_ID:-node-1}}}</Property>
+        <Property name="LOG_MAX_FILE_SIZE">${spring:openautomate.logging.max-file-size:-${sys:openautomate.logging.max-file-size:-${env:OPENAUTOMATE_LOG_MAX_FILE_SIZE:-50MB}}}</Property>
+        <Property name="LOG_MAX_HISTORY">${spring:openautomate.logging.max-history:-${sys:openautomate.logging.max-history:-${env:OPENAUTOMATE_LOG_MAX_HISTORY:-30d}}}</Property>
+        <Property name="LOG_TOTAL_SIZE_CAP">${spring:openautomate.logging.total-size-cap:-${sys:openautomate.logging.total-size-cap:-${env:OPENAUTOMATE_LOG_TOTAL_SIZE_CAP:-2GB}}}</Property>
+        <Property name="CONSOLE_PATTERN">%d{yyyy-MM-dd HH:mm:ss.SSS} %highlight{%-5level} [%t] %style{%logger{36}}{cyan} %clr{%notEmpty{[%X{correlationId}] }}{yellow}- %msg%n%throwable</Property>
+    </Properties>
+
+    <Appenders>
+        <!-- Standard Console Appender -->
+        <Console name="ConsoleAppender" target="SYSTEM_OUT">
+            <PatternLayout pattern="${CONSOLE_PATTERN}" disableAnsi="false"/>
+        </Console>
+
+        <!-- 1. General Application Log -->
+        <RollingFile name="ApplicationFileAppender"
+                     fileName="${LOG_DIR}/application.log"
+                     filePattern="${LOG_DIR}/application-%d{yyyy-MM-dd}-%i.log.gz">
+            <JsonTemplateLayout eventTemplateUri="classpath:openautomate-log-template.json"/>
+            <Policies>
+                <TimeBasedTriggeringPolicy interval="1" modulate="true"/>
+                <SizeBasedTriggeringPolicy size="${LOG_MAX_FILE_SIZE}"/>
+            </Policies>
+            <DefaultRolloverStrategy max="100">
+                <Delete basePath="${LOG_DIR}" maxDepth="1">
+                    <IfFileName glob="application-*.log.gz"/>
+                    <IfAny>
+                        <IfLastModified age="${LOG_MAX_HISTORY}"/>
+                        <IfAccumulatedFileSize exceeds="${LOG_TOTAL_SIZE_CAP}"/>
+                    </IfAny>
+                </Delete>
+            </DefaultRolloverStrategy>
+        </RollingFile>
+
+        <!-- 2. API & HTTP Request Log -->
+        <RollingFile name="ApiFileAppender"
+                     fileName="${LOG_DIR}/api.log"
+                     filePattern="${LOG_DIR}/api-%d{yyyy-MM-dd}-%i.log.gz">
+            <JsonTemplateLayout eventTemplateUri="classpath:openautomate-log-template.json"/>
+            <Policies>
+                <TimeBasedTriggeringPolicy interval="1" modulate="true"/>
+                <SizeBasedTriggeringPolicy size="${LOG_MAX_FILE_SIZE}"/>
+            </Policies>
+            <DefaultRolloverStrategy max="100">
+                <Delete basePath="${LOG_DIR}" maxDepth="1">
+                    <IfFileName glob="api-*.log.gz"/>
+                    <IfAny>
+                        <IfLastModified age="${LOG_MAX_HISTORY}"/>
+                        <IfAccumulatedFileSize exceeds="${LOG_TOTAL_SIZE_CAP}"/>
+                    </IfAny>
+                </Delete>
+            </DefaultRolloverStrategy>
+        </RollingFile>
+
+        <!-- 3. Authentication & Security Log -->
+        <RollingFile name="AuthFileAppender"
+                     fileName="${LOG_DIR}/auth.log"
+                     filePattern="${LOG_DIR}/auth-%d{yyyy-MM-dd}-%i.log.gz">
+            <JsonTemplateLayout eventTemplateUri="classpath:openautomate-log-template.json"/>
+            <Policies>
+                <TimeBasedTriggeringPolicy interval="1" modulate="true"/>
+                <SizeBasedTriggeringPolicy size="${LOG_MAX_FILE_SIZE}"/>
+            </Policies>
+            <DefaultRolloverStrategy max="100">
+                <Delete basePath="${LOG_DIR}" maxDepth="1">
+                    <IfFileName glob="auth-*.log.gz"/>
+                    <IfAny>
+                        <IfLastModified age="${LOG_MAX_HISTORY}"/>
+                        <IfAccumulatedFileSize exceeds="${LOG_TOTAL_SIZE_CAP}"/>
+                    </IfAny>
+                </Delete>
+            </DefaultRolloverStrategy>
+        </RollingFile>
+
+        <!-- 4. Project Management Log -->
+        <RollingFile name="ProjectManagementFileAppender"
+                     fileName="${LOG_DIR}/project-management.log"
+                     filePattern="${LOG_DIR}/project-management-%d{yyyy-MM-dd}-%i.log.gz">
+            <JsonTemplateLayout eventTemplateUri="classpath:openautomate-log-template.json"/>
+            <Policies>
+                <TimeBasedTriggeringPolicy interval="1" modulate="true"/>
+                <SizeBasedTriggeringPolicy size="${LOG_MAX_FILE_SIZE}"/>
+            </Policies>
+            <DefaultRolloverStrategy max="100">
+                <Delete basePath="${LOG_DIR}" maxDepth="1">
+                    <IfFileName glob="project-management-*.log.gz"/>
+                    <IfAny>
+                        <IfLastModified age="${LOG_MAX_HISTORY}"/>
+                        <IfAccumulatedFileSize exceeds="${LOG_TOTAL_SIZE_CAP}"/>
+                    </IfAny>
+                </Delete>
+            </DefaultRolloverStrategy>
+        </RollingFile>
+
+        <!-- 5. Object Repository Log -->
+        <RollingFile name="ObjectRepositoryFileAppender"
+                     fileName="${LOG_DIR}/object-repository.log"
+                     filePattern="${LOG_DIR}/object-repository-%d{yyyy-MM-dd}-%i.log.gz">
+            <JsonTemplateLayout eventTemplateUri="classpath:openautomate-log-template.json"/>
+            <Policies>
+                <TimeBasedTriggeringPolicy interval="1" modulate="true"/>
+                <SizeBasedTriggeringPolicy size="${LOG_MAX_FILE_SIZE}"/>
+            </Policies>
+            <DefaultRolloverStrategy max="100">
+                <Delete basePath="${LOG_DIR}" maxDepth="1">
+                    <IfFileName glob="object-repository-*.log.gz"/>
+                    <IfAny>
+                        <IfLastModified age="${LOG_MAX_HISTORY}"/>
+                        <IfAccumulatedFileSize exceeds="${LOG_TOTAL_SIZE_CAP}"/>
+                    </IfAny>
+                </Delete>
+            </DefaultRolloverStrategy>
+        </RollingFile>
+
+        <!-- 6. Test Authoring Log -->
+        <RollingFile name="TestAuthoringFileAppender"
+                     fileName="${LOG_DIR}/test-authoring.log"
+                     filePattern="${LOG_DIR}/test-authoring-%d{yyyy-MM-dd}-%i.log.gz">
+            <JsonTemplateLayout eventTemplateUri="classpath:openautomate-log-template.json"/>
+            <Policies>
+                <TimeBasedTriggeringPolicy interval="1" modulate="true"/>
+                <SizeBasedTriggeringPolicy size="${LOG_MAX_FILE_SIZE}"/>
+            </Policies>
+            <DefaultRolloverStrategy max="100">
+                <Delete basePath="${LOG_DIR}" maxDepth="1">
+                    <IfFileName glob="test-authoring-*.log.gz"/>
+                    <IfAny>
+                        <IfLastModified age="${LOG_MAX_HISTORY}"/>
+                        <IfAccumulatedFileSize exceeds="${LOG_TOTAL_SIZE_CAP}"/>
+                    </IfAny>
+                </Delete>
+            </DefaultRolloverStrategy>
+        </RollingFile>
+
+        <!-- 7. Execution Engine Log -->
+        <RollingFile name="ExecutionFileAppender"
+                     fileName="${LOG_DIR}/execution.log"
+                     filePattern="${LOG_DIR}/execution-%d{yyyy-MM-dd}-%i.log.gz">
+            <JsonTemplateLayout eventTemplateUri="classpath:openautomate-log-template.json"/>
+            <Policies>
+                <TimeBasedTriggeringPolicy interval="1" modulate="true"/>
+                <SizeBasedTriggeringPolicy size="${LOG_MAX_FILE_SIZE}"/>
+            </Policies>
+            <DefaultRolloverStrategy max="100">
+                <Delete basePath="${LOG_DIR}" maxDepth="1">
+                    <IfFileName glob="execution-*.log.gz"/>
+                    <IfAny>
+                        <IfLastModified age="${LOG_MAX_HISTORY}"/>
+                        <IfAccumulatedFileSize exceeds="${LOG_TOTAL_SIZE_CAP}"/>
+                    </IfAny>
+                </Delete>
+            </DefaultRolloverStrategy>
+        </RollingFile>
+
+        <!-- 8. Trace Viewer & Artifacts Log -->
+        <RollingFile name="TraceViewerFileAppender"
+                     fileName="${LOG_DIR}/trace-viewer.log"
+                     filePattern="${LOG_DIR}/trace-viewer-%d{yyyy-MM-dd}-%i.log.gz">
+            <JsonTemplateLayout eventTemplateUri="classpath:openautomate-log-template.json"/>
+            <Policies>
+                <TimeBasedTriggeringPolicy interval="1" modulate="true"/>
+                <SizeBasedTriggeringPolicy size="${LOG_MAX_FILE_SIZE}"/>
+            </Policies>
+            <DefaultRolloverStrategy max="100">
+                <Delete basePath="${LOG_DIR}" maxDepth="1">
+                    <IfFileName glob="trace-viewer-*.log.gz"/>
+                    <IfAny>
+                        <IfLastModified age="${LOG_MAX_HISTORY}"/>
+                        <IfAccumulatedFileSize exceeds="${LOG_TOTAL_SIZE_CAP}"/>
+                    </IfAny>
+                </Delete>
+            </DefaultRolloverStrategy>
+        </RollingFile>
+
+        <!-- 9. Web Spy Log -->
+        <RollingFile name="WebSpyFileAppender"
+                     fileName="${LOG_DIR}/web-spy.log"
+                     filePattern="${LOG_DIR}/web-spy-%d{yyyy-MM-dd}-%i.log.gz">
+            <JsonTemplateLayout eventTemplateUri="classpath:openautomate-log-template.json"/>
+            <Policies>
+                <TimeBasedTriggeringPolicy interval="1" modulate="true"/>
+                <SizeBasedTriggeringPolicy size="${LOG_MAX_FILE_SIZE}"/>
+            </Policies>
+            <DefaultRolloverStrategy max="100">
+                <Delete basePath="${LOG_DIR}" maxDepth="1">
+                    <IfFileName glob="web-spy-*.log.gz"/>
+                    <IfAny>
+                        <IfLastModified age="${LOG_MAX_HISTORY}"/>
+                        <IfAccumulatedFileSize exceeds="${LOG_TOTAL_SIZE_CAP}"/>
+                    </IfAny>
+                </Delete>
+            </DefaultRolloverStrategy>
+        </RollingFile>
+
+        <!-- 10. Web Recorder Log -->
+        <RollingFile name="WebRecorderFileAppender"
+                     fileName="${LOG_DIR}/web-recorder.log"
+                     filePattern="${LOG_DIR}/web-recorder-%d{yyyy-MM-dd}-%i.log.gz">
+            <JsonTemplateLayout eventTemplateUri="classpath:openautomate-log-template.json"/>
+            <Policies>
+                <TimeBasedTriggeringPolicy interval="1" modulate="true"/>
+                <SizeBasedTriggeringPolicy size="${LOG_MAX_FILE_SIZE}"/>
+            </Policies>
+            <DefaultRolloverStrategy max="100">
+                <Delete basePath="${LOG_DIR}" maxDepth="1">
+                    <IfFileName glob="web-recorder-*.log.gz"/>
+                    <IfAny>
+                        <IfLastModified age="${LOG_MAX_HISTORY}"/>
+                        <IfAccumulatedFileSize exceeds="${LOG_TOTAL_SIZE_CAP}"/>
+                    </IfAny>
+                </Delete>
+            </DefaultRolloverStrategy>
+        </RollingFile>
+
+        <!-- 11. Test Suites Log -->
+        <RollingFile name="TestSuitesFileAppender"
+                     fileName="${LOG_DIR}/test-suites.log"
+                     filePattern="${LOG_DIR}/test-suites-%d{yyyy-MM-dd}-%i.log.gz">
+            <JsonTemplateLayout eventTemplateUri="classpath:openautomate-log-template.json"/>
+            <Policies>
+                <TimeBasedTriggeringPolicy interval="1" modulate="true"/>
+                <SizeBasedTriggeringPolicy size="${LOG_MAX_FILE_SIZE}"/>
+            </Policies>
+            <DefaultRolloverStrategy max="100">
+                <Delete basePath="${LOG_DIR}" maxDepth="1">
+                    <IfFileName glob="test-suites-*.log.gz"/>
+                    <IfAny>
+                        <IfLastModified age="${LOG_MAX_HISTORY}"/>
+                        <IfAccumulatedFileSize exceeds="${LOG_TOTAL_SIZE_CAP}"/>
+                    </IfAny>
+                </Delete>
+            </DefaultRolloverStrategy>
+        </RollingFile>
+
+        <!-- 12. Data Manager Log -->
+        <RollingFile name="DataManagerFileAppender"
+                     fileName="${LOG_DIR}/data-manager.log"
+                     filePattern="${LOG_DIR}/data-manager-%d{yyyy-MM-dd}-%i.log.gz">
+            <JsonTemplateLayout eventTemplateUri="classpath:openautomate-log-template.json"/>
+            <Policies>
+                <TimeBasedTriggeringPolicy interval="1" modulate="true"/>
+                <SizeBasedTriggeringPolicy size="${LOG_MAX_FILE_SIZE}"/>
+            </Policies>
+            <DefaultRolloverStrategy max="100">
+                <Delete basePath="${LOG_DIR}" maxDepth="1">
+                    <IfFileName glob="data-manager-*.log.gz"/>
+                    <IfAny>
+                        <IfLastModified age="${LOG_MAX_HISTORY}"/>
+                        <IfAccumulatedFileSize exceeds="${LOG_TOTAL_SIZE_CAP}"/>
+                    </IfAny>
+                </Delete>
+            </DefaultRolloverStrategy>
+        </RollingFile>
+
+        <!-- 13. Scheduler Log -->
+        <RollingFile name="SchedulerFileAppender"
+                     fileName="${LOG_DIR}/scheduler.log"
+                     filePattern="${LOG_DIR}/scheduler-%d{yyyy-MM-dd}-%i.log.gz">
+            <JsonTemplateLayout eventTemplateUri="classpath:openautomate-log-template.json"/>
+            <Policies>
+                <TimeBasedTriggeringPolicy interval="1" modulate="true"/>
+                <SizeBasedTriggeringPolicy size="${LOG_MAX_FILE_SIZE}"/>
+            </Policies>
+            <DefaultRolloverStrategy max="100">
+                <Delete basePath="${LOG_DIR}" maxDepth="1">
+                    <IfFileName glob="scheduler-*.log.gz"/>
+                    <IfAny>
+                        <IfLastModified age="${LOG_MAX_HISTORY}"/>
+                        <IfAccumulatedFileSize exceeds="${LOG_TOTAL_SIZE_CAP}"/>
+                    </IfAny>
+                </Delete>
+            </DefaultRolloverStrategy>
+        </RollingFile>
+
+        <!-- 14. Concurrency Log -->
+        <RollingFile name="ConcurrencyFileAppender"
+                     fileName="${LOG_DIR}/concurrency.log"
+                     filePattern="${LOG_DIR}/concurrency-%d{yyyy-MM-dd}-%i.log.gz">
+            <JsonTemplateLayout eventTemplateUri="classpath:openautomate-log-template.json"/>
+            <Policies>
+                <TimeBasedTriggeringPolicy interval="1" modulate="true"/>
+                <SizeBasedTriggeringPolicy size="${LOG_MAX_FILE_SIZE}"/>
+            </Policies>
+            <DefaultRolloverStrategy max="100">
+                <Delete basePath="${LOG_DIR}" maxDepth="1">
+                    <IfFileName glob="concurrency-*.log.gz"/>
+                    <IfAny>
+                        <IfLastModified age="${LOG_MAX_HISTORY}"/>
+                        <IfAccumulatedFileSize exceeds="${LOG_TOTAL_SIZE_CAP}"/>
+                    </IfAny>
+                </Delete>
+            </DefaultRolloverStrategy>
+        </RollingFile>
+
+        <!-- 15. Git Integration Log -->
+        <RollingFile name="GitIntegrationFileAppender"
+                     fileName="${LOG_DIR}/git-integration.log"
+                     filePattern="${LOG_DIR}/git-integration-%d{yyyy-MM-dd}-%i.log.gz">
+            <JsonTemplateLayout eventTemplateUri="classpath:openautomate-log-template.json"/>
+            <Policies>
+                <TimeBasedTriggeringPolicy interval="1" modulate="true"/>
+                <SizeBasedTriggeringPolicy size="${LOG_MAX_FILE_SIZE}"/>
+            </Policies>
+            <DefaultRolloverStrategy max="100">
+                <Delete basePath="${LOG_DIR}" maxDepth="1">
+                    <IfFileName glob="git-integration-*.log.gz"/>
+                    <IfAny>
+                        <IfLastModified age="${LOG_MAX_HISTORY}"/>
+                        <IfAccumulatedFileSize exceeds="${LOG_TOTAL_SIZE_CAP}"/>
+                    </IfAny>
+                </Delete>
+            </DefaultRolloverStrategy>
+        </RollingFile>
+
+        <!-- 16. Admin & Maintenance Log -->
+        <RollingFile name="AdminMaintenanceFileAppender"
+                     fileName="${LOG_DIR}/admin-maintenance.log"
+                     filePattern="${LOG_DIR}/admin-maintenance-%d{yyyy-MM-dd}-%i.log.gz">
+            <JsonTemplateLayout eventTemplateUri="classpath:openautomate-log-template.json"/>
+            <Policies>
+                <TimeBasedTriggeringPolicy interval="1" modulate="true"/>
+                <SizeBasedTriggeringPolicy size="${LOG_MAX_FILE_SIZE}"/>
+            </Policies>
+            <DefaultRolloverStrategy max="100">
+                <Delete basePath="${LOG_DIR}" maxDepth="1">
+                    <IfFileName glob="admin-maintenance-*.log.gz"/>
+                    <IfAny>
+                        <IfLastModified age="${LOG_MAX_HISTORY}"/>
+                        <IfAccumulatedFileSize exceeds="${LOG_TOTAL_SIZE_CAP}"/>
+                    </IfAny>
+                </Delete>
+            </DefaultRolloverStrategy>
+        </RollingFile>
+    </Appenders>
+
+    <Loggers>
+        <!-- Category: API -->
+        <Logger name="com.openautomate.controller" level="INFO" additivity="false">
+            <AppenderRef ref="ConsoleAppender"/>
+            <AppenderRef ref="ApiFileAppender"/>
+        </Logger>
+        <Logger name="com.openautomate.exception" level="INFO" additivity="false">
+            <AppenderRef ref="ConsoleAppender"/>
+            <AppenderRef ref="ApiFileAppender"/>
+        </Logger>
+        <Logger name="api" level="INFO" additivity="false">
+            <AppenderRef ref="ConsoleAppender"/>
+            <AppenderRef ref="ApiFileAppender"/>
+        </Logger>
+
+        <!-- Category: Auth & Security -->
+        <Logger name="com.openautomate.security" level="INFO" additivity="false">
+            <AppenderRef ref="ConsoleAppender"/>
+            <AppenderRef ref="AuthFileAppender"/>
+        </Logger>
+        <Logger name="com.openautomate.service.auth" level="INFO" additivity="false">
+            <AppenderRef ref="ConsoleAppender"/>
+            <AppenderRef ref="AuthFileAppender"/>
+        </Logger>
+        <Logger name="com.openautomate.service.ProjectMembershipService" level="INFO" additivity="false">
+            <AppenderRef ref="ConsoleAppender"/>
+            <AppenderRef ref="AuthFileAppender"/>
+        </Logger>
+        <Logger name="com.openautomate.service.ApiTokenService" level="INFO" additivity="false">
+            <AppenderRef ref="ConsoleAppender"/>
+            <AppenderRef ref="AuthFileAppender"/>
+        </Logger>
+        <Logger name="com.openautomate.service.ServiceAccountService" level="INFO" additivity="false">
+            <AppenderRef ref="ConsoleAppender"/>
+            <AppenderRef ref="AuthFileAppender"/>
+        </Logger>
+        <Logger name="auth" level="INFO" additivity="false">
+            <AppenderRef ref="ConsoleAppender"/>
+            <AppenderRef ref="AuthFileAppender"/>
+        </Logger>
+
+        <!-- Category: Project Management -->
+        <Logger name="com.openautomate.service.ProjectFilesystemService" level="INFO" additivity="false">
+            <AppenderRef ref="ConsoleAppender"/>
+            <AppenderRef ref="ProjectManagementFileAppender"/>
+        </Logger>
+        <Logger name="com.openautomate.service.ProjectRegistryService" level="INFO" additivity="false">
+            <AppenderRef ref="ConsoleAppender"/>
+            <AppenderRef ref="ProjectManagementFileAppender"/>
+        </Logger>
+        <Logger name="com.openautomate.service.ProjectService" level="INFO" additivity="false">
+            <AppenderRef ref="ConsoleAppender"/>
+            <AppenderRef ref="ProjectManagementFileAppender"/>
+        </Logger>
+        <Logger name="com.openautomate.service.ProjectImportService" level="INFO" additivity="false">
+            <AppenderRef ref="ConsoleAppender"/>
+            <AppenderRef ref="ProjectManagementFileAppender"/>
+        </Logger>
+        <Logger name="com.openautomate.service.WorkspaceReconciliationService" level="INFO" additivity="false">
+            <AppenderRef ref="ConsoleAppender"/>
+            <AppenderRef ref="ProjectManagementFileAppender"/>
+        </Logger>
+        <Logger name="project-management" level="INFO" additivity="false">
+            <AppenderRef ref="ConsoleAppender"/>
+            <AppenderRef ref="ProjectManagementFileAppender"/>
+        </Logger>
+
+        <!-- Category: Object Repository -->
+        <Logger name="com.openautomate.service.ObjectRepositoryFilesystemService" level="INFO" additivity="false">
+            <AppenderRef ref="ConsoleAppender"/>
+            <AppenderRef ref="ObjectRepositoryFileAppender"/>
+        </Logger>
+        <Logger name="com.openautomate.service.ObjectRepositoryService" level="INFO" additivity="false">
+            <AppenderRef ref="ConsoleAppender"/>
+            <AppenderRef ref="ObjectRepositoryFileAppender"/>
+        </Logger>
+        <Logger name="object-repository" level="INFO" additivity="false">
+            <AppenderRef ref="ConsoleAppender"/>
+            <AppenderRef ref="ObjectRepositoryFileAppender"/>
+        </Logger>
+
+        <!-- Category: Test Authoring -->
+        <Logger name="com.openautomate.service.TestCaseFilesystemService" level="INFO" additivity="false">
+            <AppenderRef ref="ConsoleAppender"/>
+            <AppenderRef ref="TestAuthoringFileAppender"/>
+        </Logger>
+        <Logger name="com.openautomate.service.TestCaseService" level="INFO" additivity="false">
+            <AppenderRef ref="ConsoleAppender"/>
+            <AppenderRef ref="TestAuthoringFileAppender"/>
+        </Logger>
+        <Logger name="com.openautomate.service.TestCaseValidationService" level="INFO" additivity="false">
+            <AppenderRef ref="ConsoleAppender"/>
+            <AppenderRef ref="TestAuthoringFileAppender"/>
+        </Logger>
+        <Logger name="test-authoring" level="INFO" additivity="false">
+            <AppenderRef ref="ConsoleAppender"/>
+            <AppenderRef ref="TestAuthoringFileAppender"/>
+        </Logger>
+
+        <!-- Category: Execution Engine -->
+        <Logger name="com.openautomate.service.execution" level="INFO" additivity="false">
+            <AppenderRef ref="ConsoleAppender"/>
+            <AppenderRef ref="ExecutionFileAppender"/>
+        </Logger>
+        <Logger name="com.openautomate.service.ExecutionService" level="INFO" additivity="false">
+            <AppenderRef ref="ConsoleAppender"/>
+            <AppenderRef ref="ExecutionFileAppender"/>
+        </Logger>
+        <Logger name="execution" level="INFO" additivity="false">
+            <AppenderRef ref="ConsoleAppender"/>
+            <AppenderRef ref="ExecutionFileAppender"/>
+        </Logger>
+
+        <!-- Category: Trace Viewer & Storage -->
+        <Logger name="com.openautomate.service.trace" level="INFO" additivity="false">
+            <AppenderRef ref="ConsoleAppender"/>
+            <AppenderRef ref="TraceViewerFileAppender"/>
+        </Logger>
+        <Logger name="com.openautomate.service.artifact" level="INFO" additivity="false">
+            <AppenderRef ref="ConsoleAppender"/>
+            <AppenderRef ref="TraceViewerFileAppender"/>
+        </Logger>
+        <Logger name="com.openautomate.service.storage" level="INFO" additivity="false">
+            <AppenderRef ref="ConsoleAppender"/>
+            <AppenderRef ref="TraceViewerFileAppender"/>
+        </Logger>
+        <Logger name="trace-viewer" level="INFO" additivity="false">
+            <AppenderRef ref="ConsoleAppender"/>
+            <AppenderRef ref="TraceViewerFileAppender"/>
+        </Logger>
+
+        <!-- Category: Web Spy -->
+        <Logger name="com.openautomate.service.spy" level="INFO" additivity="false">
+            <AppenderRef ref="ConsoleAppender"/>
+            <AppenderRef ref="WebSpyFileAppender"/>
+        </Logger>
+        <Logger name="web-spy" level="INFO" additivity="false">
+            <AppenderRef ref="ConsoleAppender"/>
+            <AppenderRef ref="WebSpyFileAppender"/>
+        </Logger>
+
+        <!-- Category: Web Recorder -->
+        <Logger name="com.openautomate.service.recorder" level="INFO" additivity="false">
+            <AppenderRef ref="ConsoleAppender"/>
+            <AppenderRef ref="WebRecorderFileAppender"/>
+        </Logger>
+        <Logger name="web-recorder" level="INFO" additivity="false">
+            <AppenderRef ref="ConsoleAppender"/>
+            <AppenderRef ref="WebRecorderFileAppender"/>
+        </Logger>
+
+        <!-- Category: Test Suites -->
+        <Logger name="com.openautomate.service.suite" level="INFO" additivity="false">
+            <AppenderRef ref="ConsoleAppender"/>
+            <AppenderRef ref="TestSuitesFileAppender"/>
+        </Logger>
+        <Logger name="test-suites" level="INFO" additivity="false">
+            <AppenderRef ref="ConsoleAppender"/>
+            <AppenderRef ref="TestSuitesFileAppender"/>
+        </Logger>
+
+        <!-- Category: Data Manager -->
+        <Logger name="com.openautomate.service.data" level="INFO" additivity="false">
+            <AppenderRef ref="ConsoleAppender"/>
+            <AppenderRef ref="DataManagerFileAppender"/>
+        </Logger>
+        <Logger name="data-manager" level="INFO" additivity="false">
+            <AppenderRef ref="ConsoleAppender"/>
+            <AppenderRef ref="DataManagerFileAppender"/>
+        </Logger>
+
+        <!-- Category: Scheduler -->
+        <Logger name="com.openautomate.service.schedule" level="INFO" additivity="false">
+            <AppenderRef ref="ConsoleAppender"/>
+            <AppenderRef ref="SchedulerFileAppender"/>
+        </Logger>
+        <Logger name="scheduler" level="INFO" additivity="false">
+            <AppenderRef ref="ConsoleAppender"/>
+            <AppenderRef ref="SchedulerFileAppender"/>
+        </Logger>
+
+        <!-- Category: Concurrency -->
+        <Logger name="com.openautomate.service.concurrency" level="INFO" additivity="false">
+            <AppenderRef ref="ConsoleAppender"/>
+            <AppenderRef ref="ConcurrencyFileAppender"/>
+        </Logger>
+        <Logger name="com.openautomate.service.execution.OpenAutomateConcurrencyGatekeeper" level="INFO" additivity="false">
+            <AppenderRef ref="ConsoleAppender"/>
+            <AppenderRef ref="ConcurrencyFileAppender"/>
+        </Logger>
+        <Logger name="com.openautomate.service.ProjectConcurrencyLockService" level="INFO" additivity="false">
+            <AppenderRef ref="ConsoleAppender"/>
+            <AppenderRef ref="ConcurrencyFileAppender"/>
+        </Logger>
+        <Logger name="concurrency" level="INFO" additivity="false">
+            <AppenderRef ref="ConsoleAppender"/>
+            <AppenderRef ref="ConcurrencyFileAppender"/>
+        </Logger>
+
+        <!-- Category: Git Integration -->
+        <Logger name="com.openautomate.service.git" level="INFO" additivity="false">
+            <AppenderRef ref="ConsoleAppender"/>
+            <AppenderRef ref="GitIntegrationFileAppender"/>
+        </Logger>
+        <Logger name="git-integration" level="INFO" additivity="false">
+            <AppenderRef ref="ConsoleAppender"/>
+            <AppenderRef ref="GitIntegrationFileAppender"/>
+        </Logger>
+
+        <!-- Category: Admin & Maintenance -->
+        <Logger name="com.openautomate.service.admin" level="INFO" additivity="false">
+            <AppenderRef ref="ConsoleAppender"/>
+            <AppenderRef ref="AdminMaintenanceFileAppender"/>
+        </Logger>
+        <Logger name="com.openautomate.service.analytics" level="INFO" additivity="false">
+            <AppenderRef ref="ConsoleAppender"/>
+            <AppenderRef ref="AdminMaintenanceFileAppender"/>
+        </Logger>
+        <Logger name="admin-maintenance" level="INFO" additivity="false">
+            <AppenderRef ref="ConsoleAppender"/>
+            <AppenderRef ref="AdminMaintenanceFileAppender"/>
+        </Logger>
+
+        <!-- Root Logger: Captures Framework, Spring, Flyway, and general application startup -->
+        <Root level="INFO">
+            <AppenderRef ref="ConsoleAppender"/>
+            <AppenderRef ref="ApplicationFileAppender"/>
+        </Root>
+    </Loggers>
+</Configuration>

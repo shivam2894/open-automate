@@ -1,0 +1,64 @@
+{
+  "timestamp": {
+    "$resolver": "timestamp",
+    "pattern": {
+      "format": "yyyy-MM-dd'T'HH:mm:ss.SSS'Z'",
+      "timeZone": "UTC"
+    }
+  },
+  "level": {
+    "$resolver": "level",
+    "field": "name"
+  },
+  "logger": {
+    "$resolver": "logger",
+    "field": "name"
+  },
+  "threadName": {
+    "$resolver": "thread",
+    "field": "name"
+  },
+  "message": {
+    "$resolver": "message",
+    "stringified": true
+  },
+  "appName": "openautomate-backend",
+  "appVersion": "0.1.0-SNAPSHOT",
+  "nodeId": {
+    "$resolver": "pattern",
+    "pattern": "${spring:openautomate.logging.node-id:-${sys:openautomate.node.id:-${env:OPENAUTOMATE_NODE_ID:-node-1}}}"
+  },
+  "correlationId": {
+    "$resolver": "mdc",
+    "key": "correlationId"
+  },
+  "projectId": {
+    "$resolver": "mdc",
+    "key": "projectId"
+  },
+  "testCaseId": {
+    "$resolver": "mdc",
+    "key": "testCaseId"
+  },
+  "suiteId": {
+    "$resolver": "mdc",
+    "key": "suiteId"
+  },
+  "executionId": {
+    "$resolver": "mdc",
+    "key": "executionId"
+  },
+  "exception": {
+    "$resolver": "exception",
+    "field": "className"
+  },
+  "exceptionMessage": {
+    "$resolver": "exception",
+    "field": "message"
+  },
+  "stackTrace": {
+    "$resolver": "exception",
+    "field": "stackTrace",
+    "stringified": true
+  }
+}

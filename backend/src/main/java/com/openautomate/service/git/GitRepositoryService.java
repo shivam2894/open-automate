@@ -202,9 +202,31 @@ public class GitRepositoryService {
         ReentrantLock lock = getProjectLock(projectPath);
         lock.lock();
         try {
-            log.info("Cloning Git repository from {} into {}", remoteUrl, projectPath);
+            String effectiveUser = username;
+            String effectiveToken = token;
+            String cleanUrl = remoteUrl;
+            try {
+                URIish rawUri = new URIish(remoteUrl);
+                if (rawUri.getUser() != null || rawUri.getPass() != null) {
+                    if (effectiveToken == null || effectiveToken.isBlank()) {
+                        effectiveUser = rawUri.getUser();
+                        effectiveToken = rawUri.getPass();
+                        if (effectiveToken == null && effectiveUser != null) {
+                            effectiveToken = effectiveUser;
+                            effectiveUser = "oauth2";
+                        }
+                    }
+                    cleanUrl = rawUri.setUser(null).setPass(null).toString();
+                } else {
+                    cleanUrl = sanitizeUrl(remoteUrl);
+                }
+            } catch (Exception ignored) {
+                cleanUrl = sanitizeUrl(remoteUrl);
+            }
+
+            log.info("Cloning Git repository from {} into {}", cleanUrl, projectPath);
             var cloneCmd = Git.cloneRepository()
-                    .setURI(remoteUrl)
+                    .setURI(cleanUrl)
                     .setDirectory(projectPath.toFile())
                     .setCloneAllBranches(true);
 
@@ -212,9 +234,9 @@ public class GitRepositoryService {
                 cloneCmd.setBranch(branchOrTag.trim());
             }
 
-            if (token != null && !token.isBlank()) {
-                String user = (username != null && !username.isBlank()) ? username.trim() : "oauth2";
-                cloneCmd.setCredentialsProvider(new UsernamePasswordCredentialsProvider(user, token.trim()));
+            if (effectiveToken != null && !effectiveToken.isBlank()) {
+                String user = (effectiveUser != null && !effectiveUser.isBlank()) ? effectiveUser.trim() : "oauth2";
+                cloneCmd.setCredentialsProvider(new UsernamePasswordCredentialsProvider(user, effectiveToken.trim()));
             }
 
             try (Git git = cloneCmd.call()) {
@@ -222,8 +244,8 @@ public class GitRepositoryService {
                         git.getRepository().getBranch());
             }
         } catch (Exception e) {
-            log.error("Failed to clone Git repository from {} into {}: {}", remoteUrl, projectPath, e.getMessage(), e);
-            throw new GitOperationException("Failed to clone Git repository: " + e.getMessage(), e);
+            log.error("Failed to clone Git repository from {} into {}: {}", sanitizeUrl(remoteUrl), projectPath, sanitizeUrl(e.getMessage()), e);
+            throw new GitOperationException("Failed to clone Git repository: " + sanitizeUrl(e.getMessage()), e);
         } finally {
             lock.unlock();
         }
@@ -1072,9 +1094,14 @@ public class GitRepositoryService {
     }
 
     public static String sanitizeUrl(String url) {
-        if (url == null)
+        if (url == null) {
             return null;
-        return url.replaceAll("://[^@/]+@", "://");
+        }
+        // 1. Strip basic-auth or embedded token credentials from URI authority (e.g. https://token@host or https://user:pass@host)
+        String sanitized = url.replaceAll("://[^@/\\s]+@", "://");
+        // 2. Strip sensitive query parameters if present (e.g. ?token=..., ?access_token=..., ?password=...)
+        sanitized = sanitized.replaceAll("(?i)([?&](?:token|access_token|private_token|secret|password)=)[^&#\\s]+", "$1***");
+        return sanitized;
     }
 
     public static void validateRemoteUrl(String url) {

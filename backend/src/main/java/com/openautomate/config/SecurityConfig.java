@@ -185,7 +185,7 @@ public class SecurityConfig {
         config.setAllowedOriginPatterns(origins);
         config.setAllowedMethods(Arrays.asList("GET", "POST", "PUT", "DELETE", "OPTIONS", "PATCH"));
         config.setAllowedHeaders(Arrays.asList("*"));
-        config.setExposedHeaders(Arrays.asList("ETag", "If-Match", "Location", "XSRF-TOKEN"));
+        config.setExposedHeaders(Arrays.asList("ETag", "If-Match", "Location", "XSRF-TOKEN", "X-Correlation-ID"));
         config.setAllowCredentials(true);
 
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();

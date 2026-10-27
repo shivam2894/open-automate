@@ -16,6 +16,7 @@ import com.openautomate.model.spy.InspectedElementMetadata;
 import com.openautomate.model.spy.LocatorCandidate;
 import com.openautomate.service.execution.NetworkSafetyValidator;
 import com.openautomate.service.spy.LocatorCandidateGenerator;
+import com.openautomate.logging.LoggingContext;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -85,6 +86,8 @@ public class WebRecorderSessionWorker {
         CompletableFuture<Void> future = new CompletableFuture<>();
         workerExecutor.submit(() -> {
             try {
+                LoggingContext.setProjectId(session.getProjectId());
+                LoggingContext.setCorrelationId("rec-" + session.getSessionId().substring(0, Math.min(8, session.getSessionId().length())));
                 log.info("Starting Chromium session {} on worker thread {}", session.getSessionId(), Thread.currentThread().getName());
                 this.playwright = Playwright.create();
                 session.setPlaywright(this.playwright);
@@ -396,6 +399,7 @@ public class WebRecorderSessionWorker {
                 } catch (Exception e) {
                     future.completeExceptionally(e);
                 } finally {
+                    LoggingContext.clear();
                     workerExecutor.shutdown();
                 }
             });
@@ -422,6 +426,7 @@ public class WebRecorderSessionWorker {
                         }
                         closeInternalResources();
                     } finally {
+                        LoggingContext.clear();
                         workerExecutor.shutdown();
                     }
                 });
@@ -645,6 +650,7 @@ public class WebRecorderSessionWorker {
             }
 
             insertAndReindexStep(step);
+            log.debug("Recorded CLICK step '{}' (target={}, sequence={})", step.getName(), targetObject.getName(), clientSeq);
 
             if (session.getLastInteractionStep() == null || step.getClientSequence() >= session.getLastInteractionStep().getClientSequence()) {
                 session.setLastInteractionStep(step);
@@ -674,6 +680,7 @@ public class WebRecorderSessionWorker {
                 if (clientSeq > 0) pendingStep.setClientSequence(clientSeq);
                 if (clientTs > 0) pendingStep.setClientTimestamp(clientTs);
                 session.touch();
+                log.debug("Updated pending SET_TEXT step on '{}' (sensitive={}, sequence={})", targetName, isSensitive, clientSeq);
                 return;
             }
 
@@ -701,6 +708,7 @@ public class WebRecorderSessionWorker {
             session.setPendingTextFieldSignature(signature);
 
             session.touch();
+            log.debug("Recorded SET_TEXT step on '{}' (sensitive={}, sequence={})", targetObject.getName(), isSensitive, clientSeq);
         }
         updateAgentStepCount();
     }

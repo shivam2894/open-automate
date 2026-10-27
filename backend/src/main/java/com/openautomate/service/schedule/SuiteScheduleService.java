@@ -29,6 +29,7 @@ import com.openautomate.service.git.GitRepositoryService;
 import com.openautomate.service.git.GitRevisionDefinitionResolver;
 import com.openautomate.service.suite.SuiteExecutionService;
 import com.openautomate.service.suite.TestSuiteService;
+import com.openautomate.logging.LoggingContext;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.PageRequest;
@@ -369,164 +370,176 @@ public class SuiteScheduleService {
      * Executes the authoritative 6-step transactional claim and execution protocol for a due schedule occurrence.
      */
     public boolean processDueOccurrence(String scheduleId, Instant expectedNextRunAt) {
-        Instant now = Instant.now();
-        Instant lockUntil = now.plus(DEFAULT_TRIGGER_LOCK_DURATION);
-
-        // Step 1: Atomic Occurrence Claim (Conditional CAS)
-        int claimed = scheduleRepository.claimScheduleOccurrence(scheduleId, expectedNextRunAt, lockUntil, now);
-        if (claimed == 0) {
-            log.debug("Schedule '{}' occurrence at {} was not claimed (already locked or advanced)", scheduleId, expectedNextRunAt);
-            return false;
+        String existingCorrelation = LoggingContext.getCorrelationId();
+        if (existingCorrelation == null || existingCorrelation.isBlank()) {
+            String shortId = scheduleId != null && scheduleId.length() > 8 ? scheduleId.substring(0, 8) : String.valueOf(scheduleId);
+            LoggingContext.setCorrelationId("sched-" + shortId + "-" + UUID.randomUUID().toString().substring(0, 8));
         }
 
-        SuiteScheduleEntity schedule = scheduleRepository.findById(scheduleId).orElse(null);
-        if (schedule == null || !schedule.isEnabled()) {
-            scheduleRepository.releaseTriggerLock(scheduleId, now);
-            return false;
-        }
-
-        String projectId = schedule.getProject().getId();
-        String suiteId = schedule.getSuiteId();
-
-        // Step 2: Trigger-Time Creator Eligibility Verification
-        UserEntity creator = userRepository.findById(schedule.getCreatedByUserId()).orElse(null);
-        if (creator == null || creator.getStatus() != UserStatus.ACTIVE) {
-            log.warn("Schedule '{}' creator '{}' is invalid or not ACTIVE (status={}). Auto-disabling schedule.",
-                    scheduleId, schedule.getCreatedByUserId(), creator != null ? creator.getStatus() : "NOT_FOUND");
-            scheduleRepository.disableSchedule(scheduleId, "BLOCKED_UNAUTHORIZED", now);
-            securityAuditService.recordProjectAuditEvent(
-                    "SCHEDULE_EXECUTION_BLOCKED_UNAUTHORIZED",
-                    schedule.getCreatedByUserId(),
-                    creator != null ? creator.getEmail() : "unknown",
-                    projectId,
-                    Map.of("scheduleId", scheduleId, "reason", "Creator not active: " + (creator != null ? creator.getStatus() : "NOT_FOUND"))
-            );
-            return false;
-        }
-
-        boolean hasExecutePermission = membershipRepository.findByProjectIdAndUserId(projectId, creator.getId())
-                .map(m -> ProjectPermission.TEST_EXECUTE.isAllowedFor(m.getRole()))
-                .orElse(false);
-
-        if (!hasExecutePermission) {
-            log.warn("Schedule '{}' creator '{}' lacks TEST_EXECUTE permission in project '{}'. Blocking trigger.",
-                    scheduleId, creator.getEmail(), projectId);
-            Instant calculatedNext = calculateNextRun(schedule.getCronExpression(), schedule.getTimeZone(), expectedNextRunAt);
-            scheduleRepository.advanceScheduleTelemetry(scheduleId, expectedNextRunAt, expectedNextRunAt, "BLOCKED_UNAUTHORIZED", calculatedNext, now);
-            securityAuditService.recordProjectAuditEvent(
-                    "SCHEDULE_EXECUTION_BLOCKED_UNAUTHORIZED",
-                    creator.getId(),
-                    creator.getEmail(),
-                    projectId,
-                    Map.of("scheduleId", scheduleId, "reason", "Creator lacks TEST_EXECUTE permission")
-            );
-            return false;
-        }
-
-        // Step 3: Pinned Git Revision & Suite Definition Resolution
-        Project project = projectRegistryService.findById(projectId).orElse(null);
-        if (project == null) {
-            log.error("Schedule '{}': project '{}' not registered in registry", scheduleId, projectId);
-            Instant calculatedNext = calculateNextRun(schedule.getCronExpression(), schedule.getTimeZone(), expectedNextRunAt);
-            scheduleRepository.advanceScheduleTelemetry(scheduleId, expectedNextRunAt, expectedNextRunAt, "ERROR", calculatedNext, now);
-            return false;
-        }
-
-        Path projectPath = Path.of(project.getPath());
-        ReentrantLock projectLock = gitRepositoryService != null ? gitRepositoryService.getProjectLock(projectPath) : null;
-        if (projectLock != null) {
-            projectLock.lock();
-        }
-
-        String commitSha;
-        TestSuite suite;
         try {
-            String rawRevision = schedule.getGitRevision();
-            if (gitRepositoryService != null) {
-                commitSha = gitRepositoryService.resolveRevision(projectPath, rawRevision);
-            } else {
-                commitSha = rawRevision;
+            Instant now = Instant.now();
+            Instant lockUntil = now.plus(DEFAULT_TRIGGER_LOCK_DURATION);
+
+            // Step 1: Atomic Occurrence Claim (Conditional CAS)
+            int claimed = scheduleRepository.claimScheduleOccurrence(scheduleId, expectedNextRunAt, lockUntil, now);
+            if (claimed == 0) {
+                log.debug("Schedule '{}' occurrence at {} was not claimed (already locked or advanced)", scheduleId, expectedNextRunAt);
+                return false;
             }
 
-            suite = null;
-            if (commitSha != null && gitRevisionDefinitionResolver != null) {
-                suite = gitRevisionDefinitionResolver.readTestSuiteAtRevision(projectPath, commitSha, suiteId);
+            SuiteScheduleEntity schedule = scheduleRepository.findById(scheduleId).orElse(null);
+            if (schedule == null || !schedule.isEnabled()) {
+                scheduleRepository.releaseTriggerLock(scheduleId, now);
+                return false;
             }
-            if (suite == null) {
-                suite = testSuiteService.getTestSuiteEntity(projectId, suiteId);
+
+            String projectId = schedule.getProject().getId();
+            String suiteId = schedule.getSuiteId();
+            LoggingContext.setProjectId(projectId);
+            LoggingContext.setSuiteId(suiteId);
+
+            // Step 2: Trigger-Time Creator Eligibility Verification
+            UserEntity creator = userRepository.findById(schedule.getCreatedByUserId()).orElse(null);
+            if (creator == null || creator.getStatus() != UserStatus.ACTIVE) {
+                log.warn("Schedule '{}' creator '{}' is invalid or not ACTIVE (status={}). Auto-disabling schedule.",
+                        scheduleId, schedule.getCreatedByUserId(), creator != null ? creator.getStatus() : "NOT_FOUND");
+                scheduleRepository.disableSchedule(scheduleId, "BLOCKED_UNAUTHORIZED", now);
+                securityAuditService.recordProjectAuditEvent(
+                        "SCHEDULE_EXECUTION_BLOCKED_UNAUTHORIZED",
+                        schedule.getCreatedByUserId(),
+                        creator != null ? creator.getEmail() : "unknown",
+                        projectId,
+                        Map.of("scheduleId", scheduleId, "reason", "Creator not active: " + (creator != null ? creator.getStatus() : "NOT_FOUND"))
+                );
+                return false;
             }
-        } catch (Exception ex) {
-            log.error("Schedule '{}' Git definition resolution failed for suite '{}' revision '{}': {}",
-                    scheduleId, suiteId, schedule.getGitRevision(), ex.getMessage());
-            Instant calculatedNext = calculateNextRun(schedule.getCronExpression(), schedule.getTimeZone(), expectedNextRunAt);
-            scheduleRepository.advanceScheduleTelemetry(scheduleId, expectedNextRunAt, expectedNextRunAt, "ERROR", calculatedNext, now);
-            securityAuditService.recordProjectAuditEvent(
-                    "SCHEDULE_DEFINITION_RESOLUTION_FAILED",
-                    creator.getId(),
-                    creator.getEmail(),
-                    projectId,
-                    Map.of("scheduleId", scheduleId, "suiteId", suiteId, "gitRevision", String.valueOf(schedule.getGitRevision()), "error", ex.getMessage())
-            );
-            return false;
-        } finally {
+
+            boolean hasExecutePermission = membershipRepository.findByProjectIdAndUserId(projectId, creator.getId())
+                    .map(m -> ProjectPermission.TEST_EXECUTE.isAllowedFor(m.getRole()))
+                    .orElse(false);
+
+            if (!hasExecutePermission) {
+                log.warn("Schedule '{}' creator '{}' lacks TEST_EXECUTE permission in project '{}'. Blocking trigger.",
+                        scheduleId, creator.getEmail(), projectId);
+                Instant calculatedNext = calculateNextRun(schedule.getCronExpression(), schedule.getTimeZone(), expectedNextRunAt);
+                scheduleRepository.advanceScheduleTelemetry(scheduleId, expectedNextRunAt, expectedNextRunAt, "BLOCKED_UNAUTHORIZED", calculatedNext, now);
+                securityAuditService.recordProjectAuditEvent(
+                        "SCHEDULE_EXECUTION_BLOCKED_UNAUTHORIZED",
+                        creator.getId(),
+                        creator.getEmail(),
+                        projectId,
+                        Map.of("scheduleId", scheduleId, "reason", "Creator lacks TEST_EXECUTE permission")
+                );
+                return false;
+            }
+
+            // Step 3: Pinned Git Revision & Suite Definition Resolution
+            Project project = projectRegistryService.findById(projectId).orElse(null);
+            if (project == null) {
+                log.error("Schedule '{}': project '{}' not registered in registry", scheduleId, projectId);
+                Instant calculatedNext = calculateNextRun(schedule.getCronExpression(), schedule.getTimeZone(), expectedNextRunAt);
+                scheduleRepository.advanceScheduleTelemetry(scheduleId, expectedNextRunAt, expectedNextRunAt, "ERROR", calculatedNext, now);
+                return false;
+            }
+
+            Path projectPath = Path.of(project.getPath());
+            ReentrantLock projectLock = gitRepositoryService != null ? gitRepositoryService.getProjectLock(projectPath) : null;
             if (projectLock != null) {
-                projectLock.unlock();
+                projectLock.lock();
             }
-        }
 
-        // Step 4: Deterministic Idempotency Key Generation
-        String idempotencyKey = scheduleId + ":" + DateTimeFormatter.ISO_INSTANT.format(expectedNextRunAt);
+            String commitSha;
+            TestSuite suite;
+            try {
+                String rawRevision = schedule.getGitRevision();
+                if (gitRepositoryService != null) {
+                    commitSha = gitRepositoryService.resolveRevision(projectPath, rawRevision);
+                } else {
+                    commitSha = rawRevision;
+                }
 
-        // Step 5: Duplicate Idempotency Key Verification
-        Optional<com.openautomate.repository.entity.SuiteExecutionEntity> existingOccurrence =
-                suiteExecutionRepository.findByTriggerIdempotencyKey(idempotencyKey);
-        if (existingOccurrence.isPresent()) {
-            log.warn("Detected duplicate idempotency key '{}'. Suite execution already exists (id={}). Advancing schedule.",
-                    idempotencyKey, existingOccurrence.get().getId());
+                suite = null;
+                if (commitSha != null && gitRevisionDefinitionResolver != null) {
+                    suite = gitRevisionDefinitionResolver.readTestSuiteAtRevision(projectPath, commitSha, suiteId);
+                }
+                if (suite == null) {
+                    suite = testSuiteService.getTestSuiteEntity(projectId, suiteId);
+                }
+            } catch (Exception ex) {
+                log.error("Schedule '{}' Git definition resolution failed for suite '{}' revision '{}': {}",
+                        scheduleId, suiteId, schedule.getGitRevision(), ex.getMessage());
+                Instant calculatedNext = calculateNextRun(schedule.getCronExpression(), schedule.getTimeZone(), expectedNextRunAt);
+                scheduleRepository.advanceScheduleTelemetry(scheduleId, expectedNextRunAt, expectedNextRunAt, "ERROR", calculatedNext, now);
+                securityAuditService.recordProjectAuditEvent(
+                        "SCHEDULE_DEFINITION_RESOLUTION_FAILED",
+                        creator.getId(),
+                        creator.getEmail(),
+                        projectId,
+                        Map.of("scheduleId", scheduleId, "suiteId", suiteId, "gitRevision", String.valueOf(schedule.getGitRevision()), "error", ex.getMessage())
+                );
+                return false;
+            } finally {
+                if (projectLock != null) {
+                    projectLock.unlock();
+                }
+            }
+
+            // Step 4: Deterministic Idempotency Key Generation
+            String idempotencyKey = scheduleId + ":" + DateTimeFormatter.ISO_INSTANT.format(expectedNextRunAt);
+
+            // Step 5: Duplicate Idempotency Key Verification
+            Optional<com.openautomate.repository.entity.SuiteExecutionEntity> existingOccurrence =
+                    suiteExecutionRepository.findByTriggerIdempotencyKey(idempotencyKey);
+            if (existingOccurrence.isPresent()) {
+                log.warn("Detected duplicate idempotency key '{}'. Suite execution already exists (id={}). Advancing schedule.",
+                        idempotencyKey, existingOccurrence.get().getId());
+                Instant calculatedNext = calculateNextRun(schedule.getCronExpression(), schedule.getTimeZone(), expectedNextRunAt);
+                scheduleRepository.advanceScheduleTelemetry(scheduleId, expectedNextRunAt, expectedNextRunAt,
+                        existingOccurrence.get().getStatus().name(), calculatedNext, now);
+                return true;
+            }
+
+            // Step 6: Atomic Suite Execution Launch & Schedule Telemetry Advancement
             Instant calculatedNext = calculateNextRun(schedule.getCronExpression(), schedule.getTimeZone(), expectedNextRunAt);
-            scheduleRepository.advanceScheduleTelemetry(scheduleId, expectedNextRunAt, expectedNextRunAt,
-                    existingOccurrence.get().getStatus().name(), calculatedNext, now);
-            return true;
-        }
+            scheduleRepository.advanceScheduleTelemetry(scheduleId, expectedNextRunAt, expectedNextRunAt, "QUEUED", calculatedNext, now);
 
-        // Step 6: Atomic Suite Execution Launch & Schedule Telemetry Advancement
-        Instant calculatedNext = calculateNextRun(schedule.getCronExpression(), schedule.getTimeZone(), expectedNextRunAt);
-        scheduleRepository.advanceScheduleTelemetry(scheduleId, expectedNextRunAt, expectedNextRunAt, "QUEUED", calculatedNext, now);
+            StartSuiteExecutionRequest execReq = new StartSuiteExecutionRequest();
+            execReq.setHeadless(schedule.isHeadless());
+            execReq.setParallelWorkers(schedule.getParallelWorkers());
+            execReq.setBrowserMode(schedule.getBrowserMode());
+            execReq.setGitRevision(commitSha);
+            execReq.setScheduleId(scheduleId);
+            execReq.setTriggerIdempotencyKey(idempotencyKey);
 
-        StartSuiteExecutionRequest execReq = new StartSuiteExecutionRequest();
-        execReq.setHeadless(schedule.isHeadless());
-        execReq.setParallelWorkers(schedule.getParallelWorkers());
-        execReq.setBrowserMode(schedule.getBrowserMode());
-        execReq.setGitRevision(commitSha);
-        execReq.setScheduleId(scheduleId);
-        execReq.setTriggerIdempotencyKey(idempotencyKey);
+            SecurityUser securityUser = new SecurityUser(creator);
+            UsernamePasswordAuthenticationToken auth =
+                    new UsernamePasswordAuthenticationToken(securityUser, null, securityUser.getAuthorities());
 
-        SecurityUser securityUser = new SecurityUser(creator);
-        UsernamePasswordAuthenticationToken auth =
-                new UsernamePasswordAuthenticationToken(securityUser, null, securityUser.getAuthorities());
+            org.springframework.security.core.context.SecurityContext prevContext = SecurityContextHolder.getContext();
+            try {
+                org.springframework.security.core.context.SecurityContext newContext = SecurityContextHolder.createEmptyContext();
+                newContext.setAuthentication(auth);
+                SecurityContextHolder.setContext(newContext);
 
-        org.springframework.security.core.context.SecurityContext prevContext = SecurityContextHolder.getContext();
-        try {
-            org.springframework.security.core.context.SecurityContext newContext = SecurityContextHolder.createEmptyContext();
-            newContext.setAuthentication(auth);
-            SecurityContextHolder.setContext(newContext);
+                suiteExecutionService.startSuiteExecution(projectId, suiteId, execReq);
+                log.info("Successfully triggered scheduled execution for schedule '{}' (idempotencyKey={})", scheduleId, idempotencyKey);
 
-            suiteExecutionService.startSuiteExecution(projectId, suiteId, execReq);
-            log.info("Successfully triggered scheduled execution for schedule '{}' (idempotencyKey={})", scheduleId, idempotencyKey);
-
-            securityAuditService.recordProjectAuditEvent(
-                    "SCHEDULE_EXECUTION_TRIGGERED",
-                    creator.getId(),
-                    creator.getEmail(),
-                    projectId,
-                    Map.of("scheduleId", scheduleId, "suiteId", suiteId, "idempotencyKey", idempotencyKey, "commitSha", String.valueOf(commitSha))
-            );
-            return true;
-        } catch (Exception ex) {
-            log.error("Failed to start scheduled suite execution for schedule '{}': {}", scheduleId, ex.getMessage(), ex);
-            return false;
+                securityAuditService.recordProjectAuditEvent(
+                        "SCHEDULE_EXECUTION_TRIGGERED",
+                        creator.getId(),
+                        creator.getEmail(),
+                        projectId,
+                        Map.of("scheduleId", scheduleId, "suiteId", suiteId, "idempotencyKey", idempotencyKey, "commitSha", String.valueOf(commitSha))
+                );
+                return true;
+            } catch (Exception ex) {
+                log.error("Failed to start scheduled suite execution for schedule '{}': {}", scheduleId, ex.getMessage(), ex);
+                return false;
+            } finally {
+                SecurityContextHolder.setContext(prevContext);
+            }
         } finally {
-            SecurityContextHolder.setContext(prevContext);
+            LoggingContext.clear();
         }
     }
 

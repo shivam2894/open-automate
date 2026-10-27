@@ -1964,4 +1964,260 @@ The Execution Analytics and Metrics architecture provides enterprise-grade obser
 
 All endpoints enforce `ProjectSecurityService.requirePermission(projectId, ProjectPermission.EXECUTION_READ)`. Unauthenticated requests receive 401/403, non-members receive 403 Forbidden, and cross-project/non-existent entities return 404 Not Found. Custom date ranges require valid timestamps (`from < to`, no future start dates) or reject with 400 Bad Request.
 
+---
+
+## 24. Enterprise Logging System & Infrastructure (Phase 1)
+
+### 24.1 Architecture & Framework Selection
+
+OpenAutomate uses **SLF4J 2.x** (`org.slf4j:slf4j-api`) as its primary logging abstraction across all backend controllers, services, and security components, backed by **Apache Log4j 2** (`log4j-core` 2.23.1) as the active runtime implementation via `spring-boot-starter-log4j2` and `log4j-slf4j2-impl`.
+
+The default Logback implementation (`spring-boot-starter-logging`, `logback-classic`, `logback-core`, `log4j-to-slf4j`) has been completely excluded from the dependency tree. Apache POI's transitive `log4j-api` aligns directly with the Spring Boot-managed Log4j 2 version (2.23.1).
+
+Centralized logging is configured in [log4j2-spring.xml](file:///Users/shivam/Desktop/open-automate/backend/src/main/resources/log4j2-spring.xml) with structured JSON events defined in [openautomate-log-template.json](file:///Users/shivam/Desktop/open-automate/backend/src/main/resources/openautomate-log-template.json) via `log4j-layout-template-json`.
+
+### 24.2 Functional Logger Categories & File Taxonomy
+
+Rather than directing all output to a monolithic file, OpenAutomate routes log events across 16 functional rolling file appenders plus standard console output:
+
+| Functional Log File | Logger Category / Package Mapping | Description |
+| :--- | :--- | :--- |
+| `application.log` | `ROOT`, Spring, Flyway, Hibernate, uncategorized | General application events, framework lifecycle, and uncategorized diagnostics. |
+| `api.log` | `com.openautomate.controller`, `api` | HTTP/REST request activity, endpoint dispatching, and controller diagnostics. |
+| `auth.log` | `com.openautomate.security`, `com.openautomate.service.auth`, `com.openautomate.service.ProjectMembershipService`, `com.openautomate.service.ApiTokenService`, `com.openautomate.service.ServiceAccountService`, `auth` | Authentication, token resolution, session tracking, password gates, and authorization evaluations. |
+| `project-management.log` | `com.openautomate.service.Project*`, `com.openautomate.service.Workspace*`, `project-management` | Project registration, workspace filesystem lifecycle, and quarantine management. |
+| `object-repository.log` | `com.openautomate.service.ObjectRepository*`, `object-repository` | Object Repository YAML definitions, locator cascade validation, and atomic file operations. |
+| `test-authoring.log` | `com.openautomate.service.TestCase*`, `test-authoring` | Test case authoring, offline validation rules, step reordering, and YAML persistence. |
+| `execution.log` | `com.openautomate.service.execution`, `com.openautomate.service.ExecutionService`, `execution` | Test execution lifecycle, Playwright browser actions, priority locator cascades, and failure diagnostics. |
+| `trace-viewer.log` | `com.openautomate.service.trace`, `com.openautomate.service.artifact`, `com.openautomate.service.storage`, `trace-viewer` | Trace viewer packaging, persistent artifact filesystem operations, and SHA-256 integrity verification. |
+| `web-spy.log` | `com.openautomate.service.spy`, `web-spy` | Browser spy inspection sessions, CDP injection, live DOM highlighting, and locator candidate generation. |
+| `web-recorder.log` | `com.openautomate.service.recorder`, `web-recorder` | Web recorder sessions, action interception, step coalescing, navigation correlation, and password masking. |
+| `test-suites.log` | `com.openautomate.service.suite`, `test-suites` | Test suite definitions, execution orchestration, failure policy handling, and worker dispatching. |
+| `data-manager.log` | `com.openautomate.service.data`, `data-manager` | Dataset ingestion (CSV, TSV, JSON, XLS, XLSX, XML, YAML), parameter mapping profiles, and variable interpolation. |
+| `scheduler.log` | `com.openautomate.service.schedule`, `scheduler` | Suite scheduler coordinator, recurring cron execution, trigger claiming, and execution reaping. |
+| `concurrency.log` | `com.openautomate.service.concurrency`, `com.openautomate.service.ProjectConcurrencyLockService`, `concurrency` | Concurrency gatekeeper admission, global/project worker limits, JGit workspace locks, and lease fencing. |
+| `git-integration.log` | `com.openautomate.service.git`, `git-integration` | Embedded JGit operations, branch management, commit generation, remote synchronization, and conflict resolution. |
+| `admin-maintenance.log`| `com.openautomate.service.admin`, `com.openautomate.service.analytics`, `admin-maintenance` | Administrative maintenance, system health, and execution analytics aggregation. |
+
+All category loggers have `additivity="false"`, meaning events emit to their dedicated functional file and standard console (`ConsoleAppender`) without duplicate entries accumulating in `application.log`.
+
+### 24.3 Rolling, Retention, and Compression Policy
+
+Every functional file appender enforces size-based and time-based rolling policies:
+
+- **Active File**: Readable uncompressed JSON log (`<category>.log`).
+- **Trigger 1 (Size)**: Rolls over whenever an individual log file reaches **50 MB** (`SizeBasedTriggeringPolicy size="${LOG_MAX_FILE_SIZE:-50MB}"`).
+- **Trigger 2 (Time)**: Rolls over daily at midnight UTC (`TimeBasedTriggeringPolicy interval="1" modulate="true"`).
+- **Archive Format**: Predictable compressed archives with date and sequence index: `<category>-%d{yyyy-MM-dd}-%i.log.gz`.
+- **Retention Limit**: Archives older than **30 days** are automatically deleted (`IfLastModified age="${LOG_MAX_HISTORY:-30d}"`).
+- **Total Size Cap**: If accumulated archives for an individual appender exceed **2 GB**, the oldest archives are pruned (`IfAccumulatedFileSize exceeds="${LOG_TOTAL_SIZE_CAP:-2GB}"`).
+- **Shutdown Safety**: Log4j 2 manages file channels deterministically and flushes buffers upon JVM shutdown hooks.
+
+### 24.4 Structured JSON Schema
+
+Rolling file logs use Log4j 2's `JsonTemplateLayout` with the following standardized event schema:
+
+```json
+{
+  "timestamp": "2026-10-26T22:20:30.123Z",
+  "level": "INFO",
+  "logger": "com.openautomate.service.execution.StepExecutor",
+  "threadName": "openautomate-worker-1",
+  "message": "Starting automated step verification for locator cascade",
+  "appName": "openautomate-backend",
+  "appVersion": "0.1.0-SNAPSHOT",
+  "nodeId": "node-1",
+  "correlationId": "req-987abc-456",
+  "projectId": "proj-100",
+  "testCaseId": "tc-50",
+  "suiteId": "suite-10",
+  "executionId": "exec-999-xyz",
+  "exception": "java.lang.IllegalStateException",
+  "exceptionMessage": "Element not attached to DOM",
+  "stackTrace": "java.lang.IllegalStateException: Element not attached...\n\tat ..."
+}
+```
+
+### 24.5 Correlation IDs & Context Propagation
+
+Request correlation is enforced by `CorrelationIdFilter` (`Ordered.HIGHEST_PRECEDENCE`):
+
+1. **Header Evaluation**: Reads `X-Correlation-ID` (or fallback `X-Request-ID`).
+2. **Sanitization**: Candidates must match `^[a-zA-Z0-9_\-]+$` and length $\le 64$. Invalid, blank, or CRLF injection candidates are replaced with a secure random UUID string (`UUID.randomUUID().toString()`).
+3. **Context Binding**: Stored in `ThreadContext` via `LoggingContext.setCorrelationId(...)`.
+4. **Response Attachment**: Echoed back to the client in the `X-Correlation-ID` response header (exposed via CORS).
+5. **Leak Defense**: Wrapped in a strict `finally { LoggingContext.clear(); }` block ensuring zero thread-local leaks.
+6. **Async Propagation**: `LoggingContext.wrap(Runnable)` and `LoggingContext.wrap(Callable)` capture calling context and restore it in asynchronous tasks.
+
+### 24.6 Docker & Multi-Node Deployment
+
+The logging system is designed for containerized and multi-node deployments with persistent storage mounts:
+
+- **Configurable Log Root Directory**: Controlled via `openautomate.logging.dir` property, with fallback to environment variable `OPENAUTOMATE_LOG_DIR`, and default `${user.home}/.openautomate/logs`.
+- **Node Identifier**: Controlled via `openautomate.logging.node-id` (env: `OPENAUTOMATE_NODE_ID`, default: `node-1`), embedded in all structured JSON log records.
+- **Docker Mount**: In Docker deployments, mount a host directory or named volume to `/var/log/openautomate` and set `OPENAUTOMATE_LOG_DIR=/var/log/openautomate`.
+- **Multi-Node Volume Isolation**: When multiple container instances share a single persistent network volume (NFS/EFS), set distinct `OPENAUTOMATE_NODE_ID` values and configure node-isolated subdirectories (e.g. `/var/log/openautomate/${OPENAUTOMATE_NODE_ID}`) to prevent concurrent rotation collisions on active files.
+
+### 24.7 Subsystem Log Level Configuration
+
+Category-specific levels can be adjusted dynamically through standard Spring Boot configuration properties or environment variables without code modification:
+
+```properties
+# Enable DEBUG for Playwright engine and locator attempts without flooding other logs
+logging.level.com.openautomate.service.execution=DEBUG
+
+# Enable DEBUG for suite scheduler and recurring trigger claiming
+logging.level.com.openautomate.service.schedule=DEBUG
+
+# Enable TRACE for concurrency gatekeeper and lease fencing
+logging.level.com.openautomate.service.concurrency=TRACE
+
+# Enable DEBUG for JGit synchronization and workspace quarantine
+logging.level.com.openautomate.service.git=DEBUG
+```
+
+### 24.8 Archive Inspection & Decompression
+
+Archived logs are standard gzip-compressed files with predictable names: `<category>-%d{yyyy-MM-dd}-%i.log.gz`.
+
+Operations engineers can inspect archives directly on host or container filesystems without manual extraction:
+
+```bash
+# Search for a specific correlation ID across all compressed execution archives
+zgrep "req-987abc-456" /var/log/openautomate/execution-*.log.gz
+
+# Stream uncompressed JSON events into jq for formatted inspection
+zcat /var/log/openautomate/auth-2026-10-26-1.log.gz | jq '.'
+
+# Extract an archive in place
+gzip -d /var/log/openautomate/scheduler-2026-10-26-1.log.gz
+```
+
+### 24.9 Troubleshooting & Resilience
+
+1. **Missing Directory**: If the target log directory does not exist on startup, `LoggingDirectoryInitializer` automatically creates it (`Files.createDirectories`) before appenders lock channels.
+2. **Permission Denied**: If the directory is read-only or owned by another user, `LoggingDirectoryInitializer` logs an ERROR to console stdout. The `ConsoleAppender` continues emitting all events to stdout unhindered.
+3. **Disk Space Exhaustion**: The dual rolling policy prunes archives older than 30 days and enforces a 2 GB total size cap per functional appender to prevent unmanaged filesystem exhaustion.
+4. **Clean File Handle Shutdown**: Log4j 2 registers a JVM shutdown hook that ensures all channel buffers are flushed and locked file descriptors released upon SIGTERM.
+
+### 24.10 Sensitive Data Protections
+
+- Passwords entered during Web Recording are masked to empty strings (`""`) in [openautomate-recorder-agent.js](file:///Users/shivam/Desktop/open-automate/backend/src/main/resources/static/recorder/openautomate-recorder-agent.js) before transmission.
+- Personal Access Tokens (PATs) and API keys log only the 12-character lookup prefix (`keyId`) in [ApiTokenService.java](file:///Users/shivam/Desktop/open-automate/backend/src/main/java/com/openautomate/service/ApiTokenService.java), never the raw secret token.
+- `GlobalExceptionHandler` logs sanitized error summaries and does not serialize raw `Authorization` or `Cookie` request headers.
+- Persistent security audit records remain isolated in the PostgreSQL `security_audit_events` table and are not dumped into application logs.
+
+### 24.11 Enterprise Logging Instrumentation & Observability Architecture (Phase 2)
+
+Phase 2 establishes end-to-end logging instrumentation across all backend subsystems with strict asynchronous context propagation, enterprise log-level policy, and comprehensive secret masking.
+
+#### 24.11.1 Log-Level Policy & Architectural Routing
+
+OpenAutomate enforces a strict 5-level logging policy routed to 16 functional log files:
+
+| Level | Purpose & Usage Rule | Target Functional Destination | Example Subsystems & Events |
+| :--- | :--- | :--- | :--- |
+| **ERROR** | Unrecoverable failures, unexpected exceptions, broken invariants, aborted runs, system degradation | `application.log`, `execution.log`, `test-suites.log`, `scheduler.log` | Unhandled controller exceptions, execution watchdog timeouts, database failures, unresolvable test definitions |
+| **WARN** | Handled anomalies, degraded fallbacks, client validation rejections, missing optional locators, retry attempts | `api.log`, `execution.log`, `scheduler.log`, `git-integration.log` | DTO validation rejections (`MethodArgumentNotValidException`), optimistic locking conflicts, locator candidate misses, duplicate idempotency keys, misfired schedules |
+| **INFO** | Significant state transitions, lifecycle milestones, administrative actions, dataset uploads, execution starts/completions | Corresponding functional appender | Project creation, test suite started/completed, scheduled trigger claimed, Web Spy/Recorder session launched, dataset uploaded/deleted, user role changed |
+| **DEBUG** | Fine-grained operational diagnostics, locator cascade attempts, browser event dispatches, step timings, intermediate evaluations | Functional file when level is elevated to DEBUG | Step duration breakdown, individual locator candidate resolution (timeout, 0 match, >1 match), recorded click/text events |
+| **TRACE** | Extreme low-level tracing, internal lock acquisition/release, lease fencing heartbeats, raw byte counts | Functional file when level is elevated to TRACE | `OpenAutomateConcurrencyGatekeeper` lease acquisitions, Git low-level tree diffing |
+
+#### 24.11.2 Asynchronous Context Propagation, Nested Restoration & Thread Isolation
+
+Because OpenAutomate relies extensively on asynchronous thread pools (`CachedThreadPool` for single test cases, dedicated thread pools for test suites, concurrent parallel worker pools, and scheduled executors), standard `ThreadLocal` context does not cross thread boundaries automatically.
+
+To solve this without context pollution, thread leakage, or accidental destruction of parent scopes:
+1. **ThreadContext Wrapper**: All background dispatches wrap submitted `Runnable`, `Callable`, or `Supplier` instances using `LoggingContext.wrap(...)`.
+2. **Context Snapshotting & Pre-Execution Clearing**: `LoggingContext.wrap` captures a snapshot of the active Log4j `ThreadContext` on the calling thread. Inside the target worker thread, existing context is saved as `previous`, the thread is wiped clean (`ThreadContext.clearAll()`), and the captured snapshot is installed (`ThreadContext.putAll(context)`).
+3. **Execution & Context Restoration**: Inside a `finally` block, `LoggingContext.wrap` clears the worker thread and restores `previous` (if any). For clean pooled workers, `previous` is empty, leaving the thread unpolluted. For nested asynchronous or inline invocations, the enclosing parent's context is completely restored.
+4. **Scoped Context Management**: Synchronous blocks and nested routines utilize `LoggingContext.enterScope()` with try-with-resources to temporarily introduce child coordinates (e.g. `testCaseId`, child `executionId`) and guarantee automatic restoration of the enclosing context upon exit.
+5. **Parallel Worker Isolation**: In `SuiteExecutionService.runParallelSuite`, child workers inherit the parent suite's `correlationId`, `projectId`, and `suiteId`, while independently binding their unique child `testCaseId` and child `executionId`.
+6. **Synthetic Correlation IDs for Schedulers**: Non-HTTP triggers (e.g. `SuiteScheduleService.processDueOccurrence` and startup misfire reconciliation) generate deterministic synthetic correlation IDs formatted as `sched-<scheduleId[:8]>-<randomUUID[:8]>`.
+
+#### 24.11.3 Sensitive Data Protection & Zero Credential Leakage
+
+OpenAutomate guarantees that credentials, secrets, tokens, and form input passwords never leak into log files or console streams:
+1. **Git Remote URLs**: `GitRepositoryService.sanitizeUrl` strips embedded basic authentication and Personal Access Tokens (`oauth2:ghp_...` or `user:pass@`) from both remote URLs and exception messages before logging.
+2. **Input Passwords**: Web Recorder and Web Spy interactions mask password fields (`type="password"`, autocomplete passwords, and `isSensitive=true`) to empty strings (`""`). The `StepExecutor` logs target element names without emitting input text parameter values.
+3. **API Keys & PATs**: `ApiTokenService` only ever logs the 12-character identifier prefix (`keyId`), never raw token hashes or cleartext secrets.
+4. **Session Cookies & Headers**: `CorrelationIdFilter` and `GlobalExceptionHandler` omit `Cookie`, `Set-Cookie`, and `Authorization` header contents from all log statements.
+
+#### 24.11.4 Phase 2 Verification & Closure
+
+Phase 2 (Comprehensive Enterprise Logging Instrumentation) is formally verified and closed with zero defects. All backend logging coordinates, asynchronous restoration wrappers, and credential sanitization defenses are fully operational.
+
+### 24.12 Stage 3: Enterprise Application Log Explorer & Observability Dashboard Architecture
+
+Stage 3 implements a complete, enterprise-grade Observability Console providing technical precision, real-time diagnostic workflows, high-density visualization, and strict administrator authorization across all 16 functional log sources.
+
+```
++------------------------------------------------------------------------------------------------------------------+
+|                              OpenAutomate Enterprise Application Log Explorer (Stage 3)                          |
++------------------------------------------------------------------------------------------------------------------+
+| Header: Category Context | Live Tail Status (LIVE / CONNECTING / PAUSED / STOPPED) | Follow Tail | Refresh | Export  |
++------------------------------------------------------------------------------------------------------------------+
+| Metric Summary Cards: Total Matching Events | Errors & Fatal | Warnings | Info Events | Debug/Trace              |
++------------------------------------------------------------------------------------------------------------------+
+| Activity Volume Histogram: Multi-Segment Time Buckets (Error in Red, Warn in Amber, Info in Sky, Debug in Slate) |
++------------------------------------------------------------------------------------------------------------------+
+| Categories (16 Sources) | Filter Toolbar: Search Bar | Level Pills | Time Presets | Filter Popover               |
+| - All Categories        | Active Filter Chips: Removable Query Pills & Clear All Action                          |
+| - General Application   +-------------------------------------------------------------+--------------------------+
+| - API & HTTP            | Monospace Dense Log Table:                                  | Sliding Record Inspector |
+| - Auth & Security       | [Time] [Level] [Source] [Logger] [Message] [Pills]          | - Header & Badges        |
+| - Project Management    | 12:00:00.123 ERROR exec  StepExecutor Step failed (corr-123)| - Quick Diagnostic Bar:  |
+| - Execution Engine      | 12:00:01.456 INFO  auth  UserService  Login ok (corr-456)   |   * Copy JSON / ID       |
+| - Web Spy / Recorder    | 12:00:02.789 WARN  git   GitService   Fetch diverged        |   * Filter Correlation   |
+| - Concurrency / Locks   | ...                                                         |   * Filter Execution     |
+| - Git Integration       +-------------------------------------------------------------+   * View Context (±10)   |
+| - Admin Maintenance     | Pagination Controls: Previous | Page X of Y | Next          | - Metadata Key-Values    |
+|   (File size & status)  | (Follow Tail auto-scrolls dynamically when Live Tail active)| - Stack Trace Expander   |
++-------------------------+-------------------------------------------------------------+--------------------------+
+```
+
+#### 24.12.1 Backend Architecture & API Surface
+
+All log access operations are encapsulated within `LogExplorerService` and exposed via `AdminLogController`, strictly restricted to platform administrators:
+
+- **Security Enforcement**: `@PreAuthorize("hasRole('ADMIN')")` protects all endpoints. Non-administrators and unauthenticated requests are rejected with `403 Forbidden` / `401 Unauthorized`.
+- **API Endpoints**:
+  1. `GET /api/v1/admin/logs/sources`: Discovers all 16 configured log files, reporting file existence, readability, size in bytes, last modified timestamp, and active node ID.
+  2. `GET /api/v1/admin/logs/query`: Performs structured historical queries spanning active `.log` files, compressed `.log.gz` archives, and historical uncompressed files. Supports multi-level selection, bounded time range (`from`, `to`), keyword search across message and exception traces, exact correlation ID, project ID, execution ID, suite ID, test case ID, logger substring, and node ID. Returns `LogPageResponse` including paginated entries, summary metrics, a 12-bucket time histogram, and execution metadata (`scanTruncated`, `filesSearched`, `archivesSearched`).
+  3. `GET /api/v1/admin/logs/context`: Retrieves surrounding contextual entries ($\pm 10$ records) chronologically ordered around a target timestamp within a specific source (searching across active and historical archive files in a $\pm 4$-hour window) to aid causal failure analysis.
+  4. `GET /api/v1/admin/logs/stream`: Establishes a live Server-Sent Events (SSE) connection streaming newly written log events in real time from active `.log` files.
+  5. `GET /api/v1/admin/logs/export`: Streams up to 5,000 matching log entries from active and historical archive files as CSV or JSON via `StreamingResponseBody`.
+
+#### 24.12.2 Security Safeguards & Confinement
+
+1. **Strict Path Confinement**: The service maps incoming source IDs strictly through a canonical whitelist (`SOURCE_MAP`). Arbitrary client filenames, relative traversal sequences (`../`), and symlink escapes outside `${openautomate.logging.dir}` are rejected with `IllegalArgumentException` / `SecurityException`.
+2. **Archive Validation**: Dynamic historical archive discovery validates filenames against strict regex `^([a-z0-9-]+)-(\d{4}-\d{2}-\d{2})-(\d+)\.log(?:\.gz)?$`, matches prefix against whitelisted source identifiers, and canonicalizes all paths via `toRealPath()` before opening.
+3. **Zip Bomb Mitigation**: Compressed archives are decompressed in memory using `GZIPInputStream` (never written or extracted to disk). A stream wrapper enforces `MAX_UNCOMPRESSED_BYTES_PER_FILE = 50MB` per file; any archive exceeding this cap is truncated with an error log without crashing the search.
+4. **Spreadsheet Formula Injection Defense**: CSV exports sanitize every cell value starting with `=`, `+`, `-`, `@`, `\t`, or `\r` by prepending a single quote (`'`), neutralizing CSV/Excel injection attacks.
+5. **Untrusted Data Rendering**: The frontend treats log text, stack traces, and metadata as untrusted strings, rendering them exclusively as text nodes without executing dynamic HTML (`dangerouslySetInnerHTML` is prohibited).
+6. **Session Lifetime & Heartbeats**: Live SSE connections enforce a 5-minute timeout with 15-second heartbeat ping comments (`: ping`), preventing orphaned proxy connections and stale reader threads.
+
+#### 24.12.3 Resource Safeguards & Performance Boundaries
+
+- **Dual Bounded Scan Limits**:
+  - `MAX_HISTORICAL_SCAN_LINES = 20,000`: Scans up to 20,000 matching entries before terminating with `scanTruncated: true`.
+  - `MAX_TOTAL_SCANNED_LINES = 100,000`: Hard ceiling on raw lines processed across all candidate files to protect CPU and memory.
+- **Archive Pre-Filtering**: When querying bounded time ranges (`from`, `to`), archive filenames with dates strictly before `fromDate.minusDays(1)` or after `toDate.plusDays(1)` are pruned before opening, preventing unnecessary decompression while allowing safety margin for timezone offsets.
+- **Export Limit**: CSV and JSON downloads are capped at `MAX_EXPORT_LIMIT = 5,000` records.
+- **Live Buffer Limit**: The browser client maintains a bounded FIFO buffer of at most 1,000 live entries (`MAX_LIVE_CLIENT_BUFFER`), preventing memory leaks and DOM bloat during high-throughput logging.
+- **Concurrent Stream Cap**: Active SSE tail connections are limited to 10 concurrent streams per node (`MAX_CONCURRENT_STREAMS`), with automatic resource reclamation upon completion, client timeout, or disconnect.
+
+#### 24.12.4 Frontend Timezone, Calendar Navigation & Mode Separation
+
+- **Calendar Day & Stepper Navigation**: The UI provides single-day selection with Prev/Next day steppers, quick relative presets (15m, 1h, 4h, 24h, 7d), and custom datetime-local bounds.
+- **Timezone Transparency**: All dates and times are resolved and rendered in the user's browser timezone (with timezone badge e.g. `IST (UTC+05:30)`). Table rows display stacked full dates (`27 Oct 2026`) and millisecond timestamps (`00:38:06.123`) with full ISO 8601 hover tooltips.
+- **Live Tail vs. Historical Mode Separation**: Live Tail streaming is only active for live monitoring on active files. When an administrator selects a historical day or past range, the UI enters Historical Mode, stops SSE streaming, and queries active and archived logs synchronously. A persistent "Return to Live" action restores real-time streaming.
+
+#### 24.12.5 Local File System vs. Distributed Multi-Node Limitation
+
+The initial Stage 3 Application Log Explorer implementation reads directly from local file appenders and historical `.log.gz` archives configured in the active node's Log4j 2 runtime. In a multi-node cluster, a viewer running on a single instance inspects that node's local files. Full distributed log centralization (e.g. OpenSearch, Vector, or Elasticsearch cluster collector) is decoupled and scheduled for future enterprise grid milestones.
+
+
+
+
 

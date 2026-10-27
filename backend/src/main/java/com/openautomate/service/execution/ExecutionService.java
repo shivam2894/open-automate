@@ -22,6 +22,7 @@ import com.openautomate.model.TestCaseValidationResult;
 import com.openautomate.model.TestObject;
 import com.openautomate.model.TestStep;
 import com.openautomate.model.execution.*;
+import com.openautomate.logging.LoggingContext;
 import com.openautomate.service.ObjectRepositoryFilesystemService;
 import com.openautomate.service.ProjectRegistryService;
 import com.openautomate.service.TestCaseService;
@@ -378,6 +379,13 @@ public class ExecutionService {
         recordExecution(result);
         reportFilesystemService.recordExecutionState(result);
 
+        if (LoggingContext.getCorrelationId() == null) {
+            LoggingContext.setCorrelationId("exec-" + UUID.randomUUID().toString().substring(0, 12));
+        }
+        LoggingContext.setProjectId(projectId);
+        LoggingContext.setExecutionId(executionId);
+        LoggingContext.setTestCaseId(testCaseId);
+
         ActiveExecutionContext activeContext = new ActiveExecutionContext(executionId, projectId, null);
         activeContext.setClaimGeneration(result.getClaimGeneration());
         activeContext.setWorkerId(Thread.currentThread().getName());
@@ -394,16 +402,20 @@ public class ExecutionService {
             }
             return ExecutionResponse.fromDomain(result);
         } else {
-            executorService.submit(() -> {
+            executorService.submit(LoggingContext.wrap(() -> {
                 activeContext.setWorkerThread(Thread.currentThread());
                 activeContext.setWorkerId(Thread.currentThread().getName());
                 try {
+                    LoggingContext.setProjectId(projectId);
+                    LoggingContext.setExecutionId(executionId);
+                    LoggingContext.setTestCaseId(testCaseId);
                     runExecution(projectPath, result, testCase, execRequest, objectResolver, activeContext);
                 } finally {
                     activeContext.markCompleted();
                     activeExecutionContexts.remove(executionId);
+                    LoggingContext.clear();
                 }
-            });
+            }));
             return ExecutionResponse.fromDomain(result);
         }
     }
@@ -879,8 +891,10 @@ public class ExecutionService {
     }
 
     private void scheduleCancellationTimeoutWatchdog(String projectId, String executionId, Path projectPath, ActiveExecutionContext activeContext, ExecutionResult result) {
-        cleanupWatchdogExecutor.schedule(() -> {
+        cleanupWatchdogExecutor.schedule(LoggingContext.wrap(() -> {
             try {
+                LoggingContext.setProjectId(projectId);
+                LoggingContext.setExecutionId(executionId);
                 if (activeContext != null && !activeContext.isCompleted()) {
                     log.warn("Cancellation cleanup for execution {} exceeded timeout ({}ms). Enforcing UNCONFIRMED_TIMEOUT.",
                             executionId, cleanupTimeoutMs);
@@ -920,8 +934,10 @@ public class ExecutionService {
                 }
             } catch (Throwable t) {
                 log.error("Error in cancellation cleanup watchdog for execution {}: {}", executionId, t.getMessage(), t);
+            } finally {
+                LoggingContext.clear();
             }
-        }, cleanupTimeoutMs, TimeUnit.MILLISECONDS);
+        }), cleanupTimeoutMs, TimeUnit.MILLISECONDS);
     }
 
     private void runExecution(Path projectPath, ExecutionResult result, TestCase testCase, ExecutionRequest request, TestObjectResolver objectResolver) {

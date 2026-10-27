@@ -180,6 +180,8 @@ public class ProjectDatasetService {
             dataset.setFormatMetadata(objectMapper.writeValueAsString(parsed.getFormatMetadata()));
 
             DatasetEntity saved = datasetRepository.save(dataset);
+            log.info("Uploaded dataset '{}' (id={}) for project '{}' (format={}, sizeBytes={}, rows={}, columns={})",
+                    saved.getName(), saved.getId(), projectId, saved.getFormat(), saved.getSizeBytes(), saved.getRowCount(), saved.getColumnCount());
 
             if (securityAuditService != null) {
                 securityAuditService.recordProjectAuditEvent("DATASET_IMPORTED", userId, null, projectId,
@@ -283,6 +285,7 @@ public class ProjectDatasetService {
 
             // Delete DB record (mappings cascade; execution snapshots set dataset_id = NULL)
             datasetRepository.delete(dataset);
+            log.info("Deleted dataset '{}' (id={}) from project '{}'", dataset.getName(), datasetId, projectId);
 
             if (securityAuditService != null) {
                 securityAuditService.recordProjectAuditEvent("DATASET_DELETED", userId, null, projectId,

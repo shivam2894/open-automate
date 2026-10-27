@@ -5,6 +5,8 @@ import com.openautomate.dto.maintenance.QuarantinedPageResponse;
 import com.openautomate.service.WorkspaceReconciliationService;
 import com.openautomate.service.WorkspaceReconciliationService.OrphanedDirectoryInfo;
 import com.openautomate.service.WorkspaceReconciliationService.QuarantineResult;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
@@ -20,6 +22,8 @@ import java.util.List;
 @PreAuthorize("hasRole('ADMIN')")
 public class AdminMaintenanceController {
 
+    private static final Logger log = LoggerFactory.getLogger(AdminMaintenanceController.class);
+
     private final WorkspaceReconciliationService reconciliationService;
 
     public AdminMaintenanceController(WorkspaceReconciliationService reconciliationService) {
@@ -34,6 +38,7 @@ public class AdminMaintenanceController {
 
     @PostMapping("/orphaned-directories/{dirName}/quarantine")
     public ResponseEntity<QuarantineResult> quarantineOrphanedDirectory(@PathVariable String dirName) {
+        log.info("Admin initiated quarantine for orphaned directory '{}'", dirName);
         QuarantineResult result = reconciliationService.quarantineOrphanedDirectory(dirName);
         return ResponseEntity.ok(result);
     }
@@ -55,6 +60,7 @@ public class AdminMaintenanceController {
             throw new IllegalArgumentException("Confirmation is required in request body to purge quarantined directory.");
         }
 
+        log.info("Admin confirmed permanent purge of quarantined directory '{}'", quarantineId);
         reconciliationService.purgeQuarantinedDirectory(quarantineId, request.confirmation());
         return ResponseEntity.noContent().build();
     }

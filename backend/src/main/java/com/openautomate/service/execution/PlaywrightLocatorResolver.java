@@ -72,6 +72,7 @@ public class PlaywrightLocatorResolver {
             try {
                 Locator playwrightLocator = createLocator(page, loc);
                 if (playwrightLocator == null) {
+                    log.debug("Locator strategy returned null for object '{}' ({}): {}", testObject.getName(), testObject.getId(), strategyLabel);
                     diagnostics.add(strategyLabel + " -> Strategy returned null locator");
                     locatorAttempts.add(new com.openautomate.model.execution.LocatorAttempt(
                             loc.getPriority(), loc.getStrategy() != null ? loc.getStrategy().name() : "UNKNOWN",
@@ -86,6 +87,7 @@ public class PlaywrightLocatorResolver {
 
                 int count = playwrightLocator.count();
                 if (count == 0) {
+                    log.debug("Locator attempt found 0 elements for object '{}' ({}): {}", testObject.getName(), testObject.getId(), strategyLabel);
                     diagnostics.add(strategyLabel + " -> 0 elements found on page");
                     locatorAttempts.add(new com.openautomate.model.execution.LocatorAttempt(
                             loc.getPriority(), loc.getStrategy() != null ? loc.getStrategy().name() : "UNKNOWN",
@@ -94,6 +96,7 @@ public class PlaywrightLocatorResolver {
                 }
 
                 if (requireUnique && count > 1) {
+                    log.debug("Locator attempt matched {} elements (ambiguous, uniqueness required) for object '{}' ({}): {}", count, testObject.getName(), testObject.getId(), strategyLabel);
                     diagnostics.add(strategyLabel + " -> Ambiguous (" + count + " elements matched, uniqueness required)");
                     locatorAttempts.add(new com.openautomate.model.execution.LocatorAttempt(
                             loc.getPriority(), loc.getStrategy() != null ? loc.getStrategy().name() : "UNKNOWN",
@@ -107,11 +110,13 @@ public class PlaywrightLocatorResolver {
 
             } catch (TimeoutError te) {
                 String timeoutMsg = "Timed out after " + perLocatorTimeoutMs + "ms (element not found in DOM)";
+                log.debug("Locator attempt timed out for object '{}' ({}): {} ({})", testObject.getName(), testObject.getId(), strategyLabel, timeoutMsg);
                 diagnostics.add(strategyLabel + " -> " + timeoutMsg);
                 locatorAttempts.add(new com.openautomate.model.execution.LocatorAttempt(
                         loc.getPriority(), loc.getStrategy() != null ? loc.getStrategy().name() : "UNKNOWN",
                         loc.getValue(), "TIMEOUT", timeoutMsg));
             } catch (Exception ex) {
+                log.debug("Locator attempt error for object '{}' ({}): {} ({})", testObject.getName(), testObject.getId(), strategyLabel, ex.getMessage());
                 diagnostics.add(strategyLabel + " -> Error: " + ex.getMessage());
                 locatorAttempts.add(new com.openautomate.model.execution.LocatorAttempt(
                         loc.getPriority(), loc.getStrategy() != null ? loc.getStrategy().name() : "UNKNOWN",
@@ -120,6 +125,8 @@ public class PlaywrightLocatorResolver {
         }
 
         String diagnosticSummary = String.join("; ", diagnostics);
+        log.warn("Failed to resolve object '{}' ({}) using {} enabled locator(s): {}",
+                testObject.getName(), testObject.getId(), enabledLocators.size(), diagnosticSummary);
         String message = String.format("Failed to resolve object '%s' (%s) using %d enabled locator(s): %s",
                 testObject.getName(), testObject.getId(), enabledLocators.size(), diagnosticSummary);
 

@@ -13,6 +13,7 @@ import com.openautomate.model.Project;
 import com.openautomate.model.TestCase;
 import com.openautomate.model.execution.ExecutionStatus;
 import com.openautomate.model.suite.*;
+import com.openautomate.logging.LoggingContext;
 import com.openautomate.service.ProjectRegistryService;
 import com.openautomate.service.TestCaseFilesystemService;
 import com.openautomate.service.execution.ExecutionService;
@@ -607,6 +608,8 @@ public class SuiteExecutionService {
                                     columnsJson,
                                     rowsJson
                             );
+                            log.info("Created or reused dataset snapshot '{}' (dataset={}, executionId={}, rows={})",
+                                    snapshotId, dataset.getName(), executionId, parsed.getRows().size());
                         } catch (Exception ex) {
                             log.error("Failed to insert or reuse snapshot for dataset {}: {}", dataset.getId(), ex.getMessage(), ex);
                             throw new TestSuiteValidationException("Snapshot creation failed: " + ex.getMessage());
@@ -795,17 +798,27 @@ public class SuiteExecutionService {
         result.setFullPageScreenshot(execReq.getFullPageScreenshot());
         result.setTraceMode(execReq.getTraceMode());
 
+        if (LoggingContext.getCorrelationId() == null) {
+            LoggingContext.setCorrelationId("suite-" + UUID.randomUUID().toString().substring(0, 12));
+        }
+        LoggingContext.setProjectId(projectId);
+        LoggingContext.setSuiteId(suiteId);
+        LoggingContext.setExecutionId(executionId);
+
         ActiveSuiteContext activeSuiteContext = new ActiveSuiteContext(executionId, projectId, suiteId);
         activeSuiteContexts.put(executionId, activeSuiteContext);
 
         final org.springframework.security.core.context.SecurityContext callingSecurityContext =
                 org.springframework.security.core.context.SecurityContextHolder.getContext();
 
-        suiteExecutor.submit(() -> {
+        suiteExecutor.submit(LoggingContext.wrap(() -> {
             if (callingSecurityContext != null && callingSecurityContext.getAuthentication() != null) {
                 org.springframework.security.core.context.SecurityContextHolder.setContext(callingSecurityContext);
             }
             try {
+                LoggingContext.setProjectId(projectId);
+                LoggingContext.setSuiteId(suiteId);
+                LoggingContext.setExecutionId(executionId);
                 if (effectiveWorkers > 1) {
                     runParallelSuite(projectPath, result, tasks, execReq, lockKey, activeSuiteContext, effectiveWorkers);
                 } else {
@@ -822,8 +835,9 @@ public class SuiteExecutionService {
                 activeSuiteContext.markCompleted();
                 activeSuiteContexts.remove(executionId);
                 activeSuiteExecutions.remove(lockKey);
+                LoggingContext.clear();
             }
-        });
+        }));
 
         return SuiteExecutionResponse.fromDomain(result);
     }
@@ -955,8 +969,11 @@ public class SuiteExecutionService {
     }
 
     private void scheduleSuiteCancellationTimeoutWatchdog(String projectId, String suiteId, String executionId, Path projectPath, ActiveSuiteContext activeContext, SuiteExecutionResult result) {
-        suiteCleanupWatchdogExecutor.schedule(() -> {
+        suiteCleanupWatchdogExecutor.schedule(LoggingContext.wrap(() -> {
             try {
+                LoggingContext.setProjectId(projectId);
+                LoggingContext.setSuiteId(suiteId);
+                LoggingContext.setExecutionId(executionId);
                 if (activeContext != null && !activeContext.isCompleted()) {
                     log.warn("Cancellation cleanup for suite execution {} exceeded timeout ({}ms). Enforcing UNCONFIRMED_TIMEOUT.",
                             executionId, cleanupTimeoutMs);
@@ -992,8 +1009,10 @@ public class SuiteExecutionService {
                 }
             } catch (Throwable t) {
                 log.error("Error in suite cancellation cleanup watchdog for execution {}: {}", executionId, t.getMessage(), t);
+            } finally {
+                LoggingContext.clear();
             }
-        }, cleanupTimeoutMs, TimeUnit.MILLISECONDS);
+        }), cleanupTimeoutMs, TimeUnit.MILLISECONDS);
     }
 
     private void runSequentialSuite(Path projectPath,
@@ -1083,6 +1102,11 @@ public class SuiteExecutionService {
                 }
 
                 try {
+                    LoggingContext.setProjectId(result.getProjectId());
+                    LoggingContext.setSuiteId(result.getSuiteExecutionId());
+                    LoggingContext.setTestCaseId(task.getTestCaseId());
+                    LoggingContext.setExecutionId(childExecId);
+
                     // Execute test case synchronously on this worker thread (shared session or isolated)
                     ExecutionResponse tcResponse = (sharedSession != null)
                             ? executionService.executeWithSession(result.getProjectId(), task.getTestCaseId(), tcExecReq, sharedSession)
@@ -1137,6 +1161,8 @@ public class SuiteExecutionService {
                     if (activeSuiteContext != null) {
                         activeSuiteContext.setCurrentChildExecutionId(null);
                     }
+                    LoggingContext.setExecutionId(result.getSuiteExecutionId());
+                    LoggingContext.setTestCaseId(null);
                 }
 
                 // Update running counts
@@ -1291,7 +1317,7 @@ public class SuiteExecutionService {
                 final org.springframework.security.core.context.SecurityContext suiteSecurityContext =
                         org.springframework.security.core.context.SecurityContextHolder.getContext();
 
-                concurrencyGatekeeper.getExecutor().submit(() -> {
+                concurrencyGatekeeper.getExecutor().submit(LoggingContext.wrap(() -> {
                     if (suiteSecurityContext != null && suiteSecurityContext.getAuthentication() != null) {
                         org.springframework.security.core.context.SecurityContextHolder.setContext(suiteSecurityContext);
                     }
@@ -1299,6 +1325,11 @@ public class SuiteExecutionService {
                     ExecutionResponse tcResponse = null;
                     String childExecId = "exec-" + UUID.randomUUID().toString().substring(0, 12);
                     try {
+                        LoggingContext.setProjectId(result.getProjectId());
+                        LoggingContext.setSuiteId(result.getSuiteExecutionId());
+                        LoggingContext.setTestCaseId(task.getTestCaseId());
+                        LoggingContext.setExecutionId(childExecId);
+
                         // 1. Acquire gatekeeper permit (enforces project <= 8 and global <= 16 limits)
                         permit = concurrencyGatekeeper.acquirePermit(result.getProjectId(), 30, TimeUnit.SECONDS);
 
@@ -1415,8 +1446,9 @@ public class SuiteExecutionService {
                         result.setNotRunCount(notRun.get());
                         historyService.recordExecutionState(result);
                         org.springframework.security.core.context.SecurityContextHolder.clearContext();
+                        LoggingContext.clear();
                     }
-                });
+                }));
             }
 
             try {

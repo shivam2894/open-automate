@@ -22,6 +22,7 @@ import com.openautomate.service.ObjectRepositoryService;
 import com.openautomate.service.ProjectRegistryService;
 import com.openautomate.service.execution.NetworkSafetyValidator;
 import com.openautomate.service.execution.PlaywrightLocatorResolver;
+import com.openautomate.logging.LoggingContext;
 import jakarta.annotation.PreDestroy;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -80,6 +81,7 @@ public class WebSpySessionService {
      * Starts a new isolated Web Spy inspection session for the specified project.
      */
     public WebSpySessionResponse startSession(String projectId, StartWebSpySessionRequest request) {
+        LoggingContext.setProjectId(projectId);
         securityService.requirePermission(projectId, com.openautomate.model.auth.ProjectPermission.SPY_USE);
         // 1. Verify project exists
         projectRegistryService.findById(projectId)
@@ -313,12 +315,14 @@ public class WebSpySessionService {
      * Closes an active Web Spy inspection session and releases all browser processes.
      */
     public void closeSession(String projectId, String sessionId) {
+        LoggingContext.setProjectId(projectId);
         securityService.requirePermission(projectId, com.openautomate.model.auth.ProjectPermission.SPY_USE);
         WebSpySession session = activeSessions.get(sessionId);
         if (session != null) {
             securityService.verifyResourceBelongsToProject(session.getProjectId(), projectId, "WebSpySession", sessionId);
             activeSessions.remove(sessionId);
             session.close();
+            log.info("Closed WebSpy session {} for project {}", sessionId, projectId);
         }
     }
 
@@ -326,6 +330,7 @@ public class WebSpySessionService {
      * Callback invoked when an element is clicked or selected within the live browser.
      */
     private void handleElementSelectedEvent(WebSpySession session, String jsonPayload) {
+        LoggingContext.setProjectId(session.getProjectId());
         try {
             InspectedElementMetadata metadata = objectMapper.readValue(jsonPayload, InspectedElementMetadata.class);
             Page page = session.getPage();
@@ -339,6 +344,8 @@ public class WebSpySessionService {
 
         } catch (Exception ex) {
             log.error("Failed to parse inspected element payload in session {}: {}", session.getSessionId(), ex.getMessage(), ex);
+        } finally {
+            LoggingContext.clear();
         }
     }
 
@@ -409,7 +416,7 @@ public class WebSpySessionService {
         for (String id : abandonedIds) {
             WebSpySession session = activeSessions.remove(id);
             if (session != null) {
-                log.info("Closing abandoned WebSpy session {} due to 15m inactivity", id);
+                log.info("Closing abandoned WebSpy session {} (project {}) due to 15m inactivity", id, session.getProjectId());
                 session.close();
             }
         }

@@ -25,6 +25,7 @@ import com.openautomate.service.TestCaseService;
 import com.openautomate.service.execution.NetworkSafetyValidator;
 import com.openautomate.service.git.ProjectChangeService;
 import com.openautomate.service.spy.LocatorCandidateGenerator;
+import com.openautomate.logging.LoggingContext;
 import jakarta.annotation.PreDestroy;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -103,6 +104,7 @@ public class WebRecorderSessionService {
      * session.
      */
     public WebRecorderSessionResponse startSession(String projectId, StartRecorderSessionRequest request) {
+        LoggingContext.setProjectId(projectId);
         securityService.requirePermission(projectId, com.openautomate.model.auth.ProjectPermission.RECORDER_USE);
         projectRegistryService.findById(projectId)
                 .orElseThrow(() -> new ProjectNotFoundException(projectId));
@@ -174,6 +176,7 @@ public class WebRecorderSessionService {
                 session.setStatus(WebRecorderSessionStatus.PAUSED);
             }
         }
+        log.info("Paused Web Recorder session {} for project {}", sessionId, projectId);
         return WebRecorderSessionResponse.fromModel(session);
     }
 
@@ -201,6 +204,7 @@ public class WebRecorderSessionService {
                 session.setStatus(WebRecorderSessionStatus.RECORDING);
             }
         }
+        log.info("Resumed Web Recorder session {} for project {}", sessionId, projectId);
         return WebRecorderSessionResponse.fromModel(session);
     }
 
@@ -340,6 +344,7 @@ public class WebRecorderSessionService {
      * creates a versioned YAML test case, and closes the session.
      */
     public TestCaseResponse saveAsTestCase(String projectId, String sessionId, SaveRecordedTestCaseRequest request) {
+        LoggingContext.setProjectId(projectId);
         securityService.requirePermission(projectId, com.openautomate.model.auth.ProjectPermission.TEST_CASE_WRITE);
         WebRecorderSession session = getSessionOrThrow(projectId, sessionId);
         var project = projectRegistryService.findById(projectId)
@@ -486,6 +491,7 @@ public class WebRecorderSessionService {
      * Closes and discards a Web Recorder session and its browser resources.
      */
     public void discardSession(String projectId, String sessionId) {
+        LoggingContext.setProjectId(projectId);
         securityService.requirePermission(projectId, com.openautomate.model.auth.ProjectPermission.RECORDER_USE);
         WebRecorderSession session = activeSessions.get(sessionId);
         if (session != null) {
@@ -500,7 +506,7 @@ public class WebRecorderSessionService {
                 session.setStatus(WebRecorderSessionStatus.CLOSED);
             }
         }
-        log.info("Discarded Web Recorder session {}", sessionId);
+        log.info("Discarded Web Recorder session {} for project {}", sessionId, projectId);
     }
 
     /**

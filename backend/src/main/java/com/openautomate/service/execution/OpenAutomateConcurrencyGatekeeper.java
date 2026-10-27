@@ -2,6 +2,7 @@ package com.openautomate.service.execution;
 
 import com.openautomate.config.OpenAutomateProperties;
 import com.openautomate.exception.CapacityExceededException;
+import com.openautomate.logging.LoggingContext;
 import jakarta.annotation.PreDestroy;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -237,11 +238,11 @@ public class OpenAutomateConcurrencyGatekeeper {
     }
 
     public <T> Future<T> submitTask(Callable<T> task) {
-        return workerPool.submit(task);
+        return workerPool.submit(LoggingContext.wrap(task));
     }
 
     public Future<?> submitTask(Runnable task) {
-        return workerPool.submit(task);
+        return workerPool.submit(LoggingContext.wrap(task));
     }
 
     public ExecutorService getExecutor() {
