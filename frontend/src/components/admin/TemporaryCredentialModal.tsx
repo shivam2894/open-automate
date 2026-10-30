@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { KeyRound, Copy, Check, AlertTriangle, X } from 'lucide-react';
+import { copyToClipboard } from '../../utils/clipboard';
 
 interface TemporaryCredentialModalProps {
   isOpen: boolean;
@@ -17,16 +18,19 @@ export const TemporaryCredentialModal: React.FC<TemporaryCredentialModalProps> =
   onClose,
 }) => {
   const [copied, setCopied] = useState(false);
+  const [copyError, setCopyError] = useState<string | null>(null);
 
   if (!isOpen) return null;
 
   const handleCopy = async () => {
-    try {
-      await navigator.clipboard.writeText(temporaryPassword);
+    setCopyError(null);
+    const result = await copyToClipboard(temporaryPassword);
+    if (result.success) {
       setCopied(true);
       setTimeout(() => setCopied(false), 2500);
-    } catch {
-      // Fallback
+    } else {
+      setCopyError(result.error || 'Failed to copy to clipboard. Please select and copy manually.');
+      setTimeout(() => setCopyError(null), 5000);
     }
   };
 
@@ -99,6 +103,12 @@ export const TemporaryCredentialModal: React.FC<TemporaryCredentialModalProps> =
                 )}
               </button>
             </div>
+            {copyError && (
+              <p className="text-xs text-rose-400 mt-1 flex items-center gap-1">
+                <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+                <span>{copyError}</span>
+              </p>
+            )}
           </div>
 
           <div className="text-[11px] text-slate-400 leading-normal pt-1">

@@ -30,6 +30,7 @@ import { TraceViewerModal } from './TraceViewerModal';
 import { SegmentedProgressBar } from '../analytics/SegmentedProgressBar';
 import { DatasetViewerModal } from '../common/DatasetViewerModal';
 import { ExpandableErrorMessage } from '../common/ExpandableErrorMessage';
+import { copyToClipboard } from '../../utils/clipboard';
 
 interface ExecutionResultsModalProps {
   isOpen: boolean;
@@ -69,6 +70,18 @@ function deduplicateErrorText(text: string): string {
     return paragraphs[0];
   }
   return trimmed;
+}
+
+/**
+ * Safely formats browser engine identifiers (case-insensitive) for display.
+ */
+function formatBrowserEngineName(browser?: string): string {
+  if (!browser) return 'Chromium';
+  const normalized = browser.toUpperCase();
+  if (normalized === 'CHROMIUM') return 'Chromium';
+  if (normalized === 'FIREFOX') return 'Firefox';
+  if (normalized === 'WEBKIT') return 'WebKit';
+  return browser;
 }
 
 /**
@@ -213,15 +226,16 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
     }));
   };
 
-  const handleCopy = (text: string, isTop: boolean, stepIdx?: number) => {
-    if (!navigator.clipboard) return;
-    navigator.clipboard.writeText(text);
-    if (isTop) {
-      setCopiedTop(true);
-      setTimeout(() => setCopiedTop(false), 2000);
-    } else if (typeof stepIdx === 'number') {
-      setCopiedStepIdx(stepIdx);
-      setTimeout(() => setCopiedStepIdx(null), 2000);
+  const handleCopy = async (text: string, isTop: boolean, stepIdx?: number) => {
+    const res = await copyToClipboard(text);
+    if (res.success) {
+      if (isTop) {
+        setCopiedTop(true);
+        setTimeout(() => setCopiedTop(false), 2000);
+      } else if (typeof stepIdx === 'number') {
+        setCopiedStepIdx(stepIdx);
+        setTimeout(() => setCopiedStepIdx(null), 2000);
+      }
     }
   };
 
@@ -355,7 +369,7 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
                         : 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
                     }`}
                   >
-                    {isRunning && `Running in ${execution?.browser ? (execution.browser === 'CHROMIUM' ? 'Chromium' : execution.browser === 'FIREFOX' ? 'Firefox' : 'WebKit') : 'Chromium'}`}
+                    {isRunning && `Running in ${formatBrowserEngineName(execution?.browser)}`}
                     {isCancelPending && 'Cancelling...'}
                     {isCancelled && 'CANCELLED'}
                     {isPassed && 'PASSED'}
@@ -516,7 +530,7 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
                 <div className="truncate">
                   <span className="text-[10px] font-medium text-slate-400 uppercase tracking-wider block">Engine</span>
                   <span className="text-xs font-semibold text-slate-200 truncate block">
-                    Playwright {execution?.browser ? (execution.browser === 'CHROMIUM' ? 'Chromium' : execution.browser === 'FIREFOX' ? 'Firefox' : 'WebKit') : 'Chromium'} (Headless)
+                    Playwright {formatBrowserEngineName(execution?.browser)} (Headless)
                   </span>
                 </div>
               </div>

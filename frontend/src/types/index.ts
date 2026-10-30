@@ -69,6 +69,7 @@ export interface ApiError {
   message: string;
   timestamp: string;
   validationErrors?: Record<string, string>;
+  errors?: Record<string, string>;
 }
 
 // Stage 2: Object Repository Types
@@ -136,6 +137,8 @@ export type ActionType =
   | 'CLICK'
   | 'SET_TEXT'
   | 'CLEAR_TEXT'
+  | 'SELECT_OPTION'
+  | 'PRESS_KEY'
   | 'VERIFY_ELEMENT_VISIBLE'
   | 'VERIFY_TEXT'
   | 'VERIFY_TEXT_EQUALS';
@@ -157,6 +160,7 @@ export interface TestCase {
   steps: TestStep[];
   createdAt: string;
   updatedAt: string;
+  importReceipt?: ImportReceipt;
 }
 
 export interface TestCaseSummary {
@@ -288,7 +292,7 @@ export interface RenameTraceRequest {
   name: string;
 }
 
-export type BrowserEngine = 'CHROMIUM' | 'FIREFOX' | 'WEBKIT';
+export type BrowserEngine = 'CHROMIUM' | 'FIREFOX' | 'WEBKIT' | 'chromium' | 'firefox' | 'webkit';
 
 export interface ExecutionResult {
   executionId: string;
@@ -416,6 +420,7 @@ export interface InspectedElementMetadata {
   title: string;
   alt: string;
   testId: string;
+  testIdAttr?: string;
   role: string;
   ariaLabel: string;
   ariaLabelledBy: string;
@@ -426,6 +431,8 @@ export interface InspectedElementMetadata {
   enabled: boolean;
   xpath: string;
   cssSelector: string;
+  textPreview?: string;
+  isSensitive?: boolean;
 }
 
 export interface LocatorCandidate {
@@ -437,7 +444,30 @@ export interface LocatorCandidate {
   matchCount: number;
   unique: boolean;
   valid: boolean;
+  score?: number;
   description?: string;
+}
+
+export type ExtensionSpyStatus =
+  | 'IDLE'
+  | 'INSPECTING'
+  | 'PAUSED'
+  | 'ELEMENT_SELECTED'
+  | 'STOPPED'
+  | 'INTERRUPTED';
+
+export interface StagedTestObject {
+  id: string;
+  projectId?: string;
+  name: string;
+  description?: string;
+  category?: string;
+  preferredLocator?: LocatorCandidate;
+  locators: LocatorCandidate[];
+  metadata?: InspectedElementMetadata | null;
+  stagedAt: string;
+  status: 'STAGED_LOCAL' | 'PERSISTING' | 'PERSISTED';
+  errorMessage?: string;
 }
 
 export interface WebSpySessionResponse {
@@ -551,6 +581,71 @@ export interface SaveRecordedTestCasePayload {
   description?: string;
   tags?: string[];
   steps?: RecordedStep[];
+}
+
+// Phase E5B: Recorder Import & Execution Integration Types
+
+export interface ImportReceipt {
+  operationId: string;
+  payloadSha256: string;
+  importedAt: string;
+  createdObjectIds: string[];
+  reusedObjectIds: string[];
+  importedStepCount: number;
+  omittedStepCount: number;
+  warnings: string[];
+}
+
+export interface ImportLocatorCandidate {
+  strategy: LocatorStrategy;
+  value: string;
+  priority: number;
+  uniquenessScore?: number;
+  matchCount?: number;
+}
+
+export interface ImportSubmitterMetadata {
+  tagName?: string;
+  type?: string;
+  id?: string;
+  name?: string;
+  text?: string;
+  value?: string;
+  accessibleName?: string;
+}
+
+export interface ImportRecordedTestStep {
+  clientSequence: number;
+  action: ActionType | 'SUBMIT';
+  targetUrl?: string;
+  targetDescription?: string;
+  suggestedObjectName?: string;
+  parameters?: Record<string, any>;
+  locators?: ImportLocatorCandidate[];
+  isSensitive?: boolean;
+  navigatedTo?: string;
+  submitter?: ImportSubmitterMetadata;
+}
+
+export interface ImportRecordedTestCaseRequest {
+  recordingSessionId: string;
+  importOperationId: string;
+  payloadSha256?: string;
+  name: string;
+  description?: string;
+  tags?: string[];
+  steps: ImportRecordedTestStep[];
+}
+
+export interface ImportRecordedTestCaseResponse {
+  testCase: TestCase;
+  createdObjects: TestObjectSummary[];
+  reusedObjects: TestObjectSummary[];
+  importedStepCount: number;
+  omittedStepCount: number;
+  warnings: string[];
+  receipt: ImportReceipt;
+  isReplay?: boolean;
 }
 
 // Stage 7: Test Suites & Sequential Suite Execution Types

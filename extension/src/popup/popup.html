@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OpenAutomate Recorder & Spy</title>
+  <link rel="stylesheet" href="popup.css" />
+</head>
+<body>
+  <div class="popup-container">
+    <header class="popup-header">
+      <div class="header-branding">
+        <img src="../icons/icon48.png" alt="OpenAutomate" class="header-logo" id="headerLogo" />
+        <div>
+          <h1 class="header-title">OpenAutomate</h1>
+          <p class="header-subtitle">Recorder & Object Spy</p>
+        </div>
+      </div>
+      <span class="version-badge" id="versionBadge">v1.0.0</span>
+    </header>
+
+    <main class="popup-content">
+      <!-- Status Card -->
+      <section class="card status-card">
+        <div class="status-indicator">
+          <span class="status-dot" id="statusDot"></span>
+          <span class="status-text" id="connectionStatus">Extension Active</span>
+        </div>
+        <p class="status-detail" id="statusDetail">Manifest V3 Extension Loaded</p>
+      </section>
+
+      <!-- Pending Pairing Request Banner (Dynamic) -->
+      <section class="card pending-card" id="pendingPairingCard" style="display: none;">
+        <div class="card-header-row">
+          <h2 class="card-title text-amber">Pairing Request</h2>
+          <span class="timer-badge" id="challengeTimer">60s</span>
+        </div>
+        <p class="pending-desc">A web application is requesting to pair with this extension:</p>
+        <div class="pending-meta">
+          <div class="meta-row">
+            <span class="meta-label">Origin:</span>
+            <span class="meta-value" id="pendingOrigin">--</span>
+          </div>
+          <div class="meta-row">
+            <span class="meta-label">Project:</span>
+            <span class="meta-value" id="pendingProject">--</span>
+          </div>
+        </div>
+        <div class="button-row mt-2">
+          <button type="button" id="approvePairingBtn" class="btn btn-emerald">Accept Pairing</button>
+          <button type="button" id="rejectPairingBtn" class="btn btn-rose">Reject</button>
+        </div>
+      </section>
+
+      <!-- Active Pairing Context Card -->
+      <section class="card" id="activePairingCard">
+        <div class="card-header-row">
+          <h2 class="card-title">Pairing Association</h2>
+          <span class="paired-pill" id="pairedBadge">Unpaired</span>
+        </div>
+        <div class="pairing-details" id="pairingDetails">
+          <p class="meta-row"><span class="meta-label">Paired Host:</span> <span class="meta-value" id="pairedHost">None</span></p>
+          <p class="meta-row"><span class="meta-label">Bound Project:</span> <span class="meta-value" id="pairedProject">None</span></p>
+        </div>
+        <div class="mt-2" id="unpairBtnContainer" style="display: none;">
+          <button type="button" id="unpairBtn" class="btn btn-secondary btn-full">Unpair Extension</button>
+        </div>
+      </section>
+
+      <!-- Phase E3: Web Recorder Card -->
+      <section class="card" id="recorderCard">
+        <div class="card-header-row">
+          <h2 class="card-title">Web Recorder</h2>
+          <span class="paired-pill" id="recorderStatusPill">IDLE</span>
+        </div>
+        <div class="recorder-details">
+          <p class="meta-row"><span class="meta-label">Target Page:</span> <span class="meta-value truncate" id="recorderTargetPage">Active Tab</span></p>
+          <p class="meta-row"><span class="meta-label">Steps Recorded:</span> <span class="meta-value" id="recorderStepCount">0 steps</span></p>
+        </div>
+        <div id="recorderActions" class="button-row mt-2">
+          <button type="button" id="startRecordBtn" class="btn btn-emerald btn-full">⏺ Start Recording</button>
+          <button type="button" id="pauseRecordBtn" class="btn btn-secondary" style="display: none;">⏸ Pause</button>
+          <button type="button" id="resumeRecordBtn" class="btn btn-emerald" style="display: none;">▶ Resume</button>
+          <button type="button" id="stopRecordBtn" class="btn btn-primary" style="display: none;">⏹ Stop</button>
+          <button type="button" id="discardRecordBtn" class="btn btn-rose" style="display: none;">🗑 Discard</button>
+        </div>
+        <p class="form-hint" id="recorderHint">Click Start to record browser interactions on the active tab.</p>
+      </section>
+
+      <!-- Phase E4: Object Spy Card -->
+      <section class="card" id="spyCard">
+        <div class="card-header-row">
+          <h2 class="card-title">Object Spy</h2>
+          <span class="paired-pill" id="spyStatusPill">IDLE</span>
+        </div>
+        <div class="recorder-details">
+          <p class="meta-row"><span class="meta-label">Target Page:</span> <span class="meta-value truncate" id="spyTargetPage">Active Tab</span></p>
+          <p class="meta-row"><span class="meta-label">Inspected Element:</span> <span class="meta-value truncate" id="spyInspectedElement">None</span></p>
+        </div>
+        <div id="spyActions" class="button-row mt-2">
+          <button type="button" id="startSpyBtn" class="btn btn-cyan btn-full">🔍 Launch Object Spy</button>
+          <button type="button" id="pauseSpyBtn" class="btn btn-secondary" style="display: none;">⏸ Pause</button>
+          <button type="button" id="resumeSpyBtn" class="btn btn-cyan" style="display: none;">▶ Resume</button>
+          <button type="button" id="stopSpyBtn" class="btn btn-rose" style="display: none;">✕ Close Spy</button>
+        </div>
+        <p class="form-hint" id="spyHint">Click Launch to inspect elements &amp; generate locators on the active tab.</p>
+      </section>
+
+      <!-- Server Configuration Card -->
+      <section class="card">
+        <h2 class="card-title">OpenAutomate Server</h2>
+        <div class="form-group">
+          <label for="serverUrlInput" class="form-label">Server URL</label>
+          <input
+            type="url"
+            id="serverUrlInput"
+            class="form-input"
+            placeholder="http://egov-oam.pune.cdac.in"
+            spellcheck="false"
+          />
+        </div>
+        <div class="button-row">
+          <button type="button" id="saveServerBtn" class="btn btn-primary">Save Server URL</button>
+          <button type="button" id="resetServerBtn" class="btn btn-secondary">Default</button>
+        </div>
+        <p class="form-hint" id="serverHint">Pairs automatically when OpenAutomate web app is opened.</p>
+      </section>
+
+      <!-- Decision 2: In-Memory Recording Buffer Card -->
+      <section class="card">
+        <div class="card-header-row">
+          <h2 class="card-title">Recording Buffer</h2>
+          <span class="storage-badge" id="storageTypeBadge">chrome.storage.session</span>
+        </div>
+        <div class="buffer-status">
+          <span class="buffer-count" id="bufferCount">0 steps buffered</span>
+          <button type="button" id="clearBufferBtn" class="btn btn-sm btn-outline">Clear Buffer</button>
+        </div>
+        <p class="form-hint">Temporary in-memory buffer before Save &amp; Exit (Decision 2).</p>
+      </section>
+    </main>
+
+    <footer class="popup-footer">
+      <span class="footer-note">Protocol v1.0.0</span>
+      <a href="#" id="openWebAppBtn" class="footer-link">Open Web App &rarr;</a>
+    </footer>
+  </div>
+
+  <script type="module" src="popup.ts"></script>
+</body>
+</html>

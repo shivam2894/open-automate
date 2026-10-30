@@ -14,6 +14,7 @@
     <groupId>com.openautomate</groupId>
     <artifactId>openautomate-backend</artifactId>
     <version>0.1.0-SNAPSHOT</version>
+    <packaging>war</packaging>
     <name>openautomate-backend</name>
     <description>OpenAutomate Core Backend Engine</description>
 
@@ -24,6 +25,13 @@
     </properties>
 
     <dependencies>
+        <!-- Provided Tomcat for external Tomcat 10+ deployment -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-tomcat</artifactId>
+            <scope>provided</scope>
+        </dependency>
+
         <!-- Spring Boot Starters -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
@@ -131,6 +139,7 @@
     </dependencies>
 
     <build>
+        <finalName>ROOT</finalName>
         <plugins>
             <plugin>
                 <groupId>org.springframework.boot</groupId>

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <Configuration status="WARN" monitorInterval="30">
     <Properties>
-        <Property name="LOG_DIR">${spring:openautomate.logging.dir:-${sys:openautomate.logging.dir:-${env:OPENAUTOMATE_LOG_DIR:-${sys:openautomate.base-dir:-${env:OPENAUTOMATE_BASE_DIR:-${sys:user.home}/.openautomate}}/logs}}}</Property>
+        <Property name="LOG_DIR">${spring:openautomate.logging.dir:-${sys:openautomate.logging.dir:-${sys:java.io.tmpdir}/openautomate-test/logs}}</Property>
         <Property name="NODE_ID">${spring:openautomate.logging.node-id:-${sys:openautomate.node.id:-${env:OPENAUTOMATE_NODE_ID:-node-1}}}</Property>
         <Property name="LOG_MAX_FILE_SIZE">${spring:openautomate.logging.max-file-size:-${sys:openautomate.logging.max-file-size:-${env:OPENAUTOMATE_LOG_MAX_FILE_SIZE:-50MB}}}</Property>
         <Property name="LOG_MAX_HISTORY">${spring:openautomate.logging.max-history:-${sys:openautomate.logging.max-history:-${env:OPENAUTOMATE_LOG_MAX_HISTORY:-30d}}}</Property>

@@ -29,6 +29,8 @@ import {
   AddRecorderAssertionPayload,
   UpdateRecordedStepsPayload,
   SaveRecordedTestCasePayload,
+  ImportRecordedTestCaseRequest,
+  ImportRecordedTestCaseResponse,
   TestSuite,
   CreateTestSuitePayload,
   UpdateTestSuitePayload,
@@ -164,7 +166,15 @@ async function handleResponse<T>(response: Response): Promise<T> {
       try {
         apiError = await response.json();
         if (apiError && apiError.message) {
-          errorMessage = apiError.message;
+          const fieldMap = apiError.errors || apiError.validationErrors;
+          if (fieldMap && typeof fieldMap === 'object' && Object.keys(fieldMap).length > 0) {
+            const fieldDetails = Object.entries(fieldMap)
+              .map(([field, msg]) => `${field}: ${msg}`)
+              .join('; ');
+            errorMessage = `${apiError.message}: ${fieldDetails}`;
+          } else {
+            errorMessage = apiError.message;
+          }
         }
       } catch {
         // Fallback to generic message
@@ -452,6 +462,26 @@ export const api = {
       body: JSON.stringify(payload),
     });
     return handleResponse<TestCaseValidationResult>(res);
+  },
+
+  async importRecordedTestCase(
+    projectId: string,
+    payload: ImportRecordedTestCaseRequest
+  ): Promise<ImportRecordedTestCaseResponse> {
+    const res = await fetch(`${BASE_URL}/projects/${encodeURIComponent(projectId)}/test-cases/import-recording`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+      },
+      body: JSON.stringify(payload),
+    });
+    const isReplay = res.headers.get('X-Idempotent-Replay') === 'true' || (res.status === 200 && res.ok);
+    const data = await handleResponse<ImportRecordedTestCaseResponse>(res);
+    return {
+      ...data,
+      isReplay,
+    };
   },
 
   // Playwright Browser Execution (Stage 4)
@@ -983,6 +1013,26 @@ export const api = {
     if (!res.ok) {
       const err = await res.json().catch(() => ({ message: 'Download failed' }));
       throw new Error(err.message || 'Download failed');
+    }
+    return res.blob();
+  },
+
+  /**
+   * Downloads the pre-packaged OpenAutomate browser extension ZIP archive.
+   */
+  async downloadExtensionZip(): Promise<Blob> {
+    const res = await authFetch(`${BASE_URL}/downloads/openautomate-extension.zip`, {
+      method: 'GET',
+    });
+    if (!res.ok) {
+      let errorMessage = 'Failed to download extension package';
+      try {
+        const err = await res.json();
+        if (err && err.message) errorMessage = err.message;
+      } catch {
+        // fallback
+      }
+      throw new ApiClientError(errorMessage, res.status);
     }
     return res.blob();
   },

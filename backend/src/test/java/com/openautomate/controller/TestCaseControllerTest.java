@@ -46,6 +46,9 @@ class TestCaseControllerTest {
     @MockBean
     private com.openautomate.service.auth.ProjectSecurityService securityService;
 
+    @MockBean
+    private com.openautomate.service.recorder.RecordedTestCaseImportService importService;
+
     @Test
     void shouldCreateTestCase() throws Exception {
         CreateTestCaseRequest request = new CreateTestCaseRequest(
@@ -191,5 +194,79 @@ class TestCaseControllerTest {
                 .andExpect(jsonPath("$.valid").value(false))
                 .andExpect(jsonPath("$.errorCount").value(1))
                 .andExpect(jsonPath("$.issues[0].field").value("parameters.url"));
+    }
+
+    @Test
+    void shouldImportRecordingFresh() throws Exception {
+        var step = new com.openautomate.dto.recorder.ImportRecordedTestStepDto();
+        step.setClientSequence(1);
+        step.setAction("OPEN_URL");
+        step.setParameters(Map.of("url", "https://example.com"));
+
+        var req = new com.openautomate.dto.recorder.ImportRecordedTestCaseRequest();
+        req.setRecordingSessionId("rec-123");
+        req.setImportOperationId("op-1");
+        req.setName("Recorded Login");
+        req.setDescription("Recorded from extension");
+        req.setTags(List.of("recorded"));
+        req.setSteps(List.of(step));
+
+        var tcResp = new TestCaseResponse(
+                "1.0", "tc-rec-1", "Recorded Login", "Recorded from extension",
+                List.of("recorded"), List.of(), "2026-10-29T10:00:00Z", "2026-10-29T10:00:00Z"
+        );
+        var receipt = new com.openautomate.model.ImportReceipt(
+                "op-1", "hash123", "2026-10-29T10:00:00Z", List.of(), List.of(), 1, 0, List.of()
+        );
+        var resp = new com.openautomate.dto.recorder.ImportRecordedTestCaseResponse(
+                tcResp, List.of(), List.of(), 1, 0, List.of(), receipt
+        );
+
+        when(importService.importRecording(eq("proj-1"), any())).thenReturn(
+                new com.openautomate.service.recorder.RecordedTestCaseImportService.ImportExecutionOutcome(resp, false)
+        );
+
+        mockMvc.perform(post("/api/v1/projects/proj-1/test-cases/import-recording")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(req)))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.receipt.operationId").value("op-1"))
+                .andExpect(jsonPath("$.testCase.id").value("tc-rec-1"));
+    }
+
+    @Test
+    void shouldReturnReplayOnIdempotentImport() throws Exception {
+        var step = new com.openautomate.dto.recorder.ImportRecordedTestStepDto();
+        step.setClientSequence(1);
+        step.setAction("OPEN_URL");
+        step.setParameters(Map.of("url", "https://example.com"));
+
+        var req = new com.openautomate.dto.recorder.ImportRecordedTestCaseRequest();
+        req.setRecordingSessionId("rec-123");
+        req.setImportOperationId("op-1");
+        req.setName("Recorded Login");
+        req.setSteps(List.of(step));
+
+        var tcResp = new TestCaseResponse(
+                "1.0", "tc-rec-1", "Recorded Login", null,
+                List.of(), List.of(), "2026-10-29T10:00:00Z", "2026-10-29T10:00:00Z"
+        );
+        var receipt = new com.openautomate.model.ImportReceipt(
+                "op-1", "hash123", "2026-10-29T10:00:00Z", List.of(), List.of(), 1, 0, List.of()
+        );
+        var resp = new com.openautomate.dto.recorder.ImportRecordedTestCaseResponse(
+                tcResp, List.of(), List.of(), 1, 0, List.of(), receipt
+        );
+
+        when(importService.importRecording(eq("proj-1"), any())).thenReturn(
+                new com.openautomate.service.recorder.RecordedTestCaseImportService.ImportExecutionOutcome(resp, true)
+        );
+
+        mockMvc.perform(post("/api/v1/projects/proj-1/test-cases/import-recording")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(req)))
+                .andExpect(status().isOk())
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.header().string("X-Idempotent-Replay", "true"))
+                .andExpect(jsonPath("$.receipt.operationId").value("op-1"));
     }
 }

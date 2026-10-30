@@ -109,6 +109,12 @@ class PlaywrightBrowserExecutionIntegrationTest {
                           <label for="username">Username</label>
                           <input type="text" id="username" data-testid="username-input" placeholder="Type username..." />
                           <button id="btn-submit" data-testid="submit-btn" onclick="submitForm()">Submit</button>
+                          <select id="country" data-testid="country-select" onchange="document.getElementById('status').innerText='Selected:'+this.value;">
+                            <option value="us">United States</option>
+                            <option value="ca">Canada</option>
+                            <option value="mx">Mexico</option>
+                          </select>
+                          <input type="text" id="search-box" data-testid="search-box" onkeydown="if(event.key==='Enter') document.getElementById('status').innerText='Key:Enter:'+this.value;" />
                           <div id="status">Ready</div>
                           <script>
                             function submitForm() {
@@ -459,5 +465,70 @@ class PlaywrightBrowserExecutionIntegrationTest {
         assertEquals(LocatorStrategy.TEST_ID, response.getStepResults().get(1).getMatchedLocatorStrategy());
         assertEquals("item-0-title-link", response.getStepResults().get(1).getMatchedLocatorValue());
         assertEquals(StepExecutionStatus.PASSED, response.getStepResults().get(2).getStatus());
+    }
+
+    @Test
+    void executesSelectOptionAndPressKey() {
+        var project = projectService.createProject(new CreateProjectRequest(
+                "Exec_E5B_Project_" + System.currentTimeMillis(),
+                "Testing SELECT_OPTION and PRESS_KEY",
+                com.openautomate.model.ProjectType.WEB,
+                null
+        ));
+        String projectId = project.getId();
+        createdProjectIds.add(projectId);
+
+        var countryObj = objectRepositoryService.createObject(projectId, new CreateTestObjectRequest(
+                "select_country",
+                "Country dropdown",
+                "SELECT",
+                List.of(new TestObjectLocatorDto(null, LocatorStrategy.TEST_ID, "country-select", 1, true, false))
+        ));
+
+        var searchObj = objectRepositoryService.createObject(projectId, new CreateTestObjectRequest(
+                "input_search",
+                "Search input box",
+                "INPUT",
+                List.of(new TestObjectLocatorDto(null, LocatorStrategy.TEST_ID, "search-box", 1, true, false))
+        ));
+
+        var statusObj = objectRepositoryService.createObject(projectId, new CreateTestObjectRequest(
+                "status_box",
+                "Status message",
+                "LABEL",
+                List.of(new TestObjectLocatorDto(null, LocatorStrategy.CSS, "#status", 1, true, false))
+        ));
+
+        String targetUrl = "http://127.0.0.1:" + localServerPort + "/test";
+        TestCaseResponse testCase = testCaseService.createTestCase(projectId, new CreateTestCaseRequest(
+                "E5B_Execution_Verification",
+                "Verifies select option by value, by label, and press key enter",
+                List.of("e5b"),
+                List.of(
+                        new TestStepDto("s-1", "Navigate to sandbox", ActionType.OPEN_URL, null, Map.of("url", targetUrl)),
+                        new TestStepDto("s-2", "Select Canada by Value", ActionType.SELECT_OPTION, countryObj.getId(), Map.of("optionValue", "ca")),
+                        new TestStepDto("s-3", "Verify status Selected:ca", ActionType.VERIFY_TEXT_EQUALS, statusObj.getId(), Map.of("expectedText", "Selected:ca")),
+                        new TestStepDto("s-4", "Select Mexico by Label", ActionType.SELECT_OPTION, countryObj.getId(), Map.of("optionLabel", "Mexico")),
+                        new TestStepDto("s-5", "Verify status Selected:mx", ActionType.VERIFY_TEXT_EQUALS, statusObj.getId(), Map.of("expectedText", "Selected:mx")),
+                        new TestStepDto("s-6", "Type in search box", ActionType.SET_TEXT, searchObj.getId(), Map.of("text", "MyQuery")),
+                        new TestStepDto("s-7", "Press Enter key", ActionType.PRESS_KEY, searchObj.getId(), Map.of("key", "Enter")),
+                        new TestStepDto("s-8", "Verify status Key:Enter:MyQuery", ActionType.VERIFY_TEXT_EQUALS, statusObj.getId(), Map.of("expectedText", "Key:Enter:MyQuery"))
+                )
+        ));
+
+        ExecutionResponse response = executionService.startExecution(
+                projectId,
+                testCase.getId(),
+                new ExecutionRequest(true, 10000, 0),
+                true
+        );
+
+        assertNotNull(response);
+        assertEquals(ExecutionStatus.PASSED, response.getStatus(), "Execution should pass completely: " + response.getErrorMessage());
+        assertEquals(8, response.getStepResults().size());
+        for (var stepRes : response.getStepResults()) {
+            assertEquals(StepExecutionStatus.PASSED, stepRes.getStatus(),
+                    "Step " + stepRes.getStepIndex() + " (" + stepRes.getStepName() + ") failed: " + stepRes.getErrorMessage());
+        }
     }
 }

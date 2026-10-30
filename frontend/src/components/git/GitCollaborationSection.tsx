@@ -43,6 +43,7 @@ import { DiffViewer } from './DiffViewer';
 import { BranchManagementModal } from './BranchManagementModal';
 import { RemoteManagementModal } from './RemoteManagementModal';
 import { ConflictResolutionModal } from './ConflictResolutionModal';
+import { copyToClipboard } from '../../utils/clipboard';
 import { ForcePushConfirmModal } from './ForcePushConfirmModal';
 
 interface GitCollaborationSectionProps {
@@ -216,10 +217,12 @@ export const GitCollaborationSection: React.FC<GitCollaborationSectionProps> = (
     }
   };
 
-  const handleCopySha = (sha: string) => {
-    navigator.clipboard.writeText(sha);
-    setCopiedSha(true);
-    setTimeout(() => setCopiedSha(false), 2000);
+  const handleCopySha = async (sha: string) => {
+    const res = await copyToClipboard(sha);
+    if (res.success) {
+      setCopiedSha(true);
+      setTimeout(() => setCopiedSha(false), 2000);
+    }
   };
 
   const handleViewCommit = async (sha: string) => {

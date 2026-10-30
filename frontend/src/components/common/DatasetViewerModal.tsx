@@ -1,5 +1,6 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { Database, X, Copy, Check, Search, ShieldCheck } from 'lucide-react';
+import { copyToClipboard } from '../../utils/clipboard';
 
 export interface DatasetViewerModalProps {
   isOpen: boolean;
@@ -148,16 +149,17 @@ export const DatasetViewerModal: React.FC<DatasetViewerModalProps> = ({
     );
   }, [parsedEntries, filterQuery]);
 
-  const handleCopyJson = () => {
+  const handleCopyJson = async () => {
     if (!parsedEntries.length) return;
     const jsonObj = parsedEntries.reduce<Record<string, string>>((acc, curr) => {
       acc[curr.key] = curr.value;
       return acc;
     }, {});
-    navigator.clipboard.writeText(JSON.stringify(jsonObj, null, 2)).then(() => {
+    const res = await copyToClipboard(JSON.stringify(jsonObj, null, 2));
+    if (res.success) {
       setCopied(true);
       setTimeout(() => setCopied(false), 1500);
-    });
+    }
   };
 
   if (!isOpen) return null;

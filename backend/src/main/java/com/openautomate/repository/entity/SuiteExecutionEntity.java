@@ -124,6 +124,18 @@ public class SuiteExecutionEntity {
     @Column(name = "trigger_idempotency_key", length = 128, unique = true)
     private String triggerIdempotencyKey;
 
+    @Column(name = "claimed_by_worker", length = 128)
+    private String claimedByWorker;
+
+    @Column(name = "claim_expires_at")
+    private Instant claimExpiresAt;
+
+    @Column(name = "claim_generation", nullable = false)
+    private long claimGeneration = 1L;
+
+    @Column(name = "last_heartbeat_at")
+    private Instant lastHeartbeatAt;
+
     @OneToMany(mappedBy = "suiteExecution", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
     @OrderBy("runOrder ASC")
     private List<SuiteTestCaseExecutionEntity> testCaseResults = new ArrayList<>();
@@ -166,6 +178,12 @@ public class SuiteExecutionEntity {
         entity.setDatasetSha256(model.getDatasetSha256());
         entity.setScheduleId(model.getScheduleId());
         entity.setTriggerIdempotencyKey(model.getTriggerIdempotencyKey());
+        entity.setClaimedByWorker(model.getClaimedByWorker());
+        entity.setClaimExpiresAt(model.getClaimExpiresAt());
+        if (model.getClaimGeneration() > 0) {
+            entity.setClaimGeneration(model.getClaimGeneration());
+        }
+        entity.setLastHeartbeatAt(model.getLastHeartbeatAt());
         return entity;
     }
 
@@ -214,6 +232,18 @@ public class SuiteExecutionEntity {
         if (model.getTriggerIdempotencyKey() != null) {
             this.triggerIdempotencyKey = model.getTriggerIdempotencyKey();
         }
+        if (model.getClaimedByWorker() != null) {
+            this.claimedByWorker = model.getClaimedByWorker();
+        }
+        if (model.getClaimExpiresAt() != null) {
+            this.claimExpiresAt = model.getClaimExpiresAt();
+        }
+        if (model.getClaimGeneration() > 0) {
+            this.claimGeneration = model.getClaimGeneration();
+        }
+        if (model.getLastHeartbeatAt() != null) {
+            this.lastHeartbeatAt = model.getLastHeartbeatAt();
+        }
     }
 
     public SuiteExecutionResult toModel() {
@@ -251,6 +281,10 @@ public class SuiteExecutionEntity {
         model.setCleanupStatus(this.cleanupStatus);
         model.setScheduleId(this.scheduleId);
         model.setTriggerIdempotencyKey(this.triggerIdempotencyKey);
+        model.setClaimedByWorker(this.claimedByWorker);
+        model.setClaimExpiresAt(this.claimExpiresAt);
+        model.setClaimGeneration(this.claimGeneration);
+        model.setLastHeartbeatAt(this.lastHeartbeatAt);
 
         if (this.testCaseResults != null) {
             List<TestCaseExecutionSummary> cases = new ArrayList<>();
@@ -549,6 +583,38 @@ public class SuiteExecutionEntity {
 
     public void setTriggerIdempotencyKey(String triggerIdempotencyKey) {
         this.triggerIdempotencyKey = triggerIdempotencyKey;
+    }
+
+    public String getClaimedByWorker() {
+        return claimedByWorker;
+    }
+
+    public void setClaimedByWorker(String claimedByWorker) {
+        this.claimedByWorker = claimedByWorker;
+    }
+
+    public Instant getClaimExpiresAt() {
+        return claimExpiresAt;
+    }
+
+    public void setClaimExpiresAt(Instant claimExpiresAt) {
+        this.claimExpiresAt = claimExpiresAt;
+    }
+
+    public long getClaimGeneration() {
+        return claimGeneration;
+    }
+
+    public void setClaimGeneration(long claimGeneration) {
+        this.claimGeneration = claimGeneration;
+    }
+
+    public Instant getLastHeartbeatAt() {
+        return lastHeartbeatAt;
+    }
+
+    public void setLastHeartbeatAt(Instant lastHeartbeatAt) {
+        this.lastHeartbeatAt = lastHeartbeatAt;
     }
 
     @Override

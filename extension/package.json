@@ -1,0 +1,21 @@
+{
+  "name": "openautomate-browser-extension",
+  "version": "1.0.0",
+  "description": "Interactive Web Recorder and Object Spy for OpenAutomate Test Automation Platform",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "vite build && node scripts/copy-assets.js",
+    "package": "npm run build && node scripts/package.js",
+    "test": "vitest run",
+    "lint": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/chrome": "^0.0.280",
+    "@types/node": "^22.9.0",
+    "typescript": "^5.6.3",
+    "vite": "^5.4.11",
+    "vitest": "^2.1.5"
+  }
+}
+

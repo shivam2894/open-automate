@@ -1,10 +1,13 @@
 package com.openautomate.controller;
 
 import com.openautomate.dto.*;
+import com.openautomate.dto.recorder.ImportRecordedTestCaseRequest;
+import com.openautomate.dto.recorder.ImportRecordedTestCaseResponse;
 import com.openautomate.model.TestCaseValidationResult;
 import com.openautomate.service.ProjectRegistryService;
 import com.openautomate.service.TestCaseService;
 import com.openautomate.service.git.GitRepositoryService;
+import com.openautomate.service.recorder.RecordedTestCaseImportService;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
@@ -25,16 +28,19 @@ public class TestCaseController {
     private final ProjectRegistryService projectRegistryService;
     private final GitRepositoryService gitRepositoryService;
     private final com.openautomate.service.auth.ProjectSecurityService securityService;
+    private final RecordedTestCaseImportService importService;
 
     @Autowired
     public TestCaseController(TestCaseService testCaseService,
                               ProjectRegistryService projectRegistryService,
                               GitRepositoryService gitRepositoryService,
-                              com.openautomate.service.auth.ProjectSecurityService securityService) {
+                              com.openautomate.service.auth.ProjectSecurityService securityService,
+                              RecordedTestCaseImportService importService) {
         this.testCaseService = java.util.Objects.requireNonNull(testCaseService, "TestCaseService must not be null");
         this.projectRegistryService = projectRegistryService;
         this.gitRepositoryService = gitRepositoryService;
         this.securityService = java.util.Objects.requireNonNull(securityService, "ProjectSecurityService must not be null");
+        this.importService = java.util.Objects.requireNonNull(importService, "RecordedTestCaseImportService must not be null");
     }
 
     private String resolveHeadSha(String projectId) {
@@ -174,5 +180,29 @@ public class TestCaseController {
         securityService.requirePermission(projectId, com.openautomate.model.auth.ProjectPermission.TEST_CASE_WRITE);
         TestCaseValidationResult result = testCaseService.validateDraft(projectId, request);
         return ResponseEntity.ok(result);
+    }
+
+    /**
+     * Import a recorded test case and its associated objects atomically.
+     */
+    @PostMapping("/import-recording")
+    public ResponseEntity<ImportRecordedTestCaseResponse> importRecording(
+            @PathVariable String projectId,
+            @Valid @RequestBody ImportRecordedTestCaseRequest request) {
+        RecordedTestCaseImportService.ImportExecutionOutcome outcome = importService.importRecording(projectId, request);
+        String sha = resolveHeadSha(projectId);
+        if (outcome.isReplay()) {
+            var builder = ResponseEntity.ok().header("X-Idempotent-Replay", "true");
+            if (sha != null) {
+                builder.eTag(sha);
+            }
+            return builder.body(outcome.response());
+        } else {
+            var builder = ResponseEntity.status(HttpStatus.CREATED);
+            if (sha != null) {
+                builder.eTag(sha);
+            }
+            return builder.body(outcome.response());
+        }
     }
 }

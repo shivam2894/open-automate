@@ -121,4 +121,55 @@ class TestCaseValidationServiceTest {
         assertThat(result.getWarningCount()).isEqualTo(1);
         assertThat(result.getIssues()).anyMatch(i -> i.getSeverity() == ValidationSeverity.WARNING && i.getMessage().contains("draft mode"));
     }
+
+    @Test
+    void shouldValidateSelectOptionParameters() {
+        TestCase validCase = new TestCase();
+        validCase.setSchemaVersion("1.0");
+        validCase.setName("Select Option Valid");
+        validCase.setSteps(List.of(
+                new TestStep("s-1", "Select by Value", ActionType.SELECT_OPTION, "obj-user-input", Map.of("optionValue", "us")),
+                new TestStep("s-2", "Select by Label", ActionType.SELECT_OPTION, "obj-user-input", Map.of("optionLabel", "United States"))
+        ));
+
+        TestCaseValidationResult validResult = validationService.validate(validCase, knownObjects);
+        assertThat(validResult.isValid()).isTrue();
+
+        TestCase invalidCase = new TestCase();
+        invalidCase.setSchemaVersion("1.0");
+        invalidCase.setName("Select Option Invalid");
+        invalidCase.setSteps(List.of(
+                new TestStep("s-3", "Select missing both", ActionType.SELECT_OPTION, "obj-user-input", Map.of())
+        ));
+
+        TestCaseValidationResult invalidResult = validationService.validate(invalidCase, knownObjects);
+        assertThat(invalidResult.isValid()).isFalse();
+        assertThat(invalidResult.getIssues()).anyMatch(i -> i.getMessage().contains("Parameter 'optionValue' or 'optionLabel' is required"));
+    }
+
+    @Test
+    void shouldValidatePressKeyParameters() {
+        TestCase validCase = new TestCase();
+        validCase.setSchemaVersion("1.0");
+        validCase.setName("Press Key Valid");
+        validCase.setSteps(List.of(
+                new TestStep("s-1", "Press Enter", ActionType.PRESS_KEY, "obj-user-input", Map.of("key", "Enter"))
+        ));
+
+        TestCaseValidationResult validResult = validationService.validate(validCase, knownObjects);
+        assertThat(validResult.isValid()).isTrue();
+
+        TestCase invalidCase = new TestCase();
+        invalidCase.setSchemaVersion("1.0");
+        invalidCase.setName("Press Key Invalid");
+        invalidCase.setSteps(List.of(
+                new TestStep("s-2", "Missing key", ActionType.PRESS_KEY, "obj-user-input", Map.of()),
+                new TestStep("s-3", "Unsupported key", ActionType.PRESS_KEY, "obj-user-input", Map.of("key", "Escape"))
+        ));
+
+        TestCaseValidationResult invalidResult = validationService.validate(invalidCase, knownObjects);
+        assertThat(invalidResult.isValid()).isFalse();
+        assertThat(invalidResult.getIssues()).anyMatch(i -> i.getMessage().contains("Parameter 'key' is required"));
+        assertThat(invalidResult.getIssues()).anyMatch(i -> i.getMessage().contains("Only 'Enter' is supported"));
+    }
 }

@@ -14,6 +14,8 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Set;
 import java.util.zip.GZIPOutputStream;
@@ -117,13 +119,14 @@ class LogExplorerServiceTest {
     @Test
     @DisplayName("queryLogs should filter by level, search keyword, correlationId, and time range")
     void testQueryLogs_filters() throws IOException {
+        String todayStr = LocalDate.now(ZoneOffset.UTC).toString();
         Path logFile = tempLogDir.resolve("application.log");
-        String lines = """
-                {"timestamp":"2026-10-26T10:00:00.000Z","level":"INFO","message":"Starting system","logger":"App"}
-                {"timestamp":"2026-10-26T10:15:00.000Z","level":"WARN","message":"Memory usage high","logger":"Monitor"}
-                {"timestamp":"2026-10-26T10:30:00.000Z","level":"ERROR","message":"Connection refused to DB","correlationId":"corr-xyz","logger":"Database"}
-                {"timestamp":"2026-10-26T11:00:00.000Z","level":"DEBUG","message":"Cache hit","logger":"Cache"}
-                """;
+        String lines = String.format("""
+                {"timestamp":"%sT10:00:00.000Z","level":"INFO","message":"Starting system","logger":"App"}
+                {"timestamp":"%sT10:15:00.000Z","level":"WARN","message":"Memory usage high","logger":"Monitor"}
+                {"timestamp":"%sT10:30:00.000Z","level":"ERROR","message":"Connection refused to DB","correlationId":"corr-xyz","logger":"Database"}
+                {"timestamp":"%sT11:00:00.000Z","level":"DEBUG","message":"Cache hit","logger":"Cache"}
+                """, todayStr, todayStr, todayStr, todayStr);
         Files.writeString(logFile, lines);
 
         // Filter by level ERROR
@@ -157,8 +160,8 @@ class LogExplorerServiceTest {
         // Filter by time range
         LogQueryCriteria criteria4 = LogQueryCriteria.builder()
                 .source("application")
-                .from(Instant.parse("2026-10-26T10:10:00.000Z"))
-                .to(Instant.parse("2026-10-26T10:45:00.000Z"))
+                .from(Instant.parse(todayStr + "T10:10:00.000Z"))
+                .to(Instant.parse(todayStr + "T10:45:00.000Z"))
                 .build();
         LogPageResponse res4 = service.queryLogs(criteria4);
         assertThat(res4.content()).hasSize(2); // WARN and ERROR
@@ -195,14 +198,15 @@ class LogExplorerServiceTest {
     @Test
     @DisplayName("getNearbyEntries should return surrounding records around a target timestamp")
     void testGetNearbyEntries() throws IOException {
+        String todayStr = LocalDate.now(ZoneOffset.UTC).toString();
         Path logFile = tempLogDir.resolve("execution.log");
         StringBuilder sb = new StringBuilder();
         for (int i = 0; i < 10; i++) {
-            sb.append(String.format("{\"timestamp\":\"2026-10-26T14:%02d:00.000Z\",\"level\":\"INFO\",\"message\":\"Step %d\"}\n", i, i));
+            sb.append(String.format("{\"timestamp\":\"%sT14:%02d:00.000Z\",\"level\":\"INFO\",\"message\":\"Step %d\"}\n", todayStr, i, i));
         }
         Files.writeString(logFile, sb.toString());
 
-        Instant target = Instant.parse("2026-10-26T14:05:00.000Z");
+        Instant target = Instant.parse(todayStr + "T14:05:00.000Z");
         List<LogEntryDto> nearby = service.getNearbyEntries("execution", target, 2);
 
         assertThat(nearby).isNotEmpty();

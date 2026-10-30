@@ -12,6 +12,7 @@ import {
   Layers,
 } from 'lucide-react';
 import { TestObject } from '../../types';
+import { copyToClipboard } from '../../utils/clipboard';
 
 interface ObjectDetailModalProps {
   isOpen: boolean;
@@ -32,10 +33,12 @@ export const ObjectDetailModal: React.FC<ObjectDetailModalProps> = ({
 
   if (!isOpen || !object) return null;
 
-  const handleCopy = (value: string, id: string) => {
-    navigator.clipboard.writeText(value);
-    setCopiedId(id);
-    setTimeout(() => setCopiedId(null), 2000);
+  const handleCopy = async (value: string, id: string) => {
+    const res = await copyToClipboard(value);
+    if (res.success) {
+      setCopiedId(id);
+      setTimeout(() => setCopiedId(null), 2000);
+    }
   };
 
   return (

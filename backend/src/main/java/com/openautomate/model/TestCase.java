@@ -19,6 +19,7 @@ public class TestCase {
     private List<String> tags = new ArrayList<>();
     private List<TestStep> steps = new ArrayList<>();
     private com.openautomate.model.data.DataProviderConfig dataProvider;
+    private ImportReceipt importReceipt;
     private String createdAt;
     private String updatedAt;
 
@@ -110,6 +111,14 @@ public class TestCase {
 
     public void setDataProvider(com.openautomate.model.data.DataProviderConfig dataProvider) {
         this.dataProvider = dataProvider;
+    }
+
+    public ImportReceipt getImportReceipt() {
+        return importReceipt;
+    }
+
+    public void setImportReceipt(ImportReceipt importReceipt) {
+        this.importReceipt = importReceipt;
     }
 
     @Override

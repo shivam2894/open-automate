@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { AlertCircle, Copy, Check, X } from 'lucide-react';
+import { copyToClipboard } from '../../utils/clipboard';
 
 export interface ExpandableErrorMessageProps {
   message: string | null | undefined;
@@ -54,11 +55,12 @@ export const ExpandableErrorMessage: React.FC<ExpandableErrorMessageProps> = ({
 
   const preview = sanitized.substring(0, Math.max(10, maxPreviewLength - 3)).trim() + '...';
 
-  const handleCopy = () => {
-    navigator.clipboard.writeText(sanitized).then(() => {
+  const handleCopy = async () => {
+    const res = await copyToClipboard(sanitized);
+    if (res.success) {
       setCopied(true);
       setTimeout(() => setCopied(false), 1500);
-    });
+    }
   };
 
   return (

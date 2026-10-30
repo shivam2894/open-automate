@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { LogEntry } from '../../../types/logs';
 import { formatFullDateTime } from '../../../utils/logFormatters';
+import { copyToClipboard } from '../../../utils/clipboard';
 
 interface LogRecordInspectorProps {
   entry: LogEntry | null;
@@ -31,6 +32,7 @@ export const LogRecordInspector: React.FC<LogRecordInspectorProps> = ({
   onViewContext,
 }) => {
   const [copiedField, setCopiedField] = useState<string | null>(null);
+  const [copyError, setCopyError] = useState<string | null>(null);
   const [isStackTraceExpanded, setIsStackTraceExpanded] = useState(true);
   const [isRawJsonExpanded, setIsRawJsonExpanded] = useState(false);
 
@@ -49,10 +51,16 @@ export const LogRecordInspector: React.FC<LogRecordInspectorProps> = ({
     return null;
   }
 
-  const handleCopy = (text: string, fieldName: string) => {
-    navigator.clipboard.writeText(text);
-    setCopiedField(fieldName);
-    setTimeout(() => setCopiedField(null), 2000);
+  const handleCopy = async (text: string, fieldName: string) => {
+    setCopyError(null);
+    const res = await copyToClipboard(text);
+    if (res.success) {
+      setCopiedField(fieldName);
+      setTimeout(() => setCopiedField(null), 2000);
+    } else {
+      setCopyError(`Failed to copy ${fieldName} to clipboard`);
+      setTimeout(() => setCopyError(null), 3000);
+    }
   };
 
   const getSeverityBadgeClass = (level: string) => {

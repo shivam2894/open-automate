@@ -2,6 +2,7 @@ package com.openautomate.service.execution;
 
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
+import com.microsoft.playwright.options.SelectOption;
 import com.microsoft.playwright.options.WaitUntilState;
 import com.openautomate.model.ActionType;
 import com.openautomate.model.TestObject;
@@ -85,6 +86,14 @@ public class StepExecutor {
 
                 case VERIFY_TEXT_EQUALS:
                     executeVerifyTextEquals(page, projectId, step, result, timeoutMs, objectResolver);
+                    break;
+
+                case SELECT_OPTION:
+                    executeSelectOption(page, projectId, step, result, timeoutMs, objectResolver);
+                    break;
+
+                case PRESS_KEY:
+                    executePressKey(page, projectId, step, result, timeoutMs, objectResolver);
                     break;
 
                 default:
@@ -238,6 +247,107 @@ public class StepExecutor {
                     trimmedActual
             );
         }
+    }
+
+    private void executeSelectOption(Page page, String projectId, TestStep step, StepExecutionResult result, int timeoutMs, TestObjectResolver objectResolver) {
+        ResolvedLocator resolved = resolveObject(page, projectId, step.getObjectId(), result, true, timeoutMs, objectResolver);
+        Locator locator = resolved.getLocator();
+
+        // 1. Verify element is a native <select>
+        String tagName;
+        try {
+            tagName = (String) locator.evaluate("el => el.tagName.toLowerCase()");
+        } catch (Exception ex) {
+            throw new LocatorResolutionException(step.getObjectId(), resolved.getTestObject().getName(),
+                    "Failed to evaluate tagName on target element: " + ex.getMessage(), java.util.List.of());
+        }
+        if (!"select".equals(tagName)) {
+            throw new IllegalArgumentException("Cannot execute SELECT_OPTION on non-select element <" + tagName + ">.");
+        }
+
+        java.util.Map<String, Object> params = step.getParameters() != null ? step.getParameters() : java.util.Collections.emptyMap();
+        String value = params.get("optionValue") != null ? String.valueOf(params.get("optionValue")) : null;
+        String label = params.get("optionLabel") != null ? String.valueOf(params.get("optionLabel")) : null;
+
+        if ((value == null || value.isBlank()) && (label == null || label.isBlank())) {
+            throw new IllegalArgumentException("Action SELECT_OPTION requires a non-empty 'optionValue' or 'optionLabel' parameter.");
+        }
+
+        // 2. Check if <select> is disabled
+        boolean isDisabled = false;
+        try {
+            isDisabled = Boolean.TRUE.equals(locator.evaluate("el => el.disabled"));
+        } catch (Exception ignored) {}
+        if (isDisabled) {
+            throw new com.microsoft.playwright.PlaywrightException("Cannot select option: target <select> element is disabled.");
+        }
+
+        // 3. Value Strategy (Primary)
+        if (value != null && !value.isBlank()) {
+            try {
+                locator.selectOption(new SelectOption().setValue(value),
+                        new Locator.SelectOptionOptions().setTimeout(timeoutMs));
+                return;
+            } catch (com.microsoft.playwright.PlaywrightException pe) {
+                // If element became disabled or non-interactable, report execution error
+                try {
+                    if (Boolean.TRUE.equals(locator.evaluate("el => el.disabled"))) {
+                        throw new com.microsoft.playwright.PlaywrightException("Cannot select option: target <select> element is disabled.", pe);
+                    }
+                } catch (com.microsoft.playwright.PlaywrightException dpe) {
+                    throw dpe;
+                } catch (Exception ignored) {}
+
+                if (label == null || label.isBlank()) {
+                    throw new LocatorResolutionException(step.getObjectId(), resolved.getTestObject().getName(),
+                            "Option with value '" + value + "' not found in <select> element: " + pe.getMessage(), java.util.List.of());
+                }
+                log.debug("Option value '{}' not found in <select>, evaluating fallback to optionLabel '{}'", value, label);
+            }
+        }
+
+        // 4. Label Strategy (Fallback with strict uniqueness check)
+        if (label != null && !label.isBlank()) {
+            String trimmedLabel = label.trim();
+            int matchCount;
+            try {
+                Number countNum = (Number) locator.evaluate(
+                        "(select, text) => Array.from(select.options).filter(opt => opt.text.trim() === text).length",
+                        trimmedLabel);
+                matchCount = countNum != null ? countNum.intValue() : 0;
+            } catch (Exception ex) {
+                throw new LocatorResolutionException(step.getObjectId(), resolved.getTestObject().getName(),
+                        "Failed to evaluate option label uniqueness: " + ex.getMessage(), java.util.List.of());
+            }
+
+            if (matchCount == 0) {
+                throw new LocatorResolutionException(step.getObjectId(), resolved.getTestObject().getName(),
+                        "Option with label '" + trimmedLabel + "' not found in <select> element.", java.util.List.of());
+            }
+            if (matchCount > 1) {
+                throw new LocatorResolutionException(step.getObjectId(), resolved.getTestObject().getName(),
+                        "Ambiguous option selection: label '" + trimmedLabel + "' matches " + matchCount +
+                        " options in <select>. Explicit optionValue is required.", java.util.List.of());
+            }
+
+            locator.selectOption(new SelectOption().setLabel(trimmedLabel),
+                    new Locator.SelectOptionOptions().setTimeout(timeoutMs));
+        }
+    }
+
+    private void executePressKey(Page page, String projectId, TestStep step, StepExecutionResult result, int timeoutMs, TestObjectResolver objectResolver) {
+        ResolvedLocator resolved = resolveObject(page, projectId, step.getObjectId(), result, true, timeoutMs, objectResolver);
+        java.util.Map<String, Object> params = step.getParameters() != null ? step.getParameters() : java.util.Collections.emptyMap();
+        String key = params.get("key") != null ? String.valueOf(params.get("key")).trim() : null;
+
+        if (key == null || key.isBlank()) {
+            throw new IllegalArgumentException("Action PRESS_KEY requires a non-empty 'key' parameter.");
+        }
+        if (!"Enter".equalsIgnoreCase(key)) {
+            throw new IllegalArgumentException("Unsupported key '" + key + "' for PRESS_KEY. Only 'Enter' is supported in this stage.");
+        }
+
+        resolved.getLocator().press("Enter", new Locator.PressOptions().setTimeout(timeoutMs));
     }
 
     private ResolvedLocator resolveObject(Page page, String projectId, String objectId, StepExecutionResult result, boolean requireUnique, int timeoutMs, TestObjectResolver objectResolver) {

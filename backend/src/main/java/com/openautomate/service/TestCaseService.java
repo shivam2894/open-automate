@@ -432,7 +432,7 @@ public class TestCaseService {
                 ));
             }
         }
-        return new TestCaseResponse(
+        TestCaseResponse res = new TestCaseResponse(
                 tc.getSchemaVersion(),
                 tc.getId(),
                 tc.getName(),
@@ -442,5 +442,7 @@ public class TestCaseService {
                 tc.getCreatedAt(),
                 tc.getUpdatedAt()
         );
+        res.setImportReceipt(tc.getImportReceipt());
+        return res;
     }
 }

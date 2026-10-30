@@ -1,10 +1,12 @@
 package com.openautomate.controller;
 
+import com.openautomate.dto.maintenance.ClusterNodeResponse;
 import com.openautomate.dto.maintenance.PurgeQuarantineRequest;
 import com.openautomate.dto.maintenance.QuarantinedPageResponse;
 import com.openautomate.service.WorkspaceReconciliationService;
 import com.openautomate.service.WorkspaceReconciliationService.OrphanedDirectoryInfo;
 import com.openautomate.service.WorkspaceReconciliationService.QuarantineResult;
+import com.openautomate.service.cluster.ClusterNodeRegistryService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.ResponseEntity;
@@ -25,9 +27,20 @@ public class AdminMaintenanceController {
     private static final Logger log = LoggerFactory.getLogger(AdminMaintenanceController.class);
 
     private final WorkspaceReconciliationService reconciliationService;
+    private final ClusterNodeRegistryService clusterNodeRegistryService;
 
-    public AdminMaintenanceController(WorkspaceReconciliationService reconciliationService) {
+    public AdminMaintenanceController(WorkspaceReconciliationService reconciliationService,
+                                      ClusterNodeRegistryService clusterNodeRegistryService) {
         this.reconciliationService = reconciliationService;
+        this.clusterNodeRegistryService = clusterNodeRegistryService;
+    }
+
+    @GetMapping("/cluster-nodes")
+    public ResponseEntity<List<ClusterNodeResponse>> listClusterNodes() {
+        List<ClusterNodeResponse> nodes = clusterNodeRegistryService.getAllNodes().stream()
+                .map(ClusterNodeResponse::fromEntity)
+                .toList();
+        return ResponseEntity.ok(nodes);
     }
 
     @GetMapping("/orphaned-directories")

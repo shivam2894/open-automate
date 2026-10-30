@@ -42,7 +42,7 @@ public class AdminBootstrapService {
     private final PasswordEncoder passwordEncoder;
     private final SecureRandom secureRandom = new SecureRandom();
 
-    @Value("${OPENAUTOMATE_INITIAL_ADMIN_EMAIL:${openautomate.initial-admin.email:}}")
+    @Value("${OPENAUTOMATE_INITIAL_ADMIN_EMAIL:${openautomate.initial-admin.email:openautomate_admin@cdac.in}}")
     private String initialAdminEmail;
 
     @Value("${OPENAUTOMATE_INITIAL_ADMIN_PASSWORD:${openautomate.initial-admin.password:}}")

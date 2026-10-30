@@ -13,27 +13,15 @@ public class OpenAutomateProperties {
 
     /**
      * Master base directory for single-node volume-mounted deployments.
-     * When configured (e.g. /mnt/openautomate or via OPENAUTOMATE_BASE_DIR),
-     * dataDir, workspaces, artifacts (CENTRALIZED mode), logs, and playwright-browsers
-     * are automatically derived under this base directory unless explicitly overridden.
+     * All operational subdirectories (data, workspaces, artifacts, logs, playwright-browsers)
+     * are strictly and immutably derived under this base directory.
      */
     private String baseDir = "";
 
-    /**
-     * Directory where application data (e.g. projects-registry.json) is persisted.
-     */
     private String dataDir = "";
-
-    /**
-     * Default parent directory for creating new projects.
-     */
     private String defaultWorkspace = "";
-
-    /**
-     * Optional whitelist of allowed root directories for project creation.
-     * If empty, project creation defaults to the default workspace under baseDir or user home.
-     */
     private List<String> allowedWorkspaces = new ArrayList<>();
+    private String playwrightBrowsersPath = "";
 
     public OpenAutomateProperties() {
         if (this.storage != null) {
@@ -56,11 +44,16 @@ public class OpenAutomateProperties {
     }
 
     public void configurePlaywrightBrowsersPathIfUnset() {
-        if (baseDir != null && !baseDir.trim().isEmpty()) {
-            String currentPlaywrightPath = System.getProperty("playwright.browsers.path");
-            String envPlaywrightPath = System.getenv("PLAYWRIGHT_BROWSERS_PATH");
-            if ((currentPlaywrightPath == null || currentPlaywrightPath.isBlank())
-                    && (envPlaywrightPath == null || envPlaywrightPath.isBlank())) {
+        String currentPlaywrightPath = System.getProperty("playwright.browsers.path");
+        String configuredPath = getPlaywrightBrowsersPath();
+
+        if (!configuredPath.isEmpty()) {
+            if (currentPlaywrightPath == null || currentPlaywrightPath.isBlank()) {
+                Path pwBrowsers = Paths.get(configuredPath).toAbsolutePath().normalize();
+                System.setProperty("playwright.browsers.path", pwBrowsers.toString());
+            }
+        } else if (baseDir != null && !baseDir.trim().isEmpty()) {
+            if (currentPlaywrightPath == null || currentPlaywrightPath.isBlank()) {
                 Path pwBrowsers = Paths.get(baseDir.trim(), "playwright-browsers").toAbsolutePath().normalize();
                 System.setProperty("playwright.browsers.path", pwBrowsers.toString());
             }
@@ -68,7 +61,10 @@ public class OpenAutomateProperties {
     }
 
     public String getBaseDir() {
-        return baseDir != null ? baseDir.trim() : "";
+        if (baseDir != null && !baseDir.trim().isEmpty()) {
+            return baseDir.trim();
+        }
+        return Paths.get(System.getProperty("user.home"), ".openautomate").toString();
     }
 
     public void setBaseDir(String baseDir) {
@@ -83,38 +79,43 @@ public class OpenAutomateProperties {
     }
 
     public Path getBaseDirPath() {
-        String effective = getBaseDir();
-        return !effective.isEmpty() ? Paths.get(effective).toAbsolutePath().normalize() : null;
+        return Paths.get(getBaseDir()).toAbsolutePath().normalize();
     }
 
     public String getDataDir() {
         if (dataDir != null && !dataDir.trim().isEmpty()) {
             return dataDir.trim();
         }
-        String base = getBaseDir();
-        if (!base.isEmpty()) {
-            return Paths.get(base, "data").toString();
-        }
-        return Paths.get(System.getProperty("user.home"), ".openautomate").toString();
+        return getDataDirPath().toString();
     }
 
     public void setDataDir(String dataDir) {
         this.dataDir = dataDir;
     }
 
+    public Path getDataDirPath() {
+        if (dataDir != null && !dataDir.trim().isEmpty()) {
+            return Paths.get(dataDir.trim()).toAbsolutePath().normalize();
+        }
+        return getBaseDirPath().resolve("data").normalize();
+    }
+
     public String getDefaultWorkspace() {
         if (defaultWorkspace != null && !defaultWorkspace.trim().isEmpty()) {
             return defaultWorkspace.trim();
         }
-        String base = getBaseDir();
-        if (!base.isEmpty()) {
-            return Paths.get(base, "workspaces").toString();
-        }
-        return Paths.get(System.getProperty("user.home"), "openautomate-workspace").toString();
+        return getDefaultWorkspacePath().toString();
     }
 
     public void setDefaultWorkspace(String defaultWorkspace) {
         this.defaultWorkspace = defaultWorkspace;
+    }
+
+    public Path getDefaultWorkspacePath() {
+        if (defaultWorkspace != null && !defaultWorkspace.trim().isEmpty()) {
+            return Paths.get(defaultWorkspace.trim()).toAbsolutePath().normalize();
+        }
+        return getBaseDirPath().resolve("workspaces").normalize();
     }
 
     public List<String> getAllowedWorkspaces() {
@@ -127,18 +128,23 @@ public class OpenAutomateProperties {
                 return filtered;
             }
         }
-        String base = getBaseDir();
-        if (!base.isEmpty()) {
-            return List.of(getDefaultWorkspacePath().toString());
-        }
-        return List.of(
-                Paths.get(System.getProperty("user.home"), "openautomate-workspace").toString(),
-                Paths.get(System.getProperty("user.home"), "Desktop", "openautomate-workspace").toString()
-        );
+        return List.of(getDefaultWorkspacePath().toString());
     }
 
     public void setAllowedWorkspaces(List<String> allowedWorkspaces) {
         this.allowedWorkspaces = allowedWorkspaces;
+    }
+
+    public String getPlaywrightBrowsersPath() {
+        if (playwrightBrowsersPath != null && !playwrightBrowsersPath.trim().isEmpty()) {
+            return playwrightBrowsersPath.trim();
+        }
+        return getBaseDirPath().resolve("playwright-browsers").toString();
+    }
+
+    public void setPlaywrightBrowsersPath(String playwrightBrowsersPath) {
+        this.playwrightBrowsersPath = playwrightBrowsersPath;
+        configurePlaywrightBrowsersPathIfUnset();
     }
 
     /**
@@ -195,10 +201,10 @@ public class OpenAutomateProperties {
             if (artifactsDir != null && !artifactsDir.trim().isEmpty()) {
                 return artifactsDir.trim();
             }
-            if (parent != null && !parent.getBaseDir().isEmpty()) {
-                return Paths.get(parent.getBaseDir(), "artifacts").toString();
+            if (parent != null) {
+                return parent.getBaseDirPath().resolve("artifacts").toString();
             }
-            return "";
+            return Paths.get(System.getProperty("user.home"), ".openautomate", "artifacts").toString();
         }
 
         public void setArtifactsDir(String artifactsDir) {
@@ -209,16 +215,11 @@ public class OpenAutomateProperties {
             if (mode != null) {
                 return mode == StorageMode.CENTRALIZED;
             }
-            String effectiveDir = getArtifactsDir();
-            return effectiveDir != null && !effectiveDir.trim().isEmpty();
+            return true;
         }
 
         public Path getArtifactsDirPath() {
-            String effectiveDir = getArtifactsDir();
-            if (effectiveDir == null || effectiveDir.trim().isEmpty()) {
-                return Paths.get(System.getProperty("user.home"), ".openautomate", "artifacts").normalize();
-            }
-            return Paths.get(effectiveDir.trim()).toAbsolutePath().normalize();
+            return Paths.get(getArtifactsDir()).toAbsolutePath().normalize();
         }
     }
 
@@ -328,6 +329,49 @@ public class OpenAutomateProperties {
      */
     private LoggingProperties logging = new LoggingProperties(this);
 
+    /**
+     * Clustered coordination and node identity properties.
+     */
+    private ClusterProperties cluster = new ClusterProperties();
+
+    public ClusterProperties getCluster() {
+        return cluster;
+    }
+
+    public void setCluster(ClusterProperties cluster) {
+        this.cluster = cluster != null ? cluster : new ClusterProperties();
+    }
+
+    public static class ClusterProperties {
+        private String nodeId;
+        private long heartbeatIntervalMs = 10000L;
+        private long retentionDays = 7L;
+
+        public String getNodeId() {
+            return nodeId;
+        }
+
+        public void setNodeId(String nodeId) {
+            this.nodeId = nodeId;
+        }
+
+        public long getHeartbeatIntervalMs() {
+            return heartbeatIntervalMs;
+        }
+
+        public void setHeartbeatIntervalMs(long heartbeatIntervalMs) {
+            this.heartbeatIntervalMs = heartbeatIntervalMs;
+        }
+
+        public long getRetentionDays() {
+            return retentionDays;
+        }
+
+        public void setRetentionDays(long retentionDays) {
+            this.retentionDays = retentionDays;
+        }
+    }
+
     public LoggingProperties getLogging() {
         if (logging != null && logging.parent == null) {
             logging.setParent(this);
@@ -362,10 +406,10 @@ public class OpenAutomateProperties {
             if (dir != null && !dir.trim().isEmpty()) {
                 return dir.trim();
             }
-            if (parent != null && !parent.getBaseDir().isEmpty()) {
-                return Paths.get(parent.getBaseDir(), "logs").toString();
+            if (parent != null) {
+                return parent.getBaseDirPath().resolve("logs").toString();
             }
-            return "";
+            return Paths.get(System.getProperty("user.home"), ".openautomate", "logs").toString();
         }
 
         public void setDir(String dir) {
@@ -413,12 +457,38 @@ public class OpenAutomateProperties {
         }
     }
 
-    public Path getDataDirPath() {
-        return Paths.get(getDataDir()).toAbsolutePath().normalize();
+    private ExtensionProperties extension = new ExtensionProperties();
+
+    public ExtensionProperties getExtension() {
+        return extension;
     }
 
-    public Path getDefaultWorkspacePath() {
-        return Paths.get(getDefaultWorkspace()).toAbsolutePath().normalize();
+    public void setExtension(ExtensionProperties extension) {
+        this.extension = extension != null ? extension : new ExtensionProperties();
+    }
+
+    public static class ExtensionProperties {
+        private String zipPath = "";
+        private String artifactPath = "";
+
+        public String getZipPath() {
+            if (zipPath != null && !zipPath.trim().isEmpty()) {
+                return zipPath.trim();
+            }
+            return artifactPath != null ? artifactPath.trim() : "";
+        }
+
+        public void setZipPath(String zipPath) {
+            this.zipPath = zipPath;
+        }
+
+        public String getArtifactPath() {
+            return getZipPath();
+        }
+
+        public void setArtifactPath(String artifactPath) {
+            this.artifactPath = artifactPath;
+        }
     }
 }
 

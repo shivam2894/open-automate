@@ -39,8 +39,8 @@ class DevDatabaseMigrationVerificationTest {
 
         MigrationInfo current = flyway.info().current();
         assertThat(current).isNotNull();
-        assertThat(current.getVersion().getVersion()).isEqualTo("11");
-        assertThat(current.getDescription()).isEqualTo("security audit lower user email index");
+        assertThat(current.getVersion().getVersion()).isEqualTo("12");
+        assertThat(current.getDescription()).isEqualTo("milestone 10 clustered coordination");
         assertThat(current.getState().isApplied()).isTrue();
 
         // Verify that all expected tables exist in the public schema
@@ -69,7 +69,8 @@ class DevDatabaseMigrationVerificationTest {
                 "datasets",
                 "dataset_variable_mappings",
                 "dataset_execution_snapshots",
-                "imported_traces"
+                "imported_traces",
+                "cluster_nodes"
         );
 
         // Verify that admin bootstrap initialized or has at least one user

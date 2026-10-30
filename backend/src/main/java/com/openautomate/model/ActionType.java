@@ -12,6 +12,8 @@ public enum ActionType {
     CLICK,
     SET_TEXT,
     CLEAR_TEXT,
+    SELECT_OPTION,
+    PRESS_KEY,
 
     // Assertions
     VERIFY_ELEMENT_VISIBLE,

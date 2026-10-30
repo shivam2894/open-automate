@@ -16,6 +16,7 @@ public class TestCaseResponse {
     private List<TestStepDto> steps = new ArrayList<>();
     private String createdAt;
     private String updatedAt;
+    private com.openautomate.model.ImportReceipt importReceipt;
 
     public TestCaseResponse() {
     }
@@ -97,5 +98,13 @@ public class TestCaseResponse {
 
     public void setUpdatedAt(String updatedAt) {
         this.updatedAt = updatedAt;
+    }
+
+    public com.openautomate.model.ImportReceipt getImportReceipt() {
+        return importReceipt;
+    }
+
+    public void setImportReceipt(com.openautomate.model.ImportReceipt importReceipt) {
+        this.importReceipt = importReceipt;
     }
 }

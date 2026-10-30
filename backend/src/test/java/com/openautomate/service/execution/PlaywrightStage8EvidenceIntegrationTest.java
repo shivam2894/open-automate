@@ -311,10 +311,12 @@ class PlaywrightStage8EvidenceIntegrationTest {
         // Verify official trace viewer index and service worker are served
         mockMvc.perform(get("/trace-viewer/index.html"))
                 .andExpect(status().isOk())
+                .andExpect(header().string("X-Frame-Options", "SAMEORIGIN"))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("Playwright Trace Viewer")));
 
         mockMvc.perform(get("/trace-viewer/sw.bundle.js"))
-                .andExpect(status().isOk());
+                .andExpect(status().isOk())
+                .andExpect(header().string("X-Frame-Options", "SAMEORIGIN"));
     }
 
     @Test

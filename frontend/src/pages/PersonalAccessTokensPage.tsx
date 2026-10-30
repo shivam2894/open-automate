@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 import { api, ApiClientError } from '../api/client';
 import { ApiTokenSummary, CreateApiTokenResponse } from '../types';
+import { copyToClipboard as copyToClipboardUtil } from '../utils/clipboard';
 
 export const PersonalAccessTokensPage: React.FC = () => {
   const [tokens, setTokens] = useState<ApiTokenSummary[]>([]);
@@ -145,21 +146,8 @@ export const PersonalAccessTokensPage: React.FC = () => {
   };
 
   const copyToClipboard = async (text: string, isSecret = false) => {
-    try {
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        await navigator.clipboard.writeText(text);
-      } else {
-        // Fallback for non-secure contexts or older browsers
-        const textarea = document.createElement('textarea');
-        textarea.value = text;
-        textarea.style.position = 'fixed';
-        textarea.style.opacity = '0';
-        document.body.appendChild(textarea);
-        textarea.select();
-        document.execCommand('copy');
-        document.body.removeChild(textarea);
-      }
-
+    const res = await copyToClipboardUtil(text);
+    if (res.success) {
       if (isSecret) {
         setHasCopiedSecret(true);
         setCopyFeedback('Token copied to clipboard!');
@@ -168,9 +156,10 @@ export const PersonalAccessTokensPage: React.FC = () => {
         setCopiedKeyId(text);
         setTimeout(() => setCopiedKeyId(null), 2000);
       }
-    } catch (err) {
+    } else {
       if (isSecret) {
         setCopyFeedback('Failed to copy automatically. Please select and copy manually.');
+        setTimeout(() => setCopyFeedback(null), 5000);
       }
     }
   };

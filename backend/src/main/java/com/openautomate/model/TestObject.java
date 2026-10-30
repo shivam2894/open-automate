@@ -17,6 +17,7 @@ public class TestObject {
     private List<TestObjectLocator> locators = new ArrayList<>();
     private String createdAt;
     private String updatedAt;
+    private String originOperationId;
 
     public TestObject() {
     }
@@ -95,6 +96,14 @@ public class TestObject {
 
     public void setUpdatedAt(String updatedAt) {
         this.updatedAt = updatedAt;
+    }
+
+    public String getOriginOperationId() {
+        return originOperationId;
+    }
+
+    public void setOriginOperationId(String originOperationId) {
+        this.originOperationId = originOperationId;
     }
 
     @Override

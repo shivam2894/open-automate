@@ -19,6 +19,7 @@ import {
   ProjectRole,
   CreateApiTokenResponse,
 } from '../../types';
+import { copyToClipboard as copyToClipboardUtil } from '../../utils/clipboard';
 
 interface ServiceAccountsSectionProps {
   projectId: string;
@@ -68,6 +69,7 @@ export const ServiceAccountsSection: React.FC<ServiceAccountsSectionProps> = ({ 
   // One-time secret display modal
   const [newlyIssuedToken, setNewlyIssuedToken] = useState<CreateApiTokenResponse | null>(null);
   const [copied, setCopied] = useState<boolean>(false);
+  const [copyError, setCopyError] = useState<string | null>(null);
 
   const loadServiceAccounts = useCallback(async () => {
     try {
@@ -236,10 +238,16 @@ export const ServiceAccountsSection: React.FC<ServiceAccountsSectionProps> = ({ 
     }
   };
 
-  const copyToClipboard = (text: string) => {
-    navigator.clipboard.writeText(text);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+  const copyToClipboard = async (text: string) => {
+    setCopyError(null);
+    const res = await copyToClipboardUtil(text);
+    if (res.success) {
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } else {
+      setCopyError('Failed to copy token. Please select and copy manually.');
+      setTimeout(() => setCopyError(null), 5000);
+    }
   };
 
   return (
@@ -840,6 +848,12 @@ export const ServiceAccountsSection: React.FC<ServiceAccountsSectionProps> = ({ 
                   {copied ? 'Copied' : 'Copy'}
                 </button>
               </div>
+              {copyError && (
+                <p className="text-xs text-rose-400 mt-1 flex items-center gap-1">
+                  <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                  <span>{copyError}</span>
+                </p>
+              )}
             </div>
 
             <div className="p-3 bg-slate-950/60 rounded-lg border border-slate-800/80 text-[11px] text-slate-400 space-y-1 font-mono">

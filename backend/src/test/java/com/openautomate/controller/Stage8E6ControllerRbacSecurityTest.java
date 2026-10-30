@@ -13,6 +13,7 @@ import com.openautomate.model.auth.ProjectPermission;
 import com.openautomate.service.*;
 import com.openautomate.service.auth.ProjectSecurityService;
 import com.openautomate.service.git.GitRepositoryService;
+import com.openautomate.service.recorder.RecordedTestCaseImportService;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -55,6 +56,9 @@ class Stage8E6ControllerRbacSecurityTest {
 
     @MockBean
     private TestCaseService testCaseService;
+
+    @MockBean
+    private RecordedTestCaseImportService recordedTestCaseImportService;
 
     @MockBean
     private ObjectRepositoryService objectRepositoryService;

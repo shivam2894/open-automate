@@ -31,32 +31,33 @@ class OpenAutomatePropertiesTest {
     }
 
     @Test
-    @DisplayName("Should return user-home defaults when baseDir and granular overrides are unset")
+    @DisplayName("Should return user-home baseDir defaults when baseDir and granular overrides are unset")
     void testDefaultsWhenUnset() {
         OpenAutomateProperties props = new OpenAutomateProperties();
 
         String userHome = System.getProperty("user.home");
-        assertThat(props.getBaseDir()).isEmpty();
-        assertThat(props.getDataDir()).isEqualTo(Paths.get(userHome, ".openautomate").toString());
-        assertThat(props.getDataDirPath()).isEqualTo(Paths.get(userHome, ".openautomate").toAbsolutePath().normalize());
-        assertThat(props.getDefaultWorkspace()).isEqualTo(Paths.get(userHome, "openautomate-workspace").toString());
-        assertThat(props.getDefaultWorkspacePath()).isEqualTo(Paths.get(userHome, "openautomate-workspace").toAbsolutePath().normalize());
+        String defaultBase = Paths.get(userHome, ".openautomate").toString();
+        assertThat(props.getBaseDir()).isEqualTo(defaultBase);
+        assertThat(props.getBaseDirPath()).isEqualTo(Paths.get(defaultBase).toAbsolutePath().normalize());
+
+        // Derived subdirectories
+        assertThat(props.getDataDir()).isEqualTo(Paths.get(defaultBase, "data").toString());
+        assertThat(props.getDataDirPath()).isEqualTo(Paths.get(defaultBase, "data").toAbsolutePath().normalize());
+        assertThat(props.getDefaultWorkspace()).isEqualTo(Paths.get(defaultBase, "workspaces").toString());
+        assertThat(props.getDefaultWorkspacePath()).isEqualTo(Paths.get(defaultBase, "workspaces").toAbsolutePath().normalize());
 
         List<String> allowed = props.getAllowedWorkspaces();
-        assertThat(allowed).contains(
-                Paths.get(userHome, "openautomate-workspace").toString(),
-                Paths.get(userHome, "Desktop", "openautomate-workspace").toString()
-        );
+        assertThat(allowed).containsExactly(Paths.get(defaultBase, "workspaces").toAbsolutePath().normalize().toString());
 
-        // Storage defaults: LOCAL mode
-        assertThat(props.getStorage().getArtifactsDir()).isEmpty();
-        assertThat(props.getStorage().isCentralizedMode()).isFalse();
-        assertThat(props.getStorage().getArtifactsDirPath()).isEqualTo(Paths.get(userHome, ".openautomate", "artifacts").normalize());
+        // Storage defaults: centralized under baseDir/artifacts
+        assertThat(props.getStorage().getArtifactsDir()).isEqualTo(Paths.get(defaultBase, "artifacts").toString());
+        assertThat(props.getStorage().isCentralizedMode()).isTrue();
+        assertThat(props.getStorage().getArtifactsDirPath()).isEqualTo(Paths.get(defaultBase, "artifacts").toAbsolutePath().normalize());
 
         // Logging defaults
-        assertThat(props.getLogging().getDir()).isEmpty();
+        assertThat(props.getLogging().getDir()).isEqualTo(Paths.get(defaultBase, "logs").toString());
         assertThat(props.getLogging().getLogDirPath(props.getDataDir()))
-                .isEqualTo(Paths.get(userHome, ".openautomate", "logs").toAbsolutePath().normalize());
+                .isEqualTo(Paths.get(defaultBase, "logs").toAbsolutePath().normalize());
     }
 
     @Test
@@ -107,6 +108,8 @@ class OpenAutomatePropertiesTest {
         props.getStorage().setArtifactsDir("/custom/artifacts");
         props.getStorage().setMode(OpenAutomateProperties.StorageMode.LOCAL);
         props.getLogging().setDir("/custom/logs");
+        System.clearProperty("playwright.browsers.path");
+        props.setPlaywrightBrowsersPath("/custom/browsers");
 
         assertThat(props.getDataDir()).isEqualTo("/custom/data");
         assertThat(props.getDefaultWorkspace()).isEqualTo("/custom/workspaces");
@@ -117,6 +120,9 @@ class OpenAutomatePropertiesTest {
         assertThat(props.getLogging().getDir()).isEqualTo("/custom/logs");
         assertThat(props.getLogging().getLogDirPath(props.getDataDir()))
                 .isEqualTo(Paths.get("/custom/logs").toAbsolutePath().normalize());
+        assertThat(props.getPlaywrightBrowsersPath()).isEqualTo("/custom/browsers");
+        assertThat(System.getProperty("playwright.browsers.path"))
+                .isEqualTo(Paths.get("/custom/browsers").toAbsolutePath().normalize().toString());
     }
 
     @Test
@@ -131,12 +137,13 @@ class OpenAutomatePropertiesTest {
         props.getLogging().setDir("  ");
 
         String userHome = System.getProperty("user.home");
-        assertThat(props.getBaseDir()).isEmpty();
-        assertThat(props.getDataDir()).isEqualTo(Paths.get(userHome, ".openautomate").toString());
-        assertThat(props.getDefaultWorkspace()).isEqualTo(Paths.get(userHome, "openautomate-workspace").toString());
-        assertThat(props.getAllowedWorkspaces()).hasSize(2);
-        assertThat(props.getStorage().isCentralizedMode()).isFalse();
-        assertThat(props.getLogging().getDir()).isEmpty();
+        String defaultBase = Paths.get(userHome, ".openautomate").toString();
+        assertThat(props.getBaseDir()).isEqualTo(defaultBase);
+        assertThat(props.getDataDir()).isEqualTo(Paths.get(defaultBase, "data").toString());
+        assertThat(props.getDefaultWorkspace()).isEqualTo(Paths.get(defaultBase, "workspaces").toString());
+        assertThat(props.getAllowedWorkspaces()).containsExactly(Paths.get(defaultBase, "workspaces").toAbsolutePath().normalize().toString());
+        assertThat(props.getStorage().isCentralizedMode()).isTrue();
+        assertThat(props.getLogging().getDir()).isEqualTo(Paths.get(defaultBase, "logs").toString());
     }
 }
 

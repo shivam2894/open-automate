@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 import { api, ApiClientError } from '../api/client';
 import { SecurityAuditEvent, AuditQueryParams } from '../types';
+import { copyToClipboard } from '../utils/clipboard';
 
 const COMMON_EVENT_TYPES = [
   'ALL',
@@ -66,6 +67,7 @@ export const AdminAuditLogPage: React.FC = () => {
   // Detail Modal State
   const [selectedEvent, setSelectedEvent] = useState<SecurityAuditEvent | null>(null);
   const [hasCopiedDetails, setHasCopiedDetails] = useState(false);
+  const [copyDetailsError, setCopyDetailsError] = useState<string | null>(null);
 
   const fetchEvents = useCallback(
     async (targetPage = 0, currentFilters = appliedFilters) => {
@@ -184,20 +186,20 @@ export const AdminAuditLogPage: React.FC = () => {
 
   const copyDetailsJson = async () => {
     if (!selectedEvent?.details) return;
+    setCopyDetailsError(null);
+    let formatted = selectedEvent.details;
     try {
-      let formatted = selectedEvent.details;
-      try {
-        formatted = JSON.stringify(JSON.parse(selectedEvent.details), null, 2);
-      } catch {
-        // use raw if not parseable
-      }
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        await navigator.clipboard.writeText(formatted);
-      }
+      formatted = JSON.stringify(JSON.parse(selectedEvent.details), null, 2);
+    } catch {
+      // use raw if not parseable
+    }
+    const res = await copyToClipboard(formatted);
+    if (res.success) {
       setHasCopiedDetails(true);
       setTimeout(() => setHasCopiedDetails(false), 2000);
-    } catch {
-      // ignore
+    } else {
+      setCopyDetailsError('Failed to copy to clipboard.');
+      setTimeout(() => setCopyDetailsError(null), 3000);
     }
   };
 
@@ -684,6 +686,12 @@ export const AdminAuditLogPage: React.FC = () => {
                     </button>
                   )}
                 </div>
+                {copyDetailsError && (
+                  <p className="text-[11px] text-rose-400 flex items-center gap-1">
+                    <AlertCircle className="w-3 h-3" />
+                    <span>{copyDetailsError}</span>
+                  </p>
+                )}
                 {renderDetailsFormatted(selectedEvent.details)}
               </div>
             </div>

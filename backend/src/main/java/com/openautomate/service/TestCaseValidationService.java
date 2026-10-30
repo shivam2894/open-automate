@@ -135,6 +135,31 @@ public class TestCaseValidationService {
                         }
                         break;
 
+                    case SELECT_OPTION:
+                        Object optValObj = params.get("optionValue");
+                        Object optLblObj = params.get("optionLabel");
+                        boolean hasVal = optValObj != null && !optValObj.toString().isBlank();
+                        boolean hasLbl = optLblObj != null && !optLblObj.toString().isBlank();
+                        if (!hasVal && !hasLbl) {
+                            issues.add(ValidationIssue.error(stepId, stepIndex, "parameters",
+                                    "Parameter 'optionValue' or 'optionLabel' is required for SELECT_OPTION"));
+                        }
+                        break;
+
+                    case PRESS_KEY:
+                        Object keyObj = params.get("key");
+                        if (keyObj == null || keyObj.toString().isBlank()) {
+                            issues.add(ValidationIssue.error(stepId, stepIndex, "parameters.key",
+                                    "Parameter 'key' is required for PRESS_KEY"));
+                        } else {
+                            String keyStr = keyObj.toString().trim();
+                            if (!keyStr.equalsIgnoreCase("Enter")) {
+                                issues.add(ValidationIssue.error(stepId, stepIndex, "parameters.key",
+                                        "Unsupported key '" + keyStr + "' for PRESS_KEY. Only 'Enter' is supported in this stage."));
+                            }
+                        }
+                        break;
+
                     case VERIFY_TEXT:
                     case VERIFY_TEXT_EQUALS:
                         Object expectedTextObj = params.get("expectedText");

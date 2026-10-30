@@ -28,11 +28,15 @@ import {
   BarChart3,
   HardDrive,
   Terminal,
+  Puzzle,
+  RefreshCw,
 } from 'lucide-react';
 import { api } from '../../api/client';
 import { ProjectDetails, ProjectSummary } from '../../types';
 import { CreateProjectModal } from '../projects/CreateProjectModal';
 import { useAuth } from '../../context/AuthContext';
+import { useExtensionBridge } from '../../hooks/useExtensionBridge';
+import { ExtensionPairingModal } from '../extension/ExtensionPairingModal';
 import appLogo from '../../assets/openautomate-logo.png';
 
 export const InAppLayoutContext = React.createContext<boolean>(false);
@@ -66,6 +70,8 @@ export const AppLayout: React.FC = () => {
   const [searchParams] = useSearchParams();
 
   const [isBackendOnline, setIsBackendOnline] = useState<boolean | null>(null);
+  const [lastHealthCheckTime, setLastHealthCheckTime] = useState<Date | null>(null);
+  const [isCheckingHealth, setIsCheckingHealth] = useState(false);
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [isCollapsed, setIsCollapsed] = useState<boolean>(() => {
     return localStorage.getItem('openautomate_sidebar_collapsed') === 'true';
@@ -82,7 +88,24 @@ export const AppLayout: React.FC = () => {
   const switcherRef = useRef<HTMLDivElement>(null);
   const userMenuRef = useRef<HTMLDivElement>(null);
   const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
+  const [isExtensionModalOpen, setIsExtensionModalOpen] = useState(false);
   const currentTab = searchParams.get('tab') || 'objects';
+
+  // Browser Extension Bridge (Phase E2 / E6)
+  const {
+    isExtensionDetected,
+    pairingStatus,
+    connectionState,
+    pairedOrigin,
+    pairedProjectId,
+    extensionVersion,
+    isPairingLoading,
+    errorMessage: extensionError,
+    requestPairing,
+    unpair,
+    cancelPairing,
+    ping: pingExtension,
+  } = useExtensionBridge(activeProjectId, activeProject?.name);
 
   const [isAdminExpanded, setIsAdminExpanded] = useState<boolean>(() =>
     location.pathname.startsWith('/admin')
@@ -149,20 +172,19 @@ export const AppLayout: React.FC = () => {
       .catch(() => setAllProjects([]));
   }, [activeProjectId]);
 
-  // Health probe to backend default location endpoint
-  useEffect(() => {
-    api.getDefaultWorkspace()
-      .then(() => setIsBackendOnline(true))
-      .catch(() => setIsBackendOnline(false));
-
-    const interval = setInterval(() => {
-      api.getDefaultWorkspace()
-        .then(() => setIsBackendOnline(true))
-        .catch(() => setIsBackendOnline(false));
-    }, 15000);
-
-    return () => clearInterval(interval);
-  }, []);
+  // Manual health probe to backend default location endpoint
+  const checkBackendHealth = async () => {
+    setIsCheckingHealth(true);
+    try {
+      await api.getDefaultWorkspace();
+      setIsBackendOnline(true);
+    } catch {
+      setIsBackendOnline(false);
+    } finally {
+      setLastHealthCheckTime(new Date());
+      setIsCheckingHealth(false);
+    }
+  };
 
   const handleSelectNavSection = (sectionId: string) => {
     if (!activeProjectId) return;
@@ -575,48 +597,85 @@ export const AppLayout: React.FC = () => {
           {/* Backend Status footer */}
           <div className="p-3 border-t border-slate-800 text-xs flex-shrink-0">
             {!isCollapsed ? (
-              <div className="flex items-center justify-between p-2 rounded-lg bg-slate-950 border border-slate-800/80">
-                <div className="flex items-center gap-2">
-                  <Activity className="w-3.5 h-3.5 text-slate-400" />
-                  <span className="text-slate-400 text-[11px]">Backend API</span>
-                </div>
-                <div className="flex items-center gap-1.5">
-                  <span
-                    className={`w-2 h-2 rounded-full ${
-                      isBackendOnline === true
-                        ? 'bg-emerald-400 shadow-sm shadow-emerald-400/50 animate-pulse'
+              <div className="space-y-2 p-2.5 rounded-lg bg-slate-950 border border-slate-800/80">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <Activity className="w-3.5 h-3.5 text-slate-400" />
+                    <span className="text-slate-300 text-[11px] font-medium">Backend API</span>
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    <span
+                      className={`w-2 h-2 rounded-full ${
+                        isBackendOnline === true
+                          ? 'bg-emerald-400 shadow-sm shadow-emerald-400/50'
+                          : isBackendOnline === false
+                          ? 'bg-red-400'
+                          : 'bg-slate-500'
+                      }`}
+                    />
+                    <span
+                      className={`text-[11px] font-medium ${
+                        isBackendOnline === true
+                          ? 'text-emerald-400'
+                          : isBackendOnline === false
+                          ? 'text-red-400'
+                          : 'text-slate-400'
+                      }`}
+                    >
+                      {isBackendOnline === true
+                        ? 'Online'
                         : isBackendOnline === false
-                        ? 'bg-red-400'
-                        : 'bg-amber-400'
-                    }`}
-                  />
-                  <span
-                    className={`text-[11px] font-medium ${
-                      isBackendOnline === true
-                        ? 'text-emerald-400'
-                        : isBackendOnline === false
-                        ? 'text-red-400'
-                        : 'text-amber-400'
-                    }`}
-                  >
-                    {isBackendOnline === true
-                      ? 'Online'
-                      : isBackendOnline === false
-                      ? 'Offline'
-                      : 'Probing...'}
-                  </span>
+                        ? 'Offline'
+                        : 'Unchecked'}
+                    </span>
+                  </div>
                 </div>
+
+                <div className="text-[10px] text-slate-500 flex flex-col gap-1 border-t border-slate-800/60 pt-1.5">
+                  <div className="flex items-center justify-between">
+                    <span>Status:</span>
+                    <span className={`font-mono ${isBackendOnline === true ? 'text-emerald-400' : isBackendOnline === false ? 'text-red-400' : 'text-slate-400'}`}>
+                      {isBackendOnline === true ? 'Healthy (200 OK)' : isBackendOnline === false ? 'Unreachable' : 'Not Checked'}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <span>Last Checked:</span>
+                    <span className="font-mono text-slate-300">
+                      {lastHealthCheckTime ? lastHealthCheckTime.toLocaleTimeString() : 'Never'}
+                    </span>
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={checkBackendHealth}
+                  disabled={isCheckingHealth}
+                  className="w-full flex items-center justify-center gap-1.5 py-1.5 px-2 rounded bg-slate-900 hover:bg-slate-800 border border-slate-700/70 text-[11px] font-medium text-slate-200 hover:text-white transition-colors disabled:opacity-50"
+                >
+                  <RefreshCw className={`w-3 h-3 ${isCheckingHealth ? 'animate-spin text-sky-400' : 'text-slate-400'}`} />
+                  <span>{isCheckingHealth ? 'Checking...' : 'Check Backend Health'}</span>
+                </button>
               </div>
             ) : (
-              <div
-                className="flex justify-center p-1"
-                title={`Backend API: ${isBackendOnline ? 'Online' : 'Offline'} (Port 8080)`}
-              >
-                <span
-                  className={`w-2.5 h-2.5 rounded-full ${
-                    isBackendOnline === true ? 'bg-emerald-400 animate-pulse' : 'bg-red-400'
-                  }`}
-                />
+              <div className="flex justify-center p-1">
+                <button
+                  type="button"
+                  onClick={checkBackendHealth}
+                  disabled={isCheckingHealth}
+                  className="p-1.5 rounded hover:bg-slate-800 text-slate-400 hover:text-white transition-colors flex flex-col items-center gap-1"
+                  title={`Backend API: ${isBackendOnline === true ? 'Online' : isBackendOnline === false ? 'Offline' : 'Unchecked'}${lastHealthCheckTime ? ` (Checked: ${lastHealthCheckTime.toLocaleTimeString()})` : ''}. Click to check health.`}
+                >
+                  <span
+                    className={`block w-2.5 h-2.5 rounded-full ${
+                      isBackendOnline === true
+                        ? 'bg-emerald-400'
+                        : isBackendOnline === false
+                        ? 'bg-red-400'
+                        : 'bg-slate-500'
+                    }`}
+                  />
+                  <RefreshCw className={`w-2.5 h-2.5 ${isCheckingHealth ? 'animate-spin text-sky-400' : 'text-slate-500'}`} />
+                </button>
               </div>
             )}
             {!isCollapsed && (
@@ -675,6 +734,61 @@ export const AppLayout: React.FC = () => {
             </div>
 
             <div className="text-xs text-slate-400 flex items-center gap-3 shrink-0">
+              {/* Browser Extension Pairing Status Pill (Stage E6) */}
+              <button
+                type="button"
+                onClick={() => setIsExtensionModalOpen(true)}
+                className={`group flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border transition-all text-xs select-none cursor-pointer focus:outline-none focus:ring-2 focus:ring-teal-500/40 ${
+                  connectionState === 'PAIRED' || pairingStatus === 'PAIRED'
+                    ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300 hover:bg-emerald-500/20'
+                    : connectionState === 'PAIRING_PENDING' || pairingStatus === 'PAIRING_PENDING'
+                    ? 'bg-amber-500/10 border-amber-500/30 text-amber-300 hover:bg-amber-500/20'
+                    : connectionState === 'CONNECTION_LOST'
+                    ? 'bg-rose-500/10 border-rose-500/30 text-rose-300 hover:bg-rose-500/20'
+                    : isExtensionDetected || connectionState === 'DETECTED_UNPAIRED'
+                    ? 'bg-teal-500/10 border-teal-500/30 text-teal-300 hover:bg-teal-500/20'
+                    : 'bg-slate-900/80 hover:bg-slate-800/80 border-slate-800 hover:border-slate-700/80 text-slate-400'
+                }`}
+                title={
+                  connectionState === 'PAIRED' || pairingStatus === 'PAIRED'
+                    ? `Extension Paired to ${pairedProjectId || 'Workspace'}`
+                    : connectionState === 'PAIRING_PENDING' || pairingStatus === 'PAIRING_PENDING'
+                    ? 'Extension Pairing Pending (Check Extension Popup)'
+                    : connectionState === 'CONNECTION_LOST'
+                    ? 'Extension Connection Lost (Click to Recheck)'
+                    : isExtensionDetected || connectionState === 'DETECTED_UNPAIRED'
+                    ? 'Extension Detected (Click to Pair)'
+                    : 'Extension Not Detected (Click for Setup)'
+                }
+                aria-label="Browser Extension Pairing"
+              >
+                <Puzzle className="w-3.5 h-3.5 text-slate-400 group-hover:text-slate-200 transition-colors" />
+                <span className="hidden sm:inline font-medium">
+                  {connectionState === 'PAIRED' || pairingStatus === 'PAIRED'
+                    ? 'Extension Paired'
+                    : connectionState === 'PAIRING_PENDING' || pairingStatus === 'PAIRING_PENDING'
+                    ? 'Pairing...'
+                    : connectionState === 'CONNECTION_LOST'
+                    ? 'Disconnected'
+                    : isExtensionDetected || connectionState === 'DETECTED_UNPAIRED'
+                    ? 'Extension Ready'
+                    : 'Extension'}
+                </span>
+                <span
+                  className={`w-2 h-2 rounded-full ${
+                    connectionState === 'PAIRED' || pairingStatus === 'PAIRED'
+                      ? 'bg-emerald-400 shadow-sm shadow-emerald-400/50'
+                      : connectionState === 'PAIRING_PENDING' || pairingStatus === 'PAIRING_PENDING'
+                      ? 'bg-amber-400 animate-pulse'
+                      : connectionState === 'CONNECTION_LOST'
+                      ? 'bg-rose-400 animate-pulse'
+                      : isExtensionDetected || connectionState === 'DETECTED_UNPAIRED'
+                      ? 'bg-teal-400'
+                      : 'bg-slate-600'
+                  }`}
+                />
+              </button>
+
               {user && (
                 <div className="relative z-50" ref={userMenuRef}>
                   <button
@@ -915,6 +1029,26 @@ export const AppLayout: React.FC = () => {
           onProjectCreated={(project) => {
             navigate(`/workspace/${project.id}?tab=overview`);
           }}
+        />
+
+        {/* Browser Extension Pairing Modal (Phase E2 / E6) */}
+        <ExtensionPairingModal
+          isOpen={isExtensionModalOpen}
+          onClose={() => setIsExtensionModalOpen(false)}
+          isExtensionDetected={isExtensionDetected}
+          pairingStatus={pairingStatus}
+          connectionState={connectionState}
+          pairedOrigin={pairedOrigin}
+          pairedProjectId={pairedProjectId}
+          extensionVersion={extensionVersion}
+          activeProjectId={activeProjectId}
+          activeProjectName={activeProject?.name}
+          isPairingLoading={isPairingLoading}
+          errorMessage={extensionError}
+          onRequestPairing={requestPairing}
+          onUnpair={unpair}
+          onCancelPairing={cancelPairing}
+          onPing={pingExtension}
         />
       </div>
     </InAppLayoutContext.Provider>

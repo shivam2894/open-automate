@@ -1,0 +1,11 @@
+# Extension build outputs
+dist/
+*.zip
+
+# Dependencies
+node_modules/
+package-lock.json.bak
+
+# OS files
+.DS_Store
+

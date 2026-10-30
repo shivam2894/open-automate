@@ -219,6 +219,39 @@ describe('ExecutionResultsModal', () => {
       expect(screen.getByText('4 / 14 steps recorded')).toBeInTheDocument();
     });
 
+    it('correctly formats lowercase browser engine returned from backend as Chromium rather than fallback WebKit', async () => {
+      const runningChromiumExecution: ExecutionResult = {
+        executionId: 'exec-running-chromium',
+        projectId: 'proj-1',
+        testCaseId: 'tc-chromium',
+        testCaseName: 'Recorded - SauceDemo',
+        status: 'RUNNING',
+        browser: 'chromium' as any,
+        durationMs: 0,
+        totalSteps: 10,
+        stepResults: [
+          { stepId: 's1', stepIndex: 1, stepName: 'Open URL', action: 'OPEN_URL', status: 'PASSED', durationMs: 288 },
+        ],
+      };
+
+      vi.mocked(api.getExecution).mockResolvedValue(runningChromiumExecution);
+
+      render(
+        <ExecutionResultsModal
+          isOpen={true}
+          projectId="proj-1"
+          executionId="exec-running-chromium"
+          onClose={vi.fn()}
+        />
+      );
+
+      await waitFor(() => {
+        expect(screen.getByText('Running in Chromium')).toBeInTheDocument();
+        expect(screen.getByText('Playwright Chromium (Headless)')).toBeInTheDocument();
+        expect(screen.queryByText('Running in WebKit')).not.toBeInTheDocument();
+      });
+    });
+
     it('retains total denominator 14 when step 5 fails and subsequent steps are skipped', async () => {
       const failed14StepExecution: ExecutionResult = {
         executionId: 'exec-failed-14',

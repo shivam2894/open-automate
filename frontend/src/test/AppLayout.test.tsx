@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, act } from '@testing-library/react';
 import { MemoryRouter, Routes, Route, useLocation } from 'react-router-dom';
 import { AppLayout } from '../components/layout/AppLayout';
 import { api } from '../api/client';
@@ -345,5 +345,37 @@ describe('AppLayout Admin Console navigation & Application Log Explorer', () => 
     // Admin Console links must not be present in the dropdown
     expect(screen.queryByRole('link', { name: /Application Log Explorer/i })).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: /Audit Log Explorer/i })).not.toBeInTheDocument();
+  });
+
+  it('provides manual backend health check button with status and timestamp', async () => {
+    vi.mocked(api.getDefaultWorkspace).mockResolvedValue({ defaultWorkspacePath: '/workspace' } as any);
+
+    render(
+      <MemoryRouter initialEntries={['/projects']}>
+        <Routes>
+          <Route path="/" element={<AppLayout />}>
+            <Route path="projects" element={<div>Projects</div>} />
+          </Route>
+        </Routes>
+      </MemoryRouter>
+    );
+
+    // Initial state: Not checked automatically
+    expect(screen.getByText('Unchecked')).toBeInTheDocument();
+    expect(screen.getByText('Not Checked')).toBeInTheDocument();
+    expect(screen.getByText('Never')).toBeInTheDocument();
+
+    const checkBtn = screen.getByRole('button', { name: /Check Backend Health/i });
+    expect(checkBtn).toBeInTheDocument();
+
+    // Trigger manual check
+    await act(async () => {
+      fireEvent.click(checkBtn);
+    });
+
+    expect(api.getDefaultWorkspace).toHaveBeenCalledTimes(1);
+    expect(screen.getByText('Online')).toBeInTheDocument();
+    expect(screen.getByText('Healthy (200 OK)')).toBeInTheDocument();
+    expect(screen.queryByText('Never')).not.toBeInTheDocument();
   });
 });

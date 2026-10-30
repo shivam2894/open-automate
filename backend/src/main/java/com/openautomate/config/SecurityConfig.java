@@ -123,6 +123,9 @@ public class SecurityConfig {
                     return auth != null && auth.startsWith("Bearer oat_");
                 })
             )
+            .headers(headers -> headers
+                .frameOptions(frameOptions -> frameOptions.sameOrigin())
+            )
             .httpBasic(AbstractHttpConfigurer::disable)
             .formLogin(AbstractHttpConfigurer::disable)
             .requestCache(cache -> cache.disable())
@@ -134,8 +137,10 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.GET, "/api/v1/auth/csrf").permitAll()
                 .requestMatchers(HttpMethod.POST, "/api/v1/auth/login").permitAll()
                 .requestMatchers("/error").permitAll()
+                .requestMatchers("/trace-viewer/**").permitAll()
                 .requestMatchers("/api/v1/admin/**").hasRole("ADMIN")
                 .requestMatchers("/api/v1/auth/**").authenticated()
+                .requestMatchers(HttpMethod.GET, "/api/v1/downloads/**").authenticated()
                 .anyRequest().authenticated()
             )
             .exceptionHandling(ex -> ex

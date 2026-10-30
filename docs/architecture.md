@@ -2217,6 +2217,72 @@ All log access operations are encapsulated within `LogExplorerService` and expos
 
 The initial Stage 3 Application Log Explorer implementation reads directly from local file appenders and historical `.log.gz` archives configured in the active node's Log4j 2 runtime. In a multi-node cluster, a viewer running on a single instance inspects that node's local files. Full distributed log centralization (e.g. OpenSearch, Vector, or Elasticsearch cluster collector) is decoupled and scheduled for future enterprise grid milestones.
 
+---
+
+## 25. Milestone 10: Clustered Coordination & High Availability Architecture (Phase 10A Foundation)
+
+### 25.1 Clustered Node Registry & Liveness Architecture
+Phase 10A establishes the foundation for multi-node clustered coordination without introducing premature runtime locks or altering execution behavior.
+
+```
++---------------------------------------------------------------------------------------------------------+
+|                                  PostgreSQL Clustered Coordination Schema (V12)                         |
++---------------------------------------------------------------------------------------------------------+
+| Table: cluster_nodes                                                                                    |
+|   node_id (VARCHAR(64))                 PK (composite)                                                  |
+|   incarnation_id (UUID)                 PK (composite)  -> Unique per process restart                   |
+|   host_port (VARCHAR(255))              NOT NULL                                                        |
+|   status (VARCHAR(32))                  NOT NULL        -> ACTIVE, DRAINING, TERMINATED, DEAD           |
+|   registered_at (TIMESTAMPTZ)           NOT NULL                                                        |
+|   last_heartbeat_at (TIMESTAMPTZ)       NOT NULL                                                        |
+|   metadata (JSONB)                      NOT NULL DEFAULT '{}'                                           |
+|   Index: idx_cluster_nodes_liveness (status, last_heartbeat_at)                                         |
++---------------------------------------------------------------------------------------------------------+
+| Alterations: suite_executions                                                                           |
+|   claimed_by_worker (VARCHAR(64))       NULL (worker/node identity)                                     |
+|   claim_expires_at (TIMESTAMPTZ)        NULL (active lease boundary)                                    |
+|   claim_generation (BIGINT)             NOT NULL DEFAULT 0 (CAS monotonic fencing token)                |
+|   last_heartbeat_at (TIMESTAMPTZ)       NULL (worker liveness probe)                                    |
+|   Index: idx_suite_executions_active_lease (status, claim_expires_at)                                   |
+|          WHERE status IN ('RUNNING', 'CANCEL_PENDING')                                                  |
++---------------------------------------------------------------------------------------------------------+
+```
+
+### 25.2 Node Incarnation & Heartbeat Lifecycle
+1. **Incarnation Generation**: Each application process generates a fresh, ephemeral `UUID incarnationId` upon startup. A process crash and immediate restart with the same `nodeId` produces a new distinct `incarnationId`, preventing split-brain zombie writes and stale lease heartbeats.
+2. **Registration & Heartbeats**: `ClusterNodeRegistryService` persists the node record on `@PostConstruct` as `ACTIVE` with current timestamp and JSON metadata (Java version, OS, PID, cores). A scheduled task updates `last_heartbeat_at` every 10 seconds.
+3. **Graceful Deregistration**: A `@PreDestroy` shutdown hook transitions node status to `TERMINATED` immediately upon graceful shutdown.
+4. **Retention Purging**: Terminal nodes (`TERMINATED`, `DEAD`) older than 7 days are automatically purged to prevent unbounded catalog accumulation.
+5. **Cluster Diagnostics Endpoint**: `GET /api/v1/admin/maintenance/cluster-nodes` exposes real-time node cluster topology, status, and health metrics, secured with `@PreAuthorize("hasRole('ADMIN')")`.
+
+### 25.3 Fail-Fast Schema Governance & Migration Validation
+Flyway forward migration `V12__milestone_10_clustered_coordination.sql` adheres strictly to fail-fast DDL governance:
+- **No `IF NOT EXISTS` / `IF EXISTS`**: Explicit object creation guarantees that out-of-band schema drift or partial migrations immediately abort with PostgreSQL standard error codes (`42P07` for duplicate tables/indexes, `42701` for duplicate columns).
+- **Historical Immutability**: Migrations `V1` through `V11` remain strictly immutable, verified by automated SHA-256 and byte-length regression tests in `V12MigrationValidationTest`.
+- **Atomic Rollback**: In case of conflicting objects during migration, Flyway leaves the preceding baseline intact without corrupting production state.
+
+---
+
+## 26. Browser Extension Subsystem: Object Spy, Live Element Inspector & Local Staging (Phase E4)
+
+### 26.1 Architectural Objective & Zero-Server Overhead Model
+Phase E4 introduces native, in-browser Object Spy and Element Inspection capabilities to the OpenAutomate Manifest V3 extension, providing architectural alignment with Katalon Studio's Object Spy.
+Instead of requiring a server-side Chromium instance to render pages across remote networks:
+1. **Client-Native Inspection**: The extension injects an isolated inspector script (`content/spy-agent.js`) directly into any HTTP/HTTPS web application running in the user's active Chrome or Edge browser.
+2. **In-Page Uniqueness Engine**: Rather than round-tripping locator evaluation to the backend, `spy-agent.js` computes 8 canonical locator strategies and executes live in-page DOM queries (`document.querySelectorAll` and `document.evaluate`) directly inside the inspected document, providing instant match counts (`1 of 1 match (Unique)` or `N matches`).
+3. **Draggable Shadow DOM Floating HUD**: Injects `#openautomate-spy-hud-host` with an isolated Shadow Root (`attachShadow({ mode: 'open' })`) that prevents stylesheet contamination, rendering live inspection status (`SPYING`, `PAUSED`, `CAPTURED`), hover tag preview, controls (`Pause`, `Re-inspect`, `Close`), and toast banners.
+4. **Strict Privacy Sanitization**: Password inputs, credential tokens, and fields with sensitive autocomplete or names matching `secret|token|password|pin|cvv` have their `value` and `textPreview` unconditionally scrubbed to empty string (`""`) on both the client content agent and the background service worker before dispatching `SPY_ELEMENT_SELECTED`.
+5. **Phase E4 Local Staging Governance**: Inspected objects are staged strictly in browser session memory and React state (`status: 'STAGED_LOCAL'`). Zero HTTP calls are made to backend endpoints (`POST /api/v1/projects/{projectId}/objects`), preserving strict phase governance until Phase E5 backend synchronization.
+
+### 26.2 Mutual Exclusion & State Machine Guards
+Running Web Recorder and Object Spy simultaneously on the same tab causes click suppression and event listener collisions. The background service worker enforces strict mutual exclusion:
+- If Web Recorder is `RECORDING`, `SPY_START` is rejected with `SPY_CONFLICT_RECORDING`.
+- If Object Spy is `INSPECTING` or `ELEMENT_SELECTED`, `RECORDER_START` is rejected with `INVALID_STATE_TRANSITION`.
+- If Web Recorder is `PAUSED`, starting Object Spy is permitted.
+- Active tab closure (`chrome.tabs.onRemoved`) automatically transitions active spy sessions to `INTERRUPTED`.
+
+
+
 
 
 

@@ -18,6 +18,10 @@ import {
   Check,
   X,
   RefreshCw,
+  Chrome,
+  Lock,
+  Eye,
+  Info,
 } from 'lucide-react';
 import { api, ApiClientError } from '../../api/client';
 import {
@@ -25,7 +29,10 @@ import {
   RecordedStep,
   ActionType,
   TestCase,
+  ImportRecordedTestStep,
+  ImportRecordedTestCaseRequest,
 } from '../../types';
+import { useExtensionBridge } from '../../hooks/useExtensionBridge';
 import { ExecutionResultsModal } from '../execution/ExecutionResultsModal';
 import { loadExecutionSettings, toExecutionRequestPayload } from '../../utils/executionSettings';
 
@@ -33,6 +40,19 @@ interface WebRecorderSectionProps {
   projectId: string;
   onTestCaseSaved?: (testCase: TestCase) => void;
   onExecuteTestCase?: (testCaseId: string) => void;
+}
+
+const TEST_CASE_NAME_REGEX = /^[a-zA-Z0-9_-][a-zA-Z0-9_ -]{0,119}$/;
+
+function sanitizeDefaultTestCaseName(urlStr: string): string {
+  try {
+    const parsed = new URL(urlStr);
+    const hostWithoutWww = parsed.hostname.replace(/^www\./i, '');
+    const cleanHost = hostWithoutWww.replace(/[^a-zA-Z0-9_-]/g, ' ').replace(/\s+/g, ' ').trim();
+    return cleanHost ? `Recorded - ${cleanHost}` : 'Recorded - User Journey';
+  } catch {
+    return 'Recorded - User Journey';
+  }
 }
 
 export const WebRecorderSection: React.FC<WebRecorderSectionProps> = ({
@@ -97,6 +117,22 @@ export const WebRecorderSection: React.FC<WebRecorderSectionProps> = ({
   // Explicit Navigation State
   const [explicitNavUrl, setExplicitNavUrl] = useState('');
   const [isNavigating, setIsNavigating] = useState(false);
+
+  // Extension Bridge Hook (Stage E5B)
+  const extensionBridge = useExtensionBridge(projectId);
+  const [recorderMode, setRecorderMode] = useState<'EXTENSION' | 'SERVER'>('SERVER');
+  const [isImporting, setIsImporting] = useState(false);
+  const importOperationIdRef = useRef<string | null>(null);
+  const [inspectingStep, setInspectingStep] = useState<any | null>(null);
+
+  // Auto-switch to Extension mode if paired extension is detected
+  useEffect(() => {
+    if (extensionBridge.isExtensionDetected && extensionBridge.pairingStatus === 'PAIRED') {
+      setRecorderMode('EXTENSION');
+    }
+  }, [extensionBridge.isExtensionDetected, extensionBridge.pairingStatus]);
+
+  const isExtensionActive = extensionBridge.recorderStatus !== 'IDLE' || extensionBridge.recorderSteps.length > 0;
 
   // Polling ref to monitor active session state
   const sessionRef = useRef<WebRecorderSessionResponse | null>(session);
@@ -191,6 +227,167 @@ export const WebRecorderSection: React.FC<WebRecorderSectionProps> = ({
       setShowDiscardModal(false);
       setErrorMessage(null);
       setSuccessMessage(null);
+    }
+  };
+
+  const handleStartExtensionRecording = async () => {
+    const rawUrl = targetUrl.trim();
+    if (!rawUrl) {
+      setErrorMessage('Please enter a target URL to start recording');
+      return;
+    }
+
+    let normalizedUrl = rawUrl;
+    if (!normalizedUrl.startsWith('http://') && !normalizedUrl.startsWith('https://')) {
+      if (/^localhost:\d+/.test(normalizedUrl) || /^127\.0\.0\.1:\d+/.test(normalizedUrl)) {
+        normalizedUrl = 'http://' + normalizedUrl;
+      } else if (!/^[a-zA-Z][a-zA-Z0-9+.-]*:(\/\/)?/.test(normalizedUrl)) {
+        normalizedUrl = 'https://' + normalizedUrl;
+      }
+    }
+
+    try {
+      const parsed = new URL(normalizedUrl);
+      if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+        setErrorMessage('Only http:// and https:// URLs can be recorded.');
+        return;
+      }
+    } catch {
+      setErrorMessage('Please enter a valid URL (e.g. https://www.saucedemo.com/)');
+      return;
+    }
+
+    setIsStarting(true);
+    setErrorMessage(null);
+    setSuccessMessage(null);
+    setSavedTestCase(null);
+    try {
+      const res = await extensionBridge.startRecording(normalizedUrl);
+      if (!res.success) {
+        const errorMsg = typeof res.error === 'object' ? (res.error as any)?.message : res.error;
+        setErrorMessage(errorMsg || 'Failed to start browser extension recording.');
+      } else {
+        setTestCaseName(sanitizeDefaultTestCaseName(normalizedUrl));
+      }
+    } catch (err: any) {
+      setErrorMessage(err.message || 'Failed to start browser extension recording.');
+    } finally {
+      setIsStarting(false);
+    }
+  };
+
+  const handleImportExtensionRecording = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const cleanName = testCaseName.trim();
+    if (!cleanName) {
+      setErrorMessage('Test case name is required to import recording');
+      return;
+    }
+
+    if (!TEST_CASE_NAME_REGEX.test(cleanName)) {
+      setErrorMessage(
+        'Test case name must contain only letters, numbers, hyphens, underscores, or spaces, and cannot start with space (no dots or special characters allowed).'
+      );
+      return;
+    }
+
+    if (extensionBridge.recorderSteps.length === 0) {
+      setErrorMessage('Cannot import empty recording. Please record at least one interaction.');
+      return;
+    }
+
+    setIsImporting(true);
+    setErrorMessage(null);
+    setSuccessMessage(null);
+
+    if (!importOperationIdRef.current) {
+      importOperationIdRef.current = 'imp_' + Date.now() + '_' + Math.random().toString(36).slice(2, 9);
+    }
+    const operationId = importOperationIdRef.current;
+
+    const tags = testCaseTags
+      .split(',')
+      .map((t) => t.trim())
+      .filter(Boolean);
+
+    const mappedSteps: ImportRecordedTestStep[] = extensionBridge.recorderSteps.map((s, idx) => {
+      const actionType = s.action || 'CLICK';
+      const params: Record<string, any> = {};
+      if (s.targetUrl) params.url = s.targetUrl;
+      if (s.textValue !== undefined) params.text = s.textValue;
+      if (s.optionValue !== undefined) params.optionValue = s.optionValue;
+      if (s.optionLabel !== undefined) params.optionLabel = s.optionLabel;
+      if (s.key !== undefined) params.key = s.key;
+      if (s.navigatedTo) params.navigatedTo = s.navigatedTo;
+
+      const locators = Array.isArray(s.locators)
+        ? s.locators.map((loc: any, pIdx: number) => ({
+            strategy: loc.strategy,
+            value: loc.value,
+            priority: loc.priority || pIdx + 1,
+            uniquenessScore: loc.uniquenessScore,
+            matchCount: loc.matchCount,
+          }))
+        : [];
+
+      return {
+        clientSequence: s.sequence || idx + 1,
+        action: actionType,
+        targetUrl: s.targetUrl,
+        navigatedTo: s.navigatedTo,
+        targetDescription: s.targetDescription,
+        suggestedObjectName: s.suggestedObjectName,
+        parameters: params,
+        locators,
+        isSensitive: !!s.isSensitive,
+        submitter: s.submitter,
+      };
+    });
+
+    const payload: ImportRecordedTestCaseRequest = {
+      recordingSessionId: extensionBridge.activeRecorderSessionId || ('ext_' + Date.now()),
+      importOperationId: operationId,
+      name: cleanName,
+      description: testCaseDescription.trim() || undefined,
+      tags,
+      steps: mappedSteps,
+    };
+
+    try {
+      const res = await api.importRecordedTestCase(projectId, payload);
+      setSavedTestCase(res.testCase);
+      if (res.isReplay) {
+        setSuccessMessage(`Idempotent replay: Test Case "${res.testCase.name}" already imported.`);
+      } else {
+        setSuccessMessage(
+          `Test Case "${res.testCase.name}" successfully imported with ${res.importedStepCount} steps and ${res.createdObjects.length} objects created!`
+        );
+      }
+      importOperationIdRef.current = null;
+      extensionBridge.clearRecorderBuffer();
+      if (onTestCaseSaved) {
+        onTestCaseSaved(res.testCase);
+      }
+    } catch (err: unknown) {
+      if (err instanceof ApiClientError) {
+        if (err.status === 409) {
+          if (err.message && err.message.toLowerCase().includes('already exists')) {
+            setErrorMessage(err.message);
+          } else {
+            setErrorMessage('Git repository conflict: uncommitted or staged changes exist. Please commit or reset your workspace before importing.');
+          }
+        } else if (err.status === 422) {
+          setErrorMessage(`Import payload validation error: ${err.message}`);
+        } else {
+          setErrorMessage(err.message);
+        }
+      } else if (err instanceof Error) {
+        setErrorMessage(err.message);
+      } else {
+        setErrorMessage('Failed to import recorded test case');
+      }
+    } finally {
+      setIsImporting(false);
     }
   };
 
@@ -291,7 +488,15 @@ export const WebRecorderSection: React.FC<WebRecorderSectionProps> = ({
 
   const handleSaveTestCase = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!session || !testCaseName.trim()) return;
+    const cleanName = testCaseName.trim();
+    if (!session || !cleanName) return;
+
+    if (!TEST_CASE_NAME_REGEX.test(cleanName)) {
+      setErrorMessage(
+        'Test case name must contain only letters, numbers, hyphens, underscores, or spaces, and cannot start with space (no dots or special characters allowed).'
+      );
+      return;
+    }
 
     setIsSaving(true);
     setErrorMessage(null);
@@ -304,7 +509,7 @@ export const WebRecorderSection: React.FC<WebRecorderSectionProps> = ({
 
     try {
       const created = await api.saveRecordedTestCase(projectId, session.sessionId, {
-        name: testCaseName.trim(),
+        name: cleanName,
         description: testCaseDescription.trim() || undefined,
         tags,
       });
@@ -423,6 +628,10 @@ export const WebRecorderSection: React.FC<WebRecorderSectionProps> = ({
       case 'SET_TEXT':
       case 'CLEAR_TEXT':
         return 'bg-purple-500/10 text-purple-400 border-purple-500/20';
+      case 'SELECT_OPTION':
+        return 'bg-indigo-500/10 text-indigo-400 border-indigo-500/20';
+      case 'PRESS_KEY':
+        return 'bg-pink-500/10 text-pink-400 border-pink-500/20';
       case 'VERIFY_ELEMENT_VISIBLE':
       case 'VERIFY_TEXT':
       case 'VERIFY_TEXT_EQUALS':
@@ -499,6 +708,53 @@ export const WebRecorderSection: React.FC<WebRecorderSectionProps> = ({
             </button>
           </div>
         )}
+
+        {!session && isExtensionActive && (
+          <div className="flex items-center gap-2">
+            {extensionBridge.recorderStatus === 'RECORDING' && (
+              <button
+                onClick={() => extensionBridge.pauseRecording()}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 border border-amber-500/30 transition-colors"
+              >
+                <Pause className="w-3.5 h-3.5" />
+                <span>Pause</span>
+              </button>
+            )}
+
+            {extensionBridge.recorderStatus === 'PAUSED' && (
+              <button
+                onClick={() => extensionBridge.resumeRecording()}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 transition-colors"
+              >
+                <Play className="w-3.5 h-3.5" />
+                <span>Resume</span>
+              </button>
+            )}
+
+            {extensionBridge.recorderStatus !== 'STOPPED' && (
+              <button
+                onClick={() => extensionBridge.stopRecording()}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-700 hover:bg-slate-600 text-slate-200 border border-slate-600 transition-colors"
+              >
+                <Square className="w-3.5 h-3.5 fill-current" />
+                <span>Stop</span>
+              </button>
+            )}
+
+            <button
+              onClick={() => {
+                extensionBridge.discardRecording();
+                importOperationIdRef.current = null;
+                setErrorMessage(null);
+                setSuccessMessage(null);
+              }}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/20 transition-colors"
+            >
+              <Trash2 className="w-3.5 h-3.5" />
+              <span>Discard</span>
+            </button>
+          </div>
+        )}
       </div>
 
       {/* Error & Success Feedback Banners */}
@@ -530,8 +786,156 @@ export const WebRecorderSection: React.FC<WebRecorderSectionProps> = ({
         </div>
       )}
 
-      {/* Launcher View (When no session is active) */}
-      {!session && (
+      {/* Mode Switcher Tabs (When neither session is active) */}
+      {!session && !isExtensionActive && (
+        <div className="flex items-center justify-between border-b border-slate-800 pb-2">
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => setRecorderMode('EXTENSION')}
+              className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors ${
+                recorderMode === 'EXTENSION'
+                  ? 'bg-red-600 text-white shadow-sm'
+                  : 'bg-slate-800 text-slate-400 hover:text-slate-200'
+              }`}
+            >
+              <Chrome className="w-3.5 h-3.5" />
+              <span>Browser Extension</span>
+              {extensionBridge.pairingStatus === 'PAIRED' && (
+                <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+              )}
+            </button>
+
+            <button
+              onClick={() => setRecorderMode('SERVER')}
+              className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors ${
+                recorderMode === 'SERVER'
+                  ? 'bg-red-600 text-white shadow-sm'
+                  : 'bg-slate-800 text-slate-400 hover:text-slate-200'
+              }`}
+            >
+              <Layers className="w-3.5 h-3.5" />
+              <span>Playwright Engine</span>
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Extension Launcher View */}
+      {!session && !isExtensionActive && recorderMode === 'EXTENSION' && (
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <div className="lg:col-span-7 p-6 rounded-2xl bg-slate-800/80 border border-slate-700/80 space-y-5 shadow-sm">
+            <div>
+              <h3 className="text-sm font-bold text-white flex items-center gap-2">
+                <Chrome className="w-4 h-4 text-red-400" />
+                <span>Start Extension Recording Session</span>
+              </h3>
+              <p className="text-xs text-slate-400 mt-1">
+                Record real user interactions inside your active browser with the OpenAutomate Extension.
+              </p>
+            </div>
+
+            {/* Extension Pairing Status Banner */}
+            {!extensionBridge.isExtensionDetected ? (
+              <div className="p-4 rounded-xl bg-amber-500/10 border border-amber-500/20 text-xs text-amber-300 flex items-start gap-3">
+                <AlertCircle className="w-4 h-4 mt-0.5 flex-shrink-0" />
+                <div>
+                  <p className="font-semibold">Extension Not Detected</p>
+                  <p className="text-amber-400/80 mt-0.5">
+                    Please install the OpenAutomate Browser Extension and ensure it is enabled in your browser extensions tab.
+                  </p>
+                </div>
+              </div>
+            ) : extensionBridge.pairingStatus !== 'PAIRED' ? (
+              <div className="p-4 rounded-xl bg-sky-500/10 border border-sky-500/20 text-xs text-sky-300 flex items-center justify-between gap-3">
+                <div className="flex items-center gap-2.5">
+                  <Shield className="w-4 h-4 flex-shrink-0" />
+                  <span>Extension detected ({extensionBridge.extensionVersion || '1.0.0'}). Pairing required to record.</span>
+                </div>
+                <button
+                  onClick={() => extensionBridge.requestPairing(projectId)}
+                  disabled={extensionBridge.isPairingLoading}
+                  className="px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-white font-semibold text-xs transition-colors"
+                >
+                  {extensionBridge.isPairingLoading ? 'Pairing...' : 'Pair Extension'}
+                </button>
+              </div>
+            ) : (
+              <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-xs text-emerald-300 flex items-center gap-2">
+                <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+                <span>Paired with OpenAutomate Extension (v{extensionBridge.extensionVersion || '1.0.0'})</span>
+              </div>
+            )}
+
+            <div className="space-y-4">
+              <div>
+                <label className="block text-xs font-medium text-slate-300 mb-1.5">
+                  Target Website URL
+                </label>
+                <div className="relative">
+                  <Globe className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+                  <input
+                    type="url"
+                    value={targetUrl}
+                    onChange={(e) => setTargetUrl(e.target.value)}
+                    placeholder="https://example.com"
+                    className="w-full pl-10 pr-4 py-2.5 bg-slate-900/90 border border-slate-700 rounded-xl text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-red-500 transition-all font-mono"
+                  />
+                </div>
+              </div>
+
+              <div className="pt-2">
+                <button
+                  onClick={handleStartExtensionRecording}
+                  disabled={isStarting || !extensionBridge.isExtensionDetected || extensionBridge.pairingStatus !== 'PAIRED'}
+                  className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-xl font-bold text-sm bg-gradient-to-r from-red-600 to-rose-600 hover:from-red-500 hover:to-rose-500 text-white shadow-md transition-all disabled:opacity-50"
+                >
+                  {isStarting ? (
+                    <>
+                      <RefreshCw className="w-4 h-4 animate-spin" />
+                      <span>Opening Browser Tab...</span>
+                    </>
+                  ) : (
+                    <>
+                      <Radio className="w-4 h-4 animate-pulse" />
+                      <span>Launch & Record with Extension</span>
+                    </>
+                  )}
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div className="lg:col-span-5 p-6 rounded-2xl bg-slate-800/40 border border-slate-700/60 space-y-4 text-xs text-slate-400">
+            <h4 className="font-bold text-slate-200 flex items-center gap-2 text-sm">
+              <Sparkles className="w-4 h-4 text-amber-400" />
+              <span>Manifest V3 In-Browser Recorder</span>
+            </h4>
+            <div className="space-y-3">
+              <div className="flex items-start gap-2.5">
+                <Layers className="w-4 h-4 text-slate-300 mt-0.5 flex-shrink-0" />
+                <p>
+                  <strong className="text-slate-200">Native Dropdown & Form Capture:</strong> Captures native &lt;select&gt; options, submit buttons, and targeted Enter keypresses cleanly.
+                </p>
+              </div>
+              <div className="flex items-start gap-2.5">
+                <Shield className="w-4 h-4 text-emerald-400 mt-0.5 flex-shrink-0" />
+                <p>
+                  <strong className="text-slate-200">Strict Secret Masking:</strong> Sensitive password fields are automatically sanitized to empty strings before persistence.
+                </p>
+              </div>
+              <div className="flex items-start gap-2.5">
+                <Globe className="w-4 h-4 text-sky-400 mt-0.5 flex-shrink-0" />
+                <p>
+                  <strong className="text-slate-200">Atomic Git Import:</strong> Generates reusable test objects and version-controlled YAML test cases atomically under project lock.
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Server Playwright Launcher View */}
+      {!session && !isExtensionActive && recorderMode === 'SERVER' && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
           <div className="lg:col-span-7 p-6 rounded-2xl bg-slate-800/80 border border-slate-700/80 space-y-5 shadow-sm">
             <div>
@@ -619,6 +1023,239 @@ export const WebRecorderSection: React.FC<WebRecorderSectionProps> = ({
                 <p>
                   <strong className="text-slate-200">Object Repository Reuse:</strong> Interacting with the same button or input multiple times reuses the same test object.
                 </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Extension Active Recording Workspace */}
+      {!session && isExtensionActive && (
+        <div className="space-y-6">
+          {/* Status Bar */}
+          <div className="p-4 rounded-xl bg-slate-800/90 border border-slate-700 flex flex-col md:flex-row md:items-center justify-between gap-3 text-xs">
+            <div className="flex items-center gap-3">
+              <span className="relative flex h-3 w-3">
+                {extensionBridge.recorderStatus === 'RECORDING' ? (
+                  <>
+                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75"></span>
+                    <span className="relative inline-flex rounded-full h-3 w-3 bg-red-500"></span>
+                  </>
+                ) : extensionBridge.recorderStatus === 'PAUSED' ? (
+                  <span className="relative inline-flex rounded-full h-3 w-3 bg-amber-500"></span>
+                ) : (
+                  <span className="relative inline-flex rounded-full h-3 w-3 bg-slate-500"></span>
+                )}
+              </span>
+              <div>
+                <div className="flex items-center gap-2">
+                  <span className="font-bold text-white uppercase tracking-wider text-[11px]">
+                    {extensionBridge.recorderStatus}
+                  </span>
+                  <span className="text-slate-400">•</span>
+                  <span className="font-semibold text-slate-200">Browser Extension Session</span>
+                </div>
+                {extensionBridge.activeRecorderUrl && (
+                  <span className="text-slate-400 font-mono text-[11px] truncate max-w-md inline-block">
+                    {extensionBridge.activeRecorderUrl}
+                  </span>
+                )}
+              </div>
+            </div>
+          </div>
+
+          {/* Timeline & Import Form Grid */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            {/* Left 8 cols: Step Timeline */}
+            <div className="lg:col-span-8 space-y-4">
+              <div className="p-5 rounded-2xl bg-slate-800/80 border border-slate-700/80 space-y-4 shadow-sm">
+                <div className="flex items-center justify-between">
+                  <h3 className="text-sm font-bold text-white flex items-center gap-2">
+                    <Layers className="w-4 h-4 text-red-400" />
+                    <span>Recorded Steps ({extensionBridge.recorderSteps.length})</span>
+                  </h3>
+                </div>
+
+                {extensionBridge.recorderSteps.length === 0 ? (
+                  <div className="text-center py-12 px-4 rounded-xl border border-dashed border-slate-700 bg-slate-900/50">
+                    <Radio className="w-8 h-8 text-red-400/50 mx-auto mb-2 animate-pulse" />
+                    <p className="text-xs text-slate-400 font-medium">
+                      Waiting for interactions in the browser tab...
+                    </p>
+                    <p className="text-[11px] text-slate-500 mt-1">
+                      Navigate, click buttons, select options, or fill inputs in the opened tab.
+                    </p>
+                  </div>
+                ) : (
+                  <div className="space-y-2.5">
+                    {extensionBridge.recorderSteps.map((step: any, index: number) => {
+                      const isNeedsReview =
+                        (step.action === 'SELECT_OPTION' && !step.optionValue) ||
+                        (step.action === 'SUBMIT');
+
+                      return (
+                        <div
+                          key={step.sequence || index}
+                          className="flex items-center justify-between gap-3 p-3 rounded-xl bg-slate-900/90 border border-slate-700/80 hover:border-slate-600 transition-colors text-xs"
+                        >
+                          <div className="flex items-center gap-3 min-w-0">
+                            <span className="font-mono text-slate-500 font-bold w-5 text-right flex-shrink-0">
+                              {step.sequence || index + 1}.
+                            </span>
+
+                            <span
+                              className={`px-2 py-0.5 rounded text-[10px] font-bold tracking-wider uppercase border flex-shrink-0 ${getActionBadgeColor(
+                                step.action
+                              )}`}
+                            >
+                              {step.action}
+                            </span>
+
+                            <div className="min-w-0">
+                              <p className="text-slate-200 font-medium truncate">
+                                {step.targetDescription || (step.targetUrl ? `Navigate to ${step.targetUrl}` : step.suggestedObjectName || 'Element Interaction')}
+                              </p>
+
+                              <div className="flex items-center gap-2 text-[11px] text-slate-400 mt-0.5">
+                                {step.targetUrl && (
+                                  <span className="font-mono truncate max-w-xs">{step.targetUrl}</span>
+                                )}
+                                {step.isSensitive && (
+                                  <span className="inline-flex items-center gap-1 text-amber-400 bg-amber-500/10 px-1.5 py-0.2 rounded border border-amber-500/20 text-[10px]">
+                                    <Lock className="w-2.5 h-2.5" />
+                                    <span>Masked</span>
+                                  </span>
+                                )}
+                                {step.textValue && !step.isSensitive && (
+                                  <span className="font-mono text-slate-300 truncate">
+                                    "{step.textValue}"
+                                  </span>
+                                )}
+                                {step.optionValue && (
+                                  <span className="font-mono text-indigo-300">
+                                    value: "{step.optionValue}"
+                                  </span>
+                                )}
+                                {step.key && (
+                                  <span className="font-mono text-pink-300">
+                                    key: {step.key}
+                                  </span>
+                                )}
+                                {step.submitter && (
+                                  <span className="text-[10px] text-slate-500">
+                                    via &lt;{step.submitter.tagName || 'button'}&gt;
+                                  </span>
+                                )}
+                              </div>
+                            </div>
+                          </div>
+
+                          <div className="flex items-center gap-2 flex-shrink-0">
+                            {isNeedsReview ? (
+                              <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-500/10 text-amber-400 border border-amber-500/20">
+                                Review Needed
+                              </span>
+                            ) : (
+                              <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+                                Valid
+                              </span>
+                            )}
+
+                            <button
+                              onClick={() => setInspectingStep(step)}
+                              className="p-1 text-slate-400 hover:text-sky-400 rounded hover:bg-slate-800 transition-colors"
+                              title="Inspect Locators"
+                            >
+                              <Eye className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* Right 4 cols: Import as Test Case Form */}
+            <div className="lg:col-span-4 space-y-4">
+              <div className="p-5 rounded-2xl bg-slate-800/80 border border-slate-700/80 space-y-4 shadow-sm">
+                <h3 className="text-sm font-bold text-white flex items-center gap-2">
+                  <Sparkles className="w-4 h-4 text-red-400" />
+                  <span>Import as Test Case</span>
+                </h3>
+
+                <div className="p-2.5 rounded-lg bg-sky-950/40 border border-sky-800/50 text-[11px] text-sky-200 leading-relaxed flex items-start gap-2">
+                  <Info className="w-4 h-4 text-sky-400 shrink-0 mt-0.5" />
+                  <span>
+                    Importing your recorded steps creates the test case and object repository items, and automatically clears the extension recording buffer and browser HUD.
+                  </span>
+                </div>
+
+                <form onSubmit={handleImportExtensionRecording} className="space-y-4">
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-300 mb-1">
+                      Test Case Name *
+                    </label>
+                    <input
+                      type="text"
+                      value={testCaseName}
+                      onChange={(e) => setTestCaseName(e.target.value)}
+                      placeholder="e.g. Recorded Checkout Flow"
+                      required
+                      className="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-lg text-xs text-white placeholder-slate-500 focus:outline-none focus:border-red-500"
+                    />
+                    <p className="text-[10px] text-slate-500 mt-1">
+                      Letters, numbers, spaces, hyphens, and underscores only (no dots).
+                    </p>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-300 mb-1">
+                      Description
+                    </label>
+                    <textarea
+                      value={testCaseDescription}
+                      onChange={(e) => setTestCaseDescription(e.target.value)}
+                      rows={2}
+                      placeholder="Brief summary of the recorded test..."
+                      className="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-lg text-xs text-white placeholder-slate-500 focus:outline-none focus:border-red-500 resize-none"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-300 mb-1">
+                      Tags (comma-separated)
+                    </label>
+                    <input
+                      type="text"
+                      value={testCaseTags}
+                      onChange={(e) => setTestCaseTags(e.target.value)}
+                      placeholder="smoke, recorded, extension"
+                      className="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-lg text-xs text-white placeholder-slate-500 focus:outline-none focus:border-red-500 font-mono"
+                    />
+                  </div>
+
+                  <div className="pt-2">
+                    <button
+                      type="submit"
+                      disabled={isImporting || extensionBridge.recorderSteps.length === 0 || !testCaseName.trim()}
+                      className="w-full py-2.5 px-4 rounded-xl font-bold text-xs bg-gradient-to-r from-red-600 to-rose-600 hover:from-red-500 hover:to-rose-500 text-white shadow-md transition-all disabled:opacity-50 flex items-center justify-center gap-2"
+                    >
+                      {isImporting ? (
+                        <>
+                          <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                          <span>Importing Recording...</span>
+                        </>
+                      ) : (
+                        <>
+                          <CheckCircle2 className="w-3.5 h-3.5" />
+                          <span>Import Test Case ({extensionBridge.recorderSteps.length} Steps)</span>
+                        </>
+                      )}
+                    </button>
+                  </div>
+                </form>
               </div>
             </div>
           </div>
@@ -848,6 +1485,9 @@ export const WebRecorderSection: React.FC<WebRecorderSectionProps> = ({
                       required
                       className="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-lg text-xs text-white placeholder-slate-500 focus:outline-none focus:border-teal-500"
                     />
+                    <p className="text-[10px] text-slate-500 mt-1">
+                      Letters, numbers, spaces, hyphens, and underscores only (no dots).
+                    </p>
                   </div>
 
                   <div>
@@ -1009,6 +1649,128 @@ export const WebRecorderSection: React.FC<WebRecorderSectionProps> = ({
                 className="px-4 py-1.5 rounded-lg text-xs bg-red-600 hover:bg-red-500 text-white font-bold transition-colors"
               >
                 Discard Recording
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Review Drawer / Modal for Extension Recorded Step */}
+      {inspectingStep && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm animate-in fade-in duration-150">
+          <div className="w-full max-w-2xl bg-slate-900 border border-slate-700 rounded-2xl shadow-2xl flex flex-col max-h-[85vh] overflow-hidden">
+            <div className="flex items-center justify-between p-4 border-b border-slate-800 bg-slate-800/50">
+              <div className="flex items-center gap-2">
+                <Info className="w-4 h-4 text-sky-400" />
+                <h3 className="text-sm font-bold text-white">
+                  Step #{inspectingStep.sequence || 1} Details: {inspectingStep.action}
+                </h3>
+              </div>
+              <button
+                onClick={() => setInspectingStep(null)}
+                className="p-1 text-slate-400 hover:text-white rounded-lg hover:bg-slate-700/50"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="p-5 overflow-y-auto space-y-4 text-xs">
+              {inspectingStep.action === 'SUBMIT' && (
+                <div className="p-3 rounded-xl bg-sky-500/10 border border-sky-500/20 text-xs text-sky-300 flex items-start gap-2.5">
+                  <Info className="w-4 h-4 flex-shrink-0 mt-0.5 text-sky-400" />
+                  <div className="leading-relaxed">
+                    <span className="font-semibold text-sky-200">Informational Note:</span> This modal allows reviewing the form submit event. When imported into OpenAutomate, the backend automatically converts this into an atomic click on the submit button. You do not need to make any edits here.
+                  </div>
+                </div>
+              )}
+
+              <div>
+                <span className="text-slate-400 font-medium">Target Description:</span>
+                <p className="text-slate-200 mt-0.5 font-mono">{inspectingStep.targetDescription || 'N/A'}</p>
+              </div>
+
+              {inspectingStep.targetUrl && (
+                <div>
+                  <span className="text-slate-400 font-medium">Target URL:</span>
+                  <p className="text-slate-200 mt-0.5 font-mono break-all">{inspectingStep.targetUrl}</p>
+                </div>
+              )}
+
+              {inspectingStep.textValue && !inspectingStep.isSensitive && (
+                <div>
+                  <span className="text-slate-400 font-medium">Input Text:</span>
+                  <p className="text-slate-200 mt-0.5 font-mono">"{inspectingStep.textValue}"</p>
+                </div>
+              )}
+
+              {inspectingStep.optionValue && (
+                <div>
+                  <span className="text-slate-400 font-medium">Option Value:</span>
+                  <p className="text-indigo-300 mt-0.5 font-mono">"{inspectingStep.optionValue}"</p>
+                </div>
+              )}
+
+              {inspectingStep.optionLabel && (
+                <div>
+                  <span className="text-slate-400 font-medium">Option Label:</span>
+                  <p className="text-slate-200 mt-0.5 font-mono">"{inspectingStep.optionLabel}"</p>
+                </div>
+              )}
+
+              {inspectingStep.key && (
+                <div>
+                  <span className="text-slate-400 font-medium">Pressed Key:</span>
+                  <p className="text-pink-300 mt-0.5 font-mono">{inspectingStep.key}</p>
+                </div>
+              )}
+
+              {inspectingStep.submitter && (
+                <div>
+                  <span className="text-slate-400 font-medium">Form Submitter Metadata:</span>
+                  <div className="mt-1 bg-slate-950 p-2.5 rounded-lg border border-slate-800 font-mono text-slate-300">
+                    <p>Tag: &lt;{inspectingStep.submitter.tagName || 'button'}&gt;</p>
+                    {inspectingStep.submitter.text && <p>Text: "{inspectingStep.submitter.text}"</p>}
+                    {inspectingStep.submitter.id && <p>ID: {inspectingStep.submitter.id}</p>}
+                    {inspectingStep.submitter.name && <p>Name: {inspectingStep.submitter.name}</p>}
+                  </div>
+                </div>
+              )}
+
+              <div>
+                <span className="text-slate-400 font-medium">Captured Locator Candidates:</span>
+                {Array.isArray(inspectingStep.locators) && inspectingStep.locators.length > 0 ? (
+                  <div className="mt-2 divide-y divide-slate-800 rounded-lg border border-slate-800 bg-slate-950/60 overflow-hidden">
+                    {inspectingStep.locators.map((loc: any, idx: number) => (
+                      <div key={idx} className="p-2.5 flex items-center justify-between gap-3 text-xs">
+                        <div className="flex items-center gap-2 min-w-0">
+                          <span className="px-1.5 py-0.5 rounded bg-slate-800 text-[10px] font-mono text-sky-400">
+                            {loc.strategy}
+                          </span>
+                          <span className="font-mono text-slate-300 truncate">{loc.value}</span>
+                        </div>
+                        <div className="flex items-center gap-2 flex-shrink-0 text-[11px] text-slate-400">
+                          <span>Priority {loc.priority || idx + 1}</span>
+                          {loc.matchCount !== undefined && (
+                            <span className={loc.matchCount === 1 ? 'text-emerald-400' : 'text-amber-400'}>
+                              matches: {loc.matchCount}
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="text-slate-500 mt-1 italic">No locators required for this step.</p>
+                )}
+              </div>
+            </div>
+
+            <div className="p-3 border-t border-slate-800 bg-slate-800/30 flex justify-end">
+              <button
+                onClick={() => setInspectingStep(null)}
+                className="px-4 py-1.5 rounded-lg text-xs font-semibold bg-slate-700 hover:bg-slate-600 text-white"
+              >
+                Close
               </button>
             </div>
           </div>
