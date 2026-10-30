@@ -19,6 +19,7 @@ import {
 import { ProjectMember, ProjectRole } from '../../types';
 import { api, ApiClientError } from '../../api/client';
 import { useAuth } from '../../context/AuthContext';
+import { ds, TopCardHighlight } from '../../styles/design-system';
 
 interface ProjectMembersSectionProps {
   projectId: string;
@@ -227,76 +228,79 @@ export const ProjectMembersSection: React.FC<ProjectMembersSectionProps> = ({ pr
   return (
     <div className="space-y-6">
       {/* Header bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-5 rounded-2xl bg-slate-800/80 border border-slate-700/80 shadow-md">
-        <div className="flex items-center gap-3">
-          <div className="p-2.5 rounded-xl bg-brand-500/10 text-brand-400 border border-brand-500/20">
-            <Users className="w-6 h-6" />
-          </div>
-          <div>
-            <div className="flex items-center gap-2">
-              <h2 className="text-xl font-bold text-white tracking-tight">Project Members</h2>
-              <span className="text-xs px-2 py-0.5 rounded-full bg-slate-700 text-slate-300">
-                {members.length} {members.length === 1 ? 'member' : 'members'}
-              </span>
+      <div className={`p-5 ${ds.card.base}`}>
+        <TopCardHighlight />
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <div className="p-2.5 rounded-xl bg-primary/10 text-primary border border-primary/20 shadow-[0_0_15px_-3px_var(--glow-primary)]">
+              <Users className="w-6 h-6" />
             </div>
-            <p className="text-xs text-slate-400 mt-0.5">
-              Manage member roles and collaborator access for this project.
-            </p>
+            <div>
+              <div className="flex items-center gap-2">
+                <h2 className="text-xl font-bold text-foreground tracking-tight">Project Members</h2>
+                <span className="text-xs font-mono px-2 py-0.5 rounded-md bg-card text-muted-foreground border border-border">
+                  {members.length} {members.length === 1 ? 'member' : 'members'}
+                </span>
+              </div>
+              <p className="text-xs text-muted-foreground mt-0.5">
+                Manage member roles and collaborator access for this project.
+              </p>
+            </div>
           </div>
-        </div>
 
-        <div className="flex items-center gap-2">
-          <button
-            onClick={() => fetchMembers()}
-            disabled={isLoading}
-            className="p-2 rounded-xl text-slate-400 hover:text-white bg-slate-700/50 hover:bg-slate-700 transition-colors"
-            title="Refresh members"
-            aria-label="Refresh members"
-          >
-            <RefreshCw className={`w-4 h-4 ${isLoading ? 'animate-spin' : ''}`} />
-          </button>
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => fetchMembers()}
+              disabled={isLoading}
+              className="p-2 rounded-lg text-muted-foreground hover:text-foreground bg-card hover:bg-card/80 border border-border transition-colors"
+              title="Refresh members"
+              aria-label="Refresh members"
+            >
+              <RefreshCw className={`w-4 h-4 ${isLoading ? 'animate-spin' : ''}`} />
+            </button>
 
-          {canManageMembers && (
-            <>
-              <button
-                onClick={() => {
-                  setTransferError(null);
-                  setTransferEmail('');
-                  setIsTransferModalOpen(true);
-                }}
-                className="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-semibold rounded-xl bg-purple-500/10 hover:bg-purple-500/20 text-purple-300 border border-purple-500/30 transition-colors"
-              >
-                <ArrowRightLeft className="w-3.5 h-3.5" />
-                <span>Transfer Ownership</span>
-              </button>
+            {canManageMembers && (
+              <>
+                <button
+                  onClick={() => {
+                    setTransferError(null);
+                    setTransferEmail('');
+                    setIsTransferModalOpen(true);
+                  }}
+                  className="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-mono font-semibold rounded-lg bg-purple-500/10 hover:bg-purple-500/20 text-purple-300 border border-purple-500/30 transition-colors"
+                >
+                  <ArrowRightLeft className="w-3.5 h-3.5" />
+                  <span>Transfer Ownership</span>
+                </button>
 
-              <button
-                onClick={() => {
-                  setAddError(null);
-                  setAddEmail('');
-                  setAddRole('VIEWER');
-                  setIsAddModalOpen(true);
-                }}
-                className="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold rounded-xl bg-brand-600 hover:bg-brand-500 text-white shadow transition-colors"
-              >
-                <UserPlus className="w-4 h-4" />
-                <span>Add Member</span>
-              </button>
-            </>
-          )}
+                <button
+                  onClick={() => {
+                    setAddError(null);
+                    setAddEmail('');
+                    setAddRole('VIEWER');
+                    setIsAddModalOpen(true);
+                  }}
+                  className={ds.button.primary}
+                >
+                  <UserPlus className="w-4 h-4" />
+                  <span>Add Member</span>
+                </button>
+              </>
+            )}
+          </div>
         </div>
       </div>
 
       {/* Success Notification */}
       {successMessage && (
-        <div className="p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-between text-emerald-300 text-sm">
+        <div className="p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-between text-emerald-400 text-sm">
           <div className="flex items-center gap-2.5">
             <CheckCircle2 className="w-5 h-5 flex-shrink-0" />
             <span>{successMessage}</span>
           </div>
           <button
             onClick={() => setSuccessMessage(null)}
-            className="text-emerald-400 hover:text-emerald-200"
+            className="text-emerald-400 hover:text-foreground"
           >
             <X className="w-4 h-4" />
           </button>
@@ -305,14 +309,14 @@ export const ProjectMembersSection: React.FC<ProjectMembersSectionProps> = ({ pr
 
       {/* Error Notification */}
       {errorMessage && (
-        <div className="p-4 rounded-xl bg-red-500/10 border border-red-500/30 flex items-center justify-between text-red-300 text-sm">
+        <div className="p-4 rounded-xl bg-destructive/10 border border-destructive/30 flex items-center justify-between text-destructive text-sm">
           <div className="flex items-center gap-2.5">
             <AlertCircle className="w-5 h-5 flex-shrink-0" />
             <span>{errorMessage}</span>
           </div>
           <button
             onClick={() => setErrorMessage(null)}
-            className="text-red-400 hover:text-red-200"
+            className="text-destructive hover:text-foreground"
           >
             <X className="w-4 h-4" />
           </button>
@@ -320,30 +324,31 @@ export const ProjectMembersSection: React.FC<ProjectMembersSectionProps> = ({ pr
       )}
 
       {/* Members List Table */}
-      <div className="rounded-2xl bg-slate-800/80 border border-slate-700/80 shadow-md overflow-hidden">
+      <div className={`p-0 overflow-hidden ${ds.card.base}`}>
+        <TopCardHighlight />
         {isLoading ? (
-          <div className="p-8 text-center text-slate-400 flex flex-col items-center justify-center gap-2">
-            <RefreshCw className="w-6 h-6 animate-spin text-brand-400" />
-            <span className="text-sm">Loading project members...</span>
+          <div className="p-8 text-center text-muted-foreground flex flex-col items-center justify-center gap-2">
+            <RefreshCw className="w-6 h-6 animate-spin text-primary" />
+            <span className="text-sm font-mono">Loading project members...</span>
           </div>
         ) : members.length === 0 ? (
-          <div className="p-12 text-center text-slate-400">
-            <Users className="w-10 h-10 text-slate-500 mx-auto mb-3" />
-            <p className="text-base font-semibold text-slate-300">No members found</p>
-            <p className="text-xs text-slate-500 mt-1">This project currently has no assigned members.</p>
+          <div className="p-12 text-center text-muted-foreground">
+            <Users className="w-10 h-10 text-muted-foreground/40 mx-auto mb-3" />
+            <p className="text-base font-semibold text-foreground">No members found</p>
+            <p className="text-xs text-muted-foreground mt-1">This project currently has no assigned members.</p>
           </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse text-xs">
               <thead>
-                <tr className="border-b border-slate-700/70 bg-slate-900/40 text-slate-400 uppercase tracking-wider font-semibold">
+                <tr className="border-b border-border bg-muted/30 text-muted-foreground uppercase tracking-wider font-mono text-[11px] font-semibold">
                   <th className="py-3 px-5">Member</th>
                   <th className="py-3 px-5">Role</th>
                   <th className="py-3 px-5">Added On</th>
                   <th className="py-3 px-5 text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-700/40">
+              <tbody className="divide-y divide-border/60">
                 {members.map((member) => {
                   const isSelf = member.userId === currentUser?.id || member.email === currentUser?.email;
                   return (

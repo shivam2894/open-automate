@@ -39,6 +39,7 @@ import { DatasetManagementSection } from '../components/data/DatasetManagementSe
 import { TraceViewerSection } from '../components/trace/TraceViewerSection';
 import { ExecutionAnalyticsSection } from '../components/analytics/ExecutionAnalyticsSection';
 import { InAppLayoutContext } from '../components/layout/AppLayout';
+import { ds, TopCardHighlight } from '../styles/design-system';
 
 type TabType = 'overview' | 'objects' | 'spy' | 'recorder' | 'tests' | 'suites' | 'data' | 'executions' | 'analytics' | 'traces' | 'git' | 'structure' | 'members' | 'service-accounts';
 
@@ -93,11 +94,11 @@ export const ProjectWorkspacePage: React.FC = () => {
   if (isLoading) {
     return (
       <div className="space-y-6 animate-pulse">
-        <div className="h-6 bg-slate-800 rounded w-48" />
-        <div className="h-32 bg-slate-800 rounded-xl" />
+        <div className="h-6 bg-card/60 border border-border/60 rounded-md w-48" />
+        <div className="h-36 bg-card/60 border border-border/60 rounded-xl" />
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div className="h-48 bg-slate-800 rounded-xl" />
-          <div className="h-48 bg-slate-800 rounded-xl" />
+          <div className="h-52 bg-card/60 border border-border/60 rounded-xl" />
+          <div className="h-52 bg-card/60 border border-border/60 rounded-xl" />
         </div>
       </div>
     );
@@ -105,22 +106,23 @@ export const ProjectWorkspacePage: React.FC = () => {
 
   if (errorMessage || !project) {
     return (
-      <div className="p-8 max-w-xl mx-auto rounded-2xl bg-slate-800/80 border border-slate-700 text-center">
-        <AlertCircle className="w-12 h-12 text-red-400 mx-auto mb-4" />
-        <h2 className="text-xl font-bold text-white mb-2">Project Unavailable</h2>
-        <p className="text-sm text-slate-300 mb-6">
+      <div className="relative p-8 max-w-xl mx-auto rounded-2xl bg-card/85 backdrop-blur-xl border border-border text-center shadow-2xl">
+        <TopCardHighlight />
+        <AlertCircle className="w-12 h-12 text-destructive mx-auto mb-4" />
+        <h2 className="text-xl font-bold text-foreground mb-2">Project Unavailable</h2>
+        <p className="text-sm text-muted-foreground mb-6">
           {errorMessage || 'The requested project could not be found or has been unregistered.'}
         </p>
         <div className="flex items-center justify-center gap-3">
           <button
             onClick={() => navigate('/')}
-            className="px-4 py-2 bg-slate-700 hover:bg-slate-600 text-slate-200 text-sm font-medium rounded-lg transition-colors"
+            className={ds.button.secondary}
           >
             Back to Projects
           </button>
           <button
             onClick={fetchProjectDetails}
-            className="flex items-center gap-2 px-4 py-2 bg-brand-600 hover:bg-brand-500 text-white text-sm font-medium rounded-lg transition-colors"
+            className={ds.button.primary}
           >
             <RefreshCw className="w-4 h-4" />
             <span>Retry</span>
@@ -145,196 +147,197 @@ export const ProjectWorkspacePage: React.FC = () => {
       {/* Fallback Header and Tabs when rendered outside AppLayout (e.g. isolated unit tests) */}
       {!inAppLayout && (
         <>
-          <div className="flex items-center gap-3 text-xs text-slate-400">
+          <div className="flex items-center gap-2 text-xs font-mono text-muted-foreground">
             <Link
               to="/"
-              className="inline-flex items-center gap-1.5 hover:text-white transition-colors"
+              className="inline-flex items-center gap-1.5 hover:text-foreground transition-colors"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
-              <span>Projects</span>
+              <span>PROJECTS</span>
             </Link>
-            <span>/</span>
-            <span className="text-slate-200 font-medium">{project.name}</span>
+            <span className="text-border">/</span>
+            <span className="text-foreground font-semibold">{project.name}</span>
           </div>
 
-          <div className="p-6 rounded-2xl bg-slate-800/90 border border-slate-700/80 shadow-lg">
-            <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 pb-4 border-b border-slate-700/60">
+          <div className={`p-6 ${ds.card.base}`}>
+            <TopCardHighlight />
+            <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 pb-4 border-b border-border/70">
               <div className="flex items-start gap-3.5">
-                <div className="p-3 rounded-xl bg-brand-500/10 text-brand-400 border border-brand-500/20">
+                <div className="p-3 rounded-xl bg-primary/10 text-primary border border-primary/20 shadow-[0_0_15px_-3px_var(--glow-primary)]">
                   <FolderOpen className="w-7 h-7" />
                 </div>
                 <div>
-                  <div className="flex items-center gap-3">
-                    <h1 className="text-2xl font-bold text-white tracking-tight">{project.name}</h1>
-                    <span className="text-xs uppercase font-bold tracking-wider px-2 py-0.5 rounded bg-brand-500/10 text-brand-300 border border-brand-500/20">
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    <h1 className="text-2xl font-bold text-foreground tracking-tight">{project.name}</h1>
+                    <span className="font-mono text-xs uppercase font-semibold px-2 py-0.5 rounded-md bg-primary/10 text-primary border border-primary/25">
                       {project.projectType}
                     </span>
                     {project.valid ? (
-                      <span className="inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-300 border border-emerald-500/20">
+                      <span className="inline-flex items-center gap-1 font-mono text-xs px-2 py-0.5 rounded-md bg-emerald-500/10 text-emerald-400 border border-emerald-500/25">
                         <CheckCircle2 className="w-3 h-3" />
                         <span>Valid</span>
                       </span>
                     ) : (
-                      <span className="inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded bg-amber-500/10 text-amber-300 border border-amber-500/20">
+                      <span className="inline-flex items-center gap-1 font-mono text-xs px-2 py-0.5 rounded-md bg-amber-500/10 text-amber-400 border border-amber-500/25">
                         <AlertCircle className="w-3 h-3" />
                         <span>Incomplete</span>
                       </span>
                     )}
                   </div>
-                  <p className="mt-1.5 text-sm text-slate-300 leading-relaxed max-w-2xl">
+                  <p className="mt-2 text-sm text-muted-foreground leading-relaxed max-w-2xl">
                     {project.description || 'No description provided.'}
                   </p>
                 </div>
               </div>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-4 text-xs text-slate-300">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-4 text-xs text-muted-foreground">
               <div className="flex items-center gap-2">
-                <HardDrive className="w-4 h-4 text-slate-500 flex-shrink-0" />
-                <span className="text-slate-400">Filesystem Location:</span>
-                <code className="px-2 py-1 bg-slate-900 rounded border border-slate-700/60 text-slate-200 truncate">
+                <HardDrive className="w-4 h-4 text-muted-foreground/70 flex-shrink-0" />
+                <span>Filesystem Location:</span>
+                <code className="px-2 py-1 bg-background/80 rounded-md border border-border text-foreground font-mono truncate">
                   {project.path}
                 </code>
               </div>
               <div className="flex items-center gap-2">
-                <Calendar className="w-4 h-4 text-slate-500 flex-shrink-0" />
-                <span className="text-slate-400">Created:</span>
-                <span>{new Date(project.createdAt).toLocaleString()}</span>
+                <Calendar className="w-4 h-4 text-muted-foreground/70 flex-shrink-0" />
+                <span>Created:</span>
+                <span className="text-foreground">{new Date(project.createdAt).toLocaleString()}</span>
               </div>
             </div>
           </div>
 
-          <div className="flex items-center gap-2 border-b border-slate-700/80 pb-px">
+          <div className="flex items-center gap-1 overflow-x-auto border-b border-border/80 pb-px">
             <button
               onClick={() => setActiveTab('objects')}
-              className={`flex items-center gap-2 px-4 py-2.5 text-sm font-semibold rounded-t-xl transition-colors border-b-2 -mb-px ${
+              className={`flex items-center gap-2 px-3.5 py-2 text-xs font-mono font-medium rounded-t-lg transition-all border-b-2 -mb-px ${
                 activeTab === 'objects'
-                  ? 'text-brand-400 border-brand-500 bg-slate-800/80'
-                  : 'text-slate-400 border-transparent hover:text-slate-200 hover:bg-slate-800/40'
+                  ? 'text-primary border-primary bg-card/80 shadow-sm'
+                  : 'text-muted-foreground border-transparent hover:text-foreground hover:bg-card/40'
               }`}
             >
-              <Target className="w-4 h-4" />
+              <Target className="w-3.5 h-3.5" />
               <span>Object Repository</span>
             </button>
             <button
               onClick={() => setActiveTab('spy')}
-              className={`flex items-center gap-2 px-4 py-2.5 text-sm font-semibold rounded-t-xl transition-colors border-b-2 -mb-px ${
+              className={`flex items-center gap-2 px-3.5 py-2 text-xs font-mono font-medium rounded-t-lg transition-all border-b-2 -mb-px ${
                 activeTab === 'spy'
-                  ? 'text-teal-400 border-teal-500 bg-slate-800/80'
-                  : 'text-slate-400 border-transparent hover:text-slate-200 hover:bg-slate-800/40'
+                  ? 'text-cyan border-cyan bg-card/80 shadow-sm'
+                  : 'text-muted-foreground border-transparent hover:text-foreground hover:bg-card/40'
               }`}
             >
-              <Compass className="w-4 h-4" />
+              <Compass className="w-3.5 h-3.5" />
               <span>Web Spy</span>
             </button>
             <button
               onClick={() => setActiveTab('recorder')}
-              className={`flex items-center gap-2 px-4 py-2.5 text-sm font-semibold rounded-t-xl transition-colors border-b-2 -mb-px ${
+              className={`flex items-center gap-2 px-3.5 py-2 text-xs font-mono font-medium rounded-t-lg transition-all border-b-2 -mb-px ${
                 activeTab === 'recorder'
-                  ? 'text-rose-400 border-rose-500 bg-slate-800/80'
-                  : 'text-slate-400 border-transparent hover:text-slate-200 hover:bg-slate-800/40'
+                  ? 'text-rose-400 border-rose-500 bg-card/80 shadow-sm'
+                  : 'text-muted-foreground border-transparent hover:text-foreground hover:bg-card/40'
               }`}
             >
-              <Radio className="w-4 h-4" />
+              <Radio className="w-3.5 h-3.5" />
               <span>Web Recorder</span>
             </button>
             <button
               onClick={() => setActiveTab('tests')}
-              className={`flex items-center gap-2 px-4 py-2.5 text-sm font-semibold rounded-t-xl transition-colors border-b-2 -mb-px ${
+              className={`flex items-center gap-2 px-3.5 py-2 text-xs font-mono font-medium rounded-t-lg transition-all border-b-2 -mb-px ${
                 activeTab === 'tests'
-                  ? 'text-brand-400 border-brand-500 bg-slate-800/80'
-                  : 'text-slate-400 border-transparent hover:text-slate-200 hover:bg-slate-800/40'
+                  ? 'text-primary border-primary bg-card/80 shadow-sm'
+                  : 'text-muted-foreground border-transparent hover:text-foreground hover:bg-card/40'
               }`}
             >
-              <ListChecks className="w-4 h-4" />
+              <ListChecks className="w-3.5 h-3.5" />
               <span>Test Cases</span>
             </button>
             <button
               onClick={() => setActiveTab('suites')}
-              className={`flex items-center gap-2 px-4 py-2.5 text-sm font-semibold rounded-t-xl transition-colors border-b-2 -mb-px ${
+              className={`flex items-center gap-2 px-3.5 py-2 text-xs font-mono font-medium rounded-t-lg transition-all border-b-2 -mb-px ${
                 activeTab === 'suites'
-                  ? 'text-purple-400 border-purple-500 bg-slate-800/80'
-                  : 'text-slate-400 border-transparent hover:text-slate-200 hover:bg-slate-800/40'
+                  ? 'text-purple-400 border-purple-500 bg-card/80 shadow-sm'
+                  : 'text-muted-foreground border-transparent hover:text-foreground hover:bg-card/40'
               }`}
             >
-              <FolderKanban className="w-4 h-4" />
+              <FolderKanban className="w-3.5 h-3.5" />
               <span>Test Suites</span>
             </button>
             <button
               onClick={() => setActiveTab('data')}
-              className={`flex items-center gap-2 px-4 py-2.5 text-sm font-semibold rounded-t-xl transition-colors border-b-2 -mb-px ${
+              className={`flex items-center gap-2 px-3.5 py-2 text-xs font-mono font-medium rounded-t-lg transition-all border-b-2 -mb-px ${
                 activeTab === 'data'
-                  ? 'text-indigo-400 border-indigo-500 bg-slate-800/80'
-                  : 'text-slate-400 border-transparent hover:text-slate-200 hover:bg-slate-800/40'
+                  ? 'text-cyan border-cyan bg-card/80 shadow-sm'
+                  : 'text-muted-foreground border-transparent hover:text-foreground hover:bg-card/40'
               }`}
             >
-              <Database className="w-4 h-4" />
+              <Database className="w-3.5 h-3.5" />
               <span>Data Manager</span>
             </button>
             <button
               onClick={() => setActiveTab('executions')}
-              className={`flex items-center gap-2 px-4 py-2.5 text-sm font-semibold rounded-t-xl transition-colors border-b-2 -mb-px ${
+              className={`flex items-center gap-2 px-3.5 py-2 text-xs font-mono font-medium rounded-t-lg transition-all border-b-2 -mb-px ${
                 activeTab === 'executions'
-                  ? 'text-brand-400 border-brand-500 bg-slate-800/80'
-                  : 'text-slate-400 border-transparent hover:text-slate-200 hover:bg-slate-800/40'
+                  ? 'text-primary border-primary bg-card/80 shadow-sm'
+                  : 'text-muted-foreground border-transparent hover:text-foreground hover:bg-card/40'
               }`}
             >
-              <History className="w-4 h-4" />
+              <History className="w-3.5 h-3.5" />
               <span>Executions</span>
             </button>
             <button
               onClick={() => setActiveTab('traces')}
-              className={`flex items-center gap-2 px-4 py-2.5 text-sm font-semibold rounded-t-xl transition-colors border-b-2 -mb-px ${
+              className={`flex items-center gap-2 px-3.5 py-2 text-xs font-mono font-medium rounded-t-lg transition-all border-b-2 -mb-px ${
                 activeTab === 'traces'
-                  ? 'text-indigo-400 border-indigo-500 bg-slate-800/80'
-                  : 'text-slate-400 border-transparent hover:text-slate-200 hover:bg-slate-800/40'
+                  ? 'text-cyan border-cyan bg-card/80 shadow-sm'
+                  : 'text-muted-foreground border-transparent hover:text-foreground hover:bg-card/40'
               }`}
             >
-              <Activity className="w-4 h-4" />
+              <Activity className="w-3.5 h-3.5" />
               <span>Trace Viewer</span>
             </button>
             <button
               onClick={() => setActiveTab('git')}
-              className={`flex items-center gap-2 px-4 py-2.5 text-sm font-semibold rounded-t-xl transition-colors border-b-2 -mb-px ${
+              className={`flex items-center gap-2 px-3.5 py-2 text-xs font-mono font-medium rounded-t-lg transition-all border-b-2 -mb-px ${
                 activeTab === 'git'
-                  ? 'text-brand-400 border-brand-500 bg-slate-800/80'
-                  : 'text-slate-400 border-transparent hover:text-slate-200 hover:bg-slate-800/40'
+                  ? 'text-primary border-primary bg-card/80 shadow-sm'
+                  : 'text-muted-foreground border-transparent hover:text-foreground hover:bg-card/40'
               }`}
             >
-              <GitBranchIcon className="w-4 h-4" />
+              <GitBranchIcon className="w-3.5 h-3.5" />
               <span>Git Collaboration</span>
             </button>
             <button
               onClick={() => setActiveTab('structure')}
-              className={`flex items-center gap-2 px-4 py-2.5 text-sm font-semibold rounded-t-xl transition-colors border-b-2 -mb-px ${
+              className={`flex items-center gap-2 px-3.5 py-2 text-xs font-mono font-medium rounded-t-lg transition-all border-b-2 -mb-px ${
                 activeTab === 'structure'
-                  ? 'text-brand-400 border-brand-500 bg-slate-800/80'
-                  : 'text-slate-400 border-transparent hover:text-slate-200 hover:bg-slate-800/40'
+                  ? 'text-primary border-primary bg-card/80 shadow-sm'
+                  : 'text-muted-foreground border-transparent hover:text-foreground hover:bg-card/40'
               }`}
             >
-              <Layers className="w-4 h-4" />
+              <Layers className="w-3.5 h-3.5" />
               <span>Project Overview & Files</span>
             </button>
             <button
               onClick={() => setActiveTab('members')}
-              className={`flex items-center gap-2 px-4 py-2.5 text-sm font-semibold rounded-t-xl transition-colors border-b-2 -mb-px ${
+              className={`flex items-center gap-2 px-3.5 py-2 text-xs font-mono font-medium rounded-t-lg transition-all border-b-2 -mb-px ${
                 activeTab === 'members'
-                  ? 'text-brand-400 border-brand-500 bg-slate-800/80'
-                  : 'text-slate-400 border-transparent hover:text-slate-200 hover:bg-slate-800/40'
+                  ? 'text-primary border-primary bg-card/80 shadow-sm'
+                  : 'text-muted-foreground border-transparent hover:text-foreground hover:bg-card/40'
               }`}
             >
-              <Users className="w-4 h-4" />
+              <Users className="w-3.5 h-3.5" />
               <span>Team Members</span>
             </button>
             <button
               onClick={() => setActiveTab('service-accounts')}
-              className={`flex items-center gap-2 px-4 py-2.5 text-sm font-semibold rounded-t-xl transition-colors border-b-2 -mb-px ${
+              className={`flex items-center gap-2 px-3.5 py-2 text-xs font-mono font-medium rounded-t-lg transition-all border-b-2 -mb-px ${
                 activeTab === 'service-accounts'
-                  ? 'text-brand-400 border-brand-500 bg-slate-800/80'
-                  : 'text-slate-400 border-transparent hover:text-slate-200 hover:bg-slate-800/40'
+                  ? 'text-primary border-primary bg-card/80 shadow-sm'
+                  : 'text-muted-foreground border-transparent hover:text-foreground hover:bg-card/40'
               }`}
             >
-              <Key className="w-4 h-4" />
+              <Key className="w-3.5 h-3.5" />
               <span>Service Accounts</span>
             </button>
           </div>
@@ -345,83 +348,85 @@ export const ProjectWorkspacePage: React.FC = () => {
       {activeTab === 'overview' && (
         <div className="space-y-6 animate-fadeIn">
           {/* Main Project Overview Card */}
-          <div className="p-6 rounded-2xl bg-slate-800/90 border border-slate-700/80 shadow-lg">
-            <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 pb-4 border-b border-slate-700/60">
+          <div className={`p-6 ${ds.card.base}`}>
+            <TopCardHighlight />
+            <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 pb-4 border-b border-border/70">
               <div className="flex items-start gap-3.5">
-                <div className="p-3 rounded-xl bg-brand-500/10 text-brand-400 border border-brand-500/20">
+                <div className="p-3 rounded-xl bg-primary/10 text-primary border border-primary/20 shadow-[0_0_15px_-3px_var(--glow-primary)]">
                   <FolderOpen className="w-7 h-7" />
                 </div>
                 <div>
-                  <div className="flex items-center gap-3">
-                    <h1 className="text-2xl font-bold text-white tracking-tight">{project.name}</h1>
-                    <span className="text-xs uppercase font-bold tracking-wider px-2 py-0.5 rounded bg-brand-500/10 text-brand-300 border border-brand-500/20">
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    <h1 className="text-2xl font-bold text-foreground tracking-tight">{project.name}</h1>
+                    <span className="font-mono text-xs uppercase font-semibold px-2 py-0.5 rounded-md bg-primary/10 text-primary border border-primary/25">
                       {project.projectType}
                     </span>
                     {project.valid ? (
-                      <span className="inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-300 border border-emerald-500/20">
+                      <span className="inline-flex items-center gap-1 font-mono text-xs px-2 py-0.5 rounded-md bg-emerald-500/10 text-emerald-400 border border-emerald-500/25">
                         <CheckCircle2 className="w-3 h-3" />
                         <span>Valid Structure</span>
                       </span>
                     ) : (
-                      <span className="inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded bg-amber-500/10 text-amber-300 border border-amber-500/20">
+                      <span className="inline-flex items-center gap-1 font-mono text-xs px-2 py-0.5 rounded-md bg-amber-500/10 text-amber-400 border border-amber-500/25">
                         <AlertCircle className="w-3 h-3" />
                         <span>Incomplete</span>
                       </span>
                     )}
                   </div>
-                  <p className="mt-1.5 text-sm text-slate-300 leading-relaxed max-w-2xl">
+                  <p className="mt-2 text-sm text-muted-foreground leading-relaxed max-w-2xl">
                     {project.description || 'No description provided.'}
                   </p>
                 </div>
               </div>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-4 text-xs text-slate-300">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-4 text-xs text-muted-foreground">
               <div className="flex items-center gap-2">
-                <HardDrive className="w-4 h-4 text-slate-500 flex-shrink-0" />
-                <span className="text-slate-400">Filesystem Location:</span>
-                <code className="px-2 py-1 bg-slate-900 rounded border border-slate-700/60 text-slate-200 truncate">
+                <HardDrive className="w-4 h-4 text-muted-foreground/70 flex-shrink-0" />
+                <span>Filesystem Location:</span>
+                <code className="px-2 py-1 bg-background/80 rounded-md border border-border text-foreground font-mono truncate">
                   {project.path}
                 </code>
               </div>
               <div className="flex items-center gap-2">
-                <Calendar className="w-4 h-4 text-slate-500 flex-shrink-0" />
-                <span className="text-slate-400">Created:</span>
-                <span>{new Date(project.createdAt).toLocaleString()}</span>
+                <Calendar className="w-4 h-4 text-muted-foreground/70 flex-shrink-0" />
+                <span>Created:</span>
+                <span className="text-foreground">{new Date(project.createdAt).toLocaleString()}</span>
               </div>
             </div>
           </div>
 
           {/* Quick Stats / Folders Checklist */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <div className="p-6 rounded-2xl bg-slate-800/60 border border-slate-700/70">
-              <h2 className="text-base font-semibold text-white mb-4 flex items-center gap-2">
-                <Folder className="w-5 h-5 text-brand-400" />
+            <div className={`p-6 ${ds.card.base}`}>
+              <TopCardHighlight />
+              <h2 className="text-sm font-mono uppercase tracking-wider text-foreground mb-4 flex items-center gap-2">
+                <Folder className="w-4 h-4 text-primary" />
                 <span>Standard Project Folders</span>
               </h2>
-              <div className="space-y-3">
+              <div className="space-y-2.5">
                 {standardExpectedFolders.map((folder) => {
                   const exists = project.folders.includes(folder.name);
                   return (
                     <div
                       key={folder.name}
-                      className="flex items-center justify-between p-3 rounded-lg bg-slate-900/60 border border-slate-700/50"
+                      className="flex items-center justify-between p-3 rounded-lg bg-background/60 border border-border/70 hover:border-border transition-colors"
                     >
                       <div className="flex items-center gap-3">
-                        <Folder className={`w-4 h-4 ${exists ? 'text-brand-400' : 'text-slate-600'}`} />
+                        <Folder className={`w-4 h-4 ${exists ? 'text-primary' : 'text-muted-foreground/50'}`} />
                         <div>
-                          <span className="font-mono text-sm font-medium text-slate-200">{folder.name}/</span>
-                          <p className="text-xs text-slate-400">{folder.desc}</p>
+                          <span className="font-mono text-xs font-semibold text-foreground">{folder.name}/</span>
+                          <p className="text-[11px] text-muted-foreground">{folder.desc}</p>
                         </div>
                       </div>
                       {exists ? (
-                        <span className="flex items-center gap-1 text-[11px] font-medium text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded border border-emerald-500/20">
-                          <CheckCircle2 className="w-3.5 h-3.5" />
+                        <span className="flex items-center gap-1 font-mono text-[10.5px] font-semibold text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-md border border-emerald-500/25">
+                          <CheckCircle2 className="w-3 h-3" />
                           <span>Found</span>
                         </span>
                       ) : (
-                        <span className="flex items-center gap-1 text-[11px] font-medium text-amber-400 bg-amber-500/10 px-2 py-0.5 rounded border border-amber-500/20">
-                          <AlertCircle className="w-3.5 h-3.5" />
+                        <span className="flex items-center gap-1 font-mono text-[10.5px] font-semibold text-amber-400 bg-amber-500/10 px-2 py-0.5 rounded-md border border-amber-500/25">
+                          <AlertCircle className="w-3 h-3" />
                           <span>Missing</span>
                         </span>
                       )}
@@ -431,33 +436,34 @@ export const ProjectWorkspacePage: React.FC = () => {
               </div>
             </div>
 
-            <div className="p-6 rounded-2xl bg-slate-800/60 border border-slate-700/70">
-              <h2 className="text-base font-semibold text-white mb-4 flex items-center gap-2">
-                <FileCode className="w-5 h-5 text-brand-400" />
+            <div className={`p-6 ${ds.card.base}`}>
+              <TopCardHighlight />
+              <h2 className="text-sm font-mono uppercase tracking-wider text-foreground mb-4 flex items-center gap-2">
+                <FileCode className="w-4 h-4 text-primary" />
                 <span>automate.yaml Descriptor</span>
               </h2>
 
               {project.descriptor ? (
-                <div className="p-4 rounded-xl bg-slate-950 font-mono text-xs text-slate-300 border border-slate-800 space-y-1 overflow-x-auto">
-                  <div className="text-slate-500"># OpenAutomate Project Descriptor</div>
-                  <div><span className="text-brand-400">schemaVersion</span>: <span className="text-amber-300">"{project.descriptor.schemaVersion}"</span></div>
-                  <div><span className="text-brand-400">name</span>: <span className="text-amber-300">"{project.descriptor.name}"</span></div>
+                <div className="p-4 rounded-xl bg-background/80 font-mono text-xs text-foreground border border-border space-y-1 overflow-x-auto shadow-inner">
+                  <div className="text-muted-foreground/60"># OpenAutomate Project Descriptor</div>
+                  <div><span className="text-primary font-semibold">schemaVersion</span>: <span className="text-amber-300">"{project.descriptor.schemaVersion}"</span></div>
+                  <div><span className="text-primary font-semibold">name</span>: <span className="text-amber-300">"{project.descriptor.name}"</span></div>
                   {project.descriptor.description && (
-                    <div><span className="text-brand-400">description</span>: <span className="text-amber-300">"{project.descriptor.description}"</span></div>
+                    <div><span className="text-primary font-semibold">description</span>: <span className="text-amber-300">"{project.descriptor.description}"</span></div>
                   )}
-                  <div><span className="text-brand-400">projectType</span>: <span className="text-amber-300">"{project.descriptor.projectType}"</span></div>
-                  <div><span className="text-brand-400">createdAt</span>: <span className="text-amber-300">"{project.descriptor.createdAt}"</span></div>
+                  <div><span className="text-primary font-semibold">projectType</span>: <span className="text-amber-300">"{project.descriptor.projectType}"</span></div>
+                  <div><span className="text-primary font-semibold">createdAt</span>: <span className="text-amber-300">"{project.descriptor.createdAt}"</span></div>
                 </div>
               ) : (
-                <div className="p-6 text-center rounded-xl bg-slate-900 border border-slate-800 text-slate-400 text-sm">
+                <div className="p-6 text-center rounded-xl bg-background/80 border border-border text-muted-foreground text-sm">
                   <AlertCircle className="w-6 h-6 text-amber-400 mx-auto mb-2" />
                   <p>automate.yaml was not found or could not be parsed.</p>
                 </div>
               )}
 
-              <div className="mt-4 p-3 rounded-lg bg-slate-900/40 border border-slate-700/40 text-xs text-slate-400">
-                <span className="font-semibold text-slate-300">Descriptor Location: </span>
-                <code className="text-slate-300">{project.path}/automate.yaml</code>
+              <div className="mt-4 p-3 rounded-lg bg-background/50 border border-border/70 text-xs text-muted-foreground">
+                <span className="font-semibold text-foreground font-mono">Descriptor Location: </span>
+                <code className="text-primary font-mono">{project.path}/automate.yaml</code>
               </div>
             </div>
           </div>
@@ -524,11 +530,11 @@ export const ProjectWorkspacePage: React.FC = () => {
       {activeTab === 'structure' && (
         <div className="space-y-6 animate-fadeIn">
           {/* Stage 1 Notice */}
-          <div className="p-4 rounded-xl bg-brand-950/40 border border-brand-800/40 text-brand-200 text-xs flex items-start gap-3">
-            <Info className="w-5 h-5 flex-shrink-0 text-brand-400 mt-0.5" />
+          <div className="p-4 rounded-xl bg-primary/10 border border-primary/20 text-foreground text-xs flex items-start gap-3 shadow-[0_0_20px_-5px_var(--glow-primary)]">
+            <Info className="w-5 h-5 flex-shrink-0 text-primary mt-0.5" />
             <div>
-              <p className="font-semibold text-white">Stage 1: Project Management Active</p>
-              <p className="mt-0.5 text-brand-300/80 leading-relaxed">
+              <p className="font-mono text-xs font-semibold text-primary uppercase tracking-wider">Stage 1: Project Management Active</p>
+              <p className="mt-1 text-muted-foreground leading-relaxed">
                 The project structure and descriptor have been verified on disk. In upcoming stages, this workspace will house the Visual Test Case Editor and Playwright Test Runner.
               </p>
             </div>
@@ -536,34 +542,35 @@ export const ProjectWorkspacePage: React.FC = () => {
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             {/* Project Filesystem Structure Checklist */}
-            <div className="p-6 rounded-2xl bg-slate-800/60 border border-slate-700/70">
-              <h2 className="text-base font-semibold text-white mb-4 flex items-center gap-2">
-                <Folder className="w-5 h-5 text-brand-400" />
+            <div className={`p-6 ${ds.card.base}`}>
+              <TopCardHighlight />
+              <h2 className="text-sm font-mono uppercase tracking-wider text-foreground mb-4 flex items-center gap-2">
+                <Folder className="w-4 h-4 text-primary" />
                 <span>Standard Project Folders</span>
               </h2>
-              <div className="space-y-3">
+              <div className="space-y-2.5">
                 {standardExpectedFolders.map((folder) => {
                   const exists = project.folders.includes(folder.name);
                   return (
                     <div
                       key={folder.name}
-                      className="flex items-center justify-between p-3 rounded-lg bg-slate-900/60 border border-slate-700/50"
+                      className="flex items-center justify-between p-3 rounded-lg bg-background/60 border border-border/70 hover:border-border transition-colors"
                     >
                       <div className="flex items-center gap-3">
-                        <Folder className={`w-4 h-4 ${exists ? 'text-brand-400' : 'text-slate-600'}`} />
+                        <Folder className={`w-4 h-4 ${exists ? 'text-primary' : 'text-muted-foreground/50'}`} />
                         <div>
-                          <span className="font-mono text-sm font-medium text-slate-200">{folder.name}/</span>
-                          <p className="text-xs text-slate-400">{folder.desc}</p>
+                          <span className="font-mono text-xs font-semibold text-foreground">{folder.name}/</span>
+                          <p className="text-[11px] text-muted-foreground">{folder.desc}</p>
                         </div>
                       </div>
                       {exists ? (
-                        <span className="flex items-center gap-1 text-[11px] font-medium text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded border border-emerald-500/20">
-                          <CheckCircle2 className="w-3.5 h-3.5" />
+                        <span className="flex items-center gap-1 font-mono text-[10.5px] font-semibold text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-md border border-emerald-500/25">
+                          <CheckCircle2 className="w-3 h-3" />
                           <span>Found</span>
                         </span>
                       ) : (
-                        <span className="flex items-center gap-1 text-[11px] font-medium text-amber-400 bg-amber-500/10 px-2 py-0.5 rounded border border-amber-500/20">
-                          <AlertCircle className="w-3.5 h-3.5" />
+                        <span className="flex items-center gap-1 font-mono text-[10.5px] font-semibold text-amber-400 bg-amber-500/10 px-2 py-0.5 rounded-md border border-amber-500/25">
+                          <AlertCircle className="w-3 h-3" />
                           <span>Missing</span>
                         </span>
                       )}
@@ -574,33 +581,34 @@ export const ProjectWorkspacePage: React.FC = () => {
             </div>
 
             {/* automate.yaml Descriptor View */}
-            <div className="p-6 rounded-2xl bg-slate-800/60 border border-slate-700/70">
-              <h2 className="text-base font-semibold text-white mb-4 flex items-center gap-2">
-                <FileCode className="w-5 h-5 text-brand-400" />
+            <div className={`p-6 ${ds.card.base}`}>
+              <TopCardHighlight />
+              <h2 className="text-sm font-mono uppercase tracking-wider text-foreground mb-4 flex items-center gap-2">
+                <FileCode className="w-4 h-4 text-primary" />
                 <span>automate.yaml Descriptor</span>
               </h2>
 
               {project.descriptor ? (
-                <div className="p-4 rounded-xl bg-slate-950 font-mono text-xs text-slate-300 border border-slate-800 space-y-1 overflow-x-auto">
-                  <div className="text-slate-500"># OpenAutomate Project Descriptor</div>
-                  <div><span className="text-brand-400">schemaVersion</span>: <span className="text-amber-300">"{project.descriptor.schemaVersion}"</span></div>
-                  <div><span className="text-brand-400">name</span>: <span className="text-amber-300">"{project.descriptor.name}"</span></div>
+                <div className="p-4 rounded-xl bg-background/80 font-mono text-xs text-foreground border border-border space-y-1 overflow-x-auto shadow-inner">
+                  <div className="text-muted-foreground/60"># OpenAutomate Project Descriptor</div>
+                  <div><span className="text-primary font-semibold">schemaVersion</span>: <span className="text-amber-300">"{project.descriptor.schemaVersion}"</span></div>
+                  <div><span className="text-primary font-semibold">name</span>: <span className="text-amber-300">"{project.descriptor.name}"</span></div>
                   {project.descriptor.description && (
-                    <div><span className="text-brand-400">description</span>: <span className="text-amber-300">"{project.descriptor.description}"</span></div>
+                    <div><span className="text-primary font-semibold">description</span>: <span className="text-amber-300">"{project.descriptor.description}"</span></div>
                   )}
-                  <div><span className="text-brand-400">projectType</span>: <span className="text-amber-300">"{project.descriptor.projectType}"</span></div>
-                  <div><span className="text-brand-400">createdAt</span>: <span className="text-amber-300">"{project.descriptor.createdAt}"</span></div>
+                  <div><span className="text-primary font-semibold">projectType</span>: <span className="text-amber-300">"{project.descriptor.projectType}"</span></div>
+                  <div><span className="text-primary font-semibold">createdAt</span>: <span className="text-amber-300">"{project.descriptor.createdAt}"</span></div>
                 </div>
               ) : (
-                <div className="p-6 text-center rounded-xl bg-slate-900 border border-slate-800 text-slate-400 text-sm">
+                <div className="p-6 text-center rounded-xl bg-background/80 border border-border text-muted-foreground text-sm">
                   <AlertCircle className="w-6 h-6 text-amber-400 mx-auto mb-2" />
                   <p>automate.yaml was not found or could not be parsed.</p>
                 </div>
               )}
 
-              <div className="mt-4 p-3 rounded-lg bg-slate-900/40 border border-slate-700/40 text-xs text-slate-400">
-                <span className="font-semibold text-slate-300">Descriptor Location: </span>
-                <code className="text-slate-300">{project.path}/automate.yaml</code>
+              <div className="mt-4 p-3 rounded-lg bg-background/50 border border-border/70 text-xs text-muted-foreground">
+                <span className="font-semibold text-foreground font-mono">Descriptor Location: </span>
+                <code className="text-primary font-mono">{project.path}/automate.yaml</code>
               </div>
             </div>
           </div>

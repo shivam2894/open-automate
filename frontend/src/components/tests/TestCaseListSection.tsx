@@ -28,6 +28,7 @@ import {
   saveExecutionSettings,
   toExecutionRequestPayload,
 } from '../../utils/executionSettings';
+import { ds, TopCardHighlight } from '../../styles/design-system';
 
 interface TestCaseListSectionProps {
   projectId: string;
@@ -149,7 +150,6 @@ export const TestCaseListSection: React.FC<TestCaseListSectionProps> = ({ projec
     try {
       const duplicated = await api.duplicateTestCase(projectId, tc.id);
       await fetchTestCases();
-      // Optional: switch to editor for the new duplicate
       setEditingTestCaseId(duplicated.id);
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Failed to duplicate test case';
@@ -179,13 +179,16 @@ export const TestCaseListSection: React.FC<TestCaseListSectionProps> = ({ projec
   return (
     <div className="space-y-5 animate-fadeIn">
       {/* Top Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-700/80">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-border/70">
         <div>
-          <h2 className="text-xl font-bold text-white tracking-tight flex items-center gap-2">
-            <FileText className="w-5 h-5 text-brand-400" />
+          <p className={ds.typography.categoryPreHeader}>Test Case Authoring & Execution</p>
+          <h2 className="text-xl md:text-2xl font-bold text-foreground tracking-tight flex items-center gap-2 mt-0.5">
+            <div className="p-1.5 rounded-lg bg-primary/10 text-primary border border-primary/25 shrink-0">
+              <FileText className="w-5 h-5" />
+            </div>
             <span>Test Cases</span>
           </h2>
-          <p className="mt-0.5 text-xs text-slate-400">
+          <p className="mt-0.5 text-xs text-muted-foreground">
             Author, organize, and edit automated test cases and action sequences.
           </p>
         </div>
@@ -193,20 +196,20 @@ export const TestCaseListSection: React.FC<TestCaseListSectionProps> = ({ projec
         <div className="flex items-center gap-2 self-start sm:self-auto flex-wrap">
           <button
             onClick={() => setIsSettingsOpen(true)}
-            className="inline-flex items-center gap-1.5 px-3 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-lg font-semibold text-xs transition-colors border border-slate-700 shadow-sm"
+            className={ds.button.secondary}
             title="Configure Execution & Evidence Settings"
             aria-label="Execution Settings"
           >
-            <Settings className="w-3.5 h-3.5 text-slate-400" />
+            <Settings className="w-3.5 h-3.5 text-muted-foreground" />
             <span>Execution Settings</span>
-            <span className="text-[10px] font-mono px-1.5 py-0.2 rounded bg-indigo-950/80 text-indigo-300 border border-indigo-700/60 ml-0.5">
+            <span className="text-[10px] font-mono px-1.5 py-0.2 rounded bg-surface-raised text-cyan border border-border/80 ml-0.5">
               {executionSettings.traceRecordingMode}
             </span>
           </button>
           {onOpenWebRecorder && (
             <button
               onClick={onOpenWebRecorder}
-              className="inline-flex items-center gap-2 px-3.5 py-2 bg-rose-600/90 hover:bg-rose-500 text-white rounded-lg font-semibold text-xs transition-colors shadow-sm"
+              className="inline-flex items-center gap-2 px-3.5 py-2 bg-rose-500/15 hover:bg-rose-500 text-rose-300 hover:text-white rounded-lg font-semibold text-xs transition-all border border-rose-500/30 shadow-sm cursor-pointer"
               title="Launch Web Recorder session"
             >
               <Radio className="w-3.5 h-3.5" />
@@ -215,7 +218,7 @@ export const TestCaseListSection: React.FC<TestCaseListSectionProps> = ({ projec
           )}
           <button
             onClick={() => setEditingTestCaseId('NEW')}
-            className="inline-flex items-center gap-2 px-3.5 py-2 bg-brand-600 hover:bg-brand-500 text-white rounded-lg font-semibold text-xs transition-colors shadow-sm"
+            className={ds.button.primary}
           >
             <Plus className="w-4 h-4" />
             <span>New Test Case</span>
@@ -225,17 +228,17 @@ export const TestCaseListSection: React.FC<TestCaseListSectionProps> = ({ projec
 
       {/* Error state banner */}
       {errorMessage && (
-        <div className="p-3.5 rounded-xl bg-red-500/10 border border-red-500/20 text-red-300 text-xs flex items-start justify-between gap-3">
+        <div className="p-3.5 rounded-xl bg-destructive/10 border border-destructive/20 text-destructive text-xs flex items-start justify-between gap-3">
           <div className="flex items-start gap-2.5">
-            <AlertCircle className="w-4 h-4 flex-shrink-0 text-red-400 mt-0.5" />
+            <AlertCircle className="w-4 h-4 flex-shrink-0 text-destructive mt-0.5" />
             <div>
-              <p className="font-semibold text-white">Test Case Notice</p>
-              <p className="text-red-300/90">{errorMessage}</p>
+              <p className="font-semibold text-foreground">Test Case Notice</p>
+              <p className="text-destructive/90">{errorMessage}</p>
             </div>
           </div>
           <button
             onClick={fetchTestCases}
-            className="flex items-center gap-1 px-2.5 py-1 bg-red-500/20 hover:bg-red-500/30 text-red-200 rounded text-xs font-medium transition-colors"
+            className="flex items-center gap-1 px-2.5 py-1 bg-destructive/20 hover:bg-destructive/30 text-destructive rounded text-xs font-medium transition-colors"
           >
             <RefreshCw className="w-3 h-3" />
             <span>Retry</span>
@@ -247,29 +250,29 @@ export const TestCaseListSection: React.FC<TestCaseListSectionProps> = ({ projec
       <div className="flex flex-col sm:flex-row items-center justify-between gap-3">
         <div className="flex items-center gap-2 w-full sm:w-auto flex-1">
           <div className="relative flex-1 sm:max-w-xs">
-            <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" />
+            <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search by test case name, tag, description..."
-              className="w-full pl-9 pr-3.5 py-1.5 bg-slate-900 border border-slate-700/80 rounded-lg text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:border-brand-500 transition-colors"
+              className={ds.input.search}
             />
           </div>
 
           {allTags.length > 0 && (
-            <div className="flex items-center gap-1.5 bg-slate-900 border border-slate-700/80 rounded-lg px-2.5 py-1">
-              <Filter className="w-3.5 h-3.5 text-slate-400" />
+            <div className="flex items-center gap-1.5 bg-background/80 border border-border/80 rounded-lg px-2.5 py-1 shadow-[inset_0_1px_0_var(--inner-hi)]">
+              <Filter className="w-3.5 h-3.5 text-muted-foreground" />
               <select
                 value={selectedTag}
                 onChange={(e) => setSelectedTag(e.target.value)}
-                className="bg-transparent text-xs text-slate-200 focus:outline-none font-medium cursor-pointer"
+                className="bg-transparent text-xs text-foreground focus:outline-none font-medium cursor-pointer"
               >
-                <option value="ALL" className="bg-slate-900 text-white">
+                <option value="ALL" className="bg-card text-foreground">
                   All Tags ({testCases.length})
                 </option>
                 {allTags.map((tag) => (
-                  <option key={tag} value={tag} className="bg-slate-900 text-white">
+                  <option key={tag} value={tag} className="bg-card text-foreground">
                     {tag}
                   </option>
                 ))}
@@ -278,9 +281,9 @@ export const TestCaseListSection: React.FC<TestCaseListSectionProps> = ({ projec
           )}
         </div>
 
-        <div className="text-xs text-slate-400 flex items-center gap-2 self-end sm:self-auto">
-          <span>Test Cases:</span>
-          <span className="px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 font-semibold border border-slate-700">
+        <div className="text-xs text-muted-foreground flex items-center gap-2 self-end sm:self-auto">
+          <span className="font-mono">Test Cases:</span>
+          <span className={ds.badge.tech}>
             {filteredCases.length}
           </span>
         </div>
@@ -288,14 +291,14 @@ export const TestCaseListSection: React.FC<TestCaseListSectionProps> = ({ projec
 
       {/* Execution Error Banner */}
       {executionErrorMessage && (
-        <div className="p-3.5 rounded-xl bg-red-950/40 border border-red-800/50 text-red-200 text-xs flex items-center justify-between gap-3 animate-fadeIn">
+        <div className="p-3.5 rounded-xl bg-destructive/15 border border-destructive/30 text-destructive text-xs flex items-center justify-between gap-3 animate-fadeIn">
           <div className="flex items-center gap-2">
-            <AlertCircle className="w-4 h-4 text-red-400 shrink-0" />
+            <AlertCircle className="w-4 h-4 text-destructive shrink-0" />
             <span>{executionErrorMessage}</span>
           </div>
           <button
             onClick={() => setExecutionErrorMessage(null)}
-            className="text-red-400 hover:text-white p-1 rounded transition-colors"
+            className="text-destructive hover:text-foreground p-1 rounded transition-colors"
           >
             &times;
           </button>
@@ -305,21 +308,24 @@ export const TestCaseListSection: React.FC<TestCaseListSectionProps> = ({ projec
       {/* Loading Skeleton */}
       {isLoading && (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 animate-pulse">
-          <div className="h-32 bg-slate-800/80 rounded-xl" />
-          <div className="h-32 bg-slate-800/80 rounded-xl" />
+          <div className="h-36 rounded-2xl bg-card/40 border border-border/70" />
+          <div className="h-36 rounded-2xl bg-card/40 border border-border/70" />
         </div>
       )}
 
       {/* Empty State */}
       {!isLoading && filteredCases.length === 0 && (
-        <div className="p-12 text-center rounded-2xl bg-slate-800/40 border border-slate-700/60 border-dashed">
-          <FileText className="w-10 h-10 text-slate-600 mx-auto mb-3" />
-          <h3 className="text-sm font-semibold text-white">
+        <div className="p-12 text-center rounded-2xl border border-border/80 bg-card/50 backdrop-blur-md shadow-sm relative overflow-hidden">
+          <TopCardHighlight />
+          <div className="w-12 h-12 mx-auto mb-3 rounded-2xl bg-surface border border-border flex items-center justify-center text-muted-foreground">
+            <FileText className="w-6 h-6 text-primary" />
+          </div>
+          <h3 className="text-sm font-semibold text-foreground">
             {searchQuery || selectedTag !== 'ALL'
               ? 'No matching test cases found'
               : 'Test Cases repository is empty'}
           </h3>
-          <p className="mt-1 text-xs text-slate-400 max-w-sm mx-auto">
+          <p className="mt-1 text-xs text-muted-foreground max-w-sm mx-auto">
             {searchQuery || selectedTag !== 'ALL'
               ? 'No test cases matched your active search or tag filter.'
               : 'Create your first automated test case sequence with declarative steps and assertions.'}
@@ -327,7 +333,7 @@ export const TestCaseListSection: React.FC<TestCaseListSectionProps> = ({ projec
           {!searchQuery && selectedTag === 'ALL' && (
             <button
               onClick={() => setEditingTestCaseId('NEW')}
-              className="mt-4 inline-flex items-center gap-1.5 px-3.5 py-2 bg-brand-600 hover:bg-brand-500 text-white rounded-lg font-semibold text-xs transition-colors shadow-sm"
+              className={`mt-4 ${ds.button.primary}`}
             >
               <Plus className="w-3.5 h-3.5" />
               <span>Create Test Case</span>
@@ -342,27 +348,29 @@ export const TestCaseListSection: React.FC<TestCaseListSectionProps> = ({ projec
           {filteredCases.map((tc) => (
             <div
               key={tc.id}
-              className="group p-4 rounded-xl bg-slate-800/80 border border-slate-700/80 hover:border-brand-500/50 hover:bg-slate-800 transition-all duration-200 flex flex-col justify-between shadow-sm"
+              className="group p-5 rounded-2xl border border-border/80 bg-card/60 hover:bg-card/90 hover:border-input-strong backdrop-blur-md shadow-[0_12px_36px_-16px_var(--shadow-ink)] hover:shadow-[0_20px_50px_-20px_var(--shadow-ink)] transition-all duration-300 flex flex-col justify-between relative overflow-hidden"
             >
+              <div aria-hidden="true" className="pointer-events-none absolute inset-x-8 -top-px h-px bg-gradient-to-r from-transparent via-primary/50 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
+
               <div>
-                <div className="flex items-start justify-between gap-3 mb-2">
-                  <div className="flex items-center gap-2">
-                    <div className="p-1.5 rounded-lg bg-brand-500/10 text-brand-400 border border-brand-500/20">
-                      <FileText className="w-4 h-4" />
+                <div className="flex items-start justify-between gap-3 mb-2.5">
+                  <div className="flex items-center gap-2.5">
+                    <div className="p-1.5 rounded-lg bg-primary/10 text-primary border border-primary/25 shrink-0">
+                      <FileText className="w-3.5 h-3.5" />
                     </div>
-                    <h4 className="font-semibold text-white text-sm group-hover:text-brand-300 transition-colors line-clamp-1">
+                    <h4 className="font-semibold text-foreground text-sm group-hover:text-primary transition-colors line-clamp-1">
                       {tc.name}
                     </h4>
                   </div>
                   {tc.valid === true && (
-                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 shrink-0">
+                    <span className={ds.badge.success}>
                       <CheckCircle2 className="w-3 h-3 text-emerald-400" />
                       <span>Valid</span>
                     </span>
                   )}
                   {tc.valid === false && (
                     <span
-                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium bg-amber-500/10 text-amber-400 border border-amber-500/20 shrink-0"
+                      className={ds.badge.warning}
                       title="Contains validation issues or missing object references"
                     >
                       <AlertCircle className="w-3 h-3 text-amber-400" />
@@ -371,7 +379,7 @@ export const TestCaseListSection: React.FC<TestCaseListSectionProps> = ({ projec
                   )}
                 </div>
 
-                <p className="text-xs text-slate-400 line-clamp-2 min-h-[32px] mb-3">
+                <p className="text-xs text-muted-foreground line-clamp-2 min-h-[32px] mb-3 leading-relaxed">
                   {tc.description || 'No description provided.'}
                 </p>
 
@@ -381,9 +389,9 @@ export const TestCaseListSection: React.FC<TestCaseListSectionProps> = ({ projec
                     {tc.tags.map((t) => (
                       <span
                         key={t}
-                        className="text-[10px] font-medium px-2 py-0.5 rounded-md bg-slate-900 text-slate-300 border border-slate-700 flex items-center gap-1"
+                        className="text-[10px] font-mono font-medium px-2 py-0.5 rounded-md bg-surface-raised text-muted-foreground border border-border flex items-center gap-1"
                       >
-                        <Tag className="w-2.5 h-2.5 text-slate-500" />
+                        <Tag className="w-2.5 h-2.5 text-muted-foreground/60" />
                         <span>{t}</span>
                       </span>
                     ))}
@@ -392,9 +400,9 @@ export const TestCaseListSection: React.FC<TestCaseListSectionProps> = ({ projec
               </div>
 
               {/* Footer info & card actions */}
-              <div className="pt-3 border-t border-slate-700/60 flex items-center justify-between text-xs">
-                <span className="text-[11px] text-slate-400 flex items-center gap-1.5">
-                  <Layers className="w-3.5 h-3.5 text-slate-500" />
+              <div className="pt-3 border-t border-border/60 flex items-center justify-between text-xs">
+                <span className="text-[11px] font-mono text-muted-foreground flex items-center gap-1.5">
+                  <Layers className="w-3.5 h-3.5 text-muted-foreground/60" />
                   <span>
                     {tc.stepCount} {tc.stepCount === 1 ? 'step' : 'steps'}
                   </span>
@@ -404,7 +412,7 @@ export const TestCaseListSection: React.FC<TestCaseListSectionProps> = ({ projec
                   <button
                     onClick={() => handleExecute(tc)}
                     disabled={isExecutingId === tc.id}
-                    className="p-1.5 rounded-lg text-emerald-400 hover:text-emerald-300 hover:bg-emerald-500/10 transition-colors disabled:opacity-50"
+                    className="p-1.5 rounded-lg text-primary hover:text-primary-foreground hover:bg-primary transition-colors disabled:opacity-50 cursor-pointer"
                     title="Execute in Playwright Chromium"
                     aria-label={`Execute ${tc.name}`}
                   >
@@ -412,7 +420,7 @@ export const TestCaseListSection: React.FC<TestCaseListSectionProps> = ({ projec
                   </button>
                   <button
                     onClick={() => setEditingTestCaseId(tc.id)}
-                    className="p-1.5 rounded-lg text-slate-400 hover:text-brand-300 hover:bg-slate-700/60 transition-colors"
+                    className="p-1.5 rounded-lg text-muted-foreground hover:text-primary hover:bg-surface-raised border border-transparent hover:border-border/60 transition-colors cursor-pointer"
                     title="Open in Test Editor"
                     aria-label={`Edit ${tc.name}`}
                   >
@@ -421,7 +429,7 @@ export const TestCaseListSection: React.FC<TestCaseListSectionProps> = ({ projec
                   <button
                     onClick={() => handleDuplicate(tc)}
                     disabled={isDuplicating}
-                    className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-700/60 disabled:opacity-50 transition-colors"
+                    className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-surface-raised border border-transparent hover:border-border/60 transition-colors disabled:opacity-50 cursor-pointer"
                     title="Duplicate test case"
                     aria-label={`Duplicate ${tc.name}`}
                   >
@@ -429,7 +437,7 @@ export const TestCaseListSection: React.FC<TestCaseListSectionProps> = ({ projec
                   </button>
                   <button
                     onClick={() => setTestCaseToDelete(tc)}
-                    className="p-1.5 rounded-lg text-slate-400 hover:text-red-400 hover:bg-red-500/10 transition-colors"
+                    className="p-1.5 rounded-lg text-muted-foreground hover:text-destructive hover:bg-destructive/10 border border-transparent hover:border-destructive/20 transition-colors cursor-pointer"
                     title="Delete test case"
                     aria-label={`Delete ${tc.name}`}
                   >
@@ -446,8 +454,10 @@ export const TestCaseListSection: React.FC<TestCaseListSectionProps> = ({ projec
       <ConfirmModal
         isOpen={!!testCaseToDelete}
         title="Delete Test Case"
-        message={`Are you sure you want to delete test case "${testCaseToDelete?.name}"? Its YAML definition inside tests/ will be permanently removed.`}
+        message={`Are you sure you want to delete test case "${testCaseToDelete?.name}"?`}
+        warningNote="This will permanently delete this test case definition and its YAML file from the tests/ directory."
         confirmLabel="Delete Test Case"
+        cancelLabel="Cancel"
         isDanger={true}
         isLoading={isDeleting}
         onConfirm={handleDeleteConfirm}
@@ -455,30 +465,20 @@ export const TestCaseListSection: React.FC<TestCaseListSectionProps> = ({ projec
       />
 
       {/* Execution Results Modal */}
-      <ExecutionResultsModal
-        isOpen={!!activeExecutionId}
-        projectId={projectId}
-        executionId={activeExecutionId}
-        onClose={() => {
-          setActiveExecutionId(null);
-          fetchTestCases();
-        }}
-        onReRun={(tcId, prevExec) => {
-          let rerunSettings = executionSettings;
-          if (prevExec && (prevExec.traceMode || prevExec.screenshotOnFailure !== undefined)) {
-            rerunSettings = {
-              captureScreenshotsOnFailure: prevExec.screenshotOnFailure !== false,
-              captureScreenshotsBeforeStep: Boolean(prevExec.screenshotBeforeStep),
-              captureScreenshotsAfterStep: Boolean(prevExec.screenshotAfterStep),
-              captureFullPageScreenshots: Boolean(prevExec.fullPageScreenshot),
-              traceRecordingMode: prevExec.traceMode || 'ON_FAILURE',
-              browserEngine: prevExec.browser || executionSettings.browserEngine || 'CHROMIUM',
-            };
-          }
-          const target = testCases.find((t) => t.id === tcId) || ({ id: tcId, name: tcId } as TestCaseSummary);
-          handleExecute(target, rerunSettings);
-        }}
-      />
+      {activeExecutionId && (
+        <ExecutionResultsModal
+          isOpen={!!activeExecutionId}
+          projectId={projectId}
+          executionId={activeExecutionId}
+          onClose={() => setActiveExecutionId(null)}
+          onReRun={() => {
+            const found = testCases.find((tc) => tc.id === editingTestCaseId);
+            if (found) {
+              handleExecute(found);
+            }
+          }}
+        />
+      )}
 
       {/* Execution Settings Modal */}
       <ExecutionSettingsModal

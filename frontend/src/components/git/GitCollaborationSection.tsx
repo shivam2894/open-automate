@@ -45,6 +45,7 @@ import { RemoteManagementModal } from './RemoteManagementModal';
 import { ConflictResolutionModal } from './ConflictResolutionModal';
 import { copyToClipboard } from '../../utils/clipboard';
 import { ForcePushConfirmModal } from './ForcePushConfirmModal';
+import { ds, TopCardHighlight } from '../../styles/design-system';
 
 interface GitCollaborationSectionProps {
   projectId: string;
@@ -492,18 +493,19 @@ export const GitCollaborationSection: React.FC<GitCollaborationSectionProps> = (
       )}
 
       {/* Main Git Overview & Action Bar */}
-      <div className="p-6 rounded-2xl bg-slate-800/90 border border-slate-700/80 shadow-lg space-y-4">
+      <div className={`p-6 ${ds.card.base} space-y-4`}>
+        <TopCardHighlight />
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            <div className="p-3 rounded-xl bg-brand-500/10 text-brand-400 border border-brand-500/20">
+            <div className="p-3 rounded-xl bg-primary/10 text-primary border border-primary/20 shadow-[0_0_15px_-3px_var(--glow-primary)]">
               <GitBranchIcon className="w-6 h-6" />
             </div>
             <div>
               <div className="flex items-center gap-2.5 flex-wrap">
-                <h2 className="text-xl font-bold text-white tracking-tight">Git Collaboration</h2>
+                <h2 className="text-xl font-bold text-foreground tracking-tight">Git Collaboration</h2>
 
                 {status?.initialized !== false && status?.branch && (
-                  <span className="font-mono text-xs px-2.5 py-0.5 rounded-full bg-slate-900 border border-slate-700 text-brand-300 font-semibold flex items-center gap-1.5">
+                  <span className="font-mono text-xs px-2.5 py-0.5 rounded-full bg-background/80 border border-border text-primary font-semibold flex items-center gap-1.5 shadow-sm">
                     <GitBranchIcon className="w-3.5 h-3.5" />
                     <span>{status.branch}</span>
                   </span>
@@ -512,24 +514,24 @@ export const GitCollaborationSection: React.FC<GitCollaborationSectionProps> = (
                 {/* Upstream tracking branch & Ahead/Behind badges */}
                 {status?.upstreamBranch && (
                   <div className="flex items-center gap-1.5 flex-wrap">
-                    <span className="font-mono text-xs px-2 py-0.5 rounded-md bg-slate-900/90 border border-slate-700 text-slate-300 font-medium flex items-center gap-1" title="Remote Tracking Branch">
-                      <Globe className="w-3 h-3 text-brand-400" />
+                    <span className="font-mono text-xs px-2 py-0.5 rounded-md bg-background/80 border border-border text-foreground font-medium flex items-center gap-1" title="Remote Tracking Branch">
+                      <Globe className="w-3 h-3 text-cyan" />
                       <span>{status.upstreamBranch}</span>
                     </span>
                     {(status.aheadCount ?? 0) > 0 && (
-                      <span className="px-2 py-0.5 rounded bg-brand-500/20 text-brand-300 border border-brand-500/30 text-[11px] font-semibold flex items-center gap-1">
+                      <span className="px-2 py-0.5 rounded-md bg-primary/20 text-primary border border-primary/30 text-[11px] font-mono font-semibold flex items-center gap-1">
                         <UploadCloud className="w-3 h-3" />
                         <span>{status.aheadCount} ahead</span>
                       </span>
                     )}
                     {(status.behindCount ?? 0) > 0 && (
-                      <span className="px-2 py-0.5 rounded bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 text-[11px] font-semibold flex items-center gap-1">
+                      <span className="px-2 py-0.5 rounded-md bg-cyan/20 text-cyan border border-cyan/30 text-[11px] font-mono font-semibold flex items-center gap-1">
                         <DownloadCloud className="w-3 h-3" />
                         <span>{status.behindCount} behind</span>
                       </span>
                     )}
                     {(status.aheadCount ?? 0) === 0 && (status.behindCount ?? 0) === 0 && (
-                      <span className="px-2 py-0.5 rounded bg-slate-900 text-slate-400 border border-slate-700 text-[11px] font-medium flex items-center gap-1">
+                      <span className="px-2 py-0.5 rounded-md bg-background/80 text-muted-foreground border border-border text-[11px] font-mono font-medium flex items-center gap-1">
                         <Check className="w-3 h-3 text-emerald-400" />
                         <span>In sync</span>
                       </span>
@@ -539,12 +541,12 @@ export const GitCollaborationSection: React.FC<GitCollaborationSectionProps> = (
 
                 {status?.initialized !== false && (
                   status?.clean ? (
-                    <span className="inline-flex items-center gap-1 text-[11px] px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-300 border border-emerald-500/20 font-medium">
+                    <span className="inline-flex items-center gap-1 font-mono text-[11px] px-2 py-0.5 rounded-md bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 font-medium">
                       <CheckCircle2 className="w-3 h-3" />
                       <span>Working Tree Clean</span>
                     </span>
                   ) : (
-                    <span className="inline-flex items-center gap-1 text-[11px] px-2 py-0.5 rounded bg-amber-500/10 text-amber-300 border border-amber-500/20 font-medium">
+                    <span className="inline-flex items-center gap-1 font-mono text-[11px] px-2 py-0.5 rounded-md bg-amber-500/10 text-amber-400 border border-amber-500/20 font-medium">
                       <AlertTriangle className="w-3 h-3" />
                       <span>{(status?.modifiedFiles?.length || 0) + (status?.untrackedFiles?.length || 0)} Uncommitted</span>
                     </span>
@@ -553,13 +555,13 @@ export const GitCollaborationSection: React.FC<GitCollaborationSectionProps> = (
 
                 {/* Stored credentials badge */}
                 {credentialsPreview?.hasSavedCredentials && (
-                  <span className="inline-flex items-center gap-1 text-[11px] px-2 py-0.5 rounded bg-indigo-950/60 border border-indigo-700/50 text-indigo-300 font-mono" title="Authenticated Git Credentials Saved (AES-256-GCM)">
+                  <span className="inline-flex items-center gap-1 text-[11px] px-2 py-0.5 rounded-md bg-primary/10 border border-primary/25 text-primary font-mono" title="Authenticated Git Credentials Saved (AES-256-GCM)">
                     <ShieldCheck className="w-3 h-3 text-emerald-400" />
                     <span>{credentialsPreview.usernamePreview ? `${credentialsPreview.usernamePreview} • ` : ''}{credentialsPreview.tokenPreview}</span>
                   </span>
                 )}
               </div>
-              <p className="text-xs text-slate-400 mt-1">
+              <p className="text-xs text-muted-foreground mt-1">
                 Embedded driverless JGit version control with automatic commit-on-write and optimistic concurrency.
               </p>
             </div>

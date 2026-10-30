@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { X, Upload, AlertCircle, FileSpreadsheet, CheckCircle2 } from 'lucide-react';
 import { api } from '../../api/client';
 import { DatasetUploadResponse } from '../../types';
+import { ds, TopCardHighlight } from '../../styles/design-system';
 
 interface DatasetImportModalProps {
   projectId: string;
@@ -133,31 +134,34 @@ export const DatasetImportModal: React.FC<DatasetImportModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 animate-in fade-in duration-150"
       onClick={(e) => {
         if (e.target === e.currentTarget && !isUploading) {
           handleClose();
         }
       }}
     >
-      <div className="bg-slate-900 border border-slate-700 rounded-xl shadow-2xl w-full max-w-lg overflow-hidden text-slate-100 animate-in fade-in zoom-in-95 duration-150">
-        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-800 bg-slate-950/40">
-          <div className="flex items-center gap-2">
-            <FileSpreadsheet className="w-5 h-5 text-indigo-400" />
-            <h2 className="text-lg font-semibold text-white">Import Dataset</h2>
+      <div className="relative bg-card/95 backdrop-blur-xl border border-border rounded-2xl shadow-2xl w-full max-w-lg overflow-hidden text-foreground">
+        <TopCardHighlight />
+        <div className="flex items-center justify-between px-6 py-4 border-b border-border bg-card/60">
+          <div className="flex items-center gap-2.5">
+            <div className="p-1.5 rounded-lg bg-primary/10 text-primary border border-primary/20">
+              <FileSpreadsheet className="w-5 h-5" />
+            </div>
+            <h2 className="text-base font-bold text-foreground">Import Dataset</h2>
           </div>
           <button
             onClick={handleClose}
-            className="text-slate-400 hover:text-slate-200 transition-colors p-1 rounded-lg hover:bg-slate-800"
+            className="text-muted-foreground hover:text-foreground transition-colors p-1.5 rounded-lg hover:bg-card"
           >
-            <X className="w-5 h-5" />
+            <X className="w-4 h-4" />
           </button>
         </div>
 
         <form onSubmit={handleSubmit} className="p-6 space-y-5">
           {error && (
-            <div className="flex items-start gap-3 p-3.5 bg-rose-500/10 border border-rose-500/30 rounded-lg text-rose-300 text-sm">
-              <AlertCircle className="w-5 h-5 text-rose-400 shrink-0 mt-0.5" />
+            <div className="flex items-start gap-3 p-3.5 bg-destructive/10 border border-destructive/30 rounded-xl text-destructive text-sm">
+              <AlertCircle className="w-5 h-5 text-destructive shrink-0 mt-0.5" />
               <div className="flex-1">{error}</div>
             </div>
           )}
@@ -172,10 +176,10 @@ export const DatasetImportModal: React.FC<DatasetImportModalProps> = ({
             onDrop={handleDrop}
             className={`border-2 border-dashed rounded-xl p-6 text-center cursor-pointer transition-all ${
               isDragging
-                ? 'border-indigo-400 bg-indigo-500/10'
+                ? 'border-primary bg-primary/10'
                 : selectedFile
                 ? 'border-emerald-500/50 bg-emerald-500/5'
-                : 'border-slate-700 hover:border-slate-600 bg-slate-950/20'
+                : 'border-border/80 hover:border-input-strong bg-background/50'
             }`}
             onClick={() => fileInputRef.current?.click()}
           >
@@ -190,18 +194,18 @@ export const DatasetImportModal: React.FC<DatasetImportModalProps> = ({
             {selectedFile ? (
               <div className="flex flex-col items-center gap-2">
                 <CheckCircle2 className="w-10 h-10 text-emerald-400" />
-                <p className="font-medium text-white">{selectedFile.name}</p>
-                <p className="text-xs text-slate-400">
+                <p className="font-semibold text-foreground font-mono">{selectedFile.name}</p>
+                <p className="text-xs text-muted-foreground font-mono">
                   {(selectedFile.size / 1024).toFixed(1)} KB • Click or drop another file to replace
                 </p>
               </div>
             ) : (
               <div className="flex flex-col items-center gap-2">
-                <Upload className="w-10 h-10 text-slate-400" />
-                <p className="text-sm font-medium text-slate-200">
+                <Upload className="w-10 h-10 text-muted-foreground/60" />
+                <p className="text-sm font-medium text-foreground">
                   Click to select or drag and drop a dataset file
                 </p>
-                <p className="text-xs text-slate-400">
+                <p className="text-xs text-muted-foreground font-mono">
                   Supports CSV, TSV, JSON, XLS, XLSX, XML, YAML, YML (Max 5 MB)
                 </p>
               </div>
@@ -210,13 +214,13 @@ export const DatasetImportModal: React.FC<DatasetImportModalProps> = ({
 
           {/* Format Hint Option */}
           <div>
-            <label className="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1.5">
+            <label className="block text-xs font-mono font-semibold text-muted-foreground uppercase tracking-wider mb-1.5">
               Format Specification (Optional)
             </label>
             <select
               value={formatHint}
               onChange={(e) => setFormatHint(e.target.value)}
-              className="w-full px-3 py-2 bg-slate-800/90 border border-slate-700 rounded-lg text-sm text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+              className={ds.input.select}
             >
               <option value="">Auto-detect from extension</option>
               <option value="CSV">CSV (Comma-Separated)</option>
@@ -236,31 +240,31 @@ export const DatasetImportModal: React.FC<DatasetImportModalProps> = ({
               type="checkbox"
               checked={overwrite}
               onChange={(e) => setOverwrite(e.target.checked)}
-              className="rounded bg-slate-800 border-slate-700 text-indigo-600 focus:ring-indigo-500 w-4 h-4"
+              className="rounded bg-background border-border text-primary focus:ring-primary w-4 h-4 cursor-pointer"
             />
-            <label htmlFor="overwrite-checkbox" className="text-sm text-slate-300 select-none cursor-pointer">
+            <label htmlFor="overwrite-checkbox" className="text-sm text-foreground select-none cursor-pointer">
               Overwrite existing dataset if name matches
             </label>
           </div>
 
           {/* Action Buttons */}
-          <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-800">
+          <div className="flex items-center justify-end gap-3 pt-3 border-t border-border">
             <button
               type="button"
               onClick={handleClose}
               disabled={isUploading}
-              className="px-4 py-2 text-sm font-medium text-slate-300 hover:text-white bg-slate-800 hover:bg-slate-700 rounded-lg transition-colors"
+              className={ds.button.secondary}
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={isUploading || !selectedFile}
-              className="flex items-center gap-2 px-5 py-2 text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-500 rounded-lg shadow-lg shadow-indigo-600/30 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+              className={ds.button.primary}
             >
               {isUploading ? (
                 <>
-                  <div className="w-4 h-4 border-2 border-white/20 border-t-white rounded-full animate-spin" />
+                  <div className="w-4 h-4 border-2 border-primary-foreground/30 border-t-primary-foreground rounded-full animate-spin" />
                   <span>Importing...</span>
                 </>
               ) : (

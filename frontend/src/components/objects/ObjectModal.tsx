@@ -17,6 +17,7 @@ import {
   CreateTestObjectPayload,
   UpdateTestObjectPayload,
 } from '../../types';
+import { ds, TopCardHighlight } from '../../styles/design-system';
 
 interface ObjectModalProps {
   isOpen: boolean;
@@ -107,12 +108,14 @@ export const ObjectModal: React.FC<ObjectModalProps> = ({
   };
 
   const handleRemoveLocator = (index: number) => {
-    if (locators.length <= 1) return;
-    const updated = locators.filter((_, i) => i !== index).map((loc, i) => ({
+    if (locators.length <= 1) return; // Keep at least one locator
+    const copy = locators.filter((_, idx) => idx !== index);
+    // Re-index priorities sequentially 1..N
+    const reindexed = copy.map((loc, idx) => ({
       ...loc,
-      priority: i + 1,
+      priority: idx + 1,
     }));
-    setLocators(updated);
+    setLocators(reindexed);
   };
 
   const handleMoveLocator = (index: number, direction: 'up' | 'down') => {
@@ -215,36 +218,38 @@ export const ObjectModal: React.FC<ObjectModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fadeIn">
-      <div className="relative w-full max-w-2xl bg-slate-800 border border-slate-700 rounded-xl shadow-2xl p-6 text-slate-100 max-h-[90vh] flex flex-col">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-background/80 backdrop-blur-md animate-fadeIn">
+      <div className="relative w-full max-w-2xl bg-card/95 border border-border/80 rounded-2xl shadow-[0_32px_80px_-24px_var(--shadow-ink)] p-6 text-foreground max-h-[90vh] flex flex-col backdrop-blur-xl overflow-hidden">
+        <TopCardHighlight />
+
         <button
           onClick={onClose}
           disabled={isSubmitting}
-          className="absolute top-4 right-4 p-1 rounded-lg text-slate-400 hover:text-slate-200 hover:bg-slate-700/50 transition-colors"
+          className="absolute top-4 right-4 p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-surface-raised transition-colors cursor-pointer"
           aria-label="Close"
         >
           <X className="w-5 h-5" />
         </button>
 
         <div className="flex items-center gap-3 mb-5">
-          <div className="p-2.5 rounded-lg bg-brand-500/10 text-brand-400 border border-brand-500/20">
+          <div className="p-2.5 rounded-xl bg-primary/10 text-primary border border-primary/25 shrink-0">
             <Target className="w-5 h-5" />
           </div>
           <div>
-            <h2 className="text-xl font-bold text-white">
+            <h2 className="text-xl font-bold text-foreground tracking-tight">
               {isEditing ? 'Edit Web Object' : 'New Web Object'}
             </h2>
-            <p className="text-xs text-slate-400">
+            <p className="text-xs text-muted-foreground mt-0.5">
               Define multiple prioritized locator strategies with fallback resolution.
             </p>
           </div>
         </div>
 
         {errorMessage && (
-          <div className="mb-4 p-3 rounded-lg bg-red-500/10 border border-red-500/20 text-red-300 text-sm flex items-start gap-2.5">
-            <AlertCircle className="w-5 h-5 flex-shrink-0 text-red-400 mt-0.5" />
+          <div className="mb-4 p-3.5 rounded-xl bg-destructive/10 border border-destructive/20 text-destructive text-sm flex items-start gap-2.5">
+            <AlertCircle className="w-5 h-5 flex-shrink-0 text-destructive mt-0.5" />
             <div>
-              <span className="font-semibold">Error: </span>
+              <span className="font-semibold text-foreground">Error: </span>
               {errorMessage}
             </div>
           </div>
@@ -253,8 +258,8 @@ export const ObjectModal: React.FC<ObjectModalProps> = ({
         <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto space-y-4 pr-1">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label htmlFor="objectName" className="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1.5">
-                Object Name <span className="text-red-400">*</span>
+              <label htmlFor="objectName" className="block text-xs font-mono font-semibold uppercase tracking-wider text-muted-foreground mb-1.5">
+                Object Name <span className="text-destructive">*</span>
               </label>
               <input
                 id="objectName"
@@ -266,20 +271,18 @@ export const ObjectModal: React.FC<ObjectModalProps> = ({
                 }}
                 placeholder="e.g. Login_Button"
                 disabled={isSubmitting}
-                className={`w-full px-3.5 py-2 bg-slate-900 border rounded-lg text-sm text-white placeholder-slate-500 focus:outline-none transition-colors ${
-                  fieldErrors.name
-                    ? 'border-red-500 focus:border-red-500'
-                    : 'border-slate-700 focus:border-brand-500 focus:ring-1 focus:ring-brand-500/20'
+                className={`w-full ${ds.input.base} ${
+                  fieldErrors.name ? 'border-destructive focus:border-destructive' : ''
                 }`}
               />
               {fieldErrors.name && (
-                <p className="mt-1 text-xs text-red-400">{fieldErrors.name}</p>
+                <p className="mt-1 text-xs text-destructive">{fieldErrors.name}</p>
               )}
             </div>
 
             <div>
-              <label htmlFor="objectCategory" className="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1.5">
-                Page / Category <span className="text-slate-500 font-normal lowercase">(optional)</span>
+              <label htmlFor="objectCategory" className="block text-xs font-mono font-semibold uppercase tracking-wider text-muted-foreground mb-1.5">
+                Page / Category <span className="text-muted-foreground/60 font-normal lowercase">(optional)</span>
               </label>
               <input
                 id="objectCategory"
@@ -288,14 +291,14 @@ export const ObjectModal: React.FC<ObjectModalProps> = ({
                 onChange={(e) => setCategory(e.target.value)}
                 placeholder="e.g. Authentication, Header"
                 disabled={isSubmitting}
-                className="w-full px-3.5 py-2 bg-slate-900 border border-slate-700 rounded-lg text-sm text-white placeholder-slate-500 focus:outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500/20 transition-colors"
+                className={ds.input.base}
               />
             </div>
           </div>
 
           <div>
-            <label htmlFor="objectDescription" className="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1.5">
-              Description <span className="text-slate-500 font-normal lowercase">(optional)</span>
+            <label htmlFor="objectDescription" className="block text-xs font-mono font-semibold uppercase tracking-wider text-muted-foreground mb-1.5">
+              Description <span className="text-muted-foreground/60 font-normal lowercase">(optional)</span>
             </label>
             <input
               id="objectDescription"
@@ -304,7 +307,7 @@ export const ObjectModal: React.FC<ObjectModalProps> = ({
               onChange={(e) => setDescription(e.target.value)}
               placeholder="e.g. Primary call-to-action button on user sign-in page"
               disabled={isSubmitting}
-              className="w-full px-3.5 py-2 bg-slate-900 border border-slate-700 rounded-lg text-sm text-white placeholder-slate-500 focus:outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500/20 transition-colors"
+              className={ds.input.base}
             />
           </div>
 
@@ -312,10 +315,10 @@ export const ObjectModal: React.FC<ObjectModalProps> = ({
           <div className="pt-2">
             <div className="flex items-center justify-between mb-2">
               <div>
-                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-200">
-                  Prioritized Locator Strategies <span className="text-red-400">*</span>
+                <h3 className="text-xs font-mono font-bold uppercase tracking-wider text-foreground">
+                  Prioritized Locator Strategies <span className="text-destructive">*</span>
                 </h3>
-                <p className="text-[11px] text-slate-400">
+                <p className="text-[11px] text-muted-foreground">
                   Evaluated in priority order (1 = highest). Lower priorities act as automated fallbacks.
                 </p>
               </div>
@@ -323,15 +326,15 @@ export const ObjectModal: React.FC<ObjectModalProps> = ({
               <button
                 type="button"
                 onClick={handleAddLocator}
-                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 bg-brand-600/20 hover:bg-brand-600/30 text-brand-300 rounded-lg text-xs font-semibold transition-colors border border-brand-500/30"
+                className={ds.button.secondary}
               >
-                <Plus className="w-3.5 h-3.5" />
+                <Plus className="w-3.5 h-3.5 text-primary" />
                 <span>Add Locator</span>
               </button>
             </div>
 
             {fieldErrors.locators && (
-              <p className="mb-2 text-xs text-red-400">{fieldErrors.locators}</p>
+              <p className="mb-2 text-xs text-destructive">{fieldErrors.locators}</p>
             )}
 
             <div className="space-y-2.5">
@@ -342,14 +345,14 @@ export const ObjectModal: React.FC<ObjectModalProps> = ({
                 return (
                   <div
                     key={loc.id || idx}
-                    className={`p-3 rounded-xl border transition-all ${
+                    className={`p-3.5 rounded-xl border transition-all ${
                       loc.enabled
-                        ? 'bg-slate-900/90 border-slate-700'
-                        : 'bg-slate-900/40 border-slate-800 opacity-60'
+                        ? 'bg-surface/80 border-border/80 shadow-sm'
+                        : 'bg-surface/30 border-border/40 opacity-60'
                     }`}
                   >
                     <div className="flex items-center gap-2 mb-2">
-                      <span className="w-5 h-5 rounded-full bg-slate-800 border border-slate-700 flex items-center justify-center text-[10px] font-bold text-slate-300">
+                      <span className="w-5 h-5 rounded-full bg-surface-raised border border-border flex items-center justify-center text-[10px] font-mono font-bold text-muted-foreground">
                         {idx + 1}
                       </span>
 
@@ -361,35 +364,35 @@ export const ObjectModal: React.FC<ObjectModalProps> = ({
                             strategy: e.target.value as LocatorStrategy,
                           })
                         }
-                        className="px-2.5 py-1 bg-slate-800 border border-slate-700 rounded-lg text-xs text-white focus:outline-none focus:border-brand-500 font-medium"
+                        className={ds.input.select}
                       >
                         {STRATEGIES.map((s) => (
-                          <option key={s.value} value={s.value}>
+                          <option key={s.value} value={s.value} className="bg-card text-foreground">
                             {s.label} ({s.value})
                           </option>
                         ))}
                       </select>
 
                       {/* Enabled Checkbox */}
-                      <label className="flex items-center gap-1.5 text-xs text-slate-300 cursor-pointer ml-auto">
+                      <label className="flex items-center gap-1.5 text-xs text-muted-foreground cursor-pointer ml-auto">
                         <input
                           type="checkbox"
                           checked={loc.enabled}
                           onChange={(e) =>
                             handleUpdateLocator(idx, { enabled: e.target.checked })
                           }
-                          className="w-3.5 h-3.5 accent-brand-500 rounded bg-slate-800 border-slate-700"
+                          className="w-3.5 h-3.5 accent-primary rounded bg-surface border-border"
                         />
                         <span className="text-[11px] font-medium">Enabled</span>
                       </label>
 
                       {/* Reorder Buttons */}
-                      <div className="flex items-center gap-0.5 border-l border-slate-700/80 pl-1.5">
+                      <div className="flex items-center gap-0.5 border-l border-border/60 pl-1.5">
                         <button
                           type="button"
                           onClick={() => handleMoveLocator(idx, 'up')}
                           disabled={idx === 0}
-                          className="p-1 text-slate-400 hover:text-slate-200 disabled:opacity-20 transition-colors"
+                          className="p-1 text-muted-foreground hover:text-foreground disabled:opacity-20 transition-colors cursor-pointer"
                           title="Move priority up"
                           aria-label={`Move locator ${idx + 1} up`}
                         >
@@ -399,7 +402,7 @@ export const ObjectModal: React.FC<ObjectModalProps> = ({
                           type="button"
                           onClick={() => handleMoveLocator(idx, 'down')}
                           disabled={idx === locators.length - 1}
-                          className="p-1 text-slate-400 hover:text-slate-200 disabled:opacity-20 transition-colors"
+                          className="p-1 text-muted-foreground hover:text-foreground disabled:opacity-20 transition-colors cursor-pointer"
                           title="Move priority down"
                           aria-label={`Move locator ${idx + 1} down`}
                         >
@@ -412,7 +415,7 @@ export const ObjectModal: React.FC<ObjectModalProps> = ({
                         type="button"
                         onClick={() => handleRemoveLocator(idx)}
                         disabled={locators.length <= 1}
-                        className="p-1 text-slate-400 hover:text-red-400 disabled:opacity-20 transition-colors"
+                        className="p-1 text-muted-foreground hover:text-destructive disabled:opacity-20 transition-colors cursor-pointer"
                         title="Remove locator"
                         aria-label={`Remove locator ${idx + 1}`}
                       >
@@ -435,23 +438,21 @@ export const ObjectModal: React.FC<ObjectModalProps> = ({
                             }
                           }}
                           placeholder={`Enter ${currentStrategy?.desc || 'locator expression'}...`}
-                          className={`flex-1 px-3 py-1.5 bg-slate-950 border rounded-lg text-xs font-mono text-slate-200 placeholder-slate-600 focus:outline-none transition-colors ${
-                            hasValueError
-                              ? 'border-red-500 focus:border-red-500'
-                              : 'border-slate-800 focus:border-brand-500'
+                          className={`flex-1 font-mono text-xs ${ds.input.base} ${
+                            hasValueError ? 'border-destructive focus:border-destructive' : ''
                           }`}
                         />
                       </div>
 
                       {hasValueError && (
-                        <p className="text-[11px] text-red-400">
+                        <p className="text-[11px] text-destructive">
                           {fieldErrors[`locator_${idx}`]}
                         </p>
                       )}
 
                       {/* Strategy-specific options */}
                       {currentStrategy?.supportsExact && (
-                        <div className="flex items-center gap-2 pt-1 text-[11px] text-slate-400">
+                        <div className="flex items-center gap-2 pt-1 text-[11px] text-muted-foreground">
                           <label className="flex items-center gap-1.5 cursor-pointer">
                             <input
                               type="checkbox"
@@ -459,7 +460,7 @@ export const ObjectModal: React.FC<ObjectModalProps> = ({
                               onChange={(e) =>
                                 handleUpdateLocator(idx, { exact: e.target.checked })
                               }
-                              className="w-3 h-3 accent-brand-500 rounded bg-slate-800"
+                              className="w-3 h-3 accent-primary rounded bg-surface"
                             />
                             <span>Exact match (case-sensitive)</span>
                           </label>
@@ -472,23 +473,23 @@ export const ObjectModal: React.FC<ObjectModalProps> = ({
             </div>
           </div>
 
-          <div className="flex items-center justify-end gap-3 pt-4 border-t border-slate-700/80">
+          <div className="flex items-center justify-end gap-3 pt-4 border-t border-border/70">
             <button
               type="button"
               onClick={onClose}
               disabled={isSubmitting}
-              className="px-4 py-2 text-xs font-medium text-slate-300 bg-slate-700/40 hover:bg-slate-700 rounded-lg transition-colors border border-slate-600/50 disabled:opacity-50"
+              className={ds.button.secondary}
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={isSubmitting}
-              className="px-5 py-2 text-xs font-semibold text-white bg-brand-600 hover:bg-brand-500 rounded-lg transition-colors shadow-sm disabled:opacity-50 flex items-center gap-2"
+              className={ds.button.primary}
             >
               {isSubmitting ? (
                 <>
-                  <span className="w-3.5 h-3.5 border-2 border-white/20 border-t-white rounded-full animate-spin" />
+                  <span className="w-3.5 h-3.5 border-2 border-primary-foreground/30 border-t-primary-foreground rounded-full animate-spin" />
                   <span>Saving...</span>
                 </>
               ) : (

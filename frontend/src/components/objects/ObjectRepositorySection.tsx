@@ -18,6 +18,7 @@ import { TestObjectSummary, TestObject } from '../../types';
 import { ObjectModal } from './ObjectModal';
 import { ObjectDetailModal } from './ObjectDetailModal';
 import { ConfirmModal } from '../common/ConfirmModal';
+import { ds, TopCardHighlight } from '../../styles/design-system';
 
 interface ObjectRepositorySectionProps {
   projectId: string;
@@ -135,13 +136,16 @@ export const ObjectRepositorySection: React.FC<ObjectRepositorySectionProps> = (
   return (
     <div className="space-y-5 animate-fadeIn">
       {/* Top Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-700/80">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-border/70">
         <div>
-          <h2 className="text-xl font-bold text-white tracking-tight flex items-center gap-2">
-            <Target className="w-5 h-5 text-brand-400" />
+          <p className={ds.typography.categoryPreHeader}>Element Catalog & Locators</p>
+          <h2 className="text-xl md:text-2xl font-bold text-foreground tracking-tight flex items-center gap-2 mt-0.5">
+            <div className="p-1.5 rounded-lg bg-primary/10 text-primary border border-primary/25 shrink-0">
+              <Target className="w-5 h-5" />
+            </div>
             <span>Object Repository</span>
           </h2>
-          <p className="mt-0.5 text-xs text-slate-400">
+          <p className="mt-0.5 text-xs text-muted-foreground">
             Define, prioritize, and manage web elements and locators for this project.
           </p>
         </div>
@@ -150,17 +154,17 @@ export const ObjectRepositorySection: React.FC<ObjectRepositorySectionProps> = (
           {onOpenWebSpy && (
             <button
               onClick={onOpenWebSpy}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-teal-500/10 hover:bg-teal-500/20 text-teal-300 border border-teal-500/30 rounded-lg font-semibold text-xs transition-colors shadow-sm"
+              className={ds.button.secondary}
               title="Launch interactive Web Spy inspection session"
             >
-              <Compass className="w-4 h-4 text-teal-400" />
+              <Compass className="w-4 h-4 text-cyan" />
               <span>Spy Web</span>
             </button>
           )}
 
           <button
             onClick={() => setIsCreateModalOpen(true)}
-            className="inline-flex items-center gap-2 px-3.5 py-2 bg-brand-600 hover:bg-brand-500 text-white rounded-lg font-semibold text-xs transition-colors shadow-sm"
+            className={ds.button.primary}
           >
             <Plus className="w-4 h-4" />
             <span>New Object</span>
@@ -170,17 +174,17 @@ export const ObjectRepositorySection: React.FC<ObjectRepositorySectionProps> = (
 
       {/* Error state banner */}
       {errorMessage && (
-        <div className="p-3.5 rounded-xl bg-red-500/10 border border-red-500/20 text-red-300 text-xs flex items-start justify-between gap-3">
+        <div className="p-3.5 rounded-xl bg-destructive/10 border border-destructive/20 text-destructive text-xs flex items-start justify-between gap-3">
           <div className="flex items-start gap-2.5">
-            <AlertCircle className="w-4 h-4 flex-shrink-0 text-red-400 mt-0.5" />
+            <AlertCircle className="w-4 h-4 flex-shrink-0 text-destructive mt-0.5" />
             <div>
-              <p className="font-semibold text-white">Object Repository Notice</p>
-              <p className="text-red-300/90">{errorMessage}</p>
+              <p className="font-semibold text-foreground">Object Repository Notice</p>
+              <p className="text-destructive/90">{errorMessage}</p>
             </div>
           </div>
           <button
             onClick={fetchObjects}
-            className="flex items-center gap-1 px-2.5 py-1 bg-red-500/20 hover:bg-red-500/30 text-red-200 rounded text-xs font-medium transition-colors"
+            className="flex items-center gap-1 px-2.5 py-1 bg-destructive/20 hover:bg-destructive/30 text-destructive rounded text-xs font-medium transition-colors"
           >
             <RefreshCw className="w-3 h-3" />
             <span>Retry</span>
@@ -192,28 +196,28 @@ export const ObjectRepositorySection: React.FC<ObjectRepositorySectionProps> = (
       <div className="flex flex-col sm:flex-row items-center justify-between gap-3">
         <div className="flex items-center gap-2 w-full sm:w-auto flex-1">
           <div className="relative flex-1 sm:max-w-xs">
-            <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" />
+            <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search by name, locator, description..."
-              className="w-full pl-9 pr-3.5 py-1.5 bg-slate-900 border border-slate-700/80 rounded-lg text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:border-brand-500 transition-colors"
+              className={ds.input.search}
             />
           </div>
 
           {/* Category Dropdown */}
           {categories.length > 0 && (
-            <div className="flex items-center gap-1.5 bg-slate-900 border border-slate-700/80 rounded-lg px-2.5 py-1">
-              <Filter className="w-3.5 h-3.5 text-slate-400" />
+            <div className="flex items-center gap-1.5 bg-background/80 border border-border/80 rounded-lg px-2.5 py-1 shadow-[inset_0_1px_0_var(--inner-hi)]">
+              <Filter className="w-3.5 h-3.5 text-muted-foreground" />
               <select
                 value={selectedCategory}
                 onChange={(e) => setSelectedCategory(e.target.value)}
-                className="bg-transparent text-xs text-slate-200 focus:outline-none font-medium cursor-pointer"
+                className="bg-transparent text-xs text-foreground focus:outline-none font-medium cursor-pointer"
               >
-                <option value="ALL" className="bg-slate-900 text-white">All Categories ({objects.length})</option>
+                <option value="ALL" className="bg-card text-foreground">All Categories ({objects.length})</option>
                 {categories.map((c) => (
-                  <option key={c} value={c} className="bg-slate-900 text-white">
+                  <option key={c} value={c} className="bg-card text-foreground">
                     {c}
                   </option>
                 ))}
@@ -222,9 +226,9 @@ export const ObjectRepositorySection: React.FC<ObjectRepositorySectionProps> = (
           )}
         </div>
 
-        <div className="text-xs text-slate-400 flex items-center gap-2 self-end sm:self-auto">
-          <span>Objects:</span>
-          <span className="px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 font-semibold border border-slate-700">
+        <div className="text-xs text-muted-foreground flex items-center gap-2 self-end sm:self-auto">
+          <span className="font-mono">Objects:</span>
+          <span className={ds.badge.tech}>
             {filteredObjects.length}
           </span>
         </div>
@@ -232,12 +236,12 @@ export const ObjectRepositorySection: React.FC<ObjectRepositorySectionProps> = (
 
       {/* Loading state */}
       {isLoading && (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {[1, 2, 3, 4].map((i) => (
-            <div key={i} className="p-4 rounded-xl bg-slate-800/40 border border-slate-700/50 animate-pulse space-y-3">
-              <div className="h-4 bg-slate-700/60 rounded w-1/3" />
-              <div className="h-3 bg-slate-700/40 rounded w-2/3" />
-              <div className="h-6 bg-slate-700/30 rounded w-full" />
+            <div key={i} className="p-5 rounded-2xl border border-border/70 bg-card/40 backdrop-blur-sm animate-pulse space-y-3">
+              <div className="h-4 bg-surface-raised rounded w-1/3" />
+              <div className="h-3 bg-surface-raised/70 rounded w-2/3" />
+              <div className="h-6 bg-surface-raised/50 rounded w-full" />
             </div>
           ))}
         </div>
@@ -245,16 +249,17 @@ export const ObjectRepositorySection: React.FC<ObjectRepositorySectionProps> = (
 
       {/* Empty State */}
       {!isLoading && !errorMessage && filteredObjects.length === 0 && (
-        <div className="p-10 text-center rounded-2xl bg-slate-900/60 border border-slate-800">
-          <div className="w-12 h-12 mx-auto mb-3 rounded-2xl bg-slate-800 border border-slate-700 flex items-center justify-center text-slate-400">
-            <Target className="w-6 h-6 text-brand-400" />
+        <div className="p-10 text-center rounded-2xl border border-border/80 bg-card/50 backdrop-blur-md shadow-sm relative overflow-hidden">
+          <TopCardHighlight />
+          <div className="w-12 h-12 mx-auto mb-3 rounded-2xl bg-surface border border-border flex items-center justify-center text-muted-foreground">
+            <Target className="w-6 h-6 text-primary" />
           </div>
-          <h3 className="text-base font-semibold text-white">
+          <h3 className="text-base font-semibold text-foreground">
             {searchQuery || selectedCategory !== 'ALL'
               ? 'No matching test objects'
               : 'Object Repository is empty'}
           </h3>
-          <p className="mt-1 text-xs text-slate-400 max-w-sm mx-auto">
+          <p className="mt-1 text-xs text-muted-foreground max-w-sm mx-auto">
             {searchQuery || selectedCategory !== 'ALL'
               ? 'No objects matched your active search or category filter.'
               : 'Add your first reusable web element locator with fallback strategies for automated self-healing.'}
@@ -262,7 +267,7 @@ export const ObjectRepositorySection: React.FC<ObjectRepositorySectionProps> = (
           {!searchQuery && selectedCategory === 'ALL' && (
             <button
               onClick={() => setIsCreateModalOpen(true)}
-              className="mt-4 inline-flex items-center gap-1.5 px-3.5 py-2 bg-brand-600 hover:bg-brand-500 text-white rounded-lg font-semibold text-xs transition-colors shadow-sm"
+              className={`mt-4 ${ds.button.primary}`}
             >
               <Plus className="w-3.5 h-3.5" />
               <span>Create Object</span>
@@ -277,38 +282,40 @@ export const ObjectRepositorySection: React.FC<ObjectRepositorySectionProps> = (
           {filteredObjects.map((obj) => (
             <div
               key={obj.id}
-              className="group p-4 rounded-xl bg-slate-800/80 border border-slate-700/80 hover:border-brand-500/50 hover:bg-slate-800 transition-all duration-200 flex flex-col justify-between shadow-sm"
+              className="group p-5 rounded-2xl border border-border/80 bg-card/60 hover:bg-card/90 hover:border-input-strong backdrop-blur-md shadow-[0_12px_36px_-16px_var(--shadow-ink)] hover:shadow-[0_20px_50px_-20px_var(--shadow-ink)] transition-all duration-300 flex flex-col justify-between relative overflow-hidden"
             >
+              <div aria-hidden="true" className="pointer-events-none absolute inset-x-8 -top-px h-px bg-gradient-to-r from-transparent via-primary/50 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
+
               <div>
-                <div className="flex items-start justify-between gap-3 mb-2">
-                  <div className="flex items-center gap-2">
-                    <div className="p-1.5 rounded-lg bg-brand-500/10 text-brand-400 border border-brand-500/20">
+                <div className="flex items-start justify-between gap-3 mb-2.5">
+                  <div className="flex items-center gap-2.5">
+                    <div className="p-1.5 rounded-lg bg-primary/10 text-primary border border-primary/25 shrink-0">
                       <Target className="w-3.5 h-3.5" />
                     </div>
-                    <h4 className="font-semibold text-white text-sm group-hover:text-brand-300 transition-colors line-clamp-1">
+                    <h4 className="font-semibold text-foreground text-sm group-hover:text-primary transition-colors line-clamp-1">
                       {obj.name}
                     </h4>
                   </div>
 
                   {obj.category && (
-                    <span className="text-[10px] font-medium px-2 py-0.5 rounded-full bg-slate-700/80 text-slate-300 border border-slate-600/70 flex items-center gap-1 flex-shrink-0">
+                    <span className="text-[10px] font-mono font-medium px-2 py-0.5 rounded-full bg-surface-raised text-muted-foreground border border-border flex items-center gap-1 flex-shrink-0">
                       <Tag className="w-2.5 h-2.5" />
                       <span>{obj.category}</span>
                     </span>
                   )}
                 </div>
 
-                <p className="text-xs text-slate-400 line-clamp-1 min-h-[18px] mb-3">
+                <p className="text-xs text-muted-foreground line-clamp-1 min-h-[18px] mb-3 leading-relaxed">
                   {obj.description || 'No description.'}
                 </p>
 
                 {/* Primary Locator Preview */}
                 {obj.primaryStrategy && obj.primaryValue && (
-                  <div className="p-2 rounded-lg bg-slate-950/80 border border-slate-800/80 flex items-center justify-between gap-2 text-xs mb-3">
-                    <span className="text-[10px] uppercase font-bold font-mono px-1.5 py-0.5 rounded bg-brand-500/10 text-brand-300 border border-brand-500/20 flex-shrink-0">
+                  <div className="p-2.5 rounded-xl bg-background/80 border border-border/70 flex items-center justify-between gap-2 text-xs mb-3 shadow-[inset_0_1px_0_var(--inner-hi)]">
+                    <span className={ds.badge.primary}>
                       {obj.primaryStrategy}
                     </span>
-                    <code className="text-slate-300 font-mono text-[11px] truncate flex-1">
+                    <code className="text-foreground/90 font-mono text-[11px] truncate flex-1">
                       {obj.primaryValue}
                     </code>
                   </div>
@@ -316,16 +323,16 @@ export const ObjectRepositorySection: React.FC<ObjectRepositorySectionProps> = (
               </div>
 
               {/* Card Footer Actions */}
-              <div className="flex items-center justify-between pt-3 border-t border-slate-700/60 text-xs">
-                <span className="text-[11px] text-slate-400 flex items-center gap-1">
-                  <Layers className="w-3 h-3 text-slate-500" />
+              <div className="flex items-center justify-between pt-3 border-t border-border/60 text-xs">
+                <span className="text-[11px] font-mono text-muted-foreground flex items-center gap-1">
+                  <Layers className="w-3 h-3 text-muted-foreground/60" />
                   <span>{obj.locatorsCount} {obj.locatorsCount === 1 ? 'locator' : 'locators'}</span>
                 </span>
 
                 <div className="flex items-center gap-1">
                   <button
                     onClick={() => handleOpenView(obj)}
-                    className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-700/60 transition-colors"
+                    className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-surface-raised border border-transparent hover:border-border/60 transition-colors"
                     title="View details & locators"
                     aria-label={`View ${obj.name}`}
                   >
@@ -333,7 +340,7 @@ export const ObjectRepositorySection: React.FC<ObjectRepositorySectionProps> = (
                   </button>
                   <button
                     onClick={() => handleOpenEdit(obj)}
-                    className="p-1.5 rounded-lg text-slate-400 hover:text-brand-300 hover:bg-slate-700/60 transition-colors"
+                    className="p-1.5 rounded-lg text-muted-foreground hover:text-primary hover:bg-surface-raised border border-transparent hover:border-border/60 transition-colors"
                     title="Edit object"
                     aria-label={`Edit ${obj.name}`}
                   >
@@ -341,7 +348,7 @@ export const ObjectRepositorySection: React.FC<ObjectRepositorySectionProps> = (
                   </button>
                   <button
                     onClick={() => setObjectToDelete(obj)}
-                    className="p-1.5 rounded-lg text-slate-400 hover:text-red-400 hover:bg-red-500/10 transition-colors"
+                    className="p-1.5 rounded-lg text-muted-foreground hover:text-destructive hover:bg-destructive/10 border border-transparent hover:border-destructive/20 transition-colors"
                     title="Delete object"
                     aria-label={`Delete ${obj.name}`}
                   >

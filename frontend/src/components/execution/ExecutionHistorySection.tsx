@@ -12,6 +12,7 @@ import { api } from '../../api/client';
 import { ExecutionSummary } from '../../types';
 import { ExecutionResultsModal } from './ExecutionResultsModal';
 import { ExpandableErrorMessage } from '../common/ExpandableErrorMessage';
+import { ds, TopCardHighlight } from '../../styles/design-system';
 
 interface ExecutionHistorySectionProps {
   projectId: string;
@@ -52,17 +53,18 @@ export const ExecutionHistorySection: React.FC<ExecutionHistorySectionProps> = (
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 animate-fadeIn">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-700/80">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-border/70">
         <div>
-          <div className="flex items-center gap-2">
-            <h2 className="text-xl font-bold text-white tracking-tight">Execution History</h2>
-            <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700">
+          <p className={ds.typography.categoryPreHeader}>Audit & Test Runs</p>
+          <div className="flex items-center gap-2 mt-0.5">
+            <h2 className="text-xl md:text-2xl font-bold text-foreground tracking-tight">Execution History</h2>
+            <span className={ds.badge.tech}>
               {executions.length} runs
             </span>
           </div>
-          <p className="text-xs text-slate-400 mt-0.5">
+          <p className="text-xs text-muted-foreground mt-0.5">
             Audit logs and per-step verification results for browser runs in this project.
           </p>
         </div>
@@ -70,23 +72,23 @@ export const ExecutionHistorySection: React.FC<ExecutionHistorySectionProps> = (
         <button
           onClick={fetchHistory}
           disabled={isLoading}
-          className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-lg text-xs font-semibold transition-colors border border-slate-700 disabled:opacity-50"
+          className={ds.button.secondary}
         >
-          <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin text-brand-400' : ''}`} />
+          <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin text-primary' : ''}`} />
           <span>Refresh</span>
         </button>
       </div>
 
       {/* Error state */}
       {errorMessage && (
-        <div className="p-4 rounded-xl bg-red-950/40 border border-red-800/50 text-red-200 text-xs flex items-center justify-between gap-3">
+        <div className="p-4 rounded-xl bg-destructive/10 border border-destructive/20 text-destructive text-xs flex items-center justify-between gap-3">
           <div className="flex items-center gap-2">
-            <AlertCircle className="w-4 h-4 text-red-400 shrink-0" />
+            <AlertCircle className="w-4 h-4 text-destructive shrink-0" />
             <span>{errorMessage}</span>
           </div>
           <button
             onClick={fetchHistory}
-            className="px-2.5 py-1 bg-red-900/60 hover:bg-red-800/80 text-white rounded text-xs font-semibold transition-colors"
+            className="px-2.5 py-1 bg-destructive/20 hover:bg-destructive/30 text-destructive rounded text-xs font-semibold transition-colors"
           >
             Retry
           </button>
@@ -96,19 +98,20 @@ export const ExecutionHistorySection: React.FC<ExecutionHistorySectionProps> = (
       {/* Loading */}
       {isLoading && executions.length === 0 && (
         <div className="p-12 text-center space-y-3">
-          <RefreshCw className="w-7 h-7 text-brand-400 animate-spin mx-auto" />
-          <p className="text-xs text-slate-400">Loading execution records...</p>
+          <RefreshCw className="w-7 h-7 text-primary animate-spin mx-auto" />
+          <p className="text-xs text-muted-foreground font-mono">Loading execution records...</p>
         </div>
       )}
 
       {/* Empty State */}
       {!isLoading && executions.length === 0 && !errorMessage && (
-        <div className="p-12 text-center rounded-2xl border border-dashed border-slate-700/80 bg-slate-800/30">
-          <div className="w-12 h-12 rounded-2xl bg-slate-800 text-slate-400 flex items-center justify-center mx-auto mb-3">
-            <History className="w-6 h-6" />
+        <div className="p-12 text-center rounded-2xl border border-border/80 bg-card/50 backdrop-blur-md shadow-sm relative overflow-hidden">
+          <TopCardHighlight />
+          <div className="w-12 h-12 rounded-2xl bg-surface border border-border text-muted-foreground flex items-center justify-center mx-auto mb-3">
+            <History className="w-6 h-6 text-primary" />
           </div>
-          <h3 className="font-semibold text-white text-sm">No Executions Recorded Yet</h3>
-          <p className="mt-1 text-xs text-slate-400 max-w-sm mx-auto">
+          <h3 className="font-semibold text-foreground text-sm">No Executions Recorded Yet</h3>
+          <p className="mt-1 text-xs text-muted-foreground max-w-sm mx-auto">
             Run a test case from the Test Cases tab to trigger real-browser Playwright execution and view results here.
           </p>
         </div>
@@ -116,7 +119,8 @@ export const ExecutionHistorySection: React.FC<ExecutionHistorySectionProps> = (
 
       {/* Execution Cards List */}
       {!isLoading && executions.length > 0 && (
-        <div className="border border-slate-800 rounded-2xl overflow-hidden divide-y divide-slate-800 bg-slate-900/60 shadow-sm">
+        <div className="border border-border/80 rounded-2xl overflow-hidden divide-y divide-border/60 bg-card/60 backdrop-blur-md shadow-[0_24px_60px_-30px_var(--shadow-ink)] relative">
+          <TopCardHighlight />
           {executions.map((item) => {
             const isPassed = item.status === 'PASSED';
             const isFailed = item.status === 'FAILED';
@@ -126,7 +130,7 @@ export const ExecutionHistorySection: React.FC<ExecutionHistorySectionProps> = (
             return (
               <div
                 key={item.executionId}
-                className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:bg-slate-850/60 transition-colors"
+                className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:bg-surface-raised/40 transition-colors"
               >
                 <div className="flex items-start sm:items-center gap-3">
                   <div
@@ -137,7 +141,7 @@ export const ExecutionHistorySection: React.FC<ExecutionHistorySectionProps> = (
                         ? 'bg-rose-500/10 border-rose-500/30 text-rose-400'
                         : isError
                         ? 'bg-amber-500/10 border-amber-500/30 text-amber-400'
-                        : 'bg-blue-500/10 border-blue-500/30 text-blue-400'
+                        : 'bg-primary/10 border-primary/30 text-primary'
                     }`}
                   >
                     {isPassed && <CheckCircle2 className="w-4 h-4" />}
@@ -148,37 +152,37 @@ export const ExecutionHistorySection: React.FC<ExecutionHistorySectionProps> = (
 
                   <div>
                     <div className="flex items-center gap-2.5 flex-wrap">
-                      <h4 className="font-semibold text-white text-sm">{item.testCaseName}</h4>
+                      <h4 className="font-semibold text-foreground text-sm">{item.testCaseName}</h4>
                       <span
-                        className={`text-[10px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wider ${
+                        className={`text-[10px] font-mono font-bold px-2 py-0.5 rounded-full uppercase tracking-wider ${
                           isPassed
-                            ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
+                            ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30'
                             : isFailed
-                            ? 'bg-rose-500/20 text-rose-300 border border-rose-500/30'
+                            ? 'bg-rose-500/15 text-rose-300 border border-rose-500/30'
                             : isError
-                            ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
-                            : 'bg-blue-500/20 text-blue-300 border border-blue-500/30 animate-pulse'
+                            ? 'bg-amber-500/15 text-amber-300 border border-amber-500/30'
+                            : 'bg-primary/15 text-primary border border-primary/30 animate-pulse'
                         }`}
                       >
                         {item.status}
                       </span>
                     </div>
 
-                    <div className="flex items-center gap-3 text-[11px] text-slate-400 mt-1 flex-wrap">
-                      <span className="flex items-center gap-1 font-mono">
-                        <Clock className="w-3 h-3 text-slate-500" />
+                    <div className="flex items-center gap-3 text-[11px] text-muted-foreground mt-1 flex-wrap font-mono">
+                      <span className="flex items-center gap-1">
+                        <Clock className="w-3 h-3 text-muted-foreground/60" />
                         {item.durationMs > 0 ? `${(item.durationMs / 1000).toFixed(2)}s` : 'Running...'}
                       </span>
                       <span>•</span>
                       <span>
-                        Steps: <strong className="text-slate-300">{item.passedSteps}</strong>/{item.totalSteps} passed
+                        Steps: <strong className="text-foreground">{item.passedSteps}</strong>/{item.totalSteps} passed
                       </span>
                       <span>•</span>
                       <span>{formatTimestamp(item.startTime)}</span>
                       {item.gitCommitSha && (
                         <>
                           <span>•</span>
-                          <span className="font-mono text-[10px] text-brand-300 bg-brand-950/60 px-1.5 py-0.5 rounded border border-brand-800/50" title={`Git commit: ${item.gitCommitSha}`}>
+                          <span className="font-mono text-[10px] text-cyan bg-cyan/10 px-1.5 py-0.5 rounded border border-cyan/20" title={`Git commit: ${item.gitCommitSha}`}>
                             rev: {item.gitCommitSha.substring(0, 7)}
                           </span>
                         </>
@@ -199,7 +203,7 @@ export const ExecutionHistorySection: React.FC<ExecutionHistorySectionProps> = (
                 <div className="flex items-center gap-2 self-end sm:self-auto shrink-0">
                   <button
                     onClick={() => setSelectedExecutionId(item.executionId)}
-                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold transition-colors border border-slate-700"
+                    className={ds.button.secondary}
                   >
                     <Eye className="w-3.5 h-3.5" />
                     <span>View Report</span>

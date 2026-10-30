@@ -19,6 +19,7 @@ import { DonutChart } from './DonutChart';
 import { TimeSeriesChart } from './TimeSeriesChart';
 import { DurationBarChart } from './DurationBarChart';
 import { ExecutionResultsModal } from '../execution/ExecutionResultsModal';
+import { ds, TopCardHighlight } from '../../styles/design-system';
 
 interface ExecutionAnalyticsSectionProps {
   projectId: string;
@@ -171,31 +172,31 @@ export const ExecutionAnalyticsSection: React.FC<ExecutionAnalyticsSectionProps>
   return (
     <div className="space-y-6">
       {/* Dashboard Top Header & Controls */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-700/80">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-border/80">
         <div>
-          <div className="flex items-center gap-2">
-            <h2 className="text-xl font-bold text-white tracking-tight">Execution Analytics</h2>
-            <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-indigo-900/40 text-indigo-300 border border-indigo-700/50">
+          <div className="flex items-center gap-2.5">
+            <h2 className="text-xl font-bold text-foreground tracking-tight">Execution Analytics</h2>
+            <span className="font-mono text-[10.5px] uppercase font-semibold px-2 py-0.5 rounded-md bg-primary/10 text-primary border border-primary/20 shadow-[0_0_10px_-3px_var(--glow-primary)]">
               Live Metrics
             </span>
           </div>
-          <p className="text-xs text-slate-400 mt-1">
+          <p className="text-xs text-muted-foreground mt-1">
             Aggregated reliability metrics, duration benchmarks, and failure trends across test executions.
           </p>
         </div>
 
         {/* Time range selector & Refresh button */}
         <div className="flex flex-wrap items-center gap-2">
-          <div className="flex items-center rounded-lg bg-slate-800 p-1 border border-slate-700 text-xs font-medium text-slate-400">
+          <div className="flex items-center rounded-lg bg-card/80 p-1 border border-border text-xs font-mono font-medium text-muted-foreground shadow-sm">
             {(['24h', '7d', '30d', '90d', 'custom'] as TimeRangeOption[]).map((range) => (
               <button
                 key={range}
                 type="button"
                 onClick={() => setTimeRange(range)}
-                className={`rounded px-2.5 py-1 transition-colors ${
+                className={`rounded-md px-2.5 py-1 transition-all ${
                   timeRange === range
-                    ? 'bg-indigo-600 text-white font-semibold shadow-sm'
-                    : 'hover:text-slate-200'
+                    ? 'bg-primary text-primary-foreground font-semibold shadow-sm'
+                    : 'hover:text-foreground hover:bg-card'
                 }`}
               >
                 {range === '24h'
@@ -215,7 +216,7 @@ export const ExecutionAnalyticsSection: React.FC<ExecutionAnalyticsSectionProps>
             type="button"
             onClick={() => fetchAnalytics()}
             disabled={isLoading}
-            className="flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs font-medium text-slate-200 hover:bg-slate-700 transition-colors disabled:opacity-50"
+            className="flex items-center gap-1.5 rounded-lg border border-border bg-card/80 px-3 py-1.5 text-xs font-mono font-medium text-foreground hover:bg-card hover:border-input-strong transition-all shadow-sm disabled:opacity-50"
             title="Refresh analytics"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${isLoading ? 'animate-spin' : ''}`} />
@@ -226,58 +227,58 @@ export const ExecutionAnalyticsSection: React.FC<ExecutionAnalyticsSectionProps>
 
       {/* Custom Date Range Picker Bar (when timeRange === 'custom') */}
       {timeRange === 'custom' && (
-        <div className="flex flex-wrap items-center gap-3 p-3 bg-slate-800/60 border border-slate-700/80 rounded-xl text-xs text-slate-300">
-          <div className="flex items-center gap-1.5 text-indigo-400 font-medium">
+        <div className="flex flex-wrap items-center gap-3 p-3 bg-card/70 border border-border rounded-xl text-xs text-foreground backdrop-blur-sm shadow-sm">
+          <div className="flex items-center gap-1.5 text-cyan font-mono font-medium">
             <Calendar className="w-4 h-4" />
             <span>Custom Range:</span>
           </div>
-          <div className="flex items-center gap-2">
-            <label htmlFor="custom-from" className="text-slate-400">From:</label>
+          <div className="flex items-center gap-2 font-mono">
+            <label htmlFor="custom-from" className="text-muted-foreground">From:</label>
             <input
               id="custom-from"
               type="date"
               value={customStartDate}
               max={new Date().toISOString().split('T')[0]}
               onChange={(e) => setCustomStartDate(e.target.value)}
-              className="bg-slate-900 border border-slate-700 rounded px-2.5 py-1 text-slate-200 text-xs focus:outline-none focus:border-indigo-500"
+              className="bg-background/80 border border-border rounded-lg px-2.5 py-1 text-foreground text-xs focus:outline-none focus:border-primary shadow-inner"
             />
           </div>
-          <div className="flex items-center gap-2">
-            <label htmlFor="custom-to" className="text-slate-400">To:</label>
+          <div className="flex items-center gap-2 font-mono">
+            <label htmlFor="custom-to" className="text-muted-foreground">To:</label>
             <input
               id="custom-to"
               type="date"
               value={customEndDate}
               max={new Date().toISOString().split('T')[0]}
               onChange={(e) => setCustomEndDate(e.target.value)}
-              className="bg-slate-900 border border-slate-700 rounded px-2.5 py-1 text-slate-200 text-xs focus:outline-none focus:border-indigo-500"
+              className="bg-background/80 border border-border rounded-lg px-2.5 py-1 text-foreground text-xs focus:outline-none focus:border-primary shadow-inner"
             />
           </div>
           <button
             type="button"
             onClick={() => fetchAnalytics('custom')}
             disabled={isLoading}
-            className="px-3 py-1 bg-indigo-600 hover:bg-indigo-500 text-white rounded font-medium transition-colors disabled:opacity-50"
+            className={ds.button.primary}
           >
             Apply Range
           </button>
           {customDateError && (
-            <span className="text-rose-400 font-medium ml-2">{customDateError}</span>
+            <span className="text-destructive font-mono font-medium ml-2">{customDateError}</span>
           )}
         </div>
       )}
 
       {/* Error state */}
       {errorMessage && (
-        <div className="rounded-lg border border-rose-800 bg-rose-950/30 p-4 text-sm text-rose-300 flex items-center justify-between">
+        <div className="rounded-xl border border-destructive/40 bg-destructive/10 p-4 text-sm text-destructive flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <AlertCircle className="h-4 w-4 text-rose-400" />
+            <AlertCircle className="h-4 w-4 text-destructive flex-shrink-0" />
             <span>{errorMessage}</span>
           </div>
           <button
             type="button"
             onClick={() => fetchAnalytics()}
-            className="rounded bg-rose-900/60 px-2.5 py-1 text-xs font-medium text-rose-200 hover:bg-rose-800"
+            className={ds.button.outline}
           >
             Retry
           </button>
@@ -289,22 +290,22 @@ export const ExecutionAnalyticsSection: React.FC<ExecutionAnalyticsSectionProps>
         <div className="space-y-6 animate-pulse">
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
             {[1, 2, 3, 4, 5, 6, 7, 8].map((i) => (
-              <div key={i} className="h-24 rounded-lg bg-slate-800/60 border border-slate-700/60" />
+              <div key={i} className="h-24 rounded-xl bg-card/60 border border-border/60" />
             ))}
           </div>
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-            <div className="h-64 rounded-lg bg-slate-800/60 border border-slate-700/60" />
-            <div className="lg:col-span-2 h-64 rounded-lg bg-slate-800/60 border border-slate-700/60" />
+            <div className="h-64 rounded-xl bg-card/60 border border-border/60" />
+            <div className="lg:col-span-2 h-64 rounded-xl bg-card/60 border border-border/60" />
           </div>
         </div>
       )}
 
       {/* Empty State */}
       {!isLoading && analytics && analytics.totalExecutions === 0 && analytics.totalSuiteExecutions === 0 && (
-        <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-slate-700 p-12 text-center bg-slate-900/40">
-          <BarChart3 className="h-12 w-12 text-slate-600 mb-3" />
-          <h3 className="text-base font-semibold text-slate-200">No Execution History Found</h3>
-          <p className="text-xs text-slate-400 max-w-sm mt-1">
+        <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-border/80 p-12 text-center bg-card/40 backdrop-blur-sm">
+          <BarChart3 className="h-12 w-12 text-muted-foreground/50 mb-3" />
+          <h3 className="text-base font-semibold text-foreground">No Execution History Found</h3>
+          <p className="text-xs text-muted-foreground max-w-sm mt-1">
             Run test cases or test suites to populate analytics, reliability trends, and performance metrics.
           </p>
         </div>
@@ -316,27 +317,30 @@ export const ExecutionAnalyticsSection: React.FC<ExecutionAnalyticsSectionProps>
           {/* A. Summary KPI Cards */}
           <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-3">
             {/* 1. Total Executions */}
-            <div className="rounded-lg border border-slate-800 bg-slate-900/80 p-3 shadow-sm">
-              <div className="text-[11px] font-medium text-slate-400">Total Runs</div>
-              <div className="mt-1 text-2xl font-bold text-white">{analytics.totalExecutions}</div>
+            <div className={`relative p-3.5 ${ds.card.base}`}>
+              <TopCardHighlight />
+              <div className="font-mono text-[10.5px] uppercase tracking-wider text-muted-foreground">Total Runs</div>
+              <div className="mt-1 text-2xl font-bold font-mono text-foreground">{analytics.totalExecutions}</div>
               <div className="mt-1">
                 {renderTrendBadge(analytics.periodComparison?.totalExecutionsDeltaPercent, false)}
               </div>
             </div>
 
             {/* 2. Passed */}
-            <div className="rounded-lg border border-slate-800 bg-slate-900/80 p-3 shadow-sm">
-              <div className="text-[11px] font-medium text-slate-400">Passed</div>
-              <div className="mt-1 text-2xl font-bold text-emerald-400">
+            <div className={`relative p-3.5 ${ds.card.base}`}>
+              <TopCardHighlight />
+              <div className="font-mono text-[10.5px] uppercase tracking-wider text-muted-foreground">Passed</div>
+              <div className="mt-1 text-2xl font-bold font-mono text-emerald-400">
                 {analytics.passedExecutions}
               </div>
-              <div className="mt-1 text-[11px] text-slate-500">Successful runs</div>
+              <div className="mt-1 font-mono text-[10.5px] text-muted-foreground">Successful runs</div>
             </div>
 
             {/* 3. Failed */}
-            <div className="rounded-lg border border-slate-800 bg-slate-900/80 p-3 shadow-sm">
-              <div className="text-[11px] font-medium text-slate-400">Failed</div>
-              <div className="mt-1 text-2xl font-bold text-rose-400">
+            <div className={`relative p-3.5 ${ds.card.base}`}>
+              <TopCardHighlight />
+              <div className="font-mono text-[10.5px] uppercase tracking-wider text-muted-foreground">Failed</div>
+              <div className="mt-1 text-2xl font-bold font-mono text-rose-400">
                 {analytics.failedExecutions}
               </div>
               <div className="mt-1">
@@ -345,18 +349,20 @@ export const ExecutionAnalyticsSection: React.FC<ExecutionAnalyticsSectionProps>
             </div>
 
             {/* 4. Errors */}
-            <div className="rounded-lg border border-slate-800 bg-slate-900/80 p-3 shadow-sm">
-              <div className="text-[11px] font-medium text-slate-400">Errors</div>
-              <div className="mt-1 text-2xl font-bold text-amber-400">
+            <div className={`relative p-3.5 ${ds.card.base}`}>
+              <TopCardHighlight />
+              <div className="font-mono text-[10.5px] uppercase tracking-wider text-muted-foreground">Errors</div>
+              <div className="mt-1 text-2xl font-bold font-mono text-amber-400">
                 {analytics.errorExecutions}
               </div>
-              <div className="mt-1 text-[11px] text-slate-500">System/Timeout</div>
+              <div className="mt-1 font-mono text-[10.5px] text-muted-foreground">System/Timeout</div>
             </div>
 
             {/* 5. Pass Rate */}
-            <div className="rounded-lg border border-slate-800 bg-slate-900/80 p-3 shadow-sm">
-              <div className="text-[11px] font-medium text-slate-400">Pass Rate</div>
-              <div className="mt-1 text-2xl font-bold text-indigo-400">
+            <div className={`relative p-3.5 ${ds.card.base}`}>
+              <TopCardHighlight />
+              <div className="font-mono text-[10.5px] uppercase tracking-wider text-muted-foreground">Pass Rate</div>
+              <div className="mt-1 text-2xl font-bold font-mono text-primary">
                 {analytics.passRate !== null ? `${analytics.passRate}%` : '—'}
               </div>
               <div className="mt-1">
@@ -365,27 +371,30 @@ export const ExecutionAnalyticsSection: React.FC<ExecutionAnalyticsSectionProps>
             </div>
 
             {/* 6. Test Cases */}
-            <div className="rounded-lg border border-slate-800 bg-slate-900/80 p-3 shadow-sm">
-              <div className="text-[11px] font-medium text-slate-400">Unique Tests</div>
-              <div className="mt-1 text-2xl font-bold text-slate-200">
+            <div className={`relative p-3.5 ${ds.card.base}`}>
+              <TopCardHighlight />
+              <div className="font-mono text-[10.5px] uppercase tracking-wider text-muted-foreground">Unique Tests</div>
+              <div className="mt-1 text-2xl font-bold font-mono text-foreground">
                 {analytics.totalDistinctTestCases}
               </div>
-              <div className="mt-1 text-[11px] text-slate-500">Covered in runs</div>
+              <div className="mt-1 font-mono text-[10.5px] text-muted-foreground">Covered in runs</div>
             </div>
 
             {/* 7. Iterations */}
-            <div className="rounded-lg border border-slate-800 bg-slate-900/80 p-3 shadow-sm">
-              <div className="text-[11px] font-medium text-slate-400">Iterations</div>
-              <div className="mt-1 text-2xl font-bold text-cyan-400">
+            <div className={`relative p-3.5 ${ds.card.base}`}>
+              <TopCardHighlight />
+              <div className="font-mono text-[10.5px] uppercase tracking-wider text-muted-foreground">Iterations</div>
+              <div className="mt-1 text-2xl font-bold font-mono text-cyan">
                 {analytics.totalIterationsExecuted}
               </div>
-              <div className="mt-1 text-[11px] text-slate-500">Data-driven runs</div>
+              <div className="mt-1 font-mono text-[10.5px] text-muted-foreground">Data-driven runs</div>
             </div>
 
             {/* 8. Avg Duration */}
-            <div className="rounded-lg border border-slate-800 bg-slate-900/80 p-3 shadow-sm">
-              <div className="text-[11px] font-medium text-slate-400">Avg Duration</div>
-              <div className="mt-1 text-xl font-bold text-slate-200">
+            <div className={`relative p-3.5 ${ds.card.base}`}>
+              <TopCardHighlight />
+              <div className="font-mono text-[10.5px] uppercase tracking-wider text-muted-foreground">Avg Duration</div>
+              <div className="mt-1 text-xl font-bold font-mono text-foreground">
                 {formatDuration(analytics.averageDurationMs)}
               </div>
               <div className="mt-1">
@@ -396,18 +405,18 @@ export const ExecutionAnalyticsSection: React.FC<ExecutionAnalyticsSectionProps>
 
           {/* Suite Execution Health Banner */}
           {analytics.totalSuiteExecutions > 0 && (
-            <div className="rounded-lg border border-indigo-900/40 bg-indigo-950/20 p-3.5 flex flex-wrap items-center justify-between gap-4 text-xs">
-              <div className="flex items-center gap-2">
-                <Layers className="h-4 w-4 text-indigo-400" />
-                <span className="font-semibold text-indigo-200">Suite Runs Summary</span>
-                <span className="text-slate-400">
+            <div className="rounded-xl border border-primary/20 bg-primary/5 p-4 flex flex-wrap items-center justify-between gap-4 text-xs backdrop-blur-sm">
+              <div className="flex items-center gap-2.5">
+                <Layers className="h-4 w-4 text-primary" />
+                <span className="font-mono font-semibold text-primary">Suite Runs Summary</span>
+                <span className="text-muted-foreground">
                   (Evaluated independently from test-case iterations to avoid double-counting)
                 </span>
               </div>
-              <div className="flex items-center gap-6 text-slate-300">
+              <div className="flex items-center gap-6 text-foreground font-mono">
                 <div>
                   Total Suite Runs:{' '}
-                  <span className="font-bold text-white">{analytics.totalSuiteExecutions}</span>
+                  <span className="font-bold text-foreground">{analytics.totalSuiteExecutions}</span>
                 </div>
                 <div>
                   Suite Pass Rate:{' '}
@@ -417,7 +426,7 @@ export const ExecutionAnalyticsSection: React.FC<ExecutionAnalyticsSectionProps>
                 </div>
                 <div>
                   Avg Suite Duration:{' '}
-                  <span className="font-bold text-slate-200">
+                  <span className="font-bold text-foreground">
                     {formatDuration(analytics.averageSuiteDurationMs)}
                   </span>
                 </div>
@@ -428,15 +437,16 @@ export const ExecutionAnalyticsSection: React.FC<ExecutionAnalyticsSectionProps>
           {/* Charts Row: Outcome Distribution (Donut) + Volume/Trend (Time-Series) */}
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
             {/* B. Outcome Distribution Donut */}
-            <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-4 shadow-sm flex flex-col justify-between">
+            <div className={`p-5 ${ds.card.base} flex flex-col justify-between`}>
+              <TopCardHighlight />
               <div>
-                <div className="flex items-center justify-between pb-2 border-b border-slate-800">
-                  <h3 className="text-sm font-semibold text-white">Outcome Distribution</h3>
+                <div className="flex items-center justify-between pb-3 border-b border-border">
+                  <h3 className="text-xs font-mono uppercase tracking-wider font-semibold text-foreground">Outcome Distribution</h3>
                   {selectedStatusFilter && (
                     <button
                       type="button"
                       onClick={() => setSelectedStatusFilter(null)}
-                      className="text-[11px] text-indigo-400 hover:text-indigo-300 underline"
+                      className="text-[11px] font-mono text-primary hover:underline"
                     >
                       Clear Filter
                     </button>
@@ -471,7 +481,7 @@ export const ExecutionAnalyticsSection: React.FC<ExecutionAnalyticsSectionProps>
               </div>
 
               {/* Clickable Legend */}
-              <div className="mt-4 pt-3 border-t border-slate-800/80 space-y-1.5 text-xs">
+              <div className="mt-4 pt-3 border-t border-border/80 space-y-1.5 text-xs font-mono">
                 {analytics.outcomeDistribution.map((item) => {
                   const isSelected = selectedStatusFilter === item.status;
                   return (
@@ -479,10 +489,10 @@ export const ExecutionAnalyticsSection: React.FC<ExecutionAnalyticsSectionProps>
                       key={item.status}
                       type="button"
                       onClick={() => handleOutcomeClick(item.status)}
-                      className={`w-full flex items-center justify-between px-2 py-1 rounded transition-colors ${
+                      className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg transition-colors ${
                         isSelected
-                          ? 'bg-indigo-900/40 border border-indigo-700/60'
-                          : 'hover:bg-slate-800/60'
+                          ? 'bg-primary/10 border border-primary/30 text-primary'
+                          : 'hover:bg-card/80 text-muted-foreground hover:text-foreground'
                       }`}
                     >
                       <div className="flex items-center gap-2">
@@ -494,14 +504,14 @@ export const ExecutionAnalyticsSection: React.FC<ExecutionAnalyticsSectionProps>
                               ? 'bg-rose-500'
                               : item.status === 'ERROR'
                               ? 'bg-amber-500'
-                              : 'bg-slate-500'
+                              : 'bg-muted-foreground'
                           }`}
                         />
-                        <span className="font-medium text-slate-300">{item.status}</span>
+                        <span className="font-medium text-foreground">{item.status}</span>
                       </div>
                       <div className="flex items-center gap-2 font-mono">
-                        <span className="text-slate-200">{item.count}</span>
-                        <span className="text-slate-500">({item.percentage}%)</span>
+                        <span className="text-foreground">{item.count}</span>
+                        <span className="text-muted-foreground">({item.percentage}%)</span>
                       </div>
                     </button>
                   );
@@ -510,11 +520,12 @@ export const ExecutionAnalyticsSection: React.FC<ExecutionAnalyticsSectionProps>
             </div>
 
             {/* C. Execution Volume & Reliability Time-Series */}
-            <div className="lg:col-span-2 rounded-xl border border-slate-800 bg-slate-900/70 p-4 shadow-sm flex flex-col justify-between">
+            <div className={`lg:col-span-2 p-5 ${ds.card.base} flex flex-col justify-between`}>
+              <TopCardHighlight />
               <div>
-                <div className="flex items-center justify-between pb-2 border-b border-slate-800 mb-3">
-                  <h3 className="text-sm font-semibold text-white">Execution Activity & Reliability</h3>
-                  <span className="text-xs text-slate-400">Hourly / Daily Trends</span>
+                <div className="flex items-center justify-between pb-3 border-b border-border mb-3">
+                  <h3 className="text-xs font-mono uppercase tracking-wider font-semibold text-foreground">Execution Activity & Reliability</h3>
+                  <span className="text-xs font-mono text-muted-foreground">Hourly / Daily Trends</span>
                 </div>
                 <TimeSeriesChart buckets={analytics.timeSeries} height={230} />
               </div>
@@ -524,10 +535,11 @@ export const ExecutionAnalyticsSection: React.FC<ExecutionAnalyticsSectionProps>
           {/* D & E Row: Duration Metrics + Performance Benchmarks (Slowest / Most Failure-Prone) */}
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
             {/* D. Duration Benchmarks */}
-            <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-4 shadow-sm">
-              <div className="flex items-center justify-between pb-2 border-b border-slate-800 mb-3">
-                <h3 className="text-sm font-semibold text-white">Execution Durations</h3>
-                <span className="text-xs text-slate-400">P50 / P90 Benchmarks</span>
+            <div className={`p-5 ${ds.card.base}`}>
+              <TopCardHighlight />
+              <div className="flex items-center justify-between pb-3 border-b border-border mb-3">
+                <h3 className="text-xs font-mono uppercase tracking-wider font-semibold text-foreground">Execution Durations</h3>
+                <span className="text-xs font-mono text-muted-foreground">P50 / P90 Benchmarks</span>
               </div>
               <DurationBarChart
                 metrics={analytics.durationMetrics}
@@ -536,13 +548,14 @@ export const ExecutionAnalyticsSection: React.FC<ExecutionAnalyticsSectionProps>
             </div>
 
             {/* E1. Slowest Test Cases */}
-            <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-4 shadow-sm">
-              <div className="flex items-center justify-between pb-2 border-b border-slate-800 mb-3">
-                <h3 className="text-sm font-semibold text-white">Slowest Test Cases</h3>
-                <span className="text-xs text-slate-400">Avg Duration</span>
+            <div className={`p-5 ${ds.card.base}`}>
+              <TopCardHighlight />
+              <div className="flex items-center justify-between pb-3 border-b border-border mb-3">
+                <h3 className="text-xs font-mono uppercase tracking-wider font-semibold text-foreground">Slowest Test Cases</h3>
+                <span className="text-xs font-mono text-muted-foreground">Avg Duration</span>
               </div>
               {analytics.slowestTestCases.length === 0 ? (
-                <div className="flex h-40 items-center justify-center text-xs text-slate-500">
+                <div className="flex h-40 items-center justify-center text-xs text-muted-foreground">
                   No execution timing data
                 </div>
               ) : (
@@ -551,14 +564,14 @@ export const ExecutionAnalyticsSection: React.FC<ExecutionAnalyticsSectionProps>
                     <div
                       key={tc.testCaseId}
                       onClick={() => onNavigateToTab?.('tests', tc.testCaseId)}
-                      className="flex items-center justify-between p-2 rounded-lg bg-slate-800/40 border border-slate-800 hover:border-slate-700 cursor-pointer transition-colors"
+                      className="flex items-center justify-between p-2.5 rounded-lg bg-background/50 border border-border/70 hover:border-border cursor-pointer transition-all"
                       title="Click to view test case"
                     >
                       <div className="min-w-0 pr-2">
-                        <div className="text-xs font-semibold text-slate-200 truncate hover:text-indigo-300">
+                        <div className="text-xs font-semibold text-foreground truncate hover:text-primary">
                           {tc.testCaseName}
                         </div>
-                        <div className="text-[11px] text-slate-400">
+                        <div className="text-[11px] text-muted-foreground">
                           {tc.executionCount} {tc.executionCount === 1 ? 'run' : 'runs'} · Max:{' '}
                           {formatDuration(tc.maxDurationMs)}
                         </div>
@@ -575,13 +588,14 @@ export const ExecutionAnalyticsSection: React.FC<ExecutionAnalyticsSectionProps>
             </div>
 
             {/* E2. Most Failure-Prone Test Cases */}
-            <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-4 shadow-sm">
-              <div className="flex items-center justify-between pb-2 border-b border-slate-800 mb-3">
-                <h3 className="text-sm font-semibold text-white">Most Failure-Prone</h3>
-                <span className="text-xs text-slate-400">Failure Rate</span>
+            <div className={`p-5 ${ds.card.base}`}>
+              <TopCardHighlight />
+              <div className="flex items-center justify-between pb-3 border-b border-border mb-3">
+                <h3 className="text-xs font-mono uppercase tracking-wider font-semibold text-foreground">Most Failure-Prone</h3>
+                <span className="text-xs font-mono text-muted-foreground">Failure Rate</span>
               </div>
               {analytics.failureProneTestCases.length === 0 ? (
-                <div className="flex h-40 items-center justify-center text-xs text-emerald-400/80">
+                <div className="flex h-40 items-center justify-center text-xs text-emerald-400">
                   <CheckCircle2 className="h-4 w-4 mr-1.5" /> No failures recorded in this period
                 </div>
               ) : (
@@ -590,21 +604,21 @@ export const ExecutionAnalyticsSection: React.FC<ExecutionAnalyticsSectionProps>
                     <div
                       key={tc.testCaseId}
                       onClick={() => onNavigateToTab?.('tests', tc.testCaseId)}
-                      className="flex items-center justify-between p-2 rounded-lg bg-slate-800/40 border border-slate-800 hover:border-slate-700 cursor-pointer transition-colors"
+                      className="flex items-center justify-between p-2.5 rounded-lg bg-background/50 border border-border/70 hover:border-border cursor-pointer transition-all"
                       title="Click to view test case"
                     >
                       <div className="min-w-0 pr-2">
                         <div className="flex items-center gap-1.5">
-                          <span className="text-xs font-semibold text-slate-200 truncate hover:text-indigo-300">
+                          <span className="text-xs font-semibold text-foreground truncate hover:text-primary">
                             {tc.testCaseName}
                           </span>
                           {tc.lowSample && (
-                            <span className="rounded bg-slate-700 px-1 py-0.2 text-[9px] text-slate-300">
+                            <span className="rounded-md bg-muted px-1.5 py-0.5 text-[9px] font-mono text-muted-foreground">
                               Low sample
                             </span>
                           )}
                         </div>
-                        <div className="text-[11px] text-slate-400">
+                        <div className="text-[11px] text-muted-foreground">
                           {tc.failureCount} / {tc.executionCount} failed
                         </div>
                       </div>
@@ -621,30 +635,31 @@ export const ExecutionAnalyticsSection: React.FC<ExecutionAnalyticsSectionProps>
           </div>
 
           {/* F. Recent Execution Activity */}
-          <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-4 shadow-sm">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-800 mb-3">
+          <div className={`p-5 ${ds.card.base}`}>
+            <TopCardHighlight />
+            <div className="flex items-center justify-between pb-3 border-b border-border mb-3">
               <div className="flex items-center gap-2">
-                <h3 className="text-sm font-semibold text-white">Recent Execution Activity</h3>
+                <h3 className="text-xs font-mono uppercase tracking-wider font-semibold text-foreground">Recent Execution Activity</h3>
                 {selectedStatusFilter && (
-                  <span className="rounded bg-indigo-900/50 text-indigo-300 border border-indigo-700/60 px-2 py-0.5 text-xs font-medium flex items-center gap-1">
+                  <span className="rounded-md bg-primary/10 text-primary border border-primary/20 px-2 py-0.5 text-xs font-mono font-medium flex items-center gap-1">
                     <Filter className="h-3 w-3" /> Filtered by: {selectedStatusFilter}
                   </span>
                 )}
               </div>
-              <span className="text-xs text-slate-400">
+              <span className="text-xs text-muted-foreground font-mono">
                 Click any row to view step diagnostics & traces
               </span>
             </div>
 
             {filteredRecentExecutions.length === 0 ? (
-              <div className="p-6 text-center text-xs text-slate-500">
+              <div className="p-6 text-center text-xs text-muted-foreground font-mono">
                 No recent executions matching filter.
               </div>
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs">
                   <thead>
-                    <tr className="border-b border-slate-800 text-slate-400">
+                    <tr className="border-b border-border text-muted-foreground font-mono text-[11px] uppercase">
                       <th className="pb-2 font-medium">Test Case</th>
                       <th className="pb-2 font-medium">Status</th>
                       <th className="pb-2 font-medium">Started At</th>
@@ -654,48 +669,48 @@ export const ExecutionAnalyticsSection: React.FC<ExecutionAnalyticsSectionProps>
                       <th className="pb-2 font-medium text-right">Action</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-800/60">
+                  <tbody className="divide-y divide-border/60">
                     {filteredRecentExecutions.map((item) => (
                       <tr
                         key={item.executionId}
                         onClick={() => setSelectedExecutionId(item.executionId)}
-                        className="hover:bg-slate-800/50 cursor-pointer transition-colors"
+                        className="hover:bg-card/60 cursor-pointer transition-colors"
                       >
-                        <td className="py-2.5 pr-2 font-medium text-slate-200">
+                        <td className="py-2.5 pr-2 font-medium text-foreground">
                           {item.testCaseName}
                         </td>
                         <td className="py-2.5 pr-2">
                           <span
-                            className={`inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-semibold ${
+                            className={`inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-mono font-semibold ${
                               item.status === 'PASSED'
                                 ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20'
                                 : item.status === 'FAILED'
                                 ? 'bg-rose-500/10 text-rose-400 border border-rose-500/20'
                                 : item.status === 'ERROR'
                                 ? 'bg-amber-500/10 text-amber-400 border border-amber-500/20'
-                                : 'bg-slate-700/50 text-slate-400 border border-slate-600/30'
+                                : 'bg-muted/50 text-muted-foreground border border-border'
                             }`}
                           >
                             {item.status}
                           </span>
                         </td>
-                        <td className="py-2.5 pr-2 text-slate-400">
+                        <td className="py-2.5 pr-2 text-muted-foreground font-mono">
                           {formatTimestamp(item.startTime)}
                         </td>
-                        <td className="py-2.5 pr-2 font-mono text-slate-300">
+                        <td className="py-2.5 pr-2 font-mono text-foreground">
                           {formatDuration(item.durationMs)}
                         </td>
-                        <td className="py-2.5 pr-2 text-slate-400">
+                        <td className="py-2.5 pr-2 text-muted-foreground font-mono">
                           {item.browser || 'Chromium'}
                         </td>
                         <td className="py-2.5 pr-2">
                           {item.dataDriven ? (
-                            <span className="inline-flex items-center gap-1 rounded bg-cyan-950/40 border border-cyan-800/40 px-1.5 py-0.5 text-[10px] text-cyan-300 font-medium">
+                            <span className="inline-flex items-center gap-1 rounded-md bg-cyan/10 border border-cyan/20 px-1.5 py-0.5 text-[10px] font-mono text-cyan font-medium">
                               <Database className="h-2.5 w-2.5" />
                               Iteration {item.iterationIndex || 1}/{item.totalIterations || 1}
                             </span>
                           ) : (
-                            <span className="text-slate-500 text-[11px]">Standard</span>
+                            <span className="text-muted-foreground font-mono text-[11px]">Standard</span>
                           )}
                         </td>
                         <td className="py-2.5 text-right">
@@ -705,7 +720,7 @@ export const ExecutionAnalyticsSection: React.FC<ExecutionAnalyticsSectionProps>
                               e.stopPropagation();
                               setSelectedExecutionId(item.executionId);
                             }}
-                            className="text-indigo-400 hover:text-indigo-300 font-medium text-xs inline-flex items-center gap-0.5"
+                            className="text-primary hover:text-primary-foreground hover:bg-primary/20 px-2 py-1 rounded transition-colors font-medium text-xs inline-flex items-center gap-0.5"
                           >
                             Inspect <ArrowRight className="h-3 w-3" />
                           </button>

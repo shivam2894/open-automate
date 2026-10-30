@@ -3,7 +3,6 @@ import {
   FolderKanban,
   Plus,
   Search,
-  Filter,
   Trash2,
   Edit2,
   Copy,
@@ -34,6 +33,7 @@ import {
   saveExecutionSettings,
   toSuiteExecutionPayload,
 } from '../../utils/executionSettings';
+import { ds, TopCardHighlight } from '../../styles/design-system';
 
 interface TestSuiteListSectionProps {
   projectId: string;
@@ -193,48 +193,47 @@ export const TestSuiteListSection: React.FC<TestSuiteListSectionProps> = ({ proj
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 animate-fadeIn">
       {/* Top Header & Actions */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-slate-800">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-border/70">
         <div>
-          <h2 className="text-xl font-bold text-white flex items-center gap-2">
-            <FolderKanban className="w-6 h-6 text-brand-400" />
+          <p className={ds.typography.categoryPreHeader}>Orchestration & Parallel Execution</p>
+          <h2 className="text-xl md:text-2xl font-bold text-foreground tracking-tight flex items-center gap-2 mt-0.5">
+            <div className="p-1.5 rounded-lg bg-primary/10 text-primary border border-primary/25 shrink-0">
+              <FolderKanban className="w-5 h-5" />
+            </div>
             <span>Test Suites</span>
           </h2>
-          <p className="text-xs text-slate-400 mt-1">
-            Group existing test cases into reusable suites and execute them sequentially with configurable failure policies.
+          <p className="text-xs text-muted-foreground mt-0.5">
+            Group existing test cases into reusable suites and execute them sequentially or across parallel workers.
           </p>
         </div>
 
         <div className="flex items-center gap-2 flex-wrap">
           <button
             onClick={() => setIsSettingsOpen(true)}
-            className="flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-xl border bg-slate-900 hover:bg-slate-800 text-slate-300 border-slate-800 transition-colors shadow-sm"
+            className={ds.button.secondary}
             title="Configure Execution & Evidence Settings"
             aria-label="Execution Settings"
           >
-            <Settings className="w-4 h-4 text-slate-400" />
+            <Settings className="w-3.5 h-3.5 text-muted-foreground" />
             <span>Execution Settings</span>
-            <span className="text-[10px] font-mono px-1.5 py-0.2 rounded bg-indigo-950 text-indigo-300 border border-indigo-700/60 ml-0.5">
+            <span className="text-[10px] font-mono px-1.5 py-0.2 rounded bg-surface-raised text-cyan border border-border/80 ml-0.5">
               {executionSettings.traceRecordingMode}
             </span>
           </button>
 
           <button
             onClick={() => setShowHistory(!showHistory)}
-            className={`flex items-center gap-2 px-3.5 py-2 text-xs font-semibold rounded-xl border transition-colors ${
-              showHistory
-                ? 'bg-brand-950/60 text-brand-300 border-brand-700'
-                : 'bg-slate-900 hover:bg-slate-800 text-slate-300 border-slate-800'
-            }`}
+            className={showHistory ? ds.button.secondary : ds.button.outline}
           >
-            <History className="w-4 h-4" />
+            <History className="w-4 h-4 text-primary" />
             <span>{showHistory ? 'Hide History' : 'Suite History'}</span>
           </button>
 
           <button
             onClick={() => handleOpenSchedules()}
-            className="flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-xl border bg-slate-900 hover:bg-slate-800 text-slate-300 border-slate-800 transition-colors shadow-sm"
+            className={ds.button.secondary}
             title="Manage Suite Schedules"
           >
             <Clock className="w-4 h-4 text-purple-400" />
@@ -243,7 +242,7 @@ export const TestSuiteListSection: React.FC<TestSuiteListSectionProps> = ({ proj
 
           <button
             onClick={handleOpenCreate}
-            className="flex items-center gap-2 px-4 py-2 bg-brand-600 hover:bg-brand-500 text-white text-xs font-semibold rounded-xl transition-all shadow-lg shadow-brand-500/20"
+            className={ds.button.primary}
           >
             <Plus className="w-4 h-4" />
             <span>New Test Suite</span>
@@ -252,54 +251,51 @@ export const TestSuiteListSection: React.FC<TestSuiteListSectionProps> = ({ proj
       </div>
 
       {errorMessage && (
-        <div className="flex items-start gap-3 p-3.5 bg-red-950/40 border border-red-800/60 rounded-xl text-red-200 text-sm">
-          <AlertCircle className="w-5 h-5 text-red-400 shrink-0 mt-0.5" />
+        <div className="flex items-start gap-3 p-3.5 bg-destructive/10 border border-destructive/20 rounded-xl text-destructive text-sm">
+          <AlertCircle className="w-5 h-5 text-destructive shrink-0 mt-0.5" />
           <div className="flex-1 font-medium">{errorMessage}</div>
           <button
             onClick={() => setErrorMessage(null)}
-            className="text-red-400 hover:text-red-300"
+            className="text-destructive hover:text-foreground"
           >
             &times;
           </button>
         </div>
       )}
 
-      {/* Search and Filters */}
-      <div className="flex flex-col sm:flex-row items-center gap-3">
-        <div className="relative flex-1 w-full">
-          <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+      {/* Filter and Search Bar */}
+      <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
+        <div className="relative w-full sm:w-80">
+          <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
           <input
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search test suites by name, description, ID..."
-            className="w-full pl-10 pr-4 py-2 bg-slate-950 border border-slate-800 rounded-xl text-sm text-slate-200 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-brand-500 transition-all"
+            placeholder="Search suites by name, id..."
+            className={ds.input.search}
           />
         </div>
 
         {availableTags.length > 0 && (
           <div className="flex items-center gap-1.5 overflow-x-auto w-full sm:w-auto pb-1 sm:pb-0">
-            <span className="text-xs text-slate-500 flex items-center gap-1">
-              <Filter className="w-3.5 h-3.5" />
-            </span>
             <button
               onClick={() => setSelectedTag('ALL')}
-              className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors ${
+              className={`px-3 py-1 rounded-full text-xs font-mono transition-colors ${
                 selectedTag === 'ALL'
-                  ? 'bg-brand-500/20 text-brand-300 border border-brand-500/30'
-                  : 'bg-slate-900 text-slate-400 hover:bg-slate-800 border border-slate-800'
+                  ? 'bg-primary/20 text-primary border border-primary/30 font-semibold'
+                  : 'bg-surface-raised text-muted-foreground hover:text-foreground border border-border'
               }`}
             >
-              All
+              All Tags ({suites.length})
             </button>
             {availableTags.map((tag) => (
               <button
                 key={tag}
                 onClick={() => setSelectedTag(tag)}
-                className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors ${
+                className={`px-3 py-1 rounded-full text-xs font-mono transition-colors ${
                   selectedTag === tag
-                    ? 'bg-brand-500/20 text-brand-300 border border-brand-500/30'
-                    : 'bg-slate-900 text-slate-400 hover:bg-slate-800 border border-slate-800'
+                    ? 'bg-primary/20 text-primary border border-primary/30 font-semibold'
+                    : 'bg-surface-raised text-muted-foreground hover:text-foreground border border-border'
                 }`}
               >
                 {tag}
@@ -311,15 +307,16 @@ export const TestSuiteListSection: React.FC<TestSuiteListSectionProps> = ({ proj
 
       {/* History Drawer if toggled */}
       {showHistory && (
-        <div className="p-4 bg-slate-950/70 border border-slate-800 rounded-2xl space-y-3">
+        <div className="p-5 bg-card/70 border border-border/80 rounded-2xl space-y-3 backdrop-blur-md shadow-md relative overflow-hidden">
+          <TopCardHighlight />
           <div className="flex items-center justify-between">
-            <h3 className="text-sm font-bold text-white flex items-center gap-2">
-              <History className="w-4 h-4 text-brand-400" />
+            <h3 className="text-sm font-bold text-foreground flex items-center gap-2">
+              <History className="w-4 h-4 text-primary" />
               <span>Project Suite Executions History ({executions.length})</span>
             </h3>
             <button
               onClick={fetchData}
-              className="text-xs text-slate-400 hover:text-slate-200 flex items-center gap-1"
+              className="text-xs text-muted-foreground hover:text-foreground flex items-center gap-1 cursor-pointer"
             >
               <RefreshCw className="w-3.5 h-3.5" />
               <span>Refresh</span>
@@ -327,7 +324,7 @@ export const TestSuiteListSection: React.FC<TestSuiteListSectionProps> = ({ proj
           </div>
 
           {executions.length === 0 ? (
-            <div className="p-4 text-center text-xs text-slate-500">
+            <div className="p-4 text-center text-xs text-muted-foreground font-mono">
               No previous suite executions recorded yet.
             </div>
           ) : (
@@ -335,32 +332,32 @@ export const TestSuiteListSection: React.FC<TestSuiteListSectionProps> = ({ proj
               {executions.map((exec) => (
                 <div
                   key={exec.suiteExecutionId}
-                  className="flex items-center justify-between p-3 bg-slate-900/80 border border-slate-800/80 rounded-xl text-xs"
+                  className="flex items-center justify-between p-3 bg-surface/80 border border-border/80 rounded-xl text-xs"
                 >
                   <div className="flex items-center gap-3">
                     <span
-                      className={`px-2 py-0.5 rounded-full font-semibold ${
+                      className={`px-2.5 py-0.5 rounded-full font-mono text-[11px] font-semibold ${
                         exec.status === 'PASSED'
-                          ? 'bg-emerald-950 text-emerald-300 border border-emerald-800'
+                          ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30'
                           : exec.status === 'FAILED'
-                          ? 'bg-rose-950 text-rose-300 border border-rose-800'
-                          : 'bg-brand-950 text-brand-300 border border-brand-800'
+                          ? 'bg-rose-500/15 text-rose-300 border border-rose-500/30'
+                          : 'bg-primary/15 text-primary border border-primary/30'
                       }`}
                     >
                       {exec.status}
                     </span>
                     <div>
-                      <span className="font-semibold text-slate-200">{exec.suiteName}</span>
-                      <span className="text-slate-500 font-mono ml-2">{exec.suiteExecutionId}</span>
-                      <span className="text-[10px] uppercase font-mono px-1.5 py-0.5 bg-slate-800 text-slate-400 rounded border border-slate-700 ml-2">
+                      <span className="font-semibold text-foreground">{exec.suiteName}</span>
+                      <span className="text-muted-foreground/60 font-mono ml-2">{exec.suiteExecutionId}</span>
+                      <span className="text-[10px] uppercase font-mono px-1.5 py-0.5 bg-surface-raised text-muted-foreground rounded border border-border ml-2">
                         {exec.browserMode === 'SHARED_SESSION' ? 'Shared' : 'Isolated'}
                       </span>
                       {exec.parallelWorkers && exec.parallelWorkers > 1 ? (
-                        <span className="text-[10px] font-mono px-1.5 py-0.5 bg-purple-950/60 text-purple-300 rounded border border-purple-800 ml-2">
+                        <span className="text-[10px] font-mono px-1.5 py-0.5 bg-purple-500/15 text-purple-300 rounded border border-purple-500/30 ml-2">
                           {exec.parallelWorkers} Workers
                         </span>
                       ) : (
-                        <span className="text-[10px] font-mono px-1.5 py-0.5 bg-slate-800 text-slate-400 rounded border border-slate-700 ml-2">
+                        <span className="text-[10px] font-mono px-1.5 py-0.5 bg-surface-raised text-muted-foreground rounded border border-border ml-2">
                           1 Worker
                         </span>
                       )}
@@ -368,11 +365,11 @@ export const TestSuiteListSection: React.FC<TestSuiteListSectionProps> = ({ proj
                   </div>
 
                   <div className="flex items-center gap-3">
-                    <span className="text-slate-400">
+                    <span className="text-muted-foreground font-mono">
                       {exec.passedCount}/{exec.totalTestCases} passed
                     </span>
                     {exec.durationMs > 0 && (
-                      <span className="text-slate-400 font-mono">
+                      <span className="text-muted-foreground font-mono">
                         {(exec.durationMs / 1000).toFixed(1)}s
                       </span>
                     )}
@@ -381,7 +378,7 @@ export const TestSuiteListSection: React.FC<TestSuiteListSectionProps> = ({ proj
                         setActiveSuiteId(exec.suiteId);
                         setActiveExecutionId(exec.suiteExecutionId);
                       }}
-                      className="px-2.5 py-1 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-lg border border-slate-700 transition-colors"
+                      className={ds.button.secondary}
                     >
                       View Run
                     </button>
@@ -397,18 +394,19 @@ export const TestSuiteListSection: React.FC<TestSuiteListSectionProps> = ({ proj
       {isLoading ? (
         <div className="space-y-3">
           {[1, 2, 3].map((n) => (
-            <div key={n} className="h-20 bg-slate-900/60 border border-slate-800 rounded-2xl animate-pulse" />
+            <div key={n} className="h-24 bg-card/40 border border-border/70 rounded-2xl animate-pulse" />
           ))}
         </div>
       ) : filteredSuites.length === 0 ? (
-        <div className="p-12 text-center rounded-2xl border border-dashed border-slate-800 bg-slate-950/40">
-          <FolderKanban className="w-12 h-12 text-slate-600 mx-auto mb-3" />
-          <h3 className="text-base font-bold text-white mb-1">
+        <div className="p-12 text-center rounded-2xl border border-border/80 bg-card/50 backdrop-blur-md shadow-sm relative overflow-hidden">
+          <TopCardHighlight />
+          <FolderKanban className="w-12 h-12 text-muted-foreground/60 mx-auto mb-3" />
+          <h3 className="text-base font-bold text-foreground mb-1">
             {searchQuery || selectedTag !== 'ALL'
               ? 'No matching test suites'
               : 'No Test Suites Created Yet'}
           </h3>
-          <p className="text-xs text-slate-400 max-w-md mx-auto mb-5">
+          <p className="text-xs text-muted-foreground max-w-md mx-auto mb-5">
             {searchQuery || selectedTag !== 'ALL'
               ? 'Try modifying your search query or tag filter.'
               : 'Create test suites to organize multiple test cases into structured sequential execution plans with automated failure handling.'}
@@ -416,7 +414,7 @@ export const TestSuiteListSection: React.FC<TestSuiteListSectionProps> = ({ proj
           {!(searchQuery || selectedTag !== 'ALL') && (
             <button
               onClick={handleOpenCreate}
-              className="inline-flex items-center gap-2 px-4 py-2 bg-brand-600 hover:bg-brand-500 text-white text-xs font-semibold rounded-xl transition-colors shadow-lg shadow-brand-500/20"
+              className={ds.button.primary}
             >
               <Plus className="w-4 h-4" />
               <span>Create First Test Suite</span>
@@ -424,7 +422,7 @@ export const TestSuiteListSection: React.FC<TestSuiteListSectionProps> = ({ proj
           )}
         </div>
       ) : (
-        <div className="grid grid-cols-1 gap-3">
+        <div className="grid grid-cols-1 gap-3.5">
           {filteredSuites.map((suite) => {
             const lastExec = latestExecutionBySuite.get(suite.id);
             const isExecutingThis = isExecutingId === suite.id;
@@ -432,24 +430,26 @@ export const TestSuiteListSection: React.FC<TestSuiteListSectionProps> = ({ proj
             return (
               <div
                 key={suite.id}
-                className="group p-5 bg-slate-900/80 hover:bg-slate-900 border border-slate-800 hover:border-slate-700 rounded-2xl transition-all shadow-sm"
+                className="group p-5 bg-card/60 hover:bg-card/90 border border-border/80 hover:border-input-strong rounded-2xl backdrop-blur-md shadow-[0_12px_36px_-16px_var(--shadow-ink)] hover:shadow-[0_20px_50px_-20px_var(--shadow-ink)] transition-all duration-300 relative overflow-hidden"
               >
+                <div aria-hidden="true" className="pointer-events-none absolute inset-x-8 -top-px h-px bg-gradient-to-r from-transparent via-primary/50 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
+
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                   {/* Left Info */}
                   <div className="space-y-1.5 flex-1">
                     <div className="flex flex-wrap items-center gap-2.5">
-                      <h3 className="text-base font-bold text-white group-hover:text-brand-300 transition-colors">
+                      <h3 className="text-base font-bold text-foreground group-hover:text-primary transition-colors">
                         {suite.name}
                       </h3>
 
                       {/* Failure Policy Badge */}
                       {suite.failurePolicy === 'STOP_ON_FAILURE' ? (
-                        <span className="flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-rose-950/60 text-rose-300 border border-rose-800">
+                        <span className={ds.badge.error}>
                           <ShieldAlert className="w-3 h-3 text-rose-400" />
                           Stop on Failure
                         </span>
                       ) : (
-                        <span className="flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-950/60 text-emerald-300 border border-emerald-800">
+                        <span className={ds.badge.success}>
                           <ShieldCheck className="w-3 h-3 text-emerald-400" />
                           Continue on Failure
                         </span>
@@ -457,31 +457,31 @@ export const TestSuiteListSection: React.FC<TestSuiteListSectionProps> = ({ proj
 
                       {/* Browser Mode Badge */}
                       {suite.browserMode === 'SHARED_SESSION' ? (
-                        <span className="flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-cyan-950/60 text-cyan-300 border border-cyan-800">
-                          <Globe className="w-3 h-3 text-cyan-400" />
+                        <span className={ds.badge.cyan}>
+                          <Globe className="w-3 h-3 text-cyan" />
                           Shared Session
                         </span>
                       ) : (
-                        <span className="flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-800/80 text-slate-300 border border-slate-700">
-                          <Layers className="w-3 h-3 text-slate-400" />
+                        <span className={ds.badge.tech}>
+                          <Layers className="w-3 h-3 text-muted-foreground" />
                           Isolated
                         </span>
                       )}
 
                       {/* Parallel Workers Badge */}
                       {suite.parallelWorkers && suite.parallelWorkers > 1 ? (
-                        <span className="flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-purple-950/60 text-purple-300 border border-purple-800">
+                        <span className={ds.badge.purple}>
                           <Users className="w-3 h-3 text-purple-400" />
                           {suite.parallelWorkers} Workers
                         </span>
                       ) : (
-                        <span className="flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-800/80 text-slate-400 border border-slate-700">
+                        <span className={ds.badge.tech}>
                           Sequential
                         </span>
                       )}
 
                       {/* Test Cases Count */}
-                      <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-800 text-slate-300 border border-slate-700">
+                      <span className={ds.badge.tech}>
                         {suite.testCasesCount || suite.testCases?.length || 0} Test Cases
                       </span>
 
@@ -492,12 +492,12 @@ export const TestSuiteListSection: React.FC<TestSuiteListSectionProps> = ({ proj
                             setActiveSuiteId(suite.id);
                             setActiveExecutionId(lastExec.suiteExecutionId);
                           }}
-                          className={`flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold border transition-all ${
+                          className={`flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-mono font-semibold border transition-all cursor-pointer ${
                             lastExec.status === 'PASSED'
-                              ? 'bg-emerald-950/60 text-emerald-300 border-emerald-800 hover:bg-emerald-900/60'
+                              ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30 hover:bg-emerald-500/25'
                               : lastExec.status === 'FAILED'
-                              ? 'bg-rose-950/60 text-rose-300 border-rose-800 hover:bg-rose-900/60'
-                              : 'bg-brand-950/60 text-brand-300 border-brand-800'
+                              ? 'bg-rose-500/15 text-rose-300 border-rose-500/30 hover:bg-rose-500/25'
+                              : 'bg-primary/15 text-primary border-primary/30'
                           }`}
                           title="View last run result"
                         >
@@ -512,18 +512,18 @@ export const TestSuiteListSection: React.FC<TestSuiteListSectionProps> = ({ proj
                     </div>
 
                     {suite.description && (
-                      <p className="text-xs text-slate-400 line-clamp-2">{suite.description}</p>
+                      <p className="text-xs text-muted-foreground line-clamp-2 leading-relaxed">{suite.description}</p>
                     )}
 
                     <div className="flex flex-wrap items-center gap-2 pt-1">
-                      <span className="text-[11px] font-mono text-slate-500">{suite.id}</span>
+                      <span className="text-[11px] font-mono text-muted-foreground/60">{suite.id}</span>
                       {suite.tags &&
                         suite.tags.map((tag) => (
                           <span
                             key={tag}
-                            className="flex items-center gap-1 text-[11px] text-slate-400 px-2 py-0.5 bg-slate-950 rounded border border-slate-800"
+                            className="flex items-center gap-1 text-[11px] font-mono text-muted-foreground px-2 py-0.5 bg-background/80 rounded-md border border-border/60"
                           >
-                            <Tag className="w-2.5 h-2.5 text-slate-500" />
+                            <Tag className="w-2.5 h-2.5 text-muted-foreground/60" />
                             {tag}
                           </span>
                         ))}
@@ -535,43 +535,43 @@ export const TestSuiteListSection: React.FC<TestSuiteListSectionProps> = ({ proj
                     <button
                       onClick={() => handleExecuteSuite(suite)}
                       disabled={isExecutingThis || (suite.testCasesCount || suite.testCases?.length) === 0}
-                      className="flex items-center gap-1.5 px-3.5 py-2 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold rounded-xl transition-all shadow-md shadow-emerald-600/20 disabled:opacity-50"
+                      className={ds.button.primary}
                       title="Run all test cases in this suite sequentially"
                     >
-                      <Play className="w-3.5 h-3.5 fill-white" />
+                      <Play className="w-3.5 h-3.5 fill-current" />
                       <span>{isExecutingThis ? 'Starting...' : 'Run Suite'}</span>
                     </button>
 
                     <button
                       onClick={() => handleOpenSchedules(suite.id)}
-                      className="p-2 text-slate-400 hover:text-purple-400 hover:bg-slate-800 rounded-xl border border-slate-800 transition-colors"
+                      className={ds.button.icon}
                       title="Manage Schedules for this Suite"
                     >
-                      <Clock className="w-4 h-4" />
+                      <Clock className="w-4 h-4 text-purple-400" />
                     </button>
 
                     <button
                       onClick={() => handleOpenEdit(suite)}
-                      className="p-2 text-slate-400 hover:text-slate-200 hover:bg-slate-800 rounded-xl border border-slate-800 transition-colors"
+                      className={ds.button.icon}
                       title="Edit Suite"
                     >
-                      <Edit2 className="w-4 h-4" />
+                      <Edit2 className="w-4 h-4 text-muted-foreground hover:text-primary" />
                     </button>
 
                     <button
                       onClick={() => handleDuplicate(suite)}
-                      className="p-2 text-slate-400 hover:text-slate-200 hover:bg-slate-800 rounded-xl border border-slate-800 transition-colors"
+                      className={ds.button.icon}
                       title="Duplicate Suite"
                     >
-                      <Copy className="w-4 h-4" />
+                      <Copy className="w-4 h-4 text-muted-foreground hover:text-foreground" />
                     </button>
 
                     <button
                       onClick={() => setSuiteToDelete(suite)}
-                      className="p-2 text-slate-400 hover:text-red-400 hover:bg-slate-800 rounded-xl border border-slate-800 transition-colors"
+                      className={ds.button.icon}
                       title="Delete Suite"
                     >
-                      <Trash2 className="w-4 h-4" />
+                      <Trash2 className="w-4 h-4 text-muted-foreground hover:text-destructive" />
                     </button>
                   </div>
                 </div>

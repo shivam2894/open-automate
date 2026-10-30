@@ -37,6 +37,7 @@ import { useAuth } from '../../context/AuthContext';
 import { useExtensionBridge } from '../../hooks/useExtensionBridge';
 import { ExtensionPairingModal } from '../extension/ExtensionPairingModal';
 import appLogo from '../../assets/openautomate-logo.png';
+import { AmbientCanvasBackdrop, TopCardHighlight } from '../../styles/design-system';
 
 export const InAppLayoutContext = React.createContext<boolean>(false);
 
@@ -202,28 +203,31 @@ export const AppLayout: React.FC = () => {
 
   return (
     <InAppLayoutContext.Provider value={true}>
-      <div className="flex h-screen w-screen overflow-hidden bg-slate-950 text-slate-100 font-sans">
+      <div className="flex h-screen w-screen overflow-hidden bg-background text-foreground font-sans relative isolate">
+        {/* Global Ambient Backdrop with Grid & Soft Radial Glows */}
+        <AmbientCanvasBackdrop />
+
         {/* Persistent Left Sidebar */}
         <aside
-          className={`flex-shrink-0 flex flex-col justify-between border-r border-slate-800 bg-slate-900/95 backdrop-blur-md transition-all duration-200 z-30 ${
+          className={`flex-shrink-0 flex flex-col justify-between border-r border-border/80 bg-surface/85 backdrop-blur-xl transition-all duration-200 z-30 shadow-[4px_0_24px_-12px_var(--shadow-ink)] ${
             isCollapsed ? 'w-16' : 'w-64'
           }`}
         >
           <div className="flex flex-col flex-1 min-h-0">
             {/* Brand Header */}
-            <div className="h-16 flex items-center justify-between px-3.5 border-b border-slate-800 flex-shrink-0">
-              <Link to="/" className="flex items-center gap-3 overflow-hidden">
+            <div className="h-16 flex items-center justify-between px-3.5 border-b border-border/70 bg-surface/40 flex-shrink-0">
+              <Link to="/" className="flex items-center gap-3 overflow-hidden group">
                 <img
                   src={appLogo}
                   alt="OpenAutomate"
-                  className="w-9 h-9 object-contain rounded-xl flex-shrink-0"
+                  className="w-9 h-9 object-contain rounded-xl flex-shrink-0 drop-shadow-[0_2px_12px_rgba(34,211,238,0.25)] transition-transform duration-200 group-hover:scale-105"
                 />
                 {!isCollapsed && (
                   <div className="min-w-0">
-                    <span className="font-bold text-base text-white tracking-tight truncate block">
+                    <span className="font-black text-[15px] text-white tracking-tight truncate block leading-tight">
                       OpenAutomate
                     </span>
-                    <span className="block text-[10px] uppercase font-semibold tracking-wider text-brand-400">
+                    <span className="block text-[9.5px] uppercase font-mono font-bold tracking-[0.2em] text-cyan">
                       Test Platform
                     </span>
                   </div>
@@ -233,7 +237,7 @@ export const AppLayout: React.FC = () => {
               <button
                 type="button"
                 onClick={handleToggleCollapse}
-                className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors focus:outline-none focus:ring-1 focus:ring-brand-500"
+                className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-surface-raised border border-transparent hover:border-border/60 transition-all focus:outline-none focus:ring-1 focus:ring-primary/40 cursor-pointer"
                 title={isCollapsed ? 'Expand sidebar' : 'Collapse sidebar (compact mode)'}
                 aria-label={isCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
               >
@@ -241,10 +245,10 @@ export const AppLayout: React.FC = () => {
               </button>
             </div>
 
-            {/* Quick Actions Container: Admin Console & New Project */}
+            {/* Quick Actions Container: Admin Console, New Project, Trace Viewer */}
             <div className="p-3 flex-shrink-0">
               {user?.roles?.includes('ROLE_ADMIN') && (
-                <div className="pb-2.5 mb-2.5 border-b border-slate-800/80">
+                <div className="pb-2.5 mb-2.5 border-b border-border/60">
                   <button
                     type="button"
                     onClick={() => {
@@ -255,12 +259,12 @@ export const AppLayout: React.FC = () => {
                         setIsAdminExpanded((prev) => !prev);
                       }
                     }}
-                    className={`w-full flex items-center justify-between rounded-xl transition-all shadow-md group cursor-pointer ${
+                    className={`w-full flex items-center justify-between rounded-xl transition-all shadow-sm group cursor-pointer ${
                       location.pathname.startsWith('/admin')
-                        ? 'bg-gradient-to-r from-purple-700 via-purple-600 to-indigo-600 text-white border border-purple-400/80 shadow-purple-900/50 ring-2 ring-purple-400/30 font-semibold'
-                        : 'bg-gradient-to-r from-purple-950/90 via-indigo-950/80 to-purple-900/90 hover:from-purple-900 hover:via-indigo-900 hover:to-purple-800 text-purple-100 hover:text-white border border-purple-500/50 hover:border-purple-400 shadow-purple-950/40 font-medium'
+                        ? 'bg-gradient-to-r from-purple-900/60 via-purple-800/40 to-indigo-900/50 text-white border border-purple-500/60 shadow-[0_4px_16px_-4px_rgba(168,85,247,0.35)] ring-1 ring-purple-400/30 font-semibold'
+                        : 'bg-purple-950/25 hover:bg-purple-900/35 text-purple-200 hover:text-white border border-purple-500/30 hover:border-purple-500/60 font-medium'
                     } ${
-                      isCollapsed ? 'p-2.5 justify-center text-xs' : 'px-3.5 py-2.5 text-xs'
+                      isCollapsed ? 'p-2.5 justify-center text-xs' : 'px-3 py-2 text-xs'
                     }`}
                     title="Admin Console"
                     aria-label="Admin Console"
@@ -269,7 +273,7 @@ export const AppLayout: React.FC = () => {
                     <div className="flex items-center gap-2">
                       <Shield
                         className={`w-4 h-4 shrink-0 transition-transform group-hover:scale-110 ${
-                          location.pathname.startsWith('/admin') ? 'text-white' : 'text-purple-300'
+                          location.pathname.startsWith('/admin') ? 'text-purple-300' : 'text-purple-400'
                         }`}
                       />
                       {!isCollapsed && <span className="font-semibold tracking-wide">Admin Console</span>}
@@ -288,16 +292,16 @@ export const AppLayout: React.FC = () => {
                     <div className="mt-1.5 space-y-1 pl-1">
                       <Link
                         to="/admin/users"
-                        className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-medium transition-all ${
+                        className={`w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
                           location.pathname === '/admin/users'
                             ? 'bg-purple-500/20 text-purple-200 border border-purple-500/40 font-semibold shadow-sm'
-                            : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/60'
+                            : 'text-muted-foreground hover:text-foreground hover:bg-surface-raised/60'
                         }`}
                         title="User Directory"
                       >
                         <Users
                           className={`w-3.5 h-3.5 shrink-0 ${
-                            location.pathname === '/admin/users' ? 'text-purple-400' : 'text-slate-400'
+                            location.pathname === '/admin/users' ? 'text-purple-400' : 'text-muted-foreground'
                           }`}
                         />
                         <span>User Directory</span>
@@ -305,16 +309,16 @@ export const AppLayout: React.FC = () => {
 
                       <Link
                         to="/admin/projects"
-                        className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-medium transition-all ${
+                        className={`w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
                           location.pathname === '/admin/projects'
                             ? 'bg-purple-500/20 text-purple-200 border border-purple-500/40 font-semibold shadow-sm'
-                            : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/60'
+                            : 'text-muted-foreground hover:text-foreground hover:bg-surface-raised/60'
                         }`}
                         title="Project Governance"
                       >
                         <FolderKanban
                           className={`w-3.5 h-3.5 shrink-0 ${
-                            location.pathname === '/admin/projects' ? 'text-purple-400' : 'text-slate-400'
+                            location.pathname === '/admin/projects' ? 'text-purple-400' : 'text-muted-foreground'
                           }`}
                         />
                         <span>Project Governance</span>
@@ -322,16 +326,16 @@ export const AppLayout: React.FC = () => {
 
                       <Link
                         to="/admin/audit"
-                        className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-medium transition-all ${
+                        className={`w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
                           location.pathname === '/admin/audit'
                             ? 'bg-purple-500/20 text-purple-200 border border-purple-500/40 font-semibold shadow-sm'
-                            : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/60'
+                            : 'text-muted-foreground hover:text-foreground hover:bg-surface-raised/60'
                         }`}
                         title="Audit Log Explorer"
                       >
                         <History
                           className={`w-3.5 h-3.5 shrink-0 ${
-                            location.pathname === '/admin/audit' ? 'text-purple-400' : 'text-slate-400'
+                            location.pathname === '/admin/audit' ? 'text-purple-400' : 'text-muted-foreground'
                           }`}
                         />
                         <span>Audit Log Explorer</span>
@@ -339,16 +343,16 @@ export const AppLayout: React.FC = () => {
 
                       <Link
                         to="/admin/logs"
-                        className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-medium transition-all ${
+                        className={`w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
                           location.pathname === '/admin/logs'
                             ? 'bg-purple-500/20 text-purple-200 border border-purple-500/40 font-semibold shadow-sm'
-                            : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/60'
+                            : 'text-muted-foreground hover:text-foreground hover:bg-surface-raised/60'
                         }`}
                         title="Application Log Explorer"
                       >
                         <Terminal
                           className={`w-3.5 h-3.5 shrink-0 ${
-                            location.pathname === '/admin/logs' ? 'text-purple-400' : 'text-slate-400'
+                            location.pathname === '/admin/logs' ? 'text-purple-400' : 'text-muted-foreground'
                           }`}
                         />
                         <span>Application Log Explorer</span>
@@ -356,16 +360,16 @@ export const AppLayout: React.FC = () => {
 
                       <Link
                         to="/admin/maintenance"
-                        className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-medium transition-all ${
+                        className={`w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
                           location.pathname === '/admin/maintenance'
                             ? 'bg-purple-500/20 text-purple-200 border border-purple-500/40 font-semibold shadow-sm'
-                            : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/60'
+                            : 'text-muted-foreground hover:text-foreground hover:bg-surface-raised/60'
                         }`}
                         title="Workspace Maintenance"
                       >
                         <HardDrive
                           className={`w-3.5 h-3.5 shrink-0 ${
-                            location.pathname === '/admin/maintenance' ? 'text-purple-400' : 'text-slate-400'
+                            location.pathname === '/admin/maintenance' ? 'text-purple-400' : 'text-muted-foreground'
                           }`}
                         />
                         <span>Workspace Maintenance</span>
@@ -373,16 +377,16 @@ export const AppLayout: React.FC = () => {
 
                       <Link
                         to="/admin/metrics"
-                        className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-medium transition-all ${
+                        className={`w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
                           location.pathname === '/admin/metrics'
                             ? 'bg-purple-500/20 text-purple-200 border border-purple-500/40 font-semibold shadow-sm'
-                            : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/60'
+                            : 'text-muted-foreground hover:text-foreground hover:bg-surface-raised/60'
                         }`}
                         title="System Health & Metrics"
                       >
                         <Activity
                           className={`w-3.5 h-3.5 shrink-0 ${
-                            location.pathname === '/admin/metrics' ? 'text-purple-400' : 'text-slate-400'
+                            location.pathname === '/admin/metrics' ? 'text-purple-400' : 'text-muted-foreground'
                           }`}
                         />
                         <span>System Health & Metrics</span>
@@ -392,11 +396,12 @@ export const AppLayout: React.FC = () => {
                 </div>
               )}
 
+              {/* New Project Primary Button */}
               <button
                 type="button"
                 onClick={() => setIsCreateModalOpen(true)}
-                className={`w-full flex items-center justify-center gap-2 rounded-xl bg-brand-600 hover:bg-brand-500 text-white font-medium transition-colors shadow-sm focus:outline-none focus:ring-2 focus:ring-brand-400 cursor-pointer ${
-                  isCollapsed ? 'p-2.5 text-xs' : 'px-3.5 py-2.5 text-xs'
+                className={`w-full flex items-center justify-center gap-2 rounded-lg bg-primary-strong text-primary-foreground font-semibold shadow-[0_8px_24px_-10px_var(--glow-primary-strong),inset_0_1px_0_var(--inner-hi)] hover:bg-primary active:scale-[0.99] transition-all cursor-pointer ${
+                  isCollapsed ? 'p-2.5 text-xs' : 'px-3.5 py-2 text-xs'
                 }`}
                 title="New Project"
                 aria-label="New Project"
@@ -409,12 +414,12 @@ export const AppLayout: React.FC = () => {
               <button
                 type="button"
                 onClick={handleOpenTraceViewer}
-                className={`group w-full flex items-center gap-2.5 rounded-xl transition-all duration-200 cursor-pointer mt-2.5 focus:outline-none focus:ring-2 focus:ring-indigo-400/60 ${
-                  isCollapsed ? 'justify-center p-2.5 text-xs' : 'px-3 py-2 text-xs'
+                className={`group w-full flex items-center gap-2.5 rounded-xl transition-all duration-200 cursor-pointer mt-2.5 focus:outline-none focus:ring-1 focus:ring-cyan/40 ${
+                  isCollapsed ? 'justify-center p-2 text-xs' : 'px-3 py-2 text-xs'
                 } ${
                   isTraceViewerActive
-                    ? 'bg-gradient-to-r from-indigo-600 to-indigo-700 text-white font-bold border border-indigo-400/80 shadow-md shadow-indigo-600/35 ring-1 ring-indigo-400/40'
-                    : 'bg-gradient-to-r from-indigo-950/70 via-indigo-900/40 to-slate-900/90 hover:from-indigo-900/80 hover:via-indigo-850/60 hover:to-slate-850 text-indigo-200 hover:text-white border border-indigo-500/40 hover:border-indigo-400/80 shadow-sm shadow-indigo-950/60 hover:shadow-md hover:shadow-indigo-500/20'
+                    ? 'bg-cyan/15 text-cyan border border-cyan/40 shadow-[0_0_16px_-4px_var(--cyan)] font-bold'
+                    : 'border border-border/70 bg-card/50 hover:bg-surface-raised text-muted-foreground hover:text-foreground shadow-sm'
                 }`}
                 title="Playwright Trace Viewer"
                 aria-label="Playwright Trace Viewer"
@@ -422,8 +427,8 @@ export const AppLayout: React.FC = () => {
                 <div
                   className={`p-1 rounded-lg transition-colors shrink-0 ${
                     isTraceViewerActive
-                      ? 'bg-white/20 text-white'
-                      : 'bg-indigo-500/15 text-indigo-400 group-hover:bg-indigo-500/25 group-hover:text-indigo-300'
+                      ? 'bg-cyan/20 text-cyan'
+                      : 'bg-surface-raised text-cyan group-hover:bg-cyan/15 group-hover:text-cyan'
                   }`}
                 >
                   <Activity className="w-3.5 h-3.5" />
@@ -433,10 +438,10 @@ export const AppLayout: React.FC = () => {
                   <>
                     <span className="font-semibold tracking-tight">Trace Viewer</span>
                     <span
-                      className={`ml-auto text-[9px] font-bold tracking-wider uppercase px-1.5 py-0.5 rounded border transition-colors ${
+                      className={`ml-auto text-[9px] font-mono font-bold tracking-wider uppercase px-1.5 py-0.5 rounded border transition-colors ${
                         isTraceViewerActive
-                          ? 'bg-indigo-950/60 text-indigo-200 border-indigo-400/40'
-                          : 'bg-indigo-500/10 text-indigo-300/90 border-indigo-500/25 group-hover:bg-indigo-500/20 group-hover:border-indigo-500/40 group-hover:text-indigo-200'
+                          ? 'bg-cyan/20 text-cyan border-cyan/40'
+                          : 'bg-surface-raised text-muted-foreground border-border/60 group-hover:text-foreground'
                       }`}
                     >
                       Playwright
@@ -453,11 +458,11 @@ export const AppLayout: React.FC = () => {
                 <Link
                   to="/"
                   className={`flex items-center gap-3 rounded-lg text-xs font-semibold transition-colors ${
-                    isCollapsed ? 'justify-center p-2.5' : 'px-3 py-2.5'
+                    isCollapsed ? 'justify-center p-2.5' : 'px-3 py-2'
                   } ${
                     location.pathname === '/' || location.pathname.startsWith('/projects')
-                      ? 'bg-slate-800 text-brand-400 border border-slate-700/60'
-                      : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/50'
+                      ? 'bg-primary/10 text-primary border border-primary/25 shadow-sm font-semibold'
+                      : 'text-muted-foreground hover:text-foreground hover:bg-surface-raised/60'
                   }`}
                   title="Projects"
                   aria-label="Projects"
@@ -469,18 +474,18 @@ export const AppLayout: React.FC = () => {
 
               {/* Active Workspace & Project Section */}
               {activeProjectId && (
-                <div className="space-y-1 pt-2 border-t border-slate-800/80">
+                <div className="space-y-1 pt-2 border-t border-border/70">
                   {/* Active Workspace Label / Header */}
                   {!isCollapsed ? (
-                    <div className="px-2 pb-1.5 flex items-center justify-between text-[11px] font-bold text-slate-400 uppercase tracking-wider">
+                    <div className="px-2 pb-1.5 flex items-center justify-between text-[10.5px] font-mono uppercase font-bold text-muted-foreground tracking-[0.16em]">
                       <span className="flex items-center gap-1.5">
-                        <Layers className="w-3.5 h-3.5 text-brand-400" />
+                        <Layers className="w-3.5 h-3.5 text-primary" />
                         <span>Active Workspace</span>
                       </span>
                     </div>
                   ) : (
                     <div className="flex justify-center pb-1">
-                      <span className="w-2 h-2 rounded-full bg-brand-400" title="Active Workspace" />
+                      <span className="w-2 h-2 rounded-full bg-primary" title="Active Workspace" />
                     </div>
                   )}
 
@@ -490,29 +495,29 @@ export const AppLayout: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => setIsProjectSwitcherOpen((prev) => !prev)}
-                        className="w-full flex items-center justify-between p-2.5 rounded-xl bg-slate-950/80 hover:bg-slate-950 border border-slate-800 hover:border-slate-700 text-left transition-colors group focus:outline-none focus:ring-1 focus:ring-brand-500"
+                        className="w-full flex items-center justify-between p-2.5 rounded-xl bg-card/60 hover:bg-surface-raised border border-border/70 hover:border-input-strong text-left transition-all group focus:outline-none focus:ring-1 focus:ring-primary/40 shadow-sm cursor-pointer"
                         title="Click to switch projects"
                       >
                         <div className="flex items-center gap-2.5 min-w-0">
-                          <div className="p-1.5 rounded-lg bg-brand-500/10 text-brand-400 border border-brand-500/20 shrink-0">
+                          <div className="p-1.5 rounded-lg bg-primary/10 text-primary border border-primary/25 shrink-0">
                             <Folder className="w-3.5 h-3.5" />
                           </div>
                           <div className="min-w-0">
-                            <div className="font-bold text-xs text-white truncate leading-tight">
+                            <div className="font-bold text-xs text-foreground truncate leading-tight">
                               {activeProject ? activeProject.name : 'Loading...'}
                             </div>
-                            <div className="text-[10px] text-brand-300/80 font-mono flex items-center gap-1">
+                            <div className="text-[10px] text-muted-foreground font-mono flex items-center gap-1 mt-0.5">
                               <span>{activeProject?.projectType || 'WEB'}</span>
                             </div>
                           </div>
                         </div>
-                        <ChevronsUpDown className="w-3.5 h-3.5 text-slate-500 group-hover:text-slate-300 shrink-0" />
+                        <ChevronsUpDown className="w-3.5 h-3.5 text-muted-foreground group-hover:text-foreground shrink-0" />
                       </button>
                     ) : (
                       <button
                         type="button"
                         onClick={() => setIsProjectSwitcherOpen((prev) => !prev)}
-                        className="w-full flex justify-center p-2 rounded-lg bg-slate-950/80 hover:bg-slate-800 text-brand-400 border border-slate-800 transition-colors"
+                        className="w-full flex justify-center p-2 rounded-lg bg-card/60 hover:bg-surface-raised text-primary border border-border/70 transition-colors cursor-pointer"
                         title={activeProject ? `Project: ${activeProject.name}` : 'Active Project'}
                       >
                         <Folder className="w-4 h-4" />
@@ -521,20 +526,20 @@ export const AppLayout: React.FC = () => {
 
                     {/* Project Switcher Dropdown */}
                     {isProjectSwitcherOpen && (
-                      <div className="absolute left-0 top-full mt-1.5 w-60 z-50 bg-slate-900 border border-slate-700 rounded-xl shadow-2xl p-2 space-y-1.5 animate-fadeIn">
+                      <div className="absolute left-0 top-full mt-1.5 w-60 z-50 bg-card/95 border border-border/80 rounded-xl shadow-2xl p-2 space-y-1.5 backdrop-blur-xl animate-fadeIn">
                         <div className="relative">
-                          <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-2.5" />
+                          <Search className="w-3.5 h-3.5 text-muted-foreground absolute left-2.5 top-2.5" />
                           <input
                             type="text"
                             value={projectFilterQuery}
                             onChange={(e) => setProjectFilterQuery(e.target.value)}
                             placeholder="Switch project..."
-                            className="w-full pl-8 pr-2.5 py-1.5 bg-slate-950 border border-slate-700 rounded-lg text-xs text-white placeholder-slate-500 focus:outline-none focus:border-brand-500"
+                            className="w-full pl-8 pr-2.5 py-1.5 bg-background/80 border border-border rounded-lg text-xs text-foreground placeholder:text-muted-foreground/60 focus:outline-none focus:border-primary"
                             autoFocus
                           />
                         </div>
 
-                        <div className="max-h-48 overflow-y-auto space-y-0.5 divide-y divide-slate-800/40">
+                        <div className="max-h-48 overflow-y-auto space-y-0.5 divide-y divide-border/40">
                           {filteredProjects.map((p) => {
                             const isCurrent = p.id === activeProjectId;
                             return (
@@ -545,14 +550,14 @@ export const AppLayout: React.FC = () => {
                                   setIsProjectSwitcherOpen(false);
                                   navigate(`/workspace/${p.id}?tab=${currentTab}`);
                                 }}
-                                className={`w-full flex items-center justify-between px-2.5 py-2 rounded-lg text-xs text-left transition-colors ${
+                                className={`w-full flex items-center justify-between px-2.5 py-2 rounded-lg text-xs text-left transition-colors cursor-pointer ${
                                   isCurrent
-                                    ? 'bg-brand-500/10 text-brand-400 font-bold'
-                                    : 'text-slate-300 hover:bg-slate-800/60'
+                                    ? 'bg-primary/10 text-primary font-bold'
+                                    : 'text-muted-foreground hover:text-foreground hover:bg-surface-raised/60'
                                 }`}
                               >
                                 <span className="truncate">{p.name}</span>
-                                {isCurrent && <Check className="w-3.5 h-3.5 text-brand-400 shrink-0" />}
+                                {isCurrent && <Check className="w-3.5 h-3.5 text-primary shrink-0" />}
                               </button>
                             );
                           })}
@@ -562,7 +567,7 @@ export const AppLayout: React.FC = () => {
                   </div>
 
                   {/* Indented Project Navigation Items */}
-                  <div className={`space-y-1 pt-1.5 ${!isCollapsed ? 'pl-1' : ''}`}>
+                  <div className={`space-y-0.5 pt-1.5 ${!isCollapsed ? 'pl-0.5' : ''}`}>
                     {PROJECT_NAV_ITEMS.map((item) => {
                       const Icon = item.icon;
                       const isActive = currentTab === item.id;
@@ -572,17 +577,17 @@ export const AppLayout: React.FC = () => {
                           key={item.id}
                           type="button"
                           onClick={() => handleSelectNavSection(item.id)}
-                          className={`w-full flex items-center gap-2.5 rounded-lg text-xs font-medium transition-colors text-left focus:outline-none focus:ring-1 focus:ring-brand-500 ${
-                            isCollapsed ? 'justify-center p-2.5' : 'px-3 py-2'
+                          className={`w-full flex items-center gap-2.5 rounded-lg text-xs font-medium transition-colors text-left focus:outline-none focus:ring-1 focus:ring-primary/40 cursor-pointer ${
+                            isCollapsed ? 'justify-center p-2.5' : 'px-3 py-1.5'
                           } ${
                             isActive
-                              ? 'bg-brand-500/15 text-brand-300 font-semibold border-l-2 border-brand-400 shadow-sm'
-                              : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/50'
+                              ? 'bg-brand-500/15 text-brand-300 font-semibold border-l-2 border-brand-400 shadow-[inset_0_1px_0_var(--inner-hi)]'
+                              : 'text-muted-foreground hover:text-foreground hover:bg-surface-raised/50 border-l-2 border-transparent'
                           }`}
                           title={item.label}
                           aria-label={item.label}
                         >
-                          <Icon className={`w-4 h-4 shrink-0 ${isActive ? 'text-brand-400' : 'text-slate-400'}`} />
+                          <Icon className={`w-4 h-4 shrink-0 ${isActive ? 'text-brand-400' : 'text-muted-foreground'}`} />
                           {!isCollapsed && <span className="truncate">{item.label}</span>}
                         </button>
                       );
@@ -595,44 +600,44 @@ export const AppLayout: React.FC = () => {
         </aside>
 
         {/* Main Content Area */}
-        <main className="flex-1 flex flex-col min-w-0 overflow-hidden bg-slate-900">
+        <main className="flex-1 flex flex-col min-w-0 overflow-hidden bg-background/50">
           {/* Top Breadcrumb & Status Header */}
-          <header className="relative z-40 h-14 flex-shrink-0 flex items-center justify-between px-6 border-b border-slate-800 bg-slate-900/60 backdrop-blur-sm">
-            <div className="flex items-center gap-2 text-xs text-slate-400 truncate">
+          <header className="relative z-40 h-14 flex-shrink-0 flex items-center justify-between px-6 border-b border-border/70 bg-surface/60 backdrop-blur-md">
+            <div className="flex items-center gap-2 text-xs text-muted-foreground truncate font-mono">
               {location.pathname.startsWith('/admin') ? (
                 <>
                   <Link
                     to="/admin/projects"
-                    className="text-slate-400 hover:text-slate-200 transition-colors font-medium"
+                    className="text-muted-foreground hover:text-foreground transition-colors font-medium"
                   >
                     Admin Console
                   </Link>
-                  <span className="text-slate-600">/</span>
-                    <span className="text-slate-200 font-semibold">
-                      {location.pathname.includes('/admin/projects')
-                        ? 'Project Governance'
-                        : location.pathname.includes('/admin/audit')
-                        ? 'Audit Log Explorer'
-                        : location.pathname.includes('/admin/logs')
-                        ? 'Application Log Explorer'
-                        : location.pathname.includes('/admin/maintenance')
-                        ? 'Workspace Maintenance'
-                        : location.pathname.includes('/admin/metrics')
-                        ? 'System Health & Metrics'
-                        : 'User Directory'}
-                    </span>
+                  <span className="text-border">/</span>
+                  <span className="text-foreground font-semibold">
+                    {location.pathname.includes('/admin/projects')
+                      ? 'Project Governance'
+                      : location.pathname.includes('/admin/audit')
+                      ? 'Audit Log Explorer'
+                      : location.pathname.includes('/admin/logs')
+                      ? 'Application Log Explorer'
+                      : location.pathname.includes('/admin/maintenance')
+                      ? 'Workspace Maintenance'
+                      : location.pathname.includes('/admin/metrics')
+                      ? 'System Health & Metrics'
+                      : 'User Directory'}
+                  </span>
                 </>
               ) : (
                 <>
-                  <Link to="/" className="hover:text-slate-200 transition-colors">
+                  <Link to="/" className="hover:text-foreground transition-colors">
                     Projects
                   </Link>
                   {activeProject && (
                     <>
-                      <span className="text-slate-600">/</span>
-                      <span className="text-slate-300 font-semibold truncate">{activeProject.name}</span>
-                      <span className="text-slate-600">/</span>
-                      <span className="text-brand-400 font-medium capitalize">
+                      <span className="text-border">/</span>
+                      <span className="text-foreground font-semibold truncate">{activeProject.name}</span>
+                      <span className="text-border">/</span>
+                      <span className="text-primary font-medium capitalize">
                         {currentTab === 'traces'
                           ? 'Trace Viewer'
                           : PROJECT_NAV_ITEMS.find((n) => n.id === currentTab)?.label || 'Object Repository'}
@@ -643,21 +648,21 @@ export const AppLayout: React.FC = () => {
               )}
             </div>
 
-            <div className="text-xs text-slate-400 flex items-center gap-3 shrink-0">
+            <div className="text-xs text-muted-foreground flex items-center gap-3 shrink-0">
               {/* Browser Extension Pairing Status Pill (Stage E6) */}
               <button
                 type="button"
                 onClick={() => setIsExtensionModalOpen(true)}
-                className={`group flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border transition-all text-xs select-none cursor-pointer focus:outline-none focus:ring-2 focus:ring-teal-500/40 ${
+                className={`group flex items-center gap-2 px-3 py-1.5 rounded-full border transition-all text-xs font-mono select-none cursor-pointer focus:outline-none focus:ring-2 focus:ring-primary/40 ${
                   connectionState === 'PAIRED' || pairingStatus === 'PAIRED'
-                    ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300 hover:bg-emerald-500/20'
+                    ? 'bg-primary/10 border-primary/30 text-primary hover:bg-primary/20 shadow-[0_0_12px_-2px_var(--glow-primary)]'
                     : connectionState === 'PAIRING_PENDING' || pairingStatus === 'PAIRING_PENDING'
                     ? 'bg-amber-500/10 border-amber-500/30 text-amber-300 hover:bg-amber-500/20'
                     : connectionState === 'CONNECTION_LOST'
                     ? 'bg-rose-500/10 border-rose-500/30 text-rose-300 hover:bg-rose-500/20'
                     : isExtensionDetected || connectionState === 'DETECTED_UNPAIRED'
-                    ? 'bg-teal-500/10 border-teal-500/30 text-teal-300 hover:bg-teal-500/20'
-                    : 'bg-slate-900/80 hover:bg-slate-800/80 border-slate-800 hover:border-slate-700/80 text-slate-400'
+                    ? 'bg-cyan/10 border-cyan/30 text-cyan hover:bg-cyan/20'
+                    : 'bg-card/70 hover:bg-surface-raised border-border/70 text-muted-foreground'
                 }`}
                 title={
                   connectionState === 'PAIRED' || pairingStatus === 'PAIRED'
@@ -672,7 +677,7 @@ export const AppLayout: React.FC = () => {
                 }
                 aria-label="Browser Extension Pairing"
               >
-                <Puzzle className="w-3.5 h-3.5 text-slate-400 group-hover:text-slate-200 transition-colors" />
+                <Puzzle className="w-3.5 h-3.5 transition-colors" />
                 <span className="hidden sm:inline font-medium">
                   {connectionState === 'PAIRED' || pairingStatus === 'PAIRED'
                     ? 'Extension Paired'
@@ -684,19 +689,24 @@ export const AppLayout: React.FC = () => {
                     ? 'Extension Ready'
                     : 'Extension'}
                 </span>
-                <span
-                  className={`w-2 h-2 rounded-full ${
-                    connectionState === 'PAIRED' || pairingStatus === 'PAIRED'
-                      ? 'bg-emerald-400 shadow-sm shadow-emerald-400/50'
-                      : connectionState === 'PAIRING_PENDING' || pairingStatus === 'PAIRING_PENDING'
-                      ? 'bg-amber-400 animate-pulse'
-                      : connectionState === 'CONNECTION_LOST'
-                      ? 'bg-rose-400 animate-pulse'
-                      : isExtensionDetected || connectionState === 'DETECTED_UNPAIRED'
-                      ? 'bg-teal-400'
-                      : 'bg-slate-600'
-                  }`}
-                />
+                {connectionState === 'PAIRED' || pairingStatus === 'PAIRED' ? (
+                  <span className="relative flex size-2">
+                    <span className="absolute inline-flex size-full animate-ping rounded-full bg-primary/70" />
+                    <span className="relative inline-flex size-2 rounded-full bg-primary" />
+                  </span>
+                ) : (
+                  <span
+                    className={`w-2 h-2 rounded-full ${
+                      connectionState === 'PAIRING_PENDING' || pairingStatus === 'PAIRING_PENDING'
+                        ? 'bg-amber-400 animate-pulse'
+                        : connectionState === 'CONNECTION_LOST'
+                        ? 'bg-rose-400 animate-pulse'
+                        : isExtensionDetected || connectionState === 'DETECTED_UNPAIRED'
+                        ? 'bg-cyan'
+                        : 'bg-muted-foreground/40'
+                    }`}
+                  />
+                )}
               </button>
 
               {user && (
@@ -704,10 +714,10 @@ export const AppLayout: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setIsUserMenuOpen((prev) => !prev)}
-                    className={`group flex items-center gap-2.5 px-2.5 py-1.5 rounded-xl transition-all cursor-pointer select-none border focus:outline-none focus:ring-2 focus:ring-brand-500/40 ${
+                    className={`group flex items-center gap-2.5 px-2.5 py-1.5 rounded-xl transition-all cursor-pointer select-none border focus:outline-none focus:ring-2 focus:ring-primary/40 ${
                       isUserMenuOpen
-                        ? 'bg-slate-800 border-slate-700 shadow-md ring-1 ring-white/10'
-                        : 'bg-slate-900/80 hover:bg-slate-800/80 border-slate-800 hover:border-slate-700/80 shadow-sm'
+                        ? 'bg-surface-raised border-input-strong shadow-md ring-1 ring-primary/20'
+                        : 'bg-card/70 hover:bg-surface-raised border-border/70 hover:border-input-strong shadow-sm'
                     }`}
                     aria-expanded={isUserMenuOpen}
                     aria-haspopup="true"
@@ -716,18 +726,18 @@ export const AppLayout: React.FC = () => {
                   >
                     {/* User Avatar with status dot */}
                     <div className="relative shrink-0">
-                      <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-brand-500 to-teal-600 text-white font-bold text-xs flex items-center justify-center shadow-inner uppercase ring-1 ring-white/15">
+                      <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-primary-strong to-cyan text-primary-foreground font-bold text-xs flex items-center justify-center shadow-inner uppercase ring-1 ring-white/20">
                         {(user.fullName || user.email).charAt(0)}
                       </div>
                       <span
-                        className="absolute -bottom-0.5 -right-0.5 w-2 h-2 rounded-full bg-emerald-400 ring-2 ring-slate-900"
+                        className="absolute -bottom-0.5 -right-0.5 w-2 h-2 rounded-full bg-primary ring-2 ring-background"
                         title="Session Active"
                       />
                     </div>
 
                     {/* Name and Role */}
                     <div className="hidden sm:flex flex-col text-left">
-                      <span className="text-xs font-semibold text-slate-200 group-hover:text-white transition-colors leading-tight truncate max-w-[140px]">
+                      <span className="text-xs font-semibold text-foreground group-hover:text-white transition-colors leading-tight truncate max-w-[140px]">
                         {user.fullName || user.email}
                       </span>
                       <div className="flex items-center gap-1 mt-0.5">
@@ -735,7 +745,7 @@ export const AppLayout: React.FC = () => {
                           className={`inline-flex items-center px-1.5 py-0.2 rounded text-[9px] font-mono font-medium border ${
                             user.roles?.includes('ROLE_ADMIN')
                               ? 'bg-purple-500/15 text-purple-300 border-purple-500/30'
-                              : 'bg-slate-800 text-slate-400 border-slate-700/80'
+                              : 'bg-surface-raised text-muted-foreground border-border/80'
                           }`}
                         >
                           {user.roles?.includes('ROLE_ADMIN') ? 'Admin' : 'Member'}
@@ -745,32 +755,34 @@ export const AppLayout: React.FC = () => {
 
                     {/* Chevron Indicator */}
                     <ChevronDown
-                      className={`w-3.5 h-3.5 text-slate-400 group-hover:text-slate-200 transition-transform duration-200 shrink-0 ${
-                        isUserMenuOpen ? 'rotate-180 text-brand-400' : ''
+                      className={`w-3.5 h-3.5 text-muted-foreground group-hover:text-foreground transition-transform duration-200 shrink-0 ${
+                        isUserMenuOpen ? 'rotate-180 text-primary' : ''
                       }`}
                     />
                   </button>
 
                   {/* Enterprise Dropdown Menu */}
                   {isUserMenuOpen && (
-                    <div className="absolute right-0 mt-2 w-72 rounded-2xl bg-slate-900/95 border border-slate-800 shadow-2xl backdrop-blur-md z-50 overflow-hidden animate-fadeIn text-left divide-y divide-slate-800/80">
+                    <div className="absolute right-0 mt-2 w-72 rounded-2xl bg-card/95 border border-border/80 shadow-[0_24px_60px_-30px_var(--shadow-ink)] backdrop-blur-xl z-50 overflow-hidden animate-fadeIn text-left divide-y divide-border/60">
+                      <TopCardHighlight />
+
                       {/* Header Profile Summary */}
-                      <div className="p-4 bg-gradient-to-b from-slate-800/40 to-transparent">
+                      <div className="p-4 bg-surface/40">
                         <div className="flex items-start gap-3">
                           <div className="relative shrink-0">
-                            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-brand-500 to-teal-600 text-white font-bold text-sm flex items-center justify-center shadow-md uppercase ring-2 ring-white/10">
+                            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-primary-strong to-cyan text-primary-foreground font-bold text-sm flex items-center justify-center shadow-md uppercase ring-2 ring-white/10">
                               {(user.fullName || user.email).charAt(0)}
                             </div>
                             <span
-                              className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-emerald-400 ring-2 ring-slate-900"
+                              className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-primary ring-2 ring-background"
                               title="Active Session"
                             />
                           </div>
                           <div className="min-w-0 flex-1">
-                            <p className="text-sm font-semibold text-white truncate">
+                            <p className="text-sm font-semibold text-foreground truncate">
                               {user.fullName || 'User'}
                             </p>
-                            <p className="text-xs text-slate-400 truncate mt-0.5">
+                            <p className="text-xs text-muted-foreground truncate mt-0.5 font-mono">
                               {user.email}
                             </p>
                             <div className="flex items-center gap-1.5 mt-2 flex-wrap">
@@ -778,7 +790,7 @@ export const AppLayout: React.FC = () => {
                                 className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-mono font-medium border ${
                                   user.roles?.includes('ROLE_ADMIN')
                                     ? 'bg-purple-500/15 text-purple-300 border-purple-500/30'
-                                    : 'bg-slate-800 text-slate-300 border-slate-700'
+                                    : 'bg-surface-raised text-muted-foreground border-border'
                                 }`}
                               >
                                 {user.roles?.includes('ROLE_ADMIN') ? (
@@ -788,13 +800,13 @@ export const AppLayout: React.FC = () => {
                                   </>
                                 ) : (
                                   <>
-                                    <Users className="w-2.5 h-2.5 text-slate-400" />
+                                    <Users className="w-2.5 h-2.5 text-muted-foreground" />
                                     <span>Workspace Member</span>
                                   </>
                                 )}
                               </span>
-                              <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10px] font-medium bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-                                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                              <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10px] font-medium bg-primary/10 text-primary border border-primary/20">
+                                <span className="w-1.5 h-1.5 rounded-full bg-primary animate-pulse" />
                                 <span>Active</span>
                               </span>
                             </div>
@@ -804,95 +816,95 @@ export const AppLayout: React.FC = () => {
 
                       {/* User Settings Links */}
                       <div className="p-1.5 space-y-0.5">
-                        <div className="px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+                        <div className="px-2.5 py-1 text-[10px] font-mono font-semibold uppercase tracking-wider text-muted-foreground">
                           Developer Settings
                         </div>
                         <Link
                           to="/settings/tokens"
                           onClick={() => setIsUserMenuOpen(false)}
-                          className="flex items-center justify-between px-2.5 py-2 rounded-xl text-xs text-slate-300 hover:text-white hover:bg-slate-800/70 transition-colors group"
+                          className="flex items-center justify-between px-2.5 py-2 rounded-xl text-xs text-muted-foreground hover:text-foreground hover:bg-surface-raised/80 transition-colors group"
                         >
                           <div className="flex items-center gap-2.5">
-                            <Key className="w-4 h-4 text-slate-400 group-hover:text-brand-400 transition-colors" />
+                            <Key className="w-4 h-4 text-muted-foreground group-hover:text-primary transition-colors" />
                             <span>Personal Access Tokens</span>
                           </div>
-                          <span className="text-[10px] text-slate-500 group-hover:text-slate-400">API</span>
+                          <span className="text-[10px] font-mono text-muted-foreground/60 group-hover:text-muted-foreground">API</span>
                         </Link>
                       </div>
 
                       {/* Navigation Quick Links (for Admins) */}
                       {user.roles?.includes('ROLE_ADMIN') && (
                         <div className="p-1.5 space-y-0.5">
-                          <div className="px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+                          <div className="px-2.5 py-1 text-[10px] font-mono font-semibold uppercase tracking-wider text-muted-foreground">
                             Admin Console
                           </div>
                           <Link
                             to="/admin/users"
                             onClick={() => setIsUserMenuOpen(false)}
-                            className="flex items-center justify-between px-2.5 py-2 rounded-xl text-xs text-slate-300 hover:text-white hover:bg-slate-800/70 transition-colors group"
+                            className="flex items-center justify-between px-2.5 py-2 rounded-xl text-xs text-muted-foreground hover:text-foreground hover:bg-surface-raised/80 transition-colors group"
                           >
                             <div className="flex items-center gap-2.5">
-                              <Users className="w-4 h-4 text-slate-400 group-hover:text-purple-400 transition-colors" />
+                              <Users className="w-4 h-4 text-muted-foreground group-hover:text-purple-400 transition-colors" />
                               <span>User Directory</span>
                             </div>
-                            <span className="text-[10px] text-slate-500 group-hover:text-slate-400">Manage</span>
+                            <span className="text-[10px] font-mono text-muted-foreground/60 group-hover:text-muted-foreground">Manage</span>
                           </Link>
                           <Link
                             to="/admin/projects"
                             onClick={() => setIsUserMenuOpen(false)}
-                            className="flex items-center justify-between px-2.5 py-2 rounded-xl text-xs text-slate-300 hover:text-white hover:bg-slate-800/70 transition-colors group"
+                            className="flex items-center justify-between px-2.5 py-2 rounded-xl text-xs text-muted-foreground hover:text-foreground hover:bg-surface-raised/80 transition-colors group"
                           >
                             <div className="flex items-center gap-2.5">
-                              <FolderKanban className="w-4 h-4 text-slate-400 group-hover:text-purple-400 transition-colors" />
+                              <FolderKanban className="w-4 h-4 text-muted-foreground group-hover:text-purple-400 transition-colors" />
                               <span>Project Governance</span>
                             </div>
-                            <span className="text-[10px] text-slate-500 group-hover:text-slate-400">Ownership</span>
+                            <span className="text-[10px] font-mono text-muted-foreground/60 group-hover:text-muted-foreground">Ownership</span>
                           </Link>
                           <Link
                             to="/admin/audit"
                             onClick={() => setIsUserMenuOpen(false)}
-                            className="flex items-center justify-between px-2.5 py-2 rounded-xl text-xs text-slate-300 hover:text-white hover:bg-slate-800/70 transition-colors group"
+                            className="flex items-center justify-between px-2.5 py-2 rounded-xl text-xs text-muted-foreground hover:text-foreground hover:bg-surface-raised/80 transition-colors group"
                           >
                             <div className="flex items-center gap-2.5">
-                              <History className="w-4 h-4 text-slate-400 group-hover:text-purple-400 transition-colors" />
+                              <History className="w-4 h-4 text-muted-foreground group-hover:text-purple-400 transition-colors" />
                               <span>Audit Log Explorer</span>
                             </div>
-                            <span className="text-[10px] text-slate-500 group-hover:text-slate-400">Security</span>
+                            <span className="text-[10px] font-mono text-muted-foreground/60 group-hover:text-muted-foreground">Security</span>
                           </Link>
                           <Link
                             to="/admin/logs"
                             onClick={() => setIsUserMenuOpen(false)}
-                            className="flex items-center justify-between px-2.5 py-2 rounded-xl text-xs text-slate-300 hover:text-white hover:bg-slate-800/70 transition-colors group"
+                            className="flex items-center justify-between px-2.5 py-2 rounded-xl text-xs text-muted-foreground hover:text-foreground hover:bg-surface-raised/80 transition-colors group"
                             title="Application Log Explorer"
                           >
                             <div className="flex items-center gap-2.5">
-                              <Terminal className="w-4 h-4 text-slate-400 group-hover:text-purple-400 transition-colors" />
+                              <Terminal className="w-4 h-4 text-muted-foreground group-hover:text-purple-400 transition-colors" />
                               <span>Application Log Explorer</span>
                             </div>
-                            <span className="text-[10px] text-slate-500 group-hover:text-slate-400">Observability</span>
+                            <span className="text-[10px] font-mono text-muted-foreground/60 group-hover:text-muted-foreground">Observability</span>
                           </Link>
                           <Link
                             to="/admin/maintenance"
                             onClick={() => setIsUserMenuOpen(false)}
-                            className="flex items-center justify-between px-2.5 py-2 rounded-xl text-xs text-slate-300 hover:text-white hover:bg-slate-800/70 transition-colors group"
+                            className="flex items-center justify-between px-2.5 py-2 rounded-xl text-xs text-muted-foreground hover:text-foreground hover:bg-surface-raised/80 transition-colors group"
                           >
                             <div className="flex items-center gap-2.5">
-                              <HardDrive className="w-4 h-4 text-slate-400 group-hover:text-purple-400 transition-colors" />
+                              <HardDrive className="w-4 h-4 text-muted-foreground group-hover:text-purple-400 transition-colors" />
                               <span>Workspace Maintenance</span>
                             </div>
-                            <span className="text-[10px] text-slate-500 group-hover:text-slate-400">Storage</span>
+                            <span className="text-[10px] font-mono text-muted-foreground/60 group-hover:text-muted-foreground">Storage</span>
                           </Link>
                           <Link
                             to="/admin/metrics"
                             onClick={() => setIsUserMenuOpen(false)}
-                            className="flex items-center justify-between px-2.5 py-2 rounded-xl text-xs text-slate-300 hover:text-white hover:bg-slate-800/70 transition-colors group"
+                            className="flex items-center justify-between px-2.5 py-2 rounded-xl text-xs text-muted-foreground hover:text-foreground hover:bg-surface-raised/80 transition-colors group"
                             title="System Health & Metrics"
                           >
                             <div className="flex items-center gap-2.5">
-                              <Activity className="w-4 h-4 text-slate-400 group-hover:text-purple-400 transition-colors" />
+                              <Activity className="w-4 h-4 text-muted-foreground group-hover:text-purple-400 transition-colors" />
                               <span>System Health & Metrics</span>
                             </div>
-                            <span className="text-[10px] text-slate-500 group-hover:text-slate-400">Actuator</span>
+                            <span className="text-[10px] font-mono text-muted-foreground/60 group-hover:text-muted-foreground">Actuator</span>
                           </Link>
                         </div>
                       )}
@@ -906,15 +918,15 @@ export const AppLayout: React.FC = () => {
                             await logout();
                             navigate('/login', { replace: true });
                           }}
-                          className="w-full flex items-center justify-between px-2.5 py-2 rounded-xl text-xs font-medium text-slate-300 hover:text-red-400 hover:bg-red-500/10 border border-transparent hover:border-red-500/20 transition-all cursor-pointer group"
+                          className="w-full flex items-center justify-between px-2.5 py-2 rounded-xl text-xs font-medium text-muted-foreground hover:text-destructive hover:bg-destructive/10 border border-transparent hover:border-destructive/20 transition-all cursor-pointer group"
                           title="Sign Out"
                           aria-label="Sign Out"
                         >
                           <div className="flex items-center gap-2.5">
-                            <LogOut className="w-4 h-4 text-slate-400 group-hover:text-red-400 transition-colors" />
+                            <LogOut className="w-4 h-4 text-muted-foreground group-hover:text-destructive transition-colors" />
                             <span className="font-semibold">Sign Out</span>
                           </div>
-                          <span className="text-[10px] text-slate-500 group-hover:text-red-400/80 font-mono">
+                          <span className="text-[10px] text-muted-foreground group-hover:text-destructive/80 font-mono">
                             End Session
                           </span>
                         </button>

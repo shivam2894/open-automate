@@ -17,6 +17,7 @@ import {
   DatasetVariableMapping,
   CreateMappingRequest,
 } from '../../types';
+import { TopCardHighlight } from '../../styles/design-system';
 
 interface DatasetMappingModalProps {
   projectId: string;
@@ -190,27 +191,30 @@ export const DatasetMappingModal: React.FC<DatasetMappingModalProps> = ({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
-      <div className="bg-slate-900 border border-slate-700 rounded-xl shadow-2xl w-full max-w-3xl max-h-[90vh] flex flex-col text-slate-100 overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 animate-in fade-in duration-150">
+      <div className="relative bg-card/95 backdrop-blur-xl border border-border rounded-2xl shadow-2xl w-full max-w-3xl max-h-[90vh] flex flex-col text-foreground overflow-hidden">
+        <TopCardHighlight />
         {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-800 bg-slate-950/40">
-          <div className="flex items-center gap-2">
-            <Link2 className="w-5 h-5 text-indigo-400" />
-            <h2 className="text-lg font-semibold text-white">
-              Variable Mappings for <span className="text-indigo-300">{dataset.name}</span>
+        <div className="flex items-center justify-between px-6 py-4 border-b border-border bg-card/60">
+          <div className="flex items-center gap-2.5">
+            <div className="p-1.5 rounded-lg bg-primary/10 text-primary border border-primary/20">
+              <Link2 className="w-5 h-5" />
+            </div>
+            <h2 className="text-base font-bold text-foreground">
+              Variable Mappings for <span className="text-primary font-mono">{dataset.name}</span>
             </h2>
           </div>
           <button
             onClick={onClose}
-            className="text-slate-400 hover:text-slate-200 p-1 rounded-lg hover:bg-slate-800 transition-colors"
+            className="text-muted-foreground hover:text-foreground p-1.5 rounded-lg hover:bg-card transition-colors"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
         {error && (
-          <div className="flex items-center gap-2 px-6 py-2.5 bg-rose-500/10 border-b border-rose-500/30 text-rose-300 text-xs">
-            <AlertCircle className="w-4 h-4 shrink-0 text-rose-400" />
+          <div className="flex items-center gap-2 px-6 py-2.5 bg-destructive/10 border-b border-destructive/30 text-destructive text-xs">
+            <AlertCircle className="w-4 h-4 shrink-0 text-destructive" />
             <span>{error}</span>
           </div>
         )}
@@ -219,14 +223,14 @@ export const DatasetMappingModal: React.FC<DatasetMappingModalProps> = ({
           {/* Profile List */}
           <div>
             <div className="flex items-center justify-between mb-3">
-              <h3 className="text-xs font-semibold text-slate-300 uppercase tracking-wider">
+              <h3 className="text-xs font-mono font-semibold text-muted-foreground uppercase tracking-wider">
                 Existing Profiles ({mappings.length})
               </h3>
               {editingProfileId && (
                 <button
                   type="button"
                   onClick={resetForm}
-                  className="text-xs text-indigo-400 hover:text-indigo-300 font-medium"
+                  className="text-xs font-mono text-primary hover:underline font-medium"
                 >
                   + New Profile
                 </button>
@@ -234,9 +238,9 @@ export const DatasetMappingModal: React.FC<DatasetMappingModalProps> = ({
             </div>
 
             {isLoading ? (
-              <div className="flex items-center justify-center py-6 text-slate-400 gap-2">
-                <RefreshCw className="w-4 h-4 animate-spin text-indigo-400" />
-                <span className="text-xs">Loading profiles...</span>
+              <div className="flex items-center justify-center py-6 text-muted-foreground gap-2 font-mono text-xs">
+                <RefreshCw className="w-4 h-4 animate-spin text-primary" />
+                <span>Loading profiles...</span>
               </div>
             ) : mappings.length === 0 ? (
               <div className="p-4 bg-slate-950/40 border border-slate-800 rounded-lg text-center text-xs text-slate-400">

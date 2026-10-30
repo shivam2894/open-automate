@@ -30,6 +30,7 @@ import {
   TestObjectLocator,
 } from '../../types';
 import { useExtensionBridge } from '../../hooks/useExtensionBridge';
+import { ds, TopCardHighlight } from '../../styles/design-system';
 
 interface WebSpySectionProps {
   projectId: string;
@@ -526,20 +527,21 @@ export const WebSpySection: React.FC<WebSpySectionProps> = ({ projectId, onObjec
   return (
     <div className="space-y-6">
       {/* Header Banner */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-5 rounded-2xl bg-gradient-to-r from-slate-900 via-slate-800 to-slate-900 border border-slate-700/80 shadow-md">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-5 rounded-2xl bg-card/70 border border-border/80 shadow-md backdrop-blur-md relative overflow-hidden">
+        <TopCardHighlight />
         <div>
           <div className="flex items-center gap-2.5">
-            <div className="p-2 rounded-xl bg-teal-500/10 text-teal-400 border border-teal-500/20">
+            <div className="p-2 rounded-xl bg-primary/10 text-primary border border-primary/25">
               <Compass className="w-5 h-5" />
             </div>
             <div>
-              <h2 className="text-lg font-bold text-white flex items-center gap-2">
+              <h2 className="text-lg font-bold text-foreground flex items-center gap-2">
                 <span>Web Spy / Object Spy</span>
-                <span className="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded bg-teal-500/10 text-teal-300 border border-teal-500/20">
+                <span className="text-[10px] uppercase font-mono font-bold tracking-wider px-2 py-0.5 rounded bg-primary/10 text-primary border border-primary/20">
                   {spyMode === 'EXTENSION' ? 'Chrome/Edge Extension Mode' : 'Live Chromium Inspector'}
                 </span>
               </h2>
-              <p className="text-xs text-slate-400 mt-0.5">
+              <p className="text-xs text-muted-foreground mt-0.5">
                 Inspect real web pages, automatically generate prioritized semantic locators, and stage or save objects directly to your repository.
               </p>
             </div>
@@ -553,7 +555,7 @@ export const WebSpySection: React.FC<WebSpySectionProps> = ({ projectId, onObjec
               onClick={handleToggleExtensionPause}
               className={`inline-flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all border ${extensionBridge.spyStatus === 'PAUSED'
                   ? 'bg-amber-500/20 border-amber-500/40 text-amber-300 hover:bg-amber-500/30'
-                  : 'bg-teal-500/20 border-teal-500/40 text-teal-300 hover:bg-teal-500/30'
+                  : 'bg-primary/20 border-primary/40 text-primary hover:bg-primary/30'
                 }`}
             >
               {extensionBridge.spyStatus === 'PAUSED' ? (
@@ -572,7 +574,7 @@ export const WebSpySection: React.FC<WebSpySectionProps> = ({ projectId, onObjec
             {extensionBridge.inspectedElement && (
               <button
                 onClick={handleClearExtensionSelection}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition-colors"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-surface-raised hover:bg-surface border border-border text-foreground transition-colors"
               >
                 <Crosshair className="w-3.5 h-3.5" />
                 <span>Re-Inspect</span>
@@ -581,7 +583,7 @@ export const WebSpySection: React.FC<WebSpySectionProps> = ({ projectId, onObjec
 
             <button
               onClick={handleStopExtensionSpy}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/20 transition-colors"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-destructive/10 hover:bg-destructive/20 text-destructive border border-destructive/20 transition-colors"
             >
               <Square className="w-3.5 h-3.5 fill-current" />
               <span>Close Spy</span>
@@ -596,17 +598,17 @@ export const WebSpySection: React.FC<WebSpySectionProps> = ({ projectId, onObjec
               onClick={toggleInspectMode}
               disabled={isTogglingInspect}
               className={`inline-flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all border ${session.inspectModeActive
-                  ? 'bg-teal-500/20 border-teal-500/40 text-teal-300 hover:bg-teal-500/30'
-                  : 'bg-slate-800 border-slate-700 text-slate-400 hover:text-slate-200'
+                  ? 'bg-primary/20 border-primary/40 text-primary hover:bg-primary/30'
+                  : 'bg-surface border-border text-muted-foreground hover:text-foreground'
                 }`}
             >
-              <Crosshair className={`w-3.5 h-3.5 ${session.inspectModeActive ? 'animate-pulse text-teal-400' : ''}`} />
+              <Crosshair className={`w-3.5 h-3.5 ${session.inspectModeActive ? 'animate-pulse text-primary' : ''}`} />
               <span>Inspect Mode: {session.inspectModeActive ? 'ON' : 'OFF'}</span>
             </button>
 
             <button
               onClick={endSession}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/20 transition-colors"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-destructive/10 hover:bg-destructive/20 text-destructive border border-destructive/20 transition-colors"
             >
               <Square className="w-3.5 h-3.5 fill-current" />
               <span>End Session</span>
@@ -617,8 +619,8 @@ export const WebSpySection: React.FC<WebSpySectionProps> = ({ projectId, onObjec
 
       {/* Messages */}
       {errorMessage && (
-        <div className="p-4 rounded-xl bg-red-500/10 border border-red-500/20 text-red-300 flex items-start gap-3 text-sm">
-          <AlertCircle className="w-5 h-5 shrink-0 mt-0.5 text-red-400" />
+        <div className="p-4 rounded-xl bg-destructive/10 border border-destructive/20 text-destructive flex items-start gap-3 text-sm">
+          <AlertCircle className="w-5 h-5 shrink-0 mt-0.5 text-destructive" />
           <div className="flex-1">
             <span className="font-semibold">Inspection Error:</span> {errorMessage}
           </div>
@@ -634,27 +636,27 @@ export const WebSpySection: React.FC<WebSpySectionProps> = ({ projectId, onObjec
 
       {/* Mode Switcher Tabs (When neither session is active) */}
       {!session && !isExtensionActive && (
-        <div className="flex items-center justify-between border-b border-slate-800 pb-2">
+        <div className="flex items-center justify-between border-b border-border/70 pb-2">
           <div className="flex items-center gap-2">
             <button
               onClick={() => setSpyMode('EXTENSION')}
               className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors ${spyMode === 'EXTENSION'
-                  ? 'bg-teal-600 text-white shadow-sm'
-                  : 'bg-slate-800 text-slate-400 hover:text-slate-200'
+                  ? 'bg-primary text-primary-foreground shadow-sm'
+                  : 'bg-surface-raised text-muted-foreground hover:text-foreground'
                 }`}
             >
               <Chrome className="w-3.5 h-3.5" />
               <span>Browser Extension</span>
               {extensionBridge.isExtensionDetected && (
-                <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+                <span className="w-2 h-2 rounded-full bg-primary animate-pulse" />
               )}
             </button>
 
             <button
               onClick={() => setSpyMode('SERVER')}
               className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors ${spyMode === 'SERVER'
-                  ? 'bg-teal-600 text-white shadow-sm'
-                  : 'bg-slate-800 text-slate-400 hover:text-slate-200'
+                  ? 'bg-primary text-primary-foreground shadow-sm'
+                  : 'bg-surface-raised text-muted-foreground hover:text-foreground'
                 }`}
             >
               <Globe className="w-3.5 h-3.5" />
@@ -662,13 +664,13 @@ export const WebSpySection: React.FC<WebSpySectionProps> = ({ projectId, onObjec
             </button>
           </div>
 
-          <div className="text-xs text-slate-400 flex items-center gap-2">
+          <div className="text-xs text-muted-foreground flex items-center gap-2">
             {extensionBridge.isExtensionDetected ? (
-              <span className="text-emerald-400 font-mono flex items-center gap-1">
+              <span className="text-primary font-mono flex items-center gap-1">
                 <Check className="w-3 h-3" /> Extension Connected (v{extensionBridge.extensionVersion || '1.0'})
               </span>
             ) : (
-              <span className="text-slate-500">Extension not detected</span>
+              <span className="text-muted-foreground/60">Extension not detected</span>
             )}
           </div>
         </div>
@@ -676,38 +678,39 @@ export const WebSpySection: React.FC<WebSpySectionProps> = ({ projectId, onObjec
 
       {/* Launcher Bar (Extension Mode) */}
       {!session && !isExtensionActive && spyMode === 'EXTENSION' && (
-        <div className="p-6 rounded-2xl bg-slate-800/80 border border-slate-700/80 space-y-4">
-          <h3 className="text-sm font-semibold text-white flex items-center gap-2">
-            <Chrome className="w-4 h-4 text-teal-400" />
+        <div className="p-6 rounded-2xl bg-card/60 border border-border/80 backdrop-blur-md space-y-4 shadow-sm relative overflow-hidden">
+          <TopCardHighlight />
+          <h3 className="text-sm font-semibold text-foreground flex items-center gap-2">
+            <Chrome className="w-4 h-4 text-cyan" />
             <span>Launch Object Spy via Browser Extension</span>
           </h3>
 
           <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
             <div className="relative flex-1">
-              <Globe className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
+              <Globe className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
               <input
                 type="url"
                 value={targetUrl}
                 onChange={(e) => setTargetUrl(e.target.value)}
                 placeholder="https://example.com"
-                className="w-full pl-10 pr-4 py-2.5 bg-slate-900 border border-slate-700 rounded-xl text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-teal-500 transition-colors"
+                className={`w-full pl-10 pr-4 py-2.5 ${ds.input.base}`}
               />
             </div>
 
             <button
               onClick={handleStartExtensionSpy}
               disabled={isStarting}
-              className="inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-teal-600 hover:bg-teal-500 disabled:opacity-50 text-white rounded-xl text-sm font-semibold transition-all shadow-md shrink-0"
+              className={ds.button.primary}
             >
               {isStarting ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Play className="w-4 h-4 fill-current" />}
               <span>{isStarting ? 'Connecting...' : 'Start Object Spy'}</span>
             </button>
           </div>
 
-          <div className="p-3.5 rounded-xl bg-slate-900/60 border border-slate-800 text-xs text-slate-400 flex items-start gap-2.5">
-            <Shield className="w-4 h-4 text-teal-400 shrink-0 mt-0.5" />
+          <div className="p-3.5 rounded-xl bg-background/80 border border-border/60 text-xs text-muted-foreground flex items-start gap-2.5">
+            <Shield className="w-4 h-4 text-primary shrink-0 mt-0.5" />
             <div>
-              <span className="font-semibold text-slate-300">Native Extension Inspection:</span> Runs in your active Chrome/Edge browser. Injects an outline highlighter and floating Spy HUD. Click any element to capture attributes, generate 8 canonical locator strategies with live in-page match counts, and stage objects locally without server overhead!
+              <span className="font-semibold text-foreground">Native Extension Inspection:</span> Runs in your active Chrome/Edge browser. Injects an outline highlighter and floating Spy HUD. Click any element to capture attributes, generate 8 canonical locator strategies with live in-page match counts, and stage objects locally without server overhead!
             </div>
           </div>
         </div>
@@ -715,30 +718,31 @@ export const WebSpySection: React.FC<WebSpySectionProps> = ({ projectId, onObjec
 
       {/* Launcher Bar (Server Mode - Fallback) */}
       {!session && !isExtensionActive && spyMode === 'SERVER' && (
-        <div className="p-6 rounded-2xl bg-slate-800/80 border border-slate-700/80 space-y-4">
-          <h3 className="text-sm font-semibold text-white flex items-center gap-2">
-            <Globe className="w-4 h-4 text-teal-400" />
+        <div className="p-6 rounded-2xl bg-card/60 border border-border/80 backdrop-blur-md space-y-4 shadow-sm relative overflow-hidden">
+          <TopCardHighlight />
+          <h3 className="text-sm font-semibold text-foreground flex items-center gap-2">
+            <Globe className="w-4 h-4 text-primary" />
             <span>Launch New Browser Inspection Session</span>
           </h3>
 
           <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
             <div className="relative flex-1">
-              <Globe className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
+              <Globe className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
               <input
                 type="url"
                 value={targetUrl}
                 onChange={(e) => setTargetUrl(e.target.value)}
                 placeholder="https://example.com"
-                className="w-full pl-10 pr-4 py-2.5 bg-slate-900 border border-slate-700 rounded-xl text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-teal-500 transition-colors"
+                className={`w-full pl-10 pr-4 py-2.5 ${ds.input.base}`}
               />
             </div>
 
-            <label className="flex items-center gap-2 text-xs text-slate-400 cursor-pointer select-none px-2">
+            <label className="flex items-center gap-2 text-xs text-muted-foreground cursor-pointer select-none px-2 font-mono">
               <input
                 type="checkbox"
                 checked={headless}
                 onChange={(e) => setHeadless(e.target.checked)}
-                className="rounded border-slate-700 bg-slate-900 text-teal-500 focus:ring-teal-500 focus:ring-offset-slate-900"
+                className="rounded border-border bg-surface text-primary focus:ring-primary"
               />
               <span>Headless mode (CI / background)</span>
             </label>
@@ -746,17 +750,17 @@ export const WebSpySection: React.FC<WebSpySectionProps> = ({ projectId, onObjec
             <button
               onClick={startSession}
               disabled={isStarting}
-              className="inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-teal-600 hover:bg-teal-500 disabled:opacity-50 text-white rounded-xl text-sm font-semibold transition-all shadow-md shrink-0"
+              className={ds.button.primary}
             >
               {isStarting ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Play className="w-4 h-4 fill-current" />}
               <span>{isStarting ? 'Launching Browser...' : 'Launch Web Spy'}</span>
             </button>
           </div>
 
-          <div className="p-3.5 rounded-xl bg-slate-900/60 border border-slate-800 text-xs text-slate-400 flex items-start gap-2.5">
-            <Shield className="w-4 h-4 text-teal-400 shrink-0 mt-0.5" />
+          <div className="p-3.5 rounded-xl bg-background/80 border border-border/60 text-xs text-muted-foreground flex items-start gap-2.5">
+            <Shield className="w-4 h-4 text-primary shrink-0 mt-0.5" />
             <div>
-              <span className="font-semibold text-slate-300">How it works:</span> Launches an isolated Chromium browser window. When you hover over any button, input, or link on the live website, an emerald highlight overlay appears. Click any element to capture its DOM properties, generate test-ready locators, and save them straight to your project!
+              <span className="font-semibold text-foreground">How it works:</span> Launches an isolated Chromium browser window. When you hover over any button, input, or link on the live website, an emerald highlight overlay appears. Click any element to capture its DOM properties, generate test-ready locators, and save them straight to your project!
             </div>
           </div>
         </div>
