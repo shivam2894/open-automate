@@ -996,7 +996,7 @@ export const api = {
     payload: SaveDatasetEditsRequest
   ): Promise<DatasetMetadata> {
     const res = await authFetch(`${BASE_URL}/projects/${encodeURIComponent(projectId)}/datasets/${encodeURIComponent(datasetId)}/save`, {
-      method: 'POST',
+      method: 'PUT',
       headers: {
         'Content-Type': 'application/json',
         Accept: 'application/json',
@@ -1888,6 +1888,22 @@ export const api = {
       body: JSON.stringify(payload),
     });
     return handleResponse<void>(res);
+  },
+
+  async getSystemTelemetry(): Promise<import('../types/metrics').SystemTelemetryResponse> {
+    const res = await authFetch(`${BASE_URL}/admin/metrics`, {
+      method: 'GET',
+      headers: { Accept: 'application/json' },
+    });
+    return handleResponse<import('../types/metrics').SystemTelemetryResponse>(res);
+  },
+
+  async triggerGarbageCollection(): Promise<import('../types/metrics').ManualGcResult> {
+    const res = await authFetch(`${BASE_URL}/admin/metrics/gc`, {
+      method: 'POST',
+      headers: { Accept: 'application/json' },
+    });
+    return handleResponse<import('../types/metrics').ManualGcResult>(res);
   },
 };
 

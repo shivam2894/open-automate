@@ -347,35 +347,43 @@ describe('AppLayout Admin Console navigation & Application Log Explorer', () => 
     expect(screen.queryByRole('link', { name: /Audit Log Explorer/i })).not.toBeInTheDocument();
   });
 
-  it('provides manual backend health check button with status and timestamp', async () => {
-    vi.mocked(api.getDefaultWorkspace).mockResolvedValue({ defaultWorkspacePath: '/workspace' } as any);
+  it('renders System Health & Metrics under Admin Console and removes bottom-left health box', async () => {
+    vi.spyOn(AuthContextModule, 'useAuth').mockReturnValue({
+      user: mockAdminUser,
+      isAuthenticated: true,
+      isLoading: false,
+      mustChangePassword: false,
+      login: vi.fn(),
+      logout: vi.fn(),
+      changePassword: vi.fn(),
+      refreshSession: vi.fn(),
+    });
 
     render(
-      <MemoryRouter initialEntries={['/projects']}>
+      <MemoryRouter initialEntries={['/admin/projects']}>
         <Routes>
           <Route path="/" element={<AppLayout />}>
-            <Route path="projects" element={<div>Projects</div>} />
+            <Route path="admin/projects" element={<div>Project Governance</div>} />
+            <Route path="admin/metrics" element={<div>System Health & Metrics Dashboard</div>} />
           </Route>
         </Routes>
       </MemoryRouter>
     );
 
-    // Initial state: Not checked automatically
-    expect(screen.getByText('Unchecked')).toBeInTheDocument();
-    expect(screen.getByText('Not Checked')).toBeInTheDocument();
-    expect(screen.getByText('Never')).toBeInTheDocument();
+    // Bottom-left legacy health box should not exist
+    expect(screen.queryByRole('button', { name: /Check Backend Health/i })).not.toBeInTheDocument();
+    expect(screen.queryByText('Spring Boot (Port 8080)')).not.toBeInTheDocument();
 
-    const checkBtn = screen.getByRole('button', { name: /Check Backend Health/i });
-    expect(checkBtn).toBeInTheDocument();
+    // System Health & Metrics navigation link should be rendered under Admin Console
+    const metricsLink = screen.getByTitle('System Health & Metrics');
+    expect(metricsLink).toBeInTheDocument();
+    expect(metricsLink).toHaveAttribute('href', '/admin/metrics');
 
-    // Trigger manual check
+    // Click link to navigate to /admin/metrics
     await act(async () => {
-      fireEvent.click(checkBtn);
+      fireEvent.click(metricsLink);
     });
 
-    expect(api.getDefaultWorkspace).toHaveBeenCalledTimes(1);
-    expect(screen.getByText('Online')).toBeInTheDocument();
-    expect(screen.getByText('Healthy (200 OK)')).toBeInTheDocument();
-    expect(screen.queryByText('Never')).not.toBeInTheDocument();
+    expect(screen.getByText('System Health & Metrics Dashboard')).toBeInTheDocument();
   });
 });

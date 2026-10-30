@@ -10,12 +10,14 @@ import { ActiveFilterChips } from '../components/admin/logs/ActiveFilterChips';
 import { LogStreamTable } from '../components/admin/logs/LogStreamTable';
 import { LogRecordInspector } from '../components/admin/logs/LogRecordInspector';
 import { LogContextModal } from '../components/admin/logs/LogContextModal';
+import { LogVisualAnalyticsDashboard } from '../components/admin/logs/LogVisualAnalyticsDashboard';
 
 const MAX_LIVE_CLIENT_BUFFER = 1000;
 
 export const AdminLogExplorerPage: React.FC = () => {
   const [sources, setSources] = useState<LogSource[]>([]);
   const [selectedSource, setSelectedSource] = useState<string>('all');
+  const [activeView, setActiveView] = useState<'stream' | 'analytics'>('stream');
 
   const [filter, setFilter] = useState<LogQueryFilter>({
     source: 'all',
@@ -177,7 +179,12 @@ export const AdminLogExplorerPage: React.FC = () => {
     if ((updates.from !== undefined || updates.to !== undefined) && liveStatus !== 'disconnected') {
       stopLiveTail();
     }
-    setFilter((prev) => ({ ...prev, ...updates }));
+    setFilter((prev) => {
+      const next = { ...prev, ...updates };
+      if (updates.logger === '' || updates.logger === undefined) delete next.logger;
+      if (updates.search === '' || updates.search === undefined) delete next.search;
+      return next;
+    });
   };
 
   const handleReturnToLive = () => {
@@ -196,12 +203,16 @@ export const AdminLogExplorerPage: React.FC = () => {
   };
 
   const handleResetFilters = () => {
+    setSelectedSource('all');
     setFilter({
-      source: selectedSource,
+      source: 'all',
       page: 0,
       size: 50,
       sortOrder: 'DESC',
     });
+    if (liveStatus !== 'disconnected') {
+      stopLiveTail();
+    }
   };
 
   const handleSeverityCardClick = (level: string) => {
@@ -232,7 +243,7 @@ export const AdminLogExplorerPage: React.FC = () => {
 
   return (
     <div className="flex-1 flex flex-col min-h-0 bg-slate-900 overflow-hidden select-text text-left">
-      {/* Header */}
+      {/* Header with View Switcher */}
       <LogExplorerHeader
         selectedSource={selectedSource}
         sources={sources}
@@ -246,9 +257,11 @@ export const AdminLogExplorerPage: React.FC = () => {
         onRefresh={loadLogs}
         onExport={handleExport}
         isLoading={isLoading}
+        activeView={activeView}
+        onViewChange={setActiveView}
       />
 
-      {/* Main Workspace Body with Categories Sidebar and Log Content */}
+      {/* Main Workspace Body with Categories Sidebar and Content Area */}
       <div className="flex-1 flex min-h-0 overflow-hidden">
         {/* Source Categories Sidebar */}
         <LogSourceSidebar
@@ -259,94 +272,119 @@ export const AdminLogExplorerPage: React.FC = () => {
 
         {/* Central Log Exploration Area */}
         <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
-          {/* Summary Metric Cards */}
-          <LogSummaryCards
-            summary={logResponse?.summary || null}
-            totalAvailableSources={sources.filter((s) => s.available).length}
-            isLoading={isLoading}
-            onSeverityClick={handleSeverityCardClick}
-            activeLevels={filter.levels}
-          />
-
-          {/* Activity Volume Histogram */}
-          {logResponse?.histogram && logResponse.histogram.length > 0 && (
-            <LogActivityHistogram
-              histogram={logResponse.histogram}
+          {activeView === 'analytics' ? (
+            /* Grafana-Inspired Graphical Analytics Dashboard */
+            <LogVisualAnalyticsDashboard
+              summary={logResponse?.summary || null}
+              histogram={logResponse?.histogram || []}
+              entries={entries}
+              sources={sources}
+              selectedSource={selectedSource}
+              filter={filter}
+              onSelectSource={handleSourceSelect}
+              onSelectSeverity={handleSeverityCardClick}
               onSelectBucket={handleHistogramBucketSelect}
+              onFilterByLogger={(logger) => handleFilterUpdate({ logger, page: 0 })}
+              onFilterBySearch={(term) => handleFilterUpdate({ search: term, page: 0 })}
+              onFilterChange={handleFilterUpdate}
+              onResetFilters={handleResetFilters}
+              onViewChange={setActiveView}
+              activeLevels={filter.levels}
+              isLoading={isLoading}
             />
+          ) : (
+            /* Tabular Log Stream Explorer */
+            <>
+              {/* Summary Metric Cards */}
+              <LogSummaryCards
+                summary={logResponse?.summary || null}
+                totalAvailableSources={sources.filter((s) => s.available).length}
+                isLoading={isLoading}
+                onSeverityClick={handleSeverityCardClick}
+                activeLevels={filter.levels}
+              />
+
+              {/* Activity Volume Histogram */}
+              {logResponse?.histogram && logResponse.histogram.length > 0 && (
+                <LogActivityHistogram
+                  histogram={logResponse.histogram}
+                  onSelectBucket={handleHistogramBucketSelect}
+                />
+              )}
+
+              {/* Search & Filter Toolbar */}
+              <LogSearchToolbar
+                filter={filter}
+                onFilterChange={handleFilterUpdate}
+                isHistoricalMode={isHistoricalMode}
+                onReturnToLive={handleReturnToLive}
+              />
+
+              {/* Active Filter Chips */}
+              <ActiveFilterChips
+                filter={filter}
+                onFilterChange={handleFilterUpdate}
+                onResetFilters={handleResetFilters}
+              />
+
+              {/* Error Banner */}
+              {error && (
+                <div className="mx-4 lg:mx-6 my-2 p-3 rounded-xl bg-red-950/60 border border-red-800 text-red-300 text-xs flex items-center justify-between">
+                  <span>{error}</span>
+                  <button
+                    type="button"
+                    onClick={() => setError(null)}
+                    className="text-red-400 hover:text-white text-xs underline"
+                  >
+                    Dismiss
+                  </button>
+                </div>
+              )}
+
+              {/* Central Log Stream Table - Full Width! */}
+              <LogStreamTable
+                entries={entries}
+                selectedEntry={selectedEntry}
+                onSelectEntry={(entry) => setSelectedEntry(entry)}
+                isLoading={isLoading}
+                page={filter.page || 0}
+                totalMatches={logResponse?.totalMatches || entries.length}
+                hasMore={logResponse?.hasMore || false}
+                pageSize={filter.size || 50}
+                onPageChange={(newPage) => handleFilterUpdate({ page: newPage })}
+                isLive={liveStatus !== 'disconnected'}
+                autoScroll={autoScroll}
+                onAutoScrollChange={setAutoScroll}
+                scanTruncated={logResponse?.scanTruncated}
+                filesSearched={logResponse?.filesSearched || 0}
+                archivesSearched={logResponse?.archivesSearched || 0}
+                highlightedEntryIds={highlightedIds}
+              />
+            </>
           )}
-
-          {/* Search & Filter Toolbar */}
-          <LogSearchToolbar
-            filter={filter}
-            onFilterChange={handleFilterUpdate}
-            isHistoricalMode={isHistoricalMode}
-            onReturnToLive={handleReturnToLive}
-          />
-
-          {/* Active Filter Chips */}
-          <ActiveFilterChips
-            filter={filter}
-            onFilterChange={handleFilterUpdate}
-            onResetFilters={handleResetFilters}
-          />
-
-          {/* Error Banner */}
-          {error && (
-            <div className="mx-4 lg:mx-6 my-2 p-3 rounded-xl bg-red-950/60 border border-red-800 text-red-300 text-xs flex items-center justify-between">
-              <span>{error}</span>
-              <button
-                type="button"
-                onClick={() => setError(null)}
-                className="text-red-400 hover:text-white text-xs underline"
-              >
-                Dismiss
-              </button>
-            </div>
-          )}
-
-          {/* Central Log Stream Table */}
-          <LogStreamTable
-            entries={entries}
-            selectedEntry={selectedEntry}
-            onSelectEntry={(entry) => setSelectedEntry(entry)}
-            isLoading={isLoading}
-            page={filter.page || 0}
-            totalMatches={logResponse?.totalMatches || entries.length}
-            hasMore={logResponse?.hasMore || false}
-            pageSize={filter.size || 50}
-            onPageChange={(newPage) => handleFilterUpdate({ page: newPage })}
-            isLive={liveStatus !== 'disconnected'}
-            autoScroll={autoScroll}
-            onAutoScrollChange={setAutoScroll}
-            scanTruncated={logResponse?.scanTruncated}
-            filesSearched={logResponse?.filesSearched || 0}
-            archivesSearched={logResponse?.archivesSearched || 0}
-            highlightedEntryIds={highlightedIds}
-          />
         </div>
-
-        {/* Right-Side Record Details Inspector */}
-        {selectedEntry && (
-          <LogRecordInspector
-            entry={selectedEntry}
-            onClose={() => setSelectedEntry(null)}
-            onFilterByCorrelationId={(corrId) => {
-              handleFilterUpdate({ correlationId: corrId, page: 0 });
-              setSelectedEntry(null);
-            }}
-            onFilterByExecutionId={(execId) => {
-              handleFilterUpdate({ executionId: execId, page: 0 });
-              setSelectedEntry(null);
-            }}
-            onFilterByLogger={(logger) => {
-              handleFilterUpdate({ logger, page: 0 });
-              setSelectedEntry(null);
-            }}
-            onViewContext={(entry) => setContextTargetEntry(entry)}
-          />
-        )}
       </div>
+
+      {/* Centered Modal: Log Record Inspector */}
+      {selectedEntry && (
+        <LogRecordInspector
+          entry={selectedEntry}
+          onClose={() => setSelectedEntry(null)}
+          onFilterByCorrelationId={(corrId) => {
+            handleFilterUpdate({ correlationId: corrId, page: 0 });
+            setSelectedEntry(null);
+          }}
+          onFilterByExecutionId={(execId) => {
+            handleFilterUpdate({ executionId: execId, page: 0 });
+            setSelectedEntry(null);
+          }}
+          onFilterByLogger={(logger) => {
+            handleFilterUpdate({ logger, page: 0 });
+            setSelectedEntry(null);
+          }}
+          onViewContext={(entry) => setContextTargetEntry(entry)}
+        />
+      )}
 
       {/* Surrounding Context Modal */}
       {contextTargetEntry && (

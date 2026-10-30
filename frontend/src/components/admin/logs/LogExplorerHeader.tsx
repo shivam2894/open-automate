@@ -10,6 +10,7 @@ import {
   FileCode,
   ChevronDown,
   ArrowDownCircle,
+  BarChart2,
 } from 'lucide-react';
 import { LogSource } from '../../../types/logs';
 
@@ -28,6 +29,8 @@ interface LogExplorerHeaderProps {
   onRefresh: () => void;
   onExport: (format: 'csv' | 'json') => void;
   isLoading: boolean;
+  activeView?: 'stream' | 'analytics';
+  onViewChange?: (view: 'stream' | 'analytics') => void;
 }
 
 export const LogExplorerHeader: React.FC<LogExplorerHeaderProps> = ({
@@ -43,6 +46,8 @@ export const LogExplorerHeader: React.FC<LogExplorerHeaderProps> = ({
   onRefresh,
   onExport,
   isLoading,
+  activeView = 'stream',
+  onViewChange,
 }) => {
   const [isExportOpen, setIsExportOpen] = useState(false);
   const exportRef = useRef<HTMLDivElement>(null);
@@ -81,7 +86,39 @@ export const LogExplorerHeader: React.FC<LogExplorerHeaderProps> = ({
       </div>
 
       {/* Action Toolbar */}
-      <div className="flex items-center flex-wrap gap-2">
+      <div className="flex items-center flex-wrap gap-2.5">
+        {/* View Switcher: Log Stream vs Visual Analytics */}
+        {onViewChange && (
+          <div className="flex items-center bg-slate-950 border border-slate-800 rounded-xl p-1 shadow-sm">
+            <button
+              type="button"
+              onClick={() => onViewChange('stream')}
+              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all duration-200 ${
+                activeView === 'stream'
+                  ? 'bg-brand-500 text-white shadow-md'
+                  : 'text-slate-400 hover:text-white hover:bg-slate-850'
+              }`}
+              title="Switch to detailed tabular Log Stream view with search and pagination"
+            >
+              <Terminal className="w-3.5 h-3.5" />
+              <span>Log Stream</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => onViewChange('analytics')}
+              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all duration-200 ${
+                activeView === 'analytics'
+                  ? 'bg-brand-500 text-white shadow-md'
+                  : 'text-slate-400 hover:text-white hover:bg-slate-850'
+              }`}
+              title="Switch to Grafana-style visual metrics, error distributions, and subsystem breakdown"
+            >
+              <BarChart2 className="w-3.5 h-3.5" />
+              <span>Visual Analytics</span>
+            </button>
+          </div>
+        )}
+
         {/* Live Tail Status & Controls */}
         <div className="flex items-center rounded-xl bg-slate-950 border border-slate-800 p-1 shadow-sm">
           {/* Status Indicator */}

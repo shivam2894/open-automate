@@ -358,4 +358,119 @@ describe('AdminLogExplorerPage', () => {
       );
     });
   });
+
+  it('switches between Log Stream and Visual Analytics views smoothly', async () => {
+    render(<AdminLogExplorerPage />);
+
+    // Verify initial stream view
+    expect(screen.getByRole('button', { name: /Log Stream/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Visual Analytics/i })).toBeInTheDocument();
+
+    // Click Visual Analytics tab
+    const analyticsBtn = screen.getByRole('button', { name: /Visual Analytics/i });
+    fireEvent.click(analyticsBtn);
+
+    // Verify Grafana analytics components are displayed
+    await waitFor(() => {
+      expect(screen.getByText('Reliability Score')).toBeInTheDocument();
+      expect(screen.getByText('Log Severity Composition')).toBeInTheDocument();
+      expect(screen.getByText('Subsystem Log Chatter Breakdown')).toBeInTheDocument();
+      expect(screen.getByText('Exception & Failure Signatures')).toBeInTheDocument();
+      expect(screen.getByText('Top Active Loggers & Services')).toBeInTheDocument();
+    });
+
+    // Click an exception card to filter
+    const exceptionCard = screen.getByText('IOException');
+    expect(exceptionCard).toBeInTheDocument();
+    fireEvent.click(exceptionCard);
+
+    await waitFor(() => {
+      expect(adminLogsApi.queryLogs).toHaveBeenCalledWith(
+        expect.objectContaining({
+          search: 'IOException',
+          page: 0,
+        })
+      );
+    });
+
+    // Switch back to Log Stream view
+    const streamBtn = screen.getByRole('button', { name: /Log Stream/i });
+    fireEvent.click(streamBtn);
+
+    await waitFor(() => {
+      expect(screen.getByText('Date & Time')).toBeInTheDocument();
+      expect(screen.queryByText('Log Severity Composition')).not.toBeInTheDocument();
+    });
+  });
+
+  it('allows drill-down on subsystem chatter and navigating back to all categories', async () => {
+    render(<AdminLogExplorerPage />);
+
+    // Switch to Visual Analytics
+    const analyticsBtn = screen.getByRole('button', { name: /Visual Analytics/i });
+    fireEvent.click(analyticsBtn);
+
+    await waitFor(() => {
+      expect(screen.getByText('Subsystem Log Chatter Breakdown')).toBeInTheDocument();
+    });
+
+    // Click General Application subsystem row inside the breakdown
+    const subsystemRow = screen.getAllByText('General Application').find(el => el.closest('.group'));
+    expect(subsystemRow).toBeTruthy();
+    fireEvent.click(subsystemRow!);
+
+    await waitFor(() => {
+      // Both the top banner and card header "Back" buttons should appear
+      expect(screen.getByRole('button', { name: /Back to All Categories/i })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /Back to All Subsystems/i })).toBeInTheDocument();
+    });
+
+    // Click "Back to All Subsystems" button
+    const backBtn = screen.getByRole('button', { name: /Back to All Subsystems/i });
+    fireEvent.click(backBtn);
+
+    await waitFor(() => {
+      expect(adminLogsApi.queryLogs).toHaveBeenCalledWith(
+        expect.objectContaining({
+          source: 'all',
+          page: 0,
+        })
+      );
+      expect(screen.queryByRole('button', { name: /Back to All Subsystems/i })).not.toBeInTheDocument();
+    });
+  });
+
+  it('allows filtering by active logger and clearing logger filter to go back', async () => {
+    render(<AdminLogExplorerPage />);
+
+    // Switch to Visual Analytics
+    const analyticsBtn = screen.getByRole('button', { name: /Visual Analytics/i });
+    fireEvent.click(analyticsBtn);
+
+    await waitFor(() => {
+      expect(screen.getByText('Top Active Loggers & Services')).toBeInTheDocument();
+    });
+
+    // Click ProjectService logger
+    const loggerRow = screen.getByText('ProjectService');
+    fireEvent.click(loggerRow);
+
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: /Back to All Loggers/i })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /Back to All Categories/i })).toBeInTheDocument();
+    });
+
+    // Click "Back to All Loggers" button
+    const backLoggerBtn = screen.getByRole('button', { name: /Back to All Loggers/i });
+    fireEvent.click(backLoggerBtn);
+
+    await waitFor(() => {
+      expect(adminLogsApi.queryLogs).toHaveBeenCalledWith(
+        expect.not.objectContaining({
+          logger: expect.anything(),
+        })
+      );
+      expect(screen.queryByRole('button', { name: /Back to All Loggers/i })).not.toBeInTheDocument();
+    });
+  });
 });

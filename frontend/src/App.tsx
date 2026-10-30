@@ -12,6 +12,7 @@ import { PersonalAccessTokensPage } from './pages/PersonalAccessTokensPage';
 import { AdminAuditLogPage } from './pages/AdminAuditLogPage';
 import { AdminMaintenancePage } from './pages/AdminMaintenancePage';
 import { AdminLogExplorerPage } from './pages/AdminLogExplorerPage';
+import { AdminMetricsPage } from './pages/AdminMetricsPage';
 import { AdminRoute } from './components/auth/AdminRoute';
 
 export const App: React.FC = () => {
@@ -31,6 +32,7 @@ export const App: React.FC = () => {
                 <Route path="admin/audit" element={<AdminAuditLogPage />} />
                 <Route path="admin/maintenance" element={<AdminMaintenancePage />} />
                 <Route path="admin/logs" element={<AdminLogExplorerPage />} />
+                <Route path="admin/metrics" element={<AdminMetricsPage />} />
               </Route>
               <Route path="*" element={<Navigate to="/" replace />} />
             </Route>

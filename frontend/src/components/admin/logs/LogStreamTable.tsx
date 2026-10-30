@@ -177,17 +177,18 @@ export const LogStreamTable: React.FC<LogStreamTableProps> = ({
                       onSelectEntry(entry);
                     }}
                     data-testid="log-entry-row"
-                    className={`cursor-pointer transition-colors group ${
+                    title="Click to inspect full event details and stack trace in modal"
+                    className={`cursor-pointer transition-all duration-150 group ${
                       isSelected
                         ? 'bg-brand-500/15 border-l-2 border-brand-400'
                         : isNew
                         ? 'bg-emerald-500/10'
-                        : 'hover:bg-slate-900/80'
+                        : 'hover:bg-slate-850/90'
                     }`}
                   >
                     {/* Timestamp: Date & Time */}
                     <td
-                      className="py-1.5 px-3 whitespace-nowrap"
+                      className="py-2 px-3 whitespace-nowrap"
                       title={entry.timestamp}
                     >
                       <div className="flex flex-col">
@@ -207,7 +208,7 @@ export const LogStreamTable: React.FC<LogStreamTableProps> = ({
 
                     {/* Source */}
                     <td className="py-2 px-3 text-slate-400 whitespace-nowrap text-[11px]">
-                      <span className="px-1.5 py-0.5 rounded bg-slate-900 border border-slate-800 text-slate-300">
+                      <span className="px-2 py-0.5 rounded-md bg-slate-900 border border-slate-800 text-slate-300 font-medium">
                         {entry.source}
                       </span>
                     </td>
@@ -222,38 +223,47 @@ export const LogStreamTable: React.FC<LogStreamTableProps> = ({
 
                     {/* Message & Context Pills */}
                     <td className="py-2 px-3 text-slate-200">
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <span className="break-all font-sans text-xs">
-                          {entry.message}
-                        </span>
-
-                        {hasException && (
-                          <span
-                            className="inline-flex items-center gap-1 px-1.5 py-0.2 rounded text-[10px] font-mono bg-red-950/80 text-red-300 border border-red-800/80 shrink-0"
-                            title="Exception attached"
-                          >
-                            <CornerDownRight className="w-2.5 h-2.5" />
-                            <span>{entry.exception ? entry.exception.split('.').pop() : 'Exception'}</span>
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-2 flex-wrap min-w-0">
+                          <span className="break-all font-sans text-xs">
+                            {entry.message}
                           </span>
-                        )}
 
-                        {entry.correlationId && (
-                          <span
-                            className="inline-flex items-center px-1.5 py-0.2 rounded text-[10px] font-mono bg-purple-950/60 text-purple-300 border border-purple-800/60 shrink-0"
-                            title={`Correlation ID: ${entry.correlationId}`}
-                          >
-                            corr:{entry.correlationId.slice(0, 8)}...
-                          </span>
-                        )}
+                          {hasException && (
+                            <span
+                              className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-mono bg-red-950/80 text-red-300 border border-red-800/80 shrink-0"
+                              title="Application exception details attached"
+                            >
+                              <CornerDownRight className="w-2.5 h-2.5" />
+                              <span>{entry.exception ? entry.exception.split('.').pop() : 'Exception'}</span>
+                            </span>
+                          )}
 
-                        {entry.executionId && (
-                          <span
-                            className="inline-flex items-center px-1.5 py-0.2 rounded text-[10px] font-mono bg-indigo-950/60 text-indigo-300 border border-indigo-800/60 shrink-0"
-                            title={`Execution ID: ${entry.executionId}`}
-                          >
-                            exec:{entry.executionId.slice(0, 8)}...
+                          {entry.correlationId && (
+                            <span
+                              className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-mono bg-purple-950/60 text-purple-300 border border-purple-800/60 shrink-0"
+                              title={`Correlation ID: ${entry.correlationId}`}
+                            >
+                              corr:{entry.correlationId.slice(0, 8)}...
+                            </span>
+                          )}
+
+                          {entry.executionId && (
+                            <span
+                              className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-mono bg-indigo-950/60 text-indigo-300 border border-indigo-800/60 shrink-0"
+                              title={`Execution ID: ${entry.executionId}`}
+                            >
+                              exec:{entry.executionId.slice(0, 8)}...
+                            </span>
+                          )}
+                        </div>
+
+                        {/* Quick hover inspect indicator */}
+                        <div className="shrink-0 opacity-0 group-hover:opacity-100 transition-opacity">
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-brand-500/15 text-brand-300 border border-brand-500/30 text-[10px] font-sans font-medium">
+                            Inspect
                           </span>
-                        )}
+                        </div>
                       </div>
                     </td>
                   </tr>

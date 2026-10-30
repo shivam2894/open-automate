@@ -89,8 +89,9 @@ public class DatasetController {
 
     /**
      * Saves edited dataset rows with optimistic concurrency control.
+     * Supports both PUT (standard REST) and POST (forward compatibility).
      */
-    @PutMapping("/{datasetId}/save")
+    @RequestMapping(value = "/{datasetId}/save", method = {RequestMethod.PUT, RequestMethod.POST})
     public ResponseEntity<DatasetMetadataDto> saveDatasetEdits(
             @PathVariable String projectId,
             @PathVariable String datasetId,

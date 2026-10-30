@@ -29,7 +29,6 @@ import {
   HardDrive,
   Terminal,
   Puzzle,
-  RefreshCw,
 } from 'lucide-react';
 import { api } from '../../api/client';
 import { ProjectDetails, ProjectSummary } from '../../types';
@@ -69,9 +68,6 @@ export const AppLayout: React.FC = () => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
 
-  const [isBackendOnline, setIsBackendOnline] = useState<boolean | null>(null);
-  const [lastHealthCheckTime, setLastHealthCheckTime] = useState<Date | null>(null);
-  const [isCheckingHealth, setIsCheckingHealth] = useState(false);
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [isCollapsed, setIsCollapsed] = useState<boolean>(() => {
     return localStorage.getItem('openautomate_sidebar_collapsed') === 'true';
@@ -171,20 +167,6 @@ export const AppLayout: React.FC = () => {
       .then((data: ProjectSummary[]) => setAllProjects(data))
       .catch(() => setAllProjects([]));
   }, [activeProjectId]);
-
-  // Manual health probe to backend default location endpoint
-  const checkBackendHealth = async () => {
-    setIsCheckingHealth(true);
-    try {
-      await api.getDefaultWorkspace();
-      setIsBackendOnline(true);
-    } catch {
-      setIsBackendOnline(false);
-    } finally {
-      setLastHealthCheckTime(new Date());
-      setIsCheckingHealth(false);
-    }
-  };
 
   const handleSelectNavSection = (sectionId: string) => {
     if (!activeProjectId) return;
@@ -387,6 +369,23 @@ export const AppLayout: React.FC = () => {
                           }`}
                         />
                         <span>Workspace Maintenance</span>
+                      </Link>
+
+                      <Link
+                        to="/admin/metrics"
+                        className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-medium transition-all ${
+                          location.pathname === '/admin/metrics'
+                            ? 'bg-purple-500/20 text-purple-200 border border-purple-500/40 font-semibold shadow-sm'
+                            : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/60'
+                        }`}
+                        title="System Health & Metrics"
+                      >
+                        <Activity
+                          className={`w-3.5 h-3.5 shrink-0 ${
+                            location.pathname === '/admin/metrics' ? 'text-purple-400' : 'text-slate-400'
+                          }`}
+                        />
+                        <span>System Health & Metrics</span>
                       </Link>
                     </div>
                   )}
@@ -593,97 +592,6 @@ export const AppLayout: React.FC = () => {
               )}
             </div>
           </div>
-
-          {/* Backend Status footer */}
-          <div className="p-3 border-t border-slate-800 text-xs flex-shrink-0">
-            {!isCollapsed ? (
-              <div className="space-y-2 p-2.5 rounded-lg bg-slate-950 border border-slate-800/80">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <Activity className="w-3.5 h-3.5 text-slate-400" />
-                    <span className="text-slate-300 text-[11px] font-medium">Backend API</span>
-                  </div>
-                  <div className="flex items-center gap-1.5">
-                    <span
-                      className={`w-2 h-2 rounded-full ${
-                        isBackendOnline === true
-                          ? 'bg-emerald-400 shadow-sm shadow-emerald-400/50'
-                          : isBackendOnline === false
-                          ? 'bg-red-400'
-                          : 'bg-slate-500'
-                      }`}
-                    />
-                    <span
-                      className={`text-[11px] font-medium ${
-                        isBackendOnline === true
-                          ? 'text-emerald-400'
-                          : isBackendOnline === false
-                          ? 'text-red-400'
-                          : 'text-slate-400'
-                      }`}
-                    >
-                      {isBackendOnline === true
-                        ? 'Online'
-                        : isBackendOnline === false
-                        ? 'Offline'
-                        : 'Unchecked'}
-                    </span>
-                  </div>
-                </div>
-
-                <div className="text-[10px] text-slate-500 flex flex-col gap-1 border-t border-slate-800/60 pt-1.5">
-                  <div className="flex items-center justify-between">
-                    <span>Status:</span>
-                    <span className={`font-mono ${isBackendOnline === true ? 'text-emerald-400' : isBackendOnline === false ? 'text-red-400' : 'text-slate-400'}`}>
-                      {isBackendOnline === true ? 'Healthy (200 OK)' : isBackendOnline === false ? 'Unreachable' : 'Not Checked'}
-                    </span>
-                  </div>
-                  <div className="flex items-center justify-between">
-                    <span>Last Checked:</span>
-                    <span className="font-mono text-slate-300">
-                      {lastHealthCheckTime ? lastHealthCheckTime.toLocaleTimeString() : 'Never'}
-                    </span>
-                  </div>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={checkBackendHealth}
-                  disabled={isCheckingHealth}
-                  className="w-full flex items-center justify-center gap-1.5 py-1.5 px-2 rounded bg-slate-900 hover:bg-slate-800 border border-slate-700/70 text-[11px] font-medium text-slate-200 hover:text-white transition-colors disabled:opacity-50"
-                >
-                  <RefreshCw className={`w-3 h-3 ${isCheckingHealth ? 'animate-spin text-sky-400' : 'text-slate-400'}`} />
-                  <span>{isCheckingHealth ? 'Checking...' : 'Check Backend Health'}</span>
-                </button>
-              </div>
-            ) : (
-              <div className="flex justify-center p-1">
-                <button
-                  type="button"
-                  onClick={checkBackendHealth}
-                  disabled={isCheckingHealth}
-                  className="p-1.5 rounded hover:bg-slate-800 text-slate-400 hover:text-white transition-colors flex flex-col items-center gap-1"
-                  title={`Backend API: ${isBackendOnline === true ? 'Online' : isBackendOnline === false ? 'Offline' : 'Unchecked'}${lastHealthCheckTime ? ` (Checked: ${lastHealthCheckTime.toLocaleTimeString()})` : ''}. Click to check health.`}
-                >
-                  <span
-                    className={`block w-2.5 h-2.5 rounded-full ${
-                      isBackendOnline === true
-                        ? 'bg-emerald-400'
-                        : isBackendOnline === false
-                        ? 'bg-red-400'
-                        : 'bg-slate-500'
-                    }`}
-                  />
-                  <RefreshCw className={`w-2.5 h-2.5 ${isCheckingHealth ? 'animate-spin text-sky-400' : 'text-slate-500'}`} />
-                </button>
-              </div>
-            )}
-            {!isCollapsed && (
-              <p className="mt-1.5 text-[10px] text-slate-500 text-center">
-                Spring Boot (Port 8080)
-              </p>
-            )}
-          </div>
         </aside>
 
         {/* Main Content Area */}
@@ -709,6 +617,8 @@ export const AppLayout: React.FC = () => {
                         ? 'Application Log Explorer'
                         : location.pathname.includes('/admin/maintenance')
                         ? 'Workspace Maintenance'
+                        : location.pathname.includes('/admin/metrics')
+                        ? 'System Health & Metrics'
                         : 'User Directory'}
                     </span>
                 </>
@@ -971,6 +881,18 @@ export const AppLayout: React.FC = () => {
                               <span>Workspace Maintenance</span>
                             </div>
                             <span className="text-[10px] text-slate-500 group-hover:text-slate-400">Storage</span>
+                          </Link>
+                          <Link
+                            to="/admin/metrics"
+                            onClick={() => setIsUserMenuOpen(false)}
+                            className="flex items-center justify-between px-2.5 py-2 rounded-xl text-xs text-slate-300 hover:text-white hover:bg-slate-800/70 transition-colors group"
+                            title="System Health & Metrics"
+                          >
+                            <div className="flex items-center gap-2.5">
+                              <Activity className="w-4 h-4 text-slate-400 group-hover:text-purple-400 transition-colors" />
+                              <span>System Health & Metrics</span>
+                            </div>
+                            <span className="text-[10px] text-slate-500 group-hover:text-slate-400">Actuator</span>
                           </Link>
                         </div>
                       )}

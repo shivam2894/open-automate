@@ -149,6 +149,33 @@ class DatasetControllerTest {
     }
 
     @Test
+    @DisplayName("POST /{id}/save also returns 200 for clients sending POST")
+    void testSaveGridEditsViaPost() throws Exception {
+        String projectId = "proj-1";
+        String datasetId = "ds-1";
+        UUID userId = UUID.randomUUID();
+        when(projectSecurityService.getCurrentUserId()).thenReturn(userId);
+
+        SaveDatasetEditsRequest request = new SaveDatasetEditsRequest(
+                1,
+                List.of("col1", "col2"),
+                List.of(Map.of("col1", "val1", "col2", "val2"))
+        );
+
+        DatasetMetadataDto updated = new DatasetMetadataDto();
+        updated.setId(datasetId);
+        updated.setVersion(2);
+        when(datasetEditorService.saveDatasetEdits(eq(projectId), eq(datasetId), any(), eq(userId)))
+                .thenReturn(updated);
+
+        mockMvc.perform(post("/api/v1/projects/{projectId}/datasets/{datasetId}/save", projectId, datasetId)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.version").value(2));
+    }
+
+    @Test
     @DisplayName("PUT /{id}/save returns 409 Conflict on version mismatch")
     void testSaveGridConflict() throws Exception {
         String projectId = "proj-1";
