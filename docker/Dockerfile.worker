@@ -14,6 +14,7 @@ WORKDIR /build
 # Copy parent and module definitions
 COPY pom.xml ./
 COPY execution-core/pom.xml ./execution-core/
+COPY backend/pom.xml ./backend/
 COPY worker/pom.xml ./worker/
 
 # Cache Maven dependencies

@@ -30,6 +30,7 @@ WORKDIR /build
 COPY pom.xml ./
 COPY execution-core/pom.xml ./execution-core/
 COPY backend/pom.xml ./backend/
+COPY worker/pom.xml ./worker/
 
 # Copy source trees
 COPY execution-core/src ./execution-core/src
