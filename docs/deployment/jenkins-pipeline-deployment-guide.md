@@ -283,6 +283,8 @@ After the pipeline finishes:
 
 | Issue | Cause | Solution |
 | :--- | :--- | :--- |
+| **`unknown flag: --platform` or `unknown command: docker buildx`** | Jenkins agent container lacks `docker-buildx` CLI plugin. | The `Jenkinsfile` auto-detects `buildx` and falls back gracefully to standard `docker build`. To enable Buildx inside a containerized Jenkins agent, download `docker-buildx` to `/usr/local/lib/docker/cli-plugins/docker-buildx` and `chmod +x`. |
+| **`Permission denied` on `/var/run/docker.sock`** | User `jenkins` lacks permissions on the mounted Docker socket. | Run `docker exec -u 0 <jenkins_container> chmod 666 /var/run/docker.sock` on the host running Jenkins. |
 | **`Host key verification failed` in Jenkins** | StrictHostKeyChecking is blocking automated SSH. | The `Jenkinsfile` already includes `-o StrictHostKeyChecking=no`. Ensure the user has read access to the private key. |
 | **`Permission denied (publickey)`** | SSH key mismatch or wrong user. | Verify you can run `ssh -i <key> <user>@<vm-ip>` manually from the terminal on your PC. |
 | **`exec format error` when container starts on VM** | Images were built for Mac ARM64 instead of Linux x86_64. | In the pipeline parameters, ensure `TARGET_PLATFORM` is set to `linux/amd64`. |

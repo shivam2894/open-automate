@@ -121,7 +121,9 @@ pipeline {
                                 sudo chown -R root:docker ${DATA_BASE_DIR} 2>/dev/null || true
                                 sudo chcon -Rt svirt_sandbox_file_t ${DATA_BASE_DIR} 2>/dev/null || true
                             fi
-                            mkdir -p ${REMOTE_DEPLOY_DIR}
+                            sudo mkdir -p ${REMOTE_DEPLOY_DIR}
+                            sudo chown -R ${params.VM_USER}:${params.VM_USER} ${REMOTE_DEPLOY_DIR}
+                            sudo chmod 755 ${REMOTE_DEPLOY_DIR}
                         '"""
                     }
                 }
@@ -143,13 +145,24 @@ pipeline {
                     // Ensure worker entrypoint script has executable bit set
                     sh 'chmod +x docker/entrypoint-worker.sh'
 
-                    // Build Control Plane (Frontend + Spring Boot Backend)
-                    echo "Building Control Plane image (openautomate-control-plane:0.1.0)..."
-                    sh "docker buildx build --platform ${params.TARGET_PLATFORM} ${noCacheFlag} -t openautomate-control-plane:0.1.0 -f docker/Dockerfile.control-plane --load ."
+                    // Detect whether docker-buildx plugin is present or fallback to standard docker build
+                    def hasBuildx = (sh(script: 'docker buildx version >/dev/null 2>&1', returnStatus: true) == 0)
 
-                    // Build Worker (Playwright Noble + OpenJDK 17 + Worker Daemon)
-                    echo "Building Worker image (openautomate-worker:0.1.0)..."
-                    sh "docker buildx build --platform ${params.TARGET_PLATFORM} ${noCacheFlag} -t openautomate-worker:0.1.0 -f docker/Dockerfile.worker --load ."
+                    if (hasBuildx) {
+                        echo "Docker Buildx detected. Building with buildx (--load)..."
+                        echo "Building Control Plane image (openautomate-control-plane:0.1.0)..."
+                        sh "docker buildx build --platform ${params.TARGET_PLATFORM} ${noCacheFlag} -t openautomate-control-plane:0.1.0 -f docker/Dockerfile.control-plane --load ."
+
+                        echo "Building Worker image (openautomate-worker:0.1.0)..."
+                        sh "docker buildx build --platform ${params.TARGET_PLATFORM} ${noCacheFlag} -t openautomate-worker:0.1.0 -f docker/Dockerfile.worker --load ."
+                    } else {
+                        echo "Docker Buildx not detected. Using standard docker build with DOCKER_DEFAULT_PLATFORM..."
+                        echo "Building Control Plane image (openautomate-control-plane:0.1.0)..."
+                        sh "DOCKER_DEFAULT_PLATFORM=${params.TARGET_PLATFORM} docker build ${noCacheFlag} -t openautomate-control-plane:0.1.0 -f docker/Dockerfile.control-plane ."
+
+                        echo "Building Worker image (openautomate-worker:0.1.0)..."
+                        sh "DOCKER_DEFAULT_PLATFORM=${params.TARGET_PLATFORM} docker build ${noCacheFlag} -t openautomate-worker:0.1.0 -f docker/Dockerfile.worker ."
+                    }
 
                     echo "Local Docker images built successfully:"
                     sh "docker images | grep openautomate || true"
@@ -240,18 +253,32 @@ pipeline {
                     script {
                         def sshCmd = "ssh -i \"\$SSH_KEY_FILE\" -o StrictHostKeyChecking=no ${params.VM_USER}@${params.VM_HOST}"
 
-                        echo "Polling Control Plane health endpoint on remote VM (http://${params.VM_HOST}:8080/actuator/health)..."
-                        timeout(time: 3, unit: 'MINUTES') {
+                        echo "Polling Control Plane health endpoint on remote VM..."
+                        timeout(time: 4, unit: 'MINUTES') {
                             waitUntil {
-                                def statusCode = sh(
-                                    script: "curl -s -o /dev/null -w '%{http_code}' http://${params.VM_HOST}:8080/actuator/health || true",
+                                // Check health directly on VM host via SSH
+                                def internalCode = sh(
+                                    script: "${sshCmd} 'curl -s -o /dev/null -w \"%{http_code}\" http://localhost:8080/actuator/health 2>/dev/null || true'",
                                     returnStdout: true
                                 ).trim()
-                                echo "Remote Control Plane actuator returned HTTP: ${statusCode}"
-                                return (statusCode == '200')
+                                echo "Control Plane health check (VM localhost:8080) returned HTTP: ${internalCode}"
+                                return (internalCode == '200')
                             }
                         }
                         echo "Control Plane is healthy and serving HTTP 200 OK on AlmaLinux 10 VM!"
+
+                        // Check external reachability from Jenkins runner
+                        def externalCode = sh(
+                            script: "curl -s -o /dev/null -w '%{http_code}' --connect-timeout 5 http://${params.VM_HOST}:8080/actuator/health || true",
+                            returnStdout: true
+                        ).trim()
+                        if (externalCode == '200') {
+                            echo "External URL http://${params.VM_HOST}:8080 is directly accessible!"
+                        } else {
+                            echo "Notice: OpenAutomate is UP and healthy on VM localhost:8080."
+                            echo "If http://${params.VM_HOST}:8080 is unreachable from your browser, ensure firewalld allows port 8080:"
+                            echo "  sudo firewall-cmd --permanent --add-port=8080/tcp && sudo firewall-cmd --reload"
+                        }
 
                         echo "Active container status on remote VM:"
                         sh "${sshCmd} 'docker ps --format \"table {{.Names}}\\t{{.Status}}\\t{{.Ports}}\"'"

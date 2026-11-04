@@ -200,6 +200,11 @@ newgrp docker
 # 6. Verify Docker installation
 docker --version
 docker compose version
+
+# 7. Find your running Jenkins container name or ID
+docker ps
+# 8. Grant read/write permissions to the mounted docker socket inside the Jenkins container:
+docker exec -u 0 -it <your_jenkins_container_name> chmod 666 /var/run/docker.sock
 ```
 
 ---
