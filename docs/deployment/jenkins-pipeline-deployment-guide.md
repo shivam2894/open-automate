@@ -283,6 +283,7 @@ After the pipeline finishes:
 
 | Issue | Cause | Solution |
 | :--- | :--- | :--- |
+| **`sudo: a password is required` or `a terminal is required`** | Sudo requires a password in a non-interactive SSH session. | Configure passwordless sudo on the VM: `echo "$USER ALL=(ALL) NOPASSWD: ALL" \| sudo tee /etc/sudoers.d/$USER`, or manually run the one-time directory creation commands (`sudo mkdir -p /data/open-automate/... /opt/openautomate`) in your interactive shell on the VM. |
 | **`unknown flag: --platform` or `unknown command: docker buildx`** | Jenkins agent container lacks `docker-buildx` CLI plugin. | The `Jenkinsfile` auto-detects `buildx` and falls back gracefully to standard `docker build`. To enable Buildx inside a containerized Jenkins agent, download `docker-buildx` to `/usr/local/lib/docker/cli-plugins/docker-buildx` and `chmod +x`. |
 | **`Permission denied` on `/var/run/docker.sock`** | User `jenkins` lacks permissions on the mounted Docker socket. | Run `docker exec -u 0 <jenkins_container> chmod 666 /var/run/docker.sock` on the host running Jenkins. |
 | **`Host key verification failed` in Jenkins** | StrictHostKeyChecking is blocking automated SSH. | The `Jenkinsfile` already includes `-o StrictHostKeyChecking=no`. Ensure the user has read access to the private key. |

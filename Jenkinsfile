@@ -114,16 +114,52 @@ pipeline {
 
                         echo "Ensuring persistent storage root exists on VM (${DATA_BASE_DIR})..."
                         sh """${sshCmd} '
-                            if [ ! -d "${DATA_BASE_DIR}" ]; then
-                                echo "Creating ${DATA_BASE_DIR} directory structure..."
-                                sudo mkdir -p ${DATA_BASE_DIR}/{postgres,workspaces,artifacts,logs,data,downloads}
-                                sudo chmod -R 775 ${DATA_BASE_DIR}
-                                sudo chown -R root:docker ${DATA_BASE_DIR} 2>/dev/null || true
-                                sudo chcon -Rt svirt_sandbox_file_t ${DATA_BASE_DIR} 2>/dev/null || true
+                            HAS_SUDO=0
+                            if sudo -n true 2>/dev/null; then
+                                HAS_SUDO=1
                             fi
-                            sudo mkdir -p ${REMOTE_DEPLOY_DIR}
-                            sudo chown -R ${params.VM_USER}:${params.VM_USER} ${REMOTE_DEPLOY_DIR}
-                            sudo chmod 755 ${REMOTE_DEPLOY_DIR}
+
+                            # 1. Verify or create persistent storage root (/data/open-automate)
+                            if [ ! -d "${DATA_BASE_DIR}" ]; then
+                                if [ "\$HAS_SUDO" -eq 1 ]; then
+                                    echo "Creating ${DATA_BASE_DIR} directory structure with sudo..."
+                                    sudo -n mkdir -p ${DATA_BASE_DIR}/{postgres,workspaces,artifacts,logs,data,downloads}
+                                    sudo -n chmod -R 775 ${DATA_BASE_DIR}
+                                    sudo -n chown -R root:docker ${DATA_BASE_DIR} 2>/dev/null || true
+                                    sudo -n chcon -Rt svirt_sandbox_file_t ${DATA_BASE_DIR} 2>/dev/null || true
+                                else
+                                    echo ""
+                                    echo "==============================================================================="
+                                    echo "PREREQUISITE MISSING: Storage directory ${DATA_BASE_DIR} does not exist on VM!"
+                                    echo "User [${params.VM_USER}] does not have passwordless sudo permission to create it."
+                                    echo ""
+                                    echo "Please run this ONE-TIME command on your AlmaLinux 10 VM (${params.VM_HOST}):"
+                                    echo "  sudo mkdir -p ${DATA_BASE_DIR}/{postgres,workspaces,artifacts,logs,data,downloads}"
+                                    echo "  sudo mkdir -p ${REMOTE_DEPLOY_DIR}"
+                                    echo "  sudo chmod -R 775 ${DATA_BASE_DIR} ${REMOTE_DEPLOY_DIR}"
+                                    echo "  sudo chown -R ${params.VM_USER}:docker ${REMOTE_DEPLOY_DIR}"
+                                    echo "  sudo chcon -Rt svirt_sandbox_file_t ${DATA_BASE_DIR}"
+                                    echo ""
+                                    echo "OR grant passwordless sudo to user [${params.VM_USER}]:"
+                                    echo "  echo \"${params.VM_USER} ALL=(ALL) NOPASSWD: ALL\" | sudo tee /etc/sudoers.d/${params.VM_USER}"
+                                    echo "==============================================================================="
+                                    exit 1
+                                fi
+                            fi
+
+                            # 2. Verify or create deployment directory (/opt/openautomate)
+                            if [ ! -d "${REMOTE_DEPLOY_DIR}" ]; then
+                                if [ "\$HAS_SUDO" -eq 1 ]; then
+                                    sudo -n mkdir -p ${REMOTE_DEPLOY_DIR}
+                                    sudo -n chown -R ${params.VM_USER}:${params.VM_USER} ${REMOTE_DEPLOY_DIR}
+                                    sudo -n chmod 755 ${REMOTE_DEPLOY_DIR}
+                                else
+                                    mkdir -p ${REMOTE_DEPLOY_DIR} 2>/dev/null || {
+                                        echo "ERROR: Cannot create ${REMOTE_DEPLOY_DIR}. Please run: sudo mkdir -p ${REMOTE_DEPLOY_DIR} && sudo chown -R ${params.VM_USER}:docker ${REMOTE_DEPLOY_DIR}"
+                                        exit 1
+                                    }
+                                fi
+                            fi
                         '"""
                     }
                 }

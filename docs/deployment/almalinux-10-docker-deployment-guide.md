@@ -233,6 +233,12 @@ restorecon -R -v ~/.ssh
 
 # 5. Verify from your client PC / Jenkins host that passwordless SSH works:
 # ssh -i ~/.ssh/your_deploy_key <user>@<ALMALINUX_VM_IP> "docker ps"
+
+# 6. OPTIONAL FOR AUTOMATION: Grant passwordless sudo to deployment user (e.g. egov)
+# In non-interactive SSH automation, sudo will fail if it prompts for a password.
+# To allow Jenkins to manage storage directories automatically without errors:
+echo "$USER ALL=(ALL) NOPASSWD: ALL" | sudo tee /etc/sudoers.d/$USER
+sudo chmod 440 /etc/sudoers.d/$USER
 ```
 
 ---
@@ -440,6 +446,7 @@ You can view traces in the built-in Trace Viewer in OpenAutomate or download the
 
 | Issue | Root Cause | Solution |
 | :--- | :--- | :--- |
+| **`sudo: a password is required` or `a terminal is required`** | Automated SSH session cannot prompt for password when running `sudo`. | Either configure passwordless sudo (`echo "$USER ALL=(ALL) NOPASSWD: ALL" \| sudo tee /etc/sudoers.d/$USER`), or run the one-time directory creation commands in Section 4.3 manually in an interactive terminal on the VM. |
 | **`Permission denied (publickey,...)` during SSH** | Stricter permissions or SELinux context required on `~/.ssh` on AlmaLinux 10. | Run on VM: `chmod 700 ~/.ssh && chmod 600 ~/.ssh/authorized_keys && restorecon -R -v ~/.ssh`. |
 | **`permission denied while trying to connect to the docker API at unix:///var/run/docker.sock`** | User inside Jenkins container lacks permissions to write to mounted socket. | Run on Jenkins host: `docker exec -u 0 <jenkins_container_name> chmod 666 /var/run/docker.sock`. |
 | **`unknown flag: --platform` or `docker: unknown command: docker buildx`** | Jenkins agent container lacks `docker-buildx` CLI plugin. | Download official binary into `/usr/local/lib/docker/cli-plugins/docker-buildx` and `chmod +x` (or use the updated `Jenkinsfile` which automatically falls back to standard `docker build`). |
