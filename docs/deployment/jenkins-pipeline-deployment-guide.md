@@ -48,7 +48,7 @@ The following files are configured in the repository to support remote Jenkins d
 
 | File | Location | Purpose |
 | :--- | :--- | :--- |
-| **`Jenkinsfile`** | [Jenkinsfile](file:///Users/shivam/Desktop/open-automate/Jenkinsfile) | Declarative Jenkins pipeline with empty triggers (`triggers { }`), parameterized remote VM inputs (`VM_HOST`, `VM_USER`, `TARGET_PLATFORM`), BuildKit cross-platform compilation, and streaming SSH transfer. |
+| **`Jenkinsfile`** | [Jenkinsfile](file:///Users/shivam/Desktop/open-automate/Jenkinsfile) | Declarative Jenkins pipeline with automated triggers omitted (ensuring manual-only execution), parameterized remote VM inputs (`VM_HOST`, `VM_USER`, `TARGET_PLATFORM`), BuildKit cross-platform compilation, and streaming SSH transfer. |
 | **`.dockerignore`** | [.dockerignore](file:///Users/shivam/Desktop/open-automate/.dockerignore) | Prevents host `node_modules/`, `target/`, and `.git/` from polluting the Docker build context. |
 | **`docker-compose.prod.yml`** | [docker-compose.prod.yml](file:///Users/shivam/Desktop/open-automate/docker-compose.prod.yml) | Production Compose stack containing **only image references** (no source code `build:` blocks). Transferred to `/opt/openautomate/docker-compose.yml` on the VM. |
 | **`.env.docker.example`** | [.env.docker.example](file:///Users/shivam/Desktop/open-automate/.env.docker.example) | Template for database credentials, initial admin login, and worker bootstrap token. |

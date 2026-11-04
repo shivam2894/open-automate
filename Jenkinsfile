@@ -8,9 +8,8 @@
 pipeline {
     agent any
 
-    // Explicitly NO automated triggers (no pollSCM, no webhooks)
-    // Pipeline runs exclusively when the user manually clicks "Build Now" / "Build with Parameters"
-    triggers { }
+    // No automated triggers: When the 'triggers' block is omitted in Declarative Pipeline,
+    // Jenkins defaults to manual-only execution (starts strictly when clicking "Build Now").
 
     options {
         // Prevent concurrent deployments to avoid SSH/docker contention
