@@ -87,10 +87,27 @@ pipeline {
             steps {
                 withCredentials([sshUserPrivateKey(credentialsId: params.SSH_CREDENTIAL_ID, keyFileVariable: 'SSH_KEY_FILE', usernameVariable: 'SSH_USER_NAME')]) {
                     script {
-                        def sshCmd = "ssh -i ${SSH_KEY_FILE} -o StrictHostKeyChecking=no -o ConnectTimeout=10 ${params.VM_USER}@${params.VM_HOST}"
+                        def sshCmd = "ssh -i \"\$SSH_KEY_FILE\" -o StrictHostKeyChecking=no -o ConnectTimeout=10 ${params.VM_USER}@${params.VM_HOST}"
                         
                         echo "Testing SSH connectivity to AlmaLinux 10 VM (${params.VM_HOST})..."
-                        sh "${sshCmd} 'uname -a && cat /etc/redhat-release || cat /etc/os-release'"
+                        sh """
+                            if ! ${sshCmd} 'uname -a && (cat /etc/redhat-release 2>/dev/null || cat /etc/os-release)'; then
+                                echo ""
+                                echo "==============================================================================="
+                                echo "SSH AUTHENTICATION FAILED for user [${params.VM_USER}] on [${params.VM_HOST}]"
+                                echo "Resolution Steps on AlmaLinux 10 VM:"
+                                echo "1. Ensure your public key is added to /home/${params.VM_USER}/.ssh/authorized_keys"
+                                echo "2. Set strict permissions on the VM:"
+                                echo "     chmod 700 /home/${params.VM_USER}/.ssh"
+                                echo "     chmod 600 /home/${params.VM_USER}/.ssh/authorized_keys"
+                                echo "     chown -R ${params.VM_USER}:${params.VM_USER} /home/${params.VM_USER}/.ssh"
+                                echo "3. In Jenkins, verify Credential ID [${params.SSH_CREDENTIAL_ID}]:"
+                                echo "   - Username must match '${params.VM_USER}'"
+                                echo "   - Private key must match the public key in authorized_keys"
+                                echo "==============================================================================="
+                                exit 1
+                            fi
+                        """
 
                         echo "Verifying Docker and Docker Compose on remote VM..."
                         sh "${sshCmd} 'docker --version && docker compose version'"
@@ -150,8 +167,8 @@ pipeline {
             steps {
                 withCredentials([sshUserPrivateKey(credentialsId: params.SSH_CREDENTIAL_ID, keyFileVariable: 'SSH_KEY_FILE', usernameVariable: 'SSH_USER_NAME')]) {
                     script {
-                        def sshCmd = "ssh -i ${SSH_KEY_FILE} -o StrictHostKeyChecking=no ${params.VM_USER}@${params.VM_HOST}"
-                        def scpCmd = "scp -i ${SSH_KEY_FILE} -o StrictHostKeyChecking=no"
+                        def sshCmd = "ssh -i \"\$SSH_KEY_FILE\" -o StrictHostKeyChecking=no ${params.VM_USER}@${params.VM_HOST}"
+                        def scpCmd = "scp -i \"\$SSH_KEY_FILE\" -o StrictHostKeyChecking=no"
 
                         echo "Copying production Compose configuration to remote VM..."
                         sh "${scpCmd} docker-compose.prod.yml ${params.VM_USER}@${params.VM_HOST}:${REMOTE_DEPLOY_DIR}/docker-compose.yml"
@@ -186,7 +203,7 @@ pipeline {
             steps {
                 withCredentials([sshUserPrivateKey(credentialsId: params.SSH_CREDENTIAL_ID, keyFileVariable: 'SSH_KEY_FILE', usernameVariable: 'SSH_USER_NAME')]) {
                     script {
-                        def sshCmd = "ssh -i ${SSH_KEY_FILE} -o StrictHostKeyChecking=no ${params.VM_USER}@${params.VM_HOST}"
+                        def sshCmd = "ssh -i \"\$SSH_KEY_FILE\" -o StrictHostKeyChecking=no ${params.VM_USER}@${params.VM_HOST}"
 
                         switch(params.ACTION) {
                             case 'deploy':
@@ -221,7 +238,7 @@ pipeline {
             steps {
                 withCredentials([sshUserPrivateKey(credentialsId: params.SSH_CREDENTIAL_ID, keyFileVariable: 'SSH_KEY_FILE', usernameVariable: 'SSH_USER_NAME')]) {
                     script {
-                        def sshCmd = "ssh -i ${SSH_KEY_FILE} -o StrictHostKeyChecking=no ${params.VM_USER}@${params.VM_HOST}"
+                        def sshCmd = "ssh -i \"\$SSH_KEY_FILE\" -o StrictHostKeyChecking=no ${params.VM_USER}@${params.VM_HOST}"
 
                         echo "Polling Control Plane health endpoint on remote VM (http://${params.VM_HOST}:8080/actuator/health)..."
                         timeout(time: 3, unit: 'MINUTES') {
@@ -253,7 +270,7 @@ pipeline {
 
                     withCredentials([sshUserPrivateKey(credentialsId: params.SSH_CREDENTIAL_ID, keyFileVariable: 'SSH_KEY_FILE', usernameVariable: 'SSH_USER_NAME')]) {
                         echo "Cleaning up dangling Docker images on remote AlmaLinux VM..."
-                        sh "ssh -i ${SSH_KEY_FILE} -o StrictHostKeyChecking=no ${params.VM_USER}@${params.VM_HOST} 'docker image prune -f || true'"
+                        sh "ssh -i \"\$SSH_KEY_FILE\" -o StrictHostKeyChecking=no -o ConnectTimeout=5 ${params.VM_USER}@${params.VM_HOST} 'docker image prune -f' || true"
                     }
                 }
             }
@@ -270,9 +287,9 @@ pipeline {
         failure {
             echo "==============================================================================="
             echo "FAILURE: Remote deployment encountered an error."
-            echo "Fetching remote container logs for diagnostics..."
+            echo "Attempting to fetch remote container logs (if reachable)..."
             withCredentials([sshUserPrivateKey(credentialsId: params.SSH_CREDENTIAL_ID, keyFileVariable: 'SSH_KEY_FILE', usernameVariable: 'SSH_USER_NAME')]) {
-                sh "ssh -i ${SSH_KEY_FILE} -o StrictHostKeyChecking=no ${params.VM_USER}@${params.VM_HOST} 'cd ${REMOTE_DEPLOY_DIR} && docker compose logs --tail=50 || true'"
+                sh "ssh -i \"\$SSH_KEY_FILE\" -o StrictHostKeyChecking=no -o ConnectTimeout=5 ${params.VM_USER}@${params.VM_HOST} 'cd ${REMOTE_DEPLOY_DIR} && docker compose logs --tail=50' || true"
             }
             echo "==============================================================================="
         }
