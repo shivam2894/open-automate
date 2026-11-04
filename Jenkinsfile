@@ -74,7 +74,7 @@ pipeline {
                 echo "==============================================================================="
                 echo "Stage: Checking out Git repository on Jenkins host..."
                 echo "Commit:   ${GIT_COMMIT ?: 'HEAD'}"
-                echo "Branch:   ${GIT_BRANCH ?: 'main'}"
+                echo "Branch:   ${GIT_BRANCH ?: 'modular_app'}"
                 echo "Target:   ${params.VM_USER}@${params.VM_HOST} (Platform: ${params.TARGET_PLATFORM})"
                 echo "==============================================================================="
                 checkout scm
