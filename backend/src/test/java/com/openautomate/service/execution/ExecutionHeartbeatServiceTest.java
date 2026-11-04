@@ -1,7 +1,9 @@
 package com.openautomate.service.execution;
 
 import com.openautomate.model.execution.ExecutionStatus;
+import com.openautomate.model.suite.SuiteExecutionStatus;
 import com.openautomate.repository.ExecutionJpaRepository;
+import com.openautomate.repository.SuiteExecutionJpaRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -9,6 +11,7 @@ import org.mockito.ArgumentCaptor;
 
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
+import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.*;
@@ -17,13 +20,25 @@ import static org.mockito.Mockito.*;
 class ExecutionHeartbeatServiceTest {
 
     private ExecutionJpaRepository executionJpaRepository;
+    private SuiteExecutionJpaRepository suiteExecutionJpaRepository;
     private ExecutionHeartbeatService heartbeatService;
+
+    private static final List<ExecutionStatus> EXPECTED_EXEC_STATUSES = List.of(
+            ExecutionStatus.RUNNING,
+            ExecutionStatus.CANCEL_PENDING
+    );
+
+    private static final List<SuiteExecutionStatus> EXPECTED_SUITE_STATUSES = List.of(
+            SuiteExecutionStatus.RUNNING,
+            SuiteExecutionStatus.CANCEL_PENDING
+    );
 
     @BeforeEach
     void setUp() {
         executionJpaRepository = mock(ExecutionJpaRepository.class);
+        suiteExecutionJpaRepository = mock(SuiteExecutionJpaRepository.class);
         // Default 5-minute (300s) TTL, 20-second (20000ms) heartbeat
-        heartbeatService = new ExecutionHeartbeatService(executionJpaRepository, 300, 20000);
+        heartbeatService = new ExecutionHeartbeatService(executionJpaRepository, suiteExecutionJpaRepository, 300, 20000);
     }
 
     @Test
@@ -35,7 +50,7 @@ class ExecutionHeartbeatServiceTest {
 
         heartbeatService.register(executionId, generation, workerId);
 
-        when(executionJpaRepository.updateHeartbeat(eq(executionId), eq(generation), any(Instant.class), any(Instant.class), eq(ExecutionStatus.RUNNING)))
+        when(executionJpaRepository.updateHeartbeat(eq(executionId), eq(generation), any(Instant.class), any(Instant.class), eq(EXPECTED_EXEC_STATUSES), any(Instant.class)))
                 .thenReturn(1);
 
         boolean renewed = heartbeatService.renewHeartbeat(executionId);
@@ -50,7 +65,8 @@ class ExecutionHeartbeatServiceTest {
                 eq(generation),
                 heartbeatCaptor.capture(),
                 expiresCaptor.capture(),
-                eq(ExecutionStatus.RUNNING)
+                eq(EXPECTED_EXEC_STATUSES),
+                any(Instant.class)
         );
 
         Instant heartbeatAt = heartbeatCaptor.getValue();
@@ -71,7 +87,7 @@ class ExecutionHeartbeatServiceTest {
         heartbeatService.register(executionId, staleGeneration, workerId);
 
         // Zero rows updated indicates newer generation or terminal state
-        when(executionJpaRepository.updateHeartbeat(eq(executionId), eq(staleGeneration), any(Instant.class), any(Instant.class), eq(ExecutionStatus.RUNNING)))
+        when(executionJpaRepository.updateHeartbeat(eq(executionId), eq(staleGeneration), any(Instant.class), any(Instant.class), eq(EXPECTED_EXEC_STATUSES), any(Instant.class)))
                 .thenReturn(0);
 
         boolean renewed = heartbeatService.renewHeartbeat(executionId);
@@ -94,18 +110,51 @@ class ExecutionHeartbeatServiceTest {
     }
 
     @Test
-    @DisplayName("Should periodically renew all active registrations")
+    @DisplayName("Should register, renew, and fence suite executions")
+    void testSuiteHeartbeatLifecycle() {
+        String suiteExecutionId = "sexec-201";
+        long generation = 1L;
+        String workerId = "suite-coordinator-1";
+
+        heartbeatService.registerSuite(suiteExecutionId, generation, workerId);
+        assertThat(heartbeatService.getActiveSuiteRegistrations()).containsKey(suiteExecutionId);
+        assertThat(heartbeatService.isSuiteFenced(suiteExecutionId)).isFalse();
+
+        when(suiteExecutionJpaRepository.updateHeartbeat(eq(suiteExecutionId), eq(generation), any(Instant.class), any(Instant.class), eq(EXPECTED_SUITE_STATUSES), any(Instant.class)))
+                .thenReturn(1);
+
+        boolean renewed = heartbeatService.renewSuiteHeartbeat(suiteExecutionId);
+        assertThat(renewed).isTrue();
+
+        // Stale renewal attempt returns 0 -> fences suite
+        when(suiteExecutionJpaRepository.updateHeartbeat(eq(suiteExecutionId), eq(generation), any(Instant.class), any(Instant.class), eq(EXPECTED_SUITE_STATUSES), any(Instant.class)))
+                .thenReturn(0);
+
+        boolean staleRenewed = heartbeatService.renewSuiteHeartbeat(suiteExecutionId);
+        assertThat(staleRenewed).isFalse();
+        assertThat(heartbeatService.isSuiteFenced(suiteExecutionId)).isTrue();
+        assertThat(heartbeatService.getActiveSuiteRegistrations()).doesNotContainKey(suiteExecutionId);
+    }
+
+    @Test
+    @DisplayName("Should periodically renew all active test case and suite registrations")
     void testRenewAllHeartbeats() {
         heartbeatService.register("exec-1", 1L, "w1");
         heartbeatService.register("exec-2", 1L, "w2");
+        heartbeatService.registerSuite("sexec-1", 1L, "sw1");
 
-        when(executionJpaRepository.updateHeartbeat(anyString(), anyLong(), any(Instant.class), any(Instant.class), eq(ExecutionStatus.RUNNING)))
+        when(executionJpaRepository.updateHeartbeat(anyString(), anyLong(), any(Instant.class), any(Instant.class), eq(EXPECTED_EXEC_STATUSES), any(Instant.class)))
+                .thenReturn(1);
+        when(suiteExecutionJpaRepository.updateHeartbeat(anyString(), anyLong(), any(Instant.class), any(Instant.class), eq(EXPECTED_SUITE_STATUSES), any(Instant.class)))
                 .thenReturn(1);
 
         heartbeatService.renewAllHeartbeats();
 
         verify(executionJpaRepository, times(2)).updateHeartbeat(
-                anyString(), anyLong(), any(Instant.class), any(Instant.class), eq(ExecutionStatus.RUNNING)
+                anyString(), anyLong(), any(Instant.class), any(Instant.class), eq(EXPECTED_EXEC_STATUSES), any(Instant.class)
+        );
+        verify(suiteExecutionJpaRepository, times(1)).updateHeartbeat(
+                anyString(), anyLong(), any(Instant.class), any(Instant.class), eq(EXPECTED_SUITE_STATUSES), any(Instant.class)
         );
     }
 }

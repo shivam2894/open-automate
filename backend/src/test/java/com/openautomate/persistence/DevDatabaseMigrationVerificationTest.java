@@ -39,8 +39,8 @@ class DevDatabaseMigrationVerificationTest {
 
         MigrationInfo current = flyway.info().current();
         assertThat(current).isNotNull();
-        assertThat(current.getVersion().getVersion()).isEqualTo("12");
-        assertThat(current.getDescription()).isEqualTo("milestone 10 clustered coordination");
+        assertThat(current.getVersion().getVersion()).isEqualTo("16");
+        assertThat(current.getDescription()).isEqualTo("milestone 11f recovery and resilience indexes");
         assertThat(current.getState().isApplied()).isTrue();
 
         // Verify that all expected tables exist in the public schema
@@ -70,8 +70,20 @@ class DevDatabaseMigrationVerificationTest {
                 "dataset_variable_mappings",
                 "dataset_execution_snapshots",
                 "imported_traces",
-                "cluster_nodes"
+                "cluster_nodes",
+                "execution_workers",
+                "execution_worker_capabilities",
+                "execution_dispatch_queue",
+                "execution_worker_assignments"
         );
+
+        // Verify that uq_step_results_event_identity constraint exists on step_execution_results
+        List<String> constraints = jdbcTemplate.query(
+                "SELECT constraint_name FROM information_schema.table_constraints " +
+                        "WHERE table_schema = 'public' AND table_name = 'step_execution_results' AND constraint_name = 'uq_step_results_event_identity'",
+                (rs, rowNum) -> rs.getString("constraint_name")
+        );
+        assertThat(constraints).contains("uq_step_results_event_identity");
 
         // Verify that admin bootstrap initialized or has at least one user
         assertThat(userRepository.count()).isGreaterThanOrEqualTo(1);

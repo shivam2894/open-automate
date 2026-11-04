@@ -68,6 +68,7 @@ public class ExecutionResponse {
         resp.setClaimExpiresAt(result.getClaimExpiresAt() != null ? result.getClaimExpiresAt().toString() : null);
         resp.setLastHeartbeatAt(result.getLastHeartbeatAt() != null ? result.getLastHeartbeatAt().toString() : null);
         resp.setBrowser(result.getBrowser());
+        resp.setDistributed(result.isDistributed());
         return resp;
     }
 
@@ -340,5 +341,15 @@ public class ExecutionResponse {
 
     public void setBrowser(com.openautomate.model.execution.BrowserEngine browser) {
         this.browser = browser;
+    }
+
+    private Boolean distributed;
+
+    public Boolean isDistributed() {
+        return distributed;
+    }
+
+    public void setDistributed(Boolean distributed) {
+        this.distributed = distributed;
     }
 }

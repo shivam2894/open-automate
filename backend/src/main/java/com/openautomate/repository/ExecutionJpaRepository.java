@@ -64,8 +64,105 @@ public interface ExecutionJpaRepository extends JpaRepository<ExecutionEntity, S
     @Query("SELECT e FROM ExecutionEntity e WHERE e.id = :id")
     Optional<ExecutionEntity> findByIdForShare(@Param("id") String id);
 
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT e FROM ExecutionEntity e WHERE e.id = :id")
+    Optional<ExecutionEntity> findByIdForUpdate(@Param("id") String id);
+
+    /**
+     * Evaluates whether an execution's claim lease is still valid under Policy A directly within PostgreSQL.
+     * Evaluates: (claim_expires_at IS NOT NULL AND claim_expires_at >= clock_timestamp()).
+     * Must be invoked under pessimistic row lock (findByIdForUpdate).
+     */
+    @Query(value = "SELECT CASE " +
+                   "    WHEN claim_expires_at IS NOT NULL AND claim_expires_at >= clock_timestamp() " +
+                   "    THEN TRUE " +
+                   "    ELSE FALSE " +
+                   "END " +
+                   "FROM executions WHERE id = :executionId", nativeQuery = true)
+    Boolean isClaimLeaseValid(@Param("executionId") String executionId);
+
+    /**
+     * Retrieves the authoritative current timestamp from PostgreSQL using clock_timestamp().
+     */
+    @Query(value = "SELECT clock_timestamp()", nativeQuery = true)
+    java.time.Instant getCurrentDatabaseTime();
+
+    /**
+     * Atomically extends an execution's claim lease in PostgreSQL if and only if:
+     * 1. The claim generation matches the worker's expected generation.
+     * 2. The worker identity matches.
+     * 3. The claim lease has NOT expired at the moment of update (claim_expires_at >= clock_timestamp()).
+     * Computes new claim_expires_at = clock_timestamp() + leaseSeconds.
+     */
+    @org.springframework.transaction.annotation.Transactional
+    @org.springframework.data.jpa.repository.Modifying(clearAutomatically = false)
+    @Query(value = "UPDATE executions " +
+                   "SET claim_expires_at = clock_timestamp() + (:leaseSeconds * INTERVAL '1 second'), " +
+                   "    last_heartbeat_at = clock_timestamp() " +
+                   "WHERE id = :executionId " +
+                   "  AND claim_generation = :claimGeneration " +
+                   "  AND claimed_by_worker = :claimedByWorker " +
+                   "  AND status IN ('RUNNING', 'CANCEL_PENDING') " +
+                   "  AND claim_expires_at IS NOT NULL " +
+                   "  AND claim_expires_at >= clock_timestamp()", nativeQuery = true)
+    int renewClaimLeaseAtomic(
+            @Param("executionId") String executionId,
+            @Param("claimGeneration") long claimGeneration,
+            @Param("claimedByWorker") String claimedByWorker,
+            @Param("leaseSeconds") int leaseSeconds
+    );
+
+    /**
+     * Atomically marks an execution terminal (COMPLETED, FAILED, CANCELLED) if and only if:
+     * 1. The claim generation matches.
+     * 2. The worker identity matches.
+     * 3. The current execution status is non-terminal (RUNNING or CANCEL_PENDING).
+     * 4. The claim lease has NOT expired at the moment of update (claim_expires_at >= clock_timestamp()).
+     */
+    @org.springframework.transaction.annotation.Transactional
+    @org.springframework.data.jpa.repository.Modifying(clearAutomatically = false)
+    @Query(value = "UPDATE executions " +
+                   "SET status = :status, " +
+                   "    cleanup_status = :cleanupStatus, " +
+                   "    end_time = :endTime, " +
+                   "    duration_ms = :durationMs, " +
+                   "    error_message = :errorMessage, " +
+                   "    failed_step_index = :failedStepIndex " +
+                   "WHERE id = :executionId " +
+                   "  AND claim_generation = :claimGeneration " +
+                   "  AND claimed_by_worker = :claimedByWorker " +
+                   "  AND status IN ('RUNNING', 'CANCEL_PENDING') " +
+                   "  AND claim_expires_at IS NOT NULL " +
+                   "  AND claim_expires_at >= clock_timestamp()", nativeQuery = true)
+    int completeExecutionAtomic(
+            @Param("executionId") String executionId,
+            @Param("claimGeneration") long claimGeneration,
+            @Param("claimedByWorker") String claimedByWorker,
+            @Param("status") String status,
+            @Param("cleanupStatus") String cleanupStatus,
+            @Param("endTime") java.time.Instant endTime,
+            @Param("durationMs") Long durationMs,
+            @Param("errorMessage") String errorMessage,
+            @Param("failedStepIndex") Integer failedStepIndex
+    );
+
     @org.springframework.data.jpa.repository.Modifying(clearAutomatically = true)
-    @Query("UPDATE ExecutionEntity e SET e.lastHeartbeatAt = :heartbeatAt, e.claimExpiresAt = :claimExpiresAt WHERE e.id = :id AND e.claimGeneration = :generation AND e.status = :expectedStatus")
+    @Query("UPDATE ExecutionEntity e SET e.lastHeartbeatAt = :heartbeatAt, e.claimExpiresAt = :claimExpiresAt " +
+            "WHERE e.id = :id AND e.claimGeneration = :generation AND e.status IN :expectedStatuses " +
+            "AND e.claimExpiresAt IS NOT NULL AND e.claimExpiresAt >= :now")
+    int updateHeartbeat(
+            @Param("id") String id,
+            @Param("generation") long generation,
+            @Param("heartbeatAt") java.time.Instant heartbeatAt,
+            @Param("claimExpiresAt") java.time.Instant claimExpiresAt,
+            @Param("expectedStatuses") List<com.openautomate.model.execution.ExecutionStatus> expectedStatuses,
+            @Param("now") java.time.Instant now
+    );
+
+    @org.springframework.data.jpa.repository.Modifying(clearAutomatically = true)
+    @Query("UPDATE ExecutionEntity e SET e.lastHeartbeatAt = :heartbeatAt, e.claimExpiresAt = :claimExpiresAt " +
+            "WHERE e.id = :id AND e.claimGeneration = :generation AND e.status = :expectedStatus " +
+            "AND (e.claimExpiresAt IS NULL OR e.claimExpiresAt >= :heartbeatAt)")
     int updateHeartbeat(
             @Param("id") String id,
             @Param("generation") long generation,
@@ -126,5 +223,25 @@ public interface ExecutionJpaRepository extends JpaRepository<ExecutionEntity, S
             @Param("cleanupStatus") String cleanupStatus,
             @Param("endTime") java.time.Instant endTime,
             @Param("errorMessage") String errorMessage
+    );
+
+    @org.springframework.transaction.annotation.Transactional
+    @org.springframework.data.jpa.repository.Modifying(clearAutomatically = true)
+    @Query("UPDATE ExecutionEntity e SET e.status = :newStatus, e.cleanupStatus = :cleanupStatus, " +
+            "e.claimGeneration = e.claimGeneration + 1, e.endTime = :endTime, e.errorMessage = :errorMessage " +
+            "WHERE e.status IN (:activeStatuses) AND (" +
+            "  (e.claimExpiresAt IS NOT NULL AND e.claimExpiresAt < :now) " +
+            "  OR (e.claimedByWorker IS NOT NULL AND e.claimedByWorker LIKE CONCAT(:localNodeId, ':%') AND e.claimedByWorker NOT LIKE CONCAT(:currentWorkerPrefix, '%')) " +
+            "  OR (e.claimedByWorker IS NULL)" +
+            ")")
+    int recoverOrphanedOnStartupIsolated(
+            @Param("activeStatuses") List<com.openautomate.model.execution.ExecutionStatus> activeStatuses,
+            @Param("newStatus") com.openautomate.model.execution.ExecutionStatus newStatus,
+            @Param("cleanupStatus") String cleanupStatus,
+            @Param("endTime") java.time.Instant endTime,
+            @Param("errorMessage") String errorMessage,
+            @Param("localNodeId") String localNodeId,
+            @Param("currentWorkerPrefix") String currentWorkerPrefix,
+            @Param("now") java.time.Instant now
     );
 }

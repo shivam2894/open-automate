@@ -84,6 +84,7 @@ public class ExecutionService {
     private final ExecutionHeartbeatService heartbeatService;
     private final com.openautomate.service.data.VariableInterpolator variableInterpolator;
     private final com.openautomate.service.data.ProjectDataFileReader dataFileReader;
+    private final com.openautomate.service.grid.ExecutionDispatchService dispatchService;
 
     private final ExecutorService executorService = Executors.newCachedThreadPool();
     private final ScheduledExecutorService cleanupWatchdogExecutor = Executors.newSingleThreadScheduledExecutor(r -> {
@@ -226,7 +227,8 @@ public class ExecutionService {
                             @Autowired(required = false) com.openautomate.service.auth.SecurityAuditService securityAuditService,
                             @Autowired(required = false) ExecutionHeartbeatService heartbeatService,
                             @Autowired(required = false) com.openautomate.service.data.VariableInterpolator variableInterpolator,
-                            @Autowired(required = false) com.openautomate.service.data.ProjectDataFileReader dataFileReader) {
+                            @Autowired(required = false) com.openautomate.service.data.ProjectDataFileReader dataFileReader,
+                            @Autowired(required = false) com.openautomate.service.grid.ExecutionDispatchService dispatchService) {
         this.projectRegistryService = java.util.Objects.requireNonNull(projectRegistryService, "ProjectRegistryService must not be null");
         this.testCaseService = java.util.Objects.requireNonNull(testCaseService, "TestCaseService must not be null");
         this.validationService = java.util.Objects.requireNonNull(validationService, "TestCaseValidationService must not be null");
@@ -242,6 +244,7 @@ public class ExecutionService {
         this.heartbeatService = heartbeatService;
         this.variableInterpolator = variableInterpolator != null ? variableInterpolator : new com.openautomate.service.data.VariableInterpolator();
         this.dataFileReader = dataFileReader;
+        this.dispatchService = dispatchService;
     }
 
     public ExecutionService(ProjectRegistryService projectRegistryService,
@@ -268,6 +271,7 @@ public class ExecutionService {
              securityService,
              executionJpaRepository,
              securityAuditService,
+             null,
              null,
              null,
              null);
@@ -378,6 +382,52 @@ public class ExecutionService {
 
         recordExecution(result);
         reportFilesystemService.recordExecutionState(result);
+
+        if (Boolean.TRUE.equals(execRequest.isDistributed())) {
+            if (dispatchService == null) {
+                throw new IllegalStateException("Distributed execution is requested, but ExecutionDispatchService is not configured");
+            }
+            result.setStatus(ExecutionStatus.QUEUED);
+            result.setDistributed(true);
+            result.setClaimedByWorker(null);
+            result.setClaimExpiresAt(null);
+            recordExecution(result);
+            reportFilesystemService.recordExecutionState(result);
+
+            com.openautomate.dto.grid.ExecutionAssignmentPackage pkg = new com.openautomate.dto.grid.ExecutionAssignmentPackage();
+            pkg.setExecutionId(executionId);
+            pkg.setProjectId(projectId);
+            pkg.setTestCase(mapTestCaseToPayload(testCase));
+            pkg.setTestObjects(mapObjectsToPayload(testCase, objectResolver));
+
+            com.openautomate.dto.grid.ExecutionAssignmentPackage.ExecutionConfigurationDto configDto =
+                    new com.openautomate.dto.grid.ExecutionAssignmentPackage.ExecutionConfigurationDto();
+            configDto.setBrowserEngine(result.getBrowser().name());
+            configDto.setBrowserChannel(result.getBrowser().name().toLowerCase());
+            configDto.setHeadless(execRequest.getHeadless());
+            configDto.setTimeoutMs(execRequest.getTimeoutMs());
+            configDto.setSlowMoMs(execRequest.getSlowMoMs());
+            configDto.setTraceMode(execRequest.getTraceMode() != null ? execRequest.getTraceMode().name() : "OFF");
+            configDto.setScreenshotOnFailure(execRequest.getScreenshotOnFailure());
+            configDto.setScreenshotBeforeStep(execRequest.getScreenshotBeforeStep());
+            configDto.setScreenshotAfterStep(execRequest.getScreenshotAfterStep());
+            configDto.setFullPageScreenshot(execRequest.getFullPageScreenshot());
+            pkg.setExecutionConfiguration(configDto);
+
+            com.openautomate.model.grid.BrowserEngine gridBrowserEngine =
+                    com.openautomate.model.grid.BrowserEngine.valueOf(result.getBrowser().name());
+            dispatchService.enqueueExecution(
+                    executionId,
+                    projectId,
+                    null,
+                    100,
+                    gridBrowserEngine,
+                    result.getBrowser().name().toLowerCase(),
+                    pkg
+            );
+            log.info("Distributed execution {} for test case {} enqueued successfully", executionId, testCaseId);
+            return ExecutionResponse.fromDomain(result);
+        }
 
         if (LoggingContext.getCorrelationId() == null) {
             LoggingContext.setCorrelationId("exec-" + UUID.randomUUID().toString().substring(0, 12));
@@ -840,12 +890,26 @@ public class ExecutionService {
 
         Instant requestedAt = Instant.now();
         String sanitizedReason = (reason != null && !reason.isBlank()) ? reason.trim() : "User cancellation request";
+        boolean wasQueued = (result.getStatus() == ExecutionStatus.QUEUED);
 
-        // Transition RUNNING -> CANCEL_PENDING
-        result.setStatus(ExecutionStatus.CANCEL_PENDING);
+        if (wasQueued) {
+            result.setStatus(ExecutionStatus.CANCELLED);
+            result.setEndTime(requestedAt);
+            result.setDurationMs(0);
+        } else {
+            result.setStatus(ExecutionStatus.CANCEL_PENDING);
+        }
         result.setCancellationReason(sanitizedReason);
         result.setCancellationRequestedAt(requestedAt);
         result.setCancelledByUserId(userId);
+
+        if (dispatchService != null) {
+            try {
+                dispatchService.cancelQueuedExecution(executionId);
+            } catch (Exception ex) {
+                log.warn("Failed to cancel queued dispatch task for execution {}: {}", executionId, ex.getMessage());
+            }
+        }
 
         // Signal active execution context
         ActiveExecutionContext activeContext = activeExecutionContexts.get(executionId);
@@ -857,13 +921,23 @@ public class ExecutionService {
         // Update database status conditionally
         if (executionJpaRepository != null) {
             try {
-                executionJpaRepository.transitionStatusConditionally(
-                        executionId,
-                        ExecutionStatus.RUNNING,
-                        ExecutionStatus.CANCEL_PENDING,
-                        requestedAt,
-                        sanitizedReason
-                );
+                if (wasQueued) {
+                    executionJpaRepository.transitionStatusConditionally(
+                            executionId,
+                            ExecutionStatus.QUEUED,
+                            ExecutionStatus.CANCELLED,
+                            requestedAt,
+                            sanitizedReason
+                    );
+                } else {
+                    executionJpaRepository.transitionStatusConditionally(
+                            executionId,
+                            ExecutionStatus.RUNNING,
+                            ExecutionStatus.CANCEL_PENDING,
+                            requestedAt,
+                            sanitizedReason
+                    );
+                }
             } catch (Exception ex) {
                 log.warn("Database status transition for execution {} failed: {}", executionId, ex.getMessage());
             }
@@ -1312,6 +1386,57 @@ public class ExecutionService {
                 }
             }
         }
+    }
+
+    private com.openautomate.dto.grid.ExecutionAssignmentPackage.TestCasePayloadDto mapTestCaseToPayload(TestCase tc) {
+        List<com.openautomate.dto.grid.ExecutionAssignmentPackage.TestStepPayloadDto> stepDtos = new ArrayList<>();
+        if (tc.getSteps() != null) {
+            for (int i = 0; i < tc.getSteps().size(); i++) {
+                TestStep s = tc.getSteps().get(i);
+                com.openautomate.dto.grid.ExecutionAssignmentPackage.TestStepPayloadDto dto = new com.openautomate.dto.grid.ExecutionAssignmentPackage.TestStepPayloadDto();
+                dto.setId(s.getId());
+                dto.setStepIndex(i);
+                dto.setName(s.getName());
+                dto.setAction(s.getAction() != null ? s.getAction().name() : null);
+                if (s.getParameters() != null) {
+                    Object url = s.getParameters().get("url");
+                    if (url != null) dto.setTargetUrl(url.toString());
+                    Object text = s.getParameters().get("text");
+                    if (text != null) dto.setInputText(text.toString());
+                }
+                dto.setTargetObjectId(s.getObjectId());
+                stepDtos.add(dto);
+            }
+        }
+        return new com.openautomate.dto.grid.ExecutionAssignmentPackage.TestCasePayloadDto(tc.getId(), tc.getName(), stepDtos);
+    }
+
+    private java.util.Map<String, com.openautomate.dto.grid.ExecutionAssignmentPackage.TestObjectPayloadDto> mapObjectsToPayload(TestCase tc, TestObjectResolver resolver) {
+        java.util.Map<String, com.openautomate.dto.grid.ExecutionAssignmentPackage.TestObjectPayloadDto> map = new java.util.HashMap<>();
+        if (tc.getSteps() != null && resolver != null) {
+            for (TestStep s : tc.getSteps()) {
+                if (s.getObjectId() != null && !s.getObjectId().isBlank()) {
+                    String objId = s.getObjectId();
+                    if (!map.containsKey(objId)) {
+                        TestObject obj = resolver.resolveObject(objId);
+                        if (obj != null) {
+                            List<com.openautomate.dto.grid.ExecutionAssignmentPackage.LocatorPayloadDto> locDtos = new ArrayList<>();
+                            if (obj.getLocators() != null) {
+                                for (com.openautomate.model.TestObjectLocator l : obj.getLocators()) {
+                                    locDtos.add(new com.openautomate.dto.grid.ExecutionAssignmentPackage.LocatorPayloadDto(
+                                            l.getStrategy() != null ? l.getStrategy().name() : null,
+                                            l.getValue(),
+                                            l.getPriority()
+                                    ));
+                                }
+                            }
+                            map.put(objId, new com.openautomate.dto.grid.ExecutionAssignmentPackage.TestObjectPayloadDto(obj.getId(), obj.getName(), locDtos));
+                        }
+                    }
+                }
+            }
+        }
+        return map;
     }
 
     @PreDestroy

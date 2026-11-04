@@ -45,6 +45,10 @@ public interface SuiteExecutionJpaRepository extends JpaRepository<SuiteExecutio
     @Query("SELECT s FROM SuiteExecutionEntity s WHERE s.scheduleId = :scheduleId ORDER BY s.startTime DESC")
     List<SuiteExecutionEntity> findByScheduleId(@Param("scheduleId") String scheduleId);
 
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT s FROM SuiteExecutionEntity s WHERE s.id = :id")
+    Optional<SuiteExecutionEntity> findByIdForUpdate(@Param("id") String id);
+
     @org.springframework.data.jpa.repository.Modifying
     @Query("UPDATE SuiteExecutionEntity s SET s.status = :newStatus, s.cancellationRequestedAt = :requestedAt, s.cancellationReason = :reason WHERE s.id = :id AND s.status IN :expectedStatuses")
     int transitionStatusConditionally(
@@ -67,6 +71,79 @@ public interface SuiteExecutionJpaRepository extends JpaRepository<SuiteExecutio
     );
 
     @org.springframework.data.jpa.repository.Modifying(clearAutomatically = true)
+    @Query("UPDATE SuiteExecutionEntity s SET s.lastHeartbeatAt = :heartbeatAt, s.claimExpiresAt = :claimExpiresAt " +
+            "WHERE s.id = :id AND s.claimGeneration = :generation AND s.status IN :expectedStatuses " +
+            "AND s.claimExpiresAt IS NOT NULL AND s.claimExpiresAt >= :now")
+    int updateHeartbeat(
+            @Param("id") String id,
+            @Param("generation") long generation,
+            @Param("heartbeatAt") java.time.Instant heartbeatAt,
+            @Param("claimExpiresAt") java.time.Instant claimExpiresAt,
+            @Param("expectedStatuses") List<com.openautomate.model.suite.SuiteExecutionStatus> expectedStatuses,
+            @Param("now") java.time.Instant now
+    );
+
+    @Query("SELECT s FROM SuiteExecutionEntity s WHERE s.status IN :activeStatuses AND s.claimExpiresAt IS NOT NULL AND s.claimExpiresAt < :now")
+    List<SuiteExecutionEntity> findExpiredSuiteExecutions(
+            @Param("activeStatuses") List<com.openautomate.model.suite.SuiteExecutionStatus> activeStatuses,
+            @Param("now") java.time.Instant now
+    );
+
+    @org.springframework.data.jpa.repository.Modifying(clearAutomatically = true)
+    @Query("UPDATE SuiteExecutionEntity s SET s.claimedByWorker = :recoveryWorkerId, s.claimGeneration = s.claimGeneration + 1, " +
+            "s.claimExpiresAt = :newExpiresAt, s.lastHeartbeatAt = :now, s.cleanupStatus = :cleanupStatus " +
+            "WHERE s.id = :id AND s.status IN :activeStatuses AND s.claimGeneration = :expectedGeneration " +
+            "AND s.claimExpiresAt IS NOT NULL AND s.claimExpiresAt < :now")
+    int claimExpiredSuiteExecution(
+            @Param("id") String id,
+            @Param("activeStatuses") List<com.openautomate.model.suite.SuiteExecutionStatus> activeStatuses,
+            @Param("expectedGeneration") long expectedGeneration,
+            @Param("recoveryWorkerId") String recoveryWorkerId,
+            @Param("newExpiresAt") java.time.Instant newExpiresAt,
+            @Param("cleanupStatus") String cleanupStatus,
+            @Param("now") java.time.Instant now
+    );
+
+    @org.springframework.data.jpa.repository.Modifying(clearAutomatically = true)
+    @Query("UPDATE SuiteExecutionEntity s SET s.claimExpiresAt = :newExpiresAt, s.lastHeartbeatAt = :now " +
+            "WHERE s.id = :id AND s.claimGeneration = :recoveryGeneration AND s.claimedByWorker = :recoveryWorkerId " +
+            "AND s.status IN :activeStatuses AND s.cleanupStatus = 'RECONCILIATION_IN_PROGRESS' " +
+            "AND s.claimExpiresAt IS NOT NULL AND s.claimExpiresAt >= :now")
+    int renewRecoveryLease(
+            @Param("id") String id,
+            @Param("recoveryGeneration") long recoveryGeneration,
+            @Param("recoveryWorkerId") String recoveryWorkerId,
+            @Param("activeStatuses") List<com.openautomate.model.suite.SuiteExecutionStatus> activeStatuses,
+            @Param("newExpiresAt") java.time.Instant newExpiresAt,
+            @Param("now") java.time.Instant now
+    );
+
+    @org.springframework.data.jpa.repository.Modifying(clearAutomatically = true)
+    @Query("UPDATE SuiteExecutionEntity s SET s.status = :newStatus, s.cleanupStatus = :cleanupStatus, " +
+            "s.stopReason = :stopReason, s.failureSummary = :failureSummary, " +
+            "s.passedCount = :passedCount, s.failedCount = :failedCount, s.notRunCount = :notRunCount, " +
+            "s.endTime = :endTime, s.durationMs = :durationMs " +
+            "WHERE s.id = :id AND s.claimGeneration = :recoveryGeneration AND s.claimedByWorker = :recoveryWorkerId " +
+            "AND s.status IN :activeStatuses AND s.cleanupStatus = 'RECONCILIATION_IN_PROGRESS' " +
+            "AND s.claimExpiresAt IS NOT NULL AND s.claimExpiresAt >= :now")
+    int finalizeSuiteFenced(
+            @Param("id") String id,
+            @Param("recoveryGeneration") long recoveryGeneration,
+            @Param("recoveryWorkerId") String recoveryWorkerId,
+            @Param("activeStatuses") List<com.openautomate.model.suite.SuiteExecutionStatus> activeStatuses,
+            @Param("newStatus") com.openautomate.model.suite.SuiteExecutionStatus newStatus,
+            @Param("cleanupStatus") String cleanupStatus,
+            @Param("stopReason") String stopReason,
+            @Param("failureSummary") String failureSummary,
+            @Param("passedCount") int passedCount,
+            @Param("failedCount") int failedCount,
+            @Param("notRunCount") int notRunCount,
+            @Param("endTime") java.time.Instant endTime,
+            @Param("durationMs") Long durationMs,
+            @Param("now") java.time.Instant now
+    );
+
+    @org.springframework.data.jpa.repository.Modifying(clearAutomatically = true)
     @Query("UPDATE SuiteExecutionEntity s SET s.status = :newStatus, s.cleanupStatus = :cleanupStatus, s.endTime = :endTime, s.failureSummary = :failureSummary WHERE s.status IN :activeStatuses")
     int recoverOrphanedSuitesOnStartup(
             @Param("activeStatuses") List<com.openautomate.model.suite.SuiteExecutionStatus> activeStatuses,
@@ -74,5 +151,25 @@ public interface SuiteExecutionJpaRepository extends JpaRepository<SuiteExecutio
             @Param("cleanupStatus") String cleanupStatus,
             @Param("endTime") java.time.Instant endTime,
             @Param("failureSummary") String failureSummary
+    );
+
+    @org.springframework.transaction.annotation.Transactional
+    @org.springframework.data.jpa.repository.Modifying(clearAutomatically = true)
+    @Query("UPDATE SuiteExecutionEntity s SET s.status = :newStatus, s.cleanupStatus = :cleanupStatus, " +
+            "s.claimGeneration = s.claimGeneration + 1, s.endTime = :endTime, s.failureSummary = :failureSummary " +
+            "WHERE s.status IN :activeStatuses AND (" +
+            "  (s.claimExpiresAt IS NOT NULL AND s.claimExpiresAt < :now) " +
+            "  OR (s.claimedByWorker IS NOT NULL AND s.claimedByWorker LIKE CONCAT(:localNodeId, ':%') AND s.claimedByWorker NOT LIKE CONCAT(:currentWorkerPrefix, '%')) " +
+            "  OR (s.claimedByWorker IS NULL)" +
+            ")")
+    int recoverOrphanedSuitesOnStartupIsolated(
+            @Param("activeStatuses") List<com.openautomate.model.suite.SuiteExecutionStatus> activeStatuses,
+            @Param("newStatus") com.openautomate.model.suite.SuiteExecutionStatus newStatus,
+            @Param("cleanupStatus") String cleanupStatus,
+            @Param("endTime") java.time.Instant endTime,
+            @Param("failureSummary") String failureSummary,
+            @Param("localNodeId") String localNodeId,
+            @Param("currentWorkerPrefix") String currentWorkerPrefix,
+            @Param("now") java.time.Instant now
     );
 }

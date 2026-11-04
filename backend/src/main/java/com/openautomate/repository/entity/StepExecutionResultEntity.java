@@ -15,7 +15,11 @@ import java.util.UUID;
 import java.util.stream.Collectors;
 
 @Entity
-@Table(name = "step_execution_results")
+@Table(name = "step_execution_results", uniqueConstraints = {
+        @UniqueConstraint(name = "uq_step_results_event_identity", columnNames = {
+                "execution_id", "claim_generation", "data_iteration_index", "step_index"
+        })
+})
 public class StepExecutionResultEntity {
 
     @Id

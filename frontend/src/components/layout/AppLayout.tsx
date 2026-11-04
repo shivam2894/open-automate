@@ -29,6 +29,7 @@ import {
   HardDrive,
   Terminal,
   Puzzle,
+  Cpu,
 } from 'lucide-react';
 import { api } from '../../api/client';
 import { ProjectDetails, ProjectSummary } from '../../types';
@@ -325,6 +326,40 @@ export const AppLayout: React.FC = () => {
                       </Link>
 
                       <Link
+                        to="/admin/grid/workers"
+                        className={`w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
+                          location.pathname === '/admin/grid/workers'
+                            ? 'bg-purple-500/20 text-purple-200 border border-purple-500/40 font-semibold shadow-sm'
+                            : 'text-muted-foreground hover:text-foreground hover:bg-surface-raised/60'
+                        }`}
+                        title="Grid Workers"
+                      >
+                        <Cpu
+                          className={`w-3.5 h-3.5 shrink-0 ${
+                            location.pathname === '/admin/grid/workers' ? 'text-purple-400' : 'text-muted-foreground'
+                          }`}
+                        />
+                        <span>Grid Workers</span>
+                      </Link>
+
+                      <Link
+                        to="/admin/grid/queue"
+                        className={`w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
+                          location.pathname === '/admin/grid/queue'
+                            ? 'bg-purple-500/20 text-purple-200 border border-purple-500/40 font-semibold shadow-sm'
+                            : 'text-muted-foreground hover:text-foreground hover:bg-surface-raised/60'
+                        }`}
+                        title="Dispatch Queue"
+                      >
+                        <Layers
+                          className={`w-3.5 h-3.5 shrink-0 ${
+                            location.pathname === '/admin/grid/queue' ? 'text-purple-400' : 'text-muted-foreground'
+                          }`}
+                        />
+                        <span>Dispatch Queue</span>
+                      </Link>
+
+                      <Link
                         to="/admin/audit"
                         className={`w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
                           location.pathname === '/admin/audit'
@@ -616,6 +651,10 @@ export const AppLayout: React.FC = () => {
                   <span className="text-foreground font-semibold">
                     {location.pathname.includes('/admin/projects')
                       ? 'Project Governance'
+                      : location.pathname.includes('/admin/grid/workers')
+                      ? 'Grid Workers'
+                      : location.pathname.includes('/admin/grid/queue')
+                      ? 'Dispatch Queue'
                       : location.pathname.includes('/admin/audit')
                       ? 'Audit Log Explorer'
                       : location.pathname.includes('/admin/logs')

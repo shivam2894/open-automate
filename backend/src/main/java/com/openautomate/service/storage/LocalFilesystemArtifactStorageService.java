@@ -18,9 +18,12 @@ import java.nio.file.*;
 import java.security.DigestInputStream;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
+import java.time.Duration;
 import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
 import java.util.regex.Pattern;
+import java.util.stream.Stream;
 
 /**
  * Local filesystem implementation of {@link ArtifactStorageService}.
@@ -39,6 +42,7 @@ public class LocalFilesystemArtifactStorageService implements ArtifactStorageSer
     private final StorageMode storageMode;
     private final boolean isCentralized;
     private final ProjectRegistryService projectRegistryService;
+    private final java.util.Set<Path> activeUploadPaths = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
     @Autowired
     public LocalFilesystemArtifactStorageService(
@@ -49,9 +53,7 @@ public class LocalFilesystemArtifactStorageService implements ArtifactStorageSer
         this.isCentralized = storageProps.isCentralizedMode();
         this.storageMode = this.isCentralized ? StorageMode.CENTRALIZED : StorageMode.LOCAL;
         this.configuredStorageRoot = storageProps.getArtifactsDirPath();
-        if (this.isCentralized) {
-            ensureStorageRootAccessible();
-        }
+        ensureStorageRootAccessible();
     }
 
     public LocalFilesystemArtifactStorageService(String artifactsDirectory) {
@@ -86,11 +88,8 @@ public class LocalFilesystemArtifactStorageService implements ArtifactStorageSer
     }
 
     private void ensureStorageRootAccessible() {
-        if (!isCentralized) {
-            return;
-        }
         if (configuredStorageRoot == null) {
-            throw new FilesystemOperationException("Centralized artifact storage directory path is null");
+            throw new FilesystemOperationException("Artifact storage directory path is null");
         }
         try {
             if (!Files.exists(configuredStorageRoot)) {
@@ -185,6 +184,8 @@ public class LocalFilesystemArtifactStorageService implements ArtifactStorageSer
         Path targetPath = resolveExecutionArtifactPath(projectPath, projectId, executionId, relativeKey);
         Path parent = targetPath.getParent();
         Path tempFile = parent.resolve(".tmp-" + System.nanoTime() + "-" + UUID.randomUUID() + "-" + targetPath.getFileName());
+        Path absTempPath = tempFile.toAbsolutePath().normalize();
+        activeUploadPaths.add(absTempPath);
 
         try {
             MessageDigest digest = MessageDigest.getInstance("SHA-256");
@@ -217,6 +218,8 @@ public class LocalFilesystemArtifactStorageService implements ArtifactStorageSer
         } catch (IOException e) {
             cleanupTempFile(tempFile);
             throw new FilesystemOperationException("Failed to store artifact at: " + targetPath, e);
+        } finally {
+            activeUploadPaths.remove(absTempPath);
         }
     }
 
@@ -228,12 +231,24 @@ public class LocalFilesystemArtifactStorageService implements ArtifactStorageSer
         Path targetPath = resolveExecutionArtifactPath(projectPath, projectId, executionId, relativeKey);
         Path parent = targetPath.getParent();
         Path tempFile = parent.resolve(".tmp-" + System.nanoTime() + "-" + UUID.randomUUID() + "-" + targetPath.getFileName());
+        Path absTempPath = tempFile.toAbsolutePath().normalize();
+        activeUploadPaths.add(absTempPath);
 
         try {
             MessageDigest digest = MessageDigest.getInstance("SHA-256");
-            long bytesWritten;
-            try (DigestInputStream dis = new DigestInputStream(stream, digest)) {
-                bytesWritten = Files.copy(dis, tempFile, StandardCopyOption.REPLACE_EXISTING);
+            long bytesWritten = 0;
+            // Write to tempFile while holding an exclusive FileLock to protect against concurrent sweeper deletion
+            try (java.io.FileOutputStream fos = new java.io.FileOutputStream(tempFile.toFile());
+                 java.nio.channels.FileChannel channel = fos.getChannel();
+                 java.nio.channels.FileLock lock = channel.lock();
+                 DigestInputStream dis = new DigestInputStream(stream, digest)) {
+                byte[] buffer = new byte[8192];
+                int read;
+                while ((read = dis.read(buffer)) != -1) {
+                    fos.write(buffer, 0, read);
+                    bytesWritten += read;
+                }
+                fos.flush();
             }
 
             String sha256Hex = bytesToHex(digest.digest());
@@ -263,6 +278,8 @@ public class LocalFilesystemArtifactStorageService implements ArtifactStorageSer
         } catch (IOException e) {
             cleanupTempFile(tempFile);
             throw new FilesystemOperationException("Failed to store artifact stream at: " + targetPath, e);
+        } finally {
+            activeUploadPaths.remove(absTempPath);
         }
     }
 
@@ -465,6 +482,81 @@ public class LocalFilesystemArtifactStorageService implements ArtifactStorageSer
         if (relativeKey.startsWith("/") || relativeKey.startsWith("\\") || relativeKey.contains("..")) {
             throw new IllegalArgumentException("Invalid artifact relative key: " + relativeKey);
         }
+    }
+
+    @Override
+    public boolean isActivelyUploading(Path path) {
+        if (path == null) {
+            return false;
+        }
+        return activeUploadPaths.contains(path.toAbsolutePath().normalize());
+    }
+
+    @Override
+    public int cleanupOrphanedTempFiles(Duration olderThan) {
+        Path root = getStorageRootPath();
+        if (root == null || !Files.exists(root) || !Files.isDirectory(root)) {
+            return 0;
+        }
+        Instant cutoff = Instant.now().minus(olderThan);
+        int deletedCount = 0;
+        try (Stream<Path> stream = Files.walk(root)) {
+            List<Path> candidateFiles = stream
+                    .filter(Files::isRegularFile)
+                    .filter(p -> p.getFileName().toString().startsWith(".tmp-"))
+                    .filter(p -> {
+                        try {
+                            Instant lastModified = Files.getLastModifiedTime(p).toInstant();
+                            return lastModified.isBefore(cutoff);
+                        } catch (Exception e) {
+                            return false;
+                        }
+                    })
+                    .toList();
+
+            for (Path tempFile : candidateFiles) {
+                Path absPath = tempFile.toAbsolutePath().normalize();
+
+                // 1. In-process check: never delete a temp file actively registered to an in-flight upload
+                if (activeUploadPaths.contains(absPath)) {
+                    log.debug("Skipping temp file actively registered to in-flight upload: {}", tempFile);
+                    continue;
+                }
+
+                // 2. Cross-process / multi-node check: verify file is not actively held or locked by another writer
+                boolean lockedByOther = false;
+                try (java.nio.channels.FileChannel channel = java.nio.channels.FileChannel.open(tempFile, StandardOpenOption.WRITE)) {
+                    java.nio.channels.FileLock lock = channel.tryLock();
+                    if (lock == null) {
+                        lockedByOther = true;
+                    } else {
+                        lock.release();
+                    }
+                } catch (java.nio.channels.OverlappingFileLockException e) {
+                    lockedByOther = true;
+                } catch (IOException e) {
+                    // File cannot be opened for writing (e.g. active OS-level write lock); treat as active
+                    lockedByOther = true;
+                }
+
+                if (lockedByOther) {
+                    log.debug("Skipping temp file currently held by active upload lock: {}", tempFile);
+                    continue;
+                }
+
+                try {
+                    if (Files.deleteIfExists(tempFile)) {
+                        deletedCount++;
+                        log.debug("Cleaned up orphaned temporary artifact file: {}", tempFile);
+                    }
+                } catch (Exception e) {
+                    log.warn("Failed to delete orphaned temporary file {}: {}", tempFile, e.getMessage());
+                }
+            }
+        } catch (Exception e) {
+            log.warn("Error walking storage root during temp artifact cleanup: {}", e.getMessage());
+        }
+        return deletedCount;
     }
 
     private static String bytesToHex(byte[] bytes) {

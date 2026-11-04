@@ -361,4 +361,14 @@ public class ExecutionResult {
     public void setBrowser(BrowserEngine browser) {
         this.browser = browser != null ? browser : BrowserEngine.CHROMIUM;
     }
+
+    private Boolean distributed = false;
+
+    public Boolean isDistributed() {
+        return distributed != null && distributed;
+    }
+
+    public void setDistributed(Boolean distributed) {
+        this.distributed = distributed;
+    }
 }

@@ -1,0 +1,54 @@
+# ==============================================================================
+# OpenAutomate — Distributed Execution Grid Worker Dockerfile
+# Base: Microsoft Playwright Java 1.48.0 (Ubuntu Noble 24.04 LTS + OpenJDK 17/21)
+# Pre-installed: Chromium, Firefox, WebKit and all native Linux OS dependencies
+# ==============================================================================
+
+# ------------------------------------------------------------------------------
+# Stage 1: Build execution-core and worker daemon jar
+# ------------------------------------------------------------------------------
+FROM maven:3.9-eclipse-temurin-17 AS builder
+
+WORKDIR /build
+
+# Copy parent and module definitions
+COPY pom.xml ./
+COPY execution-core/pom.xml ./execution-core/
+COPY worker/pom.xml ./worker/
+
+# Cache Maven dependencies
+RUN mvn -B dependency:go-offline -pl worker -am || true
+
+# Copy source trees
+COPY execution-core/src ./execution-core/src
+COPY worker/src ./worker/src
+
+# Package worker fat jar
+RUN mvn -B clean package -pl worker -am -DskipTests
+
+# ------------------------------------------------------------------------------
+# Stage 2: Runtime image with Microsoft Playwright Linux dependencies
+# ------------------------------------------------------------------------------
+FROM mcr.microsoft.com/playwright/java:v1.48.0-noble
+
+LABEL maintainer="OpenAutomate Engineering Team" \
+      description="OpenAutomate Grid Worker Daemon for Chromium, Firefox, and WebKit execution"
+
+ENV PLAYWRIGHT_BROWSERS_PATH=/ms-playwright \
+    OPENAUTOMATE_WORKER_KEEP_ALIVE=true \
+    DEBIAN_FRONTEND=noninteractive
+
+WORKDIR /opt/openautomate/worker
+
+# Copy built worker daemon executable jar
+COPY --from=builder /build/worker/target/openautomate-worker.jar ./openautomate-worker.jar
+
+# Copy entrypoint script
+COPY docker/entrypoint-worker.sh /entrypoint.sh
+RUN chmod +x /entrypoint.sh
+
+# The worker initiates outbound HTTPS calls to the Control Plane.
+# No inbound ports are opened or exposed.
+
+ENTRYPOINT ["/entrypoint.sh"]
+

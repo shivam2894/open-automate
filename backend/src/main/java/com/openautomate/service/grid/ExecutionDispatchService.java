@@ -1,0 +1,1044 @@
+package com.openautomate.service.grid;
+
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.openautomate.config.OpenAutomateProperties;
+import com.openautomate.dto.grid.*;
+import com.openautomate.exception.DatabaseClockUnavailableException;
+import com.openautomate.exception.ExecutionNotFoundException;
+import com.openautomate.exception.StaleWorkerFencedException;
+import com.openautomate.model.execution.ExecutionStatus;
+import com.openautomate.model.grid.AssignmentStatus;
+import com.openautomate.model.grid.BrowserEngine;
+import com.openautomate.model.grid.DispatchQueueStatus;
+import com.openautomate.model.grid.WorkerStatus;
+import com.openautomate.repository.ExecutionDispatchQueueJpaRepository;
+import com.openautomate.repository.ExecutionJpaRepository;
+import com.openautomate.repository.ExecutionWorkerAssignmentJpaRepository;
+import com.openautomate.repository.ExecutionWorkerJpaRepository;
+import com.openautomate.repository.WorkerCapabilityJpaRepository;
+import com.openautomate.repository.entity.ExecutionDispatchQueueEntity;
+import com.openautomate.repository.entity.ExecutionEntity;
+import com.openautomate.repository.entity.ExecutionWorkerAssignmentEntity;
+import com.openautomate.repository.entity.ExecutionWorkerEntity;
+import com.openautomate.repository.entity.WorkerCapabilityEntity;
+import com.openautomate.model.ActionType;
+import com.openautomate.model.LocatorStrategy;
+import com.openautomate.model.execution.StepExecutionResult;
+import com.openautomate.model.execution.StepExecutionStatus;
+import com.openautomate.repository.StepExecutionResultJpaRepository;
+import com.openautomate.repository.entity.StepExecutionResultEntity;
+import com.openautomate.service.auth.SecurityAuditService;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
+
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.*;
+import java.util.stream.Collectors;
+
+/**
+ * Service managing decentralized execution queue dispatching, atomic task claiming via
+ * PostgreSQL SELECT ... FOR UPDATE SKIP LOCKED, assignment acknowledgment, and claim lease renewal.
+ */
+@Service
+public class ExecutionDispatchService {
+
+    private static final Logger log = LoggerFactory.getLogger(ExecutionDispatchService.class);
+
+    private final ExecutionDispatchQueueJpaRepository queueRepository;
+    private final ExecutionWorkerAssignmentJpaRepository assignmentRepository;
+    private final ExecutionWorkerJpaRepository workerRepository;
+    private final WorkerCapabilityJpaRepository capabilityRepository;
+    private final ExecutionJpaRepository executionRepository;
+    private final StepExecutionResultJpaRepository stepResultRepository;
+    private final OpenAutomateProperties properties;
+    private final SecurityAuditService auditService;
+    private final ObjectMapper objectMapper;
+
+    @jakarta.persistence.PersistenceContext
+    private jakarta.persistence.EntityManager entityManager;
+
+    public ExecutionDispatchService(ExecutionDispatchQueueJpaRepository queueRepository,
+                                    ExecutionWorkerAssignmentJpaRepository assignmentRepository,
+                                    ExecutionWorkerJpaRepository workerRepository,
+                                    WorkerCapabilityJpaRepository capabilityRepository,
+                                    ExecutionJpaRepository executionRepository,
+                                    @org.springframework.beans.factory.annotation.Autowired(required = false) StepExecutionResultJpaRepository stepResultRepository,
+                                    OpenAutomateProperties properties,
+                                    @org.springframework.beans.factory.annotation.Autowired(required = false) SecurityAuditService auditService,
+                                    @org.springframework.beans.factory.annotation.Autowired(required = false) ObjectMapper objectMapper) {
+        this.queueRepository = queueRepository;
+        this.assignmentRepository = assignmentRepository;
+        this.workerRepository = workerRepository;
+        this.capabilityRepository = capabilityRepository;
+        this.executionRepository = executionRepository;
+        this.stepResultRepository = stepResultRepository;
+        this.properties = properties;
+        this.auditService = auditService;
+        this.objectMapper = objectMapper != null ? objectMapper : new ObjectMapper().findAndRegisterModules();
+    }
+
+    void setEntityManager(jakarta.persistence.EntityManager entityManager) {
+        this.entityManager = entityManager;
+    }
+
+    /**
+     * Enqueues an execution for distributed grid dispatch.
+     * Guaranteed idempotent: if already enqueued, returns the existing record.
+     */
+    @Transactional
+    public ExecutionDispatchQueueEntity enqueueExecution(String executionId, String projectId, String suiteExecutionId,
+                                                          int priority, BrowserEngine requiredEngine, String channel,
+                                                          ExecutionAssignmentPackage payload) {
+        Optional<ExecutionDispatchQueueEntity> existingOpt = queueRepository.findByExecutionId(executionId);
+        if (existingOpt.isPresent()) {
+            return existingOpt.get();
+        }
+
+        String serializedPayload;
+        try {
+            serializedPayload = objectMapper.writeValueAsString(payload != null ? payload : new ExecutionAssignmentPackage());
+        } catch (JsonProcessingException e) {
+            throw new IllegalArgumentException("Failed to serialize execution assignment payload", e);
+        }
+
+        ExecutionDispatchQueueEntity queueEntity = new ExecutionDispatchQueueEntity(
+                executionId,
+                projectId,
+                requiredEngine != null ? requiredEngine : BrowserEngine.CHROMIUM,
+                serializedPayload
+        );
+        queueEntity.setSuiteExecutionId(suiteExecutionId);
+        queueEntity.setPriority(priority);
+        queueEntity.setRequiredBrowserChannel(channel);
+        queueEntity.setStatus(DispatchQueueStatus.QUEUED);
+        queueEntity.setAttempts(0);
+        queueEntity.setMaxAttempts(3);
+        queueEntity.setEnqueuedAt(Instant.now());
+        queueEntity.setNextVisibleAt(Instant.now());
+
+        ExecutionDispatchQueueEntity saved = queueRepository.save(queueEntity);
+
+        // Ensure execution record reflects QUEUED status
+        executionRepository.findById(executionId).ifPresent(exec -> {
+            exec.setStatus(ExecutionStatus.QUEUED);
+            executionRepository.save(exec);
+        });
+
+        log.info("Execution [{}] enqueued for grid dispatch with priority {} (engine: {})",
+                executionId, priority, requiredEngine);
+
+        if (auditService != null) {
+            auditService.recordAuditEvent(
+                    "GRID_TASK_ENQUEUED",
+                    null,
+                    projectId,
+                    null,
+                    null,
+                    Map.of("executionId", executionId, "queueId", saved.getQueueId(), "engine", String.valueOf(requiredEngine))
+            );
+        }
+
+        return saved;
+    }
+
+    /**
+     * Polls the dispatch queue and atomically claims the highest-priority eligible execution task
+     * using PostgreSQL SELECT ... FOR UPDATE SKIP LOCKED.
+     */
+    @Transactional
+    public WorkerAssignmentPollResponseDto pollAndClaimAssignment(String workerId, String workerIncarnationId,
+                                                                   WorkerAssignmentPollRequestDto request) {
+        // 1. Validate worker registry status
+        Optional<ExecutionWorkerEntity> workerOpt = workerRepository
+                .findByWorkerIdAndWorkerIncarnationId(workerId, workerIncarnationId);
+
+        if (workerOpt.isEmpty()) {
+            log.warn("Poll rejected: worker [{}] incarnation [{}] not found in registry.", workerId, workerIncarnationId);
+            throw new BadCredentialsException("Worker incarnation not registered or invalidated.");
+        }
+
+        ExecutionWorkerEntity worker = workerOpt.get();
+        if (worker.getStatus() == WorkerStatus.TERMINATED) {
+            log.warn("Poll rejected: worker [{}] incarnation [{}] is TERMINATED.", workerId, workerIncarnationId);
+            throw new BadCredentialsException("Worker incarnation has been terminated.");
+        }
+
+        if (worker.getStatus() == WorkerStatus.OFFLINE) {
+            log.warn("Poll rejected: worker [{}] is OFFLINE.", workerId);
+            throw new BadCredentialsException("Worker status is offline; re-registration required.");
+        }
+
+        if (worker.getStatus() == WorkerStatus.DRAINING) {
+            log.info("Worker [{}] is DRAINING; returning empty poll with drain indication.", workerId);
+            return WorkerAssignmentPollResponseDto.empty(10, true);
+        }
+
+        // 2. Concurrency accounting check
+        int activeConcurrency = worker.getActiveConcurrency();
+        int maxConcurrency = worker.getMaxConcurrency();
+        if (activeConcurrency >= maxConcurrency) {
+            log.debug("Worker [{}] at maximum capacity ({}/{}); skipping claim.", workerId, activeConcurrency, maxConcurrency);
+            return WorkerAssignmentPollResponseDto.empty(5, false);
+        }
+
+        // 3. Resolve eligible browser engines
+        List<WorkerCapabilityEntity> capabilities = capabilityRepository
+                .findByWorkerIdAndWorkerIncarnationId(workerId, workerIncarnationId);
+
+        Set<String> supportedEngines = capabilities.stream()
+                .map(c -> c.getBrowserEngine().name().toUpperCase(Locale.ROOT))
+                .collect(Collectors.toSet());
+
+        if (request != null && request.getSupportedEngines() != null && !request.getSupportedEngines().isEmpty()) {
+            Set<String> reqEngines = request.getSupportedEngines().stream()
+                    .map(e -> e.trim().toUpperCase(Locale.ROOT))
+                    .collect(Collectors.toSet());
+            supportedEngines.retainAll(reqEngines);
+        }
+
+        if (supportedEngines.isEmpty()) {
+            // Default to CHROMIUM if capabilities query returned empty
+            supportedEngines = Set.of(BrowserEngine.CHROMIUM.name());
+        }
+
+        // 4. Atomic PostgreSQL SKIP LOCKED query
+        Optional<ExecutionDispatchQueueEntity> claimedQueueItemOpt = queueRepository.claimNextEligibleTask(supportedEngines);
+
+        if (claimedQueueItemOpt.isEmpty()) {
+            return WorkerAssignmentPollResponseDto.empty(2, false);
+        }
+
+        ExecutionDispatchQueueEntity queueItem = claimedQueueItemOpt.get();
+        String executionId = queueItem.getExecutionId();
+
+        // 5. Verify and update ExecutionEntity ownership under pessimistic row lock
+        Optional<ExecutionEntity> execOpt = executionRepository.findByIdForUpdate(executionId);
+        if (execOpt.isEmpty()) {
+            log.error("Corrupt queue state: execution [{}] not found for queue item [{}]", executionId, queueItem.getQueueId());
+            queueItem.setStatus(DispatchQueueStatus.DEAD_LETTER);
+            queueRepository.save(queueItem);
+            return WorkerAssignmentPollResponseDto.empty(1, false);
+        }
+
+        ExecutionEntity execution = execOpt.get();
+
+        // Check if execution was cancelled while in queue
+        if (execution.getStatus() == ExecutionStatus.CANCELLED || execution.getCancellationRequestedAt() != null) {
+            log.info("Execution [{}] was cancelled before claim; marking queue item as CANCELLED.", executionId);
+            queueItem.setStatus(DispatchQueueStatus.CANCELLED);
+            queueRepository.save(queueItem);
+            return WorkerAssignmentPollResponseDto.empty(1, false);
+        }
+
+        Instant now = getAuthoritativeDatabaseTime();
+        int leaseSeconds = properties.getGrid() != null ? properties.getGrid().getSessionTokenTtlSeconds() : 30;
+        Instant leaseExpiresAt = now.plusSeconds(leaseSeconds);
+
+        long newGeneration = execution.getClaimGeneration() + 1;
+        String workerIdentity = workerId + ":" + workerIncarnationId;
+
+        execution.setClaimGeneration(newGeneration);
+        execution.setClaimedByWorker(workerIdentity);
+        execution.setStatus(ExecutionStatus.RUNNING);
+        execution.setClaimExpiresAt(leaseExpiresAt);
+        execution.setLastHeartbeatAt(now);
+        executionRepository.save(execution);
+
+        // 6. Update Queue Record
+        queueItem.setStatus(DispatchQueueStatus.CLAIMED);
+        queueItem.setAttempts(queueItem.getAttempts() + 1);
+        queueItem.setAssignedWorkerId(workerId);
+        queueItem.setAssignedWorkerIncarnationId(workerIncarnationId);
+        queueItem.setAssignedAt(now);
+        queueRepository.save(queueItem);
+
+        // 7. Create Historical Assignment Ledger Record & bind Artifact Upload Token
+        String assignmentId = "asgn-" + UUID.randomUUID().toString().replace("-", "").substring(0, 16);
+        ExecutionWorkerAssignmentEntity assignment = new ExecutionWorkerAssignmentEntity(
+                executionId,
+                workerId,
+                workerIncarnationId,
+                newGeneration,
+                queueItem.getAttempts()
+        );
+        assignment.setAssignmentId(assignmentId);
+        assignment.setStatus(AssignmentStatus.ASSIGNED);
+        assignment.setAssignedAt(now);
+        assignment.setLastHeartbeatAt(now);
+
+        String artifactUploadToken = "aut_" + assignmentId + "_" + UUID.randomUUID().toString().replace("-", "");
+        String tokenHash = computeSha256Hex(artifactUploadToken);
+        assignment.setUploadTokenHash(tokenHash);
+        assignment.setUploadTokenExpiresAt(leaseExpiresAt.plusSeconds(300));
+        assignment.setUploadTokenRevoked(false);
+        assignmentRepository.save(assignment);
+
+        // 8. Update Worker Active Concurrency
+        worker.setActiveConcurrency(activeConcurrency + 1);
+        if (worker.getActiveConcurrency() >= worker.getMaxConcurrency() && worker.getStatus() == WorkerStatus.ONLINE) {
+            worker.setStatus(WorkerStatus.BUSY);
+        }
+        workerRepository.save(worker);
+
+        // 9. Construct Assignment Package
+
+        ExecutionAssignmentPackage assignmentPackage;
+        try {
+            assignmentPackage = objectMapper.readValue(queueItem.getPayload(), ExecutionAssignmentPackage.class);
+        } catch (Exception e) {
+            log.warn("Failed to deserialize original payload for execution [{}], creating empty package: {}", executionId, e.getMessage());
+            assignmentPackage = new ExecutionAssignmentPackage();
+        }
+
+        assignmentPackage.setAssignmentId(assignmentId);
+        assignmentPackage.setExecutionId(executionId);
+        assignmentPackage.setSuiteExecutionId(queueItem.getSuiteExecutionId());
+        assignmentPackage.setProjectId(queueItem.getProjectId());
+        assignmentPackage.setClaimGeneration(newGeneration);
+        assignmentPackage.setLeaseExpiresAt(leaseExpiresAt);
+        assignmentPackage.setArtifactUploadToken(artifactUploadToken);
+
+        log.info("Atomically claimed assignment [{}] for execution [{}] to worker [{}] (attempt {}, gen {})",
+                assignmentId, executionId, workerIdentity, queueItem.getAttempts(), newGeneration);
+
+        if (auditService != null) {
+            auditService.recordAuditEvent(
+                    "GRID_TASK_CLAIMED",
+                    null,
+                    queueItem.getProjectId(),
+                    null,
+                    null,
+                    Map.of(
+                            "executionId", executionId,
+                            "assignmentId", assignmentId,
+                            "workerId", workerId,
+                            "workerIncarnationId", workerIncarnationId,
+                            "claimGeneration", newGeneration,
+                            "attempt", queueItem.getAttempts()
+                    )
+            );
+        }
+
+        return WorkerAssignmentPollResponseDto.assigned(assignmentPackage);
+    }
+
+    /**
+     * Acknowledges an assigned execution task from an active worker incarnation.
+     * Transitions queue to ASSIGNED and assignment to RUNNING.
+     */
+    @Transactional
+    public AssignmentAckResponseDto acknowledgeAssignment(String workerId, String incarnationId,
+                                                          String assignmentId, AssignmentAckRequestDto request) {
+        ExecutionWorkerAssignmentEntity assignment = assignmentRepository.findByAssignmentId(assignmentId)
+                .orElseThrow(() -> new IllegalArgumentException("Assignment record not found: " + assignmentId));
+
+        if (!assignment.getWorkerId().equalsIgnoreCase(workerId) ||
+                !assignment.getWorkerIncarnationId().equals(incarnationId)) {
+            log.warn("Acknowledgment denied: worker [{}:{}] does not match assignment owner [{}:{}]",
+                    workerId, incarnationId, assignment.getWorkerId(), assignment.getWorkerIncarnationId());
+            throw new AccessDeniedException("Authenticated worker identity does not match assignment owner.");
+        }
+
+        ExecutionEntity execution = executionRepository.findByIdForUpdate(request.getExecutionId())
+                .orElseThrow(() -> new ExecutionNotFoundException(request.getExecutionId()));
+
+        String expectedWorkerIdentity = workerId + ":" + incarnationId;
+        if (execution.getClaimGeneration() != request.getClaimGeneration() ||
+                !Objects.equals(execution.getClaimedByWorker(), expectedWorkerIdentity)) {
+            log.warn("Acknowledgment fenced: worker [{}] with gen {} rejected. Current execution owner: [{}], gen {}.",
+                    expectedWorkerIdentity, request.getClaimGeneration(), execution.getClaimedByWorker(), execution.getClaimGeneration());
+            throw new StaleWorkerFencedException(execution.getId(), request.getClaimGeneration(), execution.getClaimGeneration());
+        }
+
+        // Anti-resurrection guard: evaluate lease validity using PostgreSQL database time under row lock
+        if (!isExecutionLeaseValid(execution)) {
+            log.warn("Acknowledgment rejected: execution claim lease expired or null under Policy A for [{}] (claimExpiresAt: {})",
+                    execution.getId(), execution.getClaimExpiresAt());
+            throw new StaleWorkerFencedException("Execution claim lease has expired under Policy A.");
+        }
+
+        Instant now = getAuthoritativeDatabaseTime();
+
+        // Update Assignment status
+        assignment.setStatus(AssignmentStatus.RUNNING);
+        assignment.setAcknowledgedAt(now);
+        assignment.setStartedAt(now);
+        assignment.setLastHeartbeatAt(now);
+        assignmentRepository.save(assignment);
+
+        // Update Execution status
+        if (execution.getStatus() == ExecutionStatus.QUEUED) {
+            execution.setStatus(ExecutionStatus.RUNNING);
+            execution.setStartTime(now);
+            executionRepository.save(execution);
+        }
+
+        // Update Queue status
+        queueRepository.findByExecutionId(execution.getId()).ifPresent(q -> {
+            q.setStatus(DispatchQueueStatus.ASSIGNED);
+            queueRepository.save(q);
+        });
+
+        log.info("Assignment [{}] acknowledged by worker [{}] (status: RUNNING, gen: {})",
+                assignmentId, expectedWorkerIdentity, execution.getClaimGeneration());
+
+        return new AssignmentAckResponseDto(true, "RUNNING");
+    }
+
+    /**
+     * Extends the claim lease of an actively executing assignment (claim heartbeat).
+     */
+    @Transactional
+    public AssignmentHeartbeatResponseDto renewAssignmentLease(String workerId, String incarnationId,
+                                                               String assignmentId, AssignmentHeartbeatRequestDto request) {
+        ExecutionWorkerAssignmentEntity assignment = assignmentRepository.findByAssignmentId(assignmentId)
+                .orElseThrow(() -> new IllegalArgumentException("Assignment record not found: " + assignmentId));
+
+        if (!assignment.getWorkerId().equalsIgnoreCase(workerId) ||
+                !assignment.getWorkerIncarnationId().equals(incarnationId)) {
+            throw new AccessDeniedException("Authenticated worker identity does not match assignment owner.");
+        }
+
+        // Reject lease renewal on already terminal assignment
+        if (assignment.getStatus() == AssignmentStatus.FAILED ||
+                assignment.getStatus() == AssignmentStatus.COMPLETED ||
+                assignment.getStatus() == AssignmentStatus.CANCELLED ||
+                assignment.getStatus() == AssignmentStatus.FENCED) {
+            log.warn("Lease renewal rejected: assignment [{}] is already terminal ({})", assignmentId, assignment.getStatus());
+            throw new StaleWorkerFencedException("Assignment " + assignmentId + " is already in terminal state " + assignment.getStatus());
+        }
+
+        ExecutionEntity execution = executionRepository.findByIdForUpdate(request.getExecutionId())
+                .orElseThrow(() -> new ExecutionNotFoundException(request.getExecutionId()));
+
+        String expectedWorkerIdentity = workerId + ":" + incarnationId;
+        if (execution.getClaimGeneration() != request.getClaimGeneration() ||
+                !Objects.equals(execution.getClaimedByWorker(), expectedWorkerIdentity)) {
+            log.warn("Lease renewal fenced: worker [{}] with gen {} rejected. Current owner: [{}], gen {}.",
+                    expectedWorkerIdentity, request.getClaimGeneration(), execution.getClaimedByWorker(), execution.getClaimGeneration());
+            throw new StaleWorkerFencedException(execution.getId(), request.getClaimGeneration(), execution.getClaimGeneration());
+        }
+
+        // Anti-resurrection guard: evaluate lease validity using PostgreSQL database time under row lock
+        if (!isExecutionLeaseValid(execution)) {
+            log.warn("Lease renewal rejected: execution claim lease expired or null under Policy A for execution [{}] (claimExpiresAt: {}).",
+                    execution.getId(), execution.getClaimExpiresAt());
+            throw new StaleWorkerFencedException("Worker claim lease has expired under Policy A for execution " + execution.getId());
+        }
+
+        // Handle already-cancelled execution: inform the worker of cancellation without extending the lease
+        if (execution.getStatus() == ExecutionStatus.CANCELLED) {
+            log.info("Heartbeat on cancelled execution [{}]: acknowledging cancellation to worker [{}] without lease renewal.",
+                    execution.getId(), expectedWorkerIdentity);
+            Instant dbNow = getAuthoritativeDatabaseTime();
+            assignment.setLastHeartbeatAt(dbNow);
+            assignmentRepository.save(assignment);
+            return new AssignmentHeartbeatResponseDto(true, execution.getClaimExpiresAt(), true);
+        }
+
+        int leaseSeconds = properties.getGrid() != null ? properties.getGrid().getSessionTokenTtlSeconds() : 30;
+
+        // TOCTOU defense: atomically renew claim lease conditional on generation and non-expired lease at mutation time
+        int updatedRows = executionRepository.renewClaimLeaseAtomic(
+                execution.getId(),
+                request.getClaimGeneration(),
+                expectedWorkerIdentity,
+                leaseSeconds
+        );
+        if (updatedRows == 0) {
+            log.warn("Lease renewal atomic mutation updated 0 rows: execution [{}] claim lease expired or was fenced at mutation time.",
+                    execution.getId());
+            throw new StaleWorkerFencedException("Worker claim lease expired or was fenced at mutation time for execution " + execution.getId());
+        }
+
+        // JPA Persistence Context synchronization: refresh entity from PostgreSQL to eliminate stale entity overwrite on commit
+        if (entityManager != null) {
+            entityManager.refresh(execution);
+        }
+
+        Instant dbNow = execution.getLastHeartbeatAt() != null ? execution.getLastHeartbeatAt() : getAuthoritativeDatabaseTime();
+        Instant newExpiresAt = execution.getClaimExpiresAt() != null ? execution.getClaimExpiresAt() : dbNow.plusSeconds(leaseSeconds);
+
+        if (entityManager == null) {
+            execution.setClaimExpiresAt(newExpiresAt);
+            execution.setLastHeartbeatAt(dbNow);
+        }
+
+        assignment.setLastHeartbeatAt(dbNow);
+        if (assignment.getUploadTokenExpiresAt() != null) {
+            assignment.setUploadTokenExpiresAt(newExpiresAt.plusSeconds(300));
+        }
+        assignmentRepository.save(assignment);
+
+        boolean cancellationRequested = execution.getCancellationRequestedAt() != null ||
+                execution.getStatus() == ExecutionStatus.CANCEL_PENDING ||
+                execution.getStatus() == ExecutionStatus.CANCELLED;
+
+        return new AssignmentHeartbeatResponseDto(true, newExpiresAt, cancellationRequested);
+    }
+
+    /**
+     * Rejects an assigned task (e.g., local resource exhaustion or unsupported browser binary).
+     * Retries with exponential backoff if attempts < maxAttempts, else dead-letters.
+     */
+    @Transactional
+    public AssignmentRejectResponseDto rejectAssignment(String workerId, String incarnationId,
+                                                        String assignmentId, AssignmentRejectRequestDto request) {
+        ExecutionWorkerAssignmentEntity assignment = assignmentRepository.findByAssignmentId(assignmentId)
+                .orElseThrow(() -> new IllegalArgumentException("Assignment record not found: " + assignmentId));
+
+        if (!assignment.getWorkerId().equalsIgnoreCase(workerId) ||
+                !assignment.getWorkerIncarnationId().equals(incarnationId)) {
+            throw new AccessDeniedException("Authenticated worker identity does not match assignment owner.");
+        }
+
+        // Idempotent duplicate check: if assignment is already terminal, return success without duplicate capacity decrement
+        if (assignment.getStatus() == AssignmentStatus.FAILED ||
+                assignment.getStatus() == AssignmentStatus.COMPLETED ||
+                assignment.getStatus() == AssignmentStatus.CANCELLED ||
+                assignment.getStatus() == AssignmentStatus.FENCED) {
+            log.warn("Assignment [{}] is already terminal ({}); skipping duplicate capacity decrement.", assignmentId, assignment.getStatus());
+            return new AssignmentRejectResponseDto(true, "Assignment already in terminal state " + assignment.getStatus());
+        }
+
+        ExecutionEntity execution = executionRepository.findByIdForUpdate(request.getExecutionId())
+                .orElseThrow(() -> new ExecutionNotFoundException(request.getExecutionId()));
+
+        if (execution.getClaimGeneration() != request.getClaimGeneration()) {
+            throw new StaleWorkerFencedException("Worker claim generation is fenced.");
+        }
+
+        Instant now = getAuthoritativeDatabaseTime();
+        assignment.setStatus(AssignmentStatus.FAILED);
+        assignment.setErrorSummary(request.getReason());
+        assignment.setCompletedAt(now);
+        assignment.setUploadTokenRevoked(true);
+        assignmentRepository.save(assignment);
+
+        // Decrement worker active concurrency
+        workerRepository.findByWorkerIdAndWorkerIncarnationId(workerId, incarnationId).ifPresent(w -> {
+            w.setActiveConcurrency(Math.max(0, w.getActiveConcurrency() - 1));
+            if (w.getStatus() == WorkerStatus.BUSY && w.getActiveConcurrency() < w.getMaxConcurrency()) {
+                w.setStatus(WorkerStatus.ONLINE);
+            }
+            workerRepository.save(w);
+        });
+
+        ExecutionDispatchQueueEntity queue = queueRepository.findByExecutionId(execution.getId()).orElse(null);
+        if (queue != null) {
+            if (request.isRetryable() && queue.getAttempts() < queue.getMaxAttempts()) {
+                // Exponential backoff: attempt 1 -> 5s, attempt 2 -> 15s, attempt 3 -> 45s
+                int delaySeconds = (int) (5 * Math.pow(3, Math.max(0, queue.getAttempts() - 1)));
+                queue.setStatus(DispatchQueueStatus.QUEUED);
+                queue.setNextVisibleAt(now.plusSeconds(delaySeconds));
+                queue.setAssignedWorkerId(null);
+                queue.setAssignedWorkerIncarnationId(null);
+                queueRepository.save(queue);
+
+                execution.setStatus(ExecutionStatus.QUEUED);
+                execution.setClaimedByWorker(null);
+                execution.setClaimExpiresAt(null);
+                executionRepository.save(execution);
+
+                log.info("Assignment [{}] rejected (retryable: true). Requeued with {}s backoff (attempt {}/{})",
+                        assignmentId, delaySeconds, queue.getAttempts(), queue.getMaxAttempts());
+
+                return new AssignmentRejectResponseDto(true, DispatchQueueStatus.QUEUED.name());
+            } else {
+                queue.setStatus(DispatchQueueStatus.DEAD_LETTER);
+                queueRepository.save(queue);
+
+                execution.setStatus(ExecutionStatus.ERROR);
+                execution.setErrorMessage("Assignment rejected after " + queue.getAttempts() + " attempt(s): " + request.getReason());
+                execution.setEndTime(now);
+                executionRepository.save(execution);
+
+                log.warn("Assignment [{}] dead-lettered after {} attempt(s): {}", assignmentId, queue.getAttempts(), request.getReason());
+                return new AssignmentRejectResponseDto(true, DispatchQueueStatus.DEAD_LETTER.name());
+            }
+        }
+
+        return new AssignmentRejectResponseDto(true, "REJECTED");
+    }
+
+    /**
+     * Records step-level progress telemetry from an executing worker.
+     * Enforces claim generation fencing and extends execution lease window.
+     */
+    @Transactional
+    public AssignmentProgressResponseDto recordAssignmentProgress(String workerId, String incarnationId,
+                                                                  String assignmentId, AssignmentProgressRequestDto request) {
+        ExecutionWorkerAssignmentEntity assignment = assignmentRepository.findByAssignmentId(assignmentId)
+                .orElseThrow(() -> new IllegalArgumentException("Assignment record not found: " + assignmentId));
+
+        if (!assignment.getWorkerId().equalsIgnoreCase(workerId) ||
+                !assignment.getWorkerIncarnationId().equals(incarnationId)) {
+            throw new AccessDeniedException("Authenticated worker identity does not match assignment owner.");
+        }
+
+        // Reject lease renewal on already terminal assignment
+        if (assignment.getStatus() == AssignmentStatus.FAILED ||
+                assignment.getStatus() == AssignmentStatus.COMPLETED ||
+                assignment.getStatus() == AssignmentStatus.CANCELLED ||
+                assignment.getStatus() == AssignmentStatus.FENCED) {
+            log.warn("Lease renewal rejected: assignment [{}] is already terminal ({})", assignmentId, assignment.getStatus());
+            throw new StaleWorkerFencedException("Assignment " + assignmentId + " is already in terminal state " + assignment.getStatus());
+        }
+
+        ExecutionEntity execution = executionRepository.findByIdForUpdate(request.getExecutionId())
+                .orElseThrow(() -> new ExecutionNotFoundException(request.getExecutionId()));
+
+        String expectedWorkerIdentity = workerId + ":" + incarnationId;
+        if (execution.getClaimGeneration() != request.getClaimGeneration() ||
+                !Objects.equals(execution.getClaimedByWorker(), expectedWorkerIdentity)) {
+            log.warn("Progress update fenced: worker [{}] with gen {} rejected. Current owner: [{}], gen {}.",
+                    expectedWorkerIdentity, request.getClaimGeneration(), execution.getClaimedByWorker(), execution.getClaimGeneration());
+            throw new StaleWorkerFencedException(execution.getId(), request.getClaimGeneration(), execution.getClaimGeneration());
+        }
+
+        // Anti-resurrection guard: evaluate lease validity using PostgreSQL database time under row lock
+        if (!isExecutionLeaseValid(execution)) {
+            log.warn("Progress update rejected: lease expired or null under Policy A for execution [{}] (claimExpiresAt: {}).",
+                    execution.getId(), execution.getClaimExpiresAt());
+            throw new StaleWorkerFencedException("Worker claim lease expired under Policy A for execution " + execution.getId());
+        }
+
+        Instant dbNow = getAuthoritativeDatabaseTime();
+        int leaseSeconds = properties.getGrid() != null ? properties.getGrid().getSessionTokenTtlSeconds() : 30;
+        Instant newExpiresAt = dbNow.plusSeconds(leaseSeconds);
+
+        execution.setClaimExpiresAt(newExpiresAt);
+        execution.setLastHeartbeatAt(dbNow);
+        executionRepository.save(execution);
+
+        assignment.setLastHeartbeatAt(dbNow);
+        if (assignment.getUploadTokenExpiresAt() != null) {
+            assignment.setUploadTokenExpiresAt(newExpiresAt.plusSeconds(300));
+        }
+        assignmentRepository.save(assignment);
+
+        int iterationIndex = (request.getDataIterationIndex() > 0)
+                ? request.getDataIterationIndex()
+                : (execution.getDataIterationIndex() != null ? execution.getDataIterationIndex() : 1);
+
+        // Persist step result with idempotency check
+        if (stepResultRepository != null) {
+            Optional<StepExecutionResultEntity> existingOpt = stepResultRepository.findByExecutionAndStep(
+                    execution.getId(), request.getClaimGeneration(), iterationIndex, request.getStepIndex());
+
+            if (existingOpt.isPresent()) {
+                StepExecutionResultEntity existing = existingOpt.get();
+                boolean sameStatus = request.getStatus() != null && existing.getStatus().name().equalsIgnoreCase(request.getStatus());
+                boolean sameAction = request.getAction() == null || existing.getAction().name().equalsIgnoreCase(request.getAction());
+
+                if (sameStatus && sameAction) {
+                    log.info("Idempotent step progress detected for execution [{}] step {} (gen {}). Skipping duplicate insert.",
+                            execution.getId(), request.getStepIndex(), request.getClaimGeneration());
+                } else {
+                    log.warn("Conflicting duplicate step progress for execution [{}] step {}: existing (status={}, action={}) vs incoming (status={}, action={})",
+                            execution.getId(), request.getStepIndex(), existing.getStatus(), existing.getAction(), request.getStatus(), request.getAction());
+                    throw new ResponseStatusException(HttpStatus.CONFLICT,
+                            "Conflicting duplicate step result for step index " + request.getStepIndex());
+                }
+            } else {
+                StepExecutionResultEntity stepEntity = new StepExecutionResultEntity();
+                stepEntity.setId(request.getEventId() != null && !request.getEventId().isBlank()
+                        ? request.getEventId()
+                        : UUID.randomUUID().toString());
+                stepEntity.setExecution(execution);
+                stepEntity.setStepId(request.getStepId());
+                stepEntity.setStepIndex(request.getStepIndex());
+                stepEntity.setStepName(request.getStepName() != null ? request.getStepName() : "Step " + request.getStepIndex());
+                stepEntity.setAction(request.getAction() != null ? ActionType.valueOf(request.getAction()) : ActionType.CLICK);
+                stepEntity.setStatus(request.getStatus() != null ? StepExecutionStatus.valueOf(request.getStatus()) : StepExecutionStatus.PASSED);
+                stepEntity.setDurationMs(request.getDurationMs());
+                stepEntity.setResolvedObjectId(request.getResolvedObjectId());
+                stepEntity.setResolvedObjectName(request.getResolvedObjectName());
+                if (request.getMatchedLocatorStrategy() != null && !request.getMatchedLocatorStrategy().isBlank()) {
+                    try {
+                        stepEntity.setMatchedLocatorStrategy(LocatorStrategy.valueOf(request.getMatchedLocatorStrategy()));
+                    } catch (Exception ignored) {}
+                }
+                stepEntity.setMatchedLocatorValue(request.getMatchedLocatorValue());
+                stepEntity.setErrorMessage(request.getErrorMessage());
+                stepEntity.setDiagnostic(request.getDiagnostic());
+                stepEntity.setClaimGeneration(request.getClaimGeneration());
+                stepEntity.setDataIterationIndex(iterationIndex);
+                stepResultRepository.save(stepEntity);
+            }
+        }
+
+        boolean cancellationRequested = execution.getCancellationRequestedAt() != null ||
+                execution.getStatus() == ExecutionStatus.CANCEL_PENDING ||
+                execution.getStatus() == ExecutionStatus.CANCELLED;
+
+        return new AssignmentProgressResponseDto(true, cancellationRequested);
+    }
+
+    /**
+     * Finalizes execution completion from a worker, enforcing claim generation fencing.
+     */
+    @Transactional
+    public AssignmentCompleteResponseDto completeAssignment(String workerId, String incarnationId,
+                                                            String assignmentId, AssignmentCompleteRequestDto request) {
+        ExecutionWorkerAssignmentEntity assignment = assignmentRepository.findByAssignmentId(assignmentId)
+                .orElseThrow(() -> new IllegalArgumentException("Assignment record not found: " + assignmentId));
+
+        if (!assignment.getWorkerId().equalsIgnoreCase(workerId) ||
+                !assignment.getWorkerIncarnationId().equals(incarnationId)) {
+            throw new AccessDeniedException("Authenticated worker identity does not match assignment owner.");
+        }
+
+        ExecutionEntity execution = executionRepository.findByIdForUpdate(request.getExecutionId())
+                .orElseThrow(() -> new ExecutionNotFoundException(request.getExecutionId()));
+
+        String expectedWorkerIdentity = workerId + ":" + incarnationId;
+
+        // Idempotency: If assignment is already terminal, return idempotent success without duplicate decrements
+        if (assignment.getStatus() == AssignmentStatus.COMPLETED ||
+                assignment.getStatus() == AssignmentStatus.FAILED ||
+                assignment.getStatus() == AssignmentStatus.CANCELLED) {
+            if (execution.getClaimGeneration() != request.getClaimGeneration()) {
+                log.warn("Completion fenced on already terminal assignment [{}]: stale gen {} vs current {}.",
+                        assignmentId, request.getClaimGeneration(), execution.getClaimGeneration());
+                throw new StaleWorkerFencedException(execution.getId(), request.getClaimGeneration(), execution.getClaimGeneration());
+            }
+            log.info("Assignment [{}] was already completed with status [{}]. Returning idempotent completion response.",
+                    assignmentId, assignment.getStatus());
+            return new AssignmentCompleteResponseDto(true, execution.getId(), execution.getStatus() != null ? execution.getStatus().name() : "COMPLETED");
+        }
+
+        if (execution.getClaimGeneration() != request.getClaimGeneration() ||
+                !Objects.equals(execution.getClaimedByWorker(), expectedWorkerIdentity)) {
+            log.warn("Completion fenced: worker [{}] with gen {} rejected. Current owner: [{}], gen {}.",
+                    expectedWorkerIdentity, request.getClaimGeneration(), execution.getClaimedByWorker(), execution.getClaimGeneration());
+            throw new StaleWorkerFencedException(execution.getId(), request.getClaimGeneration(), execution.getClaimGeneration());
+        }
+
+        // Policy A check: evaluate lease validity using PostgreSQL database time under row lock
+        if (!isExecutionLeaseValid(execution)) {
+            log.warn("Completion rejected: execution claim lease expired or null under Policy A for execution [{}] (claimExpiresAt: {}).",
+                    execution.getId(), execution.getClaimExpiresAt());
+            throw new StaleWorkerFencedException("Worker claim lease has expired under Policy A for execution " + execution.getId());
+        }
+
+        Instant now = getAuthoritativeDatabaseTime();
+
+        // If execution is already CANCELLED, do not invoke completeExecutionAtomic to overwrite the terminal record
+        if (execution.getStatus() == ExecutionStatus.CANCELLED) {
+            log.info("Execution [{}] is already CANCELLED. Finalizing assignment [{}] and preserving cancellation.",
+                    execution.getId(), assignmentId);
+            assignment.setStatus(AssignmentStatus.CANCELLED);
+            assignment.setCompletedAt(now);
+            assignment.setErrorSummary(request.getErrorMessage());
+            int graceSeconds = properties.getGrid() != null ? properties.getGrid().getUploadGracePeriodSeconds() : 300;
+            assignment.setUploadTokenExpiresAt(now.plusSeconds(graceSeconds));
+            assignmentRepository.save(assignment);
+
+            workerRepository.findByWorkerIdAndWorkerIncarnationId(workerId, incarnationId).ifPresent(w -> {
+                w.setActiveConcurrency(Math.max(0, w.getActiveConcurrency() - 1));
+                if (w.getStatus() == WorkerStatus.BUSY && w.getActiveConcurrency() < w.getMaxConcurrency()) {
+                    w.setStatus(WorkerStatus.ONLINE);
+                }
+                workerRepository.save(w);
+            });
+
+            queueRepository.findByExecutionId(execution.getId()).ifPresent(q -> {
+                q.setStatus(DispatchQueueStatus.CANCELLED);
+                queueRepository.save(q);
+            });
+
+            return new AssignmentCompleteResponseDto(true, execution.getId(), ExecutionStatus.CANCELLED.name());
+        }
+
+        ExecutionStatus finalStatus;
+        if (execution.getStatus() == ExecutionStatus.CANCEL_PENDING) {
+            finalStatus = ExecutionStatus.CANCELLED;
+        } else {
+            finalStatus = request.getStatus() != null ? ExecutionStatus.valueOf(request.getStatus()) : ExecutionStatus.PASSED;
+        }
+
+        String cleanupStatus = request.getCleanupStatus() != null ? request.getCleanupStatus() : "CLEAN_EXIT";
+        Instant completedTime = request.getEndTime() != null ? request.getEndTime() : now;
+
+        // TOCTOU defense: atomically complete execution conditional on generation and non-expired lease at mutation time
+        int updatedRows = executionRepository.completeExecutionAtomic(
+                execution.getId(),
+                request.getClaimGeneration(),
+                expectedWorkerIdentity,
+                finalStatus.name(),
+                cleanupStatus,
+                completedTime,
+                request.getDurationMs(),
+                request.getErrorMessage(),
+                request.getFailedStepIndex()
+        );
+        if (updatedRows == 0) {
+            log.warn("Completion atomic mutation updated 0 rows: execution [{}] claim lease expired, fenced, or already terminal at mutation time.",
+                    execution.getId());
+            throw new StaleWorkerFencedException("Worker claim lease expired or was fenced at mutation time for execution " + execution.getId());
+        }
+
+        // JPA Persistence Context synchronization: refresh entity from PostgreSQL to eliminate stale entity overwrite on commit
+        if (entityManager != null) {
+            entityManager.refresh(execution);
+        } else {
+            execution.setStatus(finalStatus);
+            execution.setCleanupStatus(cleanupStatus);
+            execution.setEndTime(completedTime);
+            execution.setDurationMs(request.getDurationMs());
+            execution.setErrorMessage(request.getErrorMessage());
+            execution.setFailedStepIndex(request.getFailedStepIndex());
+        }
+
+        // Update Assignment status
+        AssignmentStatus assignStatus = (finalStatus == ExecutionStatus.PASSED)
+                ? AssignmentStatus.COMPLETED
+                : ((finalStatus == ExecutionStatus.CANCELLED) ? AssignmentStatus.CANCELLED : AssignmentStatus.FAILED);
+        assignment.setStatus(assignStatus);
+        assignment.setCompletedAt(completedTime);
+        assignment.setErrorSummary(request.getErrorMessage());
+        int graceSeconds = properties.getGrid() != null ? properties.getGrid().getUploadGracePeriodSeconds() : 300;
+        assignment.setUploadTokenExpiresAt(now.plusSeconds(graceSeconds));
+        assignmentRepository.save(assignment);
+
+        // Decrement worker active concurrency exactly once
+        workerRepository.findByWorkerIdAndWorkerIncarnationId(workerId, incarnationId).ifPresent(w -> {
+            w.setActiveConcurrency(Math.max(0, w.getActiveConcurrency() - 1));
+            if (w.getStatus() == WorkerStatus.BUSY && w.getActiveConcurrency() < w.getMaxConcurrency()) {
+                w.setStatus(WorkerStatus.ONLINE);
+            }
+            workerRepository.save(w);
+        });
+
+        // Update Queue status
+        queueRepository.findByExecutionId(execution.getId()).ifPresent(q -> {
+            q.setStatus(finalStatus == ExecutionStatus.CANCELLED ? DispatchQueueStatus.CANCELLED : DispatchQueueStatus.COMPLETED);
+            queueRepository.save(q);
+        });
+
+        // Save any final step results if present and not already recorded
+        if (stepResultRepository != null && request.getStepResults() != null && !request.getStepResults().isEmpty()) {
+            int iterationIndex = execution.getDataIterationIndex() != null ? execution.getDataIterationIndex() : 1;
+            List<StepExecutionResultEntity> existing = stepResultRepository.findByExecutionIdOrderByStepIndexAsc(execution.getId());
+            Set<Integer> existingIndexes = existing.stream().map(StepExecutionResultEntity::getStepIndex).collect(Collectors.toSet());
+            for (StepExecutionResult r : request.getStepResults()) {
+                if (!existingIndexes.contains(r.getStepIndex())) {
+                    StepExecutionResultEntity se = StepExecutionResultEntity.fromModel(r, execution);
+                    se.setClaimGeneration(request.getClaimGeneration());
+                    se.setDataIterationIndex(iterationIndex);
+                    stepResultRepository.save(se);
+                }
+            }
+        }
+
+        log.info("Assignment [{}] completed by worker [{}] with final status: {}", assignmentId, expectedWorkerIdentity, finalStatus);
+        return new AssignmentCompleteResponseDto(true, execution.getId(), finalStatus.name());
+    }
+
+    /**
+     * Administratively cancels any queued, retry-pending, or in-flight execution,
+     * maintaining strict transactional synchronization between the dispatch queue
+     * and the parent execution record.
+     *
+     * Lock ordering:
+     * 1. execution_dispatch_queue row locked via findByExecutionIdForUpdate
+     * 2. executions row locked via findByIdForUpdate
+     * (Matches pollAndClaimAssignment lock ordering to eliminate deadlock risk).
+     */
+    @Transactional
+    public int cancelQueuedExecution(String executionId) {
+        if (executionId == null || executionId.isBlank()) {
+            return 0;
+        }
+
+        Instant now = getAuthoritativeDatabaseTime();
+
+        // 1. Lock dispatch queue row first
+        Optional<ExecutionDispatchQueueEntity> queueOpt = queueRepository.findByExecutionIdForUpdate(executionId);
+
+        // 2. Lock parent execution row second
+        Optional<ExecutionEntity> execOpt = executionRepository.findByIdForUpdate(executionId);
+
+        if (execOpt.isEmpty() && queueOpt.isEmpty()) {
+            log.warn("Cannot cancel non-existent execution and queue task: [{}]", executionId);
+            return 0;
+        }
+
+        int affected = 0;
+
+        // If parent execution exists, evaluate state machine
+        if (execOpt.isPresent()) {
+            ExecutionEntity execution = execOpt.get();
+
+            // Scenario E: Terminal states (PASSED, FAILED, ERROR, CANCELLED) cannot be overwritten
+            if (execution.getStatus().isTerminal()) {
+                log.info("Execution [{}] is already terminal ({}). Preservation invariant enforced: cancellation is a no-op.",
+                        executionId, execution.getStatus());
+                if (queueOpt.isPresent()) {
+                    ExecutionDispatchQueueEntity queue = queueOpt.get();
+                    if (queue.getStatus() != DispatchQueueStatus.CANCELLED && queue.getStatus() != DispatchQueueStatus.COMPLETED) {
+                        queue.setStatus(DispatchQueueStatus.CANCELLED);
+                        queueRepository.save(queue);
+                    }
+                }
+                return 0;
+            }
+
+            // Scenario A & B: QUEUED or RETRY_PENDING (unassigned, waiting in queue)
+            if (execution.getStatus() == ExecutionStatus.QUEUED) {
+                log.info("Administratively cancelling QUEUED execution [{}] and associated queue record.", executionId);
+                long newGen = execution.getClaimGeneration() + 1;
+                execution.setStatus(ExecutionStatus.CANCELLED);
+                execution.setClaimGeneration(newGen);
+                execution.setClaimedByWorker(null);
+                execution.setClaimExpiresAt(null);
+                execution.setEndTime(now);
+                execution.setDurationMs(0L);
+                execution.setCleanupStatus("NOT_APPLICABLE");
+                execution.setCancellationRequestedAt(now);
+                if (execution.getCancellationReason() == null || execution.getCancellationReason().isBlank()) {
+                    execution.setCancellationReason("Administratively cancelled from dispatch queue");
+                }
+                executionRepository.save(execution);
+                affected++;
+
+                if (queueOpt.isPresent()) {
+                    ExecutionDispatchQueueEntity queue = queueOpt.get();
+                    queue.setStatus(DispatchQueueStatus.CANCELLED);
+                    queueRepository.save(queue);
+                }
+                return affected;
+            }
+
+            // Scenario C & D: RUNNING or CANCEL_PENDING (assigned to worker, execution in progress)
+            if (execution.getStatus() == ExecutionStatus.RUNNING || execution.getStatus() == ExecutionStatus.CANCEL_PENDING) {
+                log.info("Requesting cancellation for in-flight execution [{}] (status: {}). Worker will be notified via lease/progress protocol.",
+                        executionId, execution.getStatus());
+                if (execution.getStatus() == ExecutionStatus.RUNNING) {
+                    execution.setStatus(ExecutionStatus.CANCEL_PENDING);
+                    execution.setCancellationRequestedAt(now);
+                    if (execution.getCancellationReason() == null || execution.getCancellationReason().isBlank()) {
+                        execution.setCancellationReason("Administratively cancelled from dispatch queue");
+                    }
+                    executionRepository.save(execution);
+                    affected++;
+                }
+
+                if (queueOpt.isPresent()) {
+                    ExecutionDispatchQueueEntity queue = queueOpt.get();
+                    queue.setStatus(DispatchQueueStatus.CANCELLED);
+                    queueRepository.save(queue);
+                }
+                return affected;
+            }
+        } else {
+            // Orphaned queue item without parent execution row
+            if (queueOpt.isPresent()) {
+                ExecutionDispatchQueueEntity queue = queueOpt.get();
+                queue.setStatus(DispatchQueueStatus.CANCELLED);
+                queueRepository.save(queue);
+                affected++;
+            }
+        }
+
+        return affected;
+    }
+
+    /**
+     * Retrieves all items currently in the dispatch queue for administrative monitoring.
+     */
+    @Transactional(readOnly = true)
+    public List<GridQueueItemDto> getQueueItems() {
+        List<ExecutionDispatchQueueEntity> entities = queueRepository.findAll(
+                org.springframework.data.domain.Sort.by(
+                        org.springframework.data.domain.Sort.Order.asc("priority"),
+                        org.springframework.data.domain.Sort.Order.asc("enqueuedAt")
+                )
+        );
+        Instant now = Instant.now();
+        return entities.stream().map(e -> {
+            GridQueueItemDto dto = new GridQueueItemDto();
+            dto.setQueueId(e.getQueueId());
+            dto.setExecutionId(e.getExecutionId());
+            dto.setSuiteExecutionId(e.getSuiteExecutionId());
+            dto.setProjectId(e.getProjectId());
+            dto.setPriority(e.getPriority());
+            dto.setRequiredBrowserEngine(e.getRequiredBrowserEngine() != null ? e.getRequiredBrowserEngine().name() : null);
+            dto.setRequiredBrowserChannel(e.getRequiredBrowserChannel());
+            dto.setRequiredBrowserVersion(e.getRequiredBrowserVersion());
+            dto.setStatus(e.getStatus() != null ? e.getStatus().name() : null);
+            dto.setAttempts(e.getAttempts());
+            dto.setMaxAttempts(e.getMaxAttempts());
+            dto.setEnqueuedAt(e.getEnqueuedAt());
+            dto.setNextVisibleAt(e.getNextVisibleAt());
+            dto.setAssignedAt(e.getAssignedAt());
+            dto.setAssignedWorkerId(e.getAssignedWorkerId());
+            dto.setAssignedWorkerIncarnationId(e.getAssignedWorkerIncarnationId());
+            if (e.getEnqueuedAt() != null) {
+                dto.setQueuedDurationMs(Math.max(0, Duration.between(e.getEnqueuedAt(), now).toMillis()));
+            }
+            return dto;
+        }).collect(Collectors.toList());
+    }
+
+    private boolean isExecutionLeaseValid(ExecutionEntity execution) {
+        if (execution == null || execution.getId() == null) {
+            return false;
+        }
+        Boolean valid;
+        try {
+            valid = executionRepository.isClaimLeaseValid(execution.getId());
+        } catch (Exception ex) {
+            log.error("Database clock lease check query failed for execution [{}]: {}",
+                    execution.getId(), ex.getMessage());
+            throw new DatabaseClockUnavailableException("Authoritative database clock is unavailable for lease validation", ex);
+        }
+        if (valid == null) {
+            log.error("Database clock query returned null for lease validity on execution [{}]", execution.getId());
+            throw new DatabaseClockUnavailableException("Authoritative database clock returned null for lease validation");
+        }
+        return valid;
+    }
+
+    private Instant getAuthoritativeDatabaseTime() {
+        Instant dbTime;
+        try {
+            dbTime = executionRepository.getCurrentDatabaseTime();
+        } catch (Exception ex) {
+            log.error("Failed to retrieve authoritative database clock timestamp: {}", ex.getMessage());
+            throw new DatabaseClockUnavailableException("Authoritative database clock is unavailable", ex);
+        }
+        if (dbTime == null) {
+            log.error("Authoritative database clock query returned null");
+            throw new DatabaseClockUnavailableException("Authoritative database clock returned null");
+        }
+        return dbTime;
+    }
+
+    private String computeSha256Hex(String input) {
+        if (input == null) return null;
+        try {
+            MessageDigest digest = MessageDigest.getInstance("SHA-256");
+            byte[] hash = digest.digest(input.getBytes(StandardCharsets.UTF_8));
+            StringBuilder sb = new StringBuilder();
+            for (byte b : hash) {
+                sb.append(String.format("%02x", b));
+            }
+            return sb.toString();
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException("SHA-256 algorithm not available", e);
+        }
+    }
+}

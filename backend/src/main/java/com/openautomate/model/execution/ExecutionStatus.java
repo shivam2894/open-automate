@@ -4,6 +4,7 @@ package com.openautomate.model.execution;
  * High-level execution status of a test case run in OpenAutomate.
  */
 public enum ExecutionStatus {
+    QUEUED,
     RUNNING,
     PASSED,
     FAILED,
@@ -16,6 +17,6 @@ public enum ExecutionStatus {
     }
 
     public boolean isCancellable() {
-        return this == RUNNING || this == CANCEL_PENDING;
+        return this == QUEUED || this == RUNNING || this == CANCEL_PENDING;
     }
 }

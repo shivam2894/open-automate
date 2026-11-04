@@ -7,6 +7,7 @@ import {
   RefreshCw,
   Eye,
   History,
+  Cpu,
 } from 'lucide-react';
 import { api } from '../../api/client';
 import { ExecutionSummary } from '../../types';
@@ -166,6 +167,20 @@ export const ExecutionHistorySection: React.FC<ExecutionHistorySectionProps> = (
                       >
                         {item.status}
                       </span>
+                      {item.browser && (
+                        <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-surface-raised text-muted-foreground border border-border/70 capitalize">
+                          {item.browser.toLowerCase()}
+                        </span>
+                      )}
+                      {item.claimedByWorker && (
+                        <span
+                          className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-purple-500/10 text-purple-300 border border-purple-500/25 flex items-center gap-1"
+                          title={`Worker: ${item.claimedByWorker}`}
+                        >
+                          <Cpu className="w-2.5 h-2.5" />
+                          <span>{item.claimedByWorker.split(':')[0]}</span>
+                        </span>
+                      )}
                     </div>
 
                     <div className="flex items-center gap-3 text-[11px] text-muted-foreground mt-1 flex-wrap font-mono">

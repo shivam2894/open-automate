@@ -19,6 +19,8 @@ public class ExecutionSummaryResponse {
     private int passedSteps;
     private int failedSteps;
     private String errorMessage;
+    private String claimedByWorker;
+    private com.openautomate.model.execution.BrowserEngine browser;
 
     public ExecutionSummaryResponse() {
     }
@@ -46,6 +48,8 @@ public class ExecutionSummaryResponse {
                     .count());
         }
         resp.setGitCommitSha(result.getGitCommitSha());
+        resp.setClaimedByWorker(result.getClaimedByWorker());
+        resp.setBrowser(result.getBrowser());
         return resp;
     }
 
@@ -153,5 +157,21 @@ public class ExecutionSummaryResponse {
 
     public void setErrorMessage(String errorMessage) {
         this.errorMessage = errorMessage;
+    }
+
+    public String getClaimedByWorker() {
+        return claimedByWorker;
+    }
+
+    public void setClaimedByWorker(String claimedByWorker) {
+        this.claimedByWorker = claimedByWorker;
+    }
+
+    public com.openautomate.model.execution.BrowserEngine getBrowser() {
+        return browser;
+    }
+
+    public void setBrowser(com.openautomate.model.execution.BrowserEngine browser) {
+        this.browser = browser;
     }
 }

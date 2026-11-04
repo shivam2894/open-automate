@@ -14,6 +14,12 @@ public class ExecutionNotFoundException extends RuntimeException {
         this.executionId = executionId;
     }
 
+    public ExecutionNotFoundException(String executionId) {
+        super(String.format("Execution '%s' not found", executionId));
+        this.projectId = null;
+        this.executionId = executionId;
+    }
+
     public String getProjectId() {
         return projectId;
     }

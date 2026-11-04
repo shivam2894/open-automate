@@ -103,6 +103,13 @@
             <artifactId>flyway-database-postgresql</artifactId>
         </dependency>
 
+        <!-- Shared Execution Engine & Core Models -->
+        <dependency>
+            <groupId>com.openautomate</groupId>
+            <artifactId>execution-core</artifactId>
+            <version>0.1.0-SNAPSHOT</version>
+        </dependency>
+
         <!-- Playwright for Java Browser Automation -->
         <dependency>
             <groupId>com.microsoft.playwright</groupId>

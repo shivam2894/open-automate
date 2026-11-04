@@ -28,6 +28,7 @@ public interface SuiteScheduleJpaRepository extends JpaRepository<SuiteScheduleE
     @Query("SELECT s FROM SuiteScheduleEntity s WHERE s.enabled = true")
     List<SuiteScheduleEntity> findAllEnabled();
 
+    @org.springframework.transaction.annotation.Transactional
     @Modifying
     @Query("UPDATE SuiteScheduleEntity s SET s.triggerLockUntil = :lockUntil, s.updatedAt = :now " +
            "WHERE s.id = :scheduleId AND s.enabled = true AND s.nextRunAt = :expectedNextRunAt " +
@@ -37,6 +38,7 @@ public interface SuiteScheduleJpaRepository extends JpaRepository<SuiteScheduleE
                                 @Param("lockUntil") Instant lockUntil,
                                 @Param("now") Instant now);
 
+    @org.springframework.transaction.annotation.Transactional
     @Modifying
     @Query("UPDATE SuiteScheduleEntity s SET s.lastRunAt = :lastRunAt, s.lastRunStatus = :lastRunStatus, " +
            "s.nextRunAt = :calculatedNextRunAt, s.triggerLockUntil = NULL, s.updatedAt = :now " +
@@ -48,10 +50,12 @@ public interface SuiteScheduleJpaRepository extends JpaRepository<SuiteScheduleE
                                  @Param("calculatedNextRunAt") Instant calculatedNextRunAt,
                                  @Param("now") Instant now);
 
+    @org.springframework.transaction.annotation.Transactional
     @Modifying
     @Query("UPDATE SuiteScheduleEntity s SET s.triggerLockUntil = NULL, s.updatedAt = :now WHERE s.id = :scheduleId")
     int releaseTriggerLock(@Param("scheduleId") String scheduleId, @Param("now") Instant now);
 
+    @org.springframework.transaction.annotation.Transactional
     @Modifying
     @Query("UPDATE SuiteScheduleEntity s SET s.enabled = false, s.lastRunStatus = :status, s.triggerLockUntil = NULL, s.updatedAt = :now WHERE s.id = :scheduleId")
     int disableSchedule(@Param("scheduleId") String scheduleId, @Param("status") String status, @Param("now") Instant now);

@@ -87,6 +87,7 @@ class V12MigrationValidationTest {
                     .dataSource(dataSource)
                     .schemas(testSchema)
                     .locations("classpath:db/migration")
+                    .target("12")
                     .load();
 
             int applied = flyway.migrate().migrationsExecuted;

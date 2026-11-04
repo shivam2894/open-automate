@@ -1,0 +1,46 @@
+# ==============================================================================
+# OpenAutomate — Docker Build Ignore Rules
+# Prevents large host directories and build artifacts from entering Docker context
+# ==============================================================================
+
+# Git & IDEs
+.git/
+.gitignore
+.vscode/
+.idea/
+.DS_Store
+*.swp
+
+# Antigravity / Agent state
+.gemini/
+
+# Documentation & Reverse Engineering audits
+docs/
+reverse-engineering/
+*.md
+
+# Maven / Java build artifacts (vital to prevent host/container binary clash)
+**/target/
+**/*.class
+**/*.jar
+**/*.war
+
+# Node.js dependencies & bundles (vital to prevent host/alpine arch clash)
+**/node_modules/
+**/dist/
+frontend/.vite/
+frontend/coverage/
+
+# Log files and local test databases
+*.log
+logs/
+*.sqlite
+*.db
+
+# Temporary and backup files
+tmp/
+temp/
+*.tmp
+.env
+.env.local
+

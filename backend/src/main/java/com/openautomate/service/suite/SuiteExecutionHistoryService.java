@@ -143,6 +143,12 @@ public class SuiteExecutionHistoryService {
             SuiteExecutionEntity entity;
             if (existingOpt.isPresent()) {
                 entity = existingOpt.get();
+                if (result.getClaimGeneration() > 0 && entity.getClaimGeneration() > result.getClaimGeneration()) {
+                    throw new com.openautomate.exception.StaleWorkerFencedException(
+                            "Suite coordinator with generation " + result.getClaimGeneration() +
+                            " is fenced out by generation " + entity.getClaimGeneration() + " for suite '" + result.getSuiteExecutionId() + "'"
+                    );
+                }
                 entity.updateFromModel(result);
                 entity.getTestCaseResults().clear();
             } else {

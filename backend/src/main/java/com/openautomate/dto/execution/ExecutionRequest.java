@@ -15,6 +15,19 @@ public class ExecutionRequest {
     private Boolean fullPageScreenshot = false;
     private com.openautomate.model.execution.TraceRecordingMode traceMode = com.openautomate.model.execution.TraceRecordingMode.ON_FAILURE;
     private String executionId;
+    private Boolean distributed = false;
+
+    public Boolean getDistributed() {
+        return distributed != null ? distributed : false;
+    }
+
+    public void setDistributed(Boolean distributed) {
+        this.distributed = distributed;
+    }
+
+    public boolean isDistributed() {
+        return Boolean.TRUE.equals(distributed);
+    }
 
     public String getExecutionId() {
         return executionId;

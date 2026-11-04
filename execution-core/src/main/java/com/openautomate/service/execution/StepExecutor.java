@@ -9,7 +9,6 @@ import com.openautomate.model.TestObject;
 import com.openautomate.model.TestStep;
 import com.openautomate.model.execution.StepExecutionResult;
 import com.openautomate.model.execution.StepExecutionStatus;
-import com.openautomate.service.ObjectRepositoryService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
@@ -23,14 +22,11 @@ public class StepExecutor {
     private static final Logger log = LoggerFactory.getLogger(StepExecutor.class);
 
     private final PlaywrightLocatorResolver locatorResolver;
-    private final ObjectRepositoryService objectRepositoryService;
     private final NetworkSafetyValidator networkSafetyValidator;
 
     public StepExecutor(PlaywrightLocatorResolver locatorResolver,
-                        ObjectRepositoryService objectRepositoryService,
                         NetworkSafetyValidator networkSafetyValidator) {
         this.locatorResolver = locatorResolver;
-        this.objectRepositoryService = objectRepositoryService;
         this.networkSafetyValidator = networkSafetyValidator;
     }
 
@@ -355,9 +351,15 @@ public class StepExecutor {
             throw new IllegalArgumentException("Step action requires a valid referenced objectId.");
         }
 
-        TestObject testObject = (objectResolver != null)
-                ? objectResolver.resolveObject(objectId)
-                : objectRepositoryService.getObjectEntity(projectId, objectId);
+        if (objectResolver == null) {
+            throw new IllegalArgumentException("TestObjectResolver cannot be null when resolving step objects.");
+        }
+
+        TestObject testObject = objectResolver.resolveObject(objectId);
+        if (testObject == null) {
+            throw new LocatorResolutionException(objectId, objectId,
+                    "Target object '" + objectId + "' could not be resolved from repository.", java.util.List.of());
+        }
 
         result.setResolvedObjectId(testObject.getId());
         result.setResolvedObjectName(testObject.getName());

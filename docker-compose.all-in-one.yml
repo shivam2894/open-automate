@@ -1,0 +1,89 @@
+# ==============================================================================
+# OpenAutomate — Lightweight All-in-One Multi-Browser Grid Stack
+# Architecture: Control Plane + 1 Multi-Browser Worker (Chromium + Firefox + WebKit)
+# Recommended for: VMs with limited RAM (e.g., 4GB–8GB)
+# ==============================================================================
+
+version: '3.8'
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: openautomate-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-openautomate}
+      POSTGRES_USER: ${POSTGRES_USER:-openautomate_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-OpenAutomate@DB2026!}
+      PGDATA: /var/lib/postgresql/data/pgdata
+    volumes:
+      - /data/open-automate/postgres:/var/lib/postgresql/data:Z
+    networks:
+      - openautomate-net
+    ports:
+      - "127.0.0.1:5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-openautomate_user} -d ${POSTGRES_DB:-openautomate}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  control-plane:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.control-plane
+    image: openautomate-control-plane:0.1.0
+    container_name: openautomate-control-plane
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "8080:8080"
+    environment:
+      PORT: 8080
+      OPENAUTOMATE_BASE_DIR: /data/open-automate
+      SPRING_PROFILES_ACTIVE: prod
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-openautomate}
+      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-openautomate_user}
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:-OpenAutomate@DB2026!}
+      OPENAUTOMATE_GRID_BOOTSTRAP_TOKEN: ${GRID_BOOTSTRAP_TOKEN:-owk_boot_super_secret_grid_token_999}
+      OPENAUTOMATE_INITIAL_ADMIN_EMAIL: ${INITIAL_ADMIN_EMAIL:-super_admin@cdac.in}
+      OPENAUTOMATE_INITIAL_ADMIN_PASSWORD: ${INITIAL_ADMIN_PASSWORD:-Admin@123456}
+      JAVA_OPTS: "-Xms512m -Xmx2048m -XX:+UseG1GC"
+    volumes:
+      - /data/open-automate:/data/open-automate:Z
+    networks:
+      - openautomate-net
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:8080/actuator/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+
+  # Single worker running all 3 browser engines dynamically on demand
+  worker-multi-browser:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.worker
+    image: openautomate-worker:0.1.0
+    container_name: openautomate-worker-all
+    restart: unless-stopped
+    depends_on:
+      control-plane:
+        condition: service_healthy
+    environment:
+      OPENAUTOMATE_WORKER_CONTROL_PLANE_URL: http://control-plane:8080
+      OPENAUTOMATE_WORKER_BOOTSTRAP_TOKEN: ${GRID_BOOTSTRAP_TOKEN:-owk_boot_super_secret_grid_token_999}
+      OPENAUTOMATE_WORKER_ID: worker-docker-all-01
+      OPENAUTOMATE_WORKER_MAX_CONCURRENCY: 4
+      OPENAUTOMATE_WORKER_LABELS: multi-browser,chromium,firefox,webkit,docker
+      FILTER_BROWSER: all
+      JAVA_OPTS: "-Xms512m -Xmx1536m -XX:+UseG1GC"
+    networks:
+      - openautomate-net
+
+networks:
+  openautomate-net:
+    driver: bridge
+

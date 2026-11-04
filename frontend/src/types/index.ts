@@ -352,11 +352,14 @@ export interface ExecutionSummary {
   cancellationReason?: string;
   cancellationRequestedAt?: string;
   cleanupStatus?: string;
+  claimedByWorker?: string;
+  browser?: BrowserEngine;
 }
 
 export type TraceRecordingMode = 'OFF' | 'ON_FAILURE' | 'ALL';
 
 export * from './dataset';
+export * from './grid';
 
 // Data Provider Configuration
 export interface DataProviderConfig {

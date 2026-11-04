@@ -1,0 +1,301 @@
+package com.openautomate.dto.grid;
+
+import com.fasterxml.jackson.annotation.JsonInclude;
+
+import java.time.Instant;
+import java.util.Collections;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * Self-contained assignment payload dispatched to a remote Grid Worker.
+ * Contains all step definitions, resolved locators, parameters, and credentials required
+ * for autonomous Playwright execution without direct Control Plane database access.
+ */
+@JsonInclude(JsonInclude.Include.NON_NULL)
+public class ExecutionAssignmentPackage {
+
+    private String assignmentId;
+    private String executionId;
+    private String suiteExecutionId;
+    private String projectId;
+    private long claimGeneration;
+    private Instant leaseExpiresAt;
+    private String artifactUploadToken;
+    private int dataIterationIndex = 1;
+
+    private ExecutionConfigurationDto executionConfiguration;
+    private TestCasePayloadDto testCase;
+    private Map<String, TestObjectPayloadDto> testObjects;
+    private Map<String, String> iterationVariables;
+
+    public ExecutionAssignmentPackage() {
+    }
+
+    public String getAssignmentId() {
+        return assignmentId;
+    }
+
+    public void setAssignmentId(String assignmentId) {
+        this.assignmentId = assignmentId;
+    }
+
+    public String getExecutionId() {
+        return executionId;
+    }
+
+    public void setExecutionId(String executionId) {
+        this.executionId = executionId;
+    }
+
+    public String getSuiteExecutionId() {
+        return suiteExecutionId;
+    }
+
+    public void setSuiteExecutionId(String suiteExecutionId) {
+        this.suiteExecutionId = suiteExecutionId;
+    }
+
+    public String getProjectId() {
+        return projectId;
+    }
+
+    public void setProjectId(String projectId) {
+        this.projectId = projectId;
+    }
+
+    public long getClaimGeneration() {
+        return claimGeneration;
+    }
+
+    public void setClaimGeneration(long claimGeneration) {
+        this.claimGeneration = claimGeneration;
+    }
+
+    public Instant getLeaseExpiresAt() {
+        return leaseExpiresAt;
+    }
+
+    public void setLeaseExpiresAt(Instant leaseExpiresAt) {
+        this.leaseExpiresAt = leaseExpiresAt;
+    }
+
+    public String getArtifactUploadToken() {
+        return artifactUploadToken;
+    }
+
+    public void setArtifactUploadToken(String artifactUploadToken) {
+        this.artifactUploadToken = artifactUploadToken;
+    }
+
+    public int getDataIterationIndex() {
+        return dataIterationIndex;
+    }
+
+    public void setDataIterationIndex(int dataIterationIndex) {
+        this.dataIterationIndex = dataIterationIndex;
+    }
+
+    public ExecutionConfigurationDto getExecutionConfiguration() {
+        return executionConfiguration;
+    }
+
+    public void setExecutionConfiguration(ExecutionConfigurationDto executionConfiguration) {
+        this.executionConfiguration = executionConfiguration;
+    }
+
+    public TestCasePayloadDto getTestCase() {
+        return testCase;
+    }
+
+    public void setTestCase(TestCasePayloadDto testCase) {
+        this.testCase = testCase;
+    }
+
+    public Map<String, TestObjectPayloadDto> getTestObjects() {
+        return testObjects != null ? testObjects : Collections.emptyMap();
+    }
+
+    public void setTestObjects(Map<String, TestObjectPayloadDto> testObjects) {
+        this.testObjects = testObjects;
+    }
+
+    public Map<String, String> getIterationVariables() {
+        return iterationVariables != null ? iterationVariables : Collections.emptyMap();
+    }
+
+    public void setIterationVariables(Map<String, String> iterationVariables) {
+        this.iterationVariables = iterationVariables;
+    }
+
+    public static class ExecutionConfigurationDto {
+        private String browserEngine = "CHROMIUM";
+        private String browserChannel = "chromium";
+        private boolean headless = true;
+        private int timeoutMs = 30000;
+        private int slowMoMs = 0;
+        private String traceMode = "ON_FAILURE";
+        private boolean screenshotOnFailure = true;
+        private boolean screenshotBeforeStep = false;
+        private boolean screenshotAfterStep = false;
+        private boolean fullPageScreenshot = true;
+
+        public ExecutionConfigurationDto() {
+        }
+
+        public String getBrowserEngine() { return browserEngine; }
+        public void setBrowserEngine(String browserEngine) { this.browserEngine = browserEngine; }
+
+        public String getBrowserChannel() { return browserChannel; }
+        public void setBrowserChannel(String browserChannel) { this.browserChannel = browserChannel; }
+
+        public boolean isHeadless() { return headless; }
+        public void setHeadless(boolean headless) { this.headless = headless; }
+
+        public int getTimeoutMs() { return timeoutMs; }
+        public void setTimeoutMs(int timeoutMs) { this.timeoutMs = timeoutMs; }
+
+        public int getSlowMoMs() { return slowMoMs; }
+        public void setSlowMoMs(int slowMoMs) { this.slowMoMs = slowMoMs; }
+
+        public String getTraceMode() { return traceMode; }
+        public void setTraceMode(String traceMode) { this.traceMode = traceMode; }
+
+        public boolean isScreenshotOnFailure() { return screenshotOnFailure; }
+        public void setScreenshotOnFailure(boolean screenshotOnFailure) { this.screenshotOnFailure = screenshotOnFailure; }
+
+        public boolean isScreenshotBeforeStep() { return screenshotBeforeStep; }
+        public void setScreenshotBeforeStep(boolean screenshotBeforeStep) { this.screenshotBeforeStep = screenshotBeforeStep; }
+
+        public boolean isScreenshotAfterStep() { return screenshotAfterStep; }
+        public void setScreenshotAfterStep(boolean screenshotAfterStep) { this.screenshotAfterStep = screenshotAfterStep; }
+
+        public boolean isFullPageScreenshot() { return fullPageScreenshot; }
+        public void setFullPageScreenshot(boolean fullPageScreenshot) { this.fullPageScreenshot = fullPageScreenshot; }
+    }
+
+    public static class TestCasePayloadDto {
+        private String id;
+        private String name;
+        private List<TestStepPayloadDto> steps;
+
+        public TestCasePayloadDto() {
+        }
+
+        public TestCasePayloadDto(String id, String name, List<TestStepPayloadDto> steps) {
+            this.id = id;
+            this.name = name;
+            this.steps = steps;
+        }
+
+        public String getId() { return id; }
+        public void setId(String id) { this.id = id; }
+
+        public String getName() { return name; }
+        public void setName(String name) { this.name = name; }
+
+        public List<TestStepPayloadDto> getSteps() { return steps != null ? steps : Collections.emptyList(); }
+        public void setSteps(List<TestStepPayloadDto> steps) { this.steps = steps; }
+    }
+
+    public static class TestStepPayloadDto {
+        private String id;
+        private int stepIndex;
+        private String name;
+        private String action;
+        private String targetUrl;
+        private String targetObjectId;
+        private String inputText;
+        private Map<String, Object> parameters = new java.util.LinkedHashMap<>();
+
+        public TestStepPayloadDto() {
+        }
+
+        public String getId() { return id; }
+        public void setId(String id) { this.id = id; }
+
+        public int getStepIndex() { return stepIndex; }
+        public void setStepIndex(int stepIndex) { this.stepIndex = stepIndex; }
+
+        public String getName() { return name; }
+        public void setName(String name) { this.name = name; }
+
+        public String getAction() { return action; }
+        public void setAction(String action) { this.action = action; }
+
+        public String getTargetUrl() { return targetUrl; }
+        public void setTargetUrl(String targetUrl) { this.targetUrl = targetUrl; }
+
+        public String getTargetObjectId() { return targetObjectId; }
+        public void setTargetObjectId(String targetObjectId) { this.targetObjectId = targetObjectId; }
+
+        public String getInputText() { return inputText; }
+        public void setInputText(String inputText) { this.inputText = inputText; }
+
+        public Map<String, Object> getParameters() { return parameters != null ? parameters : Collections.emptyMap(); }
+        public void setParameters(Map<String, Object> parameters) { this.parameters = parameters != null ? new java.util.LinkedHashMap<>(parameters) : new java.util.LinkedHashMap<>(); }
+    }
+
+    public static class TestObjectPayloadDto {
+        private String id;
+        private String name;
+        private List<LocatorPayloadDto> locators;
+
+        public TestObjectPayloadDto() {
+        }
+
+        public TestObjectPayloadDto(String id, String name, List<LocatorPayloadDto> locators) {
+            this.id = id;
+            this.name = name;
+            this.locators = locators;
+        }
+
+        public String getId() { return id; }
+        public void setId(String id) { this.id = id; }
+
+        public String getName() { return name; }
+        public void setName(String name) { this.name = name; }
+
+        public List<LocatorPayloadDto> getLocators() { return locators != null ? locators : Collections.emptyList(); }
+        public void setLocators(List<LocatorPayloadDto> locators) { this.locators = locators; }
+    }
+
+    public static class LocatorPayloadDto {
+        private String strategy;
+        private String value;
+        private int priority;
+        private boolean enabled = true;
+        private Boolean exact;
+
+        public LocatorPayloadDto() {
+        }
+
+        public LocatorPayloadDto(String strategy, String value, int priority) {
+            this(strategy, value, priority, true, null);
+        }
+
+        public LocatorPayloadDto(String strategy, String value, int priority, boolean enabled, Boolean exact) {
+            this.strategy = strategy;
+            this.value = value;
+            this.priority = priority;
+            this.enabled = enabled;
+            this.exact = exact;
+        }
+
+        public String getStrategy() { return strategy; }
+        public void setStrategy(String strategy) { this.strategy = strategy; }
+
+        public String getValue() { return value; }
+        public void setValue(String value) { this.value = value; }
+
+        public int getPriority() { return priority; }
+        public void setPriority(int priority) { this.priority = priority; }
+
+        public boolean isEnabled() { return enabled; }
+        public void setEnabled(boolean enabled) { this.enabled = enabled; }
+
+        public Boolean getExact() { return exact; }
+        public void setExact(Boolean exact) { this.exact = exact; }
+    }
+}
+

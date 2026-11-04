@@ -13,4 +13,7 @@ public interface ExecutionArtifactJpaRepository extends JpaRepository<ExecutionA
     List<ExecutionArtifactEntity> findByExecutionId(String executionId);
 
     Optional<ExecutionArtifactEntity> findByExecutionIdAndFilename(String executionId, String filename);
+
+    Optional<ExecutionArtifactEntity> findByExecutionIdAndClaimGenerationAndIdempotencyKey(
+            String executionId, long claimGeneration, String idempotencyKey);
 }

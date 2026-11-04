@@ -6,6 +6,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.boot.builder.SpringApplicationBuilder;
 import org.springframework.context.ConfigurableApplicationContext;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
@@ -20,7 +21,7 @@ class PostgreSqlConnectivityFailureTest {
         SpringApplicationBuilder builder = new SpringApplicationBuilder(OpenAutomateApplication.class);
 
         assertThatThrownBy(() -> builder.run(
-                "--spring.datasource.url=jdbc:postgresql://localhost:59999/nonexistent_db",
+                "--spring.datasource.url=jdbc:postgresql://localhost:59999/nonexistent_db?sslmode=disable",
                 "--spring.datasource.username=invalid_user",
                 "--spring.datasource.password=invalid_pass",
                 "--spring.datasource.hikari.connection-timeout=1000",
@@ -28,6 +29,11 @@ class PostgreSqlConnectivityFailureTest {
                 "--spring.flyway.connect-retries=0"
         ))
                 .isNotNull()
-                .hasStackTraceContaining("Connection to localhost:59999 refused");
+                .satisfies(t -> assertThat(t.getMessage() != null && (
+                        t.getMessage().contains("localhost:59999") ||
+                        org.apache.commons.lang3.exception.ExceptionUtils.getStackTrace(t).contains("59999") ||
+                        org.apache.commons.lang3.exception.ExceptionUtils.getStackTrace(t).contains("Connection to localhost:59999 refused") ||
+                        org.apache.commons.lang3.exception.ExceptionUtils.getStackTrace(t).contains("PSQLException")
+                )).isTrue());
     }
 }

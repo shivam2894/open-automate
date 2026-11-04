@@ -42,12 +42,16 @@ import java.util.List;
  * Establishes:
  * 1. BCrypt password encoding (cost factor 12)
  * 2. DaoAuthenticationProvider backed by CustomUserDetailsService
- * 3. Stateful HTTP session authentication (JSESSIONID) with session fixation protection (changeSessionId)
+ * 3. Stateful HTTP session authentication (JSESSIONID) with session fixation
+ * protection (changeSessionId)
  * 4. 12-hour absolute session lifetime enforcement (SessionLifetimeFilter)
  * 5. Forced password change gate (MustChangePasswordFilter)
- * 6. Cookie-based CSRF protection (CookieCsrfTokenRepository.withHttpOnlyFalse) on mutating requests
- * 7. Standard JSON 401/403 responses via JsonAuthenticationEntryPoint and JsonAccessDeniedHandler
- * 8. Narrow unauthenticated allowlist (/api/v1/auth/csrf, /api/v1/auth/login, /error)
+ * 6. Cookie-based CSRF protection (CookieCsrfTokenRepository.withHttpOnlyFalse)
+ * on mutating requests
+ * 7. Standard JSON 401/403 responses via JsonAuthenticationEntryPoint and
+ * JsonAccessDeniedHandler
+ * 8. Narrow unauthenticated allowlist (/api/v1/auth/csrf, /api/v1/auth/login,
+ * /error)
  */
 @Configuration
 @EnableWebSecurity
@@ -64,6 +68,7 @@ public class SecurityConfig {
     private final AccountStatusFilter accountStatusFilter;
     private final MustChangePasswordFilter mustChangePasswordFilter;
     private final ApiTokenAuthenticationFilter apiTokenAuthenticationFilter;
+    private final GridBootstrapAuthenticationFilter gridBootstrapAuthenticationFilter;
 
     public SecurityConfig(
             @org.springframework.beans.factory.annotation.Autowired(required = false) CustomUserDetailsService userDetailsService,
@@ -72,14 +77,19 @@ public class SecurityConfig {
             @org.springframework.beans.factory.annotation.Autowired(required = false) SessionLifetimeFilter sessionLifetimeFilter,
             @org.springframework.beans.factory.annotation.Autowired(required = false) AccountStatusFilter accountStatusFilter,
             @org.springframework.beans.factory.annotation.Autowired(required = false) MustChangePasswordFilter mustChangePasswordFilter,
-            @org.springframework.context.annotation.Lazy ApiTokenAuthenticationFilter apiTokenAuthenticationFilter) {
+            @org.springframework.context.annotation.Lazy ApiTokenAuthenticationFilter apiTokenAuthenticationFilter,
+            @org.springframework.context.annotation.Lazy GridBootstrapAuthenticationFilter gridBootstrapAuthenticationFilter) {
         this.userDetailsService = userDetailsService;
-        this.authenticationEntryPoint = authenticationEntryPoint != null ? authenticationEntryPoint : new JsonAuthenticationEntryPoint();
+        this.authenticationEntryPoint = authenticationEntryPoint != null ? authenticationEntryPoint
+                : new JsonAuthenticationEntryPoint();
         this.accessDeniedHandler = accessDeniedHandler != null ? accessDeniedHandler : new JsonAccessDeniedHandler();
-        this.sessionLifetimeFilter = sessionLifetimeFilter != null ? sessionLifetimeFilter : new SessionLifetimeFilter();
+        this.sessionLifetimeFilter = sessionLifetimeFilter != null ? sessionLifetimeFilter
+                : new SessionLifetimeFilter();
         this.accountStatusFilter = accountStatusFilter != null ? accountStatusFilter : new AccountStatusFilter(null);
-        this.mustChangePasswordFilter = mustChangePasswordFilter != null ? mustChangePasswordFilter : new MustChangePasswordFilter();
+        this.mustChangePasswordFilter = mustChangePasswordFilter != null ? mustChangePasswordFilter
+                : new MustChangePasswordFilter();
         this.apiTokenAuthenticationFilter = apiTokenAuthenticationFilter;
+        this.gridBootstrapAuthenticationFilter = gridBootstrapAuthenticationFilter;
     }
 
     @Bean
@@ -114,40 +124,36 @@ public class SecurityConfig {
         csrfTokenRepository.setCookieName("XSRF-TOKEN");
 
         http
-            .cors(Customizer.withDefaults())
-            .csrf(csrf -> csrf
-                .csrfTokenRepository(csrfTokenRepository)
-                .csrfTokenRequestHandler(requestHandler)
-                .ignoringRequestMatchers(request -> {
-                    String auth = request.getHeader("Authorization");
-                    return auth != null && auth.startsWith("Bearer oat_");
-                })
-            )
-            .headers(headers -> headers
-                .frameOptions(frameOptions -> frameOptions.sameOrigin())
-            )
-            .httpBasic(AbstractHttpConfigurer::disable)
-            .formLogin(AbstractHttpConfigurer::disable)
-            .requestCache(cache -> cache.disable())
-            .sessionManagement(session -> session
-                .sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED)
-                .sessionFixation(sf -> sf.changeSessionId())
-            )
-            .authorizeHttpRequests(auth -> auth
-                .requestMatchers(HttpMethod.GET, "/api/v1/auth/csrf").permitAll()
-                .requestMatchers(HttpMethod.POST, "/api/v1/auth/login").permitAll()
-                .requestMatchers("/error").permitAll()
-                .requestMatchers("/trace-viewer/**").permitAll()
-                .requestMatchers("/api/v1/admin/**").hasRole("ADMIN")
-                .requestMatchers("/actuator/**").hasRole("ADMIN")
-                .requestMatchers("/api/v1/auth/**").authenticated()
-                .requestMatchers(HttpMethod.GET, "/api/v1/downloads/**").authenticated()
-                .anyRequest().authenticated()
-            )
-            .exceptionHandling(ex -> ex
-                .authenticationEntryPoint(authenticationEntryPoint)
-                .accessDeniedHandler(accessDeniedHandler)
-            );
+                .cors(Customizer.withDefaults())
+                .csrf(csrf -> csrf
+                        .csrfTokenRepository(csrfTokenRepository)
+                        .csrfTokenRequestHandler(requestHandler)
+                        .ignoringRequestMatchers(request -> {
+                            String auth = request.getHeader("Authorization");
+                            return auth != null && (auth.startsWith("Bearer oat_") || auth.startsWith("Bearer owk_"));
+                        }))
+                .headers(headers -> headers
+                        .frameOptions(frameOptions -> frameOptions.sameOrigin()))
+                .httpBasic(AbstractHttpConfigurer::disable)
+                .formLogin(AbstractHttpConfigurer::disable)
+                .requestCache(cache -> cache.disable())
+                .sessionManagement(session -> session
+                        .sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED)
+                        .sessionFixation(sf -> sf.changeSessionId()))
+                .authorizeHttpRequests(auth -> auth
+                        .requestMatchers(HttpMethod.GET, "/api/v1/auth/csrf").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/v1/auth/login").permitAll()
+                        .requestMatchers("/error").permitAll()
+                        .requestMatchers("/trace-viewer/**").permitAll()
+                        .requestMatchers("/api/v1/grid/**").hasAuthority(GridWorkerPrincipal.ROLE_GRID_WORKER)
+                        .requestMatchers("/api/v1/admin/**").hasRole("ADMIN")
+                        .requestMatchers("/actuator/**").hasRole("ADMIN")
+                        .requestMatchers("/api/v1/auth/**").authenticated()
+                        .requestMatchers(HttpMethod.GET, "/api/v1/downloads/**").authenticated()
+                        .anyRequest().authenticated())
+                .exceptionHandling(ex -> ex
+                        .authenticationEntryPoint(authenticationEntryPoint)
+                        .accessDeniedHandler(accessDeniedHandler));
 
         DaoAuthenticationProvider authProvider = authenticationProvider();
         if (authProvider != null) {
@@ -158,11 +164,15 @@ public class SecurityConfig {
             http.addFilterBefore(apiTokenAuthenticationFilter, BasicAuthenticationFilter.class);
         }
 
+        if (gridBootstrapAuthenticationFilter != null) {
+            http.addFilterBefore(gridBootstrapAuthenticationFilter, BasicAuthenticationFilter.class);
+        }
+
         http
-            .addFilterAfter(new CsrfCookieFilter(), BasicAuthenticationFilter.class)
-            .addFilterAfter(sessionLifetimeFilter, SecurityContextHolderFilter.class)
-            .addFilterAfter(accountStatusFilter, SessionLifetimeFilter.class)
-            .addFilterAfter(mustChangePasswordFilter, AccountStatusFilter.class);
+                .addFilterAfter(new CsrfCookieFilter(), BasicAuthenticationFilter.class)
+                .addFilterAfter(sessionLifetimeFilter, SecurityContextHolderFilter.class)
+                .addFilterAfter(accountStatusFilter, SessionLifetimeFilter.class)
+                .addFilterAfter(mustChangePasswordFilter, AccountStatusFilter.class);
 
         return http.build();
     }
@@ -180,8 +190,7 @@ public class SecurityConfig {
                 "http://localhost:517*",
                 "http://127.0.0.1:517*",
                 "http://localhost:3000",
-                "http://127.0.0.1:3000"
-        ));
+                "http://127.0.0.1:3000"));
         if (additionalOrigins != null && !additionalOrigins.isBlank()) {
             Arrays.stream(additionalOrigins.split(","))
                     .map(String::trim)
@@ -201,36 +210,54 @@ public class SecurityConfig {
     }
 
     @Bean
-    public org.springframework.boot.web.servlet.FilterRegistrationBean<AccountStatusFilter> accountStatusFilterRegistration(AccountStatusFilter filter) {
-        org.springframework.boot.web.servlet.FilterRegistrationBean<AccountStatusFilter> registration = new org.springframework.boot.web.servlet.FilterRegistrationBean<>(filter);
+    public org.springframework.boot.web.servlet.FilterRegistrationBean<AccountStatusFilter> accountStatusFilterRegistration(
+            AccountStatusFilter filter) {
+        org.springframework.boot.web.servlet.FilterRegistrationBean<AccountStatusFilter> registration = new org.springframework.boot.web.servlet.FilterRegistrationBean<>(
+                filter);
         registration.setEnabled(false);
         return registration;
     }
 
     @Bean
-    public org.springframework.boot.web.servlet.FilterRegistrationBean<SessionLifetimeFilter> sessionLifetimeFilterRegistration(SessionLifetimeFilter filter) {
-        org.springframework.boot.web.servlet.FilterRegistrationBean<SessionLifetimeFilter> registration = new org.springframework.boot.web.servlet.FilterRegistrationBean<>(filter);
+    public org.springframework.boot.web.servlet.FilterRegistrationBean<SessionLifetimeFilter> sessionLifetimeFilterRegistration(
+            SessionLifetimeFilter filter) {
+        org.springframework.boot.web.servlet.FilterRegistrationBean<SessionLifetimeFilter> registration = new org.springframework.boot.web.servlet.FilterRegistrationBean<>(
+                filter);
         registration.setEnabled(false);
         return registration;
     }
 
     @Bean
-    public org.springframework.boot.web.servlet.FilterRegistrationBean<MustChangePasswordFilter> mustChangePasswordFilterRegistration(MustChangePasswordFilter filter) {
-        org.springframework.boot.web.servlet.FilterRegistrationBean<MustChangePasswordFilter> registration = new org.springframework.boot.web.servlet.FilterRegistrationBean<>(filter);
+    public org.springframework.boot.web.servlet.FilterRegistrationBean<MustChangePasswordFilter> mustChangePasswordFilterRegistration(
+            MustChangePasswordFilter filter) {
+        org.springframework.boot.web.servlet.FilterRegistrationBean<MustChangePasswordFilter> registration = new org.springframework.boot.web.servlet.FilterRegistrationBean<>(
+                filter);
         registration.setEnabled(false);
         return registration;
     }
 
     @Bean
-    public org.springframework.boot.web.servlet.FilterRegistrationBean<ApiTokenAuthenticationFilter> apiTokenAuthenticationFilterRegistration(ApiTokenAuthenticationFilter filter) {
-        org.springframework.boot.web.servlet.FilterRegistrationBean<ApiTokenAuthenticationFilter> registration = new org.springframework.boot.web.servlet.FilterRegistrationBean<>(filter);
+    public org.springframework.boot.web.servlet.FilterRegistrationBean<ApiTokenAuthenticationFilter> apiTokenAuthenticationFilterRegistration(
+            ApiTokenAuthenticationFilter filter) {
+        org.springframework.boot.web.servlet.FilterRegistrationBean<ApiTokenAuthenticationFilter> registration = new org.springframework.boot.web.servlet.FilterRegistrationBean<>(
+                filter);
+        registration.setEnabled(false);
+        return registration;
+    }
+
+    @Bean
+    public org.springframework.boot.web.servlet.FilterRegistrationBean<GridBootstrapAuthenticationFilter> gridBootstrapAuthenticationFilterRegistration(
+            GridBootstrapAuthenticationFilter filter) {
+        org.springframework.boot.web.servlet.FilterRegistrationBean<GridBootstrapAuthenticationFilter> registration = new org.springframework.boot.web.servlet.FilterRegistrationBean<>(
+                filter);
         registration.setEnabled(false);
         return registration;
     }
 
     public static class CsrfCookieFilter extends OncePerRequestFilter {
         @Override
-        protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain)
+        protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response,
+                FilterChain filterChain)
                 throws ServletException, IOException {
             CsrfToken csrfToken = (CsrfToken) request.getAttribute(CsrfToken.class.getName());
             if (csrfToken != null) {

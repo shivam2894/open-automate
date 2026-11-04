@@ -346,6 +346,11 @@ public class OpenAutomateProperties {
         private String nodeId;
         private long heartbeatIntervalMs = 10000L;
         private long retentionDays = 7L;
+        private boolean leaderElectionEnabled = true;
+        private long standbyPollIntervalMs = 5000L;
+        private long keepaliveProbeIntervalMs = 2000L;
+        private int keepaliveValidationTimeoutSeconds = 2;
+        private long failClosedTimeoutSeconds = 5L;
 
         public String getNodeId() {
             return nodeId;
@@ -369,6 +374,46 @@ public class OpenAutomateProperties {
 
         public void setRetentionDays(long retentionDays) {
             this.retentionDays = retentionDays;
+        }
+
+        public boolean isLeaderElectionEnabled() {
+            return leaderElectionEnabled;
+        }
+
+        public void setLeaderElectionEnabled(boolean leaderElectionEnabled) {
+            this.leaderElectionEnabled = leaderElectionEnabled;
+        }
+
+        public long getStandbyPollIntervalMs() {
+            return standbyPollIntervalMs;
+        }
+
+        public void setStandbyPollIntervalMs(long standbyPollIntervalMs) {
+            this.standbyPollIntervalMs = standbyPollIntervalMs;
+        }
+
+        public long getKeepaliveProbeIntervalMs() {
+            return keepaliveProbeIntervalMs;
+        }
+
+        public void setKeepaliveProbeIntervalMs(long keepaliveProbeIntervalMs) {
+            this.keepaliveProbeIntervalMs = keepaliveProbeIntervalMs;
+        }
+
+        public int getKeepaliveValidationTimeoutSeconds() {
+            return keepaliveValidationTimeoutSeconds;
+        }
+
+        public void setKeepaliveValidationTimeoutSeconds(int keepaliveValidationTimeoutSeconds) {
+            this.keepaliveValidationTimeoutSeconds = keepaliveValidationTimeoutSeconds;
+        }
+
+        public long getFailClosedTimeoutSeconds() {
+            return failClosedTimeoutSeconds;
+        }
+
+        public void setFailClosedTimeoutSeconds(long failClosedTimeoutSeconds) {
+            this.failClosedTimeoutSeconds = failClosedTimeoutSeconds;
         }
     }
 
@@ -488,6 +533,163 @@ public class OpenAutomateProperties {
 
         public void setArtifactPath(String artifactPath) {
             this.artifactPath = artifactPath;
+        }
+    }
+
+    private GridProperties grid = new GridProperties();
+
+    public GridProperties getGrid() {
+        return grid;
+    }
+
+    public void setGrid(GridProperties grid) {
+        this.grid = grid != null ? grid : new GridProperties();
+    }
+
+    public static class GridProperties {
+        private boolean enabled = true;
+        private String bootstrapToken = "";
+        private int sessionTokenTtlSeconds = 30;
+        private int heartbeatIntervalSeconds = 5;
+        private int workerOfflineThresholdSeconds = 15;
+        private long maxTraceSizeBytes = 100 * 1024 * 1024L;
+        private long maxScreenshotSizeBytes = 10 * 1024 * 1024L;
+        private long maxConsoleLogSizeBytes = 10 * 1024 * 1024L;
+        private int uploadGracePeriodSeconds = 300;
+        private int maxConcurrentUploadsPerWorker = 2;
+        private long recoveryIntervalMs = 10000;
+        private int recoveryBatchSize = 50;
+        private int leaseGracePeriodSeconds = 0;
+        private int maxRetryAttempts = 3;
+        private int tempArtifactRetentionMinutes = 60;
+        private int workerPruneRetentionDays = 7;
+
+        public boolean isEnabled() {
+            return enabled;
+        }
+
+        public void setEnabled(boolean enabled) {
+            this.enabled = enabled;
+        }
+
+        public String getBootstrapToken() {
+            return bootstrapToken != null ? bootstrapToken.trim() : "";
+        }
+
+        public void setBootstrapToken(String bootstrapToken) {
+            this.bootstrapToken = bootstrapToken;
+        }
+
+        public int getSessionTokenTtlSeconds() {
+            return sessionTokenTtlSeconds;
+        }
+
+        public void setSessionTokenTtlSeconds(int sessionTokenTtlSeconds) {
+            this.sessionTokenTtlSeconds = sessionTokenTtlSeconds;
+        }
+
+        public int getHeartbeatIntervalSeconds() {
+            return heartbeatIntervalSeconds;
+        }
+
+        public void setHeartbeatIntervalSeconds(int heartbeatIntervalSeconds) {
+            this.heartbeatIntervalSeconds = heartbeatIntervalSeconds;
+        }
+
+        public int getWorkerOfflineThresholdSeconds() {
+            return workerOfflineThresholdSeconds;
+        }
+
+        public void setWorkerOfflineThresholdSeconds(int workerOfflineThresholdSeconds) {
+            this.workerOfflineThresholdSeconds = workerOfflineThresholdSeconds;
+        }
+
+        public long getMaxTraceSizeBytes() {
+            return maxTraceSizeBytes;
+        }
+
+        public void setMaxTraceSizeBytes(long maxTraceSizeBytes) {
+            this.maxTraceSizeBytes = maxTraceSizeBytes;
+        }
+
+        public long getMaxScreenshotSizeBytes() {
+            return maxScreenshotSizeBytes;
+        }
+
+        public void setMaxScreenshotSizeBytes(long maxScreenshotSizeBytes) {
+            this.maxScreenshotSizeBytes = maxScreenshotSizeBytes;
+        }
+
+        public long getMaxConsoleLogSizeBytes() {
+            return maxConsoleLogSizeBytes;
+        }
+
+        public void setMaxConsoleLogSizeBytes(long maxConsoleLogSizeBytes) {
+            this.maxConsoleLogSizeBytes = maxConsoleLogSizeBytes;
+        }
+
+        public int getUploadGracePeriodSeconds() {
+            return uploadGracePeriodSeconds;
+        }
+
+        public void setUploadGracePeriodSeconds(int uploadGracePeriodSeconds) {
+            this.uploadGracePeriodSeconds = uploadGracePeriodSeconds;
+        }
+
+        public int getMaxConcurrentUploadsPerWorker() {
+            return maxConcurrentUploadsPerWorker;
+        }
+
+        public void setMaxConcurrentUploadsPerWorker(int maxConcurrentUploadsPerWorker) {
+            this.maxConcurrentUploadsPerWorker = maxConcurrentUploadsPerWorker;
+        }
+
+        public long getRecoveryIntervalMs() {
+            return recoveryIntervalMs;
+        }
+
+        public void setRecoveryIntervalMs(long recoveryIntervalMs) {
+            this.recoveryIntervalMs = Math.max(500, recoveryIntervalMs);
+        }
+
+        public int getRecoveryBatchSize() {
+            return recoveryBatchSize;
+        }
+
+        public void setRecoveryBatchSize(int recoveryBatchSize) {
+            this.recoveryBatchSize = Math.max(1, recoveryBatchSize);
+        }
+
+        public int getLeaseGracePeriodSeconds() {
+            return leaseGracePeriodSeconds;
+        }
+
+        public void setLeaseGracePeriodSeconds(int leaseGracePeriodSeconds) {
+            this.leaseGracePeriodSeconds = Math.max(0, leaseGracePeriodSeconds);
+        }
+
+        public int getMaxRetryAttempts() {
+            return maxRetryAttempts;
+        }
+
+        public void setMaxRetryAttempts(int maxRetryAttempts) {
+            this.maxRetryAttempts = Math.max(1, maxRetryAttempts);
+        }
+
+        public int getTempArtifactRetentionMinutes() {
+            return tempArtifactRetentionMinutes;
+        }
+
+        public void setTempArtifactRetentionMinutes(int tempArtifactRetentionMinutes) {
+            this.tempArtifactRetentionMinutes = Math.max(1, tempArtifactRetentionMinutes);
+        }
+
+        public int getWorkerPruneRetentionDays() {
+            return workerPruneRetentionDays;
+        }
+
+        public void setWorkerPruneRetentionDays(int workerPruneRetentionDays) {
+            this.workerPruneRetentionDays = Math.max(1, workerPruneRetentionDays);
         }
     }
 }

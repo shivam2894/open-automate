@@ -1,0 +1,40 @@
+# ===============================================================================
+# OpenAutomate Standalone Grid Worker Configuration Example
+# ===============================================================================
+# Copy this file to worker.properties and supply your environment values:
+#   java -jar openautomate-worker.jar --spring.config.additional-location=file:./worker.properties
+
+# Control Plane Connection Settings
+# Base URL of the OpenAutomate Control Plane (Tomcat 10 / Spring Boot)
+openautomate.worker.control-plane-url=https://egov-oam.pune.cdac.in
+
+# Bootstrap Authentication Token (generated on Control Plane or set via OPENAUTOMATE_GRID_BOOTSTRAP_TOKEN)
+# Must start with owk_boot_
+openautomate.worker.bootstrap-token=owk_boot_example_secret_token_12345
+
+# Unique worker identifier (leave blank to auto-generate from hostname + random UUID)
+# openautomate.worker.worker-id=worker-linux-runner-01
+
+# Concurrency limits (number of simultaneous browser test sessions)
+openautomate.worker.max-concurrency=2
+
+# Keep worker process alive in idle wait loop after handshake (default: true)
+openautomate.worker.keep-alive=true
+
+# HTTP network timeouts
+openautomate.worker.http.connect-timeout-seconds=10
+openautomate.worker.http.read-timeout-seconds=30
+
+# Retry & Exponential Backoff for transient network errors
+openautomate.worker.retry.max-attempts=5
+openautomate.worker.retry.initial-interval-ms=1000
+openautomate.worker.retry.max-interval-ms=10000
+openautomate.worker.retry.multiplier=2.0
+openautomate.worker.retry.jitter-factor=0.2
+
+# TLS / Certificates
+# WARNING: Only set trust-all-certificates to true in isolated local development environments!
+openautomate.worker.tls.trust-all-certificates=false
+# openautomate.worker.tls.trust-store-path=/etc/openautomate/worker-truststore.p12
+# openautomate.worker.tls.trust-store-password=changeit
+

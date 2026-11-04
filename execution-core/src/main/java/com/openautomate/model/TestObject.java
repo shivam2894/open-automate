@@ -22,6 +22,12 @@ public class TestObject {
     public TestObject() {
     }
 
+    public TestObject(String id, String name, List<TestObjectLocator> locators) {
+        this.id = id;
+        this.name = name;
+        this.locators = locators != null ? locators : new ArrayList<>();
+    }
+
     public TestObject(String schemaVersion, String id, String name, String description, String category,
                       List<TestObjectLocator> locators, String createdAt, String updatedAt) {
         this.schemaVersion = schemaVersion != null ? schemaVersion : "1.0";

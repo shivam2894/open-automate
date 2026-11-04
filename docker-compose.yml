@@ -1,0 +1,155 @@
+# ==============================================================================
+# OpenAutomate — Distributed Grid Docker Compose Stack
+# Architecture: Modular Monolith Control Plane + 3 Dedicated Browser Workers
+# Target OS: AlmaLinux 10 / RHEL 10 / Linux Containers
+# Base Volume: /data/open-automate
+# ==============================================================================
+
+version: '3.8'
+
+services:
+  # ----------------------------------------------------------------------------
+  # 1. PostgreSQL 16 Database
+  # ----------------------------------------------------------------------------
+  postgres:
+    image: postgres:16-alpine
+    container_name: openautomate-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-openautomate}
+      POSTGRES_USER: ${POSTGRES_USER:-openautomate_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-OpenAutomate@DB2026!}
+      PGDATA: /var/lib/postgresql/data/pgdata
+    volumes:
+      # Database storage isolated on persistent host path
+      - /data/open-automate/postgres:/var/lib/postgresql/data:Z
+    networks:
+      - openautomate-net
+    ports:
+      # Expose only on loopback for host maintenance/backup (optional)
+      - "127.0.0.1:5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-openautomate_user} -d ${POSTGRES_DB:-openautomate}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  # ----------------------------------------------------------------------------
+  # 2. OpenAutomate Control Plane (Modular Monolith: REST API, UI, Git, Scheduler)
+  # ----------------------------------------------------------------------------
+  control-plane:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.control-plane
+    image: openautomate-control-plane:0.1.0
+    container_name: openautomate-control-plane
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      # Control Plane Web UI and REST API
+      - "8080:8080"
+    environment:
+      PORT: 8080
+      OPENAUTOMATE_BASE_DIR: /data/open-automate
+      SPRING_PROFILES_ACTIVE: prod
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-openautomate}
+      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-openautomate_user}
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:-OpenAutomate@DB2026!}
+      OPENAUTOMATE_GRID_BOOTSTRAP_TOKEN: ${GRID_BOOTSTRAP_TOKEN:-owk_boot_super_secret_grid_token_999}
+      OPENAUTOMATE_INITIAL_ADMIN_EMAIL: ${INITIAL_ADMIN_EMAIL:-super_admin@cdac.in}
+      OPENAUTOMATE_INITIAL_ADMIN_PASSWORD: ${INITIAL_ADMIN_PASSWORD:-Admin@123456}
+      JAVA_OPTS: "-Xms512m -Xmx2048m -XX:+UseG1GC"
+    volumes:
+      # Authoritative single-root storage directory for artifacts, workspaces, logs
+      - /data/open-automate:/data/open-automate:Z
+    networks:
+      - openautomate-net
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:8080/actuator/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 30s
+
+  # ----------------------------------------------------------------------------
+  # 3. Dedicated Playwright Chromium Worker Container
+  # ----------------------------------------------------------------------------
+  worker-chromium:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.worker
+    image: openautomate-worker:0.1.0
+    container_name: openautomate-worker-chromium
+    restart: unless-stopped
+    depends_on:
+      control-plane:
+        condition: service_healthy
+    environment:
+      OPENAUTOMATE_WORKER_CONTROL_PLANE_URL: http://control-plane:8080
+      OPENAUTOMATE_WORKER_BOOTSTRAP_TOKEN: ${GRID_BOOTSTRAP_TOKEN:-owk_boot_super_secret_grid_token_999}
+      OPENAUTOMATE_WORKER_ID: worker-docker-chromium-01
+      OPENAUTOMATE_WORKER_MAX_CONCURRENCY: ${WORKER_CHROMIUM_CONCURRENCY:-2}
+      OPENAUTOMATE_WORKER_LABELS: chromium,linux,docker,almalinux10
+      FILTER_BROWSER: chromium
+      JAVA_OPTS: "-Xms256m -Xmx1024m -XX:+UseG1GC"
+    # Workers require ZERO inbound ports! Outbound HTTP/2 only.
+    networks:
+      - openautomate-net
+
+  # ----------------------------------------------------------------------------
+  # 4. Dedicated Playwright Firefox Worker Container
+  # ----------------------------------------------------------------------------
+  worker-firefox:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.worker
+    image: openautomate-worker:0.1.0
+    container_name: openautomate-worker-firefox
+    restart: unless-stopped
+    depends_on:
+      control-plane:
+        condition: service_healthy
+    environment:
+      OPENAUTOMATE_WORKER_CONTROL_PLANE_URL: http://control-plane:8080
+      OPENAUTOMATE_WORKER_BOOTSTRAP_TOKEN: ${GRID_BOOTSTRAP_TOKEN:-owk_boot_super_secret_grid_token_999}
+      OPENAUTOMATE_WORKER_ID: worker-docker-firefox-01
+      OPENAUTOMATE_WORKER_MAX_CONCURRENCY: ${WORKER_FIREFOX_CONCURRENCY:-2}
+      OPENAUTOMATE_WORKER_LABELS: firefox,linux,docker,almalinux10
+      FILTER_BROWSER: firefox
+      JAVA_OPTS: "-Xms256m -Xmx1024m -XX:+UseG1GC"
+    # Workers require ZERO inbound ports! Outbound HTTP/2 only.
+    networks:
+      - openautomate-net
+
+  # ----------------------------------------------------------------------------
+  # 5. Dedicated Playwright WebKit Worker Container
+  # ----------------------------------------------------------------------------
+  worker-webkit:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.worker
+    image: openautomate-worker:0.1.0
+    container_name: openautomate-worker-webkit
+    restart: unless-stopped
+    depends_on:
+      control-plane:
+        condition: service_healthy
+    environment:
+      OPENAUTOMATE_WORKER_CONTROL_PLANE_URL: http://control-plane:8080
+      OPENAUTOMATE_WORKER_BOOTSTRAP_TOKEN: ${GRID_BOOTSTRAP_TOKEN:-owk_boot_super_secret_grid_token_999}
+      OPENAUTOMATE_WORKER_ID: worker-docker-webkit-01
+      OPENAUTOMATE_WORKER_MAX_CONCURRENCY: ${WORKER_WEBKIT_CONCURRENCY:-2}
+      OPENAUTOMATE_WORKER_LABELS: webkit,linux,docker,almalinux10
+      FILTER_BROWSER: webkit
+      JAVA_OPTS: "-Xms256m -Xmx1024m -XX:+UseG1GC"
+    # Workers require ZERO inbound ports! Outbound HTTP/2 only.
+    networks:
+      - openautomate-net
+
+networks:
+  openautomate-net:
+    driver: bridge
+

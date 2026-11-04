@@ -84,6 +84,19 @@ public class SuiteExecutionService {
         this.datasetFormatRegistry = datasetFormatRegistry;
     }
 
+    private com.openautomate.service.execution.ExecutionHeartbeatService heartbeatService;
+    private com.openautomate.service.cluster.ClusterNodeRegistryService clusterNodeRegistryService;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setHeartbeatService(com.openautomate.service.execution.ExecutionHeartbeatService heartbeatService) {
+        this.heartbeatService = heartbeatService;
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setClusterNodeRegistryService(com.openautomate.service.cluster.ClusterNodeRegistryService clusterNodeRegistryService) {
+        this.clusterNodeRegistryService = clusterNodeRegistryService;
+    }
+
     private final ExecutorService suiteExecutor = Executors.newCachedThreadPool();
     private final ScheduledExecutorService suiteCleanupWatchdogExecutor = Executors.newSingleThreadScheduledExecutor(r -> {
         Thread t = new Thread(r, "suite-cleanup-watchdog");
@@ -507,6 +520,15 @@ public class SuiteExecutionService {
         result.setStartTime(Instant.now());
         result.setStatus(SuiteExecutionStatus.RUNNING);
 
+        String nodeId = clusterNodeRegistryService != null ? clusterNodeRegistryService.getNodeId() : "local-node";
+        String incId = clusterNodeRegistryService != null ? clusterNodeRegistryService.getIncarnationId() : "default";
+        String workerId = nodeId + ":" + incId + ":suite-coordinator";
+        result.setClaimedByWorker(workerId);
+        result.setClaimGeneration(1L);
+        int leaseTtl = heartbeatService != null ? heartbeatService.getLeaseTtlSeconds() : 300;
+        result.setClaimExpiresAt(Instant.now().plusSeconds(leaseTtl));
+        result.setLastHeartbeatAt(Instant.now());
+
         // Pre-populate testCaseResults and tasks with QUEUED status from immutable revision or filesystem
         List<SuiteExecutionTask> tasks = new ArrayList<>();
         List<TestCaseExecutionSummary> summaries = new ArrayList<>();
@@ -518,6 +540,9 @@ public class SuiteExecutionService {
             // Pre-persist initial suite execution record so foreign-key relations
             // (such as dataset_execution_snapshots referencing suite_executions) are valid
             historyService.saveExecutionReport(projectPath, result);
+            if (heartbeatService != null) {
+                heartbeatService.registerSuite(executionId, 1L, workerId);
+            }
 
             for (TestSuiteTestCaseLink link : snapshotLinks) {
                 String tcName = link.getTestCaseId();
@@ -759,6 +784,9 @@ public class SuiteExecutionService {
                 }
             }
         } catch (Exception ex) {
+            if (heartbeatService != null) {
+                heartbeatService.unregisterSuite(executionId);
+            }
             activeSuiteExecutions.remove(lockKey);
             result.setStatus(SuiteExecutionStatus.FAILED);
             result.setEndTime(Instant.now());
@@ -831,6 +859,9 @@ public class SuiteExecutionService {
                 result.setFailureSummary("Internal execution error: " + t.getMessage());
                 historyService.saveExecutionReport(projectPath, result);
             } finally {
+                if (heartbeatService != null) {
+                    heartbeatService.unregisterSuite(executionId);
+                }
                 org.springframework.security.core.context.SecurityContextHolder.clearContext();
                 activeSuiteContext.markCompleted();
                 activeSuiteContexts.remove(executionId);
@@ -1061,6 +1092,11 @@ public class SuiteExecutionService {
                 SuiteExecutionTask task = tasks.get(i);
                 TestCaseExecutionSummary summary = result.getTestCaseResults().get(i);
 
+                if (heartbeatService != null && heartbeatService.isSuiteFenced(result.getSuiteExecutionId())) {
+                    log.warn("Suite execution {} is fenced out. Halting remaining tasks.", result.getSuiteExecutionId());
+                    stoppedEarly = true;
+                }
+
                 if (stoppedEarly || (activeSuiteContext != null && activeSuiteContext.isCancellationRequested())) {
                     summary.setStatus(TestCaseExecutionSummaryStatus.NOT_RUN);
                     notRun++;
@@ -1287,6 +1323,11 @@ public class SuiteExecutionService {
                 final SuiteExecutionTask task = tasks.get(index);
                 final TestCaseExecutionSummary summary = result.getTestCaseResults().get(index);
 
+                if (heartbeatService != null && heartbeatService.isSuiteFenced(result.getSuiteExecutionId())) {
+                    log.warn("Suite execution {} is fenced out. Halting parallel scheduling.", result.getSuiteExecutionId());
+                    stoppedEarly.set(true);
+                }
+
                 if (stoppedEarly.get() || (activeSuiteContext != null && activeSuiteContext.isCancellationRequested())) {
                     summary.setStatus(TestCaseExecutionSummaryStatus.NOT_RUN);
                     notRun.incrementAndGet();
@@ -1304,6 +1345,11 @@ public class SuiteExecutionService {
                     completionLatch.countDown();
                     stoppedEarly.set(true);
                     continue;
+                }
+
+                if (heartbeatService != null && heartbeatService.isSuiteFenced(result.getSuiteExecutionId())) {
+                    log.warn("Suite execution {} is fenced out. Halting parallel scheduling.", result.getSuiteExecutionId());
+                    stoppedEarly.set(true);
                 }
 
                 if (stoppedEarly.get() || (activeSuiteContext != null && activeSuiteContext.isCancellationRequested())) {
@@ -1333,7 +1379,12 @@ public class SuiteExecutionService {
                         // 1. Acquire gatekeeper permit (enforces project <= 8 and global <= 16 limits)
                         permit = concurrencyGatekeeper.acquirePermit(result.getProjectId(), 30, TimeUnit.SECONDS);
 
-                        if (stoppedEarly.get() || (activeSuiteContext != null && activeSuiteContext.isCancellationRequested())) {
+                        if (heartbeatService != null && heartbeatService.isSuiteFenced(result.getSuiteExecutionId())) {
+                    log.warn("Suite execution {} is fenced out. Halting parallel scheduling.", result.getSuiteExecutionId());
+                    stoppedEarly.set(true);
+                }
+
+                if (stoppedEarly.get() || (activeSuiteContext != null && activeSuiteContext.isCancellationRequested())) {
                             summary.setStatus(TestCaseExecutionSummaryStatus.NOT_RUN);
                             notRun.incrementAndGet();
                             return;

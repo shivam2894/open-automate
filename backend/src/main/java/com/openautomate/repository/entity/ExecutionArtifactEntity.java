@@ -11,7 +11,11 @@ import java.util.Objects;
 import java.util.UUID;
 
 @Entity
-@Table(name = "execution_artifacts")
+@Table(name = "execution_artifacts", uniqueConstraints = {
+        @UniqueConstraint(name = "uq_artifacts_idempotency", columnNames = {
+                "execution_id", "claim_generation", "idempotency_key"
+        })
+})
 public class ExecutionArtifactEntity {
 
     @Id
@@ -59,6 +63,27 @@ public class ExecutionArtifactEntity {
 
     @Column(name = "claim_generation", nullable = false)
     private long claimGeneration = 1L;
+
+    @Column(name = "assignment_id", length = 64)
+    private String assignmentId;
+
+    @Column(name = "worker_id", length = 64)
+    private String workerId;
+
+    @Column(name = "worker_incarnation_id", length = 36)
+    private String workerIncarnationId;
+
+    @Column(name = "data_iteration_index")
+    private Integer dataIterationIndex;
+
+    @Column(name = "idempotency_key", length = 128)
+    private String idempotencyKey;
+
+    @Column(name = "upload_status", length = 32, nullable = false)
+    private String uploadStatus = "COMPLETED";
+
+    @Column(name = "uploaded_at", nullable = false)
+    private Instant uploadedAt = Instant.now();
 
     public ExecutionArtifactEntity() {
     }
@@ -252,6 +277,62 @@ public class ExecutionArtifactEntity {
 
     public void setClaimGeneration(long claimGeneration) {
         this.claimGeneration = claimGeneration;
+    }
+
+    public String getAssignmentId() {
+        return assignmentId;
+    }
+
+    public void setAssignmentId(String assignmentId) {
+        this.assignmentId = assignmentId;
+    }
+
+    public String getWorkerId() {
+        return workerId;
+    }
+
+    public void setWorkerId(String workerId) {
+        this.workerId = workerId;
+    }
+
+    public String getWorkerIncarnationId() {
+        return workerIncarnationId;
+    }
+
+    public void setWorkerIncarnationId(String workerIncarnationId) {
+        this.workerIncarnationId = workerIncarnationId;
+    }
+
+    public Integer getDataIterationIndex() {
+        return dataIterationIndex;
+    }
+
+    public void setDataIterationIndex(Integer dataIterationIndex) {
+        this.dataIterationIndex = dataIterationIndex;
+    }
+
+    public String getIdempotencyKey() {
+        return idempotencyKey;
+    }
+
+    public void setIdempotencyKey(String idempotencyKey) {
+        this.idempotencyKey = idempotencyKey;
+    }
+
+    public String getUploadStatus() {
+        return uploadStatus;
+    }
+
+    public void setUploadStatus(String uploadStatus) {
+        this.uploadStatus = uploadStatus;
+    }
+
+    public Instant getUploadedAt() {
+        return uploadedAt;
+    }
+
+    public void setUploadedAt(Instant uploadedAt) {
+        this.uploadedAt = uploadedAt;
     }
 
     @Override

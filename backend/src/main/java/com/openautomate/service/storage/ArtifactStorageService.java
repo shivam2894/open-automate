@@ -149,4 +149,21 @@ public interface ArtifactStorageService {
      * Detects MIME content type based on file extension and standard web formats.
      */
     String detectContentType(String relativeKey);
+
+    /**
+     * Cleans up orphaned temporary upload files (.tmp-*) older than the specified duration.
+     *
+     * @param olderThan the minimum age of temporary files to clean up
+     * @return the number of deleted temporary files
+     */
+    default int cleanupOrphanedTempFiles(java.time.Duration olderThan) {
+        return 0;
+    }
+
+    /**
+     * Checks if a temporary file path is currently registered to an active in-flight upload.
+     */
+    default boolean isActivelyUploading(Path path) {
+        return false;
+    }
 }
