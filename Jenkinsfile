@@ -24,12 +24,12 @@ pipeline {
     parameters {
         string(
             name: 'VM_HOST',
-            defaultValue: '192.168.1.100',
+            defaultValue: 'egov-oam.pune.cdac.in',
             description: 'IP address or hostname of the remote AlmaLinux 10 VM'
         )
         string(
             name: 'VM_USER',
-            defaultValue: 'almalinux',
+            defaultValue: 'egov',
             description: 'SSH user account on the AlmaLinux 10 VM (must have docker permissions)'
         )
         string(
