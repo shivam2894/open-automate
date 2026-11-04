@@ -113,54 +113,35 @@ pipeline {
                         sh "${sshCmd} 'docker --version && docker compose version'"
 
                         echo "Ensuring persistent storage root exists on VM (${DATA_BASE_DIR})..."
-                        sh """${sshCmd} '
-                            HAS_SUDO=0
-                            if sudo -n true 2>/dev/null; then
-                                HAS_SUDO=1
-                            fi
+                        def checkDirsCmd = "${sshCmd} 'test -d \"${DATA_BASE_DIR}\" && test -d \"${REMOTE_DEPLOY_DIR}\"'"
+                        def dirsExist = (sh(script: checkDirsCmd, returnStatus: true) == 0)
 
-                            # 1. Verify or create persistent storage root (/data/open-automate)
-                            if [ ! -d "${DATA_BASE_DIR}" ]; then
-                                if [ "\$HAS_SUDO" -eq 1 ]; then
-                                    echo "Creating ${DATA_BASE_DIR} directory structure with sudo..."
-                                    sudo -n mkdir -p ${DATA_BASE_DIR}/{postgres,workspaces,artifacts,logs,data,downloads}
-                                    sudo -n chmod -R 775 ${DATA_BASE_DIR}
-                                    sudo -n chown -R root:docker ${DATA_BASE_DIR} 2>/dev/null || true
-                                    sudo -n chcon -Rt svirt_sandbox_file_t ${DATA_BASE_DIR} 2>/dev/null || true
-                                else
-                                    echo ""
-                                    echo "==============================================================================="
-                                    echo "PREREQUISITE MISSING: Storage directory ${DATA_BASE_DIR} does not exist on VM!"
-                                    echo "User [${params.VM_USER}] does not have passwordless sudo permission to create it."
-                                    echo ""
-                                    echo "Please run this ONE-TIME command on your AlmaLinux 10 VM (${params.VM_HOST}):"
-                                    echo "  sudo mkdir -p ${DATA_BASE_DIR}/{postgres,workspaces,artifacts,logs,data,downloads}"
-                                    echo "  sudo mkdir -p ${REMOTE_DEPLOY_DIR}"
-                                    echo "  sudo chmod -R 775 ${DATA_BASE_DIR} ${REMOTE_DEPLOY_DIR}"
-                                    echo "  sudo chown -R ${params.VM_USER}:docker ${REMOTE_DEPLOY_DIR}"
-                                    echo "  sudo chcon -Rt svirt_sandbox_file_t ${DATA_BASE_DIR}"
-                                    echo ""
-                                    echo "OR grant passwordless sudo to user [${params.VM_USER}]:"
-                                    echo "  echo \"${params.VM_USER} ALL=(ALL) NOPASSWD: ALL\" | sudo tee /etc/sudoers.d/${params.VM_USER}"
-                                    echo "==============================================================================="
-                                    exit 1
-                                fi
-                            fi
+                        if (!dirsExist) {
+                            echo "Directories missing on remote VM. Attempting creation via sudo -n (if permitted)..."
+                            def tryCreateCmd = "${sshCmd} 'sudo -n mkdir -p \"${DATA_BASE_DIR}\"/{postgres,workspaces,artifacts,logs,data,downloads} \"${REMOTE_DEPLOY_DIR}\" && sudo -n chmod -R 775 \"${DATA_BASE_DIR}\" \"${REMOTE_DEPLOY_DIR}\" && sudo -n chown -R ${params.VM_USER}:docker \"${REMOTE_DEPLOY_DIR}\" && sudo -n chcon -Rt svirt_sandbox_file_t \"${DATA_BASE_DIR}\" 2>/dev/null || true'"
+                            sh(script: tryCreateCmd, returnStatus: true)
 
-                            # 2. Verify or create deployment directory (/opt/openautomate)
-                            if [ ! -d "${REMOTE_DEPLOY_DIR}" ]; then
-                                if [ "\$HAS_SUDO" -eq 1 ]; then
-                                    sudo -n mkdir -p ${REMOTE_DEPLOY_DIR}
-                                    sudo -n chown -R ${params.VM_USER}:${params.VM_USER} ${REMOTE_DEPLOY_DIR}
-                                    sudo -n chmod 755 ${REMOTE_DEPLOY_DIR}
-                                else
-                                    mkdir -p ${REMOTE_DEPLOY_DIR} 2>/dev/null || {
-                                        echo "ERROR: Cannot create ${REMOTE_DEPLOY_DIR}. Please run: sudo mkdir -p ${REMOTE_DEPLOY_DIR} && sudo chown -R ${params.VM_USER}:docker ${REMOTE_DEPLOY_DIR}"
-                                        exit 1
-                                    }
-                                fi
-                            fi
-                        '"""
+                            // Re-verify if directories exist now
+                            def recheck = (sh(script: checkDirsCmd, returnStatus: true) == 0)
+                            if (!recheck) {
+                                echo "==============================================================================="
+                                echo "PREREQUISITE MISSING: Required storage directories do not exist on AlmaLinux VM!"
+                                echo "Target host: ${params.VM_HOST} (user: ${params.VM_USER})"
+                                echo ""
+                                echo "Please run this ONE-TIME command directly on your AlmaLinux 10 VM terminal:"
+                                echo "  sudo mkdir -p ${DATA_BASE_DIR}/{postgres,workspaces,artifacts,logs,data,downloads}"
+                                echo "  sudo mkdir -p ${REMOTE_DEPLOY_DIR}"
+                                echo "  sudo chmod -R 775 ${DATA_BASE_DIR} ${REMOTE_DEPLOY_DIR}"
+                                echo "  sudo chown -R ${params.VM_USER}:docker ${REMOTE_DEPLOY_DIR}"
+                                echo "  sudo chcon -Rt svirt_sandbox_file_t ${DATA_BASE_DIR}"
+                                echo ""
+                                echo "OR grant passwordless sudo to user [${params.VM_USER}] on the VM:"
+                                echo "  echo '${params.VM_USER} ALL=(ALL) NOPASSWD: ALL' | sudo tee /etc/sudoers.d/${params.VM_USER}"
+                                echo "==============================================================================="
+                                error("Missing required directories on remote VM: ${DATA_BASE_DIR} or ${REMOTE_DEPLOY_DIR}")
+                            }
+                        }
+                        echo "Directories ${DATA_BASE_DIR} and ${REMOTE_DEPLOY_DIR} verified on remote VM."
                     }
                 }
             }
