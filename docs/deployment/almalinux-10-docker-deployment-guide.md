@@ -446,6 +446,7 @@ You can view traces in the built-in Trace Viewer in OpenAutomate or download the
 
 | Issue | Root Cause | Solution |
 | :--- | :--- | :--- |
+| **`failed to bind host port 127.0.0.1:5432: address already in use`** | PostgreSQL or another database service is already running on the host OS on port 5432. | Redundant host port binding was removed from `docker-compose.prod.yml`; PostgreSQL communicates with Control Plane strictly over the internal Docker network `openautomate-net`. |
 | **`sudo: a password is required` or `a terminal is required`** | Automated SSH session cannot prompt for password when running `sudo`. | Either configure passwordless sudo (`echo "$USER ALL=(ALL) NOPASSWD: ALL" \| sudo tee /etc/sudoers.d/$USER`), or run the one-time directory creation commands in Section 4.3 manually in an interactive terminal on the VM. |
 | **`Permission denied (publickey,...)` during SSH** | Stricter permissions or SELinux context required on `~/.ssh` on AlmaLinux 10. | Run on VM: `chmod 700 ~/.ssh && chmod 600 ~/.ssh/authorized_keys && restorecon -R -v ~/.ssh`. |
 | **`permission denied while trying to connect to the docker API at unix:///var/run/docker.sock`** | User inside Jenkins container lacks permissions to write to mounted socket. | Run on Jenkins host: `docker exec -u 0 <jenkins_container_name> chmod 666 /var/run/docker.sock`. |
