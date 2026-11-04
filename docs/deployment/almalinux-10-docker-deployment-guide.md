@@ -1,4 +1,4 @@
-ygt# OpenAutomate — AlmaLinux 10 Docker Deployment Guide
+# OpenAutomate — AlmaLinux 10 Docker Deployment Guide
 ## Complete Guide to Dockerizing Workers, Control Plane & Persistent Storage (`/data/open-automate`)
 
 > **Target OS**: AlmaLinux 10 (x86_64 / aarch64)  
@@ -155,22 +155,26 @@ The host directory `/data/open-automate` serves as the **Single Authoritative Pe
 - **`workspaces/`**: All test definitions (YAML files) are versioned in Git repositories managed by JGit inside the Control Plane.
 - **`logs/`**: Structured JSON/text application and audit logs viewable in the Admin Log Explorer.
 
-### 4.3 AlmaLinux 10 SELinux Configuration (CRITICAL STEP)
-AlmaLinux 10 enforces SELinux by default (`Enforcing`). If you mount host directories into Docker without setting the correct SELinux security context, the containers will fail with **`Permission Denied`**.
+### 4.3 Host Directory Creation, Permissions & AlmaLinux 10 SELinux Configuration (CRITICAL STEP)
+AlmaLinux 10 enforces SELinux by default (`Enforcing`). If you mount host directories into Docker without setting the correct SELinux security context (`svirt_sandbox_file_t`), the containers will fail with **`Permission Denied`**. Additionally, the deployment directory `/opt/openautomate` must be owned by the deployment user so that CI/CD pipelines (or manual SSH transfers) can write `docker-compose.yml` and `.env` files without root permission errors.
 
-Run the following commands once on the host VM before starting Docker:
+Run the following commands once on the AlmaLinux 10 host VM before starting Docker:
 
 ```bash
-# 1. Create the persistent root directory structure
+# 1. Create the persistent root directory structure and deployment directory
 sudo mkdir -p /data/open-automate/{postgres,workspaces,artifacts,logs,data,downloads}
+sudo mkdir -p /opt/openautomate
 
-# 2. Grant permissions (UID 1001 is the container openautomate user; UID 70/999 is postgres)
-sudo chmod -R 775 /data/open-automate
+# 2. Grant permissions
+# - /data/open-automate: 775 permissions for Docker containers (UID 1001 for control-plane, UID 70/999 for postgres)
+# - /opt/openautomate: owned by your deployment user (e.g. egov) and docker group
+sudo chmod -R 775 /data/open-automate /opt/openautomate
+sudo chown -R $USER:docker /opt/openautomate
 
 # 3. Apply SELinux container volume context (svirt_sandbox_file_t)
 sudo chcon -Rt svirt_sandbox_file_t /data/open-automate
 
-# 4. Make SELinux label persistent across filesystem relabels
+# 4. Make SELinux label persistent across filesystem relabels and reboot
 sudo semanage fcontext -a -t svirt_sandbox_file_t "/data/open-automate(/.*)?" 2>/dev/null || true
 ```
 
@@ -178,7 +182,9 @@ sudo semanage fcontext -a -t svirt_sandbox_file_t "/data/open-automate(/.*)?" 2>
 
 ## 5. Step-by-Step Deployment on AlmaLinux 10 VM
 
-### Step 1: Install Docker Engine & Docker Compose on AlmaLinux 10
+### Step 1: Install Docker Engine, Compose & Buildx on AlmaLinux 10
+
+Execute the following commands on the fresh AlmaLinux 10 VM:
 
 ```bash
 # 1. Remove conflicting default Podman packages if present
@@ -187,89 +193,159 @@ sudo dnf remove -y podman buildah
 # 2. Add the official Docker CE repository
 sudo dnf config-manager --add-repo https://download.docker.com/linux/centos/docker-ce.repo
 
-# 3. Install Docker Engine, CLI, Containerd, and Docker Compose plugin
+# 3. Install Docker Engine, CLI, Containerd, Buildx, and Docker Compose plugin
 sudo dnf install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
 
 # 4. Enable and start Docker service
 sudo systemctl enable --now docker
 
-# 5. Add your current user to the docker group (optional, avoids typing sudo)
+# 5. Add your deployment user (e.g. egov) to the docker group
 sudo usermod -aG docker $USER
 newgrp docker
 
-# 6. Verify Docker installation
+# 6. Verify Docker, Compose, and Buildx installations
 docker --version
 docker compose version
+docker buildx version
+```
 
-# 7. Find your running Jenkins container name or ID
+---
+
+### Step 2: Configure SSH Authentication & SELinux Hardening (For Remote Access / CI/CD)
+
+If deploying remotely via Jenkins, SSH, or CI/CD pipelines, configure passwordless SSH authentication and strict permissions on the AlmaLinux 10 VM:
+
+```bash
+# 1. Ensure the user's .ssh directory exists with strict permissions (700)
+mkdir -p ~/.ssh
+chmod 700 ~/.ssh
+
+# 2. Ensure authorized_keys exists with strict read/write permissions (600)
+touch ~/.ssh/authorized_keys
+chmod 600 ~/.ssh/authorized_keys
+
+# 3. Append your local PC / Jenkins public key into ~/.ssh/authorized_keys:
+# cat ~/.ssh/your_deploy_key.pub >> ~/.ssh/authorized_keys
+
+# 4. CRITICAL: Restore SELinux security context on the SSH directory
+# (If keys are created or copied manually, SELinux may block SSH key authentication)
+restorecon -R -v ~/.ssh
+
+# 5. Verify from your client PC / Jenkins host that passwordless SSH works:
+# ssh -i ~/.ssh/your_deploy_key <user>@<ALMALINUX_VM_IP> "docker ps"
+```
+
+---
+
+### Step 3: CI/CD Runner Setup (If Running Jenkins in a Docker Container)
+
+If your Jenkins controller or agent runs inside a Docker container (Docker-out-of-Docker with mounted `/var/run/docker.sock`), run these one-time commands on the machine running Jenkins:
+
+#### 1. Grant Docker Socket Access to the Jenkins Container
+```bash
+# Find the Jenkins container name or ID
 docker ps
-# 8. Grant read/write permissions to the mounted docker socket inside the Jenkins container:
-docker exec -u 0 -it <your_jenkins_container_name> chmod 666 /var/run/docker.sock
+
+# Grant read/write access to the mounted docker.sock inside the Jenkins container:
+docker exec -u 0 <jenkins_container_name> chmod 666 /var/run/docker.sock
 ```
+
+#### 2. Install `docker-buildx` Plugin inside the Jenkins Container (If Missing)
+If running `docker exec <jenkins_container> docker buildx version` returns `docker: unknown command: docker buildx`:
+```bash
+# 1. Create docker CLI plugin directory inside Jenkins container
+docker exec -u 0 <jenkins_container_name> mkdir -p /usr/local/lib/docker/cli-plugins
+
+# 2. Download official docker-buildx static binary
+docker exec -u 0 <jenkins_container_name> curl -SL \
+  https://github.com/docker/buildx/releases/download/v0.21.1/buildx-v0.21.1.linux-amd64 \
+  -o /usr/local/lib/docker/cli-plugins/docker-buildx
+
+# 3. Make executable
+docker exec -u 0 <jenkins_container_name> chmod +x /usr/local/lib/docker/cli-plugins/docker-buildx
+
+# 4. Verify as the unprivileged jenkins user:
+docker exec -u jenkins <jenkins_container_name> docker buildx version
+```
+
+> [!NOTE]
+> The OpenAutomate [`Jenkinsfile`](file:///Users/shivam/Desktop/open-automate/Jenkinsfile) includes automatic dual-builder fallback logic: if `docker buildx` is not detected in the runner environment, it automatically falls back to standard `DOCKER_DEFAULT_PLATFORM=linux/amd64 docker build` so pipeline builds never fail with code 125.
 
 ---
 
-### Step 2: Clone Repository & Prepare Directory
+### Step 4: Choose Your Deployment Workflow
 
-```bash
-# Clone the repository onto the AlmaLinux 10 VM
-git clone https://github.com/your-org/open-automate.git /opt/openautomate-src
-cd /opt/openautomate-src
-```
+#### Workflow A: Remote Automated CI/CD Deployment via Jenkins Pipeline (Recommended for Production)
+In this workflow, your AlmaLinux 10 VM stays pure and minimal (no Git source, no Maven, no Node.js). Jenkins builds Docker images on your PC/agent and streams them directly into `docker load` on the VM.
 
----
-
-### Step 3: Configure Environment Secrets (`.env`)
-
-Copy the provided environment template to `.env`:
-
-```bash
-cp .env.docker.example .env
-```
-
-Edit `.env` using `nano` or `vi` to set secure passwords:
-
-```ini
-# Database Password
-POSTGRES_PASSWORD=MySecurePostgresPassword2026!
-
-# Initial Super Admin User (created on first boot)
-INITIAL_ADMIN_EMAIL=super_admin@cdac.in
-INITIAL_ADMIN_PASSWORD=Admin@SecurePass2026!
-
-# High-entropy shared secret for worker registration (must start with owk_boot_)
-GRID_BOOTSTRAP_TOKEN=owk_boot_cdac_prod_grid_cluster_secret_987654321
-
-# Concurrent test execution limits per worker container
-WORKER_CHROMIUM_CONCURRENCY=2
-WORKER_FIREFOX_CONCURRENCY=2
-WORKER_WEBKIT_CONCURRENCY=2
-```
+1. Ensure `/opt/openautomate` is ready on the AlmaLinux 10 VM:
+   ```bash
+   sudo mkdir -p /opt/openautomate
+   sudo chown -R $USER:docker /opt/openautomate
+   sudo chmod 755 /opt/openautomate
+   ```
+2. In Jenkins, open the `openautomate-remote-deploy` pipeline job.
+3. Click **Build with Parameters**:
+   - `VM_HOST`: `egov-oam.pune.cdac.in` (or your AlmaLinux 10 VM IP/hostname)
+   - `VM_USER`: `egov` (or your SSH username)
+   - `SSH_CREDENTIAL_ID`: `almalinux-ssh-key`
+   - `TARGET_PLATFORM`: `linux/amd64`
+   - `ACTION`: `deploy`
+4. Click **Build**.
+5. The pipeline automatically:
+   - Validates SSH connectivity and prerequisites on AlmaLinux 10.
+   - Builds `openautomate-control-plane:0.1.0` and `openautomate-worker:0.1.0` locally.
+   - Transfers `docker-compose.prod.yml` and `.env.docker.example` to `/opt/openautomate/`.
+   - Streams compressed images over SSH into `docker load`.
+   - Executes `docker compose up -d --remove-orphans`.
+   - Verifies container health against `http://localhost:8080/actuator/health`.
 
 ---
 
-### Step 4: Build the Docker Images
+#### Workflow B: Direct Local Deployment on AlmaLinux 10 VM (Building from Source)
+If you prefer building and running directly on the AlmaLinux 10 VM without Jenkins:
 
-Build both images directly using Docker BuildKit:
+1. **Clone Repository & Prepare Directory**:
+   ```bash
+   git clone https://github.com/shivam2894/open-automate.git /opt/openautomate-src
+   cd /opt/openautomate-src
+   ```
 
-```bash
-# 1. Build the Control Plane (Modular Monolith backend + React frontend)
-docker compose build control-plane
+2. **Ensure Worker Entrypoint is Executable (Mandatory)**:
+   ```bash
+   chmod +x docker/entrypoint-worker.sh
+   ```
+   *(If this file lacks executable permissions, worker containers will fail on startup with `exec: /entrypoint.sh: permission denied`).*
 
-# 2. Build the Grid Worker image (Playwright 1.48.0 + OpenJDK 17 + Worker daemon)
-docker compose build worker-chromium
-```
+3. **Configure Environment Secrets (`.env`)**:
+   ```bash
+   cp .env.docker.example .env
+   nano .env
+   ```
+   Set your passwords and tokens:
+   ```ini
+   POSTGRES_PASSWORD=MySecurePostgresPassword2026!
+   INITIAL_ADMIN_EMAIL=super_admin@cdac.in
+   INITIAL_ADMIN_PASSWORD=Admin@SecurePass2026!
+   GRID_BOOTSTRAP_TOKEN=owk_boot_cdac_prod_grid_cluster_secret_987654321
+   WORKER_CHROMIUM_CONCURRENCY=2
+   WORKER_FIREFOX_CONCURRENCY=2
+   WORKER_WEBKIT_CONCURRENCY=2
+   ```
 
-*(Note: `worker-chromium`, `worker-firefox`, and `worker-webkit` share the exact same base image `openautomate-worker:0.1.0`; building one builds them all).*
+4. **Build the Docker Images**:
+   ```bash
+   # 1. Build the Control Plane (Modular Monolith backend + React frontend)
+   docker compose build control-plane
 
----
+   # 2. Build the Grid Worker image (Playwright 1.48.0 + OpenJDK 17 + Worker daemon)
+   docker compose build worker-chromium
+   ```
 
-### Step 5: Start the Distributed Grid Stack
-
-```bash
-# Launch PostgreSQL, Control Plane, and the 3 Browser Workers in background
-docker compose up -d
-```
+5. **Start the Distributed Grid Stack**:
+   ```bash
+   docker compose up -d
+   ```
 
 Check the startup status:
 
@@ -289,7 +365,7 @@ openautomate-worker-webkit    openautomate-worker:0.1.0         "/entrypoint.sh"
 
 ---
 
-### Step 6: Verify Deployment
+### Step 5: Verify Deployment
 
 #### 1. Check Control Plane Logs
 ```bash
@@ -360,15 +436,20 @@ ls -lh /data/open-automate/artifacts/
 ```
 You can view traces in the built-in Trace Viewer in OpenAutomate or download them directly from the execution history page.
 
-### 7.4 Common Troubleshooting Scenarios
+### 7.4 Comprehensive Troubleshooting Scenarios
 
 | Issue | Root Cause | Solution |
 | :--- | :--- | :--- |
-| **`Permission denied` when container starts** | SELinux blocking host mount `/data/open-automate` | Run `sudo chcon -Rt svirt_sandbox_file_t /data/open-automate` on the host VM. |
-| **Worker logs `401 Unauthorized` / `Bootstrap token invalid`** | Token mismatch | Ensure `GRID_BOOTSTRAP_TOKEN` in `.env` exactly matches what `control-plane` is configured with. |
-| **Browser launch failure in container** | Missing shared libraries (if using non-official image) | Always use `mcr.microsoft.com/playwright/java:v1.48.0-noble` as specified in `docker/Dockerfile.worker`. |
-| **Web UI inaccessible from remote PC** | Firewall blocking port 8080 | Run `sudo firewall-cmd --permanent --add-port=8080/tcp && sudo firewall-cmd --reload`. |
-| **Out of memory error during parallel tests** | Container memory limit too low | Increase Docker memory limit or set `JAVA_OPTS="-Xms512m -Xmx1536m"` in `docker-compose.yml`. |
+| **`Permission denied (publickey,...)` during SSH** | Stricter permissions or SELinux context required on `~/.ssh` on AlmaLinux 10. | Run on VM: `chmod 700 ~/.ssh && chmod 600 ~/.ssh/authorized_keys && restorecon -R -v ~/.ssh`. |
+| **`permission denied while trying to connect to the docker API at unix:///var/run/docker.sock`** | User inside Jenkins container lacks permissions to write to mounted socket. | Run on Jenkins host: `docker exec -u 0 <jenkins_container_name> chmod 666 /var/run/docker.sock`. |
+| **`unknown flag: --platform` or `docker: unknown command: docker buildx`** | Jenkins agent container lacks `docker-buildx` CLI plugin. | Download official binary into `/usr/local/lib/docker/cli-plugins/docker-buildx` and `chmod +x` (or use the updated `Jenkinsfile` which automatically falls back to standard `docker build`). |
+| **`Permission denied` copying to `/opt/openautomate` via SCP** | `/opt/openautomate` was created by root or with wrong owner. | Run on VM: `sudo chown -R $USER:docker /opt/openautomate && sudo chmod 755 /opt/openautomate`. |
+| **`exec: /entrypoint.sh: permission denied` on worker startup** | `docker/entrypoint-worker.sh` was not marked executable before build. | Run `chmod +x docker/entrypoint-worker.sh` and rebuild worker image (`docker compose build worker-chromium`). |
+| **`Permission denied` when container starts** | SELinux blocking host mount `/data/open-automate`. | Run `sudo chcon -Rt svirt_sandbox_file_t /data/open-automate` on the host VM. |
+| **Web UI / Actuator inaccessible (`curl: (7) Failed to connect to port 8080`)** | Host firewall (`firewalld`) blocking port 8080. | Run `sudo firewall-cmd --permanent --add-port=8080/tcp && sudo firewall-cmd --reload`. |
+| **Worker logs `401 Unauthorized` / `Bootstrap token invalid`** | Shared secret mismatch between Control Plane and Worker. | Ensure `GRID_BOOTSTRAP_TOKEN` in `.env` starts with `owk_boot_` and matches in both containers. |
+| **Browser launch failure in container** | Missing shared libraries (if using non-official image). | Always use `mcr.microsoft.com/playwright/java:v1.48.0-noble` as specified in `docker/Dockerfile.worker`. |
+| **Out of memory error during parallel tests** | Container memory limit too low for concurrent browser tabs. | Increase Docker memory limit or adjust `JAVA_OPTS="-Xms512m -Xmx1536m"` in `.env`. |
 
 ---
 
