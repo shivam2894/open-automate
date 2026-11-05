@@ -25,7 +25,7 @@ COPY execution-core/src ./execution-core/src
 COPY worker/src ./worker/src
 
 # Package worker fat jar
-RUN mvn -B clean package -pl worker -am -DskipTests
+RUN --mount=type=cache,target=/root/.m2 mvn -B clean package -pl worker -am -DskipTests
 
 # ------------------------------------------------------------------------------
 # Stage 2: Runtime image with Microsoft Playwright Linux dependencies
