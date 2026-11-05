@@ -52,6 +52,18 @@ class SecurityConfigurationIntegrationTest {
     }
 
     @Test
+    void unauthenticatedAccess_toRoot_returns200OkOrForward() throws Exception {
+        mockMvc.perform(get("/"))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    void unauthenticatedAccess_toSpaLoginRoute_returns200OkOrForward() throws Exception {
+        mockMvc.perform(get("/login"))
+                .andExpect(status().isOk());
+    }
+
+    @Test
     void unauthenticatedAccess_toActuatorBeans_returns401Unauthorized() throws Exception {
         mockMvc.perform(get("/actuator/beans"))
                 .andExpect(status().isUnauthorized());

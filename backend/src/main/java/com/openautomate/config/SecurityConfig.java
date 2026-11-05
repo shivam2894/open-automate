@@ -146,11 +146,28 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/actuator/health", "/actuator/health/**", "/actuator/info").permitAll()
                         .requestMatchers("/error").permitAll()
                         .requestMatchers("/trace-viewer/**").permitAll()
+                        .requestMatchers(HttpMethod.GET,
+                                "/",
+                                "/index.html",
+                                "/assets/**",
+                                "/favicon.ico",
+                                "/favicon*.png",
+                                "/*.png",
+                                "/*.svg",
+                                "/*.ico",
+                                "/*.json",
+                                "/login",
+                                "/workspace/**",
+                                "/settings/**",
+                                "/admin/**",
+                                "/projects/**"
+                        ).permitAll()
                         .requestMatchers("/api/v1/grid/**").hasAuthority(GridWorkerPrincipal.ROLE_GRID_WORKER)
                         .requestMatchers("/api/v1/admin/**").hasRole("ADMIN")
                         .requestMatchers("/actuator/**").hasRole("ADMIN")
                         .requestMatchers("/api/v1/auth/**").authenticated()
                         .requestMatchers(HttpMethod.GET, "/api/v1/downloads/**").authenticated()
+                        .requestMatchers("/api/**").authenticated()
                         .anyRequest().authenticated())
                 .exceptionHandling(ex -> ex
                         .authenticationEntryPoint(authenticationEntryPoint)
