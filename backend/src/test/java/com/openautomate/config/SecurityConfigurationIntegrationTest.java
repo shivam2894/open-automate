@@ -46,6 +46,18 @@ class SecurityConfigurationIntegrationTest {
     }
 
     @Test
+    void unauthenticatedAccess_toActuatorHealth_returns200Ok() throws Exception {
+        mockMvc.perform(get("/actuator/health"))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    void unauthenticatedAccess_toActuatorBeans_returns401Unauthorized() throws Exception {
+        mockMvc.perform(get("/actuator/beans"))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
     void unauthenticatedAccess_toProtectedEndpoint_returns401Unauthorized() throws Exception {
         mockMvc.perform(get("/api/v1/workspace/default-location"))
                 .andExpect(status().isUnauthorized());

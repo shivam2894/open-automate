@@ -166,8 +166,8 @@ sudo mkdir -p /data/open-automate/{postgres,workspaces,artifacts,logs,data,downl
 sudo mkdir -p /opt/openautomate
 
 # 2. Grant permissions
-# - /data/open-automate: 775 permissions for Docker containers (UID 1001 for control-plane, UID 70/999 for postgres)
-# - /opt/openautomate: owned by your deployment user (e.g. egov) and docker group
+# - /data/open-automate writable subdirectories: owned by container application UID 1001 (openautomate)
+sudo chown -R 1001:1001 /data/open-automate/{artifacts,workspaces,logs,data,downloads}
 sudo chmod -R 775 /data/open-automate /opt/openautomate
 sudo chown -R $USER:docker /opt/openautomate
 

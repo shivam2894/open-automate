@@ -112,8 +112,9 @@ sudo mkdir -p /data/open-automate/{postgres,workspaces,artifacts,logs,data,downl
 sudo mkdir -p /opt/openautomate
 
 # 2. Grant permissions
+sudo chown -R 1001:1001 /data/open-automate/{artifacts,workspaces,logs,data,downloads}
 sudo chmod -R 775 /data/open-automate /opt/openautomate
-sudo chown -R root:docker /data/open-automate /opt/openautomate
+sudo chown -R $USER:docker /opt/openautomate
 
 # 3. Set SELinux container context
 sudo chcon -Rt svirt_sandbox_file_t /data/open-automate

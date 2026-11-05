@@ -62,7 +62,7 @@ services:
       interval: 10s
       timeout: 5s
       retries: 6
-      start_period: 30s
+      start_period: 45s
 
   # ----------------------------------------------------------------------------
   # 3. Dedicated Playwright Chromium Worker

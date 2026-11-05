@@ -141,6 +141,10 @@ pipeline {
                                 error("Missing required directories on remote VM: ${DATA_BASE_DIR} or ${REMOTE_DEPLOY_DIR}")
                             }
                         }
+                        // Ensure container application user (UID 1001) owns writable subdirectories
+                        def ensurePermsCmd = "${sshCmd} 'sudo -n chown -R 1001:1001 \"${DATA_BASE_DIR}\"/{artifacts,workspaces,logs,data,downloads} 2>/dev/null || sudo -n chmod -R 777 \"${DATA_BASE_DIR}\"/{artifacts,workspaces,logs,data,downloads} 2>/dev/null || true'"
+                        sh(script: ensurePermsCmd, returnStatus: true)
+
                         echo "Directories ${DATA_BASE_DIR} and ${REMOTE_DEPLOY_DIR} verified on remote VM."
                     }
                 }
