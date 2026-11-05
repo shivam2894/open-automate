@@ -162,6 +162,18 @@ pipeline {
                     // Ensure worker entrypoint script has executable bit set
                     sh 'chmod +x docker/entrypoint-worker.sh'
 
+                    // Verify Docker daemon socket connectivity
+                    def dockerDaemonStatus = sh(script: 'docker info >/dev/null 2>&1', returnStatus: true)
+                    if (dockerDaemonStatus != 0) {
+                        echo "==============================================================================="
+                        echo "ERROR: Unable to connect to Docker daemon socket (/var/run/docker.sock)!"
+                        echo "If Jenkins is running inside a Docker container and Docker Desktop was restarted,"
+                        echo "run this command on your host machine:"
+                        echo "  docker exec -u 0 jenkins chmod 666 /var/run/docker.sock"
+                        echo "==============================================================================="
+                        error("Docker daemon socket permission denied or daemon not running.")
+                    }
+
                     // Detect whether docker-buildx plugin is present or fallback to standard docker build
                     def hasBuildx = (sh(script: 'docker buildx version >/dev/null 2>&1', returnStatus: true) == 0)
 
