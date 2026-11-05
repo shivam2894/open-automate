@@ -38,6 +38,7 @@ describe('ExecutionSettings', () => {
         captureFullPageScreenshots: true,
         traceRecordingMode: 'ALL',
         browserEngine: 'FIREFOX',
+        distributed: false,
       };
       saveExecutionSettings(custom);
       const loaded = loadExecutionSettings();

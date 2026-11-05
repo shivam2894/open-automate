@@ -82,6 +82,7 @@ export function loadExecutionSettings(): ExecutionSettings {
       traceRecordingMode: traceMode,
       browserEngine,
       gitRevision: typeof parsed.gitRevision === 'string' && parsed.gitRevision.trim() !== '' ? parsed.gitRevision.trim() : undefined,
+      distributed: typeof parsed.distributed === 'boolean' ? parsed.distributed : DEFAULT_EXECUTION_SETTINGS.distributed,
     };
   } catch {
     return { ...DEFAULT_EXECUTION_SETTINGS };
@@ -116,6 +117,7 @@ export function saveExecutionSettings(settings: ExecutionSettings): void {
           ? settings.browserEngine
           : 'CHROMIUM',
       gitRevision: settings.gitRevision && settings.gitRevision.trim() !== '' ? settings.gitRevision.trim() : undefined,
+      distributed: typeof settings.distributed === 'boolean' ? settings.distributed : true,
     };
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(safePayload));
   } catch (err) {

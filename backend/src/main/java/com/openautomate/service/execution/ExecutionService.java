@@ -383,8 +383,8 @@ public class ExecutionService {
         recordExecution(result);
         reportFilesystemService.recordExecutionState(result);
 
-        boolean isDistributed = Boolean.TRUE.equals(execRequest.isDistributed())
-                || (execRequest.getDistributed() == null && dispatchService != null && dispatchService.hasActiveWorkers());
+        boolean isDistributed = !sync && (Boolean.TRUE.equals(execRequest.isDistributed())
+                || (execRequest.getDistributed() == null && dispatchService != null && dispatchService.hasActiveWorkers()));
 
         if (isDistributed) {
             if (dispatchService == null) {
