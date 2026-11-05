@@ -52,6 +52,7 @@ services:
       OPENAUTOMATE_GRID_BOOTSTRAP_TOKEN: ${GRID_BOOTSTRAP_TOKEN:-owk_boot_super_secret_grid_token_999}
       OPENAUTOMATE_INITIAL_ADMIN_EMAIL: ${INITIAL_ADMIN_EMAIL:-super_admin@cdac.in}
       OPENAUTOMATE_INITIAL_ADMIN_PASSWORD: ${INITIAL_ADMIN_PASSWORD:-Admin@123456}
+      SERVER_SERVLET_SESSION_COOKIE_SECURE: "${SESSION_COOKIE_SECURE:-false}"
       JAVA_OPTS: "-Xms512m -Xmx2048m -XX:+UseG1GC"
     volumes:
       - /data/open-automate:/data/open-automate:Z

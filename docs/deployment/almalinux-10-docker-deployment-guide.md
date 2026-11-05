@@ -332,7 +332,9 @@ If you prefer building and running directly on the AlmaLinux 10 VM without Jenki
    ```ini
    POSTGRES_PASSWORD=MySecurePostgresPassword2026!
    INITIAL_ADMIN_EMAIL=super_admin@cdac.in
-   INITIAL_ADMIN_PASSWORD=Admin@SecurePass2026!
+   INITIAL_ADMIN_PASSWORD=Admin@123456
+   # Set to false for direct HTTP access (http://<IP>:8080); set to true if using HTTPS/TLS reverse proxy
+   SESSION_COOKIE_SECURE=false
    GRID_BOOTSTRAP_TOKEN=owk_boot_cdac_prod_grid_cluster_secret_987654321
    WORKER_CHROMIUM_CONCURRENCY=2
    WORKER_FIREFOX_CONCURRENCY=2
