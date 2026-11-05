@@ -383,7 +383,10 @@ public class ExecutionService {
         recordExecution(result);
         reportFilesystemService.recordExecutionState(result);
 
-        if (Boolean.TRUE.equals(execRequest.isDistributed())) {
+        boolean isDistributed = Boolean.TRUE.equals(execRequest.isDistributed())
+                || (execRequest.getDistributed() == null && dispatchService != null && dispatchService.hasActiveWorkers());
+
+        if (isDistributed) {
             if (dispatchService == null) {
                 throw new IllegalStateException("Distributed execution is requested, but ExecutionDispatchService is not configured");
             }
@@ -393,6 +396,7 @@ public class ExecutionService {
             result.setClaimExpiresAt(null);
             recordExecution(result);
             reportFilesystemService.recordExecutionState(result);
+            reportFilesystemService.saveExecutionReport(projectPath, result);
 
             com.openautomate.dto.grid.ExecutionAssignmentPackage pkg = new com.openautomate.dto.grid.ExecutionAssignmentPackage();
             pkg.setExecutionId(executionId);

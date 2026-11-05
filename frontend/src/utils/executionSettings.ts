@@ -8,6 +8,7 @@ export interface ExecutionSettings {
   traceRecordingMode: TraceRecordingMode;
   browserEngine?: BrowserEngine;
   gitRevision?: string;
+  distributed?: boolean;
 }
 
 export const DEFAULT_EXECUTION_SETTINGS: ExecutionSettings = {
@@ -18,6 +19,7 @@ export const DEFAULT_EXECUTION_SETTINGS: ExecutionSettings = {
   traceRecordingMode: 'ON_FAILURE',
   browserEngine: 'CHROMIUM',
   gitRevision: undefined,
+  distributed: true,
 };
 
 export const STORAGE_KEY = 'openautomate_execution_settings_v1';
@@ -142,6 +144,7 @@ export function toExecutionRequestPayload(
     browser: settings.browserEngine || 'CHROMIUM',
     browserEngine: settings.browserEngine || 'CHROMIUM',
     headless: true,
+    distributed: settings.distributed !== undefined ? settings.distributed : true,
     gitRevision: settings.gitRevision && settings.gitRevision.trim() !== '' ? settings.gitRevision.trim() : undefined,
     ...overrides,
   };

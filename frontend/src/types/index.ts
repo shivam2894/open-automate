@@ -400,6 +400,7 @@ export interface ExecutionRequest {
   captureFullPageScreenshots?: boolean;
   traceRecordingMode?: TraceRecordingMode;
   gitRevision?: string;
+  distributed?: boolean;
   dataIterationIndex?: number;
   totalIterations?: number;
   iterationDataSummary?: string;

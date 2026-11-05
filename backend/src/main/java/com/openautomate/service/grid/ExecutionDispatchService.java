@@ -88,6 +88,21 @@ public class ExecutionDispatchService {
         this.objectMapper = objectMapper != null ? objectMapper : new ObjectMapper().findAndRegisterModules();
     }
 
+    /**
+     * Checks if there are active (ONLINE or BUSY) workers currently connected to the cluster.
+     */
+    public boolean hasActiveWorkers() {
+        if (workerRepository == null) {
+            return false;
+        }
+        List<ExecutionWorkerEntity> online = workerRepository.findAllByStatus(WorkerStatus.ONLINE);
+        if (online != null && !online.isEmpty()) {
+            return true;
+        }
+        List<ExecutionWorkerEntity> busy = workerRepository.findAllByStatus(WorkerStatus.BUSY);
+        return busy != null && !busy.isEmpty();
+    }
+
     void setEntityManager(jakarta.persistence.EntityManager entityManager) {
         this.entityManager = entityManager;
     }
