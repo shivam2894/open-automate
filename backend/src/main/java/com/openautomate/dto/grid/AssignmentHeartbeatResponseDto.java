@@ -1,15 +1,27 @@
 package com.openautomate.dto.grid;
 
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.fasterxml.jackson.annotation.JsonInclude;
+import com.fasterxml.jackson.annotation.JsonProperty;
+
 import java.time.Instant;
 
 /**
  * Response body for execution task lease renewal.
+ * Supports dual field names for compatibility across Control Plane and Grid Worker daemons.
  */
+@JsonInclude(JsonInclude.Include.NON_NULL)
+@JsonIgnoreProperties(ignoreUnknown = true)
 public class AssignmentHeartbeatResponseDto {
 
     private boolean renewed;
     private Instant newLeaseExpiresAt;
     private boolean cancellationRequested;
+
+    private String assignmentId;
+    private boolean fenced;
+    private long currentGeneration;
+    private String message;
 
     public AssignmentHeartbeatResponseDto() {
     }
@@ -43,5 +55,76 @@ public class AssignmentHeartbeatResponseDto {
     public void setCancellationRequested(boolean cancellationRequested) {
         this.cancellationRequested = cancellationRequested;
     }
-}
 
+    // --- Worker Daemon Compatibility Aliases ---
+
+    @JsonProperty("acknowledged")
+    public boolean isAcknowledged() {
+        return renewed;
+    }
+
+    @JsonProperty("acknowledged")
+    public void setAcknowledged(boolean acknowledged) {
+        this.renewed = acknowledged;
+    }
+
+    @JsonProperty("leaseExpiresAt")
+    public Instant getLeaseExpiresAt() {
+        return newLeaseExpiresAt;
+    }
+
+    @JsonProperty("leaseExpiresAt")
+    public void setLeaseExpiresAt(Instant leaseExpiresAt) {
+        this.newLeaseExpiresAt = leaseExpiresAt;
+    }
+
+    @JsonProperty("cancelled")
+    public boolean isCancelled() {
+        return cancellationRequested;
+    }
+
+    @JsonProperty("cancelled")
+    public void setCancelled(boolean cancelled) {
+        this.cancellationRequested = cancelled;
+    }
+
+    @JsonProperty("assignmentId")
+    public String getAssignmentId() {
+        return assignmentId;
+    }
+
+    @JsonProperty("assignmentId")
+    public void setAssignmentId(String assignmentId) {
+        this.assignmentId = assignmentId;
+    }
+
+    @JsonProperty("fenced")
+    public boolean isFenced() {
+        return fenced;
+    }
+
+    @JsonProperty("fenced")
+    public void setFenced(boolean fenced) {
+        this.fenced = fenced;
+    }
+
+    @JsonProperty("currentGeneration")
+    public long getCurrentGeneration() {
+        return currentGeneration;
+    }
+
+    @JsonProperty("currentGeneration")
+    public void setCurrentGeneration(long currentGeneration) {
+        this.currentGeneration = currentGeneration;
+    }
+
+    @JsonProperty("message")
+    public String getMessage() {
+        return message;
+    }
+
+    @JsonProperty("message")
+    public void setMessage(String message) {
+        this.message = message;
+    }
+}

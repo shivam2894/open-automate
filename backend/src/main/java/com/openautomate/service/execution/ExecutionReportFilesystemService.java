@@ -200,6 +200,18 @@ public class ExecutionReportFilesystemService {
     public ExecutionResult getExecution(Path projectPath, String projectId, String executionId) {
         validateExecutionId(executionId);
 
+        if (executionRepository != null) {
+            Optional<ExecutionEntity> dbOpt = executionRepository.findByIdWithDetails(executionId)
+                    .filter(e -> projectId.equals(e.getProject().getId()));
+            if (dbOpt.isPresent()) {
+                ExecutionResult dbResult = dbOpt.get().toModel();
+                // If the execution is terminal, distributed, or not tracked in-memory, PostgreSQL is authoritative
+                if ((dbResult.getStatus() != null && dbResult.getStatus().isTerminal()) || dbResult.isDistributed() || inMemoryExecutions.get(executionId) == null) {
+                    return dbResult;
+                }
+            }
+        }
+
         ExecutionResult inMem = inMemoryExecutions.get(executionId);
         if (inMem != null && projectId.equals(inMem.getProjectId())) {
             return inMem;

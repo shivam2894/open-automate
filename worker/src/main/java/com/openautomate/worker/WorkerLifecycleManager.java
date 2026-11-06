@@ -67,6 +67,8 @@ public class WorkerLifecycleManager implements CommandLineRunner {
 
     private volatile HandshakeResult lastHandshakeResult;
     private volatile WorkerRegistrationResponse lastRegistrationResponse;
+    private volatile DetectedSystemInfo cachedSysInfo;
+    private volatile List<DetectedCapability> cachedDetectedCaps;
     private ScheduledExecutorService heartbeatExecutor;
     private ScheduledExecutorService pollerExecutor;
     private ScheduledExecutorService assignmentHeartbeatExecutor;
@@ -124,38 +126,11 @@ public class WorkerLifecycleManager implements CommandLineRunner {
         // 2. Capability Detection Phase
         DetectedSystemInfo sysInfo = capabilityDetector.detectSystemInfo();
         List<DetectedCapability> detectedCaps = capabilityDetector.detectBrowserCapabilities();
+        this.cachedSysInfo = sysInfo;
+        this.cachedDetectedCaps = detectedCaps;
 
         // 3. Worker Registration Phase
-        WorkerRegistrationRequest regReq = new WorkerRegistrationRequest();
-        regReq.setWorkerId(properties.getWorkerId());
-        regReq.setWorkerIncarnationId(workerIncarnationId);
-        regReq.setHostname(sysInfo.getHostname());
-        regReq.setIpAddress(sysInfo.getIpAddress());
-        regReq.setOs(sysInfo.getOs());
-        regReq.setOsVersion(sysInfo.getOsVersion());
-        regReq.setArchitecture(sysInfo.getArchitecture());
-        regReq.setCpuCores(sysInfo.getCpuCores());
-        regReq.setMemoryMb(sysInfo.getMemoryMb());
-        regReq.setMaxConcurrency(properties.getMaxConcurrency());
-        regReq.setLabels(properties.getLabels());
-
-        List<WorkerRegistrationRequest.WorkerCapabilityPayload> capPayloads = new ArrayList<>();
-        supportedBrowsers.clear();
-        for (DetectedCapability cap : detectedCaps) {
-            capPayloads.add(new WorkerRegistrationRequest.WorkerCapabilityPayload(
-                    cap.getBrowserEngine(),
-                    cap.getBrowserChannel(),
-                    cap.getBrowserVersion(),
-                    cap.getPlaywrightRevision(),
-                    cap.isSupportsHeadless(),
-                    cap.isSupportsHeaded(),
-                    cap.getExecutablePath()));
-            if (cap.getBrowserEngine() != null && !supportedBrowsers.contains(cap.getBrowserEngine())) {
-                supportedBrowsers.add(cap.getBrowserEngine());
-            }
-        }
-        regReq.setCapabilities(capPayloads);
-
+        WorkerRegistrationRequest regReq = buildRegistrationRequest(sysInfo, detectedCaps);
         WorkerRegistrationResponse regResp = client.register(regReq);
         this.lastRegistrationResponse = regResp;
 
@@ -205,10 +180,66 @@ public class WorkerLifecycleManager implements CommandLineRunner {
         log.info("Scheduled worker heartbeat every {} seconds", intervalSeconds);
     }
 
+    private synchronized void reRegisterIfSessionLost() {
+        if (!online.get() || shuttingDown.get()) {
+            return;
+        }
+        if (!client.hasActiveSession()) {
+            log.info("Worker session token is missing or invalidated. Re-registering with Control Plane...");
+            try {
+                if (this.cachedSysInfo == null || this.cachedDetectedCaps == null) {
+                    this.cachedSysInfo = capabilityDetector.detectSystemInfo();
+                    this.cachedDetectedCaps = capabilityDetector.detectBrowserCapabilities();
+                }
+                WorkerRegistrationRequest regReq = buildRegistrationRequest(this.cachedSysInfo, this.cachedDetectedCaps);
+                WorkerRegistrationResponse regResp = client.register(regReq);
+                this.lastRegistrationResponse = regResp;
+                log.info("Worker re-registration successful. New lease until: {}", regResp.getSessionTokenExpiresAt());
+            } catch (Exception e) {
+                log.warn("Failed to re-register worker with Control Plane: {}", e.getMessage());
+            }
+        }
+    }
+
+    private WorkerRegistrationRequest buildRegistrationRequest(DetectedSystemInfo sysInfo, List<DetectedCapability> detectedCaps) {
+        WorkerRegistrationRequest regReq = new WorkerRegistrationRequest();
+        regReq.setWorkerId(properties.getWorkerId());
+        regReq.setWorkerIncarnationId(workerIncarnationId);
+        regReq.setHostname(sysInfo.getHostname());
+        regReq.setIpAddress(sysInfo.getIpAddress());
+        regReq.setOs(sysInfo.getOs());
+        regReq.setOsVersion(sysInfo.getOsVersion());
+        regReq.setArchitecture(sysInfo.getArchitecture());
+        regReq.setCpuCores(sysInfo.getCpuCores());
+        regReq.setMemoryMb(sysInfo.getMemoryMb());
+        regReq.setMaxConcurrency(properties.getMaxConcurrency());
+        regReq.setLabels(properties.getLabels());
+
+        List<WorkerRegistrationRequest.WorkerCapabilityPayload> capPayloads = new ArrayList<>();
+        supportedBrowsers.clear();
+        for (DetectedCapability cap : detectedCaps) {
+            capPayloads.add(new WorkerRegistrationRequest.WorkerCapabilityPayload(
+                    cap.getBrowserEngine(),
+                    cap.getBrowserChannel(),
+                    cap.getBrowserVersion(),
+                    cap.getPlaywrightRevision(),
+                    cap.isSupportsHeadless(),
+                    cap.isSupportsHeaded(),
+                    cap.getExecutablePath()));
+            if (cap.getBrowserEngine() != null && !supportedBrowsers.contains(cap.getBrowserEngine())) {
+                supportedBrowsers.add(cap.getBrowserEngine());
+            }
+        }
+        regReq.setCapabilities(capPayloads);
+        return regReq;
+    }
+
     private void performHeartbeatTick() {
         if (!online.get() || shuttingDown.get()) {
             return;
         }
+
+        reRegisterIfSessionLost();
 
         try {
             Map<String, Object> metrics = new HashMap<>();
@@ -328,6 +359,9 @@ public class WorkerLifecycleManager implements CommandLineRunner {
         if (!online.get() || draining.get() || shuttingDown.get()) {
             return null;
         }
+
+        reRegisterIfSessionLost();
+
         int availableCapacity = properties.getMaxConcurrency() - activeConcurrency.get();
         if (availableCapacity <= 0) {
             return null;
@@ -342,8 +376,14 @@ public class WorkerLifecycleManager implements CommandLineRunner {
                 properties.getLabels());
 
         WorkerAssignmentPollResponse resp = client.pollAssignment(req);
-        if (resp != null && "ASSIGNED".equals(resp.getStatus()) && resp.getAssignmentPackage() != null) {
-            ExecutionAssignmentPackage pkg = resp.getAssignmentPackage();
+        boolean isAssigned = resp != null && (
+                "ASSIGNED".equalsIgnoreCase(resp.getStatus()) || resp.isHasAssignment()
+        ) && (resp.getAssignmentPackage() != null || resp.getAssignment() != null);
+
+        if (isAssigned) {
+            ExecutionAssignmentPackage pkg = resp.getAssignmentPackage() != null
+                    ? resp.getAssignmentPackage()
+                    : resp.getAssignment();
             activeConcurrency.incrementAndGet();
             log.info("Claimed assignment {} for execution {} (generation: {})",
                     pkg.getAssignmentId(), pkg.getExecutionId(), pkg.getClaimGeneration());

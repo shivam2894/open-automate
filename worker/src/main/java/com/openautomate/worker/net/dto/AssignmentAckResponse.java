@@ -1,8 +1,11 @@
 package com.openautomate.worker.net.dto;
 
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonInclude;
+import com.fasterxml.jackson.annotation.JsonProperty;
 
 @JsonInclude(JsonInclude.Include.NON_NULL)
+@JsonIgnoreProperties(ignoreUnknown = true)
 public class AssignmentAckResponse {
 
     private String assignmentId;
@@ -10,6 +13,7 @@ public class AssignmentAckResponse {
     private boolean fenced;
     private long currentGeneration;
     private String message;
+    private String status;
 
     public AssignmentAckResponse() {
     }
@@ -62,5 +66,17 @@ public class AssignmentAckResponse {
     public void setMessage(String message) {
         this.message = message;
     }
-}
 
+    @JsonProperty("status")
+    public String getStatus() {
+        return status;
+    }
+
+    @JsonProperty("status")
+    public void setStatus(String status) {
+        this.status = status;
+        if ("RUNNING".equalsIgnoreCase(status) || "ASSIGNED".equalsIgnoreCase(status)) {
+            this.acknowledged = true;
+        }
+    }
+}

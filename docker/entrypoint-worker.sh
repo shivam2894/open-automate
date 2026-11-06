@@ -24,15 +24,12 @@ FILTER=$(echo "${FILTER_BROWSER:-all}" | tr '[:upper:]' '[:lower:]')
 case "${FILTER}" in
     chromium)
         echo "[Worker Init] Configuring worker exclusively for CHROMIUM engine..."
-        rm -rf "${BROWSERS_DIR}"/firefox-* "${BROWSERS_DIR}"/webkit-* 2>/dev/null || true
         ;;
     firefox)
         echo "[Worker Init] Configuring worker exclusively for FIREFOX engine..."
-        rm -rf "${BROWSERS_DIR}"/chromium-* "${BROWSERS_DIR}"/webkit-* 2>/dev/null || true
         ;;
     webkit)
         echo "[Worker Init] Configuring worker exclusively for WEBKIT engine..."
-        rm -rf "${BROWSERS_DIR}"/chromium-* "${BROWSERS_DIR}"/firefox-* 2>/dev/null || true
         ;;
     all|"")
         echo "[Worker Init] Configuring worker for ALL installed browser engines (Chromium, Firefox, WebKit)..."

@@ -180,7 +180,7 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
           setExecution(res);
           setIsLoading(false);
 
-          if (res.status === 'RUNNING' || res.status === 'CANCEL_PENDING') {
+          if (res.status === 'RUNNING' || res.status === 'CANCEL_PENDING' || res.status === 'QUEUED') {
             pollTimer = setTimeout(fetchStatus, 800);
           }
         }
@@ -239,6 +239,7 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
     }
   };
 
+  const isQueued = execution?.status === 'QUEUED';
   const isRunning = execution?.status === 'RUNNING';
   const isCancelPending = execution?.status === 'CANCEL_PENDING';
   const isCancelled = execution?.status === 'CANCELLED';
@@ -336,6 +337,8 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
               className={`p-2 rounded-xl border ${
                 isRunning
                   ? 'bg-brand-500/10 border-brand-500/30 text-brand-400'
+                  : isQueued
+                  ? 'bg-amber-500/10 border-amber-500/30 text-amber-400'
                   : isPassed
                   ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-400'
                   : isFailed
@@ -344,6 +347,7 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
               }`}
             >
               {isRunning && <RefreshCw className="w-5 h-5 animate-spin" />}
+              {isQueued && <Clock className="w-5 h-5 animate-pulse" />}
               {isPassed && <CheckCircle2 className="w-5 h-5" />}
               {isFailed && <AlertCircle className="w-5 h-5" />}
               {isError && <AlertTriangle className="w-5 h-5" />}
@@ -358,6 +362,8 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
                     className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold ${
                       isRunning
                         ? 'bg-blue-500/20 text-blue-300 border border-blue-500/30 animate-pulse'
+                        : isQueued
+                        ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
                         : isCancelPending
                         ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30 animate-pulse'
                         : isCancelled
@@ -370,6 +376,7 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
                     }`}
                   >
                     {isRunning && `Running in ${formatBrowserEngineName(execution?.browser)}`}
+                    {isQueued && 'QUEUED'}
                     {isCancelPending && 'Cancelling...'}
                     {isCancelled && 'CANCELLED'}
                     {isPassed && 'PASSED'}
@@ -506,7 +513,13 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
                 <div>
                   <span className="text-[10px] font-medium text-slate-400 uppercase tracking-wider block">Duration</span>
                   <span className="text-sm font-bold text-white">
-                    {execution.durationMs > 0 ? `${(execution.durationMs / 1000).toFixed(2)}s` : 'In progress...'}
+                    {execution.durationMs > 0
+                      ? `${(execution.durationMs / 1000).toFixed(2)}s`
+                      : isRunning
+                      ? 'In progress...'
+                      : isQueued
+                      ? 'Queued...'
+                      : '0.00s'}
                   </span>
                 </div>
               </div>

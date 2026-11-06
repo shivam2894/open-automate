@@ -1,5 +1,7 @@
 package com.openautomate.dto.grid;
 
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.fasterxml.jackson.annotation.JsonInclude;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 
@@ -8,6 +10,8 @@ import java.util.Map;
 /**
  * Heartbeat payload sent by an active Grid Worker.
  */
+@JsonInclude(JsonInclude.Include.NON_NULL)
+@JsonIgnoreProperties(ignoreUnknown = true)
 public class WorkerHeartbeatRequestDto {
 
     @NotBlank(message = "workerIncarnationId is required")
@@ -51,4 +55,3 @@ public class WorkerHeartbeatRequestDto {
         this.metrics = metrics;
     }
 }
-

@@ -1,12 +1,19 @@
 package com.openautomate.dto.grid;
 
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.fasterxml.jackson.annotation.JsonInclude;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 
 /**
  * Request body for rejecting an assigned task (e.g. unsupported capability, local resource exhaustion).
  */
+@JsonInclude(JsonInclude.Include.NON_NULL)
+@JsonIgnoreProperties(ignoreUnknown = true)
 public class AssignmentRejectRequestDto {
+
+    private String workerId;
+    private String assignmentId;
 
     @NotBlank(message = "workerIncarnationId is required")
     private String workerIncarnationId;
@@ -31,6 +38,22 @@ public class AssignmentRejectRequestDto {
         this.claimGeneration = claimGeneration;
         this.reason = reason;
         this.retryable = retryable;
+    }
+
+    public String getWorkerId() {
+        return workerId;
+    }
+
+    public void setWorkerId(String workerId) {
+        this.workerId = workerId;
+    }
+
+    public String getAssignmentId() {
+        return assignmentId;
+    }
+
+    public void setAssignmentId(String assignmentId) {
+        this.assignmentId = assignmentId;
     }
 
     public String getWorkerIncarnationId() {
@@ -73,4 +96,3 @@ public class AssignmentRejectRequestDto {
         this.retryable = retryable;
     }
 }
-

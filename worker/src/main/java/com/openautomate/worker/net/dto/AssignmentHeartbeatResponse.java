@@ -1,10 +1,13 @@
 package com.openautomate.worker.net.dto;
 
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonInclude;
+import com.fasterxml.jackson.annotation.JsonProperty;
 
 import java.time.Instant;
 
 @JsonInclude(JsonInclude.Include.NON_NULL)
+@JsonIgnoreProperties(ignoreUnknown = true)
 public class AssignmentHeartbeatResponse {
 
     private String assignmentId;
@@ -95,5 +98,36 @@ public class AssignmentHeartbeatResponse {
     public void setMessage(String message) {
         this.message = message;
     }
-}
 
+    // --- Control Plane Aliases ---
+
+    @JsonProperty("renewed")
+    public boolean isRenewed() {
+        return acknowledged;
+    }
+
+    @JsonProperty("renewed")
+    public void setRenewed(boolean renewed) {
+        this.acknowledged = renewed;
+    }
+
+    @JsonProperty("newLeaseExpiresAt")
+    public Instant getNewLeaseExpiresAt() {
+        return leaseExpiresAt;
+    }
+
+    @JsonProperty("newLeaseExpiresAt")
+    public void setNewLeaseExpiresAt(Instant newLeaseExpiresAt) {
+        this.leaseExpiresAt = newLeaseExpiresAt;
+    }
+
+    @JsonProperty("cancellationRequested")
+    public boolean isCancellationRequested() {
+        return cancelled;
+    }
+
+    @JsonProperty("cancellationRequested")
+    public void setCancellationRequested(boolean cancellationRequested) {
+        this.cancelled = cancellationRequested;
+    }
+}

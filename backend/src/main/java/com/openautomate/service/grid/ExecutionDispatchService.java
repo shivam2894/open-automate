@@ -408,7 +408,7 @@ public class ExecutionDispatchService {
         log.info("Assignment [{}] acknowledged by worker [{}] (status: RUNNING, gen: {})",
                 assignmentId, expectedWorkerIdentity, execution.getClaimGeneration());
 
-        return new AssignmentAckResponseDto(true, "RUNNING");
+        return new AssignmentAckResponseDto(true, "RUNNING", false, execution.getClaimGeneration(), assignmentId, "Acknowledged successfully");
     }
 
     /**
@@ -459,7 +459,10 @@ public class ExecutionDispatchService {
             Instant dbNow = getAuthoritativeDatabaseTime();
             assignment.setLastHeartbeatAt(dbNow);
             assignmentRepository.save(assignment);
-            return new AssignmentHeartbeatResponseDto(true, execution.getClaimExpiresAt(), true);
+            AssignmentHeartbeatResponseDto resp = new AssignmentHeartbeatResponseDto(true, execution.getClaimExpiresAt(), true);
+            resp.setAssignmentId(assignmentId);
+            resp.setCurrentGeneration(execution.getClaimGeneration());
+            return resp;
         }
 
         int leaseSeconds = properties.getGrid() != null ? properties.getGrid().getSessionTokenTtlSeconds() : 30;
@@ -500,7 +503,10 @@ public class ExecutionDispatchService {
                 execution.getStatus() == ExecutionStatus.CANCEL_PENDING ||
                 execution.getStatus() == ExecutionStatus.CANCELLED;
 
-        return new AssignmentHeartbeatResponseDto(true, newExpiresAt, cancellationRequested);
+        AssignmentHeartbeatResponseDto resp = new AssignmentHeartbeatResponseDto(true, newExpiresAt, cancellationRequested);
+        resp.setAssignmentId(assignmentId);
+        resp.setCurrentGeneration(execution.getClaimGeneration());
+        return resp;
     }
 
     /**

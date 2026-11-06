@@ -66,6 +66,7 @@ public class WorkerControlPlaneClient {
         this.properties = properties;
         this.retryPolicy = new RetryPolicy(properties.getRetry());
         this.objectMapper = objectMapper != null ? objectMapper : new ObjectMapper().findAndRegisterModules();
+        this.objectMapper.configure(com.fasterxml.jackson.databind.DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
         this.httpClient = buildHttpClient(properties);
     }
 

@@ -141,6 +141,22 @@ public class WorkerCapabilityDetector {
             }
         }
 
+        String browserFilter = System.getenv("FILTER_BROWSER");
+        if (browserFilter == null || browserFilter.isBlank()) {
+            browserFilter = System.getProperty("filter.browser", "all");
+        }
+        String normalizedFilter = browserFilter.trim().toUpperCase(Locale.ROOT);
+        if (!normalizedFilter.equals("ALL")) {
+            List<DetectedCapability> filtered = new ArrayList<>();
+            for (DetectedCapability c : verifiedCapabilities) {
+                if (c.getBrowserEngine().equalsIgnoreCase(normalizedFilter)) {
+                    filtered.add(c);
+                }
+            }
+            verifiedCapabilities = filtered;
+            log.info("Applied FILTER_BROWSER='{}': retaining {} browser capability(s)", normalizedFilter, verifiedCapabilities.size());
+        }
+
         if (verifiedCapabilities.isEmpty()) {
             log.error("CRITICAL: No executable Playwright browser engines available on this worker host! Check Playwright installation.");
         }

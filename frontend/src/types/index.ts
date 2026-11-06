@@ -205,7 +205,7 @@ export interface TestCaseValidationResult {
   issues: ValidationIssue[];
 }
 
-export type ExecutionStatus = 'RUNNING' | 'PASSED' | 'FAILED' | 'ERROR' | 'CANCEL_PENDING' | 'CANCELLED';
+export type ExecutionStatus = 'QUEUED' | 'RUNNING' | 'PASSED' | 'FAILED' | 'ERROR' | 'CANCEL_PENDING' | 'CANCELLED';
 export type StepExecutionStatus = 'PASSED' | 'FAILED' | 'SKIPPED' | 'ERROR' | 'CANCELLED';
 
 export interface LocatorAttempt {
