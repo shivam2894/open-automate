@@ -2,11 +2,14 @@ package com.openautomate.dto.grid;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonInclude;
+import com.fasterxml.jackson.annotation.JsonProperty;
+import com.fasterxml.jackson.annotation.JsonSetter;
+import com.fasterxml.jackson.databind.JsonNode;
 import jakarta.validation.constraints.NotBlank;
 
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
-import java.util.Map;
 
 /**
  * Request body for worker assignment polling (long-polling or immediate claim).
@@ -24,7 +27,7 @@ public class WorkerAssignmentPollRequestDto {
 
     private List<String> supportedEngines;
     private List<String> supportedChannels;
-    private Map<String, String> labels;
+    private List<String> labels = new ArrayList<>();
 
     private int timeoutSeconds = 20;
 
@@ -62,12 +65,21 @@ public class WorkerAssignmentPollRequestDto {
         this.availableCapacity = availableCapacity;
     }
 
+    @JsonProperty("supportedEngines")
     public List<String> getSupportedEngines() {
         return supportedEngines != null ? supportedEngines : Collections.emptyList();
     }
 
+    @JsonProperty("supportedEngines")
     public void setSupportedEngines(List<String> supportedEngines) {
         this.supportedEngines = supportedEngines;
+    }
+
+    @JsonProperty("supportedBrowsers")
+    public void setSupportedBrowsers(List<String> supportedBrowsers) {
+        if (this.supportedEngines == null || this.supportedEngines.isEmpty()) {
+            this.supportedEngines = supportedBrowsers;
+        }
     }
 
     public List<String> getSupportedChannels() {
@@ -78,12 +90,29 @@ public class WorkerAssignmentPollRequestDto {
         this.supportedChannels = supportedChannels;
     }
 
-    public Map<String, String> getLabels() {
-        return labels;
+    public List<String> getLabels() {
+        return labels != null ? labels : Collections.emptyList();
     }
 
-    public void setLabels(Map<String, String> labels) {
-        this.labels = labels;
+    public void setLabels(List<String> labels) {
+        this.labels = labels != null ? labels : new ArrayList<>();
+    }
+
+    @JsonSetter("labels")
+    public void setLabelsFromJson(JsonNode node) {
+        if (node == null || node.isNull()) {
+            this.labels = new ArrayList<>();
+        } else if (node.isArray()) {
+            List<String> list = new ArrayList<>();
+            node.forEach(item -> list.add(item.asText()));
+            this.labels = list;
+        } else if (node.isObject()) {
+            List<String> list = new ArrayList<>();
+            node.fields().forEachRemaining(entry -> list.add(entry.getKey() + "=" + entry.getValue().asText()));
+            this.labels = list;
+        } else if (node.isTextual()) {
+            this.labels = new ArrayList<>(List.of(node.asText()));
+        }
     }
 
     public int getTimeoutSeconds() {
