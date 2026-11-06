@@ -271,6 +271,13 @@ public class ExecutionEntity {
         model.setDatasetPath(this.datasetPath);
         model.setDatasetSha256(this.datasetSha256);
 
+        if (this.claimedByWorker != null && !this.claimedByWorker.isBlank()
+                && !this.claimedByWorker.startsWith("pool-")
+                && !this.claimedByWorker.startsWith("main")
+                && !this.claimedByWorker.startsWith("http-nio-")) {
+            model.setDistributed(true);
+        }
+
         if (this.failureCategory != null || this.failureTargetObjectId != null || this.errorMessage != null) {
             StepFailureDetails details = new StepFailureDetails();
             details.setErrorCategory(this.failureCategory);

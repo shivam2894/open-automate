@@ -641,6 +641,12 @@ public class ExecutionDispatchService {
 
         execution.setClaimExpiresAt(newExpiresAt);
         execution.setLastHeartbeatAt(dbNow);
+        if (execution.getStatus() == ExecutionStatus.QUEUED) {
+            execution.setStatus(ExecutionStatus.RUNNING);
+        }
+        if (execution.getStartTime() == null) {
+            execution.setStartTime(dbNow);
+        }
         executionRepository.save(execution);
 
         assignment.setLastHeartbeatAt(dbNow);

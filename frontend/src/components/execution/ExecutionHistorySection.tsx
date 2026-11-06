@@ -43,6 +43,25 @@ export const ExecutionHistorySection: React.FC<ExecutionHistorySectionProps> = (
     fetchHistory();
   }, [projectId]);
 
+  // Auto-refresh execution list in background when any execution is RUNNING, QUEUED, or CANCEL_PENDING
+  useEffect(() => {
+    const hasActive = executions.some(
+      (e) => e.status === 'RUNNING' || e.status === 'QUEUED' || e.status === 'CANCEL_PENDING'
+    );
+    if (!hasActive) return;
+
+    const interval = setInterval(async () => {
+      try {
+        const list = await api.listExecutions(projectId);
+        setExecutions(list);
+      } catch {
+        // Silent catch during background poll
+      }
+    }, 2000);
+
+    return () => clearInterval(interval);
+  }, [executions, projectId]);
+
   const formatTimestamp = (iso?: string) => {
     if (!iso) return '-';
     try {
@@ -235,7 +254,11 @@ export const ExecutionHistorySection: React.FC<ExecutionHistorySectionProps> = (
         isOpen={!!selectedExecutionId}
         projectId={projectId}
         executionId={selectedExecutionId}
-        onClose={() => setSelectedExecutionId(null)}
+        onClose={() => {
+          setSelectedExecutionId(null);
+          fetchHistory();
+        }}
+        onReRun={fetchHistory}
       />
     </div>
   );

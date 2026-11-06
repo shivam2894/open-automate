@@ -70,3 +70,4 @@ class WorkerAssignmentPollRequestDtoTest {
         assertThat(dto.getSupportedEngines()).isEmpty();
     }
 }
+

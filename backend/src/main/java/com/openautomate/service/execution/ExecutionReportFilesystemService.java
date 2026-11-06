@@ -205,10 +205,27 @@ public class ExecutionReportFilesystemService {
                     .filter(e -> projectId.equals(e.getProject().getId()));
             if (dbOpt.isPresent()) {
                 ExecutionResult dbResult = dbOpt.get().toModel();
-                // If the execution is terminal, distributed, or not tracked in-memory, PostgreSQL is authoritative
-                if ((dbResult.getStatus() != null && dbResult.getStatus().isTerminal()) || dbResult.isDistributed() || inMemoryExecutions.get(executionId) == null) {
-                    return dbResult;
+                ExecutionResult inMem = inMemoryExecutions.get(executionId);
+                boolean isDistributed = dbResult.isDistributed()
+                        || (inMem != null && inMem.isDistributed())
+                        || (dbOpt.get().getClaimedByWorker() != null
+                                && !dbOpt.get().getClaimedByWorker().startsWith("pool-")
+                                && !dbOpt.get().getClaimedByWorker().startsWith("main")
+                                && !dbOpt.get().getClaimedByWorker().startsWith("http-nio-"));
+
+                if (isDistributed) {
+                    dbResult.setDistributed(true);
                 }
+
+                // If inMem has more recent local step execution results, prefer inMem
+                int inMemSteps = (inMem != null && inMem.getStepResults() != null) ? inMem.getStepResults().size() : 0;
+                int dbSteps = (dbResult.getStepResults() != null) ? dbResult.getStepResults().size() : 0;
+
+                if (inMem != null && !isDistributed && inMemSteps > dbSteps && inMem.getStatus() != null && !inMem.getStatus().isTerminal()) {
+                    return inMem;
+                }
+
+                return dbResult;
             }
         }
 

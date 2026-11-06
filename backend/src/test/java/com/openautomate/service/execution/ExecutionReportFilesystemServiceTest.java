@@ -197,4 +197,47 @@ class ExecutionReportFilesystemServiceTest {
         assertThat(resource.exists()).isTrue();
         assertThat(resource.getContentAsByteArray()).isEqualTo(fakePng);
     }
+
+    @Test
+    @DisplayName("Distributed in-flight execution returns authoritative database step progress over stale in-memory snapshot")
+    void testDistributedLiveExecutionReturnsDatabaseStepProgressOverInitialInMemorySnapshot() {
+        String projectId = "proj-104";
+        registryService.save(new Project(projectId, "Distributed Live Project", "Desc", ProjectType.WEB, tempProjectDir.toString(), Instant.now(), Instant.now(), testUser.getId()));
+
+        String executionId = "exec-dist-live-test";
+        // 1. Initial snapshot recorded into memory with QUEUED status and 0 steps
+        ExecutionResult inMemSnapshot = new ExecutionResult(executionId, projectId, "tc-live", "Distributed Progress Verification");
+        inMemSnapshot.setStatus(ExecutionStatus.QUEUED);
+        inMemSnapshot.setDistributed(true);
+        inMemSnapshot.setTotalSteps(10);
+        filesystemService.recordExecutionState(inMemSnapshot);
+
+        // 2. Persist to PostgreSQL as if enqueued and running
+        ExecutionResult liveResult = new ExecutionResult(executionId, projectId, "tc-live", "Distributed Progress Verification");
+        liveResult.setStatus(ExecutionStatus.RUNNING);
+        liveResult.setClaimedByWorker("worker-docker-chromium-01");
+        liveResult.setTotalSteps(10);
+        liveResult.setStartTime(Instant.now().minusSeconds(15));
+        liveResult.setLastHeartbeatAt(Instant.now());
+
+        // Worker has reported 5 steps into PostgreSQL
+        for (int i = 1; i <= 5; i++) {
+            StepExecutionResult step = new StepExecutionResult("s-" + i, i, "Step " + i, ActionType.CLICK);
+            step.setStatus(StepExecutionStatus.PASSED);
+            step.setDurationMs(200);
+            liveResult.getStepResults().add(step);
+        }
+
+        filesystemService.saveExecutionReport(tempProjectDir, liveResult);
+
+        // 3. Query getExecution while inMemoryExecutions still has the QUEUED 0-step snapshot
+        ExecutionResult livePolled = filesystemService.getExecution(tempProjectDir, projectId, executionId);
+
+        assertThat(livePolled).isNotNull();
+        assertThat(livePolled.getStatus()).isEqualTo(ExecutionStatus.RUNNING);
+        assertThat(livePolled.getClaimedByWorker()).isEqualTo("worker-docker-chromium-01");
+        assertThat(livePolled.isDistributed()).isTrue();
+        assertThat(livePolled.getStepResults()).hasSize(5);
+        assertThat(livePolled.getTotalSteps()).isEqualTo(10);
+    }
 }
