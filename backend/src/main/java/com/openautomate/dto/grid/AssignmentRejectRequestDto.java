@@ -95,4 +95,9 @@ public class AssignmentRejectRequestDto {
     public void setRetryable(boolean retryable) {
         this.retryable = retryable;
     }
+
+    @com.fasterxml.jackson.annotation.JsonProperty("requeue")
+    public void setRequeue(boolean requeue) {
+        this.retryable = requeue;
+    }
 }
