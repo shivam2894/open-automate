@@ -61,6 +61,10 @@ RUN apt-get update && \
         libxshmfence1 libgtk-3-0 libx11-xcb1 fonts-liberation && \
     rm -rf /var/lib/apt/lists/*
 
+# Pre-install Playwright browser binaries (Chromium, Firefox, WebKit) for instant local test execution
+COPY --from=mcr.microsoft.com/playwright/java:v1.48.0-jammy /ms-playwright /ms-playwright
+RUN chmod -R 755 /ms-playwright
+
 WORKDIR /opt/openautomate
 
 # Create dedicated non-root application user & group
@@ -74,6 +78,7 @@ RUN chown -R openautomate:openautomate /opt/openautomate
 # Default Environment Variables
 ENV PORT=8080 \
     OPENAUTOMATE_BASE_DIR=/data/open-automate \
+    PLAYWRIGHT_BROWSERS_PATH=/ms-playwright \
     SPRING_PROFILES_ACTIVE=prod \
     JAVA_OPTS="-Xms512m -Xmx2048m -XX:+UseG1GC -XX:+ExitOnOutOfMemoryError"
 

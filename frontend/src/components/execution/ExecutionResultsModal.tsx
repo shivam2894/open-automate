@@ -157,6 +157,26 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
   const [failedImages, setFailedImages] = useState<Record<string, boolean>>({});
   const [isViewingDataset, setIsViewingDataset] = useState(false);
 
+  // Live elapsed timer when execution is actively running
+  const [liveElapsedSec, setLiveElapsedSec] = useState<number | null>(null);
+
+  useEffect(() => {
+    if (!execution || (execution.status !== 'RUNNING' && execution.status !== 'CANCEL_PENDING') || !execution.startTime) {
+      setLiveElapsedSec(null);
+      return;
+    }
+
+    const startTimeMs = new Date(execution.startTime).getTime();
+    const updateTimer = () => {
+      const elapsed = Math.max(0, Math.floor((Date.now() - startTimeMs) / 1000));
+      setLiveElapsedSec(elapsed);
+    };
+
+    updateTimer();
+    const timer = setInterval(updateTimer, 1000);
+    return () => clearInterval(timer);
+  }, [execution?.status, execution?.startTime]);
+
   const activeExecutionId = execution?.executionId || (execution as any)?.id || executionId || '';
 
   useEffect(() => {
@@ -506,15 +526,17 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
           {/* Execution Overview Stats */}
           {execution && (
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-              <div className="p-3 rounded-xl bg-slate-800/60 border border-slate-700/60 flex items-center gap-3">
-                <div className="p-2 rounded-lg bg-slate-700 text-slate-300">
+              <div className="p-3 rounded-xl bg-slate-800/60 border border-slate-700/60 flex items-center gap-3 overflow-hidden">
+                <div className="p-2 rounded-lg bg-slate-700 text-slate-300 shrink-0">
                   <Clock className="w-4 h-4" />
                 </div>
-                <div>
-                  <span className="text-[10px] font-medium text-slate-400 uppercase tracking-wider block">Duration</span>
-                  <span className="text-sm font-bold text-white">
+                <div className="min-w-0">
+                  <span className="text-[10px] font-medium text-slate-400 uppercase tracking-wider block truncate">Duration</span>
+                  <span className="text-sm font-bold text-white truncate block">
                     {execution.durationMs > 0
                       ? `${(execution.durationMs / 1000).toFixed(2)}s`
+                      : liveElapsedSec !== null
+                      ? `${liveElapsedSec}s`
                       : isRunning
                       ? 'In progress...'
                       : isQueued

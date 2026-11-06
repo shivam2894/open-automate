@@ -145,6 +145,26 @@ export const SuiteExecutionModal: React.FC<SuiteExecutionModalProps> = ({
   const testCaseGroups = isDataDriven ? getTestCaseGroups(execution) : [];
   const metrics = isDataDriven ? calculateSuiteExecutionMetrics(testCaseGroups) : null;
 
+  // Live elapsed timer when suite execution is actively running
+  const [liveElapsedSec, setLiveElapsedSec] = useState<number | null>(null);
+
+  useEffect(() => {
+    if (!isRunning || !execution?.startTime) {
+      setLiveElapsedSec(null);
+      return;
+    }
+
+    const startTimeMs = new Date(execution.startTime).getTime();
+    const updateTimer = () => {
+      const elapsed = Math.max(0, Math.floor((Date.now() - startTimeMs) / 1000));
+      setLiveElapsedSec(elapsed);
+    };
+
+    updateTimer();
+    const timer = setInterval(updateTimer, 1000);
+    return () => clearInterval(timer);
+  }, [isRunning, execution?.startTime]);
+
   // Keep selectedGroup in sync with live polled execution
   useEffect(() => {
     if (selectedGroup && testCaseGroups.length > 0) {
@@ -384,7 +404,11 @@ export const SuiteExecutionModal: React.FC<SuiteExecutionModalProps> = ({
                 : (nonDataDrivenTerminal > 0 ? Math.round((passed / nonDataDrivenTerminal) * 100) : null);
               const durationLabel = execution?.durationMs
                 ? `${(execution.durationMs / 1000).toFixed(1)}s`
-                : (isDataDriven && metrics && metrics.totalDurationMs > 0 ? `${(metrics.totalDurationMs / 1000).toFixed(1)}s` : isRunning ? 'In progress...' : '—');
+                : (isDataDriven && metrics && metrics.totalDurationMs > 0
+                    ? `${(metrics.totalDurationMs / 1000).toFixed(1)}s`
+                    : isRunning
+                    ? (liveElapsedSec !== null ? `${liveElapsedSec}s` : 'Running...')
+                    : '—');
               const overallPercent = plannedUnitsCount > 0 ? Math.min(100, Math.round((completedUnitsCount / plannedUnitsCount) * 100)) : 0;
 
               const donutSegments: DonutSegment[] = [
@@ -399,52 +423,58 @@ export const SuiteExecutionModal: React.FC<SuiteExecutionModalProps> = ({
                 <div className="space-y-4">
                   {/* KPI Summary Grid */}
                   <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2.5">
-                    <div className="p-3 bg-slate-950/70 border border-slate-800 rounded-xl text-center">
-                      <span className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider block">
+                    <div className="p-3 bg-slate-950/70 border border-slate-800 rounded-xl text-center overflow-hidden">
+                      <span className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider block truncate">
                         {isDataDriven ? 'Total Units' : 'Total'}
                       </span>
                       <div className="text-xl font-bold text-white mt-0.5">{plannedUnitsCount}</div>
-                      <span className="text-[10px] text-slate-500">{isDataDriven ? 'Iterations' : 'Test Cases'}</span>
+                      <span className="text-[10px] text-slate-500 block truncate">{isDataDriven ? 'Iterations' : 'Test Cases'}</span>
                     </div>
 
-                    <div className="p-3 bg-slate-950/70 border border-slate-800 rounded-xl text-center">
-                      <span className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider block">Completed</span>
+                    <div className="p-3 bg-slate-950/70 border border-slate-800 rounded-xl text-center overflow-hidden">
+                      <span className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider block truncate">Completed</span>
                       <div className="text-xl font-bold text-slate-200 mt-0.5">{completedUnitsCount}</div>
-                      <span className="text-[10px] text-slate-500">{overallPercent}% of planned</span>
+                      <span className="text-[10px] text-slate-500 block truncate">{overallPercent}% of planned</span>
                     </div>
 
-                    <div className="p-3 bg-emerald-950/20 border border-emerald-900/40 rounded-xl text-center">
-                      <span className="text-[11px] font-semibold text-emerald-400 uppercase tracking-wider block">Passed</span>
+                    <div className="p-3 bg-emerald-950/20 border border-emerald-900/40 rounded-xl text-center overflow-hidden">
+                      <span className="text-[11px] font-semibold text-emerald-400 uppercase tracking-wider block truncate">Passed</span>
                       <div className="text-xl font-bold text-emerald-300 mt-0.5">{passedUnitsCount}</div>
-                      <span className="text-[10px] text-emerald-500/80">Success</span>
+                      <span className="text-[10px] text-emerald-500/80 block truncate">Success</span>
                     </div>
 
-                    <div className="p-3 bg-rose-950/20 border border-rose-900/40 rounded-xl text-center">
-                      <span className="text-[11px] font-semibold text-rose-400 uppercase tracking-wider block">Failed</span>
+                    <div className="p-3 bg-rose-950/20 border border-rose-900/40 rounded-xl text-center overflow-hidden">
+                      <span className="text-[11px] font-semibold text-rose-400 uppercase tracking-wider block truncate">Failed</span>
                       <div className="text-xl font-bold text-rose-300 mt-0.5">{failedUnitsCount}</div>
-                      <span className="text-[10px] text-rose-500/80">{failedUnitsCount > 0 ? 'Action required' : 'None'}</span>
+                      <span className="text-[10px] text-rose-500/80 block truncate">{failedUnitsCount > 0 ? 'Action required' : 'None'}</span>
                     </div>
 
-                    <div className="p-3 bg-brand-950/20 border border-brand-900/40 rounded-xl text-center">
-                      <span className="text-[11px] font-semibold text-brand-400 uppercase tracking-wider block">Running / Pending</span>
+                    <div className="p-3 bg-brand-950/20 border border-brand-900/40 rounded-xl text-center overflow-hidden">
+                      <span className="text-[11px] font-semibold text-brand-400 uppercase tracking-wider block truncate">Running / Pending</span>
                       <div className="text-xl font-bold text-brand-300 mt-0.5">
                         {runningUnitsCount} <span className="text-xs text-slate-500 font-normal">/ {pendingUnitsCount}</span>
                       </div>
-                      <span className="text-[10px] text-brand-500/80">{isRunning ? 'Active run' : 'Completed'}</span>
+                      <span className="text-[10px] text-brand-500/80 block truncate">{isRunning ? 'Active run' : 'Completed'}</span>
                     </div>
 
-                    <div className="p-3 bg-slate-950/70 border border-slate-800 rounded-xl text-center">
-                      <span className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider block">Pass Rate</span>
+                    <div className="p-3 bg-slate-950/70 border border-slate-800 rounded-xl text-center overflow-hidden">
+                      <span className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider block truncate">Pass Rate</span>
                       <div className={`text-xl font-bold mt-0.5 ${passRatePercent !== null ? (passRatePercent >= 90 ? 'text-emerald-400' : passRatePercent >= 70 ? 'text-amber-400' : 'text-rose-400') : 'text-slate-500'}`}>
                         {passRatePercent !== null ? `${passRatePercent}%` : '—'}
                       </div>
-                      <span className="text-[10px] text-slate-500">{completedUnitsCount > 0 ? `${passedUnitsCount} of ${completedUnitsCount}` : 'No terminal units'}</span>
+                      <span className="text-[10px] text-slate-500 block truncate">{completedUnitsCount > 0 ? `${passedUnitsCount} of ${completedUnitsCount}` : 'No terminal units'}</span>
                     </div>
 
-                    <div className="p-3 bg-slate-950/70 border border-slate-800 rounded-xl text-center col-span-2 sm:col-span-1">
-                      <span className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider block">Duration</span>
-                      <div className="text-xl font-bold text-slate-200 mt-0.5 font-mono">{durationLabel}</div>
-                      <span className="text-[10px] text-slate-500">Total elapsed</span>
+                    <div className="p-3 bg-slate-950/70 border border-slate-800 rounded-xl text-center col-span-2 sm:col-span-1 overflow-hidden">
+                      <span className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider block truncate">Duration</span>
+                      <div className="text-xl font-bold text-slate-200 mt-0.5 font-mono truncate">
+                        {isRunning && liveElapsedSec === null ? (
+                          <span className="text-xs text-brand-400 font-sans font-medium animate-pulse">Running...</span>
+                        ) : (
+                          durationLabel
+                        )}
+                      </div>
+                      <span className="text-[10px] text-slate-500 block truncate">Total elapsed</span>
                     </div>
                   </div>
 
