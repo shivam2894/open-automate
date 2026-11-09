@@ -16,6 +16,7 @@ import {
   ExecutionResult,
   ExecutionSummary,
   ExecutionRequest,
+  ExecutionStepSyncResponse,
   WebSpySessionResponse,
   StartWebSpySessionPayload,
   NavigateSessionPayload,
@@ -512,6 +513,26 @@ export const api = {
       }
     );
     return handleResponse<ExecutionResult>(res);
+  },
+
+  async syncExecutionSteps(
+    projectId: string,
+    executionId: string,
+    sinceSequence: number = 0,
+    pageSize: number = 100
+  ): Promise<ExecutionStepSyncResponse> {
+    const params = new URLSearchParams({
+      since_sequence: sinceSequence.toString(),
+      page_size: pageSize.toString(),
+    });
+    const res = await fetch(
+      `${BASE_URL}/projects/${encodeURIComponent(projectId)}/executions/${encodeURIComponent(executionId)}/sync?${params}`,
+      {
+        method: 'GET',
+        headers: { Accept: 'application/json' },
+      }
+    );
+    return handleResponse<ExecutionStepSyncResponse>(res);
   },
 
   async cancelExecution(

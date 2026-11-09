@@ -1,0 +1,30 @@
+[Unit]
+Description=OpenAutomate Artifact Storage Authority Service
+Documentation=https://github.com/openautomate/openautomate
+After=network.target local-fs.target
+Wants=network.target
+
+[Service]
+Type=notify
+ExecStart=/opt/openautomate/bin/openautomate-storage-daemon
+Restart=on-failure
+RestartSec=2s
+KillMode=control-group
+SendSIGKILL=yes
+WatchdogSec=10s
+WatchdogSignal=SIGTERM
+TimeoutAbortSec=15s
+TimeoutStopSec=15s
+User=openautomate-storage
+Group=openautomate
+UMask=0077
+RuntimeDirectory=openautomate
+RuntimeDirectoryMode=0755
+ProtectSystem=strict
+ProtectHome=yes
+ReadWritePaths=/var/lib/openautomate/artifacts
+ReadOnlyPaths=/run/openautomate
+
+[Install]
+WantedBy=multi-user.target
+

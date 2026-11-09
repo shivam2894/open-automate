@@ -294,10 +294,11 @@ class ExecutionDispatchServiceTest {
         AssignmentAckResponseDto resp = dispatchService.acknowledgeAssignment("worker-1", "inc-1", "assign-1", req);
 
         assertThat(resp.isAcknowledged()).isTrue();
-        assertThat(resp.getStatus()).isEqualTo("RUNNING");
-        assertThat(assignment.getStatus()).isEqualTo(AssignmentStatus.RUNNING);
+        assertThat(resp.getStatus()).isEqualTo("ASSIGNED");
+        assertThat(assignment.getStatus()).isEqualTo(AssignmentStatus.ASSIGNED);
+        assertThat(assignment.getStartedAt()).isNull();
         assertThat(queueEntity.getStatus()).isEqualTo(DispatchQueueStatus.ASSIGNED);
-        assertThat(exec.getStatus()).isEqualTo(ExecutionStatus.RUNNING);
+        assertThat(exec.getStatus()).isEqualTo(ExecutionStatus.DISPATCHED);
     }
 
     @Test

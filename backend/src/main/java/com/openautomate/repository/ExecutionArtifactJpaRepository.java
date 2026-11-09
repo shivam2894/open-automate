@@ -16,4 +16,6 @@ public interface ExecutionArtifactJpaRepository extends JpaRepository<ExecutionA
 
     Optional<ExecutionArtifactEntity> findByExecutionIdAndClaimGenerationAndIdempotencyKey(
             String executionId, long claimGeneration, String idempotencyKey);
+
+    boolean existsByStorageKey(String storageKey);
 }

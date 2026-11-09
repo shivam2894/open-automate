@@ -21,6 +21,10 @@ public interface ProjectJpaRepository extends JpaRepository<ProjectEntity, Strin
     @Query("SELECT p FROM ProjectEntity p WHERE p.id = :id")
     Optional<ProjectEntity> findByIdForUpdate(@Param("id") String id);
 
+    @Lock(LockModeType.PESSIMISTIC_READ)
+    @Query("SELECT p FROM ProjectEntity p WHERE p.id = :id")
+    Optional<ProjectEntity> findByIdForShare(@Param("id") String id);
+
     long countByOwnerId(java.util.UUID ownerId);
 
     java.util.List<ProjectEntity> findByOwnerId(java.util.UUID ownerId);

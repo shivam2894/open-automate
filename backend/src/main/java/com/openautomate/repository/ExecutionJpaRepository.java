@@ -39,6 +39,9 @@ public interface ExecutionJpaRepository extends JpaRepository<ExecutionEntity, S
             @Param("until") java.time.Instant until
     );
 
+    @Query("SELECT e FROM ExecutionEntity e WHERE e.suiteExecutionId = :suiteExecutionId")
+    List<ExecutionEntity> findBySuiteExecutionId(@Param("suiteExecutionId") String suiteExecutionId);
+
     @org.springframework.data.jpa.repository.Modifying
     @Query("UPDATE ExecutionEntity e SET e.status = :newStatus, e.cancellationRequestedAt = :requestedAt, e.cancellationReason = :reason WHERE e.id = :id AND e.status = :expectedStatus")
     int transitionStatusConditionally(
@@ -204,7 +207,7 @@ public interface ExecutionJpaRepository extends JpaRepository<ExecutionEntity, S
     );
 
     @org.springframework.data.jpa.repository.Modifying(clearAutomatically = true)
-    @Query("UPDATE ExecutionEntity e SET e.status = :newStatus, e.cleanupStatus = :cleanupStatus, e.claimGeneration = e.claimGeneration + 1, e.endTime = :endTime, e.errorMessage = :errorMessage WHERE e.id = :id AND e.status IN (:activeStatuses) AND e.claimExpiresAt IS NOT NULL AND e.claimExpiresAt < :now")
+    @Query("UPDATE ExecutionEntity e SET e.status = :newStatus, e.cleanupStatus = :cleanupStatus, e.currentAssignmentId = null, e.claimGeneration = e.claimGeneration + 1, e.endTime = :endTime, e.errorMessage = :errorMessage WHERE e.id = :id AND e.status IN (:activeStatuses) AND e.claimExpiresAt IS NOT NULL AND e.claimExpiresAt < :now")
     int recoverExpiredExecution(
             @Param("id") String id,
             @Param("activeStatuses") List<com.openautomate.model.execution.ExecutionStatus> activeStatuses,
@@ -216,7 +219,7 @@ public interface ExecutionJpaRepository extends JpaRepository<ExecutionEntity, S
     );
 
     @org.springframework.data.jpa.repository.Modifying(clearAutomatically = true)
-    @Query("UPDATE ExecutionEntity e SET e.status = :newStatus, e.cleanupStatus = :cleanupStatus, e.claimGeneration = e.claimGeneration + 1, e.endTime = :endTime, e.errorMessage = :errorMessage WHERE e.status IN (:activeStatuses)")
+    @Query("UPDATE ExecutionEntity e SET e.status = :newStatus, e.cleanupStatus = :cleanupStatus, e.currentAssignmentId = null, e.claimGeneration = e.claimGeneration + 1, e.endTime = :endTime, e.errorMessage = :errorMessage WHERE e.status IN (:activeStatuses)")
     int recoverOrphanedOnStartup(
             @Param("activeStatuses") List<com.openautomate.model.execution.ExecutionStatus> activeStatuses,
             @Param("newStatus") com.openautomate.model.execution.ExecutionStatus newStatus,
@@ -227,7 +230,7 @@ public interface ExecutionJpaRepository extends JpaRepository<ExecutionEntity, S
 
     @org.springframework.transaction.annotation.Transactional
     @org.springframework.data.jpa.repository.Modifying(clearAutomatically = true)
-    @Query("UPDATE ExecutionEntity e SET e.status = :newStatus, e.cleanupStatus = :cleanupStatus, " +
+    @Query("UPDATE ExecutionEntity e SET e.status = :newStatus, e.cleanupStatus = :cleanupStatus, e.currentAssignmentId = null, " +
             "e.claimGeneration = e.claimGeneration + 1, e.endTime = :endTime, e.errorMessage = :errorMessage " +
             "WHERE e.status IN (:activeStatuses) AND (" +
             "  (e.claimExpiresAt IS NOT NULL AND e.claimExpiresAt < :now) " +
@@ -244,4 +247,10 @@ public interface ExecutionJpaRepository extends JpaRepository<ExecutionEntity, S
             @Param("currentWorkerPrefix") String currentWorkerPrefix,
             @Param("now") java.time.Instant now
     );
+
+    @Query(value = "SELECT openautomate_system.reclaim_stale_unstarted_dispatch(:executionId)", nativeQuery = true)
+    Boolean reclaimStaleUnstartedDispatch(@Param("executionId") String executionId);
+
+    @Query(value = "SELECT openautomate_system.recover_interrupted_execution(:executionId)", nativeQuery = true)
+    Boolean recoverInterruptedExecution(@Param("executionId") String executionId);
 }

@@ -356,6 +356,14 @@ export interface ExecutionSummary {
   browser?: BrowserEngine;
 }
 
+export interface ExecutionStepSyncResponse {
+  steps: StepExecutionResult[];
+  from_sequence: number;
+  to_sequence: number;
+  has_more: boolean;
+  latest_committed_sequence: number;
+}
+
 export type TraceRecordingMode = 'OFF' | 'ON_FAILURE' | 'ALL';
 
 export * from './dataset';

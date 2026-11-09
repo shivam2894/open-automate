@@ -80,6 +80,7 @@ public class ExecutionService {
     private final GitRevisionDefinitionResolver gitRevisionDefinitionResolver;
     private final com.openautomate.service.auth.ProjectSecurityService securityService;
     private final com.openautomate.repository.ExecutionJpaRepository executionJpaRepository;
+    private final com.openautomate.repository.StepExecutionResultJpaRepository stepExecutionResultJpaRepository;
     private final com.openautomate.service.auth.SecurityAuditService securityAuditService;
     private final ExecutionHeartbeatService heartbeatService;
     private final com.openautomate.service.data.VariableInterpolator variableInterpolator;
@@ -224,6 +225,7 @@ public class ExecutionService {
                             @Autowired(required = false) GitRevisionDefinitionResolver gitRevisionDefinitionResolver,
                             com.openautomate.service.auth.ProjectSecurityService securityService,
                             @Autowired(required = false) com.openautomate.repository.ExecutionJpaRepository executionJpaRepository,
+                            @Autowired(required = false) com.openautomate.repository.StepExecutionResultJpaRepository stepExecutionResultJpaRepository,
                             @Autowired(required = false) com.openautomate.service.auth.SecurityAuditService securityAuditService,
                             @Autowired(required = false) ExecutionHeartbeatService heartbeatService,
                             @Autowired(required = false) com.openautomate.service.data.VariableInterpolator variableInterpolator,
@@ -240,6 +242,7 @@ public class ExecutionService {
         this.gitRevisionDefinitionResolver = gitRevisionDefinitionResolver;
         this.securityService = java.util.Objects.requireNonNull(securityService, "ProjectSecurityService must not be null");
         this.executionJpaRepository = executionJpaRepository;
+        this.stepExecutionResultJpaRepository = stepExecutionResultJpaRepository;
         this.securityAuditService = securityAuditService;
         this.heartbeatService = heartbeatService;
         this.variableInterpolator = variableInterpolator != null ? variableInterpolator : new com.openautomate.service.data.VariableInterpolator();
@@ -270,6 +273,7 @@ public class ExecutionService {
              gitRevisionDefinitionResolver,
              securityService,
              executionJpaRepository,
+             null,
              securityAuditService,
              null,
              null,
@@ -825,6 +829,53 @@ public class ExecutionService {
 
         ExecutionResult result = reportFilesystemService.getExecution(projectPath, projectId, executionId);
         return ExecutionResponse.fromDomain(result);
+    }
+
+    /**
+     * Bounded step revalidation and gap reconciliation endpoint (Phase 05 Domain 3 §3).
+     * Returns steps after sinceSequence with max page_size of 200.
+     */
+    public com.openautomate.dto.execution.ExecutionStepSyncResponseDto syncExecutionSteps(
+            String projectId, String executionId, long sinceSequence, int pageSize) {
+        securityService.requirePermission(projectId, com.openautomate.model.auth.ProjectPermission.EXECUTION_READ);
+        int boundedPageSize = Math.min(Math.max(pageSize, 1), 200);
+
+        List<StepExecutionResult> allSteps = null;
+        if (stepExecutionResultJpaRepository != null) {
+            List<com.openautomate.repository.entity.StepExecutionResultEntity> entities =
+                    stepExecutionResultJpaRepository.findByExecutionIdOrderByStepIndexAsc(executionId);
+            if (entities != null && !entities.isEmpty()) {
+                allSteps = entities.stream().map(com.openautomate.repository.entity.StepExecutionResultEntity::toModel).toList();
+            }
+        }
+        if (allSteps == null) {
+            Project project = projectRegistryService.findById(projectId).orElse(null);
+            if (project != null) {
+                Path projectPath = Paths.get(project.getPath());
+                try {
+                    ExecutionResult result = reportFilesystemService.getExecution(projectPath, projectId, executionId);
+                    allSteps = result.getStepResults();
+                } catch (Exception ex) {
+                    allSteps = List.of();
+                }
+            } else {
+                allSteps = List.of();
+            }
+        }
+
+        long latestCommittedSequence = allSteps.isEmpty() ? 0 : allSteps.size();
+        List<StepExecutionResult> filtered = allSteps.stream()
+                .filter(s -> s.getStepIndex() > sinceSequence)
+                .toList();
+
+        boolean hasMore = filtered.size() > boundedPageSize;
+        List<StepExecutionResult> paged = hasMore ? filtered.subList(0, boundedPageSize) : filtered;
+
+        long fromSequence = sinceSequence;
+        long toSequence = paged.isEmpty() ? sinceSequence : paged.get(paged.size() - 1).getStepIndex();
+
+        return new com.openautomate.dto.execution.ExecutionStepSyncResponseDto(
+                paged, fromSequence, toSequence, hasMore, latestCommittedSequence);
     }
 
     /**

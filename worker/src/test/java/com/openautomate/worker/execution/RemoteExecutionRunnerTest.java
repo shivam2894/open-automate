@@ -49,6 +49,10 @@ class RemoteExecutionRunnerTest {
         properties.setMaxConcurrency(2);
         interpolator = new VariableInterpolator();
         runner = new RemoteExecutionRunner(client, properties, stepExecutor, interpolator);
+        runner.setStartBackoffMs(0L);
+        when(client.confirmStart(anyString(), any())).thenReturn(
+                new com.openautomate.worker.net.dto.AssignmentStartResponse(true, "corr-test", "exec-test", "assign-test", Instant.now(), "Confirmed")
+        );
     }
 
     @AfterEach

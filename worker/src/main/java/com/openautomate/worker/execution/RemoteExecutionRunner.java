@@ -23,12 +23,14 @@ import org.springframework.stereotype.Component;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.*;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 
 /**
  * Autonomous Playwright test runner executing assigned test cases on the remote worker host.
@@ -45,6 +47,30 @@ public class RemoteExecutionRunner {
     private final StepExecutor stepExecutor;
     private final VariableInterpolator variableInterpolator;
     private final ExecutorService executionThreadPool;
+    private volatile long startBackoffMs = 2000L;
+    private volatile int startMaxAttempts = 3;
+    private volatile long startOverallTimeoutMs = 10000L;
+    private java.time.Clock clock = java.time.Clock.systemUTC();
+
+    public void setStartBackoffMs(long startBackoffMs) {
+        this.startBackoffMs = startBackoffMs;
+    }
+
+    public void setStartMaxAttempts(int startMaxAttempts) {
+        this.startMaxAttempts = startMaxAttempts;
+    }
+
+    public void setStartOverallTimeoutMs(long startOverallTimeoutMs) {
+        this.startOverallTimeoutMs = startOverallTimeoutMs;
+    }
+
+    public long getStartOverallTimeoutMs() {
+        return startOverallTimeoutMs;
+    }
+
+    public void setClock(java.time.Clock clock) {
+        this.clock = clock;
+    }
 
     public RemoteExecutionRunner(WorkerControlPlaneClient client,
                                  WorkerProperties properties,
@@ -221,6 +247,131 @@ public class RemoteExecutionRunner {
                 } catch (Exception ignored) {}
             };
             context.addCancellationListener(cancelHook);
+
+            // 5a. Correlated Execution-Start Handshake Protocol (§4.2, §4.3)
+            // Playwright Browser & BrowserContext are initialized, but ZERO external browser actions have been performed.
+            String startCorrelationId = "corr-start-" + UUID.randomUUID();
+            boolean startConfirmed = false;
+            int maxAttempts = Math.max(1, startMaxAttempts);
+            long startConfirmationDeadline = clock.millis() + startOverallTimeoutMs;
+
+            for (int attempt = 1; attempt <= maxAttempts; attempt++) {
+                if (context.isCancellationRequested() || context.isFenced()) {
+                    log.info("Assignment [{}] cancelled or fenced before start confirmation. Halting.", assignmentId);
+                    break;
+                }
+
+                // Enforce exact overall start confirmation deadline (§4.3)
+                long remainingMs = startConfirmationDeadline - clock.millis();
+                if (remainingMs <= 0) {
+                    log.warn("Overall start confirmation deadline ({}ms) reached before attempt {} for assignment [{}]",
+                            startOverallTimeoutMs, attempt, assignmentId);
+                    break;
+                }
+
+                Duration requestTimeout = Duration.ofMillis(remainingMs);
+
+                try {
+                    com.openautomate.worker.net.dto.AssignmentStartRequest startReq =
+                            new com.openautomate.worker.net.dto.AssignmentStartRequest(
+                                    startCorrelationId,
+                                    executionId,
+                                    incarnationId,
+                                    claimGeneration
+                            );
+
+                    // Execute request asynchronously with hard remaining-deadline timeout and active cancellation
+                    CompletableFuture<com.openautomate.worker.net.dto.AssignmentStartResponse> reqFuture =
+                            CompletableFuture.supplyAsync(() -> {
+                                com.openautomate.worker.net.dto.AssignmentStartResponse r =
+                                        client.confirmStart(assignmentId, startReq, requestTimeout);
+                                if (r == null) {
+                                    r = client.confirmStart(assignmentId, startReq);
+                                }
+                                return r;
+                            });
+
+                    com.openautomate.worker.net.dto.AssignmentStartResponse startResp = null;
+                    try {
+                        startResp = reqFuture.get(remainingMs, TimeUnit.MILLISECONDS);
+                    } catch (TimeoutException te) {
+                        reqFuture.cancel(true);
+                        log.warn("Start confirmation request remained pending beyond remaining deadline ({}ms) for assignment [{}]; request cancelled",
+                                remainingMs, assignmentId);
+                        break;
+                    } catch (Exception ex) {
+                        reqFuture.cancel(true);
+                        log.warn("Execution start confirmation attempt {} failed for assignment [{}]: {}",
+                                attempt, assignmentId, ex.getMessage());
+                    }
+
+                    // Exact boundary deadline check (>= deadline): reject if response arrived at or after deadline
+                    if (clock.millis() >= startConfirmationDeadline) {
+                        log.warn("Start confirmation received at or after overall deadline ({}ms >= {}ms) for assignment [{}]; rejecting late confirmation",
+                                clock.millis(), startConfirmationDeadline, assignmentId);
+                        startConfirmed = false;
+                        break;
+                    }
+
+                    if (startResp != null && startResp.isConfirmed()) {
+                        startConfirmed = true;
+                        log.info("Execution start confirmed by Control Plane for assignment [{}] on attempt {}", assignmentId, attempt);
+                        break;
+                    } else {
+                        log.warn("Execution start confirmation rejected on attempt {} for assignment [{}]", attempt, assignmentId);
+                    }
+                } catch (Exception ex) {
+                    log.warn("Execution start confirmation attempt {} failed for assignment [{}]: {}", attempt, assignmentId, ex.getMessage());
+                }
+
+                if (attempt < maxAttempts && startBackoffMs > 0) {
+                    long remainingBeforeSleep = startConfirmationDeadline - clock.millis();
+                    if (remainingBeforeSleep <= 0) {
+                        log.warn("Start confirmation deadline reached during backoff window for assignment [{}]", assignmentId);
+                        break;
+                    }
+                    long sleepMs = Math.min(startBackoffMs, remainingBeforeSleep);
+                    try {
+                        Thread.sleep(sleepMs);
+                    } catch (InterruptedException ie) {
+                        Thread.currentThread().interrupt();
+                        break;
+                    }
+                }
+            }
+
+            if (!startConfirmed) {
+                if (context.isCancellationRequested()) {
+                    log.info("Assignment [{}] cancelled before start confirmation completed. Marking as CANCELLED.", assignmentId);
+                    hadFailure = true;
+                    errorMessage = "Execution cancelled by user";
+                } else {
+                    log.error("Execution start confirmation was unresolved or rejected after {} attempts for assignment [{}]. Entering Defensive Abort.",
+                            maxAttempts, assignmentId);
+                    if (page != null && !page.isClosed()) {
+                        try { page.close(); } catch (Exception ignored) {}
+                    }
+                    if (browserContext != null) {
+                        try { browserContext.close(); } catch (Exception ignored) {}
+                    }
+                    if (browser != null) {
+                        try { browser.close(); } catch (Exception ignored) {}
+                    }
+                    if (playwright != null) {
+                        try { playwright.close(); } catch (Exception ignored) {}
+                    }
+                    client.rejectAssignment(assignmentId, new com.openautomate.worker.net.dto.AssignmentRejectRequest(
+                            properties.getWorkerId(),
+                            incarnationId,
+                            assignmentId,
+                            executionId,
+                            claimGeneration,
+                            "START_CONFIRMATION_TIMEOUT",
+                            true
+                    ));
+                    return;
+                }
+            }
 
             Map<String, String> rowVariables = pkg.getIterationVariables();
 

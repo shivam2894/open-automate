@@ -13,6 +13,10 @@ public interface ExecutionWorkerAssignmentJpaRepository extends JpaRepository<Ex
 
     Optional<ExecutionWorkerAssignmentEntity> findByAssignmentId(String assignmentId);
 
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    @org.springframework.data.jpa.repository.Query("SELECT a FROM ExecutionWorkerAssignmentEntity a WHERE a.assignmentId = :assignmentId")
+    Optional<ExecutionWorkerAssignmentEntity> findByAssignmentIdForUpdate(@org.springframework.data.repository.query.Param("assignmentId") String assignmentId);
+
     List<ExecutionWorkerAssignmentEntity> findByExecutionIdOrderByAttemptNumberAsc(String executionId);
 
     Optional<ExecutionWorkerAssignmentEntity> findByExecutionIdAndClaimGeneration(String executionId, long claimGeneration);

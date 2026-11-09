@@ -31,6 +31,7 @@ import { SegmentedProgressBar } from '../analytics/SegmentedProgressBar';
 import { DatasetViewerModal } from '../common/DatasetViewerModal';
 import { ExpandableErrorMessage } from '../common/ExpandableErrorMessage';
 import { copyToClipboard } from '../../utils/clipboard';
+import { useExecutionStream } from '../../hooks/useExecutionStream';
 
 interface ExecutionResultsModalProps {
   isOpen: boolean;
@@ -144,9 +145,19 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
   onClose,
   onReRun,
 }) => {
-  const [execution, setExecution] = useState<ExecutionResult | null>(null);
-  const [isLoading, setIsLoading] = useState(false);
-  const [fetchError, setFetchError] = useState<string | null>(null);
+  const {
+    execution,
+    setExecution,
+    isLoading,
+    error: fetchError,
+    isReconnecting,
+    bufferOverflow,
+  } = useExecutionStream({
+    projectId,
+    executionId,
+    isOpen,
+  });
+
   const [expandedDiagnostics, setExpandedDiagnostics] = useState<Record<number, boolean>>({});
   const [showTopTechnicalDetails, setShowTopTechnicalDetails] = useState(false);
   const [copiedTop, setCopiedTop] = useState(false);
@@ -181,46 +192,12 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
 
   useEffect(() => {
     if (!isOpen || !executionId) {
-      setExecution(null);
-      setFetchError(null);
       setExpandedDiagnostics({});
       setShowTopTechnicalDetails(false);
       setShowTraceViewer(false);
       setFailedImages({});
-      return;
     }
-
-    let isMounted = true;
-    let pollTimer: ReturnType<typeof setTimeout> | null = null;
-
-    const fetchStatus = async () => {
-      try {
-        const res = await api.getExecution(projectId, executionId);
-        if (isMounted) {
-          setExecution(res);
-          setIsLoading(false);
-
-          if (res.status === 'RUNNING' || res.status === 'CANCEL_PENDING' || res.status === 'QUEUED') {
-            pollTimer = setTimeout(fetchStatus, 800);
-          }
-        }
-      } catch (err: any) {
-        if (isMounted) {
-          setIsLoading(false);
-          setFetchError(err.message || 'Failed to fetch execution status');
-        }
-      }
-    };
-
-    setIsLoading(true);
-    setFetchError(null);
-    fetchStatus();
-
-    return () => {
-      isMounted = false;
-      if (pollTimer) clearTimeout(pollTimer);
-    };
-  }, [isOpen, projectId, executionId]);
+  }, [isOpen, executionId]);
 
   const [isCancelling, setIsCancelling] = useState(false);
   const [cancelError, setCancelError] = useState<string | null>(null);
@@ -453,6 +430,22 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
             <div className="py-16 text-center space-y-3">
               <RefreshCw className="w-8 h-8 text-brand-400 animate-spin mx-auto" />
               <p className="text-sm font-medium text-slate-300">Launching isolated browser session...</p>
+            </div>
+          )}
+
+          {/* Reconnecting / Degraded Transport Notice */}
+          {isReconnecting && (
+            <div className="p-3 rounded-xl bg-amber-950/40 border border-amber-800/50 text-amber-200 text-xs flex items-center gap-2">
+              <RefreshCw className="w-4 h-4 text-amber-400 animate-spin shrink-0" />
+              <span>Live stream degraded or reconnecting. Operating under adaptive PostgreSQL polling...</span>
+            </div>
+          )}
+
+          {/* Buffer Overflow Revalidation Notice */}
+          {bufferOverflow && (
+            <div className="p-3 rounded-xl bg-blue-950/40 border border-blue-800/50 text-blue-200 text-xs flex items-center gap-2">
+              <Layers className="w-4 h-4 text-blue-400 shrink-0" />
+              <span>Arrival buffer overflow detected (&gt;= 500 events). Steps authoritatively resynchronized from PostgreSQL.</span>
             </div>
           )}
 

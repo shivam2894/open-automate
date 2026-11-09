@@ -1,0 +1,380 @@
+import { useState, useEffect, useRef, useCallback } from 'react';
+import { api } from '../api/client';
+import { ExecutionResult, StepExecutionResult, ExecutionStepSyncResponse } from '../types';
+
+export const BUFFER_CAPACITY = 500;
+export const INACTIVITY_WATCHDOG_MS = 10_000;
+export const DEGRADED_POLL_INTERVAL_MS = 3_000;
+
+export interface ExecutionStreamOptions {
+  projectId: string;
+  executionId: string | null;
+  isOpen: boolean;
+  onTerminalStatusReached?: (status: string) => void;
+  // Custom WebSocket factory for testing and custom transports
+  webSocketFactory?: (url: string) => WebSocket;
+}
+
+export interface ExecutionStreamState {
+  execution: ExecutionResult | null;
+  setExecution: React.Dispatch<React.SetStateAction<ExecutionResult | null>>;
+  isLoading: boolean;
+  error: string | null;
+  isReconnecting: boolean;
+  bufferOverflow: boolean;
+  syncCount: number;
+  triggerSync: () => Promise<void>;
+}
+
+export function isTerminalStatus(status?: string): boolean {
+  if (!status) return false;
+  const s = status.toUpperCase();
+  return s === 'PASSED' || s === 'FAILED' || s === 'ERROR' || s === 'CANCELLED';
+}
+
+export function useExecutionStream({
+  projectId,
+  executionId,
+  isOpen,
+  onTerminalStatusReached,
+  webSocketFactory,
+}: ExecutionStreamOptions): ExecutionStreamState {
+  const [execution, setExecution] = useState<ExecutionResult | null>(null);
+  const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [isReconnecting, setIsReconnecting] = useState(false);
+  const [bufferOverflow, setBufferOverflow] = useState(false);
+  const [syncCount, setSyncCount] = useState(0);
+
+  // Internal mutable tracking refs
+  const onTerminalStatusReachedRef = useRef(onTerminalStatusReached);
+  onTerminalStatusReachedRef.current = onTerminalStatusReached;
+
+  const lastProcessedSeqRef = useRef<number>(0);
+  const arrivalBufferRef = useRef<any[]>([]);
+  const isMountedRef = useRef(true);
+  const watchdogTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const pollTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const wsRef = useRef<WebSocket | null>(null);
+  const executionRef = useRef<ExecutionResult | null>(null);
+  executionRef.current = execution;
+
+  // Helper to merge steps into execution deduplicating by stepIndex
+  const mergeStepsIntoExecution = useCallback((newSteps: StepExecutionResult[], newStatus?: string) => {
+    setExecution((prev) => {
+      if (!prev) return prev;
+      const existingSteps = prev.stepResults || [];
+      const stepMap = new Map<number, StepExecutionResult>();
+      existingSteps.forEach((s) => stepMap.set(s.stepIndex, s));
+      newSteps.forEach((s) => stepMap.set(s.stepIndex, s));
+
+      const mergedSteps = Array.from(stepMap.values()).sort((a, b) => a.stepIndex - b.stepIndex);
+      const maxSeq = mergedSteps.length > 0 ? Math.max(...mergedSteps.map((s) => s.stepIndex)) : 0;
+      lastProcessedSeqRef.current = Math.max(lastProcessedSeqRef.current, maxSeq);
+
+      return {
+        ...prev,
+        status: (newStatus as any) || prev.status,
+        stepResults: mergedSteps,
+      };
+    });
+  }, []);
+
+  // Authoritative step reconciliation query with bounded pagination
+  const syncMissingSteps = useCallback(
+    async (sinceSeq: number, terminalStatus?: string): Promise<void> => {
+      if (!projectId || !executionId || !isMountedRef.current) return;
+      try {
+        let currentSince = sinceSeq;
+        let hasMore = true;
+
+        while (hasMore && isMountedRef.current) {
+          const syncRes: ExecutionStepSyncResponse = await api.syncExecutionSteps(
+            projectId,
+            executionId,
+            currentSince,
+            100
+          );
+
+          if (syncRes.steps && syncRes.steps.length > 0) {
+            mergeStepsIntoExecution(syncRes.steps, terminalStatus);
+          }
+
+          hasMore = syncRes.has_more;
+          currentSince = syncRes.to_sequence;
+          setSyncCount((c) => c + 1);
+
+          if (syncRes.latest_committed_sequence > lastProcessedSeqRef.current) {
+            lastProcessedSeqRef.current = syncRes.latest_committed_sequence;
+          }
+        }
+        if (terminalStatus) {
+          setExecution((prev) => (prev ? { ...prev, status: terminalStatus as any } : prev));
+        }
+      } catch (err: any) {
+        console.warn('Sync failed:', err);
+      }
+    },
+    [projectId, executionId, mergeStepsIntoExecution]
+  );
+
+  // Reset watchdog timer
+  const resetWatchdog = useCallback(() => {
+    if (watchdogTimerRef.current) {
+      clearTimeout(watchdogTimerRef.current);
+    }
+    watchdogTimerRef.current = setTimeout(() => {
+      if (executionRef.current && !isTerminalStatus(executionRef.current.status) && isMountedRef.current) {
+        console.info('Inactivity watchdog triggered sync probe after 10s silence');
+        syncMissingSteps(lastProcessedSeqRef.current);
+        resetWatchdog();
+      }
+    }, INACTIVITY_WATCHDOG_MS);
+  }, [syncMissingSteps]);
+
+  // Process incoming live progress or step event
+  const processIncomingEvent = useCallback(
+    (event: any) => {
+      resetWatchdog();
+
+      // 1. Arrival buffer overflow check (Capacity 500)
+      if (arrivalBufferRef.current.length >= BUFFER_CAPACITY) {
+        console.warn('Arrival buffer exceeded capacity 500! Discarding buffer and resyncing');
+        arrivalBufferRef.current = [];
+        setBufferOverflow(true);
+        syncMissingSteps(lastProcessedSeqRef.current);
+        return;
+      }
+
+      arrivalBufferRef.current.push(event);
+
+      // 2. Handle Heartbeat
+      if (event.type === 'HEARTBEAT') {
+        const latestSeq = event.latest_seq ?? 0;
+        const status = event.status;
+
+        if (status && isTerminalStatus(status)) {
+          setExecution((prev) => (prev ? { ...prev, status: status as any } : prev));
+          if (latestSeq > lastProcessedSeqRef.current) {
+            syncMissingSteps(lastProcessedSeqRef.current, status);
+          }
+          if (onTerminalStatusReachedRef.current) {
+            onTerminalStatusReachedRef.current(status);
+          }
+          return;
+        }
+
+        if (latestSeq > lastProcessedSeqRef.current) {
+          syncMissingSteps(lastProcessedSeqRef.current);
+        }
+        return;
+      }
+
+      // 3. Handle Step Progress Event
+      if (event.stepIndex !== undefined) {
+        const eventSeq = event.stepIndex;
+        // Sequence-gap detection
+        if (eventSeq > lastProcessedSeqRef.current + 1) {
+          console.info(`Sequence gap detected: eventSeq=${eventSeq}, lastProcessed=${lastProcessedSeqRef.current}`);
+          syncMissingSteps(lastProcessedSeqRef.current);
+        } else {
+          mergeStepsIntoExecution([event]);
+          lastProcessedSeqRef.current = Math.max(lastProcessedSeqRef.current, eventSeq);
+        }
+      }
+
+      // 4. Handle Terminal Execution Completion Frame
+      if (event.status && isTerminalStatus(event.status)) {
+        setExecution((prev) => (prev ? { ...prev, status: event.status as any } : prev));
+        syncMissingSteps(lastProcessedSeqRef.current, event.status);
+        if (onTerminalStatusReachedRef.current) {
+          onTerminalStatusReachedRef.current(event.status);
+        }
+      }
+    },
+    [mergeStepsIntoExecution, resetWatchdog, syncMissingSteps]
+  );
+
+  // Initial Fetch & WebSocket setup
+  useEffect(() => {
+    isMountedRef.current = true;
+    if (!isOpen || !executionId) {
+      setExecution(null);
+      setError(null);
+      setIsLoading(false);
+      lastProcessedSeqRef.current = 0;
+      arrivalBufferRef.current = [];
+      return;
+    }
+
+    let isDisposed = false;
+
+    const initialFetch = async () => {
+      setIsLoading(true);
+      setError(null);
+      try {
+        const initialRes = await api.getExecution(projectId, executionId);
+        if (isDisposed) return;
+        setExecution(initialRes);
+        const steps = initialRes.stepResults || [];
+        const maxSeq = steps.length > 0 ? Math.max(...steps.map((s) => s.stepIndex)) : 0;
+        lastProcessedSeqRef.current = maxSeq;
+        setIsLoading(false);
+
+        // If execution already completed, stop
+        if (isTerminalStatus(initialRes.status)) {
+          return;
+        }
+
+        // Start WebSocket streaming
+        startStreaming();
+      } catch (err: any) {
+        if (!isDisposed) {
+          setError(err.message || 'Failed to fetch execution');
+          setIsLoading(false);
+        }
+      }
+    };
+
+    const startStreaming = () => {
+      try {
+        const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+        const wsUrl = `${protocol}//${window.location.host}/ws/executions`;
+
+        const ws = webSocketFactory ? webSocketFactory(wsUrl) : new WebSocket(wsUrl);
+        wsRef.current = ws;
+
+        ws.onopen = () => {
+          if (!isMountedRef.current) return;
+          setIsReconnecting(false);
+          // STOMP CONNECT frame
+          ws.send('CONNECT\naccept-version:1.1,1.2\nheart-beat:10000,10000\n\n\0');
+
+          // STOMP SUBSCRIBE with receipt barrier
+          const receiptId = `sub-ready-${executionId}`;
+          ws.send(
+            `SUBSCRIBE\nid:sub-0\ndestination:/topic/executions/${executionId}\nreceipt:${receiptId}\n\n\0`
+          );
+          resetWatchdog();
+        };
+
+        ws.onmessage = (messageEvent) => {
+          if (!isMountedRef.current) return;
+          const data = messageEvent.data;
+          if (typeof data === 'string') {
+            // STOMP frame parsing: look for MESSAGE body
+            if (data.startsWith('RECEIPT')) {
+              // Barrier confirmed
+              return;
+            }
+            if (data.startsWith('ERROR')) {
+              console.warn('STOMP subscription barrier error frame received:', data);
+              fallbackToPolling();
+              return;
+            }
+            // Parse STOMP body
+            const bodyIdx = data.indexOf('\n\n');
+            if (bodyIdx !== -1) {
+              const body = data.substring(bodyIdx + 2).replace(/\0$/, '');
+              try {
+                const parsed = JSON.parse(body);
+                processIncomingEvent(parsed);
+              } catch (e) {
+                // not JSON body
+              }
+            }
+          }
+        };
+
+        ws.onerror = () => {
+          fallbackToPolling();
+        };
+
+        ws.onclose = () => {
+          if (isMountedRef.current && executionRef.current && !isTerminalStatus(executionRef.current.status)) {
+            fallbackToPolling();
+          }
+        };
+      } catch (e) {
+        fallbackToPolling();
+      }
+    };
+
+    const fallbackToPolling = () => {
+      if (!isMountedRef.current) return;
+      setIsReconnecting(true);
+      if (pollTimerRef.current) clearTimeout(pollTimerRef.current);
+
+      const poll = async () => {
+        if (!isMountedRef.current) return;
+        try {
+          const res = await api.getExecution(projectId, executionId);
+          if (isMountedRef.current) {
+            setExecution(res);
+            if (res.stepResults) {
+              const maxSeq = Math.max(0, ...res.stepResults.map((s) => s.stepIndex));
+              lastProcessedSeqRef.current = Math.max(lastProcessedSeqRef.current, maxSeq);
+            }
+            if (isTerminalStatus(res.status)) {
+              setIsReconnecting(false);
+              return;
+            }
+            pollTimerRef.current = setTimeout(poll, DEGRADED_POLL_INTERVAL_MS);
+          }
+        } catch (err) {
+          if (isMountedRef.current) {
+            pollTimerRef.current = setTimeout(poll, DEGRADED_POLL_INTERVAL_MS);
+          }
+        }
+      };
+
+      pollTimerRef.current = setTimeout(poll, DEGRADED_POLL_INTERVAL_MS);
+    };
+
+    initialFetch();
+
+    return () => {
+      isDisposed = true;
+      isMountedRef.current = false;
+      if (wsRef.current) {
+        wsRef.current.close();
+      }
+      if (watchdogTimerRef.current) {
+        clearTimeout(watchdogTimerRef.current);
+      }
+      if (pollTimerRef.current) {
+        clearTimeout(pollTimerRef.current);
+      }
+    };
+  }, [isOpen, executionId, projectId, processIncomingEvent, resetWatchdog, webSocketFactory]);
+
+  // Page Visibility API listener: instant revalidation upon tab foreground
+  useEffect(() => {
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'visible' && isOpen && executionId && execution && !isTerminalStatus(execution.status)) {
+        console.info('Tab returned to foreground: executing instant visibility revalidation sync');
+        syncMissingSteps(lastProcessedSeqRef.current);
+      }
+    };
+
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    return () => {
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+    };
+  }, [isOpen, executionId, execution, syncMissingSteps]);
+
+  const triggerSync = useCallback(async () => {
+    await syncMissingSteps(lastProcessedSeqRef.current);
+  }, [syncMissingSteps]);
+
+  return {
+    execution,
+    setExecution,
+    isLoading,
+    error,
+    isReconnecting,
+    bufferOverflow,
+    syncCount,
+    triggerSync,
+  };
+}

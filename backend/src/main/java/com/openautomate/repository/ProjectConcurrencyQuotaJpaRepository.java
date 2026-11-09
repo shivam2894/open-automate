@@ -16,5 +16,8 @@ public interface ProjectConcurrencyQuotaJpaRepository extends JpaRepository<Proj
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT q FROM ProjectConcurrencyQuotaEntity q WHERE q.projectId = :projectId")
     Optional<ProjectConcurrencyQuotaEntity> findByIdForUpdate(@Param("projectId") String projectId);
+
+    @Query(value = "SELECT openautomate_system.decrement_project_quota(:projectId, :decrementCount)", nativeQuery = true)
+    int decrementProjectQuota(@Param("projectId") String projectId, @Param("decrementCount") int decrementCount);
 }
 

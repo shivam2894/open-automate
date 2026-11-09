@@ -46,6 +46,7 @@ public class DlqEvidenceService {
     private static final Pattern SAFE_FILENAME_PATTERN = Pattern.compile("^[a-zA-Z0-9_.-]+$");
 
     private final Path dlqStorageRoot;
+    private final Path realDlqStorageRoot;
     private final SecretKey secretKey;
     private final SecureRandom secureRandom = new SecureRandom();
     private final DlqArchiveRecordJpaRepository dlqRepository;
@@ -71,6 +72,11 @@ public class DlqEvidenceService {
         }
         this.dlqStorageRoot = artifactsRoot.resolve("dlq").toAbsolutePath().normalize();
         ensureDirectoryExists(this.dlqStorageRoot);
+        try {
+            this.realDlqStorageRoot = this.dlqStorageRoot.toRealPath();
+        } catch (IOException e) {
+            throw new IllegalStateException("Failed to resolve real path for DLQ storage root: " + this.dlqStorageRoot, e);
+        }
 
         // AES-256 key initialization
         byte[] keyBytes = new byte[32];
@@ -88,6 +94,11 @@ public class DlqEvidenceService {
         this.outboxService = outboxService;
         this.dlqStorageRoot = storageRoot.resolve("dlq").toAbsolutePath().normalize();
         ensureDirectoryExists(this.dlqStorageRoot);
+        try {
+            this.realDlqStorageRoot = this.dlqStorageRoot.toRealPath();
+        } catch (IOException e) {
+            throw new IllegalStateException("Failed to resolve real path for DLQ storage root: " + this.dlqStorageRoot, e);
+        }
 
         byte[] keyBytes = new byte[32];
         byte[] seed = "OpenAutomate-ClusterStorageRootKey-Phase03".getBytes(StandardCharsets.UTF_8);
@@ -301,10 +312,61 @@ public class DlqEvidenceService {
         return dlqStorageRoot;
     }
 
+    public Path getRealDlqStorageRoot() {
+        return realDlqStorageRoot;
+    }
+
+    /**
+     * Hardened path containment asserting lexical containment and real-path resolution,
+     * protecting against symlink dereferencing, path substitution, and directory escapes.
+     * Distinguishes between existing files and not-yet-created destinations.
+     */
     public void assertPathContainment(Path path) {
+        if (path == null) {
+            throw new IllegalArgumentException("Path must not be null");
+        }
+
         Path normalized = path.toAbsolutePath().normalize();
-        if (!normalized.startsWith(dlqStorageRoot)) {
+
+        // 1. Lexical prefix containment check
+        if (!normalized.startsWith(dlqStorageRoot) && !normalized.startsWith(realDlqStorageRoot)) {
             throw new SecurityException("Path traversal attempt detected: " + path + " is outside " + dlqStorageRoot);
+        }
+
+        // 2. Reject symbolic link targets immediately (regardless of whether they exist)
+        if (Files.isSymbolicLink(path) || Files.isSymbolicLink(normalized)) {
+            throw new SecurityException("Symbolic links are strictly prohibited in DLQ storage: " + path);
+        }
+
+        // 3. Case A: Target path exists on disk
+        if (Files.exists(normalized, java.nio.file.LinkOption.NOFOLLOW_LINKS)) {
+            try {
+                Path realPath = normalized.toRealPath();
+                if (!realPath.startsWith(realDlqStorageRoot)) {
+                    throw new SecurityException("Path substitution / symlink escape detected: " + path +
+                            " resolves to " + realPath + " outside " + realDlqStorageRoot);
+                }
+            } catch (IOException e) {
+                throw new SecurityException("Failed to resolve real path for existing file: " + path, e);
+            }
+        } else {
+            // 4. Case B: Target path does not exist yet (destination file)
+            Path parent = normalized.getParent();
+            if (parent == null || !Files.exists(parent)) {
+                throw new SecurityException("Parent directory does not exist for destination file: " + path);
+            }
+            if (Files.isSymbolicLink(parent)) {
+                throw new SecurityException("Symbolic links in directory structure are prohibited: " + parent);
+            }
+            try {
+                Path realParent = parent.toRealPath();
+                if (!realParent.startsWith(realDlqStorageRoot)) {
+                    throw new SecurityException("Parent directory resolves outside storage root: " + realParent +
+                            " outside " + realDlqStorageRoot);
+                }
+            } catch (IOException e) {
+                throw new SecurityException("Failed to resolve real path for parent directory: " + parent, e);
+            }
         }
     }
 

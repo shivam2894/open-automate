@@ -30,10 +30,15 @@ public class GridAssignmentController {
 
     private final ExecutionDispatchService dispatchService;
     private final GridArtifactService artifactService;
+    private final com.openautomate.service.grid.CanonicalExecutionCoordinationService coordinationService;
 
-    public GridAssignmentController(ExecutionDispatchService dispatchService, GridArtifactService artifactService) {
+    public GridAssignmentController(ExecutionDispatchService dispatchService,
+                                  GridArtifactService artifactService,
+                                  @org.springframework.beans.factory.annotation.Autowired(required = false)
+                                  com.openautomate.service.grid.CanonicalExecutionCoordinationService coordinationService) {
         this.dispatchService = dispatchService;
         this.artifactService = artifactService;
+        this.coordinationService = coordinationService;
     }
 
     /**
@@ -99,6 +104,59 @@ public class GridAssignmentController {
                 request
         );
 
+        return ResponseEntity.ok(response);
+    }
+
+    /**
+     * Confirms the start of execution after the worker has initialized its browser and context,
+     * immediately before commencing external browser interactions (Step 1).
+     * Strictly conforms to Phase 06 Revision 06M (§4.2, §4.3).
+     */
+    @PostMapping("/{assignmentId}/start")
+    public ResponseEntity<AssignmentStartResponseDto> startAssignment(
+            @PathVariable String workerId,
+            @PathVariable String assignmentId,
+            @Valid @RequestBody AssignmentStartRequestDto request,
+            @AuthenticationPrincipal GridWorkerPrincipal principal) {
+
+        validateWorkerIdentity(principal, workerId);
+
+        String incarnationId = principal.getWorkerIncarnationId();
+        if (incarnationId == null) {
+            incarnationId = request.getWorkerIncarnationId();
+        }
+
+        if (!incarnationId.equals(request.getWorkerIncarnationId())) {
+            throw new AccessDeniedException("Token incarnationId does not match request body incarnationId");
+        }
+
+        String correlationId = request.getCorrelationId() != null && !request.getCorrelationId().isBlank()
+                ? request.getCorrelationId()
+                : java.util.UUID.randomUUID().toString();
+
+        boolean confirmed = false;
+        if (coordinationService != null) {
+            confirmed = coordinationService.confirmExecutionStart(
+                    correlationId,
+                    request.getExecutionId(),
+                    assignmentId,
+                    workerId,
+                    incarnationId,
+                    request.getClaimGeneration()
+            );
+        }
+
+        AssignmentStartResponseDto response = new AssignmentStartResponseDto();
+        response.setConfirmed(confirmed);
+        response.setCorrelationId(correlationId);
+        response.setExecutionId(request.getExecutionId());
+        response.setAssignmentId(assignmentId);
+        response.setStartedAt(java.time.Instant.now());
+        response.setMessage(confirmed ? "Execution start confirmed" : "Start confirmation rejected (stale worker or invalid assignment)");
+
+        if (!confirmed) {
+            return ResponseEntity.status(HttpStatus.CONFLICT).body(response);
+        }
         return ResponseEntity.ok(response);
     }
 

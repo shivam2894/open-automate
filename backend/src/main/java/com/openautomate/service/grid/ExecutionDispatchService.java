@@ -387,16 +387,16 @@ public class ExecutionDispatchService {
         Instant now = getAuthoritativeDatabaseTime();
 
         // Update Assignment status
-        assignment.setStatus(AssignmentStatus.RUNNING);
+        // Phase 06 Revision 06M: In the decoupled two-way handshake, acknowledgment confirms the claim.
+        // started_at remains NULL until start confirmation is executed (§4.2, §4.3).
+        assignment.setStatus(AssignmentStatus.ASSIGNED);
         assignment.setAcknowledgedAt(now);
-        assignment.setStartedAt(now);
         assignment.setLastHeartbeatAt(now);
         assignmentRepository.save(assignment);
 
-        // Update Execution status
+        // Update Execution status: transition to DISPATCHED if QUEUED (start_time remains null until confirmExecutionStart)
         if (execution.getStatus() == ExecutionStatus.QUEUED) {
-            execution.setStatus(ExecutionStatus.RUNNING);
-            execution.setStartTime(now);
+            execution.setStatus(ExecutionStatus.DISPATCHED);
             executionRepository.save(execution);
         }
 
@@ -406,10 +406,10 @@ public class ExecutionDispatchService {
             queueRepository.save(q);
         });
 
-        log.info("Assignment [{}] acknowledged by worker [{}] (status: RUNNING, gen: {})",
+        log.info("Assignment [{}] acknowledged/claimed by worker [{}] (status: ASSIGNED, gen: {})",
                 assignmentId, expectedWorkerIdentity, execution.getClaimGeneration());
 
-        return new AssignmentAckResponseDto(true, "RUNNING", false, execution.getClaimGeneration(), assignmentId, "Acknowledged successfully");
+        return new AssignmentAckResponseDto(true, "ASSIGNED", false, execution.getClaimGeneration(), assignmentId, "Acknowledged successfully");
     }
 
     /**

@@ -21,6 +21,7 @@ public class SecurityUser implements UserDetails {
     private final UserStatus status;
     private final boolean mustChangePassword;
     private final Instant lockedUntil;
+    private final long sessionRevocationEpoch;
     private final Set<GrantedAuthority> authorities;
 
     public SecurityUser(UserEntity user) {
@@ -31,6 +32,7 @@ public class SecurityUser implements UserDetails {
         this.status = user.getStatus();
         this.mustChangePassword = user.isMustChangePassword();
         this.lockedUntil = user.getLockedUntil();
+        this.sessionRevocationEpoch = user.getSessionRevocationEpoch();
         this.authorities = user.getRoles().stream()
                 .map(role -> new SimpleGrantedAuthority(role.name()))
                 .collect(Collectors.toUnmodifiableSet());
@@ -38,6 +40,10 @@ public class SecurityUser implements UserDetails {
 
     public UUID getId() {
         return id;
+    }
+
+    public long getSessionRevocationEpoch() {
+        return sessionRevocationEpoch;
     }
 
     public String getEmail() {

@@ -18,6 +18,8 @@ import com.openautomate.worker.net.dto.WorkerAssignmentPollRequest;
 import com.openautomate.worker.net.dto.WorkerAssignmentPollResponse;
 import com.openautomate.worker.net.dto.AssignmentAckRequest;
 import com.openautomate.worker.net.dto.AssignmentAckResponse;
+import com.openautomate.worker.net.dto.AssignmentStartRequest;
+import com.openautomate.worker.net.dto.AssignmentStartResponse;
 import com.openautomate.worker.net.dto.AssignmentHeartbeatRequest;
 import com.openautomate.worker.net.dto.AssignmentHeartbeatResponse;
 import com.openautomate.worker.net.dto.AssignmentRejectRequest;
@@ -43,6 +45,9 @@ import java.security.KeyStore;
 import java.security.cert.X509Certificate;
 import java.time.Duration;
 import java.util.Map;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 
 /**
  * Handles outbound HTTP/HTTPS communication between the standalone Worker and the Control Plane.
@@ -437,6 +442,92 @@ public class WorkerControlPlaneClient {
         } catch (Exception e) {
             log.warn("Error acknowledging assignment: {}", e.getMessage());
             return new AssignmentAckResponse(assignmentId, false, false, 0, e.getMessage());
+        }
+    }
+
+    /**
+     * Confirms execution start with the Control Plane immediately prior to Step 1 (§4.2, §4.3).
+     *
+     * @param assignmentId assignment identity
+     * @param req start request containing correlationId, executionId, incarnationId, claimGeneration
+     * @return AssignmentStartResponse indicating whether start is confirmed
+     */
+    public AssignmentStartResponse confirmStart(String assignmentId, AssignmentStartRequest req) {
+        return confirmStart(assignmentId, req, Duration.ofSeconds(10));
+    }
+
+    /**
+     * Correlated execution-start confirmation request with dynamic remaining-deadline timeout.
+     * Enforces that pending HTTP requests are cancelled if the deadline expires.
+     */
+    public AssignmentStartResponse confirmStart(String assignmentId, AssignmentStartRequest req, Duration timeout) {
+        if (sessionToken == null || sessionToken.isBlank()) {
+            AssignmentStartResponse r = new AssignmentStartResponse();
+            r.setAssignmentId(assignmentId);
+            r.setConfirmed(false);
+            r.setMessage("No active session");
+            return r;
+        }
+
+        String baseUrl = properties.getControlPlaneUrl();
+        URI startUri = URI.create(baseUrl + "/api/v1/grid/workers/" + properties.getWorkerId() + "/assignments/" + assignmentId + "/start");
+        Duration requestTimeout = (timeout != null && !timeout.isNegative() && !timeout.isZero()) ? timeout : Duration.ofSeconds(10);
+
+        try {
+            String jsonPayload = objectMapper.writeValueAsString(req != null ? req : new AssignmentStartRequest());
+            HttpRequest request = HttpRequest.newBuilder()
+                    .uri(startUri)
+                    .timeout(requestTimeout)
+                    .header("Authorization", "Bearer " + sessionToken)
+                    .header("Content-Type", "application/json")
+                    .header("Accept", "application/json")
+                    .header("User-Agent", USER_AGENT)
+                    .header("X-Worker-Id", properties.getWorkerId())
+                    .POST(HttpRequest.BodyPublishers.ofString(jsonPayload))
+                    .build();
+
+            CompletableFuture<HttpResponse<String>> future = httpClient.sendAsync(request, HttpResponse.BodyHandlers.ofString());
+            HttpResponse<String> response;
+            try {
+                response = future.get(requestTimeout.toMillis(), TimeUnit.MILLISECONDS);
+            } catch (TimeoutException te) {
+                future.cancel(true);
+                log.warn("Execution start confirmation HTTP request timed out after {}ms for assignment [{}]; request cancelled",
+                        requestTimeout.toMillis(), assignmentId);
+                AssignmentStartResponse r = new AssignmentStartResponse();
+                r.setAssignmentId(assignmentId);
+                r.setConfirmed(false);
+                r.setMessage("REQUEST_TIMEOUT: " + te.getMessage());
+                return r;
+            } catch (Exception e) {
+                future.cancel(true);
+                throw e;
+            }
+
+            if (response.statusCode() == 200) {
+                return objectMapper.readValue(response.body(), AssignmentStartResponse.class);
+            } else if (response.statusCode() == 409 || response.statusCode() == 403) {
+                log.warn("Execution start confirmation rejected with HTTP {}: {}", response.statusCode(), response.body());
+                AssignmentStartResponse r = new AssignmentStartResponse();
+                r.setAssignmentId(assignmentId);
+                r.setConfirmed(false);
+                r.setMessage("REJECTED: HTTP " + response.statusCode());
+                return r;
+            } else {
+                log.warn("Execution start confirmation returned HTTP {}: {}", response.statusCode(), response.body());
+                AssignmentStartResponse r = new AssignmentStartResponse();
+                r.setAssignmentId(assignmentId);
+                r.setConfirmed(false);
+                r.setMessage("HTTP " + response.statusCode());
+                return r;
+            }
+        } catch (Exception e) {
+            log.warn("Error confirming execution start for assignment [{}]: {}", assignmentId, e.getMessage());
+            AssignmentStartResponse r = new AssignmentStartResponse();
+            r.setAssignmentId(assignmentId);
+            r.setConfirmed(false);
+            r.setMessage(e.getMessage());
+            return r;
         }
     }
 

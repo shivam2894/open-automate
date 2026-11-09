@@ -29,6 +29,9 @@ public class ExecutionEntity {
     @Column(name = "test_case_name", length = 255, nullable = false)
     private String testCaseName;
 
+    @Column(name = "suite_execution_id", length = 64)
+    private String suiteExecutionId;
+
     @Column(name = "git_commit_sha", length = 64)
     private String gitCommitSha;
 
@@ -63,21 +66,21 @@ public class ExecutionEntity {
     @Column(name = "failure_target_object_name", length = 255)
     private String failureTargetObjectName;
 
-    @Column(name = "screenshot_on_failure")
-    private Boolean screenshotOnFailure;
+    @Column(name = "screenshot_on_failure", nullable = false)
+    private Boolean screenshotOnFailure = true;
 
-    @Column(name = "screenshot_before_step")
-    private Boolean screenshotBeforeStep;
+    @Column(name = "screenshot_before_step", nullable = false)
+    private Boolean screenshotBeforeStep = false;
 
-    @Column(name = "screenshot_after_step")
-    private Boolean screenshotAfterStep;
+    @Column(name = "screenshot_after_step", nullable = false)
+    private Boolean screenshotAfterStep = false;
 
-    @Column(name = "full_page_screenshot")
-    private Boolean fullPageScreenshot;
+    @Column(name = "full_page_screenshot", nullable = false)
+    private Boolean fullPageScreenshot = false;
 
     @Enumerated(EnumType.STRING)
-    @Column(name = "trace_mode", length = 32)
-    private TraceRecordingMode traceMode;
+    @Column(name = "trace_mode", length = 32, nullable = false)
+    private TraceRecordingMode traceMode = TraceRecordingMode.ON_FAILURE;
 
     @Column(name = "json_report_path", length = 255)
     private String jsonReportPath;
@@ -85,8 +88,8 @@ public class ExecutionEntity {
     @Column(name = "html_report_path", length = 255)
     private String htmlReportPath;
 
-    @Column(name = "triggered_by", length = 64)
-    private String triggeredBy;
+    @Column(name = "triggered_by", length = 64, nullable = false)
+    private String triggeredBy = "MANUAL";
 
     @Column(name = "cancellation_requested_at")
     private Instant cancellationRequestedAt;
@@ -102,6 +105,12 @@ public class ExecutionEntity {
 
     @Column(name = "claimed_by_worker", length = 128)
     private String claimedByWorker;
+
+    @Column(name = "worker_incarnation_id", length = 36)
+    private String workerIncarnationId;
+
+    @Column(name = "current_assignment_id", length = 64)
+    private String currentAssignmentId;
 
     @Column(name = "claim_expires_at")
     private Instant claimExpiresAt;
@@ -365,6 +374,14 @@ public class ExecutionEntity {
         this.testCaseName = testCaseName;
     }
 
+    public String getSuiteExecutionId() {
+        return suiteExecutionId;
+    }
+
+    public void setSuiteExecutionId(String suiteExecutionId) {
+        this.suiteExecutionId = suiteExecutionId;
+    }
+
     public String getGitCommitSha() {
         return gitCommitSha;
     }
@@ -571,6 +588,22 @@ public class ExecutionEntity {
 
     public void setClaimedByWorker(String claimedByWorker) {
         this.claimedByWorker = claimedByWorker;
+    }
+
+    public String getWorkerIncarnationId() {
+        return workerIncarnationId;
+    }
+
+    public void setWorkerIncarnationId(String workerIncarnationId) {
+        this.workerIncarnationId = workerIncarnationId;
+    }
+
+    public String getCurrentAssignmentId() {
+        return currentAssignmentId;
+    }
+
+    public void setCurrentAssignmentId(String currentAssignmentId) {
+        this.currentAssignmentId = currentAssignmentId;
     }
 
     public Instant getClaimExpiresAt() {

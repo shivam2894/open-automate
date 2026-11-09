@@ -73,8 +73,14 @@ public class ExecutionWorkerEntity {
     @Column(name = "labels", columnDefinition = "jsonb")
     private String labels = "[]";
 
+    @Column(name = "is_fenced", nullable = false)
+    private boolean isFenced = false;
+
     @Column(name = "registered_at", nullable = false)
     private Instant registeredAt = Instant.now();
+
+    @Column(name = "updated_at")
+    private Instant updatedAt = Instant.now();
 
     @Column(name = "last_heartbeat_at", nullable = false)
     private Instant lastHeartbeatAt = Instant.now();
@@ -219,6 +225,22 @@ public class ExecutionWorkerEntity {
 
     public void setLabels(String labels) {
         this.labels = labels;
+    }
+
+    public boolean isFenced() {
+        return isFenced;
+    }
+
+    public void setFenced(boolean fenced) {
+        isFenced = fenced;
+    }
+
+    public Instant getUpdatedAt() {
+        return updatedAt;
+    }
+
+    public void setUpdatedAt(Instant updatedAt) {
+        this.updatedAt = updatedAt;
     }
 
     public Instant getRegisteredAt() {

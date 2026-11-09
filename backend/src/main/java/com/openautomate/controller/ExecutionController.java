@@ -102,6 +102,28 @@ public class ExecutionController {
     }
 
     /**
+     * Bounded step revalidation and gap reconciliation endpoint (Phase 05 Domain 3 §3).
+     * Enforces page_size between 1 and 200 (default 100).
+     */
+    @GetMapping({
+            "/executions/{executionId}/sync",
+            "/executions/{executionId}/steps"
+    })
+    public ResponseEntity<com.openautomate.dto.execution.ExecutionStepSyncResponseDto> syncExecutionSteps(
+            @PathVariable String projectId,
+            @PathVariable String executionId,
+            @RequestParam(name = "since_sequence", defaultValue = "0") long sinceSequence,
+            @RequestParam(name = "page_size", defaultValue = "100") int pageSize) {
+        validateId(executionId, "execution ID");
+        securityService.requirePermission(projectId, com.openautomate.model.auth.ProjectPermission.EXECUTION_READ);
+        verifyExecutionBelongsToProject(projectId, executionId);
+
+        com.openautomate.dto.execution.ExecutionStepSyncResponseDto response =
+                executionService.syncExecutionSteps(projectId, executionId, sinceSequence, pageSize);
+        return ResponseEntity.ok(response);
+    }
+
+    /**
      * Cancels an in-flight or queued execution, or safely returns terminal status if already completed.
      */
     @PostMapping("/executions/{executionId}/cancel")

@@ -77,6 +77,7 @@ class RemoteExecutionCancellationHardeningTest {
     @DisplayName("P0: Cancellation interrupts active in-flight locator wait within bounded latency (< 5s)")
     void testCancellationInterruptsActiveOperation() throws Exception {
         WorkerControlPlaneClient client = mock(WorkerControlPlaneClient.class);
+        when(client.confirmStart(any(), any())).thenReturn(new com.openautomate.worker.net.dto.AssignmentStartResponse(true, "CONFIRMED"));
         when(client.reportAssignmentProgress(any(), any())).thenReturn(new AssignmentProgressResponseDto(true, false));
 
         WorkerProperties properties = new WorkerProperties();
@@ -171,6 +172,7 @@ class RemoteExecutionCancellationHardeningTest {
     @DisplayName("P0: Cancellation interrupts in-flight browser navigation within bounded latency (< 5s)")
     void testCancellationDuringNavigation() throws Exception {
         WorkerControlPlaneClient client = mock(WorkerControlPlaneClient.class);
+        when(client.confirmStart(any(), any())).thenReturn(new com.openautomate.worker.net.dto.AssignmentStartResponse(true, "CONFIRMED"));
         when(client.reportAssignmentProgress(any(), any())).thenReturn(new AssignmentProgressResponseDto(true, false));
 
         WorkerProperties properties = new WorkerProperties();
@@ -234,6 +236,7 @@ class RemoteExecutionCancellationHardeningTest {
     @DisplayName("P0: Worker cleanly executes subsequent assignment after cancellation without resource leaks")
     void testSubsequentAssignmentExecutionAfterCancellation() throws Exception {
         WorkerControlPlaneClient client = mock(WorkerControlPlaneClient.class);
+        when(client.confirmStart(any(), any())).thenReturn(new com.openautomate.worker.net.dto.AssignmentStartResponse(true, "CONFIRMED"));
         when(client.reportAssignmentProgress(any(), any())).thenReturn(new AssignmentProgressResponseDto(true, false));
 
         WorkerProperties properties = new WorkerProperties();

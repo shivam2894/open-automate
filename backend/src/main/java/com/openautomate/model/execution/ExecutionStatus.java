@@ -5,6 +5,7 @@ package com.openautomate.model.execution;
  */
 public enum ExecutionStatus {
     QUEUED,
+    DISPATCHED,
     RUNNING,
     PASSED,
     FAILED,
@@ -17,6 +18,6 @@ public enum ExecutionStatus {
     }
 
     public boolean isCancellable() {
-        return this == QUEUED || this == RUNNING || this == CANCEL_PENDING;
+        return this == QUEUED || this == DISPATCHED || this == RUNNING || this == CANCEL_PENDING;
     }
 }

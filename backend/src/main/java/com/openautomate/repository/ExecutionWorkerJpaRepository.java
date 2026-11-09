@@ -18,6 +18,16 @@ public interface ExecutionWorkerJpaRepository extends JpaRepository<ExecutionWor
 
     Optional<ExecutionWorkerEntity> findByWorkerIdAndWorkerIncarnationId(String workerId, String workerIncarnationId);
 
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    @org.springframework.data.jpa.repository.Query("SELECT w FROM ExecutionWorkerEntity w WHERE w.workerId = :workerId AND w.workerIncarnationId = :workerIncarnationId")
+    Optional<ExecutionWorkerEntity> findByWorkerIdAndWorkerIncarnationIdForUpdate(@org.springframework.data.repository.query.Param("workerId") String workerId,
+                                                                                  @org.springframework.data.repository.query.Param("workerIncarnationId") String workerIncarnationId);
+
+    @Query(value = "SELECT openautomate_system.decrement_worker_capacity(:workerId, :workerIncarnationId, :decrementCount)", nativeQuery = true)
+    int decrementWorkerCapacity(@Param("workerId") String workerId,
+                                @Param("workerIncarnationId") String workerIncarnationId,
+                                @Param("decrementCount") int decrementCount);
+
     Optional<ExecutionWorkerEntity> findBySessionTokenHash(String sessionTokenHash);
 
     List<ExecutionWorkerEntity> findAllByWorkerId(String workerId);
@@ -38,7 +48,7 @@ public interface ExecutionWorkerJpaRepository extends JpaRepository<ExecutionWor
     int pruneTerminatedWorkers(@Param("cutoff") Instant cutoff);
 
     @Modifying
-    @Query("UPDATE ExecutionWorkerEntity w SET w.status = :newStatus, w.terminatedAt = :now, w.sessionTokenHash = null " +
+    @Query("UPDATE ExecutionWorkerEntity w SET w.status = :newStatus, w.terminatedAt = :now, w.sessionTokenHash = null, w.isFenced = true " +
            "WHERE w.workerId = :workerId AND w.status NOT IN :excludedStatuses")
     int terminatePriorIncarnations(@Param("workerId") String workerId,
                                   @Param("newStatus") WorkerStatus newStatus,

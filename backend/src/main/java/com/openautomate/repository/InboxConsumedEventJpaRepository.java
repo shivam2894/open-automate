@@ -18,7 +18,8 @@ public interface InboxConsumedEventJpaRepository extends JpaRepository<InboxCons
     @Modifying
     @Query(value = """
         INSERT INTO inbox_consumed_events (message_id, consumer_name, event_type, payload_hash, event_timestamp, consumed_at)
-        VALUES (:messageId, :consumerName, :eventType, :payloadHash, :eventTimestamp, clock_timestamp())
+        SELECT :messageId, :consumerName, :eventType, :payloadHash, :eventTimestamp, clock_timestamp()
+        WHERE clock_timestamp() - CAST(:eventTimestamp AS TIMESTAMPTZ) <= INTERVAL '7 days'
         ON CONFLICT (message_id, consumer_name) DO NOTHING
         """, nativeQuery = true)
     int insertIfAbsent(@Param("messageId") String messageId,

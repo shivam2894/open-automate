@@ -148,6 +148,9 @@ public class WorkerLifecycleManager implements CommandLineRunner {
                 : properties.getHeartbeatIntervalSeconds();
         startHeartbeatScheduler(intervalSeconds);
 
+        // Register POSIX SIGUSR1 handler for graceful task draining (DEP-02-P06-03)
+        registerSignalHandler();
+
         // 5. Start Assignment Poller & Lease Renewal Schedulers
         if (properties.isPollEnabled()) {
             startAssignmentPoller(properties.getPollIntervalSeconds());
@@ -427,6 +430,87 @@ public class WorkerLifecycleManager implements CommandLineRunner {
             activeConcurrency.decrementAndGet();
             log.info("Assignment {} capacity released (active concurrency: {})",
                     ctx.getAssignmentId(), activeConcurrency.get());
+            if (draining.get()) {
+                checkDrainCompletionAndExit();
+            }
+        }
+    }
+
+    /**
+     * Initiates graceful draining protocol (§3.3, DEP-02-P06-03).
+     * Stops pulling any new dispatches from the queue, allows active executions to continue,
+     * and triggers clean shutdown when active concurrency reaches 0.
+     */
+    public void drainWorker() {
+        if (!draining.compareAndSet(false, true)) {
+            log.info("Worker [{}] is already in DRAINING mode.", properties.getWorkerId());
+            return;
+        }
+
+        log.info("Worker [{}] entered DRAINING mode via SIGUSR1. Ceasing task polling and draining active tasks.",
+                properties.getWorkerId());
+
+        if (pollerExecutor != null) {
+            pollerExecutor.shutdown();
+        }
+
+        checkDrainCompletionAndExit();
+    }
+
+    public boolean tryAcquireSlot() {
+        if (!online.get() || draining.get() || shuttingDown.get()) {
+            return false;
+        }
+        int cur = activeConcurrency.get();
+        if (cur >= properties.getMaxConcurrency()) {
+            return false;
+        }
+        return activeConcurrency.compareAndSet(cur, cur + 1);
+    }
+
+    public void releaseSlot() {
+        if (activeConcurrency.decrementAndGet() <= 0) {
+            activeConcurrency.set(0);
+        }
+        if (draining.get()) {
+            checkDrainCompletionAndExit();
+        }
+    }
+
+    private void checkDrainCompletionAndExit() {
+        if (draining.get() && activeConcurrency.get() == 0) {
+            log.info("Worker [{}] has completed all active executions. Draining complete; exiting cleanly.",
+                    properties.getWorkerId());
+            shutdownLatch.countDown();
+            initiateShutdown();
+        }
+    }
+
+    private void registerSignalHandler() {
+        try {
+            Class<?> signalClass = Class.forName("sun.misc.Signal");
+            Class<?> signalHandlerClass = Class.forName("sun.misc.SignalHandler");
+            java.lang.reflect.Constructor<?> signalConstructor = signalClass.getConstructor(String.class);
+            Object usr1Signal = signalConstructor.newInstance("USR1");
+
+            Object handlerProxy = java.lang.reflect.Proxy.newProxyInstance(
+                    getClass().getClassLoader(),
+                    new Class<?>[]{signalHandlerClass},
+                    (proxy, method, methodArgs) -> {
+                        if ("handle".equals(method.getName())) {
+                            log.info("POSIX SIGUSR1 received; triggering graceful task draining");
+                            drainWorker();
+                            return null;
+                        }
+                        return null;
+                    }
+            );
+
+            java.lang.reflect.Method handleMethod = signalClass.getMethod("handle", signalClass, signalHandlerClass);
+            handleMethod.invoke(null, usr1Signal, handlerProxy);
+            log.info("Successfully registered POSIX SIGUSR1 handler for graceful draining");
+        } catch (Throwable t) {
+            log.debug("POSIX SIGUSR1 signal handler registration bypassed: {}", t.getMessage());
         }
     }
 

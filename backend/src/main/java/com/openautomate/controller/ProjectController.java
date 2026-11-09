@@ -19,14 +19,18 @@ public class ProjectController {
     private final ProjectService projectService;
     private final ProjectImportService projectImportService;
     private final com.openautomate.service.auth.ProjectSecurityService securityService;
+    private final com.openautomate.security.ratelimit.DistributedRateLimiterService rateLimiterService;
 
     @org.springframework.beans.factory.annotation.Autowired
     public ProjectController(ProjectService projectService,
                              ProjectImportService projectImportService,
-                             com.openautomate.service.auth.ProjectSecurityService securityService) {
+                             com.openautomate.service.auth.ProjectSecurityService securityService,
+                             @org.springframework.beans.factory.annotation.Autowired(required = false)
+                             com.openautomate.security.ratelimit.DistributedRateLimiterService rateLimiterService) {
         this.projectService = java.util.Objects.requireNonNull(projectService, "ProjectService must not be null");
         this.projectImportService = java.util.Objects.requireNonNull(projectImportService, "ProjectImportService must not be null");
         this.securityService = java.util.Objects.requireNonNull(securityService, "ProjectSecurityService must not be null");
+        this.rateLimiterService = rateLimiterService;
     }
 
     @PostMapping
@@ -88,6 +92,12 @@ public class ProjectController {
             @RequestParam(value = "deleteFromDisk", defaultValue = "false") boolean deleteFromDisk,
             @RequestBody(required = false) DeleteProjectRequest request) {
         securityService.requirePermission(id, com.openautomate.model.auth.ProjectPermission.PROJECT_DELETE);
+        if (rateLimiterService != null) {
+            var rl = rateLimiterService.checkProjectMutationRateLimit(id);
+            if (!rl.allowed()) {
+                throw new com.openautomate.exception.CapacityExceededException("Project mutation rate limit exceeded for " + id + ". Retry after " + rl.retryAfterSeconds() + "s");
+            }
+        }
         DeleteProjectRequest effRequest = request != null ? request : new DeleteProjectRequest(deleteFromDisk);
         if (deleteFromDisk && !effRequest.isDeleteFromDisk()) {
             effRequest.setDeleteFromDisk(true);

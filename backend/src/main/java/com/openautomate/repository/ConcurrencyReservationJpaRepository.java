@@ -18,6 +18,10 @@ public interface ConcurrencyReservationJpaRepository extends JpaRepository<Concu
     Optional<ConcurrencyReservationEntity> findByExecutionId(String executionId);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT r FROM ConcurrencyReservationEntity r WHERE r.executionId = :executionId")
+    Optional<ConcurrencyReservationEntity> findByExecutionIdForUpdate(@Param("executionId") String executionId);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT r FROM ConcurrencyReservationEntity r WHERE r.id = :id")
     Optional<ConcurrencyReservationEntity> findByIdForUpdate(@Param("id") UUID id);
 

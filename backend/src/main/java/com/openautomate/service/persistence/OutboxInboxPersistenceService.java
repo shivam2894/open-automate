@@ -12,6 +12,7 @@ import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
+import tools.jackson.databind.JsonNode;
 
 import java.sql.Timestamp;
 import java.time.Duration;
@@ -19,6 +20,7 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
+import java.util.function.Consumer;
 
 /**
  * Service managing Transactional Outbox staging, relay batch claiming,
@@ -149,6 +151,7 @@ public class OutboxInboxPersistenceService {
                     WHERE id = ? 
                       AND claim_token = ? 
                       AND claim_owner = ?
+                      AND (claim_expires_at IS NULL OR claim_expires_at > clock_timestamp())
                     RETURNING id, replayed_from_dlq_record_id
                 ),
                 updated_dlq AS (
@@ -237,7 +240,10 @@ public class OutboxInboxPersistenceService {
                 claim_expires_at = NULL,
                 claim_owner = NULL,
                 last_error = ?
-            WHERE id = ? AND claim_token = ? AND claim_owner = ?
+            WHERE id = ? 
+              AND claim_token = ? 
+              AND claim_owner = ?
+              AND (claim_expires_at IS NULL OR claim_expires_at > clock_timestamp())
         """, errorMessage, id, claimToken, relayNodeId);
 
         return updated == 1;
@@ -263,6 +269,7 @@ public class OutboxInboxPersistenceService {
                     WHERE id = ? 
                       AND claim_token = ? 
                       AND claim_owner = ?
+                      AND (claim_expires_at IS NULL OR claim_expires_at > clock_timestamp())
                     RETURNING id, replayed_from_dlq_record_id, exchange_name, routing_key, event_type
                 ),
                 ins_dlq AS (
@@ -341,6 +348,47 @@ public class OutboxInboxPersistenceService {
         });
     }
 
+    public enum InboxConsumptionResult {
+        SUCCESS_COMMITTED,
+        DUPLICATE_ALREADY_COMMITTED,
+        EXPIRED_BEYOND_RETENTION
+    }
+
+    /**
+     * Atomically claims an inbox event and executes its business processing within a single durable transaction.
+     * Enforces the authoritative 7-day retention horizon via PostgreSQL clock_timestamp().
+     * If the business handler fails or throws an exception, the entire transaction rolls back,
+     * ensuring the inbox entry is not committed without the required durable business outcome.
+     *
+     * @return InboxConsumptionResult indicating whether newly committed, already committed duplicate, or expired
+     */
+    @Transactional
+    public InboxConsumptionResult processInboxEventTransactionally(
+            String messageId,
+            String consumerName,
+            String eventType,
+            String payloadHash,
+            Instant eventTimestamp,
+            Consumer<JsonNode> businessHandler,
+            JsonNode payloadData) {
+
+        if (isMessageBeyondRetentionHorizon(eventTimestamp)) {
+            return InboxConsumptionResult.EXPIRED_BEYOND_RETENTION;
+        }
+
+        int rows = inboxRepository.insertIfAbsent(messageId, consumerName, eventType, payloadHash, eventTimestamp);
+        if (rows == 0) {
+            // Already claimed and committed by a prior transaction
+            return InboxConsumptionResult.DUPLICATE_ALREADY_COMMITTED;
+        }
+
+        if (businessHandler != null) {
+            businessHandler.accept(payloadData);
+        }
+
+        return InboxConsumptionResult.SUCCESS_COMMITTED;
+    }
+
     /**
      * Atomically claims an inbox event for idempotent processing.
      * Enforces the 7-day retention horizon rule.
@@ -360,12 +408,26 @@ public class OutboxInboxPersistenceService {
 
     /**
      * Evaluates whether the event timestamp exceeds the 7-day inbox retention horizon.
+     * Authoritative decision made by PostgreSQL database clock: clock_timestamp() - eventTimestamp > INTERVAL '7 days'.
      */
     public boolean isMessageBeyondRetentionHorizon(Instant eventTimestamp) {
         if (eventTimestamp == null) {
             return false;
         }
-        return Duration.between(eventTimestamp, Instant.now()).compareTo(SEVEN_DAYS) > 0;
+        Boolean expired = jdbcTemplate.queryForObject(
+                "SELECT (clock_timestamp() - ? > INTERVAL '7 days')",
+                Boolean.class,
+                Timestamp.from(eventTimestamp)
+        );
+        return Boolean.TRUE.equals(expired);
+    }
+
+    /**
+     * Returns the authoritative PostgreSQL clock timestamp.
+     */
+    public Instant getDatabaseClockTimestamp() {
+        Timestamp ts = jdbcTemplate.queryForObject("SELECT clock_timestamp()", Timestamp.class);
+        return ts != null ? ts.toInstant() : Instant.now();
     }
 
     private record AckCounts(int outboxUpdatedCount, int dlqUpdatedCount, int auditInsertedCount) {}

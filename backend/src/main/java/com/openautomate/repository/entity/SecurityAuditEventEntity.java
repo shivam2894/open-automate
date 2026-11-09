@@ -63,12 +63,13 @@ public class SecurityAuditEventEntity {
         this.id = UUID.randomUUID();
         this.eventType = eventType;
         this.userId = userId;
-        this.userEmail = userEmail;
+        this.userEmail = (userEmail != null && !userEmail.isBlank()) ? userEmail : "system:anonymous";
         this.ipAddress = ipAddress;
         this.userAgent = userAgent;
         this.projectId = projectId;
         this.details = details;
         this.serviceAccountId = serviceAccountId;
+        this.description = "Security audit event: " + eventType;
         this.createdAt = Instant.now();
     }
 

@@ -43,16 +43,36 @@ public class AuthenticationService {
     private final SecurityAuditService auditService;
     private final PasswordEncoder passwordEncoder;
     private final LoginAttemptService loginAttemptService;
+    private final com.openautomate.security.ratelimit.DistributedRateLimiterService rateLimiterService;
+    private final com.openautomate.security.ratelimit.DurableAccountLockoutService durableLockoutService;
+    private final com.openautomate.security.session.SessionRevocationCacheService sessionRevocationCacheService;
     private final SecurityContextRepository securityContextRepository = new HttpSessionSecurityContextRepository();
+
+    @org.springframework.beans.factory.annotation.Value("${openautomate.security.trusted-proxies:127.0.0.1,::1}")
+    private String trustedProxiesConfig = "127.0.0.1,::1";
+
+    @org.springframework.beans.factory.annotation.Autowired
+    public AuthenticationService(UserJpaRepository userRepository,
+                                 SecurityAuditService auditService,
+                                 PasswordEncoder passwordEncoder,
+                                 LoginAttemptService loginAttemptService,
+                                 @org.springframework.beans.factory.annotation.Autowired(required = false) com.openautomate.security.ratelimit.DistributedRateLimiterService rateLimiterService,
+                                 @org.springframework.beans.factory.annotation.Autowired(required = false) com.openautomate.security.ratelimit.DurableAccountLockoutService durableLockoutService,
+                                 @org.springframework.beans.factory.annotation.Autowired(required = false) com.openautomate.security.session.SessionRevocationCacheService sessionRevocationCacheService) {
+        this.userRepository = userRepository;
+        this.auditService = auditService;
+        this.passwordEncoder = passwordEncoder;
+        this.loginAttemptService = loginAttemptService;
+        this.rateLimiterService = rateLimiterService;
+        this.durableLockoutService = durableLockoutService;
+        this.sessionRevocationCacheService = sessionRevocationCacheService;
+    }
 
     public AuthenticationService(UserJpaRepository userRepository,
                                  SecurityAuditService auditService,
                                  PasswordEncoder passwordEncoder,
                                  LoginAttemptService loginAttemptService) {
-        this.userRepository = userRepository;
-        this.auditService = auditService;
-        this.passwordEncoder = passwordEncoder;
-        this.loginAttemptService = loginAttemptService;
+        this(userRepository, auditService, passwordEncoder, loginAttemptService, null, null, null);
     }
 
     @Transactional
@@ -61,25 +81,42 @@ public class AuthenticationService {
         String userAgent = httpRequest.getHeader("User-Agent");
         String normalizedEmail = request.getEmail() != null ? request.getEmail().trim().toLowerCase() : "";
 
-        // 1. IP-level rate limiting check
-        if (loginAttemptService.isIpBlocked(clientIp)) {
+        // 1. Layer 1 Distributed Redis Rate Limiting
+        if (rateLimiterService != null) {
+            com.openautomate.security.ratelimit.DistributedRateLimiterService.RateLimitResult rl =
+                    rateLimiterService.checkLoginRateLimits(clientIp, normalizedEmail);
+            if (!rl.allowed()) {
+                auditService.recordLoginFailure(null, normalizedEmail, clientIp, userAgent,
+                        "Volumetric rate limit exceeded (retry after " + rl.retryAfterSeconds() + "s)");
+                throw new LockedException("Too many login attempts. Please try again in " + rl.retryAfterSeconds() + " seconds.");
+            }
+        } else if (loginAttemptService != null && loginAttemptService.isIpBlocked(clientIp)) {
             auditService.recordLoginFailure(null, normalizedEmail, clientIp, userAgent, "IP address temporarily blocked due to rate limiting");
             throw new LockedException("Too many failed login attempts from this location. Please try again later.");
         }
 
-        // 2. Lookup user
+        // 2. Layer 2 Pre-Auth Durable Lockout Verification
+        if (durableLockoutService != null) {
+            durableLockoutService.verifyPreAuthLockout(clientIp, normalizedEmail);
+        }
+
+        // 3. Lookup user
         Optional<UserEntity> userOpt = userRepository.findByEmailIgnoreCase(normalizedEmail);
         if (userOpt.isEmpty()) {
-            // Mitigate timing attack
-            passwordEncoder.matches(request.getPassword(), DUMMY_BCRYPT_HASH);
-            loginAttemptService.recordFailure(clientIp);
+            if (durableLockoutService != null) {
+                durableLockoutService.executeTimingDefense(request.getPassword());
+                durableLockoutService.recordAuthenticationFailure(clientIp, null);
+            } else {
+                passwordEncoder.matches(request.getPassword(), DUMMY_BCRYPT_HASH);
+                if (loginAttemptService != null) loginAttemptService.recordFailure(clientIp);
+            }
             auditService.recordLoginFailure(null, normalizedEmail, clientIp, userAgent, "User not found");
             throw new BadCredentialsException("Invalid email or password");
         }
 
         UserEntity user = userOpt.get();
 
-        // 3. Check account status & lockout
+        // 4. Check account status & lockout
         if (user.getStatus() == UserStatus.SUSPENDED) {
             auditService.recordLoginFailure(user.getId(), normalizedEmail, clientIp, userAgent, "Account suspended");
             throw new LockedException("Your account has been suspended. Please contact an administrator.");
@@ -99,20 +136,31 @@ public class AuthenticationService {
             }
         }
 
-        // 4. Verify password
+        // 5. Verify password
         if (!passwordEncoder.matches(request.getPassword(), user.getPasswordHash())) {
-            loginAttemptService.recordFailure(clientIp);
+            if (durableLockoutService != null) {
+                durableLockoutService.recordAuthenticationFailure(clientIp, user.getId());
+            }
+            if (loginAttemptService != null) {
+                loginAttemptService.recordFailure(clientIp);
+            }
             auditService.recordLoginFailure(user.getId(), normalizedEmail, clientIp, userAgent, "Invalid password");
             throw new BadCredentialsException("Invalid email or password");
         }
 
-        // 5. Successful login: reset failed counters and update login timestamp
+        // 6. Successful login: reset failed counters and update login timestamp
+        if (durableLockoutService != null) {
+            durableLockoutService.recordSuccessfulLogin(user.getId());
+        }
         user.setFailedLoginAttempts(0);
         user.setLockedUntil(null);
         user.setLastLoginAt(Instant.now());
         user.setUpdatedAt(Instant.now());
         UserEntity savedUser = userRepository.save(user);
-        loginAttemptService.recordSuccess(clientIp);
+        if (loginAttemptService != null) loginAttemptService.recordSuccess(clientIp);
+        if (sessionRevocationCacheService != null) {
+            sessionRevocationCacheService.evictSession(savedUser.getId());
+        }
 
         // 6. Security Context & Session Fixation Protection
         SecurityUser securityUser = new SecurityUser(savedUser);
@@ -219,11 +267,35 @@ public class AuthenticationService {
         return UserResponseDto.fromEntity(savedUser);
     }
 
-    private String getClientIp(HttpServletRequest request) {
-        String xf = request.getHeader("X-Forwarded-For");
-        if (xf != null && !xf.isBlank()) {
-            return xf.split(",")[0].trim();
+    public String getClientIp(HttpServletRequest request) {
+        String remoteAddr = request.getRemoteAddr();
+        if (remoteAddr == null || remoteAddr.isBlank()) {
+            return "127.0.0.1";
         }
-        return request.getRemoteAddr();
+        if (isTrustedProxy(remoteAddr)) {
+            String xf = request.getHeader("X-Forwarded-For");
+            if (xf != null && !xf.isBlank()) {
+                String firstIp = xf.split(",")[0].trim();
+                if (!firstIp.isBlank()) {
+                    return firstIp;
+                }
+            }
+        }
+        return remoteAddr;
+    }
+
+    private boolean isTrustedProxy(String ip) {
+        if (ip == null || ip.isBlank()) return false;
+        if ("127.0.0.1".equals(ip) || "0:0:0:0:0:0:0:1".equals(ip) || "::1".equals(ip)) {
+            return true;
+        }
+        if (trustedProxiesConfig != null) {
+            for (String proxy : trustedProxiesConfig.split(",")) {
+                if (ip.trim().equalsIgnoreCase(proxy.trim())) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 }
