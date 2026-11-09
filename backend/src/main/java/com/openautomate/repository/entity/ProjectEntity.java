@@ -21,18 +21,21 @@ public class ProjectEntity {
     @Column(name = "description", columnDefinition = "TEXT")
     private String description;
 
+    @Column(name = "default_branch", length = 64, nullable = false)
+    private String defaultBranch = "main";
+
     @Enumerated(EnumType.STRING)
     @Column(name = "project_type", length = 32, nullable = false)
-    private ProjectType projectType;
+    private ProjectType projectType = ProjectType.WEB;
 
-    @Column(name = "filesystem_path", length = 1024, nullable = false)
+    @Column(name = "filesystem_path", length = 1024)
     private String filesystemPath;
 
     @Column(name = "created_at", nullable = false)
-    private Instant createdAt;
+    private Instant createdAt = Instant.now();
 
     @Column(name = "updated_at", nullable = false)
-    private Instant updatedAt;
+    private Instant updatedAt = Instant.now();
 
     @Column(name = "created_by", length = 64)
     private String createdBy;
@@ -82,13 +85,25 @@ public class ProjectEntity {
         model.setId(this.id);
         model.setName(this.name);
         model.setDescription(this.description);
-        model.setProjectType(this.projectType);
-        model.setPath(this.filesystemPath);
+        model.setProjectType(this.projectType != null ? this.projectType : ProjectType.WEB);
+        String path = this.filesystemPath;
+        if (path == null) {
+            path = java.nio.file.Paths.get(System.getProperty("user.home"), "openautomate-workspace", this.id).toString();
+        }
+        model.setPath(path);
         model.setCreatedAt(this.createdAt);
         model.setUpdatedAt(this.updatedAt);
         model.setOwnerId(this.ownerId);
         model.setCreatedBy(this.createdBy);
         return model;
+    }
+
+    public String getDefaultBranch() {
+        return defaultBranch;
+    }
+
+    public void setDefaultBranch(String defaultBranch) {
+        this.defaultBranch = defaultBranch;
     }
 
     public java.util.UUID getOwnerId() {

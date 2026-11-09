@@ -81,7 +81,7 @@ public class SystemTelemetryService {
     /**
      * Samples live system telemetry every 5 seconds for historical trend charts.
      */
-    @Scheduled(fixedRate = 5000)
+    @Scheduled(scheduler = "defaultSimpleAsyncTaskScheduler", fixedRate = 5000)
     public void captureTelemetrySnapshot() {
         try {
             long now = System.currentTimeMillis();

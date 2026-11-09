@@ -209,7 +209,7 @@ public class ExecutionRecoveryService {
      *
      * @return number of expired executions successfully recovered
      */
-    @Scheduled(fixedDelayString = "${openautomate.execution.recovery-interval-ms:30000}", initialDelay = 10000)
+    @Scheduled(scheduler = "recoveryTaskScheduler", fixedDelayString = "${openautomate.execution.recovery-interval-ms:30000}", initialDelay = 10000)
     @Transactional
     public int recoverExpiredExecutions() {
         if (executionJpaRepository == null) {
@@ -285,7 +285,7 @@ public class ExecutionRecoveryService {
      *
      * @return number of expired suite executions successfully recovered
      */
-    @Scheduled(fixedDelayString = "${openautomate.execution.suite-recovery-interval-ms:30000}", initialDelay = 15000)
+    @Scheduled(scheduler = "recoveryTaskScheduler", fixedDelayString = "${openautomate.execution.suite-recovery-interval-ms:30000}", initialDelay = 15000)
     @Transactional
     public int recoverExpiredSuiteExecutions() {
         if (suiteExecutionJpaRepository == null) {

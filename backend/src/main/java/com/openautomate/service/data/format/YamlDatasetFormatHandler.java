@@ -1,7 +1,7 @@
 package com.openautomate.service.data.format;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.dataformat.yaml.YAMLMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.dataformat.yaml.YAMLMapper;
 import com.openautomate.exception.DatasetValidationException;
 import com.openautomate.model.data.TabularDataset;
 import org.springframework.stereotype.Component;
@@ -17,7 +17,7 @@ public class YamlDatasetFormatHandler implements DatasetFormatHandler {
     private final YAMLMapper yamlMapper;
 
     public YamlDatasetFormatHandler() {
-        this.yamlMapper = new YAMLMapper();
+        this.yamlMapper = YAMLMapper.builder().build();
     }
 
     @Override
@@ -79,9 +79,8 @@ public class YamlDatasetFormatHandler implements DatasetFormatHandler {
         Set<String> columnSet = new LinkedHashSet<>();
         for (JsonNode item : recordsArray) {
             if (item.isObject()) {
-                Iterator<String> fieldNames = item.fieldNames();
-                while (fieldNames.hasNext()) {
-                    columnSet.add(fieldNames.next().trim());
+                for (String name : item.propertyNames()) {
+                    columnSet.add(name.trim());
                 }
             }
         }

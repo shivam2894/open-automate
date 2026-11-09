@@ -1,6 +1,6 @@
 package com.openautomate.service.suite;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import com.openautomate.dto.execution.ExecutionRequest;
 import com.openautomate.dto.execution.ExecutionResponse;
 import com.openautomate.dto.suite.StartSuiteExecutionRequest;

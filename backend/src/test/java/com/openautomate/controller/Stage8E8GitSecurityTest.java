@@ -1,6 +1,6 @@
 package com.openautomate.controller;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import com.openautomate.dto.GitCommitSummaryResponse;
 import com.openautomate.dto.GitStatusResponse;
 import com.openautomate.dto.git.*;
@@ -19,9 +19,9 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
-import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
-import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.security.access.AccessDeniedException;
@@ -54,16 +54,16 @@ class Stage8E8GitSecurityTest {
     @Autowired
     private ObjectMapper objectMapper;
 
-    @MockBean
+    @MockitoBean
     private ProjectRegistryService projectRegistryService;
 
-    @MockBean
+    @MockitoBean
     private GitRepositoryService gitRepositoryService;
 
-    @MockBean
+    @MockitoBean
     private ProjectGitCredentialService credentialService;
 
-    @MockBean
+    @MockitoBean
     private ProjectSecurityService securityService;
 
     private static final String PROJECT_ID = "git-sec-proj-1";

@@ -1,7 +1,7 @@
 package com.openautomate.service.trace;
 
-import com.fasterxml.jackson.core.type.TypeReference;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.ObjectMapper;
 import com.openautomate.dto.trace.ImportedTraceDto;
 import com.openautomate.dto.trace.RenameTraceRequest;
 import com.openautomate.dto.trace.TraceValidationResult;

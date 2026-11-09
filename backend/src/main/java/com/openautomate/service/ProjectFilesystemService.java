@@ -1,6 +1,6 @@
 package com.openautomate.service;
 
-import com.fasterxml.jackson.dataformat.yaml.YAMLMapper;
+import tools.jackson.dataformat.yaml.YAMLMapper;
 import com.openautomate.config.OpenAutomateProperties;
 import com.openautomate.exception.FilesystemOperationException;
 import com.openautomate.exception.ProjectConflictException;
@@ -52,7 +52,7 @@ public class ProjectFilesystemService {
     public ProjectFilesystemService(OpenAutomateProperties properties,
                                    com.openautomate.service.git.GitRepositoryService gitRepositoryService) {
         this.properties = properties;
-        this.yamlMapper = new YAMLMapper();
+        this.yamlMapper = YAMLMapper.builder().build();
         this.gitRepositoryService = gitRepositoryService;
     }
 
@@ -206,7 +206,7 @@ public class ProjectFilesystemService {
 
         try {
             return yamlMapper.readValue(descriptorPath.toFile(), ProjectDescriptor.class);
-        } catch (IOException e) {
+        } catch (Exception e) {
             log.warn("Failed to read descriptor from {}: {}", descriptorPath, e.getMessage());
             return null;
         }

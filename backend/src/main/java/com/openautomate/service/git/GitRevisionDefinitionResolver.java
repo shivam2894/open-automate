@@ -1,9 +1,8 @@
 package com.openautomate.service.git;
 
-import com.fasterxml.jackson.databind.DeserializationFeature;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.dataformat.yaml.YAMLFactory;
-import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
+import tools.jackson.databind.DeserializationFeature;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.dataformat.yaml.YAMLMapper;
 import com.openautomate.exception.GitOperationException;
 import com.openautomate.exception.InvalidGitRevisionException;
 import com.openautomate.exception.TestCaseNotFoundException;
@@ -40,9 +39,9 @@ public class GitRevisionDefinitionResolver {
 
     private static final Logger log = LoggerFactory.getLogger(GitRevisionDefinitionResolver.class);
 
-    private final ObjectMapper yamlMapper = new ObjectMapper(new YAMLFactory())
-            .registerModule(new JavaTimeModule())
-            .configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
+    private final ObjectMapper yamlMapper = YAMLMapper.builder()
+            .configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false)
+            .build();
 
     /**
      * Reads a TestCase definition from an exact Git commit tree.
@@ -55,7 +54,7 @@ public class GitRevisionDefinitionResolver {
         }
         try {
             return yamlMapper.readValue(bytes, TestCase.class);
-        } catch (IOException e) {
+        } catch (Exception e) {
             log.error("Failed to parse TestCase '{}' from Git revision {}: {}", testCaseId, revisionSha, e.getMessage());
             throw new GitOperationException("Corrupt test case definition at Git revision " + revisionSha + ": " + e.getMessage(), e);
         }
@@ -72,7 +71,7 @@ public class GitRevisionDefinitionResolver {
         }
         try {
             return yamlMapper.readValue(bytes, TestObject.class);
-        } catch (IOException e) {
+        } catch (Exception e) {
             log.error("Failed to parse TestObject '{}' from Git revision {}: {}", objectId, revisionSha, e.getMessage());
             throw new GitOperationException("Corrupt test object definition at Git revision " + revisionSha + ": " + e.getMessage(), e);
         }
@@ -89,7 +88,7 @@ public class GitRevisionDefinitionResolver {
         }
         try {
             return yamlMapper.readValue(bytes, TestSuite.class);
-        } catch (IOException e) {
+        } catch (Exception e) {
             log.error("Failed to parse TestSuite '{}' from Git revision {}: {}", suiteId, revisionSha, e.getMessage());
             throw new GitOperationException("Corrupt test suite definition at Git revision " + revisionSha + ": " + e.getMessage(), e);
         }
@@ -105,7 +104,7 @@ public class GitRevisionDefinitionResolver {
         }
         try {
             return yamlMapper.readValue(bytes, ProjectDescriptor.class);
-        } catch (IOException e) {
+        } catch (Exception e) {
             log.error("Failed to parse automate.yaml from Git revision {}: {}", revisionSha, e.getMessage());
             throw new GitOperationException("Corrupt automate.yaml at Git revision " + revisionSha + ": " + e.getMessage(), e);
         }

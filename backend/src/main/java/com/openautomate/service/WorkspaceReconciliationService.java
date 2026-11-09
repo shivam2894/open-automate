@@ -1,6 +1,8 @@
 package com.openautomate.service;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.DeserializationFeature;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import com.openautomate.dto.maintenance.QuarantinedDirectoryInfo;
 import com.openautomate.dto.maintenance.QuarantinedPageResponse;
 import com.openautomate.model.QuarantineInfo;
@@ -77,9 +79,10 @@ public class WorkspaceReconciliationService {
         this.lockService = lockService != null ? lockService : new ProjectConcurrencyLockService();
         this.auditService = auditService;
         this.securityService = securityService;
-        this.objectMapper = new ObjectMapper();
-        this.objectMapper.findAndRegisterModules();
-        this.objectMapper.configure(com.fasterxml.jackson.databind.DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
+        this.objectMapper = JsonMapper.builder()
+                .findAndAddModules()
+                .disable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES)
+                .build();
     }
 
     /**

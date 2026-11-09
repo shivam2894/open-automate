@@ -32,7 +32,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.test.context.ActiveProfiles;
@@ -92,10 +92,10 @@ class ClusterSchedulerLeaderServiceTest {
     @Autowired(required = false)
     private SecurityAuditService securityAuditService;
 
-    @MockBean
+    @MockitoBean
     private ProjectRegistryService projectRegistryService;
 
-    @MockBean
+    @MockitoBean
     private TestSuiteService testSuiteService;
 
     @Value("${spring.datasource.url}")
@@ -123,9 +123,8 @@ class ClusterSchedulerLeaderServiceTest {
                 int classId = (int) (leaderLockKey >> 32);
                 int objId = (int) leaderLockKey;
                 stmt.execute(
-                    "SELECT pg_terminate_backend(pid) FROM pg_locks " +
-                    "WHERE locktype = 'advisory' AND classid = " + classId + " AND objid = " + objId + ";"
-                );
+                        "SELECT pg_terminate_backend(pid) FROM pg_locks " +
+                                "WHERE locktype = 'advisory' AND classid = " + classId + " AND objid = " + objId + ";");
             }
         }
         Thread.sleep(50);
@@ -136,7 +135,8 @@ class ClusterSchedulerLeaderServiceTest {
         clusterProps.getCluster().setKeepaliveProbeIntervalMs(2000L);
         clusterProps.getCluster().setKeepaliveValidationTimeoutSeconds(2);
 
-        // Create two simulated cluster node instances sharing the same PostgreSQL database
+        // Create two simulated cluster node instances sharing the same PostgreSQL
+        // database
         ClusterNodeRegistryService registryA = mock(ClusterNodeRegistryService.class);
         when(registryA.getNodeId()).thenReturn("node-A");
 
@@ -162,11 +162,11 @@ class ClusterSchedulerLeaderServiceTest {
                 int classId = (int) (leaderLockKey >> 32);
                 int objId = (int) leaderLockKey;
                 stmt.execute(
-                    "SELECT pg_terminate_backend(pid) FROM pg_locks " +
-                    "WHERE locktype = 'advisory' AND classid = " + classId + " AND objid = " + objId + ";"
-                );
+                        "SELECT pg_terminate_backend(pid) FROM pg_locks " +
+                                "WHERE locktype = 'advisory' AND classid = " + classId + " AND objid = " + objId + ";");
             }
-        } catch (Exception ignored) {}
+        } catch (Exception ignored) {
+        }
     }
 
     @Test
@@ -178,13 +178,15 @@ class ClusterSchedulerLeaderServiceTest {
         assertThat(nodeA.isLeader()).isTrue();
         assertThat(nodeA.getState()).isEqualTo(ClusterSchedulerLeaderService.LeaderState.LEADER);
 
-        // Standby Node B attempts to acquire the lock; must fail because Node A holds it
+        // Standby Node B attempts to acquire the lock; must fail because Node A holds
+        // it
         boolean acquiredB = nodeB.tryAcquireLeadership();
         assertThat(acquiredB).isFalse();
         assertThat(nodeB.isLeader()).isFalse();
         assertThat(nodeB.getState()).isEqualTo(ClusterSchedulerLeaderService.LeaderState.FOLLOWER);
 
-        // Verify with dedicated check connection that PostgreSQL server holds the advisory lock
+        // Verify with dedicated check connection that PostgreSQL server holds the
+        // advisory lock
         try (Connection checkConn = dataSource.getConnection()) {
             checkConn.setAutoCommit(true);
             try (PreparedStatement checkStmt = checkConn.prepareStatement("SELECT pg_try_advisory_lock(?);")) {
@@ -238,7 +240,8 @@ class ClusterSchedulerLeaderServiceTest {
         // Node B cannot acquire while Node A is active
         assertThat(nodeB.tryAcquireLeadership()).isFalse();
 
-        // Simulate Spring ApplicationContext closure triggering @PreDestroy / destroy() on Node A
+        // Simulate Spring ApplicationContext closure triggering @PreDestroy / destroy()
+        // on Node A
         nodeA.destroy();
         assertThat(nodeA.isLeader()).isFalse();
         assertThat(nodeA.getState()).isEqualTo(ClusterSchedulerLeaderService.LeaderState.STOPPING);
@@ -266,7 +269,7 @@ class ClusterSchedulerLeaderServiceTest {
         // Retrieve backend PID of Node A's dedicated database connection
         int leaderBackendPid;
         try (Statement stmt = dedicatedConn.createStatement();
-             ResultSet rs = stmt.executeQuery("SELECT pg_backend_pid()")) {
+                ResultSet rs = stmt.executeQuery("SELECT pg_backend_pid()")) {
             rs.next();
             leaderBackendPid = rs.getInt(1);
         }
@@ -280,7 +283,8 @@ class ClusterSchedulerLeaderServiceTest {
                 killStmt.execute("SELECT pg_terminate_backend(" + leaderBackendPid + ")");
             }
 
-            // Assert that PostgreSQL backend terminates session and releases lock within < 100ms threshold
+            // Assert that PostgreSQL backend terminates session and releases lock within <
+            // 100ms threshold
             boolean lockFreed = false;
             for (int i = 0; i < 20; i++) {
                 try (PreparedStatement checkStmt = monitorConn.prepareStatement("SELECT pg_try_advisory_lock(?);")) {
@@ -289,7 +293,8 @@ class ClusterSchedulerLeaderServiceTest {
                         if (rs.next() && rs.getBoolean(1)) {
                             lockFreed = true;
                             // Clean up our probe lock
-                            try (PreparedStatement unlockStmt = monitorConn.prepareStatement("SELECT pg_advisory_unlock(?);")) {
+                            try (PreparedStatement unlockStmt = monitorConn
+                                    .prepareStatement("SELECT pg_advisory_unlock(?);")) {
                                 unlockStmt.setLong(1, leaderLockKey);
                                 unlockStmt.execute();
                             }
@@ -322,7 +327,8 @@ class ClusterSchedulerLeaderServiceTest {
         AtomicBoolean leadershipLostNotified = new AtomicBoolean(false);
         nodeA.addLeadershipListener(new ClusterSchedulerLeaderService.LeadershipListener() {
             @Override
-            public void onLeadershipAcquired() {}
+            public void onLeadershipAcquired() {
+            }
 
             @Override
             public void onLeadershipLost() {
@@ -330,7 +336,8 @@ class ClusterSchedulerLeaderServiceTest {
             }
         });
 
-        // Simulate silent connection failure: close the underlying socket so isValid(2) fails
+        // Simulate silent connection failure: close the underlying socket so isValid(2)
+        // fails
         Connection conn = nodeA.getDedicatedConnection();
         assertThat(conn).isNotNull();
         conn.close(); // Underlying socket is dead/closed
@@ -340,7 +347,8 @@ class ClusterSchedulerLeaderServiceTest {
         long probeDuration = System.currentTimeMillis() - probeStart;
 
         assertThat(valid).isFalse();
-        // Empirical verification: keepalive probe detects failure and triggers fail-closed within threshold
+        // Empirical verification: keepalive probe detects failure and triggers
+        // fail-closed within threshold
         assertThat(nodeA.isLeader()).isFalse();
         assertThat(nodeA.getState()).isEqualTo(ClusterSchedulerLeaderService.LeaderState.FOLLOWER);
         assertThat(nodeA.getDedicatedConnection()).isNull();
@@ -348,9 +356,12 @@ class ClusterSchedulerLeaderServiceTest {
         assertThat(probeDuration).isLessThan(4000); // Within proposed 4s-5s detection threshold
 
         // --- PHASE 2: Server-Side Lock Retention Verification ---
-        // Even though Node A is in FOLLOWER state, if the server backend is still holding the lock
-        // (or if another unpooled connection holds it), Standby Node B MUST NOT acquire the lock!
-        // Acquire lock via standalone unpooled connection to simulate un-cleaned server session:
+        // Even though Node A is in FOLLOWER state, if the server backend is still
+        // holding the lock
+        // (or if another unpooled connection holds it), Standby Node B MUST NOT acquire
+        // the lock!
+        // Acquire lock via standalone unpooled connection to simulate un-cleaned server
+        // session:
         Connection standaloneConn = DriverManager.getConnection(dbUrl, dbUser, dbPass);
         standaloneConn.setAutoCommit(true);
         int standalonePid;
@@ -367,7 +378,8 @@ class ClusterSchedulerLeaderServiceTest {
             }
         }
 
-        // While standalone connection holds lock on server, Standby Node B receives FALSE
+        // While standalone connection holds lock on server, Standby Node B receives
+        // FALSE
         boolean prematureTakeover = nodeB.tryAcquireLeadership();
         assertThat(prematureTakeover).isFalse();
         assertThat(nodeB.isLeader()).isFalse();
@@ -406,7 +418,7 @@ class ClusterSchedulerLeaderServiceTest {
         // Simulate database connection resets by terminating Node A's backend session
         int leaderPid;
         try (Statement stmt = nodeA.getDedicatedConnection().createStatement();
-             ResultSet rs = stmt.executeQuery("SELECT pg_backend_pid()")) {
+                ResultSet rs = stmt.executeQuery("SELECT pg_backend_pid()")) {
             rs.next();
             leaderPid = rs.getInt(1);
         }
@@ -488,11 +500,11 @@ class ClusterSchedulerLeaderServiceTest {
                     "/tmp/proj-fencing/" + projectId,
                     Instant.now(),
                     Instant.now(),
-                    user.getId()
-            );
+                    user.getId());
             project = projectRepository.saveAndFlush(project);
 
-            ProjectMembershipEntity membership = new ProjectMembershipEntity(projectId, user.getId(), ProjectRole.OWNER);
+            ProjectMembershipEntity membership = new ProjectMembershipEntity(projectId, user.getId(),
+                    ProjectRole.OWNER);
             membership.setProject(project);
             membership.setUser(user);
             membership.setCreatedAt(Instant.now());
@@ -546,13 +558,15 @@ class ClusterSchedulerLeaderServiceTest {
 
         // Populate SecurityContext with creator authentication
         SecurityUser securityUser = new SecurityUser(creator);
-        UsernamePasswordAuthenticationToken auth =
-                new UsernamePasswordAuthenticationToken(securityUser, null, securityUser.getAuthorities());
+        UsernamePasswordAuthenticationToken auth = new UsernamePasswordAuthenticationToken(securityUser, null,
+                securityUser.getAuthorities());
         SecurityContextHolder.getContext().setAuthentication(auth);
 
         try {
-            // Lagging thread on partitioned former leader (Node A) attempts the same occurrence:
-            // downstream occurrence CAS checks findByTriggerIdempotencyKey, finds existing, and aborts
+            // Lagging thread on partitioned former leader (Node A) attempts the same
+            // occurrence:
+            // downstream occurrence CAS checks findByTriggerIdempotencyKey, finds existing,
+            // and aborts
             boolean triggeredByA = suiteScheduleService.processDueOccurrence(scheduleId, scheduledTime);
             assertThat(triggeredByA).isTrue(); // Handled idempotently
 
@@ -572,7 +586,8 @@ class ClusterSchedulerLeaderServiceTest {
             assertThat(reloaded.getNextRunAt()).isNotNull();
 
             // --- SCOPE 3: In-Flight Work Policy A Leases Execute Independently ---
-            // Browser workers executing under their own leases are unaffected by leader demotion
+            // Browser workers executing under their own leases are unaffected by leader
+            // demotion
             SuiteExecutionEntity reloadedExec = suiteExecutionRepository.findById(executionId).orElseThrow();
             assertThat(reloadedExec.getStatus()).isEqualTo(SuiteExecutionStatus.RUNNING);
         } finally {

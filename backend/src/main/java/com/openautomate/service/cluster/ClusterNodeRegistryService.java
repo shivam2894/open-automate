@@ -118,7 +118,7 @@ public class ClusterNodeRegistryService {
     /**
      * Publishes a periodic heartbeat every 10 seconds.
      */
-    @Scheduled(fixedDelayString = "${openautomate.cluster.heartbeat-interval-ms:10000}", initialDelay = 10000)
+    @Scheduled(scheduler = "defaultSimpleAsyncTaskScheduler", fixedDelayString = "${openautomate.cluster.heartbeat-interval-ms:10000}", initialDelay = 10000)
     @Transactional
     public void publishHeartbeat() {
         if (!initialized) {
@@ -178,7 +178,7 @@ public class ClusterNodeRegistryService {
     /**
      * Purges cluster node records whose last heartbeat exceeds the retention cutoff (default: 7 days).
      */
-    @Scheduled(cron = "${openautomate.cluster.retention-purge-cron:0 0 2 * * ?}")
+    @Scheduled(scheduler = "defaultSimpleAsyncTaskScheduler", cron = "${openautomate.cluster.retention-purge-cron:0 0 2 * * ?}")
     @Transactional
     public int purgeExpiredNodes() {
         long retentionDays = properties.getCluster() != null ? properties.getCluster().getRetentionDays() : 7L;

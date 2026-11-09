@@ -15,31 +15,29 @@ import java.util.Objects;
  */
 @Entity
 @Table(name = "cluster_nodes")
-@IdClass(ClusterNodeEntity.ClusterNodeId.class)
 public class ClusterNodeEntity {
 
     @Id
     @Column(name = "node_id", length = 64, nullable = false)
     private String nodeId;
 
-    @Id
     @Column(name = "incarnation_id", length = 36, nullable = false)
     private String incarnationId;
 
     @Column(name = "hostname", length = 255, nullable = false)
     private String hostname;
 
-    @Column(name = "ip_address", length = 45)
+    @Column(name = "ip_address", length = 45, nullable = false)
     private String ipAddress;
 
-    @Column(name = "port", nullable = false)
+    @Column(name = "http_port", nullable = false)
     private int port = 8080;
 
     @Enumerated(EnumType.STRING)
     @Column(name = "status", length = 32, nullable = false)
     private ClusterNodeStatus status = ClusterNodeStatus.ACTIVE;
 
-    @Column(name = "startup_time", nullable = false)
+    @Column(name = "started_at", nullable = false)
     private Instant startupTime = Instant.now();
 
     @Column(name = "last_heartbeat_at", nullable = false)

@@ -1,6 +1,6 @@
 package com.openautomate.service.grid;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import com.openautomate.config.OpenAutomateProperties;
 import com.openautomate.dto.grid.*;
 import com.openautomate.exception.ExecutionNotFoundException;
@@ -71,12 +71,13 @@ class ExecutionDispatchServiceTest {
     void setUp() {
         properties = new OpenAutomateProperties();
         properties.getGrid().setSessionTokenTtlSeconds(30);
-        objectMapper = new ObjectMapper().findAndRegisterModules();
+        objectMapper = tools.jackson.databind.json.JsonMapper.builder().findAndAddModules().build();
 
         lenient().when(executionRepository.getCurrentDatabaseTime()).thenAnswer(inv -> Instant.now());
         lenient().when(executionRepository.isClaimLeaseValid(any())).thenReturn(true);
         lenient().when(executionRepository.renewClaimLeaseAtomic(any(), anyLong(), any(), anyInt())).thenReturn(1);
-        lenient().when(executionRepository.completeExecutionAtomic(any(), anyLong(), any(), any(), any(), any(), anyLong(), any(), any())).thenReturn(1);
+        lenient().when(executionRepository.completeExecutionAtomic(any(), anyLong(), any(), any(), any(), any(),
+                anyLong(), any(), any())).thenReturn(1);
 
         dispatchService = new ExecutionDispatchService(
                 queueRepository,
@@ -87,8 +88,7 @@ class ExecutionDispatchServiceTest {
                 stepResultRepository,
                 properties,
                 auditService,
-                objectMapper
-        );
+                objectMapper);
     }
 
     @Test
@@ -103,8 +103,7 @@ class ExecutionDispatchServiceTest {
         when(queueRepository.save(any(ExecutionDispatchQueueEntity.class))).thenAnswer(i -> i.getArgument(0));
 
         ExecutionDispatchQueueEntity saved = dispatchService.enqueueExecution(
-                "exec-1", "proj-1", null, 100, BrowserEngine.CHROMIUM, "chromium", pkg
-        );
+                "exec-1", "proj-1", null, 100, BrowserEngine.CHROMIUM, "chromium", pkg);
 
         assertThat(saved).isNotNull();
         assertThat(saved.getExecutionId()).isEqualTo("exec-1");
@@ -122,8 +121,7 @@ class ExecutionDispatchServiceTest {
         when(queueRepository.findByExecutionId("exec-1")).thenReturn(Optional.of(existing));
 
         ExecutionDispatchQueueEntity result = dispatchService.enqueueExecution(
-                "exec-1", "proj-1", null, 100, BrowserEngine.CHROMIUM, "chromium", new ExecutionAssignmentPackage()
-        );
+                "exec-1", "proj-1", null, 100, BrowserEngine.CHROMIUM, "chromium", new ExecutionAssignmentPackage());
 
         assertThat(result).isSameAs(existing);
         verify(queueRepository, never()).save(any());
@@ -147,7 +145,8 @@ class ExecutionDispatchServiceTest {
         worker.setWorkerId("worker-1");
         worker.setWorkerIncarnationId("inc-1");
         worker.setStatus(WorkerStatus.DRAINING);
-        when(workerRepository.findByWorkerIdAndWorkerIncarnationId("worker-1", "inc-1")).thenReturn(Optional.of(worker));
+        when(workerRepository.findByWorkerIdAndWorkerIncarnationId("worker-1", "inc-1"))
+                .thenReturn(Optional.of(worker));
 
         WorkerAssignmentPollRequestDto req = new WorkerAssignmentPollRequestDto("inc-1", 1, List.of("CHROMIUM"), 5);
 
@@ -165,7 +164,8 @@ class ExecutionDispatchServiceTest {
         worker.setStatus(WorkerStatus.ONLINE);
         worker.setMaxConcurrency(2);
         worker.setActiveConcurrency(2);
-        when(workerRepository.findByWorkerIdAndWorkerIncarnationId("worker-1", "inc-1")).thenReturn(Optional.of(worker));
+        when(workerRepository.findByWorkerIdAndWorkerIncarnationId("worker-1", "inc-1"))
+                .thenReturn(Optional.of(worker));
 
         WorkerAssignmentPollRequestDto req = new WorkerAssignmentPollRequestDto("inc-1", 0, List.of("CHROMIUM"), 5);
 
@@ -182,7 +182,8 @@ class ExecutionDispatchServiceTest {
         worker.setStatus(WorkerStatus.ONLINE);
         worker.setMaxConcurrency(2);
         worker.setActiveConcurrency(0);
-        when(workerRepository.findByWorkerIdAndWorkerIncarnationId("worker-1", "inc-1")).thenReturn(Optional.of(worker));
+        when(workerRepository.findByWorkerIdAndWorkerIncarnationId("worker-1", "inc-1"))
+                .thenReturn(Optional.of(worker));
 
         ExecutionDispatchQueueEntity queueEntity = new ExecutionDispatchQueueEntity();
         queueEntity.setQueueId("q-1");
@@ -320,7 +321,8 @@ class ExecutionDispatchServiceTest {
 
         AssignmentHeartbeatRequestDto req = new AssignmentHeartbeatRequestDto("inc-1", "exec-1", 2L);
 
-        AssignmentHeartbeatResponseDto resp = dispatchService.renewAssignmentLease("worker-1", "inc-1", "assign-1", req);
+        AssignmentHeartbeatResponseDto resp = dispatchService.renewAssignmentLease("worker-1", "inc-1", "assign-1",
+                req);
         assertThat(resp.isRenewed()).isTrue();
         assertThat(resp.isCancellationRequested()).isTrue();
     }
@@ -349,8 +351,7 @@ class ExecutionDispatchServiceTest {
         when(executionRepository.findByIdForUpdate("exec-1")).thenReturn(Optional.of(exec));
 
         AssignmentRejectRequestDto req = new AssignmentRejectRequestDto(
-                "inc-1", "exec-1", 1L, "Browser launch crashed", true
-        );
+                "inc-1", "exec-1", 1L, "Browser launch crashed", true);
 
         AssignmentRejectResponseDto resp = dispatchService.rejectAssignment("worker-1", "inc-1", "assign-1", req);
 
@@ -386,8 +387,7 @@ class ExecutionDispatchServiceTest {
         when(executionRepository.findByIdForUpdate("exec-1")).thenReturn(Optional.of(exec));
 
         AssignmentRejectRequestDto req = new AssignmentRejectRequestDto(
-                "inc-1", "exec-1", 1L, "Persistent crash", true
-        );
+                "inc-1", "exec-1", 1L, "Persistent crash", true);
 
         AssignmentRejectResponseDto resp = dispatchService.rejectAssignment("worker-1", "inc-1", "assign-1", req);
 
@@ -523,7 +523,8 @@ class ExecutionDispatchServiceTest {
         req.setAction("CLICK");
         req.setStatus("PASSED");
 
-        AssignmentProgressResponseDto resp = dispatchService.recordAssignmentProgress("worker-1", "inc-1", "assign-1", req);
+        AssignmentProgressResponseDto resp = dispatchService.recordAssignmentProgress("worker-1", "inc-1", "assign-1",
+                req);
 
         assertThat(resp.isAccepted()).isTrue();
         // Verify save was NOT called for duplicate
@@ -595,7 +596,8 @@ class ExecutionDispatchServiceTest {
         req.setStatus("PASSED");
         req.setDurationMs(230);
 
-        AssignmentProgressResponseDto resp = dispatchService.recordAssignmentProgress("worker-1", "inc-1", "assign-1", req);
+        AssignmentProgressResponseDto resp = dispatchService.recordAssignmentProgress("worker-1", "inc-1", "assign-1",
+                req);
 
         assertThat(resp.isAccepted()).isTrue();
         assertThat(resp.isCancellationRequested()).isFalse();
@@ -630,7 +632,8 @@ class ExecutionDispatchServiceTest {
         req.setClaimGeneration(2L);
         req.setStepIndex(1);
 
-        AssignmentProgressResponseDto resp = dispatchService.recordAssignmentProgress("worker-1", "inc-1", "assign-1", req);
+        AssignmentProgressResponseDto resp = dispatchService.recordAssignmentProgress("worker-1", "inc-1", "assign-1",
+                req);
 
         assertThat(resp.isAccepted()).isTrue();
         assertThat(resp.isCancellationRequested()).isTrue();
@@ -701,7 +704,8 @@ class ExecutionDispatchServiceTest {
         worker.setMaxConcurrency(2);
         worker.setActiveConcurrency(2);
         worker.setStatus(WorkerStatus.BUSY);
-        when(workerRepository.findByWorkerIdAndWorkerIncarnationId("worker-1", "inc-1")).thenReturn(Optional.of(worker));
+        when(workerRepository.findByWorkerIdAndWorkerIncarnationId("worker-1", "inc-1"))
+                .thenReturn(Optional.of(worker));
 
         ExecutionDispatchQueueEntity queueEntity = new ExecutionDispatchQueueEntity();
         queueEntity.setExecutionId("exec-1");
@@ -729,7 +733,8 @@ class ExecutionDispatchServiceTest {
         assertThat(assignment.getStatus()).isEqualTo(AssignmentStatus.COMPLETED);
         assertThat(queueEntity.getStatus()).isEqualTo(DispatchQueueStatus.COMPLETED);
 
-        // Worker concurrency decremented from 2 to 1 and status transitioned from BUSY to ONLINE
+        // Worker concurrency decremented from 2 to 1 and status transitioned from BUSY
+        // to ONLINE
         assertThat(worker.getActiveConcurrency()).isEqualTo(1);
         assertThat(worker.getStatus()).isEqualTo(WorkerStatus.ONLINE);
     }
@@ -891,7 +896,8 @@ class ExecutionDispatchServiceTest {
         worker.setStatus(WorkerStatus.ONLINE);
         worker.setMaxConcurrency(2);
         worker.setActiveConcurrency(0);
-        when(workerRepository.findByWorkerIdAndWorkerIncarnationId("worker-1", "inc-1")).thenReturn(Optional.of(worker));
+        when(workerRepository.findByWorkerIdAndWorkerIncarnationId("worker-1", "inc-1"))
+                .thenReturn(Optional.of(worker));
 
         ExecutionDispatchQueueEntity queueEntity = new ExecutionDispatchQueueEntity();
         queueEntity.setQueueId("q-1");
@@ -936,7 +942,8 @@ class ExecutionDispatchServiceTest {
         when(executionRepository.findByIdForUpdate("exec-1")).thenReturn(Optional.of(exec));
         when(executionRepository.isClaimLeaseValid("exec-1")).thenReturn(true);
 
-        // Atomic update at mutation time matches 0 rows (lease expired right at mutation)
+        // Atomic update at mutation time matches 0 rows (lease expired right at
+        // mutation)
         when(executionRepository.renewClaimLeaseAtomic("exec-1", 2L, "worker-1:inc-1", 30)).thenReturn(0);
 
         AssignmentHeartbeatRequestDto req = new AssignmentHeartbeatRequestDto("inc-1", "exec-1", 2L);
@@ -965,8 +972,10 @@ class ExecutionDispatchServiceTest {
         when(executionRepository.findByIdForUpdate("exec-1")).thenReturn(Optional.of(exec));
         when(executionRepository.isClaimLeaseValid("exec-1")).thenReturn(true);
 
-        // Atomic update at mutation time matches 0 rows (lease expired right at mutation)
-        when(executionRepository.completeExecutionAtomic(eq("exec-1"), eq(2L), eq("worker-1:inc-1"), any(), any(), any(), anyLong(), any(), any()))
+        // Atomic update at mutation time matches 0 rows (lease expired right at
+        // mutation)
+        when(executionRepository.completeExecutionAtomic(eq("exec-1"), eq(2L), eq("worker-1:inc-1"), any(), any(),
+                any(), anyLong(), any(), any()))
                 .thenReturn(0);
 
         AssignmentCompleteRequestDto req = new AssignmentCompleteRequestDto();

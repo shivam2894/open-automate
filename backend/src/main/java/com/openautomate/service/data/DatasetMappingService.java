@@ -1,7 +1,7 @@
 package com.openautomate.service.data;
 
-import com.fasterxml.jackson.core.type.TypeReference;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.ObjectMapper;
 import com.openautomate.dto.data.CreateDatasetMappingRequest;
 import com.openautomate.dto.data.DatasetVariableMappingDto;
 import com.openautomate.exception.DatasetNotFoundException;

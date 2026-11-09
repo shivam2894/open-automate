@@ -1,7 +1,7 @@
 package com.openautomate.service.git;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.dataformat.yaml.YAMLFactory;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.dataformat.yaml.YAMLMapper;
 import com.openautomate.dto.GitCommitSummaryResponse;
 import com.openautomate.dto.GitHeadComparisonResult;
 import com.openautomate.dto.GitStatusResponse;
@@ -90,7 +90,7 @@ public class GitRepositoryService {
     private static final String DEFAULT_AUTHOR_EMAIL = "openautomate@local";
 
     private final ConcurrentHashMap<String, ReentrantLock> projectLocks = new ConcurrentHashMap<>();
-    private final ObjectMapper yamlMapper = new ObjectMapper(new YAMLFactory());
+    private final ObjectMapper yamlMapper = YAMLMapper.builder().build();
 
     @Autowired
     @Lazy
@@ -111,7 +111,8 @@ public class GitRepositoryService {
         this.projectChangeService = projectChangeService;
     }
 
-    public void setConcurrencyLockService(com.openautomate.service.ProjectConcurrencyLockService concurrencyLockService) {
+    public void setConcurrencyLockService(
+            com.openautomate.service.ProjectConcurrencyLockService concurrencyLockService) {
         this.concurrencyLockService = concurrencyLockService;
     }
 
@@ -244,7 +245,8 @@ public class GitRepositoryService {
                         git.getRepository().getBranch());
             }
         } catch (Exception e) {
-            log.error("Failed to clone Git repository from {} into {}: {}", sanitizeUrl(remoteUrl), projectPath, sanitizeUrl(e.getMessage()), e);
+            log.error("Failed to clone Git repository from {} into {}: {}", sanitizeUrl(remoteUrl), projectPath,
+                    sanitizeUrl(e.getMessage()), e);
             throw new GitOperationException("Failed to clone Git repository: " + sanitizeUrl(e.getMessage()), e);
         } finally {
             lock.unlock();
@@ -287,7 +289,8 @@ public class GitRepositoryService {
     }
 
     /**
-     * Resolves the current HEAD commit SHA of the project repository (alias for getCurrentRevision).
+     * Resolves the current HEAD commit SHA of the project repository (alias for
+     * getCurrentRevision).
      */
     public String getCurrentHeadSha(Path projectPath) {
         return getCurrentRevision(projectPath);
@@ -1097,10 +1100,13 @@ public class GitRepositoryService {
         if (url == null) {
             return null;
         }
-        // 1. Strip basic-auth or embedded token credentials from URI authority (e.g. https://token@host or https://user:pass@host)
+        // 1. Strip basic-auth or embedded token credentials from URI authority (e.g.
+        // https://token@host or https://user:pass@host)
         String sanitized = url.replaceAll("://[^@/\\s]+@", "://");
-        // 2. Strip sensitive query parameters if present (e.g. ?token=..., ?access_token=..., ?password=...)
-        sanitized = sanitized.replaceAll("(?i)([?&](?:token|access_token|private_token|secret|password)=)[^&#\\s]+", "$1***");
+        // 2. Strip sensitive query parameters if present (e.g. ?token=...,
+        // ?access_token=..., ?password=...)
+        sanitized = sanitized.replaceAll("(?i)([?&](?:token|access_token|private_token|secret|password)=)[^&#\\s]+",
+                "$1***");
         return sanitized;
     }
 
@@ -1126,7 +1132,8 @@ public class GitRepositoryService {
                     throw new GitOperationException("Unsupported Git remote scheme: " + scheme);
                 }
             } else {
-                if (!trimmed.contains("@") && !trimmed.contains(":") && !trimmed.startsWith("/") && !trimmed.startsWith(".")) {
+                if (!trimmed.contains("@") && !trimmed.contains(":") && !trimmed.startsWith("/")
+                        && !trimmed.startsWith(".")) {
                     throw new GitOperationException("Invalid Git remote URL format: " + sanitizeUrl(trimmed));
                 }
             }
@@ -1668,7 +1675,8 @@ public class GitRepositoryService {
                 // 1. Validate working tree is clean
                 Status status = git.status().call();
                 if (!status.isClean()) {
-                    throw new GitConflictException("Cannot revert commit: working tree contains uncommitted changes. Please commit or stash changes first.");
+                    throw new GitConflictException(
+                            "Cannot revert commit: working tree contains uncommitted changes. Please commit or stash changes first.");
                 }
                 wasCleanAtStart = true;
 
@@ -1690,7 +1698,8 @@ public class GitRepositoryService {
                     // Scan paths touched by targetCommit
                     try (DiffFormatter df = new DiffFormatter(new ByteArrayOutputStream())) {
                         df.setRepository(repo);
-                        RevCommit parent = targetCommit.getParentCount() > 0 ? rw.parseCommit(targetCommit.getParent(0)) : null;
+                        RevCommit parent = targetCommit.getParentCount() > 0 ? rw.parseCommit(targetCommit.getParent(0))
+                                : null;
                         RevTree parentTree = parent != null ? parent.getTree() : null;
                         List<DiffEntry> diffs = df.scan(parentTree, targetCommit.getTree());
                         for (DiffEntry diff : diffs) {
@@ -1711,7 +1720,8 @@ public class GitRepositoryService {
                 // Check for conflicts and failing revert results
                 Status postStatus = git.status().call();
                 boolean hasConflicts = !postStatus.getConflicting().isEmpty()
-                        || (revertCmd.getFailingResult() != null && !revertCmd.getFailingResult().getMergeStatus().isSuccessful())
+                        || (revertCmd.getFailingResult() != null
+                                && !revertCmd.getFailingResult().getMergeStatus().isSuccessful())
                         || (revertCmd.getUnmergedPaths() != null && !revertCmd.getUnmergedPaths().isEmpty());
 
                 if (hasConflicts || revertCommit == null) {
@@ -1733,7 +1743,8 @@ public class GitRepositoryService {
 
                     String conflictMsg;
                     if (!conflictFiles.isEmpty()) {
-                        conflictMsg = "Revert resulted in merge conflicts in " + conflictFiles + ". The operation has been aborted to preserve repository stability.";
+                        conflictMsg = "Revert resulted in merge conflicts in " + conflictFiles
+                                + ". The operation has been aborted to preserve repository stability.";
                     } else {
                         conflictMsg = "Revert could not be applied cleanly to the current revision. The operation has been aborted to preserve repository stability.";
                     }
@@ -1753,15 +1764,15 @@ public class GitRepositoryService {
                 }
 
                 Instant committedAt = Instant.ofEpochSecond(revertCommit.getCommitTime());
-                log.info("Reverted commit {} as new commit {} at {}", commitSha, revertCommit.getId().getName(), projectPath);
+                log.info("Reverted commit {} as new commit {} at {}", commitSha, revertCommit.getId().getName(),
+                        projectPath);
                 return new GitCommitSummaryResponse(
                         revertCommit.getId().getName(),
                         revertCommit.getShortMessage(),
                         revertCommit.getFullMessage(),
                         revertCommit.getAuthorIdent().getName(),
                         revertCommit.getAuthorIdent().getEmailAddress(),
-                        DateTimeFormatter.ISO_INSTANT.format(committedAt)
-                );
+                        DateTimeFormatter.ISO_INSTANT.format(committedAt));
             } catch (GitConflictException e) {
                 throw e;
             } catch (InvalidGitRevisionException e) {
@@ -1775,11 +1786,13 @@ public class GitRepositoryService {
                         affectedPaths.addAll(postStatus.getChanged());
                         affectedPaths.addAll(postStatus.getModified());
                         affectedPaths.addAll(postStatus.getRemoved());
-                        List<String> unrecovered = abortRevertSafely(git, git.getRepository(), headCommit, affectedPaths, projectPath);
+                        List<String> unrecovered = abortRevertSafely(git, git.getRepository(), headCommit,
+                                affectedPaths, projectPath);
                         if (!unrecovered.isEmpty()) {
                             log.error("Revert abort encountered unrecovered paths: {}", unrecovered);
                         }
-                    } catch (Exception ignored) {}
+                    } catch (Exception ignored) {
+                    }
                 }
                 throw e;
             } catch (Exception e) {
@@ -1791,11 +1804,13 @@ public class GitRepositoryService {
                         affectedPaths.addAll(postStatus.getChanged());
                         affectedPaths.addAll(postStatus.getModified());
                         affectedPaths.addAll(postStatus.getRemoved());
-                        List<String> unrecovered = abortRevertSafely(git, git.getRepository(), headCommit, affectedPaths, projectPath);
+                        List<String> unrecovered = abortRevertSafely(git, git.getRepository(), headCommit,
+                                affectedPaths, projectPath);
                         if (!unrecovered.isEmpty()) {
                             log.error("Revert abort encountered unrecovered paths: {}", unrecovered);
                         }
-                    } catch (Exception ignored) {}
+                    } catch (Exception ignored) {
+                    }
                 }
                 log.error("Failed to revert commit {} at {}: {}", commitSha, projectPath, e.getMessage(), e);
                 throw new GitOperationException("Failed to revert commit: " + e.getMessage(), e);
@@ -1806,11 +1821,15 @@ public class GitRepositoryService {
     }
 
     /**
-     * Safely aborts a failed or conflicted revert operation in an operation-scoped manner.
-     * Restores only the specific paths affected by the revert from HEAD, clears conflict stages,
-     * removes REVERT_HEAD metadata, and strictly preserves unrelated files and untracked files.
+     * Safely aborts a failed or conflicted revert operation in an operation-scoped
+     * manner.
+     * Restores only the specific paths affected by the revert from HEAD, clears
+     * conflict stages,
+     * removes REVERT_HEAD metadata, and strictly preserves unrelated files and
+     * untracked files.
      */
-    protected List<String> abortRevertSafely(Git git, Repository repo, RevCommit headCommit, Set<String> affectedPaths, Path projectPath) {
+    protected List<String> abortRevertSafely(Git git, Repository repo, RevCommit headCommit, Set<String> affectedPaths,
+            Path projectPath) {
         try {
             repo.writeRevertHead(null);
             repo.writeMergeCommitMsg(null);
@@ -1849,12 +1868,16 @@ public class GitRepositoryService {
     }
 
     /**
-     * Restores Git-managed project definitions to match a selected historical revision,
+     * Restores Git-managed project definitions to match a selected historical
+     * revision,
      * creating a new forward recovery commit.
-     * Operates strictly on tracked definitions without running destructive broad resets or cleans.
-     * Preserves all historical commits, untracked runtime artifacts, and external database state.
+     * Operates strictly on tracked definitions without running destructive broad
+     * resets or cleans.
+     * Preserves all historical commits, untracked runtime artifacts, and external
+     * database state.
      */
-    public GitCommitSummaryResponse restoreToRevision(Path projectPath, String revisionSha, String customCommitMessage) {
+    public GitCommitSummaryResponse restoreToRevision(Path projectPath, String revisionSha,
+            String customCommitMessage) {
         ReentrantLock lock = getProjectLock(projectPath);
         lock.lock();
         boolean wasCleanAtStart = false;
@@ -1868,7 +1891,8 @@ public class GitRepositoryService {
                 // 1. Verify working tree is clean
                 Status status = git.status().call();
                 if (!status.isClean()) {
-                    throw new GitConflictException("Cannot restore: working tree has uncommitted modifications. Working tree must be clean before restoring to a historical revision.");
+                    throw new GitConflictException(
+                            "Cannot restore: working tree has uncommitted modifications. Working tree must be clean before restoring to a historical revision.");
                 }
                 wasCleanAtStart = true;
 
@@ -1914,7 +1938,8 @@ public class GitRepositoryService {
                         }
                     }
 
-                    // Track exact definition paths the restore operation intends to modify or delete
+                    // Track exact definition paths the restore operation intends to modify or
+                    // delete
                     touchedPaths.addAll(filesToDelete);
                     touchedPaths.addAll(filesToRestore);
 
@@ -1937,13 +1962,15 @@ public class GitRepositoryService {
                             || !postStatus.getRemoved().isEmpty();
 
                     if (!hasChanges) {
-                        throw new GitConflictException("Project definitions at revision " + revisionSha + " are identical to HEAD. No changes restored.");
+                        throw new GitConflictException("Project definitions at revision " + revisionSha
+                                + " are identical to HEAD. No changes restored.");
                     }
 
                     String shortSha = revisionSha.substring(0, Math.min(7, revisionSha.length()));
                     String msg = (customCommitMessage != null && !customCommitMessage.isBlank())
                             ? customCommitMessage.trim()
-                            : "Restore project definitions to revision " + shortSha + " (" + targetCommit.getShortMessage() + ")";
+                            : "Restore project definitions to revision " + shortSha + " ("
+                                    + targetCommit.getShortMessage() + ")";
 
                     RevCommit recoveryCommit = git.commit()
                             .setMessage(msg)
@@ -1960,17 +1987,18 @@ public class GitRepositoryService {
                             recoveryCommit.getFullMessage(),
                             recoveryCommit.getAuthorIdent().getName(),
                             recoveryCommit.getAuthorIdent().getEmailAddress(),
-                            DateTimeFormatter.ISO_INSTANT.format(committedAt)
-                    );
+                            DateTimeFormatter.ISO_INSTANT.format(committedAt));
                 }
             } catch (GitConflictException e) {
                 if (wasCleanAtStart && headCommit != null && !touchedPaths.isEmpty()) {
                     try (Git git = Git.open(projectPath.toFile())) {
-                        List<String> unrecovered = abortRestoreSafely(git, git.getRepository(), headCommit, touchedPaths, projectPath);
+                        List<String> unrecovered = abortRestoreSafely(git, git.getRepository(), headCommit,
+                                touchedPaths, projectPath);
                         if (!unrecovered.isEmpty()) {
                             log.error("Restore abort encountered unrecovered paths: {}", unrecovered);
                         }
-                    } catch (Exception ignored) {}
+                    } catch (Exception ignored) {
+                    }
                 }
                 throw e;
             } catch (InvalidGitRevisionException e) {
@@ -1978,21 +2006,25 @@ public class GitRepositoryService {
             } catch (GitOperationException e) {
                 if (wasCleanAtStart && headCommit != null && !touchedPaths.isEmpty()) {
                     try (Git git = Git.open(projectPath.toFile())) {
-                        List<String> unrecovered = abortRestoreSafely(git, git.getRepository(), headCommit, touchedPaths, projectPath);
+                        List<String> unrecovered = abortRestoreSafely(git, git.getRepository(), headCommit,
+                                touchedPaths, projectPath);
                         if (!unrecovered.isEmpty()) {
                             log.error("Restore abort encountered unrecovered paths: {}", unrecovered);
                         }
-                    } catch (Exception ignored) {}
+                    } catch (Exception ignored) {
+                    }
                 }
                 throw e;
             } catch (Exception e) {
                 if (wasCleanAtStart && headCommit != null && !touchedPaths.isEmpty()) {
                     try (Git git = Git.open(projectPath.toFile())) {
-                        List<String> unrecovered = abortRestoreSafely(git, git.getRepository(), headCommit, touchedPaths, projectPath);
+                        List<String> unrecovered = abortRestoreSafely(git, git.getRepository(), headCommit,
+                                touchedPaths, projectPath);
                         if (!unrecovered.isEmpty()) {
                             log.error("Restore abort encountered unrecovered paths: {}", unrecovered);
                         }
-                    } catch (Exception ignored) {}
+                    } catch (Exception ignored) {
+                    }
                 }
                 log.error("Failed to restore revision {} at {}: {}", revisionSha, projectPath, e.getMessage(), e);
                 throw new GitOperationException("Failed to restore revision: " + e.getMessage(), e);
@@ -2004,11 +2036,14 @@ public class GitRepositoryService {
 
     /**
      * Safely aborts a failed restore operation in an operation-scoped manner.
-     * Restores only the definition paths that were actually modified or deleted during the restore attempt
-     * back to their HEAD pre-operation state, unstages them from the index, and strictly preserves
+     * Restores only the definition paths that were actually modified or deleted
+     * during the restore attempt
+     * back to their HEAD pre-operation state, unstages them from the index, and
+     * strictly preserves
      * unrelated files, runtime reports, artifacts, and untracked files.
      */
-    protected List<String> abortRestoreSafely(Git git, Repository repo, RevCommit headCommit, Set<String> touchedPaths, Path projectPath) {
+    protected List<String> abortRestoreSafely(Git git, Repository repo, RevCommit headCommit, Set<String> touchedPaths,
+            Path projectPath) {
         List<String> failedCleanupPaths = new ArrayList<>();
         if (touchedPaths == null || touchedPaths.isEmpty() || headCommit == null) {
             return failedCleanupPaths;
@@ -2039,7 +2074,8 @@ public class GitRepositoryService {
         return failedCleanupPaths;
     }
 
-    protected void checkoutPathFromTree(Repository repo, RevTree tree, String relativePath, Path projectRoot) throws Exception {
+    protected void checkoutPathFromTree(Repository repo, RevTree tree, String relativePath, Path projectRoot)
+            throws Exception {
         try (TreeWalk treeWalk = TreeWalk.forPath(repo, relativePath, tree)) {
             if (treeWalk == null) {
                 throw new GitOperationException("File '" + relativePath + "' not found in target tree");
@@ -2055,14 +2091,17 @@ public class GitRepositoryService {
     }
 
     /**
-     * Inspects the Git state of a project directory before deletion under per-project lock.
+     * Inspects the Git state of a project directory before deletion under
+     * per-project lock.
      * Checks uncommitted changes and unpushed commits against upstream or remote.
      */
-    public ProjectDeletionCheckResponse checkProjectDeletionStatus(Path projectPath, String projectId, String projectName) {
+    public ProjectDeletionCheckResponse checkProjectDeletionStatus(Path projectPath, String projectId,
+            String projectName) {
         ReentrantLock lock = getProjectLock(projectPath);
         lock.lock();
         try {
-            if (!Files.exists(projectPath) || !Files.isDirectory(projectPath) || !isRepositoryInitialized(projectPath)) {
+            if (!Files.exists(projectPath) || !Files.isDirectory(projectPath)
+                    || !isRepositoryInitialized(projectPath)) {
                 return new ProjectDeletionCheckResponse(
                         projectId,
                         projectName,
@@ -2077,8 +2116,7 @@ public class GitRepositoryService {
                         "NOT_GIT",
                         null,
                         Collections.emptyList(),
-                        false
-                );
+                        false);
             }
 
             try (Git git = Git.open(projectPath.toFile())) {
@@ -2113,8 +2151,7 @@ public class GitRepositoryService {
                             "EMPTY_REPO",
                             null,
                             Collections.emptyList(),
-                            false
-                    );
+                            false);
                 }
 
                 // Check remotes
@@ -2165,7 +2202,8 @@ public class GitRepositoryService {
                             Ref trackingRef = repo.findRef(tracking.getRemoteTrackingBranch());
                             if (trackingRef != null) {
                                 for (RevCommit commit : git.log().add(head).not(trackingRef.getObjectId()).call()) {
-                                    String shortSha = commit.getName().substring(0, Math.min(7, commit.getName().length()));
+                                    String shortSha = commit.getName().substring(0,
+                                            Math.min(7, commit.getName().length()));
                                     unpushedSummary.add(shortSha + " - " + commit.getShortMessage());
                                 }
                             }
@@ -2219,7 +2257,8 @@ public class GitRepositoryService {
                             }
                         }
                     } catch (Exception ex) {
-                        log.warn("Could not determine tracking relationship for branch {}: {}", branch, ex.getMessage());
+                        log.warn("Could not determine tracking relationship for branch {}: {}", branch,
+                                ex.getMessage());
                     }
                 }
 
@@ -2237,8 +2276,7 @@ public class GitRepositoryService {
                         pushStatus,
                         remoteUrl,
                         unpushedSummary,
-                        canPush
-                );
+                        canPush);
             }
         } catch (Exception e) {
             log.error("Failed to check project deletion status for {}: {}", projectPath, e.getMessage(), e);
@@ -2249,10 +2287,12 @@ public class GitRepositoryService {
     }
 
     /**
-     * Compares the HEAD commit SHA of a local repository with the selected remote branch or tag
+     * Compares the HEAD commit SHA of a local repository with the selected remote
+     * branch or tag
      * without modifying the local working directory or cloning files.
      */
-    public GitHeadComparisonResult compareRemoteAndLocalHead(Path projectPath, String remoteUrl, String branchOrTag, String username, String token) {
+    public GitHeadComparisonResult compareRemoteAndLocalHead(Path projectPath, String remoteUrl, String branchOrTag,
+            String username, String token) {
         if (!isRepositoryInitialized(projectPath)) {
             return GitHeadComparisonResult.notGit("Local directory is not a Git repository.");
         }
@@ -2314,7 +2354,8 @@ public class GitRepositoryService {
             }
 
             if (matchedRef == null || matchedRef.getObjectId() == null) {
-                return GitHeadComparisonResult.remoteUnavailable(localSha, "Could not resolve remote branch or HEAD ref.");
+                return GitHeadComparisonResult.remoteUnavailable(localSha,
+                        "Could not resolve remote branch or HEAD ref.");
             }
 
             String remoteSha = matchedRef.getObjectId().getName();

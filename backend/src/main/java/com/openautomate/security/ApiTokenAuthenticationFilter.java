@@ -1,6 +1,6 @@
 package com.openautomate.security;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import com.openautomate.dto.ApiErrorResponse;
 import com.openautomate.service.ApiTokenService;
 import com.openautomate.service.auth.SecurityAuditService;
@@ -53,7 +53,7 @@ public class ApiTokenAuthenticationFilter extends OncePerRequestFilter {
             @org.springframework.beans.factory.annotation.Autowired(required = false) ObjectMapper objectMapper) {
         this.apiTokenService = apiTokenService;
         this.auditService = auditService;
-        this.objectMapper = objectMapper != null ? objectMapper : new ObjectMapper().findAndRegisterModules();
+        this.objectMapper = objectMapper != null ? objectMapper : new ObjectMapper();
     }
 
     @Override

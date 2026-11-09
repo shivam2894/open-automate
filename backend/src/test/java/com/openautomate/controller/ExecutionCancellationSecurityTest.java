@@ -1,6 +1,6 @@
 package com.openautomate.controller;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import com.openautomate.dto.execution.CancelExecutionRequest;
 import com.openautomate.dto.execution.ExecutionResponse;
 import com.openautomate.dto.suite.SuiteExecutionResponse;
@@ -28,9 +28,9 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
-import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
-import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.security.access.AccessDeniedException;
@@ -58,40 +58,40 @@ class ExecutionCancellationSecurityTest {
     @Autowired
     private ObjectMapper objectMapper;
 
-    @MockBean
+    @MockitoBean
     private ExecutionService executionService;
 
-    @MockBean
+    @MockitoBean
     private ArtifactStorageService storageService;
 
-    @MockBean
+    @MockitoBean
     private ExecutionReportFilesystemService reportFilesystemService;
 
-    @MockBean
+    @MockitoBean
     private ExecutionReportExporter reportExporter;
 
-    @MockBean
+    @MockitoBean
     private ExecutionArtifactJpaRepository artifactRepository;
 
-    @MockBean
+    @MockitoBean
     private ExecutionJpaRepository executionRepository;
 
-    @MockBean
+    @MockitoBean
     private TestSuiteService testSuiteService;
 
-    @MockBean
+    @MockitoBean
     private SuiteExecutionService suiteExecutionService;
 
-    @MockBean
+    @MockitoBean
     private SuiteExecutionJpaRepository suiteExecutionRepository;
 
-    @MockBean
+    @MockitoBean
     private ProjectRegistryService projectRegistryService;
 
-    @MockBean
+    @MockitoBean
     private com.openautomate.service.git.GitRepositoryService gitRepositoryService;
 
-    @MockBean
+    @MockitoBean
     private ProjectSecurityService securityService;
 
     private final String projectId = "proj-sec-cancel";

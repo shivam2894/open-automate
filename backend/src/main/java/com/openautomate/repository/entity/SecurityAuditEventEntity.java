@@ -19,26 +19,32 @@ public class SecurityAuditEventEntity {
     @Column(name = "event_type", length = 64, nullable = false)
     private String eventType;
 
-    @Column(name = "user_id")
+    @Column(name = "actor_user_id")
     private UUID userId;
 
-    @Column(name = "user_email", length = 255)
-    private String userEmail;
+    @Column(name = "actor_username", length = 255, nullable = false)
+    private String userEmail = "system:anonymous";
 
-    @Column(name = "ip_address", length = 45)
-    private String ipAddress;
+    @Column(name = "target_resource", length = 255)
+    private String targetResource;
 
-    @Column(name = "user_agent", length = 255)
-    private String userAgent;
-
-    @Column(name = "project_id", length = 64)
+    @Column(name = "target_id", length = 64)
     private String projectId;
 
+    @Column(name = "client_ip", length = 45)
+    private String ipAddress;
+
+    @Column(name = "user_agent", length = 512)
+    private String userAgent;
+
+    @Column(name = "description", columnDefinition = "TEXT", nullable = false)
+    private String description = "Security audit event";
+
     @JdbcTypeCode(SqlTypes.JSON)
-    @Column(name = "details", columnDefinition = "jsonb")
+    @Column(name = "metadata", columnDefinition = "jsonb")
     private String details;
 
-    @Column(name = "service_account_id")
+    @Transient
     private UUID serviceAccountId;
 
     @Column(name = "created_at", nullable = false)
@@ -95,7 +101,7 @@ public class SecurityAuditEventEntity {
     }
 
     public void setUserEmail(String userEmail) {
-        this.userEmail = userEmail;
+        this.userEmail = (userEmail != null && !userEmail.isBlank()) ? userEmail : "system:anonymous";
     }
 
     public String getIpAddress() {
@@ -144,6 +150,22 @@ public class SecurityAuditEventEntity {
 
     public void setCreatedAt(Instant createdAt) {
         this.createdAt = createdAt;
+    }
+
+    public String getTargetResource() {
+        return targetResource;
+    }
+
+    public void setTargetResource(String targetResource) {
+        this.targetResource = targetResource;
+    }
+
+    public String getDescription() {
+        return description;
+    }
+
+    public void setDescription(String description) {
+        this.description = description;
     }
 
     @Override

@@ -31,6 +31,9 @@ public class UserEntity {
     @Column(name = "status", length = 32, nullable = false)
     private UserStatus status = UserStatus.ACTIVE;
 
+    @Column(name = "session_revocation_epoch", nullable = false)
+    private long sessionRevocationEpoch = 1L;
+
     @Column(name = "failed_login_attempts", nullable = false)
     private int failedLoginAttempts = 0;
 
@@ -208,6 +211,14 @@ public class UserEntity {
 
     public boolean hasRole(PlatformRole role) {
         return this.platformRoles != null && this.platformRoles.stream().anyMatch(r -> r.getRole() == role);
+    }
+
+    public long getSessionRevocationEpoch() {
+        return sessionRevocationEpoch;
+    }
+
+    public void setSessionRevocationEpoch(long sessionRevocationEpoch) {
+        this.sessionRevocationEpoch = sessionRevocationEpoch;
     }
 
     @Override

@@ -1,9 +1,8 @@
 package com.openautomate.service.recorder;
 
-import com.fasterxml.jackson.databind.DeserializationFeature;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.dataformat.yaml.YAMLFactory;
-import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
+import tools.jackson.databind.DeserializationFeature;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.dataformat.yaml.YAMLMapper;
 import com.openautomate.dto.TestCaseResponse;
 import com.openautomate.dto.TestObjectSummaryResponse;
 import com.openautomate.dto.TestStepDto;
@@ -50,15 +49,20 @@ import java.util.concurrent.locks.ReentrantLock;
 import java.util.stream.Collectors;
 
 /**
- * Service managing atomic, crash-consistent, and durably idempotent recorded test case imports.
+ * Service managing atomic, crash-consistent, and durably idempotent recorded
+ * test case imports.
  *
  * Enforces the core invariants:
  * 1. Git HEAD commit trees are the sole authority for completed import replay.
- * 2. Uncommitted remnants on disk are purged under project lock and re-executed cleanly.
- * 3. Reused objects left untracked on disk by a prior crash are staged and committed.
- * 4. Staging index isolation guard aborts if unrelated files were already staged.
+ * 2. Uncommitted remnants on disk are purged under project lock and re-executed
+ * cleanly.
+ * 3. Reused objects left untracked on disk by a prior crash are staged and
+ * committed.
+ * 4. Staging index isolation guard aborts if unrelated files were already
+ * staged.
  * 5. Deterministic server-side canonical payload hashing.
- * 6. Non-fabricating event normalization (clicks, Enter submits, select options).
+ * 6. Non-fabricating event normalization (clicks, Enter submits, select
+ * options).
  */
 @Service
 public class RecordedTestCaseImportService {
@@ -83,15 +87,16 @@ public class RecordedTestCaseImportService {
         }
     }
 
-    public record ImportExecutionOutcome(ImportRecordedTestCaseResponse response, boolean isReplay) {}
+    public record ImportExecutionOutcome(ImportRecordedTestCaseResponse response, boolean isReplay) {
+    }
 
     public RecordedTestCaseImportService(ProjectRegistryService projectRegistryService,
-                                         TestCaseFilesystemService testCaseFilesystemService,
-                                         ObjectRepositoryFilesystemService objectRepositoryFilesystemService,
-                                         GitRepositoryService gitRepositoryService,
-                                         ProjectChangeService projectChangeService,
-                                         ProjectSecurityService securityService,
-                                         TestCaseValidationService validationService) {
+            TestCaseFilesystemService testCaseFilesystemService,
+            ObjectRepositoryFilesystemService objectRepositoryFilesystemService,
+            GitRepositoryService gitRepositoryService,
+            ProjectChangeService projectChangeService,
+            ProjectSecurityService securityService,
+            TestCaseValidationService validationService) {
         this.projectRegistryService = projectRegistryService;
         this.testCaseFilesystemService = testCaseFilesystemService;
         this.objectRepositoryFilesystemService = objectRepositoryFilesystemService;
@@ -100,9 +105,9 @@ public class RecordedTestCaseImportService {
         this.securityService = securityService;
         this.validationService = validationService;
 
-        this.yamlMapper = new ObjectMapper(new YAMLFactory())
-                .registerModule(new JavaTimeModule())
-                .configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
+        this.yamlMapper = YAMLMapper.builder()
+                .configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false)
+                .build();
     }
 
     public void clearL1Cache() {
@@ -110,7 +115,8 @@ public class RecordedTestCaseImportService {
     }
 
     /**
-     * Imports a recorded session as a persistent TestCase with Object Repository entries.
+     * Imports a recorded session as a persistent TestCase with Object Repository
+     * entries.
      */
     public ImportExecutionOutcome importRecording(String projectId, ImportRecordedTestCaseRequest request) {
         // 1. Authorize
@@ -134,7 +140,8 @@ public class RecordedTestCaseImportService {
         if (cached != null && !cached.isExpired()) {
             if (!cached.payloadSha256().equals(serverHash)) {
                 throw new UnprocessableEntityException(
-                        "Conflicting payload submitted for existing importOperationId: " + request.getImportOperationId());
+                        "Conflicting payload submitted for existing importOperationId: "
+                                + request.getImportOperationId());
             }
             return new ImportExecutionOutcome(cached.response(), true);
         }
@@ -154,14 +161,17 @@ public class RecordedTestCaseImportService {
                         RevCommit headCommit = revWalk.parseCommit(headId);
                         RevTree headTree = headCommit.getTree();
 
-                        TestCase committedMatch = findCommittedTestCaseByOperationId(repo, headTree, request.getImportOperationId());
+                        TestCase committedMatch = findCommittedTestCaseByOperationId(repo, headTree,
+                                request.getImportOperationId());
                         if (committedMatch != null) {
                             ImportReceipt receipt = committedMatch.getImportReceipt();
                             if (receipt != null && !receipt.payloadSha256().equals(serverHash)) {
                                 throw new UnprocessableEntityException(
-                                        "Conflicting payload submitted for existing operation ID: " + request.getImportOperationId());
+                                        "Conflicting payload submitted for existing operation ID: "
+                                                + request.getImportOperationId());
                             }
-                            ImportRecordedTestCaseResponse replayRes = reconstructReplayResponse(projectPath, repo, headTree, committedMatch);
+                            ImportRecordedTestCaseResponse replayRes = reconstructReplayResponse(projectPath, repo,
+                                    headTree, committedMatch);
                             l1Cache.put(cacheKey, new CacheEntry(serverHash, replayRes, Instant.now()));
                             return new ImportExecutionOutcome(replayRes, true);
                         }
@@ -173,7 +183,9 @@ public class RecordedTestCaseImportService {
                 for (TestCase diskCase : diskCases) {
                     if (diskCase.getImportReceipt() != null &&
                             request.getImportOperationId().equals(diskCase.getImportReceipt().operationId())) {
-                        log.info("Detected uncommitted import remnants for operation '{}' on disk. Purging crash remnants.", request.getImportOperationId());
+                        log.info(
+                                "Detected uncommitted import remnants for operation '{}' on disk. Purging crash remnants.",
+                                request.getImportOperationId());
                         purgeUncommittedRemnants(projectPath, repo, diskCase);
                         break;
                     }
@@ -182,7 +194,8 @@ public class RecordedTestCaseImportService {
 
                 // 7. Staging Index Isolation Guard
                 Status status = git.status().call();
-                boolean hasPreStaged = !status.getAdded().isEmpty() || !status.getChanged().isEmpty() || !status.getRemoved().isEmpty();
+                boolean hasPreStaged = !status.getAdded().isEmpty() || !status.getChanged().isEmpty()
+                        || !status.getRemoved().isEmpty();
                 if (hasPreStaged) {
                     throw new GitConflictException(
                             "Cannot import recording: repository has pre-existing uncommitted staged changes. Please commit or reset them before importing.");
@@ -199,18 +212,19 @@ public class RecordedTestCaseImportService {
             }
 
             // 8. Execute Composite Import in ProjectChangeSession
-            String commitMsg = "Import recorded test case: " + request.getName().trim() + " (importOperationId: " + request.getImportOperationId() + ")";
+            String commitMsg = "Import recorded test case: " + request.getName().trim() + " (importOperationId: "
+                    + request.getImportOperationId() + ")";
             ImportRecordedTestCaseResponse response = projectChangeService.executeChange(
                     projectPath,
                     commitMsg,
-                    () -> doImport(projectPath, projectId, request, serverHash)
-            );
+                    () -> doImport(projectPath, projectId, request, serverHash));
 
             l1Cache.put(cacheKey, new CacheEntry(serverHash, response, Instant.now()));
             return new ImportExecutionOutcome(response, false);
 
         } catch (IOException e) {
-            throw new RuntimeException("Failed to access Git repository for project " + projectId + ": " + e.getMessage(), e);
+            throw new RuntimeException(
+                    "Failed to access Git repository for project " + projectId + ": " + e.getMessage(), e);
         } catch (Exception e) {
             if (e instanceof RuntimeException) {
                 throw (RuntimeException) e;
@@ -222,12 +236,14 @@ public class RecordedTestCaseImportService {
     }
 
     /**
-     * Executes the internal steps of object deduplication, creation, step mapping, and test case construction.
+     * Executes the internal steps of object deduplication, creation, step mapping,
+     * and test case construction.
      */
     private ImportRecordedTestCaseResponse doImport(Path projectPath, String projectId,
-                                                    ImportRecordedTestCaseRequest request, String serverHash) {
+            ImportRecordedTestCaseRequest request, String serverHash) {
         Path objectsDir = objectRepositoryFilesystemService.getObjectsDirectory(projectPath);
-        List<TestObject> existingObjects = new ArrayList<>(objectRepositoryFilesystemService.readAllObjects(objectsDir));
+        List<TestObject> existingObjects = new ArrayList<>(
+                objectRepositoryFilesystemService.readAllObjects(objectsDir));
 
         List<TestObjectSummaryResponse> createdSummaries = new ArrayList<>();
         List<TestObjectSummaryResponse> reusedSummaries = new ArrayList<>();
@@ -294,21 +310,23 @@ public class RecordedTestCaseImportService {
                         reusedSummaries.add(TestObjectSummaryResponse.from(reused));
                     }
 
-                    // Untracked-Reused-Object Staging Rule: If reused object is untracked in Git HEAD, stage it!
+                    // Untracked-Reused-Object Staging Rule: If reused object is untracked in Git
+                    // HEAD, stage it!
                     if (repo != null && headTree != null) {
                         try (TreeWalk tw = TreeWalk.forPath(repo, "objects/" + targetObjectId + ".yaml", headTree)) {
                             if (tw == null) {
-                                log.info("Reused object '{}' is untracked in Git HEAD; registering for staging.", targetObjectId);
+                                log.info("Reused object '{}' is untracked in Git HEAD; registering for staging.",
+                                        targetObjectId);
                                 gitRepositoryService.executeGuardedMutation(
                                         projectPath,
                                         "objects/" + targetObjectId + ".yaml",
                                         "Stage uncommitted reused object: " + reused.getName(),
                                         null,
-                                        () -> null
-                                );
+                                        () -> null);
                             }
                         } catch (Exception ex) {
-                            log.warn("Failed to check Git status for reused object {}: {}", targetObjectId, ex.getMessage());
+                            log.warn("Failed to check Git status for reused object {}: {}", targetObjectId,
+                                    ex.getMessage());
                         }
                     }
 
@@ -327,8 +345,7 @@ public class RecordedTestCaseImportService {
                             () -> {
                                 objectRepositoryFilesystemService.saveObject(objectsDir, candidate);
                                 return null;
-                            }
-                    );
+                            });
 
                     targetObjectId = candidate.getId();
                     createdObjectIds.add(targetObjectId);
@@ -347,7 +364,8 @@ public class RecordedTestCaseImportService {
             importedStepCount++;
         }
 
-        // Clean up any uncommitted orphan objects left by a prior crashed attempt of this same operation
+        // Clean up any uncommitted orphan objects left by a prior crashed attempt of
+        // this same operation
         Set<String> activeObjectIds = new HashSet<>(createdObjectIds);
         activeObjectIds.addAll(reusedObjectIds);
         purgeUncommittedOperationRemnants(projectPath, repo, request.getImportOperationId(), activeObjectIds);
@@ -364,8 +382,7 @@ public class RecordedTestCaseImportService {
                 reusedObjectIds,
                 importedStepCount,
                 omittedStepCount,
-                warnings
-        );
+                warnings);
 
         TestCase testCase = new TestCase();
         testCase.setId(testCaseId);
@@ -399,8 +416,7 @@ public class RecordedTestCaseImportService {
                 () -> {
                     testCaseFilesystemService.saveTestCase(projectPath, testCase);
                     return null;
-                }
-        );
+                });
 
         // 5. Build Response
         TestCaseResponse testCaseResponse = toResponse(testCase);
@@ -411,15 +427,17 @@ public class RecordedTestCaseImportService {
                 importedStepCount,
                 omittedStepCount,
                 warnings,
-                receipt
-        );
+                receipt);
     }
 
     /**
-     * Normalizes recorded steps, resolving redundant submits and correlating Enter keypresses.
+     * Normalizes recorded steps, resolving redundant submits and correlating Enter
+     * keypresses.
      */
-    private List<ImportRecordedTestStepDto> normalizeStepStream(List<ImportRecordedTestStepDto> rawSteps, List<String> warnings) {
-        if (rawSteps == null || rawSteps.isEmpty()) return Collections.emptyList();
+    private List<ImportRecordedTestStepDto> normalizeStepStream(List<ImportRecordedTestStepDto> rawSteps,
+            List<String> warnings) {
+        if (rawSteps == null || rawSteps.isEmpty())
+            return Collections.emptyList();
 
         List<ImportRecordedTestStepDto> sorted = rawSteps.stream()
                 .sorted(Comparator.comparingInt(ImportRecordedTestStepDto::getClientSequence))
@@ -431,14 +449,17 @@ public class RecordedTestCaseImportService {
             ImportRecordedTestStepDto curr = sorted.get(i);
             String action = curr.getAction() != null ? curr.getAction().toUpperCase().trim() : "";
 
-            // Bug A Defense-in-depth: Normalize sensitive fields to SET_TEXT with redacted/empty text
+            // Bug A Defense-in-depth: Normalize sensitive fields to SET_TEXT with
+            // redacted/empty text
             if (curr.isSensitive()) {
                 if ("CLEAR_TEXT".equals(action)) {
-                    log.info("Normalizing sensitive CLEAR_TEXT step #{} to SET_TEXT with redacted/empty value.", curr.getClientSequence());
+                    log.info("Normalizing sensitive CLEAR_TEXT step #{} to SET_TEXT with redacted/empty value.",
+                            curr.getClientSequence());
                     curr.setAction("SET_TEXT");
                     action = "SET_TEXT";
                 }
-                Map<String, Object> params = curr.getParameters() != null ? new LinkedHashMap<>(curr.getParameters()) : new LinkedHashMap<>();
+                Map<String, Object> params = curr.getParameters() != null ? new LinkedHashMap<>(curr.getParameters())
+                        : new LinkedHashMap<>();
                 params.put("text", "");
                 curr.setParameters(params);
             }
@@ -461,23 +482,28 @@ public class RecordedTestCaseImportService {
                 }
 
                 // Rule 3: Submitter present without click: synthesize CLICK on submitter
-                if (curr.getSubmitter() != null && curr.getSubmitter().getLocators() != null && !curr.getSubmitter().getLocators().isEmpty()) {
+                if (curr.getSubmitter() != null && curr.getSubmitter().getLocators() != null
+                        && !curr.getSubmitter().getLocators().isEmpty()) {
                     ImportRecordedTestStepDto clickStep = new ImportRecordedTestStepDto();
                     clickStep.setClientSequence(curr.getClientSequence());
                     clickStep.setAction("CLICK");
-                    clickStep.setTargetDescription("Submit: " + (curr.getSubmitter().getText() != null ? curr.getSubmitter().getText() : curr.getSubmitter().getTagName()));
+                    clickStep.setTargetDescription(
+                            "Submit: " + (curr.getSubmitter().getText() != null ? curr.getSubmitter().getText()
+                                    : curr.getSubmitter().getTagName()));
                     clickStep.setSuggestedObjectName("btn_submit");
                     clickStep.setLocators(curr.getSubmitter().getLocators());
                     normalized.add(clickStep);
                     continue;
                 }
 
-                // Rule 5: Programmatic or ambiguous submit without submitter locators: discard or warn
+                // Rule 5: Programmatic or ambiguous submit without submitter locators: discard
+                // or warn
                 warnings.add("Step #" + curr.getClientSequence() + " (SUBMIT) lacked identifiable submitter; omitted.");
                 continue;
             }
 
-            // Bug B/C Defense-in-depth: Discard redundant OPEN_URL step immediately following an interaction that navigated
+            // Bug B/C Defense-in-depth: Discard redundant OPEN_URL step immediately
+            // following an interaction that navigated
             if ("OPEN_URL".equals(action) && !normalized.isEmpty()) {
                 ImportRecordedTestStepDto prev = normalized.get(normalized.size() - 1);
                 String prevAction = prev.getAction() != null ? prev.getAction().toUpperCase().trim() : "";
@@ -489,8 +515,11 @@ public class RecordedTestCaseImportService {
                     if (targetUrl == null && curr.getParameters() != null && curr.getParameters().containsKey("url")) {
                         targetUrl = String.valueOf(curr.getParameters().get("url"));
                     }
-                    if (navigatedTo != null && targetUrl != null && navigatedTo.toString().trim().equalsIgnoreCase(targetUrl.trim())) {
-                        log.info("Discarding redundant OPEN_URL step ({}) matching prior {} step's navigatedTo attribute.", targetUrl, prevAction);
+                    if (navigatedTo != null && targetUrl != null
+                            && navigatedTo.toString().trim().equalsIgnoreCase(targetUrl.trim())) {
+                        log.info(
+                                "Discarding redundant OPEN_URL step ({}) matching prior {} step's navigatedTo attribute.",
+                                targetUrl, prevAction);
                         continue;
                     }
                 }
@@ -503,8 +532,10 @@ public class RecordedTestCaseImportService {
     }
 
     private boolean isSameTarget(ImportRecordedTestStepDto clickStep, ImportSubmitterMetadataDto submitter) {
-        if (submitter == null) return false;
-        if (clickStep.getLocators() == null || submitter.getLocators() == null) return false;
+        if (submitter == null)
+            return false;
+        if (clickStep.getLocators() == null || submitter.getLocators() == null)
+            return false;
 
         // Check if any test ID or CSS match
         for (ImportLocatorCandidateDto l1 : clickStep.getLocators()) {
@@ -529,7 +560,8 @@ public class RecordedTestCaseImportService {
                     : "obj_" + stepDto.getAction().toLowerCase();
         }
         candidate.setName(name);
-        candidate.setDescription(stepDto.getTargetDescription() != null ? stepDto.getTargetDescription() : "Recorded from browser extension");
+        candidate.setDescription(stepDto.getTargetDescription() != null ? stepDto.getTargetDescription()
+                : "Recorded from browser extension");
         candidate.setCategory("Recorded");
 
         List<TestObjectLocator> locators = new ArrayList<>();
@@ -542,8 +574,7 @@ public class RecordedTestCaseImportService {
                         dto.getValue(),
                         dto.getPriority() > 0 ? dto.getPriority() : (i + 1),
                         true,
-                        false
-                );
+                        false);
                 locators.add(loc);
             }
         }
@@ -551,7 +582,8 @@ public class RecordedTestCaseImportService {
         return candidate;
     }
 
-    private String buildStepName(ActionType action, ImportRecordedTestStepDto stepDto, String targetObjectId, List<TestObject> objects) {
+    private String buildStepName(ActionType action, ImportRecordedTestStepDto stepDto, String targetObjectId,
+            List<TestObject> objects) {
         String objName = "element";
         if (targetObjectId != null) {
             objName = objects.stream()
@@ -573,7 +605,8 @@ public class RecordedTestCaseImportService {
             case SELECT_OPTION:
                 String val = stepDto.getParameters() != null && stepDto.getParameters().get("optionValue") != null
                         ? String.valueOf(stepDto.getParameters().get("optionValue"))
-                        : (stepDto.getParameters() != null ? String.valueOf(stepDto.getParameters().get("optionLabel")) : "option");
+                        : (stepDto.getParameters() != null ? String.valueOf(stepDto.getParameters().get("optionLabel"))
+                                : "option");
                 return "Select option '" + val + "' in " + objName;
             case PRESS_KEY:
                 return "Press Enter on " + objName;
@@ -648,8 +681,10 @@ public class RecordedTestCaseImportService {
     }
 
     private boolean hasMatchingLocators(TestObject existing, TestObject candidate) {
-        if (existing == null || candidate == null) return false;
-        if (existing.getLocators() == null || candidate.getLocators() == null) return false;
+        if (existing == null || candidate == null)
+            return false;
+        if (existing.getLocators() == null || candidate.getLocators() == null)
+            return false;
 
         // 1. Strict TEST_ID matching
         String existingTestId = getFirstLocatorValue(existing, LocatorStrategy.TEST_ID);
@@ -673,12 +708,16 @@ public class RecordedTestCaseImportService {
 
         // 3. Fallback matching (excluding generic ROLE and TEXT)
         for (TestObjectLocator l1 : existing.getLocators()) {
-            if (!l1.isEnabled() || l1.getValue() == null || l1.getValue().isBlank()) continue;
-            if (l1.getStrategy() == LocatorStrategy.ROLE || l1.getStrategy() == LocatorStrategy.TEXT) continue;
+            if (!l1.isEnabled() || l1.getValue() == null || l1.getValue().isBlank())
+                continue;
+            if (l1.getStrategy() == LocatorStrategy.ROLE || l1.getStrategy() == LocatorStrategy.TEXT)
+                continue;
 
             for (TestObjectLocator l2 : candidate.getLocators()) {
-                if (!l2.isEnabled() || l2.getValue() == null || l2.getValue().isBlank()) continue;
-                if (l2.getStrategy() == LocatorStrategy.ROLE || l2.getStrategy() == LocatorStrategy.TEXT) continue;
+                if (!l2.isEnabled() || l2.getValue() == null || l2.getValue().isBlank())
+                    continue;
+                if (l2.getStrategy() == LocatorStrategy.ROLE || l2.getStrategy() == LocatorStrategy.TEXT)
+                    continue;
 
                 if (l1.getStrategy() == l2.getStrategy() &&
                         l1.getValue().trim().equalsIgnoreCase(l2.getValue().trim())) {
@@ -690,9 +729,11 @@ public class RecordedTestCaseImportService {
     }
 
     private String getFirstLocatorValue(TestObject obj, LocatorStrategy strategy) {
-        if (obj == null || obj.getLocators() == null) return null;
+        if (obj == null || obj.getLocators() == null)
+            return null;
         for (TestObjectLocator loc : obj.getLocators()) {
-            if (loc.isEnabled() && loc.getStrategy() == strategy && loc.getValue() != null && !loc.getValue().isBlank()) {
+            if (loc.isEnabled() && loc.getStrategy() == strategy && loc.getValue() != null
+                    && !loc.getValue().isBlank()) {
                 return loc.getValue().trim();
             }
         }
@@ -700,7 +741,8 @@ public class RecordedTestCaseImportService {
     }
 
     private String getCssIdValue(TestObject obj) {
-        if (obj == null || obj.getLocators() == null) return null;
+        if (obj == null || obj.getLocators() == null)
+            return null;
         for (TestObjectLocator loc : obj.getLocators()) {
             if (loc.isEnabled() && loc.getStrategy() == LocatorStrategy.CSS && loc.getValue() != null) {
                 String val = loc.getValue().trim();
@@ -713,10 +755,11 @@ public class RecordedTestCaseImportService {
     }
 
     /**
-     * Reconstructs an idempotent replay response from committed Git HEAD definitions.
+     * Reconstructs an idempotent replay response from committed Git HEAD
+     * definitions.
      */
     private ImportRecordedTestCaseResponse reconstructReplayResponse(Path projectPath, Repository repo,
-                                                                     RevTree headTree, TestCase committedCase) {
+            RevTree headTree, TestCase committedCase) {
         TestCaseResponse testCaseResponse = toResponse(committedCase);
         ImportReceipt receipt = committedCase.getImportReceipt();
 
@@ -757,8 +800,7 @@ public class RecordedTestCaseImportService {
                 receipt.importedStepCount(),
                 receipt.omittedStepCount(),
                 warnings,
-                receipt
-        );
+                receipt);
     }
 
     private TestObject readObjectFromTree(Repository repo, RevTree tree, String objectId) {
@@ -789,7 +831,8 @@ public class RecordedTestCaseImportService {
                         if (tc.getImportReceipt() != null && operationId.equals(tc.getImportReceipt().operationId())) {
                             return tc;
                         }
-                    } catch (Exception ignored) {}
+                    } catch (Exception ignored) {
+                    }
                 }
             }
         } catch (IOException e) {
@@ -823,12 +866,14 @@ public class RecordedTestCaseImportService {
                         Files.deleteIfExists(objPath);
                         try (Git git = new Git(repo)) {
                             git.reset().addPath(relPath).call();
-                        } catch (Exception ignored) {}
+                        } catch (Exception ignored) {
+                        }
                     }
                 }
                 try (Git git = new Git(repo)) {
                     git.reset().addPath("tests/" + uncommittedCase.getId() + ".yaml").call();
-                } catch (Exception ignored) {}
+                } catch (Exception ignored) {
+                }
             }
         } catch (Exception ex) {
             log.warn("Failed to purge uncommitted remnants for {}: {}", uncommittedCase.getId(), ex.getMessage());
@@ -860,18 +905,21 @@ public class RecordedTestCaseImportService {
                                     }
                                 }
                                 if (!inHead) {
-                                    log.debug("Unstaging remnant path '{}' from prior attempt of operation '{}'", relPath, operationId);
+                                    log.debug("Unstaging remnant path '{}' from prior attempt of operation '{}'",
+                                            relPath, operationId);
                                     git.reset().addPath(relPath).call();
                                 }
                             }
-                        } catch (Exception ignored) {}
+                        } catch (Exception ignored) {
+                        }
                     }
                 } else if (relPath.startsWith("tests/") && relPath.endsWith(".yaml")) {
                     Path tcFile = projectPath.resolve(relPath);
                     if (Files.exists(tcFile)) {
                         try {
                             TestCase tc = yamlMapper.readValue(Files.readAllBytes(tcFile), TestCase.class);
-                            if (tc.getImportReceipt() != null && operationId.equals(tc.getImportReceipt().operationId())) {
+                            if (tc.getImportReceipt() != null
+                                    && operationId.equals(tc.getImportReceipt().operationId())) {
                                 boolean inHead = false;
                                 if (headTree != null) {
                                     try (TreeWalk tw = TreeWalk.forPath(repo, relPath, headTree)) {
@@ -882,7 +930,8 @@ public class RecordedTestCaseImportService {
                                     git.reset().addPath(relPath).call();
                                 }
                             }
-                        } catch (Exception ignored) {}
+                        } catch (Exception ignored) {
+                        }
                     }
                 }
             }
@@ -891,7 +940,8 @@ public class RecordedTestCaseImportService {
         }
     }
 
-    private void purgeUncommittedOperationRemnants(Path projectPath, Repository repo, String operationId, Set<String> keepObjectIds) {
+    private void purgeUncommittedOperationRemnants(Path projectPath, Repository repo, String operationId,
+            Set<String> keepObjectIds) {
         try {
             Path objectsDir = objectRepositoryFilesystemService.getObjectsDirectory(projectPath);
             List<TestObject> diskObjects = objectRepositoryFilesystemService.readAllObjects(objectsDir);
@@ -912,13 +962,15 @@ public class RecordedTestCaseImportService {
                         }
                     }
                     if (!inHead) {
-                        log.info("Purging crash-generated uncommitted orphan object '{}' ({}) from prior attempt of operation '{}'",
+                        log.info(
+                                "Purging crash-generated uncommitted orphan object '{}' ({}) from prior attempt of operation '{}'",
                                 obj.getName(), id, operationId);
                         Path objFile = objectsDir.resolve(id + ".yaml");
                         Files.deleteIfExists(objFile);
                         try (Git git = new Git(repo)) {
                             git.reset().addPath("objects/" + id + ".yaml").call();
-                        } catch (Exception ignored) {}
+                        } catch (Exception ignored) {
+                        }
                     }
                 }
             }
@@ -962,7 +1014,8 @@ public class RecordedTestCaseImportService {
 
             for (ImportRecordedTestStepDto step : sortedSteps) {
                 if (!seenSeq.add(step.getClientSequence())) {
-                    throw new IllegalArgumentException("Duplicate clientSequence '" + step.getClientSequence() + "' in import payload.");
+                    throw new IllegalArgumentException(
+                            "Duplicate clientSequence '" + step.getClientSequence() + "' in import payload.");
                 }
 
                 sb.append(step.getClientSequence()).append("|");
@@ -1009,7 +1062,8 @@ public class RecordedTestCaseImportService {
         List<TestStepDto> stepDtos = new ArrayList<>();
         if (tc.getSteps() != null) {
             for (TestStep s : tc.getSteps()) {
-                stepDtos.add(new TestStepDto(s.getId(), s.getName(), s.getAction(), s.getObjectId(), s.getParameters()));
+                stepDtos.add(
+                        new TestStepDto(s.getId(), s.getName(), s.getAction(), s.getObjectId(), s.getParameters()));
             }
         }
         TestCaseResponse res = new TestCaseResponse(
@@ -1020,8 +1074,7 @@ public class RecordedTestCaseImportService {
                 tc.getTags(),
                 stepDtos,
                 tc.getCreatedAt(),
-                tc.getUpdatedAt()
-        );
+                tc.getUpdatedAt());
         res.setImportReceipt(tc.getImportReceipt());
         return res;
     }

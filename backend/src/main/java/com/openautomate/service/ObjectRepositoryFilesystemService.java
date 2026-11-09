@@ -1,7 +1,7 @@
 package com.openautomate.service;
 
-import com.fasterxml.jackson.databind.DeserializationFeature;
-import com.fasterxml.jackson.dataformat.yaml.YAMLMapper;
+import tools.jackson.databind.DeserializationFeature;
+import tools.jackson.dataformat.yaml.YAMLMapper;
 import com.openautomate.exception.FilesystemOperationException;
 import com.openautomate.exception.TestObjectValidationException;
 import com.openautomate.model.TestObject;
@@ -29,9 +29,9 @@ public class ObjectRepositoryFilesystemService {
     private final YAMLMapper yamlMapper;
 
     public ObjectRepositoryFilesystemService() {
-        this.yamlMapper = new YAMLMapper();
-        // Safe deserialization: reject unknown properties and do not instantiate arbitrary classes
-        this.yamlMapper.configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
+        this.yamlMapper = YAMLMapper.builder()
+                .configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false)
+                .build();
     }
 
     /**

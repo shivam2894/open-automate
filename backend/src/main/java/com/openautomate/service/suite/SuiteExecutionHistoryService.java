@@ -40,9 +40,9 @@ public class SuiteExecutionHistoryService {
     private final SuiteExecutionJpaRepository suiteExecutionRepository;
     private final ProjectJpaRepository projectRepository;
 
-    private final com.fasterxml.jackson.databind.ObjectMapper yamlMapper = new com.fasterxml.jackson.databind.ObjectMapper(new com.fasterxml.jackson.dataformat.yaml.YAMLFactory())
-            .disable(com.fasterxml.jackson.databind.SerializationFeature.WRITE_DATES_AS_TIMESTAMPS)
-            .registerModule(new com.fasterxml.jackson.datatype.jsr310.JavaTimeModule());
+    private final tools.jackson.databind.ObjectMapper yamlMapper = tools.jackson.dataformat.yaml.YAMLMapper.builder()
+            .disable(tools.jackson.databind.cfg.DateTimeFeature.WRITE_DATES_AS_TIMESTAMPS)
+            .build();
 
     // Active or in-memory execution results: executionId -> SuiteExecutionResult
     private final ConcurrentHashMap<String, SuiteExecutionResult> inMemoryExecutions = new ConcurrentHashMap<>();

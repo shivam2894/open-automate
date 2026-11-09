@@ -1,6 +1,6 @@
 package com.openautomate.controller;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import com.openautomate.dto.data.*;
 import com.openautomate.exception.DatasetConflictException;
 import com.openautomate.exception.GlobalExceptionHandler;
@@ -12,9 +12,9 @@ import com.openautomate.service.data.ProjectDatasetService;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
-import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
-import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockMultipartFile;
@@ -43,16 +43,16 @@ class DatasetControllerTest {
     @Autowired
     private ObjectMapper objectMapper;
 
-    @MockBean
+    @MockitoBean
     private ProjectSecurityService projectSecurityService;
 
-    @MockBean
+    @MockitoBean
     private ProjectDatasetService projectDatasetService;
 
-    @MockBean
+    @MockitoBean
     private DatasetEditorService datasetEditorService;
 
-    @MockBean
+    @MockitoBean
     private DatasetMappingService datasetMappingService;
 
     @Test

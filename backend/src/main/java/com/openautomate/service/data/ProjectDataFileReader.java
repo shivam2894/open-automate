@@ -1,10 +1,11 @@
 package com.openautomate.service.data;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.dataformat.csv.CsvMapper;
-import com.fasterxml.jackson.dataformat.csv.CsvParser;
-import com.fasterxml.jackson.dataformat.csv.CsvSchema;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.MappingIterator;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.dataformat.csv.CsvMapper;
+import tools.jackson.dataformat.csv.CsvReadFeature;
+import tools.jackson.dataformat.csv.CsvSchema;
 import com.openautomate.exception.DataFileNotFoundException;
 import com.openautomate.exception.DataFileTooLargeException;
 import com.openautomate.exception.DataRowLimitExceededException;
@@ -51,7 +52,7 @@ public class ProjectDataFileReader {
         this.gitRepositoryService = gitRepositoryService;
         this.objectMapper = objectMapper != null ? objectMapper : new ObjectMapper();
         this.csvMapper = CsvMapper.builder()
-                .enable(CsvParser.Feature.TRIM_SPACES)
+                .enable(CsvReadFeature.TRIM_SPACES)
                 .build();
     }
 
@@ -176,15 +177,15 @@ public class ProjectDataFileReader {
 
         try (InputStream in = new ByteArrayInputStream(bytes)) {
             CsvSchema schema = CsvSchema.emptySchema().withHeader();
-            com.fasterxml.jackson.databind.MappingIterator<Map<String, String>> iterator =
+            MappingIterator<Map<String, String>> iterator =
                     csvMapper.readerFor(Map.class).with(schema).readValues(in);
 
             List<String> columns = new ArrayList<>();
             List<Map<String, String>> rows = new ArrayList<>();
 
             // Extract column names from header schema
-            CsvSchema actualSchema = iterator.getParser().getSchema() instanceof CsvSchema
-                    ? (CsvSchema) iterator.getParser().getSchema()
+            CsvSchema actualSchema = iterator.parserSchema() instanceof CsvSchema
+                    ? (CsvSchema) iterator.parserSchema()
                     : schema;
             for (int c = 0; c < actualSchema.size(); c++) {
                 columns.add(actualSchema.columnName(c));
@@ -270,9 +271,7 @@ public class ProjectDataFileReader {
                 }
 
                 Map<String, String> row = new LinkedHashMap<>();
-                Iterator<Map.Entry<String, JsonNode>> fields = element.fields();
-                while (fields.hasNext()) {
-                    Map.Entry<String, JsonNode> field = fields.next();
+                for (Map.Entry<String, JsonNode> field : element.properties()) {
                     String key = field.getKey();
                     JsonNode valueNode = field.getValue();
                     String val = valueNode.isNull() ? "" : (valueNode.isValueNode() ? valueNode.asText() : valueNode.toString());

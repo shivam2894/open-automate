@@ -1,6 +1,6 @@
 package com.openautomate.security;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import com.openautomate.model.auth.UserStatus;
 import com.openautomate.repository.UserJpaRepository;
 import com.openautomate.repository.entity.UserEntity;

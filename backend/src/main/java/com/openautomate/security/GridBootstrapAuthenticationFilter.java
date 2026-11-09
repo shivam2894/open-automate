@@ -1,6 +1,6 @@
 package com.openautomate.security;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import com.openautomate.dto.ApiErrorResponse;
 import com.openautomate.service.auth.SecurityAuditService;
 import com.openautomate.service.grid.GridBootstrapTokenValidator;
@@ -58,7 +58,7 @@ public class GridBootstrapAuthenticationFilter extends OncePerRequestFilter {
         this.tokenValidator = tokenValidator;
         this.sessionTokenService = sessionTokenService;
         this.auditService = auditService;
-        this.objectMapper = objectMapper != null ? objectMapper : new ObjectMapper().findAndRegisterModules();
+        this.objectMapper = objectMapper != null ? objectMapper : new ObjectMapper();
     }
 
     @Override

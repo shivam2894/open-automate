@@ -1,8 +1,9 @@
 package com.openautomate.service.execution;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.SerializationFeature;
-import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.SerializationFeature;
+import tools.jackson.databind.cfg.DateTimeFeature;
+import tools.jackson.databind.json.JsonMapper;
 import com.openautomate.model.execution.*;
 import com.openautomate.model.suite.*;
 import org.springframework.stereotype.Component;
@@ -26,10 +27,10 @@ public class ExecutionReportExporter {
     private static final Pattern PASSWORD_PATTERN = Pattern.compile("(?i)(['\"]?(?:password|passwd|pwd|secret|token)['\"]?\\s*[:=]?\\s*['\"])([^'\"]+)(['\"])");
 
     public ExecutionReportExporter() {
-        this.jsonMapper = new ObjectMapper()
+        this.jsonMapper = JsonMapper.builder()
                 .enable(SerializationFeature.INDENT_OUTPUT)
-                .disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS)
-                .registerModule(new JavaTimeModule());
+                .disable(DateTimeFeature.WRITE_DATES_AS_TIMESTAMPS)
+                .build();
     }
 
     /**

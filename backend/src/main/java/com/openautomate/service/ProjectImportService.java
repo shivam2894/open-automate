@@ -1,6 +1,6 @@
 package com.openautomate.service;
 
-import com.fasterxml.jackson.dataformat.yaml.YAMLMapper;
+import tools.jackson.dataformat.yaml.YAMLMapper;
 import com.openautomate.dto.GitHeadComparisonResult;
 import com.openautomate.dto.GitImportRequest;
 import com.openautomate.dto.InspectDestinationRequest;
@@ -51,7 +51,7 @@ public class ProjectImportService {
     private final GitRepositoryService gitRepositoryService;
     private final ProjectGitCredentialService credentialService;
     private final com.openautomate.service.auth.ProjectSecurityService securityService;
-    private final YAMLMapper yamlMapper = new YAMLMapper();
+    private final YAMLMapper yamlMapper = YAMLMapper.builder().build();
 
     @org.springframework.beans.factory.annotation.Autowired
     public ProjectImportService(ProjectFilesystemService filesystemService,

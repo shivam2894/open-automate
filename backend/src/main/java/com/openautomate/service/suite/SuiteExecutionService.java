@@ -62,7 +62,7 @@ public class SuiteExecutionService {
     private com.openautomate.repository.DatasetVariableMappingJpaRepository mappingRepository;
     private com.openautomate.repository.DatasetExecutionSnapshotJpaRepository snapshotRepository;
     private com.openautomate.service.data.format.DatasetFormatRegistry datasetFormatRegistry;
-    private final com.fasterxml.jackson.databind.ObjectMapper objectMapper = new com.fasterxml.jackson.databind.ObjectMapper();
+    private final tools.jackson.databind.ObjectMapper objectMapper = new tools.jackson.databind.ObjectMapper();
 
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     public void setDatasetRepository(com.openautomate.repository.DatasetJpaRepository datasetRepository) {
@@ -660,7 +660,7 @@ public class SuiteExecutionService {
                             }
                             if (profile.getMappingRules() != null && !profile.getMappingRules().isBlank()) {
                                 try {
-                                    namedRules = objectMapper.readValue(profile.getMappingRules(), new com.fasterxml.jackson.core.type.TypeReference<Map<String, String>>() {});
+                                    namedRules = objectMapper.readValue(profile.getMappingRules(), new tools.jackson.core.type.TypeReference<Map<String, String>>() {});
                                 } catch (Exception ignored) {}
                             }
                         }
@@ -673,7 +673,7 @@ public class SuiteExecutionService {
                                 mappingRepository.findByDatasetIdAndIsDefaultTrue(dataset.getId());
                         if (defaultProfile.isPresent() && defaultProfile.get().getMappingRules() != null && !defaultProfile.get().getMappingRules().isBlank()) {
                             try {
-                                defaultRules = objectMapper.readValue(defaultProfile.get().getMappingRules(), new com.fasterxml.jackson.core.type.TypeReference<Map<String, String>>() {});
+                                defaultRules = objectMapper.readValue(defaultProfile.get().getMappingRules(), new tools.jackson.core.type.TypeReference<Map<String, String>>() {});
                             } catch (Exception ignored) {}
                         }
                     }

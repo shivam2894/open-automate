@@ -1,8 +1,9 @@
 package com.openautomate.service.grid;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.core.type.TypeReference;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import com.openautomate.config.OpenAutomateProperties;
 import com.openautomate.dto.grid.GridWorkerSummaryDto;
 import com.openautomate.dto.grid.WorkerCapabilityDto;
@@ -61,7 +62,7 @@ public class WorkerRegistryService {
         this.sessionTokenService = sessionTokenService;
         this.properties = properties;
         this.auditService = auditService;
-        this.objectMapper = objectMapper != null ? objectMapper : new ObjectMapper().findAndRegisterModules();
+        this.objectMapper = objectMapper != null ? objectMapper : JsonMapper.builder().findAndAddModules().build();
     }
 
     /**
@@ -132,7 +133,7 @@ public class WorkerRegistryService {
             if (request.getMetadata() != null && !request.getMetadata().isEmpty()) {
                 workerEntity.setMetadata(objectMapper.writeValueAsString(request.getMetadata()));
             }
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             log.warn("Failed to serialize labels/metadata for worker [{}]", workerId, e);
         }
 
@@ -243,7 +244,7 @@ public class WorkerRegistryService {
         if (request != null && request.getMetrics() != null && !request.getMetrics().isEmpty()) {
             try {
                 worker.setMetadata(objectMapper.writeValueAsString(request.getMetrics()));
-            } catch (JsonProcessingException e) {
+            } catch (JacksonException e) {
                 log.debug("Failed to serialize metrics for worker [{}]", workerId, e);
             }
         }

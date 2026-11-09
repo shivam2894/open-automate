@@ -1,6 +1,6 @@
 package com.openautomate.controller;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import com.openautomate.dto.*;
 import com.openautomate.exception.GlobalExceptionHandler;
 import com.openautomate.exception.ProjectNotFoundException;
@@ -18,9 +18,9 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
-import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
-import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.security.access.AccessDeniedException;
@@ -48,28 +48,28 @@ class Stage8E6ControllerRbacSecurityTest {
     @Autowired
     private ObjectMapper objectMapper;
 
-    @MockBean
+    @MockitoBean
     private ProjectService projectService;
 
-    @MockBean
+    @MockitoBean
     private ProjectImportService projectImportService;
 
-    @MockBean
+    @MockitoBean
     private TestCaseService testCaseService;
 
-    @MockBean
+    @MockitoBean
     private RecordedTestCaseImportService recordedTestCaseImportService;
 
-    @MockBean
+    @MockitoBean
     private ObjectRepositoryService objectRepositoryService;
 
-    @MockBean
+    @MockitoBean
     private ProjectRegistryService projectRegistryService;
 
-    @MockBean
+    @MockitoBean
     private GitRepositoryService gitRepositoryService;
 
-    @MockBean
+    @MockitoBean
     private ProjectSecurityService securityService;
 
     private final String projectId = "proj-rbac-1";

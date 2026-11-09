@@ -1,6 +1,6 @@
 package com.openautomate.service.recorder;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import com.openautomate.dto.CreateTestCaseRequest;
 import com.openautomate.dto.CreateTestObjectRequest;
 import com.openautomate.dto.TestCaseResponse;

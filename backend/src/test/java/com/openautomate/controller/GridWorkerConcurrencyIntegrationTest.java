@@ -1,7 +1,7 @@
 package com.openautomate.controller;
 
-import com.fasterxml.jackson.core.type.TypeReference;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -21,11 +21,14 @@ import java.util.concurrent.atomic.AtomicInteger;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Concurrency and race-condition integration tests for Phase 11B Grid Worker Registry.
+ * Concurrency and race-condition integration tests for Phase 11B Grid Worker
+ * Registry.
  * Investigates:
- * 1. Concurrent registrations for the same worker identity with different incarnations.
+ * 1. Concurrent registrations for the same worker identity with different
+ * incarnations.
  * 2. Concurrent heartbeat submissions from multiple threads.
- * 3. Simultaneous execution of old (fenced) vs new (active) worker incarnation requests.
+ * 3. Simultaneous execution of old (fenced) vs new (active) worker incarnation
+ * requests.
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @TestPropertySource(properties = {
@@ -73,8 +76,7 @@ class GridWorkerConcurrencyIntegrationTest {
                             "architecture", "x86_64",
                             "cpuCores", 4,
                             "memoryMb", 8192,
-                            "maxConcurrency", 2
-                    );
+                            "maxConcurrency", 2);
                     HttpRequest req = HttpRequest.newBuilder()
                             .uri(URI.create(baseUrl + "/api/v1/grid/workers/register"))
                             .header("Authorization", "Bearer " + BOOTSTRAP_TOKEN)
@@ -119,8 +121,7 @@ class GridWorkerConcurrencyIntegrationTest {
                 "architecture", "x86_64",
                 "cpuCores", 2,
                 "memoryMb", 4096,
-                "maxConcurrency", 2
-        );
+                "maxConcurrency", 2);
         HttpRequest regReq = HttpRequest.newBuilder()
                 .uri(URI.create(baseUrl + "/api/v1/grid/workers/register"))
                 .header("Authorization", "Bearer " + BOOTSTRAP_TOKEN)
@@ -130,7 +131,8 @@ class GridWorkerConcurrencyIntegrationTest {
                 .build();
         HttpResponse<String> regResp = httpClient.send(regReq, HttpResponse.BodyHandlers.ofString());
         assertThat(regResp.statusCode()).isEqualTo(201);
-        Map<String, Object> regBody = objectMapper.readValue(regResp.body(), new TypeReference<>() {});
+        Map<String, Object> regBody = objectMapper.readValue(regResp.body(), new TypeReference<>() {
+        });
         String sessionToken = (String) regBody.get("sessionToken");
 
         // 2. Submit concurrent heartbeats
@@ -146,8 +148,7 @@ class GridWorkerConcurrencyIntegrationTest {
                     startLatch.await();
                     Map<String, Object> hbPayload = Map.of(
                             "workerIncarnationId", incarnationId,
-                            "activeConcurrency", 1
-                    );
+                            "activeConcurrency", 1);
                     HttpRequest hbReq = HttpRequest.newBuilder()
                             .uri(URI.create(baseUrl + "/api/v1/grid/workers/" + workerId + "/heartbeat"))
                             .header("Authorization", "Bearer " + sessionToken)
@@ -175,4 +176,3 @@ class GridWorkerConcurrencyIntegrationTest {
         assertThat(successCount.get()).isEqualTo(threadCount);
     }
 }
-

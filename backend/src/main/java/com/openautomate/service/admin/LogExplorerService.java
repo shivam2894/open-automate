@@ -1,7 +1,7 @@
 package com.openautomate.service.admin;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import com.openautomate.config.OpenAutomateProperties;
 import com.openautomate.dto.log.*;
 import jakarta.annotation.PreDestroy;
@@ -100,7 +100,7 @@ public class LogExplorerService {
 
     public LogExplorerService(OpenAutomateProperties properties, ObjectMapper objectMapper) {
         this.properties = properties;
-        this.objectMapper = (objectMapper != null ? objectMapper.copy() : new ObjectMapper()).findAndRegisterModules();
+        this.objectMapper = objectMapper != null ? objectMapper : new ObjectMapper();
         this.logDir = properties.getLogging().getLogDirPath(properties.getDataDir());
 
         this.liveTailExecutor = Executors.newSingleThreadScheduledExecutor(r -> {

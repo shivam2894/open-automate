@@ -1,6 +1,6 @@
 package com.openautomate.service.suite;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import com.openautomate.dto.CreateProjectRequest;
 import com.openautomate.dto.CreateTestCaseRequest;
 import com.openautomate.dto.TestStepDto;

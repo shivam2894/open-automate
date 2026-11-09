@@ -1,7 +1,9 @@
 package com.openautomate.worker.net;
 
-import com.fasterxml.jackson.core.type.TypeReference;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.DeserializationFeature;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import com.openautomate.dto.grid.ArtifactUploadResponseDto;
 import com.openautomate.dto.grid.AssignmentCompleteRequestDto;
 import com.openautomate.dto.grid.AssignmentCompleteResponseDto;
@@ -59,14 +61,17 @@ public class WorkerControlPlaneClient {
     private volatile String sessionToken;
 
     public WorkerControlPlaneClient(WorkerProperties properties) {
-        this(properties, new ObjectMapper().findAndRegisterModules());
+        this(properties, JsonMapper.builder()
+                .configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false)
+                .build());
     }
 
     public WorkerControlPlaneClient(WorkerProperties properties, ObjectMapper objectMapper) {
         this.properties = properties;
         this.retryPolicy = new RetryPolicy(properties.getRetry());
-        this.objectMapper = objectMapper != null ? objectMapper : new ObjectMapper().findAndRegisterModules();
-        this.objectMapper.configure(com.fasterxml.jackson.databind.DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
+        this.objectMapper = objectMapper != null ? objectMapper : JsonMapper.builder()
+                .configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false)
+                .build();
         this.httpClient = buildHttpClient(properties);
     }
 

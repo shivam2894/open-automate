@@ -1,6 +1,6 @@
 package com.openautomate.dto.execution;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import com.openautomate.dto.suite.StartSuiteExecutionRequest;
 import com.openautomate.model.execution.TraceRecordingMode;
 import org.junit.jupiter.api.DisplayName;

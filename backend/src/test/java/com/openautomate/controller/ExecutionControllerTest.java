@@ -1,6 +1,6 @@
 package com.openautomate.controller;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import com.openautomate.dto.execution.ExecutionRequest;
 import com.openautomate.dto.execution.ExecutionResponse;
 import com.openautomate.dto.execution.ExecutionSummaryResponse;
@@ -18,8 +18,8 @@ import com.openautomate.service.execution.ExecutionService;
 import com.openautomate.service.storage.ArtifactStorageService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
-import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.core.io.ByteArrayResource;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
@@ -37,7 +37,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 
 @WebMvcTest(ExecutionController.class)
 @AutoConfigureMockMvc(addFilters = false)
@@ -49,22 +49,22 @@ class ExecutionControllerTest {
     @Autowired
     private ObjectMapper objectMapper;
 
-    @MockBean
+    @MockitoBean
     private ExecutionService executionService;
 
-    @MockBean
+    @MockitoBean
     private ProjectRegistryService projectRegistryService;
 
-    @MockBean
+    @MockitoBean
     private ArtifactStorageService storageService;
 
-    @MockBean
+    @MockitoBean
     private ExecutionReportFilesystemService reportFilesystemService;
 
-    @MockBean
+    @MockitoBean
     private ExecutionReportExporter reportExporter;
 
-    @MockBean
+    @MockitoBean
     private com.openautomate.service.auth.ProjectSecurityService securityService;
 
     @Test

@@ -1,9 +1,9 @@
 package com.openautomate.service.data.format;
 
-import com.fasterxml.jackson.databind.MappingIterator;
-import com.fasterxml.jackson.dataformat.csv.CsvMapper;
-import com.fasterxml.jackson.dataformat.csv.CsvParser;
-import com.fasterxml.jackson.dataformat.csv.CsvSchema;
+import tools.jackson.databind.MappingIterator;
+import tools.jackson.dataformat.csv.CsvMapper;
+import tools.jackson.dataformat.csv.CsvReadFeature;
+import tools.jackson.dataformat.csv.CsvSchema;
 import com.openautomate.exception.DatasetValidationException;
 import com.openautomate.model.data.TabularDataset;
 import org.springframework.stereotype.Component;
@@ -20,9 +20,10 @@ public class CsvDatasetFormatHandler implements DatasetFormatHandler {
     private final CsvMapper csvMapper;
 
     public CsvDatasetFormatHandler() {
-        this.csvMapper = new CsvMapper();
-        this.csvMapper.enable(CsvParser.Feature.TRIM_SPACES);
-        this.csvMapper.enable(CsvParser.Feature.SKIP_EMPTY_LINES);
+        this.csvMapper = CsvMapper.builder()
+                .enable(CsvReadFeature.TRIM_SPACES)
+                .enable(CsvReadFeature.SKIP_EMPTY_LINES)
+                .build();
     }
 
     @Override
@@ -54,7 +55,7 @@ public class CsvDatasetFormatHandler implements DatasetFormatHandler {
         List<String> headers = new ArrayList<>();
 
         try (MappingIterator<Map<String, String>> it = csvMapper.readerFor(Map.class).with(schema).readValues(content)) {
-            CsvSchema actualSchema = it.getParser().getSchema() instanceof CsvSchema ? (CsvSchema) it.getParser().getSchema() : null;
+            CsvSchema actualSchema = it.parserSchema() instanceof CsvSchema ? (CsvSchema) it.parserSchema() : null;
             if (actualSchema != null) {
                 for (int i = 0; i < actualSchema.size(); i++) {
                     headers.add(actualSchema.columnName(i).trim());

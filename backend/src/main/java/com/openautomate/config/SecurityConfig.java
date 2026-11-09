@@ -99,12 +99,10 @@ public class SecurityConfig {
 
     @Bean
     public DaoAuthenticationProvider authenticationProvider() {
-        DaoAuthenticationProvider provider = new DaoAuthenticationProvider();
-        if (userDetailsService != null) {
-            provider.setUserDetailsService(userDetailsService);
-        } else {
-            provider.setUserDetailsService(new org.springframework.security.provisioning.InMemoryUserDetailsManager());
-        }
+        org.springframework.security.core.userdetails.UserDetailsService uds = (userDetailsService != null)
+                ? userDetailsService
+                : new org.springframework.security.provisioning.InMemoryUserDetailsManager();
+        DaoAuthenticationProvider provider = new DaoAuthenticationProvider(uds);
         provider.setPasswordEncoder(passwordEncoder());
         return provider;
     }

@@ -1,9 +1,8 @@
 package com.openautomate.service.suite;
 
-import com.fasterxml.jackson.databind.DeserializationFeature;
-import com.fasterxml.jackson.dataformat.yaml.YAMLFactory;
-import com.fasterxml.jackson.dataformat.yaml.YAMLGenerator;
-import com.fasterxml.jackson.dataformat.yaml.YAMLMapper;
+import tools.jackson.databind.DeserializationFeature;
+import tools.jackson.dataformat.yaml.YAMLMapper;
+import tools.jackson.dataformat.yaml.YAMLWriteFeature;
 import com.openautomate.exception.FilesystemOperationException;
 import com.openautomate.exception.TestSuiteValidationException;
 import com.openautomate.model.suite.TestSuite;
@@ -32,11 +31,9 @@ public class TestSuiteFilesystemService {
     private final YAMLMapper yamlMapper;
 
     public TestSuiteFilesystemService() {
-        this.yamlMapper = YAMLMapper.builder(
-                        YAMLFactory.builder()
-                                .disable(YAMLGenerator.Feature.WRITE_DOC_START_MARKER)
-                                .enable(YAMLGenerator.Feature.MINIMIZE_QUOTES)
-                                .build())
+        this.yamlMapper = YAMLMapper.builder()
+                .disable(YAMLWriteFeature.WRITE_DOC_START_MARKER)
+                .enable(YAMLWriteFeature.MINIMIZE_QUOTES)
                 .configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false)
                 .build();
     }
@@ -116,7 +113,7 @@ public class TestSuiteFilesystemService {
         try {
             TestSuite suite = yamlMapper.readValue(targetFile.toFile(), TestSuite.class);
             return Optional.ofNullable(suite);
-        } catch (IOException e) {
+        } catch (Exception e) {
             throw new FilesystemOperationException("Failed to read test suite from: " + targetFile, e);
         }
     }

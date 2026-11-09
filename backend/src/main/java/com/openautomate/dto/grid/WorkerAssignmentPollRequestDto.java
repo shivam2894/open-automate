@@ -4,7 +4,7 @@ import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonSetter;
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.databind.JsonNode;
 import jakarta.validation.constraints.NotBlank;
 
 import java.util.ArrayList;
@@ -31,6 +31,7 @@ public class WorkerAssignmentPollRequestDto {
 
     private int timeoutSeconds = 20;
 
+    @com.fasterxml.jackson.annotation.JsonCreator
     public WorkerAssignmentPollRequestDto() {
     }
 
@@ -108,7 +109,7 @@ public class WorkerAssignmentPollRequestDto {
             this.labels = list;
         } else if (node.isObject()) {
             List<String> list = new ArrayList<>();
-            node.fields().forEachRemaining(entry -> list.add(entry.getKey() + "=" + entry.getValue().asText()));
+            node.properties().forEach(entry -> list.add(entry.getKey() + "=" + entry.getValue().asText()));
             this.labels = list;
         } else if (node.isTextual()) {
             this.labels = new ArrayList<>(List.of(node.asText()));

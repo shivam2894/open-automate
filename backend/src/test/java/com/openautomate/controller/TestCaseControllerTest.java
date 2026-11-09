@@ -1,13 +1,13 @@
 package com.openautomate.controller;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import com.openautomate.dto.*;
 import com.openautomate.model.*;
 import com.openautomate.service.TestCaseService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
-import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -22,7 +22,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 
 @WebMvcTest(TestCaseController.class)
 @AutoConfigureMockMvc(addFilters = false)
@@ -34,19 +34,19 @@ class TestCaseControllerTest {
     @Autowired
     private ObjectMapper objectMapper;
 
-    @MockBean
+    @MockitoBean
     private TestCaseService testCaseService;
 
-    @MockBean
+    @MockitoBean
     private com.openautomate.service.ProjectRegistryService projectRegistryService;
 
-    @MockBean
+    @MockitoBean
     private com.openautomate.service.git.GitRepositoryService gitRepositoryService;
 
-    @MockBean
+    @MockitoBean
     private com.openautomate.service.auth.ProjectSecurityService securityService;
 
-    @MockBean
+    @MockitoBean
     private com.openautomate.service.recorder.RecordedTestCaseImportService importService;
 
     @Test

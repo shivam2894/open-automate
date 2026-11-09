@@ -1,6 +1,6 @@
 package com.openautomate.service;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import com.openautomate.dto.auth.LoginRequestDto;
 import com.openautomate.model.ProjectType;
 import com.openautomate.model.WorkspaceCreationLease;
@@ -18,7 +18,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockHttpSession;
@@ -83,7 +83,7 @@ public class WorkspaceReconciliationIntegrationTest {
     @Autowired
     private org.springframework.transaction.PlatformTransactionManager transactionManager;
 
-    private final ObjectMapper objectMapper = new ObjectMapper().findAndRegisterModules();
+    private final ObjectMapper objectMapper = tools.jackson.databind.json.JsonMapper.builder().findAndAddModules().build();
 
     private Path workspaceRoot;
     private UserEntity adminUser;
@@ -698,12 +698,12 @@ public class WorkspaceReconciliationIntegrationTest {
                 .andReturn();
 
         String json = result.getResponse().getContentAsString();
-        com.fasterxml.jackson.databind.JsonNode rootNode = objectMapper.readTree(json);
-        com.fasterxml.jackson.databind.JsonNode contentArray = rootNode.get("content");
+        tools.jackson.databind.JsonNode rootNode = objectMapper.readTree(json);
+        tools.jackson.databind.JsonNode contentArray = rootNode.get("content");
         assertThat(contentArray.isArray()).isTrue();
 
-        com.fasterxml.jackson.databind.JsonNode targetItem = null;
-        for (com.fasterxml.jackson.databind.JsonNode item : contentArray) {
+        tools.jackson.databind.JsonNode targetItem = null;
+        for (tools.jackson.databind.JsonNode item : contentArray) {
             if (qId.equals(item.get("quarantineId").asText())) {
                 targetItem = item;
                 break;

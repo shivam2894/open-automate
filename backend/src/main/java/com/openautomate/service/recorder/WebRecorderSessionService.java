@@ -1,6 +1,6 @@
 package com.openautomate.service.recorder;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import com.openautomate.dto.CreateTestCaseRequest;
 import com.openautomate.dto.CreateTestObjectRequest;
 import com.openautomate.dto.TestCaseResponse;
@@ -75,7 +75,8 @@ public class WebRecorderSessionService {
             TestCaseService testCaseService,
             ObjectMapper objectMapper,
             com.openautomate.service.auth.ProjectSecurityService securityService) {
-        this(projectRegistryService, networkSafetyValidator, candidateGenerator, objectRepositoryService, testCaseService, null, objectMapper, securityService);
+        this(projectRegistryService, networkSafetyValidator, candidateGenerator, objectRepositoryService,
+                testCaseService, null, objectMapper, securityService);
     }
 
     @org.springframework.beans.factory.annotation.Autowired
@@ -87,10 +88,13 @@ public class WebRecorderSessionService {
             ProjectChangeService projectChangeService,
             ObjectMapper objectMapper,
             com.openautomate.service.auth.ProjectSecurityService securityService) {
-        this.projectRegistryService = Objects.requireNonNull(projectRegistryService, "projectRegistryService must not be null");
-        this.networkSafetyValidator = Objects.requireNonNull(networkSafetyValidator, "networkSafetyValidator must not be null");
+        this.projectRegistryService = Objects.requireNonNull(projectRegistryService,
+                "projectRegistryService must not be null");
+        this.networkSafetyValidator = Objects.requireNonNull(networkSafetyValidator,
+                "networkSafetyValidator must not be null");
         this.candidateGenerator = Objects.requireNonNull(candidateGenerator, "candidateGenerator must not be null");
-        this.objectRepositoryService = Objects.requireNonNull(objectRepositoryService, "objectRepositoryService must not be null");
+        this.objectRepositoryService = Objects.requireNonNull(objectRepositoryService,
+                "objectRepositoryService must not be null");
         this.testCaseService = Objects.requireNonNull(testCaseService, "testCaseService must not be null");
         this.projectChangeService = projectChangeService;
         this.objectMapper = Objects.requireNonNull(objectMapper, "objectMapper must not be null");
@@ -364,118 +368,121 @@ public class WebRecorderSessionService {
 
         java.util.function.Supplier<TestCaseResponse> persistAction = () -> {
             // 2. Persist session TestObjects to the Project's Object Repository
-        Map<String, String> objectIdMapping = new HashMap<>();
-        List<TestObject> existingProjectObjects = Collections.emptyList();
-        try {
-            existingProjectObjects = objectRepositoryService.getAllObjects(projectId);
-        } catch (Exception e) {
-            log.warn("Could not retrieve existing project objects for {}: {}", projectId, e.getMessage());
-        }
-
-        Set<String> existingIds = existingProjectObjects.stream()
-                .map(TestObject::getId)
-                .collect(Collectors.toSet());
-        Set<String> usedNames = existingProjectObjects.stream()
-                .map(obj -> obj.getName().toLowerCase())
-                .collect(Collectors.toSet());
-
-        for (TestObject tempObj : session.getCapturedObjects().values()) {
-            if (existingIds.contains(tempObj.getId())) {
-                objectIdMapping.put(tempObj.getId(), tempObj.getId());
-                continue;
-            }
-
-            Optional<TestObject> duplicate = existingProjectObjects.stream()
-                    .filter(p -> hasMatchingLocators(p, tempObj))
-                    .findFirst();
-            if (duplicate.isPresent()) {
-                objectIdMapping.put(tempObj.getId(), duplicate.get().getId());
-                continue;
-            }
-
-            String uniqueName = tempObj.getName();
-            int suffix = 1;
-            while (usedNames.contains(uniqueName.toLowerCase())) {
-                uniqueName = tempObj.getName() + "_" + (++suffix);
-            }
-            usedNames.add(uniqueName.toLowerCase());
-
-            List<TestObjectLocatorDto> locatorDtos = new ArrayList<>();
-            if (tempObj.getLocators() != null) {
-                for (TestObjectLocator loc : tempObj.getLocators()) {
-                    locatorDtos.add(new TestObjectLocatorDto(
-                            loc.getId(),
-                            loc.getStrategy(),
-                            loc.getValue(),
-                            loc.getPriority(),
-                            loc.isEnabled(),
-                            loc.getExact()));
-                }
-            }
-
-            CreateTestObjectRequest createObjReq = new CreateTestObjectRequest(
-                    uniqueName,
-                    tempObj.getDescription() != null ? tempObj.getDescription() : "Captured by Web Recorder",
-                    "Recorded",
-                    locatorDtos);
-
+            Map<String, String> objectIdMapping = new HashMap<>();
+            List<TestObject> existingProjectObjects = Collections.emptyList();
             try {
-                TestObjectResponse savedObj = objectRepositoryService.createObject(projectId, createObjReq);
-                objectIdMapping.put(tempObj.getId(), savedObj.getId());
-                log.info("Persisted session object '{}' ({}) to repository as {}", tempObj.getName(), tempObj.getId(),
-                        savedObj.getId());
+                existingProjectObjects = objectRepositoryService.getAllObjects(projectId);
             } catch (Exception e) {
-                log.error("Failed to persist object {} to repository: {}", tempObj.getName(), e.getMessage());
-                objectIdMapping.put(tempObj.getId(), tempObj.getId());
-            }
-        }
-
-        // 3. Map session steps to TestStepDto list
-        List<TestStepDto> testSteps = new ArrayList<>();
-        List<RecordedStep> sessionSteps;
-        synchronized (session.getStateLock()) {
-            sessionSteps = new ArrayList<>(session.getSteps());
-        }
-
-        for (RecordedStep recStep : sessionSteps) {
-            String mappedObjectId = null;
-            if (recStep.getTargetObjectId() != null) {
-                mappedObjectId = objectIdMapping.getOrDefault(recStep.getTargetObjectId(), recStep.getTargetObjectId());
+                log.warn("Could not retrieve existing project objects for {}: {}", projectId, e.getMessage());
             }
 
-            Map<String, Object> cleanParams = new HashMap<>();
-            if (recStep.getParameters() != null) {
-                for (Map.Entry<String, Object> entry : recStep.getParameters().entrySet()) {
-                    if (!"navigatedTo".equals(entry.getKey())) {
-                        cleanParams.put(entry.getKey(), entry.getValue());
+            Set<String> existingIds = existingProjectObjects.stream()
+                    .map(TestObject::getId)
+                    .collect(Collectors.toSet());
+            Set<String> usedNames = existingProjectObjects.stream()
+                    .map(obj -> obj.getName().toLowerCase())
+                    .collect(Collectors.toSet());
+
+            for (TestObject tempObj : session.getCapturedObjects().values()) {
+                if (existingIds.contains(tempObj.getId())) {
+                    objectIdMapping.put(tempObj.getId(), tempObj.getId());
+                    continue;
+                }
+
+                Optional<TestObject> duplicate = existingProjectObjects.stream()
+                        .filter(p -> hasMatchingLocators(p, tempObj))
+                        .findFirst();
+                if (duplicate.isPresent()) {
+                    objectIdMapping.put(tempObj.getId(), duplicate.get().getId());
+                    continue;
+                }
+
+                String uniqueName = tempObj.getName();
+                int suffix = 1;
+                while (usedNames.contains(uniqueName.toLowerCase())) {
+                    uniqueName = tempObj.getName() + "_" + (++suffix);
+                }
+                usedNames.add(uniqueName.toLowerCase());
+
+                List<TestObjectLocatorDto> locatorDtos = new ArrayList<>();
+                if (tempObj.getLocators() != null) {
+                    for (TestObjectLocator loc : tempObj.getLocators()) {
+                        locatorDtos.add(new TestObjectLocatorDto(
+                                loc.getId(),
+                                loc.getStrategy(),
+                                loc.getValue(),
+                                loc.getPriority(),
+                                loc.isEnabled(),
+                                loc.getExact()));
                     }
                 }
+
+                CreateTestObjectRequest createObjReq = new CreateTestObjectRequest(
+                        uniqueName,
+                        tempObj.getDescription() != null ? tempObj.getDescription() : "Captured by Web Recorder",
+                        "Recorded",
+                        locatorDtos);
+
+                try {
+                    TestObjectResponse savedObj = objectRepositoryService.createObject(projectId, createObjReq);
+                    objectIdMapping.put(tempObj.getId(), savedObj.getId());
+                    log.info("Persisted session object '{}' ({}) to repository as {}", tempObj.getName(),
+                            tempObj.getId(),
+                            savedObj.getId());
+                } catch (Exception e) {
+                    log.error("Failed to persist object {} to repository: {}", tempObj.getName(), e.getMessage());
+                    objectIdMapping.put(tempObj.getId(), tempObj.getId());
+                }
             }
 
-            TestStepDto stepDto = new TestStepDto(
-                    String.valueOf(recStep.getSequence()),
-                    recStep.getName(),
-                    recStep.getActionType(),
-                    mappedObjectId,
-                    cleanParams);
-            testSteps.add(stepDto);
-        }
+            // 3. Map session steps to TestStepDto list
+            List<TestStepDto> testSteps = new ArrayList<>();
+            List<RecordedStep> sessionSteps;
+            synchronized (session.getStateLock()) {
+                sessionSteps = new ArrayList<>(session.getSteps());
+            }
 
-        // 4. Create and persist test case via TestCaseService
-        CreateTestCaseRequest createTcReq = new CreateTestCaseRequest(
-                request.getName().trim(),
-                request.getDescription() != null ? request.getDescription().trim() : "Recorded in Web Recorder",
-                request.getTags() != null ? request.getTags() : Collections.emptyList(),
-                testSteps);
+            for (RecordedStep recStep : sessionSteps) {
+                String mappedObjectId = null;
+                if (recStep.getTargetObjectId() != null) {
+                    mappedObjectId = objectIdMapping.getOrDefault(recStep.getTargetObjectId(),
+                            recStep.getTargetObjectId());
+                }
 
-        TestCaseResponse created = testCaseService.createTestCase(projectId, createTcReq);
-        log.info("Successfully saved recorded test case '{}' ({}) in project {}", created.getName(),
-                created.getId(), projectId);
-        return created;
+                Map<String, Object> cleanParams = new HashMap<>();
+                if (recStep.getParameters() != null) {
+                    for (Map.Entry<String, Object> entry : recStep.getParameters().entrySet()) {
+                        if (!"navigatedTo".equals(entry.getKey())) {
+                            cleanParams.put(entry.getKey(), entry.getValue());
+                        }
+                    }
+                }
+
+                TestStepDto stepDto = new TestStepDto(
+                        String.valueOf(recStep.getSequence()),
+                        recStep.getName(),
+                        recStep.getActionType(),
+                        mappedObjectId,
+                        cleanParams);
+                testSteps.add(stepDto);
+            }
+
+            // 4. Create and persist test case via TestCaseService
+            CreateTestCaseRequest createTcReq = new CreateTestCaseRequest(
+                    request.getName().trim(),
+                    request.getDescription() != null ? request.getDescription().trim() : "Recorded in Web Recorder",
+                    request.getTags() != null ? request.getTags() : Collections.emptyList(),
+                    testSteps);
+
+            TestCaseResponse created = testCaseService.createTestCase(projectId, createTcReq);
+            log.info("Successfully saved recorded test case '{}' ({}) in project {}", created.getName(),
+                    created.getId(), projectId);
+            return created;
         };
 
         TestCaseResponse savedTestCase = projectChangeService != null
-                ? projectChangeService.executeChange(projectPath, defaultCommitMessage, request.getCommitMessage(), null, persistAction)
+                ? projectChangeService.executeChange(projectPath, defaultCommitMessage, request.getCommitMessage(),
+                        null, persistAction)
                 : persistAction.get();
 
         // 5. Cleanup session resources
@@ -495,7 +502,8 @@ public class WebRecorderSessionService {
         securityService.requirePermission(projectId, com.openautomate.model.auth.ProjectPermission.RECORDER_USE);
         WebRecorderSession session = activeSessions.get(sessionId);
         if (session != null) {
-            securityService.verifyResourceBelongsToProject(session.getProjectId(), projectId, "WebRecorderSession", sessionId);
+            securityService.verifyResourceBelongsToProject(session.getProjectId(), projectId, "WebRecorderSession",
+                    sessionId);
             activeSessions.remove(sessionId);
         }
         WebRecorderSessionWorker worker = activeWorkers.remove(sessionId);
@@ -833,7 +841,8 @@ public class WebRecorderSessionService {
         if (session == null) {
             throw new WebRecorderSessionNotFoundException(sessionId);
         }
-        securityService.verifyResourceBelongsToProject(session.getProjectId(), projectId, "WebRecorderSession", sessionId);
+        securityService.verifyResourceBelongsToProject(session.getProjectId(), projectId, "WebRecorderSession",
+                sessionId);
         return session;
     }
 
@@ -857,7 +866,7 @@ public class WebRecorderSessionService {
         }
     }
 
-    @Scheduled(fixedRate = 60000)
+    @Scheduled(scheduler = "defaultSimpleAsyncTaskScheduler", fixedRate = 60000)
     public void cleanExpiredSessions() {
         Instant cutoff = Instant.now().minus(Duration.ofMinutes(SESSION_IDLE_TIMEOUT_MINUTES));
         List<String> expiredIds = activeSessions.values().stream()

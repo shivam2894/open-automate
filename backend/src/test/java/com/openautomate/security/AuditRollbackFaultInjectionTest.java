@@ -14,7 +14,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.mock.mockito.SpyBean;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -37,138 +37,139 @@ import static org.mockito.Mockito.*;
 @ActiveProfiles("test")
 public class AuditRollbackFaultInjectionTest {
 
-    @Autowired
-    private ProjectJpaRepository projectRepository;
+        @Autowired
+        private ProjectJpaRepository projectRepository;
 
-    @Autowired
-    private ProjectMembershipJpaRepository membershipRepository;
+        @Autowired
+        private ProjectMembershipJpaRepository membershipRepository;
 
-    @Autowired
-    private UserJpaRepository userRepository;
+        @Autowired
+        private UserJpaRepository userRepository;
 
-    @Autowired
-    private PasswordEncoder passwordEncoder;
+        @Autowired
+        private PasswordEncoder passwordEncoder;
 
-    @Autowired
-    private ProjectMembershipService projectMembershipService;
+        @Autowired
+        private ProjectMembershipService projectMembershipService;
 
-    @Autowired
-    private SecurityAuditService auditService;
+        @Autowired
+        private SecurityAuditService auditService;
 
-    @Autowired
-    private PlatformTransactionManager transactionManager;
+        @Autowired
+        private PlatformTransactionManager transactionManager;
 
-    @SpyBean
-    private SecurityAuditEventJpaRepository auditRepository;
+        @MockitoSpyBean
+        private SecurityAuditEventJpaRepository auditRepository;
 
-    private UserEntity ownerUser;
-    private UserEntity maintainerUser;
-    private ProjectEntity testProject;
+        private UserEntity ownerUser;
+        private UserEntity maintainerUser;
+        private ProjectEntity testProject;
 
-    @BeforeEach
-    void setUp() throws Exception {
-        // Reset spy interactions and clean data
-        reset(auditRepository);
+        @BeforeEach
+        void setUp() throws Exception {
+                // Reset spy interactions and clean data
+                reset(auditRepository);
 
-        projectRepository.deleteAll();
-        membershipRepository.deleteAll();
-        userRepository.deleteAll();
+                projectRepository.deleteAll();
+                membershipRepository.deleteAll();
+                userRepository.deleteAll();
 
-        // 1. Create owner and maintainer users
-        ownerUser = new UserEntity("owner@audit-fault.local", passwordEncoder.encode("Pass123!"), "Owner User");
-        ownerUser.addRole(PlatformRole.ROLE_USER);
-        ownerUser.setStatus(UserStatus.ACTIVE);
-        ownerUser = userRepository.saveAndFlush(ownerUser);
+                // 1. Create owner and maintainer users
+                ownerUser = new UserEntity("owner@audit-fault.local", passwordEncoder.encode("Pass123!"), "Owner User");
+                ownerUser.addRole(PlatformRole.ROLE_USER);
+                ownerUser.setStatus(UserStatus.ACTIVE);
+                ownerUser = userRepository.saveAndFlush(ownerUser);
 
-        maintainerUser = new UserEntity("maintainer@audit-fault.local", passwordEncoder.encode("Pass123!"), "Maintainer User");
-        maintainerUser.addRole(PlatformRole.ROLE_USER);
-        maintainerUser.setStatus(UserStatus.ACTIVE);
-        maintainerUser = userRepository.saveAndFlush(maintainerUser);
+                maintainerUser = new UserEntity("maintainer@audit-fault.local", passwordEncoder.encode("Pass123!"),
+                                "Maintainer User");
+                maintainerUser.addRole(PlatformRole.ROLE_USER);
+                maintainerUser.setStatus(UserStatus.ACTIVE);
+                maintainerUser = userRepository.saveAndFlush(maintainerUser);
 
-        // 2. Create Project and Memberships in single transaction
-        File dir = Files.createTempDirectory("oa-audit-fault-").toFile();
-        dir.deleteOnExit();
+                // 2. Create Project and Memberships in single transaction
+                File dir = Files.createTempDirectory("oa-audit-fault-").toFile();
+                dir.deleteOnExit();
 
-        testProject = new ProjectEntity(
-                "audit-fault-proj",
-                "Fault Test Project",
-                "Description",
-                ProjectType.WEB,
-                dir.getAbsolutePath(),
-                Instant.now(),
-                Instant.now(),
-                ownerUser.getId()
-        );
+                testProject = new ProjectEntity(
+                                "audit-fault-proj",
+                                "Fault Test Project",
+                                "Description",
+                                ProjectType.WEB,
+                                dir.getAbsolutePath(),
+                                Instant.now(),
+                                Instant.now(),
+                                ownerUser.getId());
 
-        TransactionTemplate tx = new TransactionTemplate(transactionManager);
-        tx.executeWithoutResult(status -> {
-            projectRepository.save(testProject);
-            membershipRepository.save(new ProjectMembershipEntity(testProject.getId(), ownerUser.getId(), ProjectRole.OWNER));
-            membershipRepository.save(new ProjectMembershipEntity(testProject.getId(), maintainerUser.getId(), ProjectRole.MAINTAINER));
-        });
+                TransactionTemplate tx = new TransactionTemplate(transactionManager);
+                tx.executeWithoutResult(status -> {
+                        projectRepository.save(testProject);
+                        membershipRepository.save(new ProjectMembershipEntity(testProject.getId(), ownerUser.getId(),
+                                        ProjectRole.OWNER));
+                        membershipRepository.save(new ProjectMembershipEntity(testProject.getId(),
+                                        maintainerUser.getId(), ProjectRole.MAINTAINER));
+                });
 
-        // 3. Authenticate as ownerUser in SecurityContextHolder
-        SecurityUser securityUser = new SecurityUser(ownerUser);
-        SecurityContextHolder.getContext().setAuthentication(
-                new UsernamePasswordAuthenticationToken(securityUser, null, securityUser.getAuthorities())
-        );
-    }
+                // 3. Authenticate as ownerUser in SecurityContextHolder
+                SecurityUser securityUser = new SecurityUser(ownerUser);
+                SecurityContextHolder.getContext().setAuthentication(
+                                new UsernamePasswordAuthenticationToken(securityUser, null,
+                                                securityUser.getAuthorities()));
+        }
 
-    @Test
-    @DisplayName("AUDIT-01: Failure to persist mandatory security audit event rolls back project mutation")
-    void testAudit01_auditPersistenceFailureRollsBackProjectMutation() {
-        // Inject fault: spy throws runtime exception when saving audit event
-        doThrow(new RuntimeException("Simulated audit disk failure: table full"))
-                .when(auditRepository).save(any(SecurityAuditEventEntity.class));
+        @Test
+        @DisplayName("AUDIT-01: Failure to persist mandatory security audit event rolls back project mutation")
+        void testAudit01_auditPersistenceFailureRollsBackProjectMutation() {
+                // Inject fault: spy throws runtime exception when saving audit event
+                doThrow(new RuntimeException("Simulated audit disk failure: table full"))
+                                .when(auditRepository).save(any(SecurityAuditEventEntity.class));
 
-        TransferProjectOwnershipRequest req = new TransferProjectOwnershipRequest(maintainerUser.getId());
+                TransferProjectOwnershipRequest req = new TransferProjectOwnershipRequest(maintainerUser.getId());
 
-        // Attempting ownership transfer must fail
-        assertThatThrownBy(() -> projectMembershipService.transferOwnership(testProject.getId(), req))
-                .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("Failed to persist security audit event");
+                // Attempting ownership transfer must fail
+                assertThatThrownBy(() -> projectMembershipService.transferOwnership(testProject.getId(), req))
+                                .isInstanceOf(IllegalStateException.class)
+                                .hasMessageContaining("Failed to persist security audit event");
 
-        // Verify that database mutation was completely rolled back:
-        // 1. Project owner is still ownerUser
-        ProjectEntity reloadedProject = projectRepository.findById(testProject.getId()).orElseThrow();
-        assertThat(reloadedProject.getOwnerId()).isEqualTo(ownerUser.getId());
+                // Verify that database mutation was completely rolled back:
+                // 1. Project owner is still ownerUser
+                ProjectEntity reloadedProject = projectRepository.findById(testProject.getId()).orElseThrow();
+                assertThat(reloadedProject.getOwnerId()).isEqualTo(ownerUser.getId());
 
-        // 2. Owner user is still OWNER
-        ProjectMembershipEntity ownerMembership = membershipRepository
-                .findByProjectIdAndUserId(testProject.getId(), ownerUser.getId()).orElseThrow();
-        assertThat(ownerMembership.getRole()).isEqualTo(ProjectRole.OWNER);
+                // 2. Owner user is still OWNER
+                ProjectMembershipEntity ownerMembership = membershipRepository
+                                .findByProjectIdAndUserId(testProject.getId(), ownerUser.getId()).orElseThrow();
+                assertThat(ownerMembership.getRole()).isEqualTo(ProjectRole.OWNER);
 
-        // 3. Maintainer user is still MAINTAINER (not promoted)
-        ProjectMembershipEntity maintainerMembership = membershipRepository
-                .findByProjectIdAndUserId(testProject.getId(), maintainerUser.getId()).orElseThrow();
-        assertThat(maintainerMembership.getRole()).isEqualTo(ProjectRole.MAINTAINER);
-    }
+                // 3. Maintainer user is still MAINTAINER (not promoted)
+                ProjectMembershipEntity maintainerMembership = membershipRepository
+                                .findByProjectIdAndUserId(testProject.getId(), maintainerUser.getId()).orElseThrow();
+                assertThat(maintainerMembership.getRole()).isEqualTo(ProjectRole.MAINTAINER);
+        }
 
-    @Test
-    @DisplayName("AUDIT-02: Business operation failure rolls back transactional audit event, preventing phantom records")
-    void testAudit02_businessFailureRollsBackTransactionalAuditEvent() {
-        reset(auditRepository);
+        @Test
+        @DisplayName("AUDIT-02: Business operation failure rolls back transactional audit event, preventing phantom records")
+        void testAudit02_businessFailureRollsBackTransactionalAuditEvent() {
+                reset(auditRepository);
 
-        TransactionTemplate tx = new TransactionTemplate(transactionManager);
+                TransactionTemplate tx = new TransactionTemplate(transactionManager);
 
-        assertThatThrownBy(() -> {
-            tx.executeWithoutResult(status -> {
-                // Record transactional audit event
-                auditService.recordProjectAuditEventTransactional(
-                        "TEST_PROJECT_OPERATION",
-                        ownerUser.getId(),
-                        ownerUser.getEmail(),
-                        testProject.getId(),
-                        Map.of("step", "in-progress")
-                );
+                assertThatThrownBy(() -> {
+                        tx.executeWithoutResult(status -> {
+                                // Record transactional audit event
+                                auditService.recordProjectAuditEventTransactional(
+                                                "TEST_PROJECT_OPERATION",
+                                                ownerUser.getId(),
+                                                ownerUser.getEmail(),
+                                                testProject.getId(),
+                                                Map.of("step", "in-progress"));
 
-                // Business logic fails later in transaction
-                throw new RuntimeException("Simulated downstream business error");
-            });
-        }).hasMessageContaining("Simulated downstream business error");
+                                // Business logic fails later in transaction
+                                throw new RuntimeException("Simulated downstream business error");
+                        });
+                }).hasMessageContaining("Simulated downstream business error");
 
-        // Verify zero phantom audit records exist in database
-        assertThat(auditRepository.findAll().stream()
-                .anyMatch(a -> "TEST_PROJECT_OPERATION".equals(a.getEventType()))).isFalse();
-    }
+                // Verify zero phantom audit records exist in database
+                assertThat(auditRepository.findAll().stream()
+                                .anyMatch(a -> "TEST_PROJECT_OPERATION".equals(a.getEventType()))).isFalse();
+        }
 }

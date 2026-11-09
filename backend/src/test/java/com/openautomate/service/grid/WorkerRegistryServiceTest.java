@@ -1,6 +1,6 @@
 package com.openautomate.service.grid;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import com.openautomate.config.OpenAutomateProperties;
 import com.openautomate.dto.grid.GridWorkerSummaryDto;
 import com.openautomate.dto.grid.WorkerCapabilityDto;

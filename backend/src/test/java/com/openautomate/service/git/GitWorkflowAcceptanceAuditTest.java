@@ -1,6 +1,6 @@
 package com.openautomate.service.git;
 
-import com.fasterxml.jackson.dataformat.yaml.YAMLMapper;
+import tools.jackson.dataformat.yaml.YAMLMapper;
 import com.openautomate.dto.CreateProjectRequest;
 import com.openautomate.dto.CreateTestCaseRequest;
 import com.openautomate.dto.TestStepDto;
@@ -405,7 +405,7 @@ class GitWorkflowAcceptanceAuditTest {
                     "WEB",
                     "2026-10-21T00:00:00Z"
             );
-            YAMLMapper yamlMapper = new YAMLMapper();
+            YAMLMapper yamlMapper = YAMLMapper.builder().build();
             byte[] descBytes = yamlMapper.writeValueAsBytes(customDesc);
 
             zos.putNextEntry(new ZipEntry("automate.yaml"));

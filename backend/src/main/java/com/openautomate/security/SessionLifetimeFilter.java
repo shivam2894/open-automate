@@ -1,6 +1,6 @@
 package com.openautomate.security;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -18,7 +18,8 @@ import java.util.Map;
 
 /**
  * Enforces an absolute maximum lifetime for HTTP sessions (12 hours).
- * Even if a session remains active (preventing idle timeout), it will be invalidated
+ * Even if a session remains active (preventing idle timeout), it will be
+ * invalidated
  * once the 12-hour ceiling is reached.
  */
 @Component
@@ -50,7 +51,8 @@ public class SessionLifetimeFilter extends OncePerRequestFilter {
                     body.put("status", HttpServletResponse.SC_UNAUTHORIZED);
                     body.put("error", "Unauthorized");
                     body.put("code", "SESSION_LIFETIME_EXPIRED");
-                    body.put("message", "Session has expired due to 12-hour absolute lifetime limit. Please log in again.");
+                    body.put("message",
+                            "Session has expired due to 12-hour absolute lifetime limit. Please log in again.");
                     body.put("path", request.getRequestURI());
 
                     objectMapper.writeValue(response.getOutputStream(), body);

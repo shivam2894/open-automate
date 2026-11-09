@@ -96,7 +96,7 @@ public class SuiteSchedulerManager implements DisposableBean, ClusterSchedulerLe
         }
     }
 
-    @Scheduled(fixedDelayString = "${openautomate.schedule.poll-interval-ms:5000}", initialDelay = 10000)
+    @Scheduled(scheduler = "defaultSimpleAsyncTaskScheduler", fixedDelayString = "${openautomate.schedule.poll-interval-ms:5000}", initialDelay = 10000)
     public void pollDueSchedules() {
         if (properties.getSchedule() != null && !properties.getSchedule().isEnabled()) {
             return;

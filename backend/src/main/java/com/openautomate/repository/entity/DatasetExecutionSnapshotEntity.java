@@ -4,6 +4,7 @@ import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import jakarta.persistence.Transient;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
@@ -17,36 +18,47 @@ public class DatasetExecutionSnapshotEntity {
     @Column(name = "id", length = 64, nullable = false)
     private String id;
 
-    @Column(name = "suite_execution_id", length = 64, nullable = false)
-    private String suiteExecutionId;
+    @Column(name = "execution_id", length = 64, nullable = false)
+    private String executionId;
 
-    @Column(name = "dataset_id", length = 64)
+    @Column(name = "dataset_id", length = 64, nullable = false)
     private String datasetId;
 
-    @Column(name = "dataset_name", length = 255, nullable = false)
+    @Column(name = "iteration_index", nullable = false)
+    private int iterationIndex = 0;
+
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "row_data_json", columnDefinition = "jsonb", nullable = false)
+    private String rowDataJson = "{}";
+
+    @Column(name = "created_at", nullable = false)
+    private Instant createdAt = Instant.now();
+
+    @Transient
+    private String suiteExecutionId;
+
+    @Transient
     private String datasetName;
 
-    @Column(name = "dataset_version", nullable = false)
+    @Transient
     private int datasetVersion;
 
-    @Column(name = "dataset_sha256", length = 64, nullable = false)
+    @Transient
     private String datasetSha256;
 
-    @Column(name = "format", length = 32, nullable = false)
+    @Transient
     private String format;
 
-    @Column(name = "row_count", nullable = false)
+    @Transient
     private int rowCount;
 
-    @JdbcTypeCode(SqlTypes.JSON)
-    @Column(name = "columns", columnDefinition = "jsonb", nullable = false)
+    @Transient
     private String columns;
 
-    @JdbcTypeCode(SqlTypes.JSON)
-    @Column(name = "normalized_rows", columnDefinition = "jsonb", nullable = false)
+    @Transient
     private String normalizedRows;
 
-    @Column(name = "captured_at", nullable = false)
+    @Transient
     private Instant capturedAt = Instant.now();
 
     public DatasetExecutionSnapshotEntity() {
@@ -138,5 +150,37 @@ public class DatasetExecutionSnapshotEntity {
 
     public void setCapturedAt(Instant capturedAt) {
         this.capturedAt = capturedAt;
+    }
+
+    public String getExecutionId() {
+        return executionId;
+    }
+
+    public void setExecutionId(String executionId) {
+        this.executionId = executionId;
+    }
+
+    public int getIterationIndex() {
+        return iterationIndex;
+    }
+
+    public void setIterationIndex(int iterationIndex) {
+        this.iterationIndex = iterationIndex;
+    }
+
+    public String getRowDataJson() {
+        return rowDataJson;
+    }
+
+    public void setRowDataJson(String rowDataJson) {
+        this.rowDataJson = rowDataJson;
+    }
+
+    public Instant getCreatedAt() {
+        return createdAt;
+    }
+
+    public void setCreatedAt(Instant createdAt) {
+        this.createdAt = createdAt;
     }
 }

@@ -38,8 +38,7 @@ class ClusterNodePersistenceIntegrationTest {
         ClusterNodeEntity saved = clusterNodeRepository.saveAndFlush(node);
         assertThat(saved).isNotNull();
 
-        Optional<ClusterNodeEntity> fetched = clusterNodeRepository.findById(
-                new ClusterNodeEntity.ClusterNodeId(nodeId, incarnationId));
+        Optional<ClusterNodeEntity> fetched = clusterNodeRepository.findById(nodeId);
         assertThat(fetched).isPresent();
         ClusterNodeEntity entity = fetched.get();
         assertThat(entity.getNodeId()).isEqualTo(nodeId);
@@ -57,18 +56,18 @@ class ClusterNodePersistenceIntegrationTest {
     @Test
     @DisplayName("Query cluster nodes by status and heartbeat cutoff for liveness sweeps")
     void testLivenessQuery() {
-        String nodeId = "liveness-" + UUID.randomUUID().toString().substring(0, 8);
+        String baseId = "liveness-" + UUID.randomUUID().toString().substring(0, 8);
         Instant now = Instant.now();
 
-        ClusterNodeEntity activeNode = new ClusterNodeEntity(nodeId, UUID.randomUUID().toString(), "host1", "10.0.0.1", 8080);
+        ClusterNodeEntity activeNode = new ClusterNodeEntity(baseId + "-1", UUID.randomUUID().toString(), "host1", "10.0.0.1", 8080);
         activeNode.setStatus(ClusterNodeStatus.ACTIVE);
         activeNode.setLastHeartbeatAt(now.minus(5, ChronoUnit.SECONDS));
 
-        ClusterNodeEntity staleNode = new ClusterNodeEntity(nodeId, UUID.randomUUID().toString(), "host2", "10.0.0.2", 8080);
+        ClusterNodeEntity staleNode = new ClusterNodeEntity(baseId + "-2", UUID.randomUUID().toString(), "host2", "10.0.0.2", 8080);
         staleNode.setStatus(ClusterNodeStatus.ACTIVE);
         staleNode.setLastHeartbeatAt(now.minus(45, ChronoUnit.SECONDS));
 
-        ClusterNodeEntity terminatedNode = new ClusterNodeEntity(nodeId, UUID.randomUUID().toString(), "host3", "10.0.0.3", 8080);
+        ClusterNodeEntity terminatedNode = new ClusterNodeEntity(baseId + "-3", UUID.randomUUID().toString(), "host3", "10.0.0.3", 8080);
         terminatedNode.setStatus(ClusterNodeStatus.TERMINATED);
         terminatedNode.setLastHeartbeatAt(now.minus(60, ChronoUnit.SECONDS));
 
@@ -88,13 +87,13 @@ class ClusterNodePersistenceIntegrationTest {
     @Test
     @DisplayName("Purge expired cluster nodes older than retention cutoff")
     void testRetentionPurge() {
-        String nodeId = "purge-" + UUID.randomUUID().toString().substring(0, 8);
+        String baseId = "purge-" + UUID.randomUUID().toString().substring(0, 8);
         Instant now = Instant.now();
 
-        ClusterNodeEntity oldNode = new ClusterNodeEntity(nodeId, UUID.randomUUID().toString(), "host-old", "10.0.0.1", 8080);
+        ClusterNodeEntity oldNode = new ClusterNodeEntity(baseId + "-old", UUID.randomUUID().toString(), "host-old", "10.0.0.1", 8080);
         oldNode.setLastHeartbeatAt(now.minus(10, ChronoUnit.DAYS));
 
-        ClusterNodeEntity recentNode = new ClusterNodeEntity(nodeId, UUID.randomUUID().toString(), "host-recent", "10.0.0.2", 8080);
+        ClusterNodeEntity recentNode = new ClusterNodeEntity(baseId + "-recent", UUID.randomUUID().toString(), "host-recent", "10.0.0.2", 8080);
         recentNode.setLastHeartbeatAt(now.minus(1, ChronoUnit.DAYS));
 
         clusterNodeRepository.saveAllAndFlush(List.of(oldNode, recentNode));
@@ -103,8 +102,8 @@ class ClusterNodePersistenceIntegrationTest {
         int deleted = clusterNodeRepository.deleteByLastHeartbeatAtBefore(cutoff);
 
         assertThat(deleted).isGreaterThanOrEqualTo(1);
-        assertThat(clusterNodeRepository.findByNodeIdAndIncarnationId(nodeId, oldNode.getIncarnationId())).isEmpty();
-        assertThat(clusterNodeRepository.findByNodeIdAndIncarnationId(nodeId, recentNode.getIncarnationId())).isPresent();
+        assertThat(clusterNodeRepository.findById(oldNode.getNodeId())).isEmpty();
+        assertThat(clusterNodeRepository.findById(recentNode.getNodeId())).isPresent();
     }
 }
 

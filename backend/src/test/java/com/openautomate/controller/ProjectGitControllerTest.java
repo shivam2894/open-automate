@@ -1,6 +1,6 @@
 package com.openautomate.controller;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import com.openautomate.dto.GitCommitSummaryResponse;
 import com.openautomate.dto.GitStatusResponse;
 import com.openautomate.dto.git.*;
@@ -14,8 +14,8 @@ import com.openautomate.service.git.GitRepositoryService;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
-import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -34,7 +34,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 
 @WebMvcTest(ProjectGitController.class)
 @AutoConfigureMockMvc(addFilters = false)
@@ -46,16 +46,16 @@ class ProjectGitControllerTest {
     @Autowired
     private ObjectMapper objectMapper;
 
-    @MockBean
+    @MockitoBean
     private ProjectRegistryService projectRegistryService;
 
-    @MockBean
+    @MockitoBean
     private GitRepositoryService gitRepositoryService;
 
-    @MockBean
+    @MockitoBean
     private com.openautomate.service.git.ProjectGitCredentialService credentialService;
 
-    @MockBean
+    @MockitoBean
     private com.openautomate.service.auth.ProjectSecurityService securityService;
 
     private Project setupProject() {

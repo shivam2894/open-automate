@@ -1,8 +1,8 @@
 package com.openautomate.service.data.format;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.ArrayNode;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.node.ArrayNode;
 import com.openautomate.exception.DatasetValidationException;
 import com.openautomate.model.data.TabularDataset;
 import org.springframework.stereotype.Component;
@@ -26,10 +26,12 @@ public class JsonDatasetFormatHandler implements DatasetFormatHandler {
     }
 
     @Override
-    public TabularDataset parse(InputStream inputStream, String filename) throws IOException, DatasetValidationException {
+    public TabularDataset parse(InputStream inputStream, String filename)
+            throws IOException, DatasetValidationException {
         byte[] bytes = inputStream.readAllBytes();
         if (bytes.length > MAX_FILE_SIZE) {
-            throw new DatasetValidationException("Dataset file exceeds maximum allowed size of 5 MB (" + bytes.length + " bytes)");
+            throw new DatasetValidationException(
+                    "Dataset file exceeds maximum allowed size of 5 MB (" + bytes.length + " bytes)");
         }
 
         JsonNode root;
@@ -60,7 +62,8 @@ public class JsonDatasetFormatHandler implements DatasetFormatHandler {
         }
 
         if (recordsArray == null) {
-            throw new DatasetValidationException("JSON dataset must be a root array of objects or contain an array envelope ('data', 'rows', 'records', 'items')");
+            throw new DatasetValidationException(
+                    "JSON dataset must be a root array of objects or contain an array envelope ('data', 'rows', 'records', 'items')");
         }
 
         if (recordsArray.size() == 0) {
@@ -73,9 +76,8 @@ public class JsonDatasetFormatHandler implements DatasetFormatHandler {
         Set<String> columnSet = new LinkedHashSet<>();
         for (JsonNode item : recordsArray) {
             if (item.isObject()) {
-                Iterator<String> fieldNames = item.fieldNames();
-                while (fieldNames.hasNext()) {
-                    columnSet.add(fieldNames.next().trim());
+                for (String fieldName : item.propertyNames()) {
+                    columnSet.add(fieldName.trim());
                 }
             }
         }
@@ -109,7 +111,8 @@ public class JsonDatasetFormatHandler implements DatasetFormatHandler {
                     valStr = valNode.toString();
                 }
                 if (valStr.length() > MAX_CELL_LENGTH) {
-                    throw new DatasetValidationException("Row " + rowIdx + ", column '" + col + "' exceeds maximum cell length of " + MAX_CELL_LENGTH + " characters");
+                    throw new DatasetValidationException("Row " + rowIdx + ", column '" + col
+                            + "' exceeds maximum cell length of " + MAX_CELL_LENGTH + " characters");
                 }
                 row.put(col, valStr);
             }

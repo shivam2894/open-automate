@@ -1,6 +1,6 @@
 package com.openautomate.controller;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import com.openautomate.dto.*;
 import com.openautomate.dto.execution.ExecutionArtifactResponse;
 import com.openautomate.dto.execution.ExecutionRequest;
@@ -40,9 +40,9 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
-import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
-import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.context.annotation.Import;
 import org.springframework.core.io.ByteArrayResource;
 import org.springframework.http.MediaType;
@@ -79,41 +79,41 @@ class Stage8E7ControllerRbacSecurityTest {
     private ObjectMapper objectMapper;
 
     // ExecutionController dependencies
-    @MockBean
+    @MockitoBean
     private ExecutionService executionService;
-    @MockBean
+    @MockitoBean
     private ArtifactStorageService storageService;
-    @MockBean
+    @MockitoBean
     private ExecutionReportFilesystemService reportFilesystemService;
-    @MockBean
+    @MockitoBean
     private ExecutionReportExporter reportExporter;
-    @MockBean
+    @MockitoBean
     private ExecutionArtifactJpaRepository artifactRepository;
-    @MockBean
+    @MockitoBean
     private ExecutionJpaRepository executionRepository;
 
     // TestSuiteController dependencies
-    @MockBean
+    @MockitoBean
     private TestSuiteService testSuiteService;
-    @MockBean
+    @MockitoBean
     private SuiteExecutionService suiteExecutionService;
-    @MockBean
+    @MockitoBean
     private SuiteExecutionJpaRepository suiteExecutionRepository;
 
     // WebSpyController dependencies
-    @MockBean
+    @MockitoBean
     private WebSpySessionService spySessionService;
 
     // WebRecorderController dependencies
-    @MockBean
+    @MockitoBean
     private WebRecorderSessionService recorderSessionService;
 
     // Shared dependencies
-    @MockBean
+    @MockitoBean
     private ProjectRegistryService projectRegistryService;
-    @MockBean
+    @MockitoBean
     private GitRepositoryService gitRepositoryService;
-    @MockBean
+    @MockitoBean
     private ProjectSecurityService securityService;
 
     private final String projectId = "proj-sec-1";

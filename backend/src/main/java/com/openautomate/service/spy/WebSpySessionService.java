@@ -1,6 +1,6 @@
 package com.openautomate.service.spy;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import com.microsoft.playwright.Browser;
 import com.microsoft.playwright.BrowserContext;
 import com.microsoft.playwright.BrowserType;
@@ -402,7 +402,7 @@ public class WebSpySessionService {
     /**
      * Bounded idle session cleanup running periodically every minute.
      */
-    @Scheduled(fixedRate = 60000)
+    @Scheduled(scheduler = "defaultSimpleAsyncTaskScheduler", fixedRate = 60000)
     public void cleanupAbandonedSessions() {
         Instant threshold = Instant.now().minus(IDLE_SESSION_TIMEOUT);
         List<String> abandonedIds = new ArrayList<>();

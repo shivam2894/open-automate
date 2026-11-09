@@ -304,7 +304,7 @@ public class ExecutionHeartbeatService {
     /**
      * Renews all active test case and suite execution leases. Invoked periodically by Spring scheduling.
      */
-    @Scheduled(fixedDelayString = "${openautomate.execution.heartbeat-interval-ms:20000}", initialDelay = 5000)
+    @Scheduled(scheduler = "defaultSimpleAsyncTaskScheduler", fixedDelayString = "${openautomate.execution.heartbeat-interval-ms:20000}", initialDelay = 5000)
     public void renewAllHeartbeats() {
         if (!activeRegistrations.isEmpty()) {
             for (String executionId : activeRegistrations.keySet()) {

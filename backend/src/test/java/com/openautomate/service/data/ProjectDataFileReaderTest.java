@@ -1,6 +1,6 @@
 package com.openautomate.service.data;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import com.openautomate.exception.DataFileNotFoundException;
 import com.openautomate.exception.DataFileTooLargeException;
 import com.openautomate.exception.DataRowLimitExceededException;

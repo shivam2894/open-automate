@@ -37,7 +37,7 @@ public class ProjectService {
     private final com.openautomate.service.git.ProjectGitCredentialService credentialService;
     private final com.openautomate.service.auth.ProjectSecurityService securityService;
     private final ProjectConcurrencyLockService lockService;
-    private final com.fasterxml.jackson.databind.ObjectMapper objectMapper;
+    private final tools.jackson.databind.ObjectMapper objectMapper;
 
     public ProjectService(ProjectFilesystemService filesystemService,
                           ProjectRegistryService registryService,
@@ -60,8 +60,7 @@ public class ProjectService {
         this.credentialService = credentialService;
         this.securityService = java.util.Objects.requireNonNull(securityService, "ProjectSecurityService must not be null");
         this.lockService = lockService != null ? lockService : new ProjectConcurrencyLockService();
-        this.objectMapper = new com.fasterxml.jackson.databind.ObjectMapper();
-        this.objectMapper.findAndRegisterModules();
+        this.objectMapper = new tools.jackson.databind.ObjectMapper();
     }
 
     public ProjectSummaryResponse createProject(CreateProjectRequest request) {

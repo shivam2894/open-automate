@@ -1,7 +1,8 @@
 package com.openautomate.service.grid;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import com.openautomate.config.OpenAutomateProperties;
 import com.openautomate.dto.grid.*;
 import com.openautomate.exception.DatabaseClockUnavailableException;
@@ -85,7 +86,7 @@ public class ExecutionDispatchService {
         this.stepResultRepository = stepResultRepository;
         this.properties = properties;
         this.auditService = auditService;
-        this.objectMapper = objectMapper != null ? objectMapper : new ObjectMapper().findAndRegisterModules();
+        this.objectMapper = objectMapper != null ? objectMapper : JsonMapper.builder().findAndAddModules().build();
     }
 
     /**
@@ -123,7 +124,7 @@ public class ExecutionDispatchService {
         String serializedPayload;
         try {
             serializedPayload = objectMapper.writeValueAsString(payload != null ? payload : new ExecutionAssignmentPackage());
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             throw new IllegalArgumentException("Failed to serialize execution assignment payload", e);
         }
 

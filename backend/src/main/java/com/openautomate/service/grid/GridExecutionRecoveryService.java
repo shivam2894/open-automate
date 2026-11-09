@@ -40,11 +40,16 @@ import java.util.Optional;
 
 /**
  * Service responsible for:
- * 1. Distributed Grid Execution Lease Recovery: Periodically detecting abandoned or expired worker leases,
- *    advancing claim generation to fence stale workers, applying exponential retry backoff, or dead-lettering.
- * 2. Worker Liveness Monitoring: Marking stale workers OFFLINE and pruning expired terminated workers.
- * 3. Incomplete / Abandoned Artifact Sweeper: Safely cleaning up temporary upload artifacts (.tmp-*) left by crashed workers.
- * 4. Cluster-Safe Execution: Coordinating recovery runs through the elected scheduler leader node and row-level locks.
+ * 1. Distributed Grid Execution Lease Recovery: Periodically detecting
+ * abandoned or expired worker leases,
+ * advancing claim generation to fence stale workers, applying exponential retry
+ * backoff, or dead-lettering.
+ * 2. Worker Liveness Monitoring: Marking stale workers OFFLINE and pruning
+ * expired terminated workers.
+ * 3. Incomplete / Abandoned Artifact Sweeper: Safely cleaning up temporary
+ * upload artifacts (.tmp-*) left by crashed workers.
+ * 4. Cluster-Safe Execution: Coordinating recovery runs through the elected
+ * scheduler leader node and row-level locks.
  */
 @Service
 public class GridExecutionRecoveryService {
@@ -75,16 +80,16 @@ public class GridExecutionRecoveryService {
 
     @Autowired
     public GridExecutionRecoveryService(ExecutionJpaRepository executionRepository,
-                                       ExecutionDispatchQueueJpaRepository queueRepository,
-                                       ExecutionWorkerAssignmentJpaRepository assignmentRepository,
-                                       ExecutionWorkerJpaRepository workerRepository,
-                                       WorkerCapabilityJpaRepository capabilityRepository,
-                                       ArtifactStorageService storageService,
-                                       OpenAutomateProperties properties,
-                                       @Autowired(required = false) PlatformTransactionManager transactionManager,
-                                       @Autowired(required = false) ClusterSchedulerLeaderService leaderService,
-                                       @Autowired(required = false) SecurityAuditService auditService,
-                                       @Autowired(required = false) MeterRegistry meterRegistry) {
+            ExecutionDispatchQueueJpaRepository queueRepository,
+            ExecutionWorkerAssignmentJpaRepository assignmentRepository,
+            ExecutionWorkerJpaRepository workerRepository,
+            WorkerCapabilityJpaRepository capabilityRepository,
+            ArtifactStorageService storageService,
+            OpenAutomateProperties properties,
+            @Autowired(required = false) PlatformTransactionManager transactionManager,
+            @Autowired(required = false) ClusterSchedulerLeaderService leaderService,
+            @Autowired(required = false) SecurityAuditService auditService,
+            @Autowired(required = false) MeterRegistry meterRegistry) {
         this.executionRepository = executionRepository;
         this.queueRepository = queueRepository;
         this.assignmentRepository = assignmentRepository;
@@ -101,15 +106,15 @@ public class GridExecutionRecoveryService {
     }
 
     public GridExecutionRecoveryService(ExecutionJpaRepository executionRepository,
-                                       ExecutionDispatchQueueJpaRepository queueRepository,
-                                       ExecutionWorkerAssignmentJpaRepository assignmentRepository,
-                                       ExecutionWorkerJpaRepository workerRepository,
-                                       WorkerCapabilityJpaRepository capabilityRepository,
-                                       ArtifactStorageService storageService,
-                                       OpenAutomateProperties properties,
-                                       ClusterSchedulerLeaderService leaderService,
-                                       SecurityAuditService auditService,
-                                       MeterRegistry meterRegistry) {
+            ExecutionDispatchQueueJpaRepository queueRepository,
+            ExecutionWorkerAssignmentJpaRepository assignmentRepository,
+            ExecutionWorkerJpaRepository workerRepository,
+            WorkerCapabilityJpaRepository capabilityRepository,
+            ArtifactStorageService storageService,
+            OpenAutomateProperties properties,
+            ClusterSchedulerLeaderService leaderService,
+            SecurityAuditService auditService,
+            MeterRegistry meterRegistry) {
         this(executionRepository, queueRepository, assignmentRepository, workerRepository,
                 capabilityRepository, storageService, properties, null, leaderService, auditService, meterRegistry);
     }
@@ -144,8 +149,10 @@ public class GridExecutionRecoveryService {
     }
 
     /**
-     * Checks whether the current Control Plane node is authorized to execute cluster-wide maintenance tasks.
-     * Standalone single nodes or nodes where leader election is disabled always return true.
+     * Checks whether the current Control Plane node is authorized to execute
+     * cluster-wide maintenance tasks.
+     * Standalone single nodes or nodes where leader election is disabled always
+     * return true.
      */
     public boolean isLeaderNode() {
         if (leaderService == null) {
@@ -158,15 +165,18 @@ public class GridExecutionRecoveryService {
     }
 
     /**
-     * Periodic background scanner identifying expired execution leases and abandoned grid assignments.
-     * Enforces bounded batch processing and executes each assignment recovery in an isolated transaction.
+     * Periodic background scanner identifying expired execution leases and
+     * abandoned grid assignments.
+     * Enforces bounded batch processing and executes each assignment recovery in an
+     * isolated transaction.
      *
      * @return number of expired assignments successfully recovered
      */
-    @Scheduled(fixedDelayString = "${openautomate.grid.recovery-interval-ms:10000}", initialDelayString = "${openautomate.grid.recovery-initial-delay-ms:5000}")
+    @Scheduled(scheduler = "recoveryTaskScheduler", fixedDelayString = "${openautomate.grid.recovery-interval-ms:10000}", initialDelayString = "${openautomate.grid.recovery-initial-delay-ms:5000}")
     public int recoverExpiredGridAssignments() {
         if (!isLeaderNode()) {
-            log.info("Skipping grid execution recovery sweep: current node is not the scheduler leader (leaderService={}, clusterLeaderElectionEnabled={})",
+            log.info(
+                    "Skipping grid execution recovery sweep: current node is not the scheduler leader (leaderService={}, clusterLeaderElectionEnabled={})",
                     leaderService != null ? leaderService.isLeader() : "null",
                     properties.getCluster() != null ? properties.getCluster().isLeaderElectionEnabled() : "null");
             return 0;
@@ -206,7 +216,8 @@ public class GridExecutionRecoveryService {
                 String executionId = queueItem.getExecutionId();
                 String queueId = queueItem.getQueueId();
 
-                // Check candidate qualification before acquiring lock to minimize row-lock contention
+                // Check candidate qualification before acquiring lock to minimize row-lock
+                // contention
                 boolean candidate = isRecoveryCandidate(queueItem, expirationThreshold);
                 if (!candidate) {
                     continue;
@@ -221,12 +232,14 @@ public class GridExecutionRecoveryService {
                     if (transactionManager != null) {
                         TransactionTemplate txTemplate = new TransactionTemplate(transactionManager);
                         txTemplate.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
-                        recovered = Boolean.TRUE.equals(txTemplate.execute(status -> recoverSingleAssignment(queueId, executionId)));
+                        recovered = Boolean.TRUE
+                                .equals(txTemplate.execute(status -> recoverSingleAssignment(queueId, executionId)));
                     } else {
                         recovered = recoverSingleAssignment(queueId, executionId);
                     }
                 } catch (Exception ex) {
-                    log.error("Failed to recover task [{}] for execution [{}]: {}", queueId, executionId, ex.getMessage(), ex);
+                    log.error("Failed to recover task [{}] for execution [{}]: {}", queueId, executionId,
+                            ex.getMessage(), ex);
                 }
 
                 if (recovered) {
@@ -236,7 +249,9 @@ public class GridExecutionRecoveryService {
             }
 
             if (recoveredTotal > 0) {
-                log.info("Grid execution recovery sweep completed: successfully recovered {} abandoned/expired assignment(s)", recoveredTotal);
+                log.info(
+                        "Grid execution recovery sweep completed: successfully recovered {} abandoned/expired assignment(s)",
+                        recoveredTotal);
             }
         } catch (Exception e) {
             log.error("Unhandled exception during grid execution recovery sweep: {}", e.getMessage(), e);
@@ -283,8 +298,10 @@ public class GridExecutionRecoveryService {
     }
 
     /**
-     * Recovers a single expired grid assignment within an isolated transaction (Propagation.REQUIRES_NEW).
-     * Guarantees that failure or lock contention on one execution does not abort recovery for other tasks in the batch.
+     * Recovers a single expired grid assignment within an isolated transaction
+     * (Propagation.REQUIRES_NEW).
+     * Guarantees that failure or lock contention on one execution does not abort
+     * recovery for other tasks in the batch.
      */
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public boolean recoverSingleAssignmentTransactional(String queueId, String executionId) {
@@ -292,14 +309,16 @@ public class GridExecutionRecoveryService {
     }
 
     /**
-     * Recovers a single expired or abandoned assignment using strict row-level pessimistic locking and generation fencing.
+     * Recovers a single expired or abandoned assignment using strict row-level
+     * pessimistic locking and generation fencing.
      */
     @Transactional
     public boolean recoverSingleAssignment(String queueId, String executionId) {
         // 1. Lock the parent ExecutionEntity under SELECT ... FOR UPDATE
         Optional<ExecutionEntity> execOpt = executionRepository.findByIdForUpdate(executionId);
         if (execOpt.isEmpty()) {
-            log.warn("Recovery sweeper: Parent execution [{}] missing for queue item [{}]. Dead-lettering queue item.", executionId, queueId);
+            log.warn("Recovery sweeper: Parent execution [{}] missing for queue item [{}]. Dead-lettering queue item.",
+                    executionId, queueId);
             queueRepository.findById(queueId).ifPresent(q -> {
                 q.setStatus(DispatchQueueStatus.DEAD_LETTER);
                 queueRepository.save(q);
@@ -318,7 +337,8 @@ public class GridExecutionRecoveryService {
 
         ExecutionDispatchQueueEntity queue = queueOpt.get();
 
-        // 3. Skip if queue is not in flight (e.g. already recovered, requeued, completed, or dead-lettered)
+        // 3. Skip if queue is not in flight (e.g. already recovered, requeued,
+        // completed, or dead-lettered)
         if (queue.getStatus() != DispatchQueueStatus.CLAIMED && queue.getStatus() != DispatchQueueStatus.ASSIGNED) {
             log.debug("Recovery sweeper: Queue item [{}] is not in-flight (status: {}). Skipping recovery.",
                     queue.getQueueId(), queue.getStatus());
@@ -327,7 +347,8 @@ public class GridExecutionRecoveryService {
 
         Instant now = getAuthoritativeDatabaseTime();
 
-        // 4. Concurrency Guard: Re-verify lease under pessimistic row lock using PostgreSQL database time
+        // 4. Concurrency Guard: Re-verify lease under pessimistic row lock using
+        // PostgreSQL database time
         boolean workerTerminated = isAssignedWorkerTerminated(queue);
         if (!workerTerminated && isExecutionLeaseValid(execution)) {
             log.debug("Recovery skipped for execution [{}]: worker heartbeat extended lease under lock (expires: {})",
@@ -351,7 +372,8 @@ public class GridExecutionRecoveryService {
         String staleWorkerIdentity = execution.getClaimedByWorker();
 
         if (currentAttempts < maxAttempts) {
-            // Requeue execution with exponential backoff: attempt 1 -> 5s, attempt 2 -> 15s, attempt 3 -> 45s
+            // Requeue execution with exponential backoff: attempt 1 -> 5s, attempt 2 ->
+            // 15s, attempt 3 -> 45s
             int delaySeconds = (int) (5 * Math.pow(3, Math.max(0, currentAttempts - 1)));
             Instant nextVisibleAt = now.plusSeconds(delaySeconds);
 
@@ -362,7 +384,8 @@ public class GridExecutionRecoveryService {
             queue.setAssignedWorkerIncarnationId(null);
             queueRepository.save(queue);
 
-            // Update Execution: clear ownership, advance claim generation (fencing stale worker)
+            // Update Execution: clear ownership, advance claim generation (fencing stale
+            // worker)
             execution.setStatus(ExecutionStatus.QUEUED);
             execution.setClaimedByWorker(null);
             execution.setClaimExpiresAt(null);
@@ -370,9 +393,11 @@ public class GridExecutionRecoveryService {
             execution.setLastHeartbeatAt(now);
             executionRepository.save(execution);
 
-            // Finalize prior assignment attempt in ledger & revoke upload token (releases capacity per transitioned assignment)
+            // Finalize prior assignment attempt in ledger & revoke upload token (releases
+            // capacity per transitioned assignment)
             int finalizedRequeue = finalizeActiveAssignments(executionId, AssignmentStatus.FAILED,
-                    "Execution lease expired; worker became unresponsive (attempt " + currentAttempts + "/" + maxAttempts + ")",
+                    "Execution lease expired; worker became unresponsive (attempt " + currentAttempts + "/"
+                            + maxAttempts + ")",
                     now, true);
 
             if (requeuedCounter != null) {
@@ -382,8 +407,10 @@ public class GridExecutionRecoveryService {
                 fencedCounter.increment();
             }
 
-            log.warn("Recovered abandoned execution [{}] (attempt {}/{}). Advanced claim generation {} -> {}. Requeued with {}s backoff (visible at {}).",
-                    executionId, currentAttempts, maxAttempts, oldGeneration, newGeneration, delaySeconds, nextVisibleAt);
+            log.warn(
+                    "Recovered abandoned execution [{}] (attempt {}/{}). Advanced claim generation {} -> {}. Requeued with {}s backoff (visible at {}).",
+                    executionId, currentAttempts, maxAttempts, oldGeneration, newGeneration, delaySeconds,
+                    nextVisibleAt);
 
             recordRecoveryAudit("GRID_EXECUTION_REQUEUED", execution, Map.of(
                     "executionId", executionId,
@@ -391,8 +418,7 @@ public class GridExecutionRecoveryService {
                     "maxAttempts", maxAttempts,
                     "delaySeconds", delaySeconds,
                     "fencedGeneration", oldGeneration,
-                    "newGeneration", newGeneration
-            ));
+                    "newGeneration", newGeneration));
 
             return true;
         } else {
@@ -401,12 +427,14 @@ public class GridExecutionRecoveryService {
             queueRepository.save(queue);
 
             execution.setStatus(ExecutionStatus.ERROR);
-            execution.setErrorMessage("Execution failed after " + currentAttempts + " attempt(s): Worker lease expired or worker crashed");
+            execution.setErrorMessage("Execution failed after " + currentAttempts
+                    + " attempt(s): Worker lease expired or worker crashed");
             execution.setEndTime(now);
             execution.setClaimGeneration(newGeneration);
             executionRepository.save(execution);
 
-            // Finalize prior assignment attempt in ledger & revoke upload token (releases capacity per transitioned assignment)
+            // Finalize prior assignment attempt in ledger & revoke upload token (releases
+            // capacity per transitioned assignment)
             int finalizedDeadLetter = finalizeActiveAssignments(executionId, AssignmentStatus.FAILED,
                     "Execution dead-lettered after " + currentAttempts + " attempt(s)",
                     now, true);
@@ -418,7 +446,8 @@ public class GridExecutionRecoveryService {
                 fencedCounter.increment();
             }
 
-            log.error("Execution [{}] dead-lettered after {} attempt(s). Advanced claim generation {} -> {}. Set status=ERROR.",
+            log.error(
+                    "Execution [{}] dead-lettered after {} attempt(s). Advanced claim generation {} -> {}. Set status=ERROR.",
                     executionId, currentAttempts, oldGeneration, newGeneration);
 
             recordRecoveryAudit("GRID_EXECUTION_DEAD_LETTERED", execution, Map.of(
@@ -426,8 +455,7 @@ public class GridExecutionRecoveryService {
                     "attempt", currentAttempts,
                     "maxAttempts", maxAttempts,
                     "fencedGeneration", oldGeneration,
-                    "newGeneration", newGeneration
-            ));
+                    "newGeneration", newGeneration));
 
             return true;
         }
@@ -442,7 +470,8 @@ public class GridExecutionRecoveryService {
         return false;
     }
 
-    private void finalizeCancelledAssignment(ExecutionEntity execution, ExecutionDispatchQueueEntity queue, Instant now) {
+    private void finalizeCancelledAssignment(ExecutionEntity execution, ExecutionDispatchQueueEntity queue,
+            Instant now) {
         long oldGen = execution.getClaimGeneration();
         long newGen = oldGen + 1;
         String staleWorker = execution.getClaimedByWorker();
@@ -465,8 +494,9 @@ public class GridExecutionRecoveryService {
     }
 
     private int finalizeActiveAssignments(String executionId, AssignmentStatus terminalStatus,
-                                           String errorSummary, Instant now, boolean revokeUploadToken) {
-        List<ExecutionWorkerAssignmentEntity> activeAssignments = assignmentRepository.findActiveByExecutionId(executionId);
+            String errorSummary, Instant now, boolean revokeUploadToken) {
+        List<ExecutionWorkerAssignmentEntity> activeAssignments = assignmentRepository
+                .findActiveByExecutionId(executionId);
         int count = 0;
         for (ExecutionWorkerAssignmentEntity assignment : activeAssignments) {
             assignment.setStatus(terminalStatus);
@@ -477,14 +507,16 @@ public class GridExecutionRecoveryService {
             }
             assignmentRepository.save(assignment);
 
-            // Exactly-once capacity accounting: release exactly 1 capacity slot for each active assignment transitioned to terminal
+            // Exactly-once capacity accounting: release exactly 1 capacity slot for each
+            // active assignment transitioned to terminal
             decrementWorkerActiveConcurrency(null, assignment.getWorkerId(), assignment.getWorkerIncarnationId());
             count++;
         }
         return count;
     }
 
-    private void decrementWorkerActiveConcurrency(String claimedByWorker, String assignedWorkerId, String assignedWorkerIncarnationId) {
+    private void decrementWorkerActiveConcurrency(String claimedByWorker, String assignedWorkerId,
+            String assignedWorkerIncarnationId) {
         String workerId = assignedWorkerId;
         String incarnationId = assignedWorkerIncarnationId;
 
@@ -507,12 +539,14 @@ public class GridExecutionRecoveryService {
 
     /**
      * Periodic scanner monitoring worker liveness:
-     * 1. Detects workers that stopped sending heartbeats past the offline threshold and marks them OFFLINE.
-     * 2. Prunes terminated workers older than the retention period (default: 7 days) to prevent table bloat.
+     * 1. Detects workers that stopped sending heartbeats past the offline threshold
+     * and marks them OFFLINE.
+     * 2. Prunes terminated workers older than the retention period (default: 7
+     * days) to prevent table bloat.
      *
      * @return number of workers marked offline
      */
-    @Scheduled(fixedDelayString = "${openautomate.grid.worker-sweep-interval-ms:15000}", initialDelayString = "${openautomate.grid.worker-sweep-initial-delay-ms:10000}")
+    @Scheduled(scheduler = "recoveryTaskScheduler", fixedDelayString = "${openautomate.grid.worker-sweep-interval-ms:15000}", initialDelayString = "${openautomate.grid.worker-sweep-initial-delay-ms:10000}")
     @Transactional
     public int sweepWorkerLiveness() {
         if (!isLeaderNode()) {
@@ -543,7 +577,8 @@ public class GridExecutionRecoveryService {
             }
 
             log.warn("Worker [{}:{}] marked OFFLINE after missing heartbeats for > {}s (last heartbeat: {})",
-                    worker.getWorkerId(), worker.getWorkerIncarnationId(), offlineThresholdSeconds, worker.getLastHeartbeatAt());
+                    worker.getWorkerId(), worker.getWorkerIncarnationId(), offlineThresholdSeconds,
+                    worker.getLastHeartbeatAt());
 
             if (auditService != null) {
                 auditService.recordAuditEvent(
@@ -555,9 +590,7 @@ public class GridExecutionRecoveryService {
                         Map.of(
                                 "workerId", worker.getWorkerId(),
                                 "workerIncarnationId", worker.getWorkerIncarnationId(),
-                                "lastHeartbeatAt", String.valueOf(worker.getLastHeartbeatAt())
-                        )
-                );
+                                "lastHeartbeatAt", String.valueOf(worker.getLastHeartbeatAt())));
             }
         }
 
@@ -577,12 +610,13 @@ public class GridExecutionRecoveryService {
     }
 
     /**
-     * Periodic scanner safely cleaning up abandoned temporary upload files (.tmp-*) left by crashed workers
+     * Periodic scanner safely cleaning up abandoned temporary upload files (.tmp-*)
+     * left by crashed workers
      * or interrupted streaming uploads.
      *
      * @return number of deleted temporary files
      */
-    @Scheduled(fixedDelayString = "${openautomate.grid.artifact-sweep-interval-ms:60000}", initialDelayString = "${openautomate.grid.artifact-sweep-initial-delay-ms:30000}")
+    @Scheduled(scheduler = "maintenanceTaskScheduler", fixedDelayString = "${openautomate.grid.artifact-sweep-interval-ms:60000}", initialDelayString = "${openautomate.grid.artifact-sweep-initial-delay-ms:30000}")
     public int sweepIncompleteArtifacts() {
         if (!isLeaderNode()) {
             return 0;
@@ -602,7 +636,8 @@ public class GridExecutionRecoveryService {
             if (tempArtifactsCleanedCounter != null) {
                 tempArtifactsCleanedCounter.increment(deletedCount);
             }
-            log.info("Cleaned up {} abandoned temporary artifact file(s) older than {} minutes", deletedCount, retentionMinutes);
+            log.info("Cleaned up {} abandoned temporary artifact file(s) older than {} minutes", deletedCount,
+                    retentionMinutes);
         }
 
         return deletedCount;
@@ -618,11 +653,13 @@ public class GridExecutionRecoveryService {
         } catch (Exception ex) {
             log.error("Database clock lease check query failed for execution [{}]: {}",
                     execution.getId(), ex.getMessage());
-            throw new DatabaseClockUnavailableException("Authoritative database clock is unavailable for lease validation", ex);
+            throw new DatabaseClockUnavailableException(
+                    "Authoritative database clock is unavailable for lease validation", ex);
         }
         if (valid == null) {
             log.error("Database clock query returned null for lease validity on execution [{}]", execution.getId());
-            throw new DatabaseClockUnavailableException("Authoritative database clock returned null for lease validation");
+            throw new DatabaseClockUnavailableException(
+                    "Authoritative database clock returned null for lease validation");
         }
         return valid;
     }
@@ -652,12 +689,10 @@ public class GridExecutionRecoveryService {
                         projectId,
                         null,
                         null,
-                        details
-                );
+                        details);
             } catch (Exception ex) {
                 log.warn("Failed to record recovery audit event {}: {}", action, ex.getMessage());
             }
         }
     }
 }
-

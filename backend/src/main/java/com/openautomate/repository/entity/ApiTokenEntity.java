@@ -13,7 +13,7 @@ public class ApiTokenEntity {
     @Column(name = "id", nullable = false)
     private UUID id = UUID.randomUUID();
 
-    @Column(name = "key_id", length = 16, nullable = false, unique = true)
+    @Column(name = "prefix", length = 16, nullable = false)
     private String keyId;
 
     @Column(name = "token_hash", length = 64, nullable = false, unique = true)
@@ -23,7 +23,7 @@ public class ApiTokenEntity {
     private String name;
 
     @Column(name = "token_type", length = 32, nullable = false)
-    private String tokenType; // 'SERVICE_ACCOUNT' or 'PERSONAL_ACCESS'
+    private String tokenType = "PERSONAL_ACCESS"; // 'SERVICE_ACCOUNT' or 'PERSONAL_ACCESS'
 
     @Column(name = "service_account_id")
     private UUID serviceAccountId;
@@ -31,7 +31,7 @@ public class ApiTokenEntity {
     @Column(name = "user_id")
     private UUID userId;
 
-    @Column(name = "scopes", length = 255)
+    @Column(name = "scopes", length = 512)
     private String scopes;
 
     @Column(name = "expires_at")
@@ -46,7 +46,7 @@ public class ApiTokenEntity {
     @Column(name = "rotation_successor_id")
     private UUID rotationSuccessorId;
 
-    @Column(name = "created_by_user_id", nullable = false)
+    @Column(name = "created_by_user_id")
     private UUID createdByUserId;
 
     @Column(name = "created_at", nullable = false)
@@ -85,6 +85,14 @@ public class ApiTokenEntity {
 
     public void setKeyId(String keyId) {
         this.keyId = keyId;
+    }
+
+    public String getPrefix() {
+        return keyId;
+    }
+
+    public void setPrefix(String prefix) {
+        this.keyId = prefix;
     }
 
     public String getTokenHash() {

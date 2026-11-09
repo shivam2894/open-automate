@@ -17,6 +17,7 @@ public class CreateDatasetMappingRequest {
     @com.fasterxml.jackson.annotation.JsonAlias({"mappings", "rules"})
     private Map<String, String> mappingRules = new LinkedHashMap<>();
 
+    @com.fasterxml.jackson.annotation.JsonCreator
     public CreateDatasetMappingRequest() {
     }
 

@@ -13,15 +13,19 @@ import java.util.List;
 import java.util.Optional;
 
 @Repository
-public interface ClusterNodeJpaRepository extends JpaRepository<ClusterNodeEntity, ClusterNodeEntity.ClusterNodeId> {
+public interface ClusterNodeJpaRepository extends JpaRepository<ClusterNodeEntity, String> {
 
     List<ClusterNodeEntity> findByStatus(ClusterNodeStatus status);
 
     List<ClusterNodeEntity> findByStatusAndLastHeartbeatAtBefore(ClusterNodeStatus status, Instant cutoff);
 
-    Optional<ClusterNodeEntity> findByNodeIdAndIncarnationId(String nodeId, String incarnationId);
+    Optional<ClusterNodeEntity> findByNodeId(String nodeId);
 
-    @Modifying
+    default Optional<ClusterNodeEntity> findByNodeIdAndIncarnationId(String nodeId, String incarnationId) {
+        return findById(nodeId);
+    }
+
+    @Modifying(clearAutomatically = true)
     @Query("DELETE FROM ClusterNodeEntity c WHERE c.lastHeartbeatAt < :cutoff")
     int deleteByLastHeartbeatAtBefore(@Param("cutoff") Instant cutoff);
 }
