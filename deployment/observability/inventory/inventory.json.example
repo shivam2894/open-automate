@@ -1,0 +1,7 @@
+{
+  "controlplane_expected_nodes": 1,
+  "topology_mode": "standalone",
+  "worker_grid_capacity_state": 1,
+  "worker_grid_desired_workers": 2
+}
+

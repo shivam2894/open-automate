@@ -1,0 +1,339 @@
+# ==============================================================================
+# OpenAutomate Phase 07: Validated Production Alert Rules
+# Exactly 20 production alert rules
+# Target: Prometheus v3.13.5 LTS
+# ==============================================================================
+
+groups:
+  - name: openautomate_production_alerts
+    interval: 1m
+    rules:
+      # Alert 1: WorkerHeartbeatLost
+      - alert: WorkerHeartbeatLost
+        expr: openautomate_worker_available == 0
+        for: 15s
+        labels:
+          severity: CRITICAL
+          service: openautomate-worker-grid
+        annotations:
+          summary: "Active registered worker daemon missed heartbeat for > 30s"
+          description: "Worker {{ $labels.worker_id }} has missed heartbeats and is marked unavailable. Initiating incarnation fencing and task reclamation."
+          runbook_url: "https://docs.openautomate.io/ops/alerts/worker-heartbeat-lost"
+
+      # Alert 2: ExecutionQueueBacklog
+      - alert: ExecutionQueueBacklog
+        expr: openautomate_dispatch_queue_depth > 50
+        for: 5m
+        labels:
+          severity: WARNING
+          service: openautomate-execution-engine
+        annotations:
+          summary: "High execution dispatch queue depth (> 50)"
+          description: "Queue depth is {{ $value }}. Worker pool may be saturated or workers hung."
+          runbook_url: "https://docs.openautomate.io/ops/alerts/queue-backlog"
+
+      # Alert 3: OutboxRelayOldestMessageAgeWarning
+      - alert: OutboxRelayOldestMessageAgeWarning
+        expr: openautomate_outbox_oldest_message_age_seconds > 7200
+        for: 5m
+        labels:
+          severity: WARNING
+          service: openautomate-outbox-relay
+        annotations:
+          summary: "Oldest unpublished outbox message is older than 2 hours"
+          description: "Oldest unpublished outbox event age is {{ $value }}s. Investigate relay processing before 7-day retention horizon."
+          runbook_url: "https://docs.openautomate.io/ops/alerts/outbox-relay-lag"
+
+      # Alert 4: OutboxRelayOldestMessageAgeCritical
+      - alert: OutboxRelayOldestMessageAgeCritical
+        expr: openautomate_outbox_oldest_message_age_seconds > 43200
+        for: 5m
+        labels:
+          severity: CRITICAL
+          service: openautomate-outbox-relay
+        annotations:
+          summary: "Oldest unpublished outbox message is older than 12 hours"
+          description: "Oldest unpublished outbox event age is {{ $value }}s. Approaching critical delivery deadline."
+          runbook_url: "https://docs.openautomate.io/ops/alerts/outbox-relay-lag"
+
+      # Alert 5: OutboxDeadLetterSpike
+      - alert: OutboxDeadLetterSpike
+        expr: rate(openautomate_outbox_dead_letter_total[5m]) > 0.05
+        for: 2m
+        labels:
+          severity: WARNING
+          service: openautomate-outbox-relay
+        annotations:
+          summary: "Spike in outbox events reaching terminal dead-letter status"
+          description: "Rate of dead-letter transitions is {{ $value }} events/sec (> 3 events/min)."
+          runbook_url: "https://docs.openautomate.io/ops/alerts/dlq-spike"
+
+      # Alert 6: DLQArchivalFailure
+      - alert: DLQArchivalFailure
+        expr: increase(openautomate_dlq_archival_failures_total[5m]) > 0
+        for: 1m
+        labels:
+          severity: CRITICAL
+          service: openautomate-dlq-archival
+        annotations:
+          summary: "DLQ payload archival or encryption failure detected"
+          description: "Failed to archive or encrypt DLQ event payloads to persistent storage."
+          runbook_url: "https://docs.openautomate.io/ops/alerts/dlq-archival-failure"
+
+      # Alert 7: DLQMessagesAccumulating
+      - alert: DLQMessagesAccumulating
+        expr: openautomate_outbox_queue_depth{status="DEAD_LETTER"} > 0
+        for: 5m
+        labels:
+          severity: CRITICAL
+          service: openautomate-dlq
+        annotations:
+          summary: "Poison or failed execution messages routed to DLQ"
+          description: "There are {{ $value }} messages waiting in DEAD_LETTER status in transactional_outbox."
+          runbook_url: "https://docs.openautomate.io/ops/alerts/dlq-messages"
+
+      # Alert 8: RabbitMQMemoryAlarm
+      - alert: RabbitMQMemoryAlarm
+        expr: (rabbitmq_process_resident_memory_bytes / clamp_min(rabbitmq_resident_memory_limit_bytes, 1)) > 0.85
+        for: 1m
+        labels:
+          severity: CRITICAL
+          service: openautomate-rabbitmq
+        annotations:
+          summary: "RabbitMQ memory usage exceeds 85% of watermark"
+          description: "Broker memory ratio is {{ $value }}. Publisher flow-control throttling is imminent."
+          runbook_url: "https://docs.openautomate.io/ops/alerts/rabbitmq-memory"
+
+      # Alert 9: PostgresConnectionPoolExhausted
+      - alert: PostgresConnectionPoolExhausted
+        expr: (hikaricp_connections_active / clamp_min(hikaricp_connections_max, 1)) > 0.90
+        for: 2m
+        labels:
+          severity: CRITICAL
+          service: openautomate-control-plane
+        annotations:
+          summary: "HikariCP database connection pool is > 90% saturated"
+          description: "Active connections ratio is {{ $value }}. Threads risk SQLTransientConnectionException."
+          runbook_url: "https://docs.openautomate.io/ops/alerts/postgres-connections"
+
+      # Alert 10: PostgresDeadlockDetected
+      - alert: PostgresDeadlockDetected
+        expr: rate(pg_stat_database_deadlocks{datname=~"openautomate.*"}[5m]) > 0
+        for: 1m
+        labels:
+          severity: CRITICAL
+          service: openautomate-postgresql
+        annotations:
+          summary: "PostgreSQL relational deadlock (40P01) detected"
+          description: "Deadlock detected in database {{ $labels.datname }}."
+          runbook_url: "https://docs.openautomate.io/ops/alerts/postgres-deadlock"
+
+      # Alert 11: ExecutionHighFailureRate
+      - alert: ExecutionHighFailureRate
+        expr: |
+          (
+            (
+              sum(rate(openautomate_executions_total{status=~"FAILED|ERROR"}[10m]))
+              /
+              clamp_min(sum(rate(openautomate_executions_total[10m])), 0.001)
+            ) > 0.30
+          )
+          and
+          (sum(rate(openautomate_executions_total[10m])) > 0.05)
+        for: 5m
+        labels:
+          severity: WARNING
+          service: openautomate-execution-grid
+        annotations:
+          summary: "High browser test execution failure rate (> 30%)"
+          description: "More than 30% of completed browser executions are failing across the grid."
+          runbook_url: "https://docs.openautomate.io/ops/alerts/execution-failure-rate"
+
+      # Alert 12: StorageAuthorityUnresponsive
+      - alert: StorageAuthorityUnresponsive
+        expr: openautomate_storage_authority_up == 0 or node_systemd_unit_state{name="openautomate-storage.service", state="active"} == 0
+        for: 15s
+        labels:
+          severity: CRITICAL
+          service: openautomate-storage-authority
+        annotations:
+          summary: "Dedicated Storage Authority daemon is unresponsive or systemd unit failed"
+          description: "Storage Authority socket health check failed or service is down."
+          runbook_url: "https://docs.openautomate.io/ops/alerts/storage-authority-unresponsive"
+
+      # Alert 13: RedisInstanceDown
+      - alert: RedisInstanceDown
+        expr: redis_up == 0 or up{job=~"redis-.*"} == 0
+        for: 1m
+        labels:
+          severity: CRITICAL
+          service: openautomate-redis
+        annotations:
+          summary: "Redis cache or state instance is unreachable"
+          description: "Redis instance {{ $labels.instance }} is down."
+          runbook_url: "https://docs.openautomate.io/ops/alerts/redis-down"
+
+      # Alert 14: AlloyTelemetryPipelineDropping
+      - alert: AlloyTelemetryPipelineDropping
+        expr: |
+          sum(rate(prometheus_remote_storage_samples_failed_total[5m])) > 0
+          or sum(rate(loki_write_dropped_entries_total[5m])) > 0
+          or sum(rate(otelcol_exporter_enqueue_failed_spans_total[5m])) > 0
+          or sum(rate(otelcol_receiver_refused_spans_total[5m])) > 0
+          or ((count(up{job="openautomate-alloy"} == 1) or vector(0)) == 0)
+        for: 2m
+        labels:
+          severity: WARNING
+          service: openautomate-observability
+        annotations:
+          summary: "Grafana Alloy telemetry pipeline is permanently dropping data or daemon disappeared"
+          description: "Confirmed permanent telemetry loss detected across metrics, logs, or traces."
+          runbook_url: "https://docs.openautomate.io/ops/alerts/alloy-dropping"
+
+      # Alert 15: HostDiskSpaceCritical
+      - alert: HostDiskSpaceCritical
+        expr: |
+          (
+            node_filesystem_avail_bytes{mountpoint=~"/|/data/open-automate", fstype!~"tmpfs|overlay"}
+            /
+            clamp_min(node_filesystem_size_bytes{mountpoint=~"/|/data/open-automate", fstype!~"tmpfs|overlay"}, 1)
+          ) < 0.10
+        for: 5m
+        labels:
+          severity: CRITICAL
+          service: openautomate-host
+        annotations:
+          summary: "Host filesystem available storage is less than 10%"
+          description: "Filesystem mount {{ $labels.mountpoint }} has less than 10% disk capacity remaining."
+          runbook_url: "https://docs.openautomate.io/ops/alerts/host-disk-space"
+
+      # Alert 16: ControlPlaneClusterDegraded
+      - alert: ControlPlaneClusterDegraded
+        expr: openautomate:controlplane_healthy_instances:count < on() openautomate:controlplane_expected_targets:count and openautomate:controlplane:healthy_bool == 1
+        for: 1m
+        labels:
+          severity: WARNING
+          service: openautomate-control-plane
+        annotations:
+          summary: "Control Plane cluster degraded (one or more nodes down, quorum intact)"
+          description: "Healthy instances count is below configured expected target count, but majority quorum is preserved."
+          runbook_url: "https://docs.openautomate.io/ops/alerts/control-plane-degraded"
+
+      # Alert 17: ControlPlaneQuorumLost
+      - alert: ControlPlaneQuorumLost
+        expr: openautomate:controlplane:quorum_lost_proven:bool == 1
+        for: 15s
+        labels:
+          severity: CRITICAL
+          service: openautomate-control-plane
+        annotations:
+          summary: "Control Plane majority quorum has been positively proven lost"
+          description: "Healthy instances are strictly below majority quorum threshold against independent host inventory. Effective availability collapsed to 0.0% fail-closed."
+          runbook_url: "https://docs.openautomate.io/ops/alerts/control-plane-quorum-lost"
+
+      # Alert 18: ControlPlaneInventoryUnavailable
+      - alert: ControlPlaneInventoryUnavailable
+        expr: openautomate:controlplane_inventory_valid:bool == 0
+        for: 1m
+        labels:
+          severity: WARNING
+          service: openautomate-host-inventory
+        annotations:
+          summary: "Authoritative Control Plane expected target inventory unavailable or stale"
+          description: "Independent host deployment manifest (/etc/openautomate/inventory.json) is missing, stale (> 45s), malformed, or divergent. SLO 2 paused as UNKNOWN."
+          runbook_url: "https://docs.openautomate.io/ops/alerts/host-inventory-unavailable"
+
+      # Alert 19: WorkerCapacityTelemetryDisappeared
+      - alert: WorkerCapacityTelemetryDisappeared
+        expr: |
+          (
+            (
+              ((count(openautomate_worker_grid_capacity_state) or vector(0)) < on() (count(up{job="openautomate-control-plane"} == 1) or vector(0)))
+              and ((count(up{job="openautomate-control-plane"} == 1) or vector(0)) > 0)
+            )
+            or
+            (
+              (((max(openautomate_worker_grid_capacity_state) or vector(0)) != bool (min(openautomate_worker_grid_capacity_state) or vector(0))) == 1)
+              and ((count(up{job="openautomate-control-plane"} == 1) or vector(0)) > 0)
+            )
+            or
+            (
+              (((max(openautomate_worker_grid_capacity_state) or vector(0)) < bool 0 or (max(openautomate_worker_grid_capacity_state) or vector(0)) > bool 3 or (max(openautomate_worker_grid_capacity_state) or vector(0)) != bool floor(max(openautomate_worker_grid_capacity_state) or vector(0))) == 1)
+              and ((count(up{job="openautomate-control-plane"} == 1) or vector(0)) > 0)
+            )
+            or
+            (
+              ((count(openautomate_worker_grid_desired_workers) or vector(0)) < on() (count(up{job="openautomate-control-plane"} == 1) or vector(0)))
+              and ((count(up{job="openautomate-control-plane"} == 1) or vector(0)) > 0)
+            )
+            or
+            (
+              (((max(openautomate_worker_grid_desired_workers) or vector(0)) != bool (min(openautomate_worker_grid_desired_workers) or vector(0))) == 1)
+              and ((count(up{job="openautomate-control-plane"} == 1) or vector(0)) > 0)
+            )
+            or
+            (
+              ((((min(openautomate_worker_grid_desired_workers) or vector(0)) < bool 0) or ((max(openautomate_worker_grid_desired_workers) or vector(0)) != bool floor(max(openautomate_worker_grid_desired_workers) or vector(0)))) == 1)
+              and ((count(up{job="openautomate-control-plane"} == 1) or vector(0)) > 0)
+            )
+            or
+            (
+              ((max(openautomate_worker_grid_capacity_state) == 1)
+              and (((count(openautomate_worker_grid_registered_workers{status="ACTIVE"}) or vector(0)) < on() (count(up{job="openautomate-control-plane"} == 1) or vector(0)))
+              or ((max(openautomate_worker_grid_registered_workers{status="ACTIVE"}) or vector(0)) != bool (min(openautomate_worker_grid_registered_workers{status="ACTIVE"}) or vector(0)))
+              or ((min(openautomate_worker_grid_registered_workers{status="ACTIVE"}) or vector(0)) < bool 0)
+              or ((max(openautomate_worker_grid_registered_workers{status="ACTIVE"}) or vector(0)) != bool floor(max(openautomate_worker_grid_registered_workers{status="ACTIVE"}) or vector(0))))
+              and ((count(up{job="openautomate-control-plane"} == 1) or vector(0)) > 0))
+            )
+            or
+            (
+              (((max(openautomate_worker_grid_registry_last_refresh_seconds) or vector(999)) > bool 45) == 1)
+              and ((count(up{job="openautomate-control-plane"} == 1) or vector(0)) > 0)
+            )
+            or
+            (
+              ((openautomate:worker_grid:registered_active - (count(count by (worker_id) (openautomate_worker_available)) or vector(0))) > 0)
+              and (openautomate:worker_grid:registered_active > 0)
+              and ((count(up{job="openautomate-control-plane"} == 1) or vector(0)) > 0)
+            )
+            or
+            (
+              ((count(max by (worker_id) (openautomate_worker_available) != bool min by (worker_id) (openautomate_worker_available)) or vector(0)) > 0)
+              and (openautomate:worker_grid:registered_active > 0)
+              and ((count(up{job="openautomate-control-plane"} == 1) or vector(0)) > 0)
+            )
+            or
+            (
+              ((count((count by (worker_id) (openautomate_worker_available)) < on() group_left() count(up{job="openautomate-control-plane"} == 1)) or vector(0)) > 0)
+              and (openautomate:worker_grid:registered_active > 0)
+              and ((count(up{job="openautomate-control-plane"} == 1) or vector(0)) > 1)
+            )
+            or
+            (
+              ((max(openautomate_worker_grid_capacity_state) or vector(0)) == 1)
+              and ((max(openautomate_worker_grid_desired_workers) or vector(0)) > 0)
+              and ((max(openautomate_worker_grid_registered_workers{status="ACTIVE"}) or vector(0)) == 0)
+              and ((count(up{job="openautomate-control-plane"} == 1) or vector(0)) > 0)
+            )
+          )
+        for: 1m
+        labels:
+          severity: WARNING
+          service: openautomate-worker-grid
+        annotations:
+          summary: "Worker capacity telemetry missing, stale, divergent, or zero registered workers during active desired state"
+          description: "Capacity telemetry anomaly detected while Control Plane is healthy."
+          runbook_url: "https://docs.openautomate.io/ops/alerts/worker-capacity-telemetry-disappeared"
+
+      # Alert 20: RabbitMQUnmatchedQueueDetected
+      - alert: RabbitMQUnmatchedQueueDetected
+        expr: count(rabbitmq_queue_messages_ready{queue_type="unknown"}) > 0
+        for: 5m
+        labels:
+          severity: WARNING
+          service: openautomate-rabbitmq
+        annotations:
+          summary: "RabbitMQ non-conforming or rogue queue detected"
+          description: "One or more RabbitMQ queues did not match canonical Phase 06 naming patterns and were normalized to queue_type='unknown'."
+          runbook_url: "https://docs.openautomate.io/ops/alerts/rabbitmq-unmatched-queue"
+

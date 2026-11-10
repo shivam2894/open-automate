@@ -1,0 +1,30 @@
+# ==============================================================================
+# OpenAutomate Phase 07: Prometheus Production Configuration
+# Target Baseline: Prometheus v3.13.5 LTS
+# ==============================================================================
+
+global:
+  scrape_interval: 15s
+  evaluation_interval: 1m  # Explicit 1-minute interval backing the 43,200 observation contract of SLO 2
+  scrape_timeout: 10s
+
+rule_files:
+  - "/etc/prometheus/rules/recording_rules.yml"
+  - "/etc/prometheus/rules/alert_rules.yml"
+
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets:
+            - "openautomate-alertmanager:9093"
+      scheme: http
+      timeout: 10s
+      api_version: v2
+
+# Prometheus remote-write receiver enabled via CLI flag --web.enable-remote-write-receiver
+# Ingestion from Grafana Alloy arrives via remote-write to /api/v1/write
+scrape_configs:
+  - job_name: "prometheus"
+    static_configs:
+      - targets: ["localhost:9090"]
+

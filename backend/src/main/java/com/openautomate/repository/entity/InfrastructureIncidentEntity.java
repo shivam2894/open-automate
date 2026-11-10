@@ -4,6 +4,8 @@ import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 import java.time.Instant;
 import java.util.UUID;
@@ -16,7 +18,7 @@ public class InfrastructureIncidentEntity {
     @Column(name = "id", nullable = false)
     private UUID id = UUID.randomUUID();
 
-    @Column(name = "fingerprint", length = 128, nullable = false, unique = true)
+    @Column(name = "fingerprint", length = 128, nullable = false)
     private String fingerprint;
 
     @Column(name = "incident_type", length = 64, nullable = false)
@@ -37,6 +39,19 @@ public class InfrastructureIncidentEntity {
     @Column(name = "status", length = 32, nullable = false)
     private String status = "OPEN";
 
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "labels", columnDefinition = "jsonb")
+    private String labels;
+
+    @Column(name = "first_seen_at", nullable = false)
+    private Instant firstSeenAt = Instant.now();
+
+    @Column(name = "last_seen_at", nullable = false)
+    private Instant lastSeenAt = Instant.now();
+
+    @Column(name = "alertmanager_resolved_at")
+    private Instant alertmanagerResolvedAt;
+
     @Column(name = "acknowledged_by")
     private UUID acknowledgedBy;
 
@@ -51,6 +66,15 @@ public class InfrastructureIncidentEntity {
 
     @Column(name = "resolution_notes", columnDefinition = "TEXT")
     private String resolutionNotes;
+
+    @Column(name = "closed_by")
+    private UUID closedBy;
+
+    @Column(name = "closed_at")
+    private Instant closedAt;
+
+    @Column(name = "post_mortem_notes", columnDefinition = "TEXT")
+    private String postMortemNotes;
 
     @Column(name = "created_at", nullable = false)
     private Instant createdAt = Instant.now();
@@ -71,6 +95,8 @@ public class InfrastructureIncidentEntity {
         this.title = title;
         this.description = description;
         this.status = "OPEN";
+        this.firstSeenAt = Instant.now();
+        this.lastSeenAt = Instant.now();
         this.createdAt = Instant.now();
         this.updatedAt = Instant.now();
     }
@@ -139,6 +165,38 @@ public class InfrastructureIncidentEntity {
         this.status = status;
     }
 
+    public String getLabels() {
+        return labels;
+    }
+
+    public void setLabels(String labels) {
+        this.labels = labels;
+    }
+
+    public Instant getFirstSeenAt() {
+        return firstSeenAt;
+    }
+
+    public void setFirstSeenAt(Instant firstSeenAt) {
+        this.firstSeenAt = firstSeenAt;
+    }
+
+    public Instant getLastSeenAt() {
+        return lastSeenAt;
+    }
+
+    public void setLastSeenAt(Instant lastSeenAt) {
+        this.lastSeenAt = lastSeenAt;
+    }
+
+    public Instant getAlertmanagerResolvedAt() {
+        return alertmanagerResolvedAt;
+    }
+
+    public void setAlertmanagerResolvedAt(Instant alertmanagerResolvedAt) {
+        this.alertmanagerResolvedAt = alertmanagerResolvedAt;
+    }
+
     public UUID getAcknowledgedBy() {
         return acknowledgedBy;
     }
@@ -179,6 +237,30 @@ public class InfrastructureIncidentEntity {
         this.resolutionNotes = resolutionNotes;
     }
 
+    public UUID getClosedBy() {
+        return closedBy;
+    }
+
+    public void setClosedBy(UUID closedBy) {
+        this.closedBy = closedBy;
+    }
+
+    public Instant getClosedAt() {
+        return closedAt;
+    }
+
+    public void setClosedAt(Instant closedAt) {
+        this.closedAt = closedAt;
+    }
+
+    public String getPostMortemNotes() {
+        return postMortemNotes;
+    }
+
+    public void setPostMortemNotes(String postMortemNotes) {
+        this.postMortemNotes = postMortemNotes;
+    }
+
     public Instant getCreatedAt() {
         return createdAt;
     }
@@ -195,4 +277,3 @@ public class InfrastructureIncidentEntity {
         this.updatedAt = updatedAt;
     }
 }
-

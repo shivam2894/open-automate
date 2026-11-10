@@ -85,6 +85,9 @@ public class ExecutionWorkerEntity {
     @Column(name = "last_heartbeat_at", nullable = false)
     private Instant lastHeartbeatAt = Instant.now();
 
+    @Column(name = "drain_started_at")
+    private Instant drainStartedAt;
+
     @Column(name = "drained_at")
     private Instant drainedAt;
 
@@ -257,6 +260,14 @@ public class ExecutionWorkerEntity {
 
     public void setLastHeartbeatAt(Instant lastHeartbeatAt) {
         this.lastHeartbeatAt = lastHeartbeatAt;
+    }
+
+    public Instant getDrainStartedAt() {
+        return drainStartedAt;
+    }
+
+    public void setDrainStartedAt(Instant drainStartedAt) {
+        this.drainStartedAt = drainStartedAt;
     }
 
     public Instant getDrainedAt() {

@@ -1,0 +1,52 @@
+# ==============================================================================
+# OpenAutomate Phase 07: Grafana Tempo Production Configuration
+# Target Baseline: Grafana Tempo v2.6.0 (Columnar Parquet blocks, W3C Span Links)
+# ==============================================================================
+
+server:
+  http_listen_port: 3200
+  grpc_listen_port: 9095
+  log_level: info
+
+distributor:
+  receivers:
+    otlp:
+      protocols:
+        grpc:
+          endpoint: 0.0.0.0:4317
+        http:
+          endpoint: 0.0.0.0:4318
+
+ingester:
+  max_block_duration: 1h
+  max_block_bytes: 1073741824 # 1 GB
+
+compactor:
+  compaction:
+    block_retention: 168h # 7 days
+    compacted_block_retention: 1h
+    retention_concurrency: 4
+
+storage:
+  trace:
+    backend: local
+    wal:
+      path: /data/open-automate/observability/tempo/wal
+    local:
+      path: /data/open-automate/observability/tempo/blocks
+
+metrics_generator:
+  registry:
+    external_labels:
+      source: tempo
+  storage:
+    path: /data/open-automate/observability/tempo/generator/wal
+    remote_write:
+      - url: http://openautomate-prometheus:9090/api/v1/write
+        send_exemplars: true
+
+overrides:
+  defaults:
+    metrics_generator:
+      processors: [service-graphs, span-metrics]
+

@@ -1,0 +1,288 @@
+// ==============================================================================
+// OpenAutomate Phase 07: Grafana Alloy Production Pipeline Configuration
+// Target Version: Grafana Alloy v1.21.3 Stable Schema
+// Flags: --stability.level=experimental
+// ==============================================================================
+
+// ------------------------------------------------------------------------------
+// 1. Prometheus Remote Write & Self-Monitoring Pipeline
+// ------------------------------------------------------------------------------
+prometheus.remote_write "local_prometheus" {
+  endpoint {
+    url = "http://openautomate-prometheus:9090/api/v1/write"
+
+    queue_config {
+      capacity             = 10000
+      max_shards           = 10
+      min_shards           = 1
+      max_samples_per_send = 2000
+      batch_send_deadline  = "5s"
+      min_backoff          = "30ms"
+      max_backoff          = "5s"
+      retry_on_http_429    = true
+    }
+  }
+
+  wal {
+    truncate_frequency = "2h"
+    min_keepalive_time = "30s"
+    max_keepalive_time = "2h"
+  }
+}
+
+// Alloy internal self-monitoring (backs Alert 14)
+prometheus.exporter.self "alloy_self" {
+}
+
+prometheus.scrape "alloy_internal" {
+  targets         = prometheus.exporter.self.alloy_self.targets
+  forward_to      = [prometheus.remote_write.local_prometheus.receiver]
+  scrape_interval = "15s"
+}
+
+// ------------------------------------------------------------------------------
+// 2. RabbitMQ Scrape & Sequential 7-Rule Canonical Queue Relabeling Pipeline
+// ------------------------------------------------------------------------------
+prometheus.scrape "rabbitmq_broker" {
+  targets = [{
+    __address__ = "openautomate-rabbitmq:15692",
+    instance    = "openautomate-rabbitmq:15692",
+  }]
+  metrics_path    = "/metrics"
+  scrape_interval = "15s"
+  forward_to      = [prometheus.relabel.rabbitmq_queues.receiver]
+}
+
+prometheus.relabel "rabbitmq_queues" {
+  forward_to = [prometheus.remote_write.local_prometheus.receiver]
+
+  // Rule 0: Reset/Drop incoming queue_type to prevent external spoofing, bypass or evasion
+  rule {
+    action = "labeldrop"
+    regex  = "^queue_type$"
+  }
+
+  // Rule 1: Worker Execution Dispatch Quorum Queues (openautomate.execution.worker.<worker_id>)
+  // Requires non-empty workerId matching Phase 06 contract
+  rule {
+    source_labels = ["queue"]
+    regex         = "^openautomate\\.execution\\.worker\\.[a-zA-Z0-9_-]+$"
+    target_label  = "queue_type"
+    replacement   = "worker_dispatch"
+  }
+
+  // Rule 2: Worker Control Quorum Queues (openautomate.worker.control.<worker_id> or openautomate.control.worker.<worker_id>)
+  // Requires non-empty workerId matching Phase 06 contract
+  rule {
+    source_labels = ["queue"]
+    regex         = "^openautomate\\.(worker\\.control|control\\.worker)\\.[a-zA-Z0-9_-]+$"
+    target_label  = "queue_type"
+    replacement   = "worker_control"
+  }
+
+  // Rule 3: Execution Progress Event Streams (openautomate.execution.events)
+  // Strict exact match; unexpected suffixes are rejected to unknown
+  rule {
+    source_labels = ["queue"]
+    regex         = "^openautomate\\.execution\\.events$"
+    target_label  = "queue_type"
+    replacement   = "execution_events"
+  }
+
+  // Rule 4: Execution Cancellation Broadcast Signals (openautomate.execution.cancel.<id>)
+  // Requires non-empty executionId/workerId
+  rule {
+    source_labels = ["queue"]
+    regex         = "^openautomate\\.execution\\.cancel\\.[a-zA-Z0-9_-]+$"
+    target_label  = "queue_type"
+    replacement   = "cancel_signals"
+  }
+
+  // Rule 5: Dead-Letter & Retry Queues (openautomate.dlq, openautomate.execution.retry.<id>)
+  // Strict exact match for dlq, non-empty identifier for retry queues
+  rule {
+    source_labels = ["queue"]
+    regex         = "^openautomate\\.(dlq|(execution\\.)?retry\\.[a-zA-Z0-9_-]+)$"
+    target_label  = "queue_type"
+    replacement   = "dead_letter"
+  }
+
+  // Rule 6: Fallback for Unmatched / Rogue Queues -> queue_type="unknown"
+  // Evaluated after Rule 0 reset and Rules 1–5 canonical mapping:
+  // Matches empty queue_type (^$) and assigns "unknown" without overwriting canonical categories
+  rule {
+    source_labels = ["queue_type"]
+    regex         = "^$"
+    target_label  = "queue_type"
+    replacement   = "unknown"
+  }
+}
+
+// ------------------------------------------------------------------------------
+// 3. Infrastructure & Platform Component Scrapes
+// ------------------------------------------------------------------------------
+prometheus.scrape "control_plane" {
+  targets = [{
+    __address__ = "openautomate-control-plane:8081",
+    instance    = "openautomate-control-plane:8081",
+  }]
+  metrics_path    = "/actuator/prometheus"
+  scrape_interval = "15s"
+  forward_to      = [prometheus.remote_write.local_prometheus.receiver]
+}
+
+prometheus.scrape "node_exporter" {
+  targets = [{
+    __address__ = "openautomate-node-exporter:9100",
+    instance    = "host:9100",
+  }]
+  metrics_path    = "/metrics"
+  scrape_interval = "15s"
+  forward_to      = [prometheus.remote_write.local_prometheus.receiver]
+}
+
+prometheus.scrape "postgres_exporter" {
+  targets = [{
+    __address__ = "openautomate-postgres-exporter:9187",
+    instance    = "postgres:9187",
+  }]
+  metrics_path    = "/metrics"
+  scrape_interval = "15s"
+  forward_to      = [prometheus.remote_write.local_prometheus.receiver]
+}
+
+prometheus.scrape "redis_exporter" {
+  targets = [{
+    __address__ = "openautomate-redis-exporter:9121",
+    instance    = "redis:9121",
+  }]
+  metrics_path    = "/metrics"
+  scrape_interval = "15s"
+  forward_to      = [prometheus.remote_write.local_prometheus.receiver]
+}
+
+prometheus.scrape "cadvisor" {
+  targets = [{
+    __address__ = "openautomate-cadvisor:8080",
+    instance    = "cadvisor:8080",
+  }]
+  metrics_path    = "/metrics"
+  scrape_interval = "15s"
+  forward_to      = [prometheus.remote_write.local_prometheus.receiver]
+}
+
+// ------------------------------------------------------------------------------
+// 4. OpenTelemetry Ingestion & Tail-Sampling Processor (Tempo Pipeline)
+// ------------------------------------------------------------------------------
+otelcol.receiver.otlp "default" {
+  grpc {
+    endpoint = "0.0.0.0:4317"
+  }
+  http {
+    endpoint = "0.0.0.0:4318"
+  }
+  output {
+    traces = [otelcol.processor.tail_sampling.openautomate_sampler.input]
+  }
+}
+
+otelcol.processor.tail_sampling "openautomate_sampler" {
+  decision_wait = "10s"
+  num_traces    = 5000
+  expected_new_traces_per_sec = 100
+
+  // Rule 1: Always retain error and failed spans (100% sample rate)
+  policy {
+    name = "error-policy"
+    type = "status_code"
+    status_code {
+      status_codes = ["ERROR"]
+    }
+  }
+
+  // Rule 2: Retain traces containing test execution failures
+  policy {
+    name = "test-failure-policy"
+    type = "boolean_attribute"
+    boolean_attribute {
+      key   = "execution.failed"
+      value = true
+    }
+  }
+
+  // Rule 3: Retain all Admin Operations Center and Host Agent traces (100%)
+  policy {
+    name = "admin-ops-policy"
+    type = "string_attribute"
+    string_attribute {
+      key    = "service.name"
+      values = ["openautomate-host-agent", "openautomate-admin-center"]
+    }
+  }
+
+  // Rule 4: Retain slow executions (latency > 30s)
+  policy {
+    name = "latency-policy"
+    type = "latency"
+    latency {
+      threshold_ms = 30000
+    }
+  }
+
+  // Rule 4b: Numeric attribute match on execution duration
+  policy {
+    name = "execution-duration-policy"
+    type = "numeric_attribute"
+    numeric_attribute {
+      key       = "execution.duration_ms"
+      min_value = 30000
+      max_value = 86400000
+    }
+  }
+
+  // Rule 5: Probabilistic sample of normal, fast, successful executions (5%)
+  policy {
+    name = "probabilistic-policy"
+    type = "probabilistic"
+    probabilistic {
+      sampling_percentage = 5.0
+    }
+  }
+
+  output {
+    traces = [otelcol.exporter.otlp.tempo.input]
+  }
+}
+
+otelcol.exporter.otlp "tempo" {
+  client {
+    endpoint = "openautomate-tempo:4317"
+    tls {
+      insecure = true
+    }
+  }
+}
+
+// ------------------------------------------------------------------------------
+// 5. Grafana Loki Log Ingestion Pipeline
+// ------------------------------------------------------------------------------
+loki.write "local_loki" {
+  endpoint {
+    url = "http://openautomate-loki:3100/loki/api/v1/push"
+  }
+  wal {
+    enabled = true
+  }
+}
+
+// Host systemd journal log scraper for native host daemons
+loki.source.journal "host_journal" {
+  max_age    = "12h"
+  path       = "/var/log/journal"
+  forward_to = [loki.write.local_loki.receiver]
+  labels = {
+    job         = "systemd-journal",
+    environment = "production",
+  }
+}
+

@@ -1,0 +1,63 @@
+# ==============================================================================
+# OpenAutomate Phase 07: Grafana Loki Production Configuration
+# Target Baseline: Grafana Loki v3.2.0 (TSDB v13 store, Structured Metadata)
+# ==============================================================================
+
+auth_enabled: false
+
+server:
+  http_listen_port: 3100
+  grpc_listen_port: 9096
+  log_level: info
+
+common:
+  instance_addr: 127.0.0.1
+  path_prefix: /data/open-automate/observability/loki
+  storage:
+    filesystem:
+      chunks_directory: /data/open-automate/observability/loki/chunks
+      rules_directory: /data/open-automate/observability/loki/rules
+  replication_factor: 1
+  ring:
+    kvstore:
+      store: inmemory
+
+schema_config:
+  configs:
+    - from: 2026-01-01
+      store: tsdb
+      object_store: filesystem
+      schema: v13
+      index:
+        prefix: index_
+        period: 24h
+
+storage_config:
+  tsdb_shipper:
+    active_index_directory: /data/open-automate/observability/loki/tsdb-index
+    cache_location: /data/open-automate/observability/loki/tsdb-cache
+  filesystem:
+    directory: /data/open-automate/observability/loki/chunks
+
+limits_config:
+  retention_period: 14d
+  max_query_lookback: 14d
+  max_query_parallelism: 16
+  max_entries_limit_per_query: 5000
+  reject_old_samples: true
+  reject_old_samples_max_age: 12h
+  allow_structured_metadata: true
+
+compactor:
+  working_directory: /data/open-automate/observability/loki/compactor
+  compactor_ring:
+    kvstore:
+      store: inmemory
+  retention_enabled: true
+  retention_delete_delay: 2h
+  retention_delete_worker_count: 150
+  delete_request_store: filesystem
+
+analytics:
+  reporting_enabled: false
+

@@ -1,0 +1,97 @@
+{
+  "annotations": { "list": [] },
+  "editable": true,
+  "fiscalYearStartMonth": 0,
+  "graphTooltip": 1,
+  "id": null,
+  "links": [],
+  "liveNow": false,
+  "panels": [
+    {
+      "collapsed": false,
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 0 },
+      "id": 100,
+      "title": "Daemon Liveness & Storage Throughput",
+      "type": "row"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "openautomate-prometheus" },
+      "fieldConfig": {
+        "defaults": {
+          "mappings": [
+            { "options": { "1": { "color": "green", "text": "HEALTHY / ONLINE" }, "0": { "color": "red", "text": "UNRESPONSIVE (ALERT 12)" } }, "type": "value" }
+          ]
+        }
+      },
+      "gridPos": { "h": 5, "w": 6, "x": 0, "y": 1 },
+      "id": 1,
+      "options": { "colorMode": "background", "justifyMode": "center" },
+      "title": "Storage Authority Liveness",
+      "type": "stat",
+      "targets": [{ "expr": "openautomate_storage_authority_up", "legendFormat": "Daemon Liveness" }]
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "openautomate-prometheus" },
+      "fieldConfig": { "defaults": { "custom": { "drawStyle": "line" }, "unit": "ops" } },
+      "gridPos": { "h": 5, "w": 10, "x": 6, "y": 1 },
+      "id": 2,
+      "title": "Storage Authority Operations (linkat, unlinkat, renameat2)",
+      "type": "timeseries",
+      "targets": [{ "expr": "rate(openautomate_artifact_storage_operations_total[5m])", "legendFormat": "{{operation}} ({{status}})" }]
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "openautomate-prometheus" },
+      "fieldConfig": { "defaults": { "unit": "bytes" } },
+      "gridPos": { "h": 5, "w": 8, "x": 16, "y": 1 },
+      "id": 3,
+      "options": { "colorMode": "value", "graphMode": "area" },
+      "title": "Artifacts Storage Disk Usage",
+      "type": "stat",
+      "targets": [{ "expr": "openautomate_artifact_storage_disk_used_bytes", "legendFormat": "Used Bytes" }]
+    },
+    {
+      "collapsed": false,
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 6 },
+      "id": 101,
+      "title": "Upload Leases & Orphan Sweeper Lifecycles",
+      "type": "row"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "openautomate-prometheus" },
+      "fieldConfig": { "defaults": { "custom": { "drawStyle": "line" }, "unit": "s" } },
+      "gridPos": { "h": 6, "w": 12, "x": 0, "y": 7 },
+      "id": 4,
+      "title": "Storage Socket Call Duration (p95)",
+      "type": "timeseries",
+      "targets": [{ "expr": "histogram_quantile(0.95, rate(openautomate_storage_authority_latency_seconds_bucket[5m]))", "legendFormat": "p95 Latency" }]
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "openautomate-prometheus" },
+      "fieldConfig": { "defaults": { "unit": "short" } },
+      "gridPos": { "h": 6, "w": 6, "x": 12, "y": 7 },
+      "id": 5,
+      "options": { "colorMode": "value", "graphMode": "area" },
+      "title": "Active Upload Leases",
+      "type": "stat",
+      "targets": [{ "expr": "openautomate_artifact_upload_lease_active_count", "legendFormat": "Active Leases" }]
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "openautomate-prometheus" },
+      "fieldConfig": { "defaults": { "custom": { "drawStyle": "line" }, "unit": "ops" } },
+      "gridPos": { "h": 6, "w": 6, "x": 18, "y": 7 },
+      "id": 6,
+      "title": "Orphan Reconciliation Purges",
+      "type": "timeseries",
+      "targets": [{ "expr": "rate(openautomate_artifact_reconciliation_orphans_purged_total[1h])", "legendFormat": "{{status}}" }]
+    }
+  ],
+  "refresh": "10s",
+  "schemaVersion": 39,
+  "tags": ["openautomate", "storage", "artifacts"],
+  "time": { "from": "now-6h", "to": "now" },
+  "timezone": "utc",
+  "title": "Dedicated Storage Authority & Persistent Artifacts",
+  "uid": "oam-storage-auth",
+  "version": 1
+}
+

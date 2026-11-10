@@ -1,5 +1,6 @@
 package com.openautomate.config;
 
+import com.openautomate.service.websocket.StompSecurityChannelInterceptor;
 import com.openautomate.service.websocket.StompSubscriptionChannelInterceptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Configuration;
@@ -10,17 +11,21 @@ import org.springframework.web.socket.config.annotation.StompEndpointRegistry;
 import org.springframework.web.socket.config.annotation.WebSocketMessageBrokerConfigurer;
 
 /**
- * STOMP over WebSocket configuration for live test execution streaming (Phase 05 Domain 3).
- * Integrates the Phase 05 subscription-readiness barrier on clientInboundChannel.
+ * STOMP over WebSocket configuration for live test execution streaming (Phase 05 Domain 3)
+ * and Administrative Telemetry / Security Interception (Phase 08 §2.2).
  */
 @Configuration
 @EnableWebSocketMessageBroker
 public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
 
     private final StompSubscriptionChannelInterceptor subscriptionInterceptor;
+    private final StompSecurityChannelInterceptor securityInterceptor;
 
-    public WebSocketConfig(@org.springframework.context.annotation.Lazy @Autowired(required = false) StompSubscriptionChannelInterceptor subscriptionInterceptor) {
+    public WebSocketConfig(
+            @org.springframework.context.annotation.Lazy @Autowired(required = false) StompSubscriptionChannelInterceptor subscriptionInterceptor,
+            @org.springframework.context.annotation.Lazy @Autowired(required = false) StompSecurityChannelInterceptor securityInterceptor) {
         this.subscriptionInterceptor = subscriptionInterceptor;
+        this.securityInterceptor = securityInterceptor;
     }
 
     @Override
@@ -41,6 +46,9 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
 
     @Override
     public void configureClientInboundChannel(ChannelRegistration registration) {
+        if (securityInterceptor != null) {
+            registration.interceptors(securityInterceptor);
+        }
         if (subscriptionInterceptor != null) {
             registration.interceptors(subscriptionInterceptor);
         }

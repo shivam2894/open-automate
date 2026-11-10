@@ -15,7 +15,11 @@ import { AdminLogExplorerPage } from './pages/AdminLogExplorerPage';
 import { AdminMetricsPage } from './pages/AdminMetricsPage';
 import { GridWorkersPage } from './pages/admin/GridWorkersPage';
 import { GridQueuePage } from './pages/admin/GridQueuePage';
+import { IncidentsPage } from './pages/admin/IncidentsPage';
+import { DlqRecordsPage } from './pages/admin/DlqRecordsPage';
+import { GrafanaConsolePage } from './pages/admin/GrafanaConsolePage';
 import { AdminRoute } from './components/auth/AdminRoute';
+import { DevAdminRoute } from './components/auth/DevAdminRoute';
 
 export const App: React.FC = () => {
   return (
@@ -37,6 +41,13 @@ export const App: React.FC = () => {
                 <Route path="admin/maintenance" element={<AdminMaintenancePage />} />
                 <Route path="admin/logs" element={<AdminLogExplorerPage />} />
                 <Route path="admin/metrics" element={<AdminMetricsPage />} />
+              </Route>
+              <Route element={<DevAdminRoute />}>
+                <Route path="admin/workers" element={<GridWorkersPage />} />
+                <Route path="admin/queues" element={<GridQueuePage />} />
+                <Route path="admin/incidents" element={<IncidentsPage />} />
+                <Route path="admin/dlq" element={<DlqRecordsPage />} />
+                <Route path="admin/grafana" element={<GrafanaConsolePage />} />
               </Route>
               <Route path="*" element={<Navigate to="/" replace />} />
             </Route>

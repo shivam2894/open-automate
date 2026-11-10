@@ -1,0 +1,143 @@
+# ==============================================================================
+# OpenAutomate Phase 07: Observability Foundation Stack
+# deployment/observability/docker-compose.observability.yml
+# Target Host: AlmaLinux 10 Single-VM (/data/open-automate/observability/)
+# ==============================================================================
+
+services:
+  openautomate-prometheus:
+    image: prom/prometheus:v3.13.5
+    container_name: openautomate-prometheus
+    restart: unless-stopped
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+      - '--storage.tsdb.path=/prometheus'
+      - '--storage.tsdb.retention.time=35d'
+      - '--web.enable-remote-write-receiver'
+      - '--web.enable-lifecycle'
+    volumes:
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./prometheus/recording_rules.yml:/etc/prometheus/rules/recording_rules.yml:ro
+      - ./prometheus/alert_rules.yml:/etc/prometheus/rules/alert_rules.yml:ro
+      - /data/open-automate/observability/prometheus:/prometheus
+    networks:
+      - telemetry-net
+
+  openautomate-alertmanager:
+    image: prom/alertmanager:v0.28.0
+    container_name: openautomate-alertmanager
+    restart: unless-stopped
+    command:
+      - '--config.file=/etc/alertmanager/alertmanager.yml'
+      - '--storage.path=/alertmanager'
+    volumes:
+      - ./alertmanager/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
+      - /data/open-automate/observability/alertmanager:/alertmanager
+    networks:
+      - telemetry-net
+
+  openautomate-alloy:
+    image: grafana/alloy:v1.21.3
+    container_name: openautomate-alloy
+    restart: unless-stopped
+    command:
+      - run
+      - '--server.http.listen-addr=0.0.0.0:12345'
+      - '--storage.path=/var/lib/alloy/data'
+      - '--stability.level=experimental'
+      - /etc/alloy/config.alloy
+    ports:
+      # Localhost loopback binding only: host daemons emit OTLP here
+      - '127.0.0.1:4317:4317'
+      - '127.0.0.1:4318:4318'
+    volumes:
+      - ./alloy/config.alloy:/etc/alloy/config.alloy:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - /var/log:/var/log:ro
+      - /data/open-automate/observability/alloy:/var/lib/alloy/data
+    networks:
+      - telemetry-net
+      - backend-net
+
+  openautomate-loki:
+    image: grafana/loki:3.2.0
+    container_name: openautomate-loki
+    restart: unless-stopped
+    command: -config.file=/etc/loki/loki-config.yml
+    volumes:
+      - ./loki/loki-config.yml:/etc/loki/loki-config.yml:ro
+      - /data/open-automate/observability/loki:/data/loki
+    networks:
+      - telemetry-net
+
+  openautomate-tempo:
+    image: grafana/tempo:2.6.0
+    container_name: openautomate-tempo
+    restart: unless-stopped
+    command: -config.file=/etc/tempo/tempo-config.yml
+    volumes:
+      - ./tempo/tempo-config.yml:/etc/tempo/tempo-config.yml:ro
+      - /data/open-automate/observability/tempo:/var/tempo
+    networks:
+      - telemetry-net
+
+  openautomate-grafana:
+    image: grafana/grafana:11.3.0
+    container_name: openautomate-grafana
+    restart: unless-stopped
+    environment:
+      - GF_SECURITY_ADMIN_USER=${GRAFANA_ADMIN_USER:-admin}
+      - GF_SECURITY_ADMIN_PASSWORD=${GRAFANA_ADMIN_PASSWORD:-admin}
+      - GF_SERVER_SERVE_FROM_SUB_PATH=true
+      - GF_SERVER_ROOT_URL=%(protocol)s://%(domain)s:%(http_port)s/grafana/
+      - GF_USERS_ALLOW_SIGN_UP=false
+      - GF_AUTH_ANONYMOUS_ENABLED=false
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - /data/open-automate/observability/grafana:/var/lib/grafana
+    networks:
+      - telemetry-net
+      - frontend-net
+
+  openautomate-node-exporter:
+    image: prom/node-exporter:v1.8.2
+    container_name: openautomate-node-exporter
+    restart: unless-stopped
+    command:
+      - '--path.rootfs=/host'
+      - '--collector.textfile.directory=/var/lib/node_exporter/textfile_collector'
+    volumes:
+      - /:/host:ro,rslave
+      - /var/lib/node_exporter/textfile_collector:/var/lib/node_exporter/textfile_collector:ro
+    networks:
+      - telemetry-net
+
+  openautomate-cadvisor:
+    image: gcr.io/cadvisor/cadvisor:v0.49.1
+    container_name: openautomate-cadvisor
+    restart: unless-stopped
+    volumes:
+      - /:/rootfs:ro
+      - /var/run:/var/run:ro
+      - /sys:/sys:ro
+      - /var/lib/docker/:/var/lib/docker:ro
+      - /dev/disk/:/dev/disk:ro
+    networks:
+      - telemetry-net
+
+networks:
+  telemetry-net:
+    name: telemetry-net
+    driver: bridge
+    internal: true
+    ipam:
+      config:
+        - subnet: 172.28.3.0/24
+  backend-net:
+    name: backend-net
+    external: true
+  frontend-net:
+    name: frontend-net
+    external: true
+

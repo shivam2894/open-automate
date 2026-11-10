@@ -22,5 +22,9 @@ public interface DlqArchiveRecordJpaRepository extends JpaRepository<DlqArchiveR
     Optional<DlqArchiveRecordEntity> findByIdForUpdate(@Param("id") UUID id);
 
     List<DlqArchiveRecordEntity> findByStatus(String status);
+
+    List<DlqArchiveRecordEntity> findByStatusOrderByCreatedAtDesc(String status);
+
+    List<DlqArchiveRecordEntity> findAllByOrderByCreatedAtDesc();
 }
 

@@ -1,0 +1,110 @@
+{
+  "annotations": { "list": [] },
+  "editable": true,
+  "fiscalYearStartMonth": 0,
+  "graphTooltip": 1,
+  "id": null,
+  "links": [],
+  "liveNow": false,
+  "panels": [
+    {
+      "collapsed": false,
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 0 },
+      "id": 100,
+      "title": "JVM Memory & Garbage Collection",
+      "type": "row"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "openautomate-prometheus" },
+      "fieldConfig": { "defaults": { "custom": { "drawStyle": "line" }, "unit": "bytes" } },
+      "gridPos": { "h": 6, "w": 12, "x": 0, "y": 1 },
+      "id": 1,
+      "title": "JVM Heap Memory Usage",
+      "type": "timeseries",
+      "targets": [
+        { "expr": "jvm_memory_used_bytes{area=\"heap\"}", "legendFormat": "Heap Used" },
+        { "expr": "jvm_memory_max_bytes{area=\"heap\"}", "legendFormat": "Heap Max" }
+      ]
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "openautomate-prometheus" },
+      "fieldConfig": { "defaults": { "custom": { "drawStyle": "line" }, "unit": "s" } },
+      "gridPos": { "h": 6, "w": 12, "x": 12, "y": 1 },
+      "id": 2,
+      "title": "G1 GC Pause Durations",
+      "type": "timeseries",
+      "targets": [
+        { "expr": "rate(jvm_gc_pause_seconds_sum[1m]) / clamp_min(rate(jvm_gc_pause_seconds_count[1m]), 0.001)", "legendFormat": "Avg Pause Duration" }
+      ]
+    },
+    {
+      "collapsed": false,
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 7 },
+      "id": 101,
+      "title": "Java 21 LTS Virtual Threads & Platform Threads",
+      "type": "row"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "openautomate-prometheus" },
+      "fieldConfig": { "defaults": { "custom": { "drawStyle": "line" }, "unit": "ops" } },
+      "gridPos": { "h": 6, "w": 12, "x": 0, "y": 8 },
+      "id": 3,
+      "title": "Virtual Thread Pinning Events (Micrometer Java 21)",
+      "type": "timeseries",
+      "targets": [
+        { "expr": "rate(jvm_threads_virtual_pinned_seconds_count[1m])", "legendFormat": "Pinned Rate (ops/sec)" }
+      ]
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "openautomate-prometheus" },
+      "fieldConfig": { "defaults": { "custom": { "drawStyle": "line" }, "unit": "short" } },
+      "gridPos": { "h": 6, "w": 12, "x": 12, "y": 8 },
+      "id": 4,
+      "title": "Virtual Thread Carrier ForkJoinPool Metrics",
+      "type": "timeseries",
+      "targets": [
+        { "expr": "jvm_threads_virtual_carrier_pool_size", "legendFormat": "Carrier Pool Size" },
+        { "expr": "jvm_threads_virtual_carrier_active", "legendFormat": "Carrier Active Threads" },
+        { "expr": "jvm_threads_virtual_carrier_parallelism", "legendFormat": "Carrier Parallelism" }
+      ]
+    },
+    {
+      "collapsed": false,
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 14 },
+      "id": 102,
+      "title": "Tomcat HTTP Request Throughput & Latency",
+      "type": "row"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "openautomate-prometheus" },
+      "fieldConfig": { "defaults": { "custom": { "drawStyle": "line" }, "unit": "reqps" } },
+      "gridPos": { "h": 6, "w": 12, "x": 0, "y": 15 },
+      "id": 5,
+      "title": "HTTP Request Throughput",
+      "type": "timeseries",
+      "targets": [
+        { "expr": "rate(http_server_requests_seconds_count[1m])", "legendFormat": "Requests / sec" }
+      ]
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "openautomate-prometheus" },
+      "fieldConfig": { "defaults": { "custom": { "drawStyle": "line" }, "unit": "s" } },
+      "gridPos": { "h": 6, "w": 12, "x": 12, "y": 15 },
+      "id": 6,
+      "title": "HTTP Request Latency (p99)",
+      "type": "timeseries",
+      "targets": [
+        { "expr": "histogram_quantile(0.99, rate(http_server_requests_seconds_bucket[5m]))", "legendFormat": "p99 Latency" }
+      ]
+    }
+  ],
+  "refresh": "10s",
+  "schemaVersion": 39,
+  "tags": ["openautomate", "jvm", "control-plane"],
+  "time": { "from": "now-1h", "to": "now" },
+  "timezone": "utc",
+  "title": "Control Plane JVM & Application Runtime",
+  "uid": "oam-ctrl-jvm",
+  "version": 1
+}
+

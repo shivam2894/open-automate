@@ -85,4 +85,22 @@ public class AuthController {
         UserResponseDto user = authenticationService.changePassword(requestDto, request, response);
         return ResponseEntity.ok(user);
     }
+
+    /**
+     * Nginx internal subrequest endpoint for Grafana verification (§2.3 / Endpoint #20).
+     * Emits X-Auth-User and X-Auth-Role: Editor headers for authenticated DEV_ADMIN.
+     */
+    @GetMapping("/verify-dev-admin")
+    @org.springframework.security.access.prepost.PreAuthorize("hasAuthority('ROLE_DEV_ADMIN')")
+    public ResponseEntity<Void> verifyDevAdmin(java.security.Principal principal) {
+        String username = principal != null ? principal.getName() : "dev_admin";
+        String sanitizedUser = username.replaceAll("[^a-zA-Z0-9._-]", "");
+        if (sanitizedUser.isEmpty()) {
+            sanitizedUser = "dev_admin";
+        }
+        return ResponseEntity.ok()
+                .header("X-Auth-User", sanitizedUser)
+                .header("X-Auth-Role", "Editor")
+                .build();
+    }
 }

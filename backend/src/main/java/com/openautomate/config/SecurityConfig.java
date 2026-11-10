@@ -129,7 +129,8 @@ public class SecurityConfig {
                         .ignoringRequestMatchers(request -> {
                             String auth = request.getHeader("Authorization");
                             return auth != null && (auth.startsWith("Bearer oat_") || auth.startsWith("Bearer owk_"));
-                        }))
+                        })
+                        .ignoringRequestMatchers("/api/v1/incidents/webhook"))
                 .headers(headers -> headers
                         .frameOptions(frameOptions -> frameOptions.sameOrigin()))
                 .httpBasic(AbstractHttpConfigurer::disable)
@@ -141,6 +142,7 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(HttpMethod.GET, "/api/v1/auth/csrf").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/v1/auth/login").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/v1/incidents/webhook").permitAll()
                         .requestMatchers(HttpMethod.GET, "/actuator/health", "/actuator/health/**", "/actuator/info").permitAll()
                         .requestMatchers("/error").permitAll()
                         .requestMatchers("/trace-viewer/**").permitAll()
@@ -161,8 +163,8 @@ public class SecurityConfig {
                                 "/projects/**"
                         ).permitAll()
                         .requestMatchers("/api/v1/grid/**").hasAuthority(GridWorkerPrincipal.ROLE_GRID_WORKER)
-                        .requestMatchers("/api/v1/admin/**").hasRole("ADMIN")
-                        .requestMatchers("/actuator/**").hasRole("ADMIN")
+                        .requestMatchers("/api/v1/admin/**").hasAnyAuthority("ROLE_ADMIN", "ROLE_DEV_ADMIN")
+                        .requestMatchers("/actuator/**").hasAnyAuthority("ROLE_ADMIN", "ROLE_DEV_ADMIN")
                         .requestMatchers("/api/v1/auth/**").authenticated()
                         .requestMatchers(HttpMethod.GET, "/api/v1/downloads/**").authenticated()
                         .requestMatchers("/api/**").authenticated()

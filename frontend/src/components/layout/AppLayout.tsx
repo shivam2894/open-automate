@@ -30,6 +30,9 @@ import {
   Terminal,
   Puzzle,
   Cpu,
+  ShieldAlert,
+  Inbox,
+  LineChart,
 } from 'lucide-react';
 import { api } from '../../api/client';
 import { ProjectDetails, ProjectSummary } from '../../types';
@@ -248,7 +251,7 @@ export const AppLayout: React.FC = () => {
 
             {/* Quick Actions Container: Admin Console, New Project, Trace Viewer */}
             <div className="p-3 flex-shrink-0">
-              {user?.roles?.includes('ROLE_ADMIN') && (
+              {(user?.roles?.includes('ROLE_ADMIN') || user?.roles?.includes('ROLE_DEV_ADMIN')) && (
                 <div className="pb-2.5 mb-2.5 border-b border-border/60">
                   <button
                     type="button"
@@ -426,6 +429,61 @@ export const AppLayout: React.FC = () => {
                         />
                         <span>System Health & Metrics</span>
                       </Link>
+
+                      {user?.roles?.includes('ROLE_DEV_ADMIN') && (
+                        <>
+                          <Link
+                            to="/admin/incidents"
+                            className={`w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
+                              location.pathname === '/admin/incidents'
+                                ? 'bg-amber-500/20 text-amber-200 border border-amber-500/40 font-semibold shadow-sm'
+                                : 'text-muted-foreground hover:text-foreground hover:bg-surface-raised/60'
+                            }`}
+                            title="Incident Center"
+                          >
+                            <ShieldAlert
+                              className={`w-3.5 h-3.5 shrink-0 ${
+                                location.pathname === '/admin/incidents' ? 'text-amber-400' : 'text-muted-foreground'
+                              }`}
+                            />
+                            <span>Incident Center</span>
+                          </Link>
+
+                          <Link
+                            to="/admin/dlq"
+                            className={`w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
+                              location.pathname === '/admin/dlq'
+                                ? 'bg-rose-500/20 text-rose-200 border border-rose-500/40 font-semibold shadow-sm'
+                                : 'text-muted-foreground hover:text-foreground hover:bg-surface-raised/60'
+                            }`}
+                            title="DLQ Replay Center"
+                          >
+                            <Inbox
+                              className={`w-3.5 h-3.5 shrink-0 ${
+                                location.pathname === '/admin/dlq' ? 'text-rose-400' : 'text-muted-foreground'
+                              }`}
+                            />
+                            <span>DLQ Replay Center</span>
+                          </Link>
+
+                          <Link
+                            to="/admin/grafana"
+                            className={`w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
+                              location.pathname === '/admin/grafana'
+                                ? 'bg-indigo-500/20 text-indigo-200 border border-indigo-500/40 font-semibold shadow-sm'
+                                : 'text-muted-foreground hover:text-foreground hover:bg-surface-raised/60'
+                            }`}
+                            title="Grafana Operational Console"
+                          >
+                            <LineChart
+                              className={`w-3.5 h-3.5 shrink-0 ${
+                                location.pathname === '/admin/grafana' ? 'text-indigo-400' : 'text-muted-foreground'
+                              }`}
+                            />
+                            <span>Grafana Console</span>
+                          </Link>
+                        </>
+                      )}
                     </div>
                   )}
                 </div>

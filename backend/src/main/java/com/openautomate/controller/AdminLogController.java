@@ -4,38 +4,97 @@ import com.openautomate.dto.log.LogEntryDto;
 import com.openautomate.dto.log.LogPageResponse;
 import com.openautomate.dto.log.LogQueryCriteria;
 import com.openautomate.dto.log.LogSourceDto;
+import com.openautomate.security.SecurityUser;
 import com.openautomate.service.admin.LogExplorerService;
+import com.openautomate.service.admin.LokiLogProxyService;
+import com.openautomate.service.auth.SecurityAuditService;
+import jakarta.servlet.http.HttpServletRequest;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 import org.springframework.web.servlet.mvc.method.annotation.StreamingResponseBody;
 
 import java.time.Instant;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 /**
  * Administrative controller for exploring, streaming, analyzing, and exporting
- * enterprise application logs. Strictly restricted to platform administrators (ROLE_ADMIN).
+ * enterprise application logs.
  */
 @RestController
 @RequestMapping("/api/v1/admin/logs")
-@PreAuthorize("hasRole('ADMIN')")
+@PreAuthorize("hasAnyAuthority('ROLE_ADMIN', 'ROLE_DEV_ADMIN')")
 public class AdminLogController {
 
     private static final Logger log = LoggerFactory.getLogger(AdminLogController.class);
 
     private final LogExplorerService logExplorerService;
+    private final LokiLogProxyService lokiLogProxyService;
+    private final SecurityAuditService auditService;
 
-    public AdminLogController(LogExplorerService logExplorerService) {
+    public record LogQlQueryRequest(String query, Instant from, Instant to, Integer limit) {}
+
+    public AdminLogController(
+            LogExplorerService logExplorerService,
+            @Autowired(required = false) LokiLogProxyService lokiLogProxyService,
+            @Autowired(required = false) SecurityAuditService auditService) {
         this.logExplorerService = logExplorerService;
+        this.lokiLogProxyService = lokiLogProxyService;
+        this.auditService = auditService;
+    }
+
+    /**
+     * Endpoint 18: Execute platform-wide LogQL query via Loki Proxy (§8.1 / SCEN-08-32).
+     * Strictly requires ROLE_DEV_ADMIN and emits DEV_ADMIN_CROSS_PROJECT_LOG_ACCESS audit event.
+     */
+    @PostMapping("/query")
+    @PreAuthorize("hasAuthority('ROLE_DEV_ADMIN')")
+    public ResponseEntity<String> executePlatformLogQlQuery(
+            @RequestBody LogQlQueryRequest request,
+            @AuthenticationPrincipal SecurityUser user,
+            HttpServletRequest servletRequest) {
+        if (request == null || request.query() == null || request.query().isBlank()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "LogQL query is required.");
+        }
+        int effectiveLimit = Math.min(request.limit() != null ? request.limit() : 500, 5000);
+
+        if (auditService != null) {
+            auditService.recordAuditEvent(
+                    "DEV_ADMIN_CROSS_PROJECT_LOG_ACCESS",
+                    user != null ? user.getId() : null,
+                    "telemetry_logs",
+                    "_system_",
+                    servletRequest.getRemoteAddr(),
+                    Map.of("query", request.query(), "limit", effectiveLimit)
+            );
+        }
+
+        if (lokiLogProxyService == null) {
+            return ResponseEntity.ok("{\"status\":\"success\",\"data\":{\"resultType\":\"streams\",\"result\":[]}}");
+        }
+
+        try {
+            String result = lokiLogProxyService.executeQuery(request.query(), "_system_", request.from(), request.to(), effectiveLimit);
+            return ResponseEntity.ok(result);
+        } catch (IllegalArgumentException iae) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, iae.getMessage());
+        } catch (Exception ex) {
+            log.warn("Loki query failed or unavailable: {}", ex.getMessage());
+            return ResponseEntity.ok("{\"status\":\"success\",\"data\":{\"resultType\":\"streams\",\"result\":[]}}");
+        }
     }
 
     /**
