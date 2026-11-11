@@ -29,9 +29,13 @@ public class StompSecurityChannelInterceptor implements ChannelInterceptor {
     private static final Logger log = LoggerFactory.getLogger(StompSecurityChannelInterceptor.class);
 
     private final ProjectSecurityService projectSecurityService;
+    private final AuthoritativeStompSessionRevalidationTask revalidationTask;
 
-    public StompSecurityChannelInterceptor(@Autowired(required = false) ProjectSecurityService projectSecurityService) {
+    public StompSecurityChannelInterceptor(
+            @Autowired(required = false) ProjectSecurityService projectSecurityService,
+            @Autowired(required = false) @org.springframework.context.annotation.Lazy AuthoritativeStompSessionRevalidationTask revalidationTask) {
         this.projectSecurityService = projectSecurityService;
+        this.revalidationTask = revalidationTask;
     }
 
     @Override
@@ -65,6 +69,11 @@ public class StompSecurityChannelInterceptor implements ChannelInterceptor {
                 log.warn("Unauthorized STOMP subscribe attempt to administrative destination {} by {}",
                         destination, principal != null ? principal.getName() : "anonymous");
                 throw new AccessDeniedException("Access Denied: Administrative telemetry requires ROLE_DEV_ADMIN");
+            } else if (revalidationTask != null && accessor.getSessionId() != null) {
+                java.util.UUID userId = extractUserId(auth);
+                if (userId != null) {
+                    revalidationTask.registerSession(accessor.getSessionId(), userId, auth.getName());
+                }
             }
         } else if (destination.startsWith("/topic/project/")) {
             String[] parts = destination.split("/");
@@ -108,6 +117,15 @@ public class StompSecurityChannelInterceptor implements ChannelInterceptor {
         }
         return auth.getAuthorities().stream()
                 .anyMatch(a -> authority.equals(a.getAuthority()));
+    }
+
+    private java.util.UUID extractUserId(Authentication auth) {
+        if (auth == null) return null;
+        Object principal = auth.getPrincipal();
+        if (principal instanceof com.openautomate.security.SecurityUser securityUser) {
+            return securityUser.getId();
+        }
+        return null;
     }
 }
 

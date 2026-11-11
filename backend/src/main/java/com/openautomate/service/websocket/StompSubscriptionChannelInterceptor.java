@@ -22,6 +22,7 @@ import org.springframework.stereotype.Component;
  * 5. Client receives SUBSCRIBE receipt frame.
  */
 @Component
+@org.springframework.boot.autoconfigure.condition.ConditionalOnProperty(name = "openautomate.redis.enabled", havingValue = "true", matchIfMissing = true)
 public class StompSubscriptionChannelInterceptor implements ExecutorChannelInterceptor {
 
     private static final Logger log = LoggerFactory.getLogger(StompSubscriptionChannelInterceptor.class);

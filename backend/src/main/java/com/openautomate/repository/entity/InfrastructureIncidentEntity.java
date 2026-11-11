@@ -76,6 +76,12 @@ public class InfrastructureIncidentEntity {
     @Column(name = "post_mortem_notes", columnDefinition = "TEXT")
     private String postMortemNotes;
 
+    @Column(name = "superseded_at")
+    private Instant supersededAt;
+
+    @Column(name = "superseded_by_incident_id")
+    private UUID supersededByIncidentId;
+
     @Column(name = "created_at", nullable = false)
     private Instant createdAt = Instant.now();
 
@@ -275,5 +281,25 @@ public class InfrastructureIncidentEntity {
 
     public void setUpdatedAt(Instant updatedAt) {
         this.updatedAt = updatedAt;
+    }
+
+    public Instant getSupersededAt() {
+        return supersededAt;
+    }
+
+    public void setSupersededAt(Instant supersededAt) {
+        this.supersededAt = supersededAt;
+    }
+
+    public UUID getSupersededByIncidentId() {
+        return supersededByIncidentId;
+    }
+
+    public void setSupersededByIncidentId(UUID supersededByIncidentId) {
+        this.supersededByIncidentId = supersededByIncidentId;
+    }
+
+    public boolean isSuperseded() {
+        return supersededAt != null;
     }
 }

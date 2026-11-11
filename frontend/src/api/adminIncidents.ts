@@ -20,6 +20,8 @@ export interface IncidentRecord {
   closedBy?: string;
   closedAt?: string;
   postMortemNotes?: string;
+  supersededAt?: string;
+  supersededByIncidentId?: string;
   createdAt: string;
   updatedAt: string;
 }

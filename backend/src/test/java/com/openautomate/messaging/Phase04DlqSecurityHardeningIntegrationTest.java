@@ -2,6 +2,7 @@ package com.openautomate.messaging;
 
 import com.openautomate.repository.DlqArchiveRecordJpaRepository;
 import com.openautomate.repository.SecurityAuditEventJpaRepository;
+import com.openautomate.repository.entity.DlqArchiveRecordEntity;
 import com.openautomate.service.persistence.DlqEvidenceService;
 import com.openautomate.service.persistence.OutboxInboxPersistenceService;
 import org.junit.jupiter.api.BeforeEach;
@@ -11,6 +12,7 @@ import org.junit.jupiter.api.io.TempDir;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.TestPropertySource;
 
 import java.io.File;
 import java.io.IOException;
@@ -29,6 +31,10 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
  */
 @SpringBootTest
 @ActiveProfiles("test")
+@TestPropertySource(properties = {
+        "openautomate.redis.enabled=false",
+        "openautomate.security.dlq.encryption-key=0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+})
 public class Phase04DlqSecurityHardeningIntegrationTest {
 
     @Autowired
@@ -138,6 +144,119 @@ public class Phase04DlqSecurityHardeningIntegrationTest {
         assertThat(result.storagePath()).isNotBlank();
         assertThat(result.payloadSha256()).isNotBlank();
         assertThat(Path.of(result.storagePath())).exists();
+    }
+
+    @Test
+    @DisplayName("F-08-03: Production profile fails closed if DLQ encryption key is missing")
+    void testProductionFailClosedWhenKeyMissing() {
+        assertThatThrownBy(() -> new DlqEvidenceService(null, dlqRepository, auditRepository, outboxService, null, null, "production"))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("Mandatory DLQ encryption key")
+                .hasMessageContaining("is missing in production profile");
+    }
+
+    @Test
+    @DisplayName("F-08-03: Invalid DLQ key length (< 32 bytes) is strictly rejected")
+    void testInvalidKeyLengthRejected() {
+        assertThatThrownBy(() -> new DlqEvidenceService(tempStorageRoot, dlqRepository, auditRepository, outboxService, "too-short-key", null))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("Unable to decode DLQ encryption key");
+    }
+
+    @Test
+    @DisplayName("F-08-03: Legacy record decryption succeeds with externally supplied legacy key")
+    void testLegacyRecordDecryptionWithExternallySuppliedLegacyKey() throws IOException {
+        String legacyKeyHex = "1111222233334444555566667777888811112222333344445555666677778888";
+        String currentKeyHex = "aaaabbbbccccddddeeeeffff00001111aaaabbbbccccddddeeeeffff00001111";
+
+        // 1. Service with legacyKey as primary encrypts a record
+        DlqEvidenceService legacyEncryptor = new DlqEvidenceService(tempStorageRoot, dlqRepository, auditRepository, outboxService, legacyKeyHex, null);
+        String msgId = "legacy-msg-" + UUID.randomUUID();
+        UUID claimToken = UUID.randomUUID();
+        String jsonPayload = "{\"legacy\":\"true\",\"evidence\":\"preserved\"}";
+
+        DlqEvidenceService.EncryptedPayloadResult result = legacyEncryptor.encryptAndStorePayload(msgId, claimToken, jsonPayload);
+
+        DlqArchiveRecordEntity entity = new DlqArchiveRecordEntity(
+                msgId,
+                "openautomate.worker.dispatch",
+                "execution.dispatch.test",
+                "Pre-rotation failure",
+                result.storagePath(),
+                result.payloadSha256()
+        );
+        entity.setStatus("ARCHIVED");
+        final DlqArchiveRecordEntity savedEntity = dlqRepository.save(entity);
+
+        // 2. Service with new primary key AND externally supplied legacy key decrypts successfully
+        DlqEvidenceService rotatedService = new DlqEvidenceService(tempStorageRoot, dlqRepository, auditRepository, outboxService, currentKeyHex, legacyKeyHex);
+        String decrypted = rotatedService.readAndDecryptPayload(savedEntity.getId());
+        assertThat(decrypted).isEqualTo(jsonPayload);
+    }
+
+    @Test
+    @DisplayName("F-08-03: Missing legacy key causes decryption failure when primary key rejects ciphertext")
+    void testMissingLegacyKeyThrowsSecurityException() throws IOException {
+        String legacyKeyHex = "1111222233334444555566667777888811112222333344445555666677778888";
+        String currentKeyHex = "aaaabbbbccccddddeeeeffff00001111aaaabbbbccccddddeeeeffff00001111";
+
+        DlqEvidenceService legacyEncryptor = new DlqEvidenceService(tempStorageRoot, dlqRepository, auditRepository, outboxService, legacyKeyHex, null);
+        String msgId = "legacy-fail-" + UUID.randomUUID();
+        UUID claimToken = UUID.randomUUID();
+        String jsonPayload = "{\"legacy\":\"true\"}";
+
+        DlqEvidenceService.EncryptedPayloadResult result = legacyEncryptor.encryptAndStorePayload(msgId, claimToken, jsonPayload);
+
+        DlqArchiveRecordEntity entity = new DlqArchiveRecordEntity(
+                msgId,
+                "openautomate.worker.dispatch",
+                "execution.dispatch.test",
+                "Pre-rotation failure",
+                result.storagePath(),
+                result.payloadSha256()
+        );
+        entity.setStatus("ARCHIVED");
+        final DlqArchiveRecordEntity savedEntity = dlqRepository.save(entity);
+
+        // Service with current key but NO legacy key configured
+        DlqEvidenceService unconfiguredLegacyService = new DlqEvidenceService(tempStorageRoot, dlqRepository, auditRepository, outboxService, currentKeyHex, null);
+        assertThatThrownBy(() -> unconfiguredLegacyService.readAndDecryptPayload(savedEntity.getId()))
+                .isInstanceOf(SecurityException.class)
+                .hasMessageContaining("no legacy key is configured");
+    }
+
+    @Test
+    @DisplayName("F-08-03: Ciphertext tampering or invalid GCM tag is detected and rejected")
+    void testTamperedCiphertextThrowsSecurityException() throws IOException {
+        String currentKeyHex = "aaaabbbbccccddddeeeeffff00001111aaaabbbbccccddddeeeeffff00001111";
+        DlqEvidenceService service = new DlqEvidenceService(tempStorageRoot, dlqRepository, auditRepository, outboxService, currentKeyHex, null);
+
+        String msgId = "tamper-msg-" + UUID.randomUUID();
+        UUID claimToken = UUID.randomUUID();
+        String jsonPayload = "{\"authentic\":\"payload\"}";
+
+        DlqEvidenceService.EncryptedPayloadResult result = service.encryptAndStorePayload(msgId, claimToken, jsonPayload);
+
+        DlqArchiveRecordEntity entity = new DlqArchiveRecordEntity(
+                msgId,
+                "openautomate.worker.dispatch",
+                "execution.dispatch.test",
+                "Tamper test",
+                result.storagePath(),
+                result.payloadSha256()
+        );
+        entity.setStatus("ARCHIVED");
+        final DlqArchiveRecordEntity savedEntity = dlqRepository.save(entity);
+
+        // Tamper with the last byte of the encrypted file (corrupting the GCM authentication tag)
+        Path filePath = Path.of(result.storagePath());
+        byte[] fileBytes = Files.readAllBytes(filePath);
+        fileBytes[fileBytes.length - 1] ^= 0x55;
+        Files.write(filePath, fileBytes);
+
+        assertThatThrownBy(() -> service.readAndDecryptPayload(savedEntity.getId()))
+                .isInstanceOf(SecurityException.class)
+                .hasMessageContaining("DLQ payload decryption failed");
     }
 }
 

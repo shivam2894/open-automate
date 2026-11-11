@@ -181,9 +181,9 @@ public class ExecutionRecoveryService {
                     securityAuditService.recordAuditEvent(
                             "STARTUP_RECOVERY_COMPLETED",
                             null,
+                            "system:reconciliation",
                             null,
-                            null,
-                            null,
+                            "execution-recovery",
                             Map.of(
                                     "nodeId", localNodeId,
                                     "recoveredExecutions", recoveredExecutions,
@@ -258,7 +258,7 @@ public class ExecutionRecoveryService {
                         securityAuditService.recordProjectAuditEvent(
                                 "EXECUTION_RECOVERED_LEASE_EXPIRED",
                                 null,
-                                null,
+                                "system:reconciliation",
                                 projectId,
                                 Map.of(
                                         "executionId", executionId,

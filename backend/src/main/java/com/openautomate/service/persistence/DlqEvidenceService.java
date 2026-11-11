@@ -8,9 +8,11 @@ import com.openautomate.repository.entity.SecurityAuditEventEntity;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import javax.crypto.AEADBadTagException;
 import javax.crypto.Cipher;
 import javax.crypto.KeyGenerator;
 import javax.crypto.SecretKey;
@@ -22,10 +24,12 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.nio.file.StandardCopyOption;
+import java.security.GeneralSecurityException;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.security.SecureRandom;
 import java.time.Instant;
+import java.util.Base64;
 import java.util.HexFormat;
 import java.util.Objects;
 import java.util.Optional;
@@ -48,6 +52,7 @@ public class DlqEvidenceService {
     private final Path dlqStorageRoot;
     private final Path realDlqStorageRoot;
     private final SecretKey secretKey;
+    private final SecretKey legacySecretKey;
     private final SecureRandom secureRandom = new SecureRandom();
     private final DlqArchiveRecordJpaRepository dlqRepository;
     private final SecurityAuditEventJpaRepository auditRepository;
@@ -59,7 +64,10 @@ public class DlqEvidenceService {
     public DlqEvidenceService(OpenAutomateProperties properties,
                               DlqArchiveRecordJpaRepository dlqRepository,
                               SecurityAuditEventJpaRepository auditRepository,
-                              OutboxInboxPersistenceService outboxService) {
+                              OutboxInboxPersistenceService outboxService,
+                              @Value("${openautomate.security.dlq.encryption-key:#{null}}") String configuredKey,
+                              @Value("${openautomate.security.dlq.legacy-encryption-key:#{null}}") String configuredLegacyKey,
+                              @Value("${spring.profiles.active:dev}") String activeProfile) {
         this.dlqRepository = dlqRepository;
         this.auditRepository = auditRepository;
         this.outboxService = outboxService;
@@ -78,17 +86,16 @@ public class DlqEvidenceService {
             throw new IllegalStateException("Failed to resolve real path for DLQ storage root: " + this.dlqStorageRoot, e);
         }
 
-        // AES-256 key initialization
-        byte[] keyBytes = new byte[32];
-        byte[] seed = "OpenAutomate-ClusterStorageRootKey-Phase03".getBytes(StandardCharsets.UTF_8);
-        System.arraycopy(seed, 0, keyBytes, 0, Math.min(seed.length, 32));
-        this.secretKey = new SecretKeySpec(keyBytes, "AES");
+        this.secretKey = resolveSecretKey(configuredKey, activeProfile);
+        this.legacySecretKey = resolveLegacySecretKey(configuredLegacyKey);
     }
 
     public DlqEvidenceService(Path storageRoot,
                               DlqArchiveRecordJpaRepository dlqRepository,
                               SecurityAuditEventJpaRepository auditRepository,
-                              OutboxInboxPersistenceService outboxService) {
+                              OutboxInboxPersistenceService outboxService,
+                              String configuredKey,
+                              String configuredLegacyKey) {
         this.dlqRepository = dlqRepository;
         this.auditRepository = auditRepository;
         this.outboxService = outboxService;
@@ -100,10 +107,88 @@ public class DlqEvidenceService {
             throw new IllegalStateException("Failed to resolve real path for DLQ storage root: " + this.dlqStorageRoot, e);
         }
 
-        byte[] keyBytes = new byte[32];
-        byte[] seed = "OpenAutomate-ClusterStorageRootKey-Phase03".getBytes(StandardCharsets.UTF_8);
-        System.arraycopy(seed, 0, keyBytes, 0, Math.min(seed.length, 32));
-        this.secretKey = new SecretKeySpec(keyBytes, "AES");
+        this.secretKey = resolveSecretKey(configuredKey, "test");
+        this.legacySecretKey = resolveLegacySecretKey(configuredLegacyKey);
+    }
+
+    public DlqEvidenceService(Path storageRoot,
+                              DlqArchiveRecordJpaRepository dlqRepository,
+                              SecurityAuditEventJpaRepository auditRepository,
+                              OutboxInboxPersistenceService outboxService,
+                              String configuredKey) {
+        this(storageRoot, dlqRepository, auditRepository, outboxService, configuredKey, null);
+    }
+
+    public DlqEvidenceService(Path storageRoot,
+                              DlqArchiveRecordJpaRepository dlqRepository,
+                              SecurityAuditEventJpaRepository auditRepository,
+                              OutboxInboxPersistenceService outboxService) {
+        this(storageRoot, dlqRepository, auditRepository, outboxService, null, null);
+    }
+
+    private static SecretKey resolveSecretKey(String configuredKey, String activeProfile) {
+        String key = configuredKey;
+        if (key == null || key.isBlank()) {
+            key = System.getenv("OPENAUTOMATE_DLQ_ENCRYPTION_KEY");
+        }
+
+        if (key != null && !key.isBlank()) {
+            byte[] keyBytes = decodeKeyBytes(key.trim());
+            if (keyBytes.length != 32) {
+                throw new IllegalStateException("Invalid DLQ AES-256 key configuration: Decoded key length is " +
+                        keyBytes.length + " bytes; exactly 32 bytes (256 bits) required.");
+            }
+            return new SecretKeySpec(keyBytes, "AES");
+        }
+
+        // Missing key validation
+        if ("prod".equalsIgnoreCase(activeProfile) || "production".equalsIgnoreCase(activeProfile)) {
+            throw new IllegalStateException("Mandatory DLQ encryption key [openautomate.security.dlq.encryption-key / OPENAUTOMATE_DLQ_ENCRYPTION_KEY] is missing in production profile.");
+        }
+
+        log.warn("DLQ encryption key not configured; using development fallback key. Configure OPENAUTOMATE_DLQ_ENCRYPTION_KEY for production deployments.");
+        byte[] devBytes = new byte[32];
+        byte[] devSeed = "OpenAutomate-DevDLQ-Key-NonProduction".getBytes(StandardCharsets.UTF_8);
+        System.arraycopy(devSeed, 0, devBytes, 0, Math.min(devSeed.length, 32));
+        return new SecretKeySpec(devBytes, "AES");
+    }
+
+    private static SecretKey resolveLegacySecretKey(String configuredLegacyKey) {
+        String key = configuredLegacyKey;
+        if (key == null || key.isBlank()) {
+            key = System.getenv("OPENAUTOMATE_DLQ_LEGACY_ENCRYPTION_KEY");
+        }
+        if (key == null || key.isBlank()) {
+            return null;
+        }
+        byte[] keyBytes = decodeKeyBytes(key.trim());
+        if (keyBytes.length != 32) {
+            throw new IllegalStateException("Invalid legacy DLQ AES-256 key configuration: Decoded key length is " +
+                    keyBytes.length + " bytes; exactly 32 bytes (256 bits) required.");
+        }
+        return new SecretKeySpec(keyBytes, "AES");
+    }
+
+    private static byte[] decodeKeyBytes(String keyStr) {
+        // 1. Try 64-char Hex
+        if (keyStr.length() == 64 && keyStr.matches("^[0-9a-fA-F]+$")) {
+            return HexFormat.of().parseHex(keyStr);
+        }
+        // 2. Try Base64
+        try {
+            byte[] decoded = Base64.getDecoder().decode(keyStr);
+            if (decoded.length == 32) {
+                return decoded;
+            }
+        } catch (IllegalArgumentException ignored) {}
+
+        // 3. Raw 32 UTF-8 bytes
+        byte[] utf8Bytes = keyStr.getBytes(StandardCharsets.UTF_8);
+        if (utf8Bytes.length == 32) {
+            return utf8Bytes;
+        }
+
+        throw new IllegalStateException("Unable to decode DLQ encryption key: Expected 64-character hex string, 44-character Base64 string, or 32 raw UTF-8 bytes.");
     }
 
     /**
@@ -182,10 +267,27 @@ public class DlqEvidenceService {
             System.arraycopy(fileBytes, 0, iv, 0, GCM_IV_LENGTH_BYTES);
             System.arraycopy(fileBytes, GCM_IV_LENGTH_BYTES, ciphertextWithTag, 0, ciphertextWithTag.length);
 
-            Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
-            GCMParameterSpec spec = new GCMParameterSpec(GCM_TAG_LENGTH_BITS, iv);
-            cipher.init(Cipher.DECRYPT_MODE, secretKey, spec);
-            byte[] decrypted = cipher.doFinal(ciphertextWithTag);
+            byte[] decrypted;
+            try {
+                Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
+                GCMParameterSpec spec = new GCMParameterSpec(GCM_TAG_LENGTH_BITS, iv);
+                cipher.init(Cipher.DECRYPT_MODE, secretKey, spec);
+                decrypted = cipher.doFinal(ciphertextWithTag);
+            } catch (GeneralSecurityException ex) {
+                if (legacySecretKey != null) {
+                    try {
+                        Cipher legacyCipher = Cipher.getInstance("AES/GCM/NoPadding");
+                        GCMParameterSpec legacySpec = new GCMParameterSpec(GCM_TAG_LENGTH_BITS, iv);
+                        legacyCipher.init(Cipher.DECRYPT_MODE, legacySecretKey, legacySpec);
+                        decrypted = legacyCipher.doFinal(ciphertextWithTag);
+                        log.info("Decrypted historical DLQ payload for record {} using externally supplied legacy key", dlqRecordId);
+                    } catch (Exception legacyEx) {
+                        throw new SecurityException("DLQ payload decryption failed with both primary and configured legacy keys: " + ex.getMessage(), ex);
+                    }
+                } else {
+                    throw new SecurityException("DLQ payload decryption failed with primary key, and no legacy key is configured [openautomate.security.dlq.legacy-encryption-key / OPENAUTOMATE_DLQ_LEGACY_ENCRYPTION_KEY]: " + ex.getMessage(), ex);
+                }
+            }
 
             String computedSha256 = computeSha256(decrypted);
             if (!computedSha256.equalsIgnoreCase(record.getPayloadSha256())) {

@@ -447,8 +447,8 @@ public class ClusterSchedulerLeaderService implements DisposableBean {
                 securityAuditService.recordAuditEvent(
                         eventType,
                         null,
-                        "system",
-                        "127.0.0.1",
+                        "system:scheduler",
+                        null,
                         "cluster-scheduler",
                         Map.of(
                                 "nodeId", getNodeId(),

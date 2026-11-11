@@ -44,10 +44,56 @@ public interface ExecutionWorkerJpaRepository extends JpaRepository<ExecutionWor
     List<ExecutionWorkerEntity> findStaleActiveWorkers(@Param("threshold") Instant threshold);
 
     @Modifying
+    @Query("UPDATE ExecutionWorkerEntity w SET w.status = :newStatus, w.drainedAt = :now, w.updatedAt = :now " +
+           "WHERE w.workerId = :workerId AND w.workerIncarnationId = :workerIncarnationId AND w.status = :expectedStatus")
+    int transitionStatusIfStatus(@Param("workerId") String workerId,
+                                 @Param("workerIncarnationId") String workerIncarnationId,
+                                 @Param("expectedStatus") WorkerStatus expectedStatus,
+                                 @Param("newStatus") WorkerStatus newStatus,
+                                 @Param("now") Instant now);
+
+    @Modifying(clearAutomatically = true)
+    @Query(value = "UPDATE public.execution_workers SET " +
+                   "status = 'DRAINING', " +
+                   "drain_started_at = COALESCE(drain_started_at, clock_timestamp()), " +
+                   "drained_at = NULL, " +
+                   "updated_at = clock_timestamp() " +
+                   "WHERE worker_id = :workerId AND worker_incarnation_id = :workerIncarnationId " +
+                   "AND status IN ('REGISTERED', 'ONLINE', 'BUSY', 'DRAINING') AND is_fenced = false",
+           nativeQuery = true)
+    int initiateDrainDbClock(@Param("workerId") String workerId,
+                             @Param("workerIncarnationId") String workerIncarnationId);
+
+    @Modifying(clearAutomatically = true)
+    @Query(value = "UPDATE public.execution_workers SET " +
+                   "status = :newStatus, " +
+                   "drained_at = clock_timestamp(), " +
+                   "updated_at = clock_timestamp() " +
+                   "WHERE worker_id = :workerId AND worker_incarnation_id = :workerIncarnationId " +
+                   "AND status = :expectedStatus AND is_fenced = false",
+           nativeQuery = true)
+    int completeDrainDbClock(@Param("workerId") String workerId,
+                             @Param("workerIncarnationId") String workerIncarnationId,
+                             @Param("expectedStatus") String expectedStatus,
+                             @Param("newStatus") String newStatus);
+
+    @Modifying(clearAutomatically = true)
+    @Query(value = "UPDATE public.execution_workers SET " +
+                   "status = CASE WHEN active_concurrency >= max_concurrency THEN 'BUSY' ELSE 'ONLINE' END, " +
+                   "drain_started_at = NULL, " +
+                   "drained_at = NULL, " +
+                   "updated_at = clock_timestamp() " +
+                   "WHERE worker_id = :workerId AND worker_incarnation_id = :workerIncarnationId " +
+                   "AND status = 'DRAINING' AND is_fenced = false",
+           nativeQuery = true)
+    int resumeDrainDbClock(@Param("workerId") String workerId,
+                           @Param("workerIncarnationId") String workerIncarnationId);
+
+    @Modifying(clearAutomatically = true)
     @Query("DELETE FROM ExecutionWorkerEntity w WHERE w.status = 'TERMINATED' AND w.terminatedAt < :cutoff")
     int pruneTerminatedWorkers(@Param("cutoff") Instant cutoff);
 
-    @Modifying
+    @Modifying(clearAutomatically = true)
     @Query("UPDATE ExecutionWorkerEntity w SET w.status = :newStatus, w.terminatedAt = :now, w.sessionTokenHash = null, w.isFenced = true " +
            "WHERE w.workerId = :workerId AND w.status NOT IN :excludedStatuses")
     int terminatePriorIncarnations(@Param("workerId") String workerId,

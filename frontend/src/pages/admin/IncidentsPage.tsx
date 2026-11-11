@@ -162,6 +162,7 @@ export const IncidentsPage: React.FC = () => {
           <option value="INVESTIGATING">INVESTIGATING</option>
           <option value="RESOLVED">RESOLVED</option>
           <option value="CLOSED">CLOSED</option>
+          <option value="SUPERSEDED">SUPERSEDED</option>
         </select>
 
         <select
@@ -239,6 +240,8 @@ export const IncidentsPage: React.FC = () => {
                             ? 'bg-purple-500/10 text-purple-300 border border-purple-500/30'
                             : inc.status === 'RESOLVED'
                             ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/30'
+                            : inc.status === 'SUPERSEDED'
+                            ? 'bg-indigo-500/10 text-indigo-400 border border-indigo-500/30'
                             : 'bg-muted/30 text-muted-foreground border border-border'
                         }`}
                       >

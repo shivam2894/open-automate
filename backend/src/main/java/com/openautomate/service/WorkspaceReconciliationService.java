@@ -19,6 +19,8 @@ import org.springframework.util.FileSystemUtils;
 
 import java.io.IOException;
 import java.nio.file.*;
+import java.nio.file.attribute.BasicFileAttributeView;
+import java.nio.file.attribute.BasicFileAttributes;
 import java.time.Instant;
 import java.util.*;
 import java.util.concurrent.locks.ReentrantLock;
@@ -234,14 +236,14 @@ public class WorkspaceReconciliationService {
 
             String classification = classifyDirectoryContents(canonicalCandidate);
 
-            // Move to quarantine
+            // Move to quarantine with SecureDirectoryStream descriptor pinning
             Path quarantineDir = canonicalRoot.resolve(QUARANTINE_DIR_NAME);
             Files.createDirectories(quarantineDir);
 
             String quarantineDestName = dirName + "_" + Instant.now().toEpochMilli() + "_" + UUID.randomUUID().toString().substring(0, 8);
             Path destination = quarantineDir.resolve(quarantineDestName);
 
-            Files.move(canonicalCandidate, destination, StandardCopyOption.ATOMIC_MOVE);
+            moveDirectoryToQuarantineSecure(canonicalRoot, Paths.get(dirName), quarantineDir, Paths.get(quarantineDestName));
 
             // Calculate directory metrics excluding metadata file
             DirectoryMetrics metrics = calculateDirectoryMetrics(destination);
@@ -254,7 +256,7 @@ public class WorkspaceReconciliationService {
             } catch (Exception ignored) {
                 // Background execution or test context without active session
             }
-            String operatorEmail = user != null ? user.getEmail() : "system";
+            String operatorEmail = user != null ? user.getEmail() : "system:reconciliation";
 
             // Write canonical .quarantine-info.json metadata
             QuarantineInfo metadata = new QuarantineInfo(
@@ -277,8 +279,8 @@ public class WorkspaceReconciliationService {
                         "ORPHANED_WORKSPACE_QUARANTINED",
                         user != null ? user.getId() : null,
                         operatorEmail,
-                        "127.0.0.1",
-                        "System/Reconciliation",
+                        null,
+                        null,
                         Map.of(
                                 "originalPath", canonicalCandidate.toString(),
                                 "quarantinedPath", destination.toString(),
@@ -292,6 +294,31 @@ public class WorkspaceReconciliationService {
 
             log.info("Quarantined orphaned workspace '{}' -> '{}'", canonicalCandidate, destination);
             return new QuarantineResult(dirName, destination.toString(), "QUARANTINED", "Successfully moved to quarantine");
+        } catch (SecurityException | UnsupportedOperationException ex) {
+            log.error("Quarantine operation failed closed for candidate '{}': {}", dirName, ex.getMessage());
+            UserEntity user = null;
+            try {
+                if (securityService != null) {
+                    user = securityService.getCurrentUser();
+                }
+            } catch (Exception ignored) {}
+            String operatorEmail = (user != null) ? user.getEmail() : "system:reconciliation";
+            if (auditService != null) {
+                auditService.recordAuditEvent(
+                        "ORPHANED_WORKSPACE_QUARANTINE_FAILED",
+                        user != null ? user.getId() : null,
+                        operatorEmail,
+                        null,
+                        null,
+                        Map.of(
+                                "directoryName", dirName,
+                                "candidatePath", canonicalCandidate != null ? canonicalCandidate.toString() : dirName,
+                                "reason", ex.getMessage(),
+                                "status", "FAILED_SECURITY"
+                        )
+                );
+            }
+            throw ex;
         } catch (IOException e) {
             log.error("Failed to quarantine orphaned directory: {}", candidate, e);
             throw new RuntimeException("Failed to quarantine directory: " + e.getMessage(), e);
@@ -523,9 +550,9 @@ public class WorkspaceReconciliationService {
                 auditService.recordAuditEvent(
                         "ORPHANED_DIRECTORY_PURGED",
                         user != null ? user.getId() : null,
-                        user != null ? user.getEmail() : "admin",
-                        "127.0.0.1",
-                        "AdminPurge",
+                        user != null ? user.getEmail() : "system:reconciliation",
+                        null,
+                        null,
                         Map.of(
                                 "quarantineId", quarantineId,
                                 "originalDirName", meta.originalDirName(),
@@ -603,5 +630,40 @@ public class WorkspaceReconciliationService {
         } catch (IOException e) {
             return "ORPHAN_MANUAL_REVIEW_REQUIRED";
         }
+    }
+
+    /**
+     * Executes atomic directory movement to quarantine using descriptor-relative SecureDirectoryStream
+     * when supported by the underlying filesystem provider, eliminating TOCTOU path-string substitution races.
+     * Validates that the candidate is not a symlink (LinkOption.NOFOLLOW_LINKS).
+     * Falls back safely with capability logging if SecureDirectoryStream is unsupported by the platform.
+     */
+    protected boolean moveDirectoryToQuarantineSecure(Path canonicalRoot, Path candidateDirName, Path quarantineDir, Path targetName) throws IOException {
+        try (DirectoryStream<Path> rootStream = Files.newDirectoryStream(canonicalRoot);
+             DirectoryStream<Path> targetStream = Files.newDirectoryStream(quarantineDir)) {
+
+            if (rootStream instanceof SecureDirectoryStream<Path> sdsRoot &&
+                targetStream instanceof SecureDirectoryStream<Path> sdsTarget) {
+
+                BasicFileAttributeView view = sdsRoot.getFileAttributeView(candidateDirName, BasicFileAttributeView.class, LinkOption.NOFOLLOW_LINKS);
+                BasicFileAttributes attrs = view.readAttributes();
+                if (attrs.isSymbolicLink()) {
+                    throw new SecurityException("Quarantine candidate is a symbolic link; symlink substitution attack detected.");
+                }
+                if (!attrs.isDirectory()) {
+                    throw new SecurityException("Quarantine candidate is not a directory.");
+                }
+
+                sdsRoot.move(candidateDirName, sdsTarget, targetName);
+                log.info("Quarantined directory via SecureDirectoryStream descriptor pinning: {} -> {}", candidateDirName, targetName);
+                return true;
+            }
+        }
+
+        // Fail closed for filesystems without SecureDirectoryStream support (e.g. non-POSIX or virtual FS)
+        log.error("Underlying filesystem provider does not support SecureDirectoryStream handle descriptor pinning; failing closed to eliminate TOCTOU path-string substitution races.");
+        throw new UnsupportedOperationException(
+                "Underlying filesystem provider does not support SecureDirectoryStream handle descriptor pinning required for safe quarantine; operation failed closed."
+        );
     }
 }

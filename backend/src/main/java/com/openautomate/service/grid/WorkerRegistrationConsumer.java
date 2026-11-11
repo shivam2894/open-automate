@@ -51,6 +51,23 @@ public class WorkerRegistrationConsumer {
     public void registerHandler() {
         inboxConsumer.registerHandler("com.openautomate.worker.registered", this::handleRegistration);
         inboxConsumer.registerHandler("worker.register", this::handleRegistration);
+        inboxConsumer.registerHandler("com.openautomate.worker.drain_completed", this::handleDrainCompleted);
+        inboxConsumer.registerHandler("worker.drain_completed", this::handleDrainCompleted);
+    }
+
+    public void handleDrainCompleted(JsonNode node) {
+        try {
+            JsonNode data = node.has("data") ? node.get("data") : node;
+            String workerId = getField(data, "worker_id", "workerId");
+            String incarnationId = getField(data, "worker_incarnation_id", "workerIncarnationId");
+            if (workerId != null && incarnationId != null) {
+                workerRegistryService.completeDrain(workerId, incarnationId);
+            } else {
+                log.warn("Missing workerId or incarnationId in drain completion event: {}", node);
+            }
+        } catch (Exception ex) {
+            log.error("Failed to process worker.drain_completed event: {}", ex.getMessage(), ex);
+        }
     }
 
     public void handleRegistration(JsonNode node) {

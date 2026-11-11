@@ -34,6 +34,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -584,9 +585,9 @@ public class GridExecutionRecoveryService {
                 auditService.recordAuditEvent(
                         "GRID_WORKER_OFFLINE",
                         null,
+                        "system:worker-grid",
                         null,
-                        null,
-                        null,
+                        "worker-health-monitor",
                         Map.of(
                                 "workerId", worker.getWorkerId(),
                                 "workerIncarnationId", worker.getWorkerIncarnationId(),
@@ -683,13 +684,17 @@ public class GridExecutionRecoveryService {
         if (auditService != null) {
             try {
                 String projectId = execution.getProject() != null ? execution.getProject().getId() : null;
+                Map<String, Object> enrichedDetails = new LinkedHashMap<>(details != null ? details : Map.of());
+                if (projectId != null) {
+                    enrichedDetails.put("projectId", projectId);
+                }
                 auditService.recordAuditEvent(
                         action,
                         null,
-                        projectId,
+                        "system:reconciliation",
                         null,
-                        null,
-                        details);
+                        "grid-recovery",
+                        enrichedDetails);
             } catch (Exception ex) {
                 log.warn("Failed to record recovery audit event {}: {}", action, ex.getMessage());
             }

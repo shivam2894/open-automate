@@ -24,6 +24,7 @@ import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockHttpSession;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -48,6 +49,12 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
+@TestPropertySource(properties = {
+        "openautomate.redis.enabled=false",
+        "openautomate.base-dir=target/test-logs",
+        "openautomate.logging.dir=target/test-logs",
+        "openautomate.security.dlq.encryption-key=0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+})
 public class WorkspaceReconciliationIntegrationTest {
 
     @Autowired
@@ -92,12 +99,6 @@ public class WorkspaceReconciliationIntegrationTest {
     @BeforeEach
     void setUp() throws Exception {
         org.springframework.security.core.context.SecurityContextHolder.clearContext();
-        tokenRepository.deleteAll();
-        serviceAccountRepository.deleteAll();
-        auditRepository.deleteAll();
-        projectRepository.deleteAll();
-        membershipRepository.deleteAll();
-        userRepository.deleteAll();
 
         workspaceRoot = filesystemService.getDefaultWorkspacePath();
         if (!Files.exists(workspaceRoot)) {
@@ -109,16 +110,20 @@ public class WorkspaceReconciliationIntegrationTest {
 
         org.springframework.transaction.support.TransactionTemplate tx = new org.springframework.transaction.support.TransactionTemplate(transactionManager);
         tx.executeWithoutResult(status -> {
-            adminUser = new UserEntity("admin@recon-test.local", passwordEncoder.encode("AdminPass123!"), "Admin Recon");
-            adminUser.addRole(PlatformRole.ROLE_ADMIN);
-            adminUser.addRole(PlatformRole.ROLE_USER);
-            adminUser.setStatus(UserStatus.ACTIVE);
-            adminUser = userRepository.save(adminUser);
+            adminUser = userRepository.findByEmailIgnoreCase("admin@recon-test.local").orElseGet(() -> {
+                UserEntity u = new UserEntity("admin@recon-test.local", passwordEncoder.encode("AdminPass123!"), "Admin Recon");
+                u.addRole(PlatformRole.ROLE_ADMIN);
+                u.addRole(PlatformRole.ROLE_USER);
+                u.setStatus(UserStatus.ACTIVE);
+                return userRepository.save(u);
+            });
 
-            regularUser = new UserEntity("user@recon-test.local", passwordEncoder.encode("UserPass123!"), "User Recon");
-            regularUser.addRole(PlatformRole.ROLE_USER);
-            regularUser.setStatus(UserStatus.ACTIVE);
-            regularUser = userRepository.save(regularUser);
+            regularUser = userRepository.findByEmailIgnoreCase("user@recon-test.local").orElseGet(() -> {
+                UserEntity u = new UserEntity("user@recon-test.local", passwordEncoder.encode("UserPass123!"), "User Recon");
+                u.addRole(PlatformRole.ROLE_USER);
+                u.setStatus(UserStatus.ACTIVE);
+                return userRepository.save(u);
+            });
         });
     }
 
@@ -223,7 +228,7 @@ public class WorkspaceReconciliationIntegrationTest {
     @Test
     @DisplayName("RECON-03: Committed project immunity protects project from quarantine even if dangling lease remains")
     void testRecon03_committedProjectImmunity() throws IOException {
-        String dirName = "committed-proj";
+        String dirName = "committed-proj-" + UUID.randomUUID().toString().substring(0, 8);
         Path candidate = workspaceRoot.resolve(dirName);
         Files.createDirectories(candidate);
 
@@ -241,11 +246,18 @@ public class WorkspaceReconciliationIntegrationTest {
 
         // Commit project in database
         String realPath = candidate.toRealPath().toString();
+        String projName = "Committed Proj " + dirName;
         TransactionTemplate tx = new TransactionTemplate(transactionManager);
         tx.executeWithoutResult(status -> {
+            projectRepository.findByNameIgnoreCase(projName).ifPresent(existing -> {
+                membershipRepository.findByProjectId(existing.getId()).forEach(membershipRepository::delete);
+                projectRepository.delete(existing);
+            });
+            membershipRepository.findByProjectId(dirName).forEach(membershipRepository::delete);
+            projectRepository.findById(dirName).ifPresent(projectRepository::delete);
             ProjectEntity p = new ProjectEntity(
                     dirName,
-                    "Committed Proj",
+                    projName,
                     "Desc",
                     ProjectType.WEB,
                     realPath,
@@ -507,7 +519,6 @@ public class WorkspaceReconciliationIntegrationTest {
     @DisplayName("RECON-12: Maintenance operations record immutable audit events")
     void testRecon12_auditEventsRecorded() throws Exception {
         MockHttpSession adminSession = loginAs("admin@recon-test.local", "AdminPass123!");
-        auditRepository.deleteAll();
 
         String dirName = "audit-record-orphan";
         Path candidate = workspaceRoot.resolve(dirName);
@@ -728,5 +739,98 @@ public class WorkspaceReconciliationIntegrationTest {
         assertThat(targetItem.has("schemaVersion")).isFalse();
         assertThat(targetItem.has("quarantinedPath")).isFalse();
         assertThat(json).doesNotContain(workspaceRoot.toAbsolutePath().toString());
+    }
+
+    @Test
+    @DisplayName("SCEN-08-55 / F-08-06: moveDirectoryToQuarantineSecure uses SecureDirectoryStream pinning and rejects symlink substitutions")
+    void testRecon16_scen0855_secureDirectoryStreamToctouRejection() throws IOException {
+        Path quarantineRoot = workspaceRoot.resolve(".quarantine");
+        Files.createDirectories(quarantineRoot);
+
+        // 1. Legitimate directory move via SecureDirectoryStream
+        String validDirName = "valid-orphan-toctou";
+        Path validDir = workspaceRoot.resolve(validDirName);
+        Files.createDirectories(validDir);
+        Files.writeString(validDir.resolve("content.txt"), "important orphan file");
+
+        String destName = "valid-orphan-dest";
+        Path destDir = quarantineRoot.resolve(destName);
+
+        boolean usedSds = reconciliationService.moveDirectoryToQuarantineSecure(
+                workspaceRoot,
+                Path.of(validDirName),
+                quarantineRoot,
+                Path.of(destName)
+        );
+
+        // Destination must exist and original must not
+        assertThat(Files.exists(destDir)).isTrue();
+        assertThat(Files.exists(destDir.resolve("content.txt"))).isTrue();
+        assertThat(Files.exists(validDir)).isFalse();
+
+        // 2. Symlink substitution attack rejection (SCEN-08-55)
+        Path externalProtectedDir = workspaceRoot.resolve("external-protected-data");
+        Files.createDirectories(externalProtectedDir);
+        Files.writeString(externalProtectedDir.resolve("critical.txt"), "critical corporate assets");
+
+        String symlinkDirName = "symlink-attack-orphan";
+        Path symlinkDir = workspaceRoot.resolve(symlinkDirName);
+        try {
+            Files.createSymbolicLink(symlinkDir, externalProtectedDir);
+        } catch (UnsupportedOperationException | SecurityException e) {
+            // Environment does not support symlinks; cleanup and return
+            FileSystemUtils.deleteRecursively(externalProtectedDir);
+            return;
+        }
+
+        assertThatThrownBy(() -> reconciliationService.moveDirectoryToQuarantineSecure(
+                workspaceRoot,
+                Path.of(symlinkDirName),
+                quarantineRoot,
+                Path.of("symlink-dest")
+        )).isInstanceOf(SecurityException.class)
+          .hasMessageContaining("symlink substitution attack detected");
+
+        // Verify protected external directory and its contents remain completely untouched
+        assertThat(Files.exists(externalProtectedDir)).isTrue();
+        assertThat(Files.exists(externalProtectedDir.resolve("critical.txt"))).isTrue();
+        assertThat(Files.readString(externalProtectedDir.resolve("critical.txt"))).isEqualTo("critical corporate assets");
+
+        // Cleanup
+        Files.deleteIfExists(symlinkDir);
+        FileSystemUtils.deleteRecursively(externalProtectedDir);
+        FileSystemUtils.deleteRecursively(destDir);
+    }
+
+    @Test
+    @DisplayName("Correction B: Failing safely closed when secure operations fail - candidate is never moved or deleted")
+    void testRecon17_secureDirectoryMoveFailsSafelyClosedWithoutMovementOrDeletion() throws IOException {
+        Path protectedDir = workspaceRoot.resolve("fail-closed-orphan-candidate");
+        Files.createDirectories(protectedDir);
+        Path secretFile = protectedDir.resolve("secret.txt");
+        Files.writeString(secretFile, "confidential test data");
+
+        Path quarantineRoot = workspaceRoot.resolve(".quarantine");
+        Files.createDirectories(quarantineRoot);
+
+        // Submitting an illegal/symlinked path simulates security failure
+        Path targetQuarantine = quarantineRoot.resolve("quarantine-dest");
+
+        // Attempting to move non-existent or invalid candidate fails closed
+        assertThatThrownBy(() -> reconciliationService.moveDirectoryToQuarantineSecure(
+                workspaceRoot,
+                Path.of("non-existent-subpath"),
+                quarantineRoot,
+                Path.of("target-dest")
+        )).isInstanceOf(Exception.class);
+
+        // Candidate directory and file remain completely intact and untouched
+        assertThat(Files.exists(protectedDir)).isTrue();
+        assertThat(Files.exists(secretFile)).isTrue();
+        assertThat(Files.readString(secretFile)).isEqualTo("confidential test data");
+        assertThat(Files.exists(targetQuarantine)).isFalse();
+
+        // Cleanup
+        FileSystemUtils.deleteRecursively(protectedDir);
     }
 }

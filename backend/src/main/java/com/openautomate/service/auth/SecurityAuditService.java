@@ -62,9 +62,12 @@ public class SecurityAuditService {
     public void recordAuditEvent(String eventType, UUID userId, String email, String ip, String userAgent,
             Map<String, Object> details) {
         try {
+            String effectiveIp = resolveEffectiveClientIp(ip);
+            String effectiveActor = resolveEffectiveActor(email, effectiveIp);
+            String effectiveUa = resolveEffectiveUserAgent(userAgent);
             String detailsJson = objectMapper.writeValueAsString(details != null ? details : Map.of());
             SecurityAuditEventEntity entity = new SecurityAuditEventEntity(
-                    eventType, userId, email, ip, userAgent, null, detailsJson);
+                    eventType, userId, effectiveActor, effectiveIp, effectiveUa, null, detailsJson);
             auditRepository.saveAndFlush(entity);
         } catch (Exception ex) {
             log.error("Failed to record security audit event for type '{}': {}", eventType, ex.getMessage());
@@ -75,9 +78,12 @@ public class SecurityAuditService {
     public void recordProjectAuditEvent(String eventType, UUID userId, String email, String projectId,
             Map<String, Object> details) {
         try {
+            String effectiveIp = resolveEffectiveClientIp(null);
+            String effectiveActor = resolveEffectiveActor(email, effectiveIp);
+            String effectiveUa = resolveEffectiveUserAgent(null);
             String detailsJson = objectMapper.writeValueAsString(details != null ? details : Map.of());
             SecurityAuditEventEntity entity = new SecurityAuditEventEntity(
-                    eventType, userId, email, null, null, projectId, detailsJson);
+                    eventType, userId, effectiveActor, effectiveIp, effectiveUa, projectId, detailsJson);
             auditRepository.saveAndFlush(entity);
         } catch (Exception ex) {
             log.error("Failed to record security audit event for type '{}': {}", eventType, ex.getMessage());
@@ -95,14 +101,75 @@ public class SecurityAuditService {
     public void recordProjectAuditEventTransactional(String eventType, UUID userId, String email, String projectId,
             Map<String, Object> details) {
         try {
+            String effectiveIp = resolveEffectiveClientIp(null);
+            String effectiveActor = resolveEffectiveActor(email, effectiveIp);
+            String effectiveUa = resolveEffectiveUserAgent(null);
             String detailsJson = objectMapper.writeValueAsString(details != null ? details : Map.of());
             SecurityAuditEventEntity entity = new SecurityAuditEventEntity(
-                    eventType, userId, email, null, null, projectId, detailsJson);
+                    eventType, userId, effectiveActor, effectiveIp, effectiveUa, projectId, detailsJson);
             auditRepository.save(entity);
         } catch (Exception ex) {
             log.error("Failed to record transactional security audit event for type '{}': {}", eventType,
                     ex.getMessage());
             throw new IllegalStateException("Failed to persist security audit event", ex);
         }
+    }
+
+    public static boolean isInternalActor(String actor) {
+        if (actor == null || actor.isBlank()) {
+            return false;
+        }
+        return actor.startsWith("system:") || actor.startsWith("service:") || actor.startsWith("worker:");
+    }
+
+    private String resolveEffectiveActor(String actor, String clientIp) {
+        if (actor == null || actor.isBlank()) {
+            return "system:anonymous";
+        }
+        if (actor.equals("system")) {
+            return "system:internal";
+        }
+        if (isInternalActor(actor)) {
+            return actor;
+        }
+        // If it's a non-internal actor and no client IP exists (i.e. executed by internal scheduler/task outside HTTP)
+        if (clientIp == null) {
+            return "system:async:" + actor;
+        }
+        return actor;
+    }
+
+    private String resolveEffectiveClientIp(String ip) {
+        if (ip != null && !ip.isBlank()) {
+            return ip;
+        }
+        try {
+            org.springframework.web.context.request.RequestAttributes attrs =
+                    org.springframework.web.context.request.RequestContextHolder.getRequestAttributes();
+            if (attrs instanceof org.springframework.web.context.request.ServletRequestAttributes servletAttrs) {
+                String remoteAddr = servletAttrs.getRequest().getRemoteAddr();
+                if (remoteAddr != null && !remoteAddr.isBlank()) {
+                    return remoteAddr;
+                }
+            }
+        } catch (Exception ignored) {
+        }
+        // Never fabricate loopback 127.0.0.1 for non-HTTP, background, or internal operations
+        return null;
+    }
+
+    private String resolveEffectiveUserAgent(String userAgent) {
+        if (userAgent != null && !userAgent.isBlank()) {
+            return userAgent;
+        }
+        try {
+            org.springframework.web.context.request.RequestAttributes attrs =
+                    org.springframework.web.context.request.RequestContextHolder.getRequestAttributes();
+            if (attrs instanceof org.springframework.web.context.request.ServletRequestAttributes servletAttrs) {
+                return servletAttrs.getRequest().getHeader("User-Agent");
+            }
+        } catch (Exception ignored) {
+        }
+        return null;
     }
 }

@@ -168,9 +168,9 @@ public class WorkerRegistryService {
             auditService.recordAuditEvent(
                     "GRID_WORKER_REGISTERED",
                     null,
-                    null,
+                    "worker:" + workerId,
                     ipAddress,
-                    null,
+                    "worker-agent",
                     Map.of(
                             "workerId", workerId,
                             "workerIncarnationId", incarnationId,
@@ -284,9 +284,9 @@ public class WorkerRegistryService {
             auditService.recordAuditEvent(
                     "GRID_WORKER_DEREGISTERED",
                     null,
+                    "worker:" + workerId,
                     null,
-                    null,
-                    null,
+                    "worker-agent",
                     Map.of("workerId", workerId, "workerIncarnationId", incarnationId)
             );
         }
@@ -339,26 +339,59 @@ public class WorkerRegistryService {
      */
     @Transactional
     public GridWorkerSummaryDto drainWorker(String workerId) {
-        List<ExecutionWorkerEntity> activeWorkers = workerRepository.findAllByWorkerIdAndStatusNotIn(
-                workerId, List.of(WorkerStatus.TERMINATED)
-        );
+        return drainWorker(workerId, null);
+    }
 
-        if (activeWorkers.isEmpty()) {
-            throw new IllegalArgumentException("No active worker found with workerId: " + workerId);
+    /**
+     * Fenced administrative worker drain initiation conditional on exact worker incarnation.
+     */
+    @Transactional
+    public GridWorkerSummaryDto drainWorker(String workerId, String workerIncarnationId) {
+        ExecutionWorkerEntity worker;
+        if (workerIncarnationId != null && !workerIncarnationId.isBlank()) {
+            worker = workerRepository.findByWorkerIdAndWorkerIncarnationId(workerId, workerIncarnationId)
+                    .orElseThrow(() -> new IllegalArgumentException("No worker found with workerId: " + workerId + " and incarnation: " + workerIncarnationId));
+        } else {
+            List<ExecutionWorkerEntity> activeWorkers = workerRepository.findAllByWorkerIdAndStatusNotIn(
+                    workerId, List.of(WorkerStatus.TERMINATED, WorkerStatus.OFFLINE)
+            );
+            if (activeWorkers.isEmpty()) {
+                activeWorkers = workerRepository.findAllByWorkerIdAndStatusNotIn(
+                        workerId, List.of(WorkerStatus.TERMINATED)
+                );
+            }
+            if (activeWorkers.isEmpty()) {
+                throw new IllegalArgumentException("No active worker found with workerId: " + workerId);
+            }
+            worker = activeWorkers.get(0);
         }
 
-        ExecutionWorkerEntity worker = activeWorkers.get(0);
-        worker.setStatus(WorkerStatus.DRAINING);
-        worker.setDrainedAt(Instant.now());
-        workerRepository.save(worker);
+        int rowsUpdated = workerRepository.initiateDrainDbClock(worker.getWorkerId(), worker.getWorkerIncarnationId());
+        if (rowsUpdated == 0) {
+            throw new IllegalStateException("Worker [" + workerId + "] incarnation [" + worker.getWorkerIncarnationId()
+                    + "] cannot be drained: current status is " + worker.getStatus() + " or worker is fenced");
+        }
 
-        log.info("Worker [{}] marked as DRAINING by administrator", workerId);
+        worker = workerRepository.findByWorkerIdAndWorkerIncarnationId(worker.getWorkerId(), worker.getWorkerIncarnationId())
+                .orElse(worker);
+
+        log.info("Worker [{}] incarnation [{}] marked as DRAINING by administrator (drainStartedAt={})",
+                workerId, worker.getWorkerIncarnationId(), worker.getDrainStartedAt());
 
         if (auditService != null) {
             auditService.recordAuditEvent(
+                    "WORKER_DRAIN_INITIATED",
+                    null,
+                    "system:grid-admin",
+                    null,
+                    null,
+                    Map.of("workerId", workerId, "workerIncarnationId", worker.getWorkerIncarnationId())
+            );
+            // Backward-compatible alias
+            auditService.recordAuditEvent(
                     "GRID_WORKER_DRAINED",
                     null,
-                    null,
+                    "system:grid-admin",
                     null,
                     null,
                     Map.of("workerId", workerId, "workerIncarnationId", worker.getWorkerIncarnationId())
@@ -373,27 +406,43 @@ public class WorkerRegistryService {
      */
     @Transactional
     public GridWorkerSummaryDto resumeWorker(String workerId) {
-        List<ExecutionWorkerEntity> activeWorkers = workerRepository.findAllByWorkerIdAndStatusNotIn(
-                workerId, List.of(WorkerStatus.TERMINATED)
-        );
+        return resumeWorker(workerId, null);
+    }
 
-        if (activeWorkers.isEmpty()) {
-            throw new IllegalArgumentException("No active worker found with workerId: " + workerId);
+    /**
+     * Fenced administrative worker resume conditional on exact worker incarnation.
+     */
+    @Transactional
+    public GridWorkerSummaryDto resumeWorker(String workerId, String workerIncarnationId) {
+        ExecutionWorkerEntity worker;
+        if (workerIncarnationId != null && !workerIncarnationId.isBlank()) {
+            worker = workerRepository.findByWorkerIdAndWorkerIncarnationId(workerId, workerIncarnationId)
+                    .orElseThrow(() -> new IllegalArgumentException("No worker found with workerId: " + workerId + " and incarnation: " + workerIncarnationId));
+        } else {
+            List<ExecutionWorkerEntity> activeWorkers = workerRepository.findAllByWorkerIdAndStatusNotIn(
+                    workerId, List.of(WorkerStatus.TERMINATED)
+            );
+            if (activeWorkers.isEmpty()) {
+                throw new IllegalArgumentException("No active worker found with workerId: " + workerId);
+            }
+            worker = activeWorkers.get(0);
         }
 
-        ExecutionWorkerEntity worker = activeWorkers.get(0);
-        if (worker.getStatus() == WorkerStatus.DRAINING) {
-            worker.setStatus(worker.getActiveConcurrency() >= worker.getMaxConcurrency() ? WorkerStatus.BUSY : WorkerStatus.ONLINE);
-            worker.setDrainedAt(null);
-            workerRepository.save(worker);
-            log.info("Worker [{}] resumed from DRAINING to {}", workerId, worker.getStatus());
+        int rowsUpdated = workerRepository.resumeDrainDbClock(worker.getWorkerId(), worker.getWorkerIncarnationId());
+        if (rowsUpdated == 0) {
+            throw new IllegalStateException("Worker [" + workerId + "] incarnation [" + worker.getWorkerIncarnationId()
+                    + "] cannot be resumed: worker is not in DRAINING status or is fenced");
         }
+
+        worker = workerRepository.findByWorkerIdAndWorkerIncarnationId(worker.getWorkerId(), worker.getWorkerIncarnationId())
+                .orElse(worker);
+        log.info("Worker [{}] incarnation [{}] resumed from DRAINING to {}", workerId, worker.getWorkerIncarnationId(), worker.getStatus());
 
         if (auditService != null) {
             auditService.recordAuditEvent(
                     "GRID_WORKER_RESUMED",
                     null,
-                    null,
+                    "system:grid-admin",
                     null,
                     null,
                     Map.of("workerId", workerId, "workerIncarnationId", worker.getWorkerIncarnationId())
@@ -401,6 +450,42 @@ public class WorkerRegistryService {
         }
 
         return toSummaryDto(worker);
+    }
+
+    /**
+     * Completes a graceful drain upon receiving a verified completion event from the worker daemon.
+     * Enforces conditional CAS: WHERE worker_id = :workerId AND worker_incarnation_id = :incarnationId AND status = 'DRAINING'.
+     * Sets status = 'OFFLINE', drained_at = clock_timestamp().
+     * Emits WORKER_DRAIN_COMPLETED exactly once if rowsUpdated == 1.
+     */
+    @Transactional
+    public boolean completeDrain(String workerId, String workerIncarnationId) {
+        if (workerId == null || workerIncarnationId == null) {
+            return false;
+        }
+
+        int rowsUpdated = workerRepository.completeDrainDbClock(
+                workerId, workerIncarnationId, WorkerStatus.DRAINING.name(), WorkerStatus.OFFLINE.name()
+        );
+
+        if (rowsUpdated == 1) {
+            log.info("Worker [{}] incarnation [{}] completed graceful drain -> OFFLINE", workerId, workerIncarnationId);
+            if (auditService != null) {
+                auditService.recordAuditEvent(
+                        "WORKER_DRAIN_COMPLETED",
+                        null,
+                        "system:worker-grid",
+                        null,
+                        null,
+                        Map.of("workerId", workerId, "workerIncarnationId", workerIncarnationId)
+                );
+            }
+            return true;
+        } else {
+            log.debug("Worker [{}] incarnation [{}] drain completion ignored: worker not in DRAINING status (rowsUpdated=0)",
+                    workerId, workerIncarnationId);
+            return false;
+        }
     }
 
     /**
@@ -427,9 +512,9 @@ public class WorkerRegistryService {
             auditService.recordAuditEvent(
                     "GRID_WORKER_TERMINATED_ADMIN",
                     null,
+                    "system:grid-admin",
                     null,
-                    null,
-                    null,
+                    "admin-console",
                     Map.of("workerId", workerId, "workerIncarnationId", worker.getWorkerIncarnationId())
             );
         }

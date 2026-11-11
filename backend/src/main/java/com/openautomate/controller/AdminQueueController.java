@@ -1,5 +1,7 @@
 package com.openautomate.controller;
 
+import com.openautomate.service.admin.RabbitMqQueueTelemetryService;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -17,6 +19,13 @@ import java.util.*;
 @RequestMapping("/api/v1/admin/queues")
 @PreAuthorize("hasAuthority('ROLE_DEV_ADMIN')")
 public class AdminQueueController {
+
+    private final RabbitMqQueueTelemetryService telemetryService;
+
+    @Autowired
+    public AdminQueueController(@Autowired(required = false) RabbitMqQueueTelemetryService telemetryService) {
+        this.telemetryService = telemetryService;
+    }
 
     public record QueueSummaryDto(
             String queueName,
@@ -63,7 +72,32 @@ public class AdminQueueController {
      */
     @GetMapping
     public ResponseEntity<List<QueueSummaryDto>> listQueues() {
-        return ResponseEntity.ok(CANONICAL_QUEUES);
+        if (telemetryService == null) {
+            return ResponseEntity.ok(CANONICAL_QUEUES);
+        }
+
+        List<QueueSummaryDto> liveQueues = CANONICAL_QUEUES.stream()
+                .map(q -> {
+                    var stats = telemetryService.getStatsForQueue(q.queueName());
+                    if (stats != null && stats.liveData()) {
+                        return new QueueSummaryDto(
+                                q.queueName(),
+                                q.boundExchange(),
+                                q.routingKeyPattern(),
+                                q.queueType(),
+                                stats.messagesReady(),
+                                stats.messagesUnacknowledged(),
+                                stats.totalMessages(),
+                                stats.consumers() > 0 ? stats.consumers() : q.consumers(),
+                                stats.publishRate(),
+                                stats.deliverRate()
+                        );
+                    }
+                    return q;
+                })
+                .toList();
+
+        return ResponseEntity.ok(liveQueues);
     }
 
     /**
@@ -85,6 +119,25 @@ public class AdminQueueController {
             }
         }
 
+        int ready = found.messagesReady();
+        int unack = found.messagesUnacknowledged();
+        int total = found.totalMessages();
+        int consumers = found.consumers();
+        double pubRate = found.publishRate();
+        double delRate = found.deliverRate();
+
+        if (telemetryService != null) {
+            var stats = telemetryService.getStatsForQueue(found.queueName());
+            if (stats != null && stats.liveData()) {
+                ready = stats.messagesReady();
+                unack = stats.messagesUnacknowledged();
+                total = stats.totalMessages();
+                if (stats.consumers() > 0) consumers = stats.consumers();
+                pubRate = stats.publishRate();
+                delRate = stats.deliverRate();
+            }
+        }
+
         QueueDetailDto detail = new QueueDetailDto(
                 found.queueName(),
                 found.boundExchange(),
@@ -92,12 +145,12 @@ public class AdminQueueController {
                 found.queueType(),
                 "Single active / Multi-consumer Quorum with delivery-limit",
                 "Control Plane / Worker Daemon",
-                found.messagesReady(),
-                found.messagesUnacknowledged(),
-                found.totalMessages(),
-                found.consumers(),
-                found.publishRate(),
-                found.deliverRate(),
+                ready,
+                unack,
+                total,
+                consumers,
+                pubRate,
+                delRate,
                 List.of(Map.of("channelId", "ch-1", "consumerTag", "ctag-auto", "prefetchCount", 10))
         );
 

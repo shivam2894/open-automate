@@ -7,6 +7,7 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -14,7 +15,8 @@ import org.springframework.web.bind.annotation.RestController;
 import java.util.List;
 
 /**
- * Administrative endpoints for monitoring and managing the Distributed Execution Grid.
+ * Administrative endpoints for monitoring and managing the Distributed
+ * Execution Grid.
  * Requires ROLE_ADMIN.
  */
 @RestController
@@ -28,7 +30,8 @@ public class GridWorkerAdminController {
     }
 
     /**
-     * Lists active Distributed Grid Workers, optionally including terminated workers.
+     * Lists active Distributed Grid Workers, optionally including terminated
+     * workers.
      */
     @GetMapping
     @PreAuthorize("hasRole('ADMIN')")
@@ -49,11 +52,18 @@ public class GridWorkerAdminController {
     }
 
     /**
-     * Administratively requests a worker to drain active tasks and stop accepting new ones.
+     * Administratively requests a worker to drain active tasks and stop accepting
+     * new ones.
      */
     @PostMapping("/{workerId}/drain")
     @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<GridWorkerSummaryDto> drainWorker(@PathVariable String workerId) {
+    public ResponseEntity<GridWorkerSummaryDto> drainWorker(
+            @PathVariable String workerId,
+            @RequestBody(required = false) java.util.Map<String, String> body) {
+        String incarnationId = (body != null) ? body.get("workerIncarnationId") : null;
+        if (incarnationId != null && !incarnationId.isBlank()) {
+            return ResponseEntity.ok(workerRegistryService.drainWorker(workerId, incarnationId));
+        }
         return ResponseEntity.ok(workerRegistryService.drainWorker(workerId));
     }
 
@@ -62,7 +72,13 @@ public class GridWorkerAdminController {
      */
     @PostMapping("/{workerId}/resume")
     @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<GridWorkerSummaryDto> resumeWorker(@PathVariable String workerId) {
+    public ResponseEntity<GridWorkerSummaryDto> resumeWorker(
+            @PathVariable String workerId,
+            @RequestBody(required = false) java.util.Map<String, String> body) {
+        String incarnationId = (body != null) ? body.get("workerIncarnationId") : null;
+        if (incarnationId != null && !incarnationId.isBlank()) {
+            return ResponseEntity.ok(workerRegistryService.resumeWorker(workerId, incarnationId));
+        }
         return ResponseEntity.ok(workerRegistryService.resumeWorker(workerId));
     }
 
@@ -75,4 +91,3 @@ public class GridWorkerAdminController {
         return ResponseEntity.ok(workerRegistryService.terminateWorker(workerId));
     }
 }
-

@@ -166,8 +166,8 @@ public class AdminIncidentController {
         InfrastructureIncidentEntity incident = incidentRepository.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Incident not found: " + id));
 
-        if ("CLOSED".equals(incident.getStatus())) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Cannot resolve a CLOSED incident: " + id);
+        if ("CLOSED".equals(incident.getStatus()) || "SUPERSEDED".equals(incident.getStatus())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Cannot resolve a " + incident.getStatus() + " incident: " + id);
         }
 
         String notes = (body != null) ? body.get("resolutionNotes") : null;
@@ -210,8 +210,8 @@ public class AdminIncidentController {
         InfrastructureIncidentEntity incident = incidentRepository.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Incident not found: " + id));
 
-        if (!"RESOLVED".equals(incident.getStatus())) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Only RESOLVED incidents can be CLOSED. Current status: " + incident.getStatus());
+        if (!"RESOLVED".equals(incident.getStatus()) && !"SUPERSEDED".equals(incident.getStatus())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Only RESOLVED or SUPERSEDED incidents can be CLOSED. Current status: " + incident.getStatus());
         }
 
         String postMortem = (body != null) ? body.get("postMortemNotes") : null;

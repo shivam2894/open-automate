@@ -158,10 +158,10 @@ public class ExecutionDispatchService {
             auditService.recordAuditEvent(
                     "GRID_TASK_ENQUEUED",
                     null,
-                    projectId,
+                    "system:worker-grid",
                     null,
-                    null,
-                    Map.of("executionId", executionId, "queueId", saved.getQueueId(), "engine", String.valueOf(requiredEngine))
+                    "execution-dispatcher",
+                    Map.of("executionId", executionId, "projectId", projectId, "queueId", saved.getQueueId(), "engine", String.valueOf(requiredEngine))
             );
         }
 
@@ -332,10 +332,11 @@ public class ExecutionDispatchService {
             auditService.recordAuditEvent(
                     "GRID_TASK_CLAIMED",
                     null,
-                    queueItem.getProjectId(),
+                    "worker:" + workerId,
                     null,
-                    null,
+                    "worker-execution-claim",
                     Map.of(
+                            "projectId", queueItem.getProjectId(),
                             "executionId", executionId,
                             "assignmentId", assignmentId,
                             "workerId", workerId,

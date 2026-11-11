@@ -137,6 +137,13 @@ public class AlertmanagerIncidentWebhookService {
             incidentRepository.save(exact);
             log.info("Recorded metric resolution for actively triaged incident fingerprint={} (status=INVESTIGATING preserved)",
                     fingerprint);
+        } else if ("SUPERSEDED".equals(currentStatus)) {
+            // Superseded generation: record metric resolution without altering SUPERSEDED status
+            exact.setAlertmanagerResolvedAt(effectiveEndsAt);
+            exact.setUpdatedAt(Instant.now());
+            incidentRepository.save(exact);
+            log.info("Recorded metric resolution for superseded incident fingerprint={} startsAt={} (status=SUPERSEDED preserved)",
+                    fingerprint, startsAt);
         } else {
             // Status is RESOLVED or CLOSED -> idempotent duplicate
             log.debug("Incident fingerprint={} is already in terminal state {}; ignoring duplicate resolution.",
@@ -203,9 +210,64 @@ public class AlertmanagerIncidentWebhookService {
                 return;
             }
 
+            // Check if latest generation is currently active (OPEN, ACKNOWLEDGED, INVESTIGATING)
+            boolean isLatestActive = ACTIVE_STATUSES.contains(latest.getStatus());
+            if (isLatestActive) {
+                // F-08-01: Newer generation flared up while previous generation was still active.
+                // In accordance with §4.3 Subcase B.2.d and Phase 08 supersession semantics:
+                // 1. Instantiate the fresh OPEN incident with its own distinct UUID.
+                // 2. Transition prior generation out of the partial unique index:
+                //    - status = "SUPERSEDED" (distinct non-active lifecycle status)
+                //    - superseded_at = startsAt
+                //    - superseded_by_incident_id = newIncident.getId()
+                //    - Preserve operator investigation state and notes
+                //    - Do NOT populate alertmanager_resolved_at or operator resolved_at!
+                // 3. Atomically persist prior generation transition before saving the fresh generation.
+
+                InfrastructureIncidentEntity newIncident = new InfrastructureIncidentEntity(
+                        fingerprint, alertname, severity, service, title, description
+                );
+                newIncident.setFirstSeenAt(startsAt);
+                newIncident.setLastSeenAt(startsAt);
+                newIncident.setStatus("OPEN");
+                if (labelsJson != null) newIncident.setLabels(labelsJson);
+                newIncident.setCreatedAt(startsAt);
+                newIncident.setUpdatedAt(Instant.now());
+
+                // Step 2a: Transition prior generation out of the partial unique index.
+                // Do not link supersededByIncidentId yet to prevent FK violation before new row is inserted.
+                latest.setStatus("SUPERSEDED");
+                latest.setSupersededAt(startsAt);
+                latest.setUpdatedAt(Instant.now());
+                String existingNotes = latest.getResolutionNotes();
+                String supersessionNote = "[SUPERSEDED]: Superseded by newer alert generation onset at " + startsAt;
+                latest.setResolutionNotes(existingNotes == null || existingNotes.isBlank()
+                        ? supersessionNote
+                        : existingNotes + "\n" + supersessionNote);
+
+                // Flush prior generation update so partial unique index releases active slot
+                incidentRepository.saveAndFlush(latest);
+
+                // Step 2b: Persist fresh generation into the freed unique index slot
+                incidentRepository.save(newIncident);
+
+                // Step 2c: Atomically link prior generation to fresh generation via FK
+                latest.setSupersededByIncidentId(newIncident.getId());
+                incidentRepository.saveAndFlush(latest);
+
+                log.warn("Active incident {} superseded by newer generation {} fingerprint={} startsAt={}",
+                        latest.getId(), newIncident.getId(), fingerprint, startsAt);
+                return;
+            }
+
+            // Latest incident is terminal (RESOLVED or CLOSED)
             Instant eventBoundary = latest.getAlertmanagerResolvedAt() != null
                     ? latest.getAlertmanagerResolvedAt()
-                    : (latest.getResolvedAt() != null ? latest.getResolvedAt() : latest.getCreatedAt());
+                    : (latest.getResolvedAt() != null
+                            ? latest.getResolvedAt()
+                            : (latest.getSupersededAt() != null
+                                    ? latest.getSupersededAt()
+                                    : latest.getCreatedAt()));
 
             if (!startsAt.isAfter(eventBoundary)) {
                 log.info("Safe discard: ALERTMANAGER_STALE_FIRING_DISCARDED (startsAt {} <= eventBoundary {})",
@@ -213,14 +275,14 @@ public class AlertmanagerIncidentWebhookService {
                 return;
             }
 
-            // Fresh recurring generation!
+            // Fresh recurring generation after complete resolution/closure!
             InfrastructureIncidentEntity incident = new InfrastructureIncidentEntity(
                     fingerprint, alertname, severity, service, title, description
             );
             incident.setFirstSeenAt(startsAt);
             incident.setLastSeenAt(startsAt);
             if (labelsJson != null) incident.setLabels(labelsJson);
-            incident.setCreatedAt(Instant.now());
+            incident.setCreatedAt(startsAt);
             incident.setUpdatedAt(Instant.now());
             incidentRepository.save(incident);
             log.warn("Created fresh recurring generation for fingerprint={} startsAt={}", fingerprint, startsAt);

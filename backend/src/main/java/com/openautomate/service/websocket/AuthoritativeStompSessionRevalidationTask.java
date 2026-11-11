@@ -8,7 +8,11 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
+import org.springframework.web.socket.CloseStatus;
+import org.springframework.web.socket.WebSocketSession;
 
+import java.io.IOException;
+import java.util.ArrayList;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
@@ -27,6 +31,7 @@ public class AuthoritativeStompSessionRevalidationTask {
     private final UserPlatformRoleJpaRepository roleRepository;
     private final SecurityAuditService auditService;
     private final Map<String, ActiveAdminStompSession> activeSessions = new ConcurrentHashMap<>();
+    private final Map<String, WebSocketSession> webSocketSessions = new ConcurrentHashMap<>();
 
     private volatile long lastSuccessfulDbCheckNanos = System.nanoTime();
 
@@ -39,16 +44,51 @@ public class AuthoritativeStompSessionRevalidationTask {
         this.auditService = auditService;
     }
 
+    public void registerWebSocketSession(String sessionId, WebSocketSession session) {
+        if (sessionId != null && session != null) {
+            webSocketSessions.put(sessionId, session);
+        }
+    }
+
     public void registerSession(String sessionId, UUID userId, String username) {
         if (sessionId != null && userId != null) {
             activeSessions.put(sessionId, new ActiveAdminStompSession(sessionId, userId, username, System.nanoTime()));
         }
     }
 
+    public void registerSession(String sessionId, UUID userId, String username, WebSocketSession session) {
+        registerSession(sessionId, userId, username);
+        if (session != null) {
+            registerWebSocketSession(sessionId, session);
+        }
+    }
+
     public void unregisterSession(String sessionId) {
         if (sessionId != null) {
             activeSessions.remove(sessionId);
+            webSocketSessions.remove(sessionId);
         }
+    }
+
+    public void terminateSession(String sessionId, String reason) {
+        activeSessions.remove(sessionId);
+        WebSocketSession session = webSocketSessions.remove(sessionId);
+        if (session != null && session.isOpen()) {
+            try {
+                session.close(CloseStatus.POLICY_VIOLATION.withReason(reason));
+                log.info("Closed physical WebSocket session {} with POLICY_VIOLATION: {}", sessionId, reason);
+            } catch (IOException ex) {
+                log.warn("Failed to close physical WebSocket session {}: {}", sessionId, ex.getMessage());
+            }
+        }
+    }
+
+    public boolean hasActiveSession(String sessionId) {
+        return activeSessions.containsKey(sessionId);
+    }
+
+    public int getActiveSessionCount() {
+        return activeSessions.size();
     }
 
     @Scheduled(fixedDelay = 30000)
@@ -69,18 +109,19 @@ public class AuthoritativeStompSessionRevalidationTask {
                 if (!hasRole) {
                     log.warn("Revoking active administrative STOMP session {} for user {}: ROLE_DEV_ADMIN no longer held",
                             session.sessionId(), session.username());
-                    activeSessions.remove(entry.getKey());
+                    terminateSession(entry.getKey(), "ROLE_DEV_ADMIN revoked");
 
                     if (auditService != null) {
                         auditService.recordAuditEvent(
                                 "DEV_ADMIN_SESSION_TERMINATED_ROLE_REVOCATION",
                                 session.userId(),
-                                "websocket_session",
-                                session.sessionId(),
-                                "127.0.0.1",
+                                "system:stomp-revalidation",
+                                null,
+                                "stomp-revalidation-task",
                                 Map.of(
                                         "sessionId", session.sessionId(),
                                         "userId", session.userId().toString(),
+                                        "username", session.username(),
                                         "reason", "ROLE_DEV_ADMIN revoked"
                                 )
                         );
@@ -95,7 +136,11 @@ public class AuthoritativeStompSessionRevalidationTask {
 
             if (elapsedNanos > DB_OUTAGE_TOLERANCE_NANOS) {
                 log.error("PostgreSQL outage exceeded 15s tolerance during STOMP revalidation; failing closed: terminating all administrative sessions.");
+                for (String sessId : new ArrayList<>(activeSessions.keySet())) {
+                    terminateSession(sessId, "Database outage tolerance exceeded");
+                }
                 activeSessions.clear();
+                webSocketSessions.clear();
             }
         }
     }

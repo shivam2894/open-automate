@@ -50,7 +50,25 @@ public class AdminWorkerController {
     public ResponseEntity<GridWorkerSummaryDto> drainWorker(
             @PathVariable String workerId,
             @RequestBody(required = false) Map<String, String> body) {
+        String incarnationId = (body != null) ? body.get("workerIncarnationId") : null;
+        if (incarnationId != null && !incarnationId.isBlank()) {
+            return ResponseEntity.accepted().body(workerRegistryService.drainWorker(workerId, incarnationId));
+        }
         return ResponseEntity.accepted().body(workerRegistryService.drainWorker(workerId));
+    }
+
+    /**
+     * Endpoint 4: Administratively resume a worker from DRAINING status back to active duty. Emits GRID_WORKER_RESUMED.
+     */
+    @PostMapping("/{workerId}/resume")
+    public ResponseEntity<GridWorkerSummaryDto> resumeWorker(
+            @PathVariable String workerId,
+            @RequestBody(required = false) Map<String, String> body) {
+        String incarnationId = (body != null) ? body.get("workerIncarnationId") : null;
+        if (incarnationId != null && !incarnationId.isBlank()) {
+            return ResponseEntity.ok(workerRegistryService.resumeWorker(workerId, incarnationId));
+        }
+        return ResponseEntity.ok(workerRegistryService.resumeWorker(workerId));
     }
 }
 

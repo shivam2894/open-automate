@@ -153,6 +153,7 @@ public class StaleDrainingWorkerSweeperTask {
         // 6. Security Audit Event
         if (auditService != null) {
             Map<String, Object> metadata = new LinkedHashMap<>();
+            metadata.put("worker_id", workerId);
             metadata.put("worker_incarnation_id", incarnationId);
             metadata.put("total_released_slots", totalReleasedSlots);
             metadata.put("project_decrements", projectCounts);
@@ -160,9 +161,9 @@ public class StaleDrainingWorkerSweeperTask {
             auditService.recordAuditEvent(
                     "WORKER_DRAIN_TIMEOUT_OFFLINE",
                     null,
-                    "execution_workers",
-                    workerId,
-                    "127.0.0.1",
+                    "system:worker-grid",
+                    null,
+                    "stale-draining-sweeper",
                     metadata
             );
         }

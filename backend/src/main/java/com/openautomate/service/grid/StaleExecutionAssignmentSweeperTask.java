@@ -152,9 +152,9 @@ public class StaleExecutionAssignmentSweeperTask {
                 auditService.recordAuditEvent(
                         "SYSTEM_INVARIANT_ALERT",
                         null,
+                        "system:worker-grid",
                         null,
-                        null,
-                        null,
+                        "stale-assignment-sweeper",
                         Map.of(
                                 "action", action,
                                 "executionId", executionId,

@@ -33,6 +33,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
  * If the client unsubscribes or disconnects during setup, the pending barrier is safely cancelled.
  */
 @Service
+@org.springframework.boot.autoconfigure.condition.ConditionalOnProperty(name = "openautomate.redis.enabled", havingValue = "true", matchIfMissing = true)
 public class StompSubscriptionBarrierManager {
 
     private static final Logger log = LoggerFactory.getLogger(StompSubscriptionBarrierManager.class);
@@ -66,10 +67,10 @@ public class StompSubscriptionBarrierManager {
     public StompSubscriptionBarrierManager(
             ActiveExecutionHeartbeatSweeper sweeper,
             ExecutionPubSubBridge pubSubBridge,
-            @Autowired(required = false) @Lazy @Qualifier("clientOutboundChannel") MessageChannel clientOutboundChannel,
+            @Lazy @Qualifier("clientOutboundChannel") MessageChannel clientOutboundChannel,
             @Autowired(required = false) @Lazy org.springframework.messaging.simp.broker.SimpleBrokerMessageHandler brokerMessageHandler) {
-        this.sweeper = sweeper;
-        this.pubSubBridge = pubSubBridge;
+        this.sweeper = java.util.Objects.requireNonNull(sweeper, "ActiveExecutionHeartbeatSweeper is mandatory for Redis subscription barrier");
+        this.pubSubBridge = java.util.Objects.requireNonNull(pubSubBridge, "ExecutionPubSubBridge is mandatory for Redis subscription barrier");
         this.clientOutboundChannel = clientOutboundChannel;
         this.brokerMessageHandler = brokerMessageHandler;
     }
@@ -109,11 +110,15 @@ public class StompSubscriptionBarrierManager {
                 sessionId, subscriptionId, executionId, receiptId, cancelled, completionFuture);
         pendingBarriers.put(barrierKey, barrier);
 
-        // 1. Register destination in ActiveExecutionHeartbeatSweeper
-        sweeper.registerSubscription(executionId);
+        // 1. Register destination in ActiveExecutionHeartbeatSweeper (if sweeper active)
+        if (sweeper != null) {
+            sweeper.registerSubscription(executionId);
+        }
 
-        // 2. Ensure Redis Pub/Sub subscription readiness
-        CompletableFuture<Boolean> redisReadiness = pubSubBridge.ensureSubscriptionReady(executionId);
+        // 2. Ensure Redis Pub/Sub subscription readiness (if bridge active)
+        CompletableFuture<Boolean> redisReadiness = pubSubBridge != null
+                ? pubSubBridge.ensureSubscriptionReady(executionId)
+                : CompletableFuture.completedFuture(true);
 
         redisReadiness
                 .orTimeout(DEFAULT_BARRIER_TIMEOUT_MS, TimeUnit.MILLISECONDS)
