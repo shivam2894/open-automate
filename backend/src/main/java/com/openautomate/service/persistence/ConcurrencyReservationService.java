@@ -1,11 +1,14 @@
 package com.openautomate.service.persistence;
 
+import com.openautomate.config.StartupReadinessCoordinator;
 import com.openautomate.repository.ConcurrencyReservationJpaRepository;
 import com.openautomate.repository.ProjectConcurrencyQuotaJpaRepository;
 import com.openautomate.repository.entity.ConcurrencyReservationEntity;
 import com.openautomate.repository.entity.ProjectConcurrencyQuotaEntity;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.annotation.Lazy;
 import org.springframework.dao.ConcurrencyFailureException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -31,6 +34,13 @@ public class ConcurrencyReservationService {
     private final JdbcTemplate jdbcTemplate;
     private final ConcurrencyReservationJpaRepository reservationRepository;
     private final ProjectConcurrencyQuotaJpaRepository quotaRepository;
+
+    @Autowired(required = false)
+    private StartupReadinessCoordinator startupReadinessCoordinator;
+
+    @Lazy
+    @Autowired(required = false)
+    private ConcurrencyReservationService self;
 
     public ConcurrencyReservationService(JdbcTemplate jdbcTemplate,
                                          ConcurrencyReservationJpaRepository reservationRepository,
@@ -98,11 +108,21 @@ public class ConcurrencyReservationService {
     }
 
     /**
+     * Scheduled wrapper gating quota reconciliation behind startup readiness without opening idle DB transactions.
+     */
+    @Scheduled(fixedDelay = 900000, initialDelay = 60000)
+    public void scheduledReconcileProjectQuotas() {
+        if (startupReadinessCoordinator != null && !startupReadinessCoordinator.isBackgroundSchedulingAllowed()) {
+            return;
+        }
+        (self != null ? self : this).reconcileProjectQuotas();
+    }
+
+    /**
      * Zero-Active-Safe Quota Reconciler:
      * Synchronizes project_concurrency_quotas.allocated_executions against the true count
      * of ACTIVE reservations in ascending project order.
      */
-    @Scheduled(fixedDelay = 900000) // 15 minutes
     @Transactional
     public void reconcileProjectQuotas() {
         log.info("Starting Zero-Active-Safe Quota Reconciliation");

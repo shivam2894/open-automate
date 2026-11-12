@@ -87,6 +87,10 @@ public class Stage8E11AdminProjectGovernanceSecurityIntegrationTest {
     @Autowired
     private PlatformTransactionManager transactionManager;
 
+    @Autowired(required = false)
+    @org.springframework.beans.factory.annotation.Qualifier("stringRedisStateTemplate")
+    private org.springframework.data.redis.core.StringRedisTemplate redisStateTemplate;
+
     private UserEntity platformAdmin;
     private UserEntity projectOwner;
     private UserEntity projectMember;
@@ -95,10 +99,15 @@ public class Stage8E11AdminProjectGovernanceSecurityIntegrationTest {
 
     @BeforeEach
     void setUp() {
+        if (redisStateTemplate != null) {
+            var keys = redisStateTemplate.keys("openautomate:state:ratelimit:*");
+            if (keys != null && !keys.isEmpty()) {
+                redisStateTemplate.delete(keys);
+            }
+        }
         projectRepository.deleteAll();
         membershipRepository.deleteAll();
         userRepository.deleteAll();
-        auditRepository.deleteAll();
 
         // 1. Create platform admin (not a member of test project)
         platformAdmin = new UserEntity("admin@stage8e11.local", passwordEncoder.encode("AdminPass123!"), "Platform Administrator");
@@ -126,8 +135,9 @@ public class Stage8E11AdminProjectGovernanceSecurityIntegrationTest {
         nonMemberUser = userRepository.saveAndFlush(nonMemberUser);
 
         // 5. Create test project owned by projectOwner
+        String uniqueProjectId = "proj-8e11-" + UUID.randomUUID().toString().substring(0, 8);
         testProject = new ProjectEntity(
-                "proj-8e11-alpha",
+                uniqueProjectId,
                 "Alpha Governance Project",
                 "Project for governance testing",
                 ProjectType.WEB,

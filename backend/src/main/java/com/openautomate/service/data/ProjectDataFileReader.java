@@ -99,7 +99,10 @@ public class ProjectDataFileReader {
                 }
                 projectReal = projectPath.toRealPath();
 
-                Path resolvedPath = projectPath.resolve(sanitizedRelativePath).normalize();
+                Path resolvedPath = projectReal.resolve(sanitizedRelativePath).normalize();
+                if (!resolvedPath.startsWith(projectReal)) {
+                    throw new SecurityException("Path traversal / symlink escape attempt: " + sanitizedRelativePath);
+                }
                 if (!Files.exists(resolvedPath)) {
                     throw new DataFileNotFoundException("Dataset file not found: " + sanitizedRelativePath);
                 }

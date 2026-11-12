@@ -176,7 +176,10 @@ public class WorkerCapabilityDetector {
         try (com.microsoft.playwright.Playwright pw = com.microsoft.playwright.Playwright.create()) {
             com.openautomate.model.execution.BrowserEngine engine = com.openautomate.model.execution.BrowserEngine.fromString(engineName);
             com.microsoft.playwright.BrowserType bt = engine.resolveBrowserType(pw);
-            try (com.microsoft.playwright.Browser b = bt.launch(new com.microsoft.playwright.BrowserType.LaunchOptions().setHeadless(true))) {
+            try (com.microsoft.playwright.Browser b = bt.launch(
+                    new com.microsoft.playwright.BrowserType.LaunchOptions()
+                            .setHeadless(true)
+                            .setTimeout(10_000))) {
                 return b != null;
             }
         } catch (Throwable t) {

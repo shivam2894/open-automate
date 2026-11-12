@@ -1,11 +1,13 @@
 package com.openautomate.service.messaging;
 
+import com.openautomate.config.StartupReadinessCoordinator;
 import com.openautomate.repository.entity.TransactionalOutboxEntity;
 import com.openautomate.service.persistence.ArchivalResult;
 import com.openautomate.service.persistence.DlqEvidenceService;
 import com.openautomate.service.persistence.OutboxInboxPersistenceService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
@@ -35,6 +37,9 @@ public class OutboxExpiredClaimSweeper {
     @Value("${openautomate.messaging.sweeper-enabled:true}")
     private boolean sweeperEnabled;
 
+    @Autowired(required = false)
+    private StartupReadinessCoordinator startupReadinessCoordinator;
+
     public OutboxExpiredClaimSweeper(OutboxInboxPersistenceService persistenceService,
                                      DlqEvidenceService dlqEvidenceService,
                                      @Value("${openautomate.messaging.sweeper-node-id:${openautomate.messaging.relay-node-id:control-plane-node-1}}") String sweeperNodeId) {
@@ -49,6 +54,9 @@ public class OutboxExpiredClaimSweeper {
      */
     @Scheduled(fixedDelayString = "${openautomate.messaging.sweeper-interval-ms:60000}")
     public void scheduledSweep() {
+        if (startupReadinessCoordinator != null && !startupReadinessCoordinator.isBackgroundSchedulingAllowed()) {
+            return;
+        }
         if (!sweeperEnabled) {
             return;
         }

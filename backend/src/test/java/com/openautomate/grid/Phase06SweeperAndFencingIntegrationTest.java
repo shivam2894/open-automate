@@ -66,11 +66,48 @@ public class Phase06SweeperAndFencingIntegrationTest {
     @Autowired
     private JdbcTemplate jdbcTemplate;
 
+    @Autowired
+    private ProjectMembershipJpaRepository membershipRepository;
+
+    @Autowired
+    private org.springframework.transaction.PlatformTransactionManager transactionManager;
+
+    private final java.util.List<String> createdProjectIds = new java.util.concurrent.CopyOnWriteArrayList<>();
+
     private UserEntity anchorUser;
 
     @BeforeEach
     void setUp() {
-        anchorUser = userRepository.findAll().stream().findFirst().orElseThrow();
+        anchorUser = userRepository.findAll().stream().findFirst().orElseGet(() ->
+                userRepository.saveAndFlush(new UserEntity("p06-sweeper-" + UUID.randomUUID().toString().substring(0, 8) + "@openautomate.test", "hash", "P06 Sweeper User")));
+    }
+
+    @org.junit.jupiter.api.AfterEach
+    void tearDown() {
+        for (String id : createdProjectIds) {
+            jdbcTemplate.update("DELETE FROM concurrency_reservations WHERE project_id = ?", id);
+            jdbcTemplate.update("DELETE FROM execution_worker_assignments WHERE execution_id IN (SELECT id FROM executions WHERE project_id = ?)", id);
+            jdbcTemplate.update("DELETE FROM execution_dispatch_queue WHERE project_id = ?", id);
+            jdbcTemplate.update("DELETE FROM executions WHERE project_id = ?", id);
+            jdbcTemplate.update("DELETE FROM project_concurrency_quotas WHERE project_id = ?", id);
+            jdbcTemplate.update("DELETE FROM projects WHERE id = ?", id);
+        }
+        createdProjectIds.clear();
+        jdbcTemplate.update("DELETE FROM execution_workers WHERE worker_id LIKE 'worker-%'");
+    }
+
+    private ProjectEntity saveProjectWithOwner(String projectId, String name) {
+        createdProjectIds.add(projectId);
+        return new org.springframework.transaction.support.TransactionTemplate(transactionManager).execute(status -> {
+            ProjectEntity p = new ProjectEntity(
+                    projectId, name, "Test", ProjectType.WEB, "/tmp/" + projectId,
+                    Instant.now(), Instant.now(), anchorUser.getId()
+            );
+            p = projectRepository.saveAndFlush(p);
+            membershipRepository.saveAndFlush(new ProjectMembershipEntity(
+                    projectId, anchorUser.getId(), com.openautomate.model.auth.ProjectRole.OWNER));
+            return p;
+        });
     }
 
     @Test
@@ -112,11 +149,7 @@ public class Phase06SweeperAndFencingIntegrationTest {
         String assignmentId = "asgn_" + suffix;
 
         // 1. Project & Quota
-        ProjectEntity project = new ProjectEntity(
-                projectId, "Unstarted Test " + suffix, "Test", ProjectType.WEB, "/tmp/" + projectId,
-                Instant.now(), Instant.now(), anchorUser.getId()
-        );
-        projectRepository.save(project);
+        ProjectEntity project = saveProjectWithOwner(projectId, "Unstarted Test " + suffix);
 
         ProjectConcurrencyQuotaEntity quota = new ProjectConcurrencyQuotaEntity();
         quota.setProjectId(projectId);
@@ -220,11 +253,7 @@ public class Phase06SweeperAndFencingIntegrationTest {
         String assignmentId = "asgn_" + suffix;
 
         // 1. Project & Quota
-        ProjectEntity project = new ProjectEntity(
-                projectId, "Interrupted Test " + suffix, "Test", ProjectType.WEB, "/tmp/" + projectId,
-                Instant.now(), Instant.now(), anchorUser.getId()
-        );
-        projectRepository.save(project);
+        ProjectEntity project = saveProjectWithOwner(projectId, "Interrupted Test " + suffix);
 
         ProjectConcurrencyQuotaEntity quota = new ProjectConcurrencyQuotaEntity();
         quota.setProjectId(projectId);
@@ -331,11 +360,7 @@ public class Phase06SweeperAndFencingIntegrationTest {
         String incarnationId = UUID.randomUUID().toString();
         String assignmentId = "asgn_" + suffix;
 
-        ProjectEntity project = new ProjectEntity(
-                projectId, "Test " + label + " " + suffix, "Test", ProjectType.WEB, "/tmp/" + projectId,
-                Instant.now(), Instant.now(), anchorUser.getId()
-        );
-        projectRepository.save(project);
+        ProjectEntity project = saveProjectWithOwner(projectId, "Test " + label + " " + suffix);
 
         ProjectConcurrencyQuotaEntity quota = new ProjectConcurrencyQuotaEntity();
         quota.setProjectId(projectId);

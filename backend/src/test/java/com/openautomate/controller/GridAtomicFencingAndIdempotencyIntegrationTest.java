@@ -21,6 +21,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 
 import java.time.Instant;
@@ -38,6 +39,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @SpringBootTest
 @AutoConfigureMockMvc
+@ActiveProfiles("test")
 class GridAtomicFencingAndIdempotencyIntegrationTest {
 
     @Autowired
@@ -67,6 +69,9 @@ class GridAtomicFencingAndIdempotencyIntegrationTest {
     @Autowired
     private JdbcTemplate jdbcTemplate;
 
+    @Autowired
+    private org.springframework.transaction.PlatformTransactionManager transactionManager;
+
     private String testExecutionId;
     private String testAssignmentId;
     private String testWorkerId;
@@ -84,11 +89,31 @@ class GridAtomicFencingAndIdempotencyIntegrationTest {
         testWorkerId = "worker-fenced-test";
         testIncarnationId = UUID.randomUUID().toString();
 
-        ProjectEntity project = projectRepository.findAll().stream().findFirst().orElseGet(() -> {
-            ProjectEntity p = new ProjectEntity();
-            p.setId("proj-grid-test");
-            p.setName("Grid Test Project");
-            return projectRepository.save(p);
+        ProjectEntity project = projectRepository.findById("proj-grid-test").orElseGet(() -> {
+            org.springframework.transaction.support.TransactionTemplate tx =
+                    new org.springframework.transaction.support.TransactionTemplate(transactionManager);
+            return tx.execute(status -> {
+                UUID ownerId = jdbcTemplate.query(
+                        "SELECT id FROM users ORDER BY created_at ASC LIMIT 1",
+                        (rs, rn) -> UUID.fromString(rs.getString("id"))
+                ).stream().findFirst().orElseGet(() -> {
+                    UUID id = UUID.randomUUID();
+                    jdbcTemplate.update(
+                            "INSERT INTO users (id, email, full_name, password_hash, status) VALUES (?, ?, ?, ?, 'ACTIVE')",
+                            id, "grid-fencing-" + id.toString().substring(0, 8) + "@openautomate.test", "Grid Fencing Owner", "hash"
+                    );
+                    return id;
+                });
+                jdbcTemplate.update(
+                        "INSERT INTO projects (id, name, description, project_type, filesystem_path, owner_id, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)",
+                        "proj-grid-test", "Grid Test Project " + UUID.randomUUID().toString().substring(0, 8), "desc", "WEB", "/tmp/proj-grid-test", ownerId
+                );
+                jdbcTemplate.update(
+                        "INSERT INTO project_memberships (id, project_id, user_id, role, created_at, updated_at) VALUES (?, ?, ?, 'OWNER', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)",
+                        UUID.randomUUID(), "proj-grid-test", ownerId
+                );
+                return projectRepository.findById("proj-grid-test").orElseThrow();
+            });
         });
 
         // Setup worker with active concurrency 1
@@ -663,5 +688,15 @@ class GridAtomicFencingAndIdempotencyIntegrationTest {
                         id2, testExecutionId, 2L, 1, 99, "Direct Step Duplicate", "CLICK", "PASSED"
                 )
         );
+    }
+
+    @org.junit.jupiter.api.AfterEach
+    void tearDown() {
+        stepResultRepository.deleteAll();
+        assignmentRepository.deleteAll();
+        queueRepository.deleteAll();
+        jdbcTemplate.update("DELETE FROM execution_artifacts WHERE execution_id IN (SELECT id FROM executions WHERE project_id = 'proj-grid-test')");
+        jdbcTemplate.update("DELETE FROM executions WHERE project_id = 'proj-grid-test'");
+        jdbcTemplate.update("DELETE FROM projects WHERE id = 'proj-grid-test'");
     }
 }

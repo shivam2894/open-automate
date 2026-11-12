@@ -34,6 +34,9 @@ class ImportedTracePersistenceIntegrationTest {
     private ProjectJpaRepository projectRepository;
 
     @Autowired
+    private com.openautomate.repository.ProjectMembershipJpaRepository membershipRepository;
+
+    @Autowired
     private UserJpaRepository userRepository;
 
     private ProjectEntity project;
@@ -55,6 +58,9 @@ class ImportedTracePersistenceIntegrationTest {
                 user.getId()
         );
         project = projectRepository.save(project);
+        membershipRepository.save(new com.openautomate.repository.entity.ProjectMembershipEntity(
+                project.getId(), user.getId(), com.openautomate.model.auth.ProjectRole.OWNER
+        ));
     }
 
     @Test

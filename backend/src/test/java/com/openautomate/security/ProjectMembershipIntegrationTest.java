@@ -81,6 +81,10 @@ public class ProjectMembershipIntegrationTest {
     @Autowired
     private PlatformTransactionManager transactionManager;
 
+    @Autowired(required = false)
+    @org.springframework.beans.factory.annotation.Qualifier("stringRedisStateTemplate")
+    private org.springframework.data.redis.core.StringRedisTemplate redisStateTemplate;
+
     private UserEntity ownerUser;
     private UserEntity maintainerUser;
     private UserEntity viewerUser;
@@ -95,7 +99,12 @@ public class ProjectMembershipIntegrationTest {
     @BeforeEach
     void setUp() throws Exception {
         loginAttemptService.reset();
-        auditRepository.deleteAll();
+        if (redisStateTemplate != null) {
+            var keys = redisStateTemplate.keys("openautomate:state:ratelimit:*");
+            if (keys != null && !keys.isEmpty()) {
+                redisStateTemplate.delete(keys);
+            }
+        }
         projectRepository.deleteAll();
         membershipRepository.deleteAll();
         userRepository.deleteAll();

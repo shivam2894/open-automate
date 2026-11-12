@@ -94,15 +94,24 @@ public class Stage8E10AdminUserSecurityIntegrationTest {
         @Autowired
         private PlatformTransactionManager transactionManager;
 
+        @Autowired(required = false)
+        @org.springframework.beans.factory.annotation.Qualifier("stringRedisStateTemplate")
+        private org.springframework.data.redis.core.StringRedisTemplate redisStateTemplate;
+
         private UserEntity platformAdmin;
         private UserEntity regularUser;
 
         @BeforeEach
         void setUp() {
+                if (redisStateTemplate != null) {
+                        var keys = redisStateTemplate.keys("openautomate:state:ratelimit:*");
+                        if (keys != null && !keys.isEmpty()) {
+                                redisStateTemplate.delete(keys);
+                        }
+                }
                 projectRepository.deleteAll();
                 membershipRepository.deleteAll();
                 userRepository.deleteAll();
-                auditRepository.deleteAll();
 
                 // 1. Create primary platform administrator
                 platformAdmin = new UserEntity("admin@stage8e10.local", passwordEncoder.encode("AdminPass123!"),

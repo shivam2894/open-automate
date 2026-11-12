@@ -1,6 +1,7 @@
 package com.openautomate.service.grid;
 
 import com.openautomate.config.OpenAutomateProperties;
+import com.openautomate.config.StartupReadinessCoordinator;
 import com.openautomate.exception.DatabaseClockUnavailableException;
 import com.openautomate.model.execution.ExecutionStatus;
 import com.openautomate.model.grid.AssignmentStatus;
@@ -24,6 +25,7 @@ import io.micrometer.core.instrument.Timer;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.annotation.Lazy;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
@@ -68,6 +70,13 @@ public class GridExecutionRecoveryService {
     private final ClusterSchedulerLeaderService leaderService;
     private final SecurityAuditService auditService;
     private final MeterRegistry meterRegistry;
+
+    @Autowired(required = false)
+    private StartupReadinessCoordinator startupReadinessCoordinator;
+
+    @Lazy
+    @Autowired(required = false)
+    private GridExecutionRecoveryService self;
 
     // Micrometer Metrics
     private Counter sweepsCounter;
@@ -166,6 +175,17 @@ public class GridExecutionRecoveryService {
     }
 
     /**
+     * Scheduled wrapper gating expired grid lease recovery behind startup readiness.
+     */
+    @Scheduled(scheduler = "recoveryTaskScheduler", fixedDelayString = "${openautomate.grid.recovery-interval-ms:10000}", initialDelayString = "${openautomate.grid.recovery-initial-delay-ms:5000}")
+    public int scheduledRecoverExpiredGridAssignments() {
+        if (startupReadinessCoordinator != null && !startupReadinessCoordinator.isBackgroundSchedulingAllowed()) {
+            return 0;
+        }
+        return recoverExpiredGridAssignments();
+    }
+
+    /**
      * Periodic background scanner identifying expired execution leases and
      * abandoned grid assignments.
      * Enforces bounded batch processing and executes each assignment recovery in an
@@ -173,7 +193,6 @@ public class GridExecutionRecoveryService {
      *
      * @return number of expired assignments successfully recovered
      */
-    @Scheduled(scheduler = "recoveryTaskScheduler", fixedDelayString = "${openautomate.grid.recovery-interval-ms:10000}", initialDelayString = "${openautomate.grid.recovery-initial-delay-ms:5000}")
     public int recoverExpiredGridAssignments() {
         if (!isLeaderNode()) {
             log.info(
@@ -539,6 +558,17 @@ public class GridExecutionRecoveryService {
     }
 
     /**
+     * Scheduled wrapper gating worker liveness sweep behind startup readiness without opening idle DB transactions.
+     */
+    @Scheduled(scheduler = "recoveryTaskScheduler", fixedDelayString = "${openautomate.grid.worker-sweep-interval-ms:15000}", initialDelayString = "${openautomate.grid.worker-sweep-initial-delay-ms:10000}")
+    public int scheduledSweepWorkerLiveness() {
+        if (startupReadinessCoordinator != null && !startupReadinessCoordinator.isBackgroundSchedulingAllowed()) {
+            return 0;
+        }
+        return (self != null ? self : this).sweepWorkerLiveness();
+    }
+
+    /**
      * Periodic scanner monitoring worker liveness:
      * 1. Detects workers that stopped sending heartbeats past the offline threshold
      * and marks them OFFLINE.
@@ -547,7 +577,6 @@ public class GridExecutionRecoveryService {
      *
      * @return number of workers marked offline
      */
-    @Scheduled(scheduler = "recoveryTaskScheduler", fixedDelayString = "${openautomate.grid.worker-sweep-interval-ms:15000}", initialDelayString = "${openautomate.grid.worker-sweep-initial-delay-ms:10000}")
     @Transactional
     public int sweepWorkerLiveness() {
         if (!isLeaderNode()) {
@@ -611,13 +640,23 @@ public class GridExecutionRecoveryService {
     }
 
     /**
+     * Scheduled wrapper gating orphaned artifact temp cleanup behind startup readiness.
+     */
+    @Scheduled(scheduler = "maintenanceTaskScheduler", fixedDelayString = "${openautomate.grid.artifact-sweep-interval-ms:60000}", initialDelayString = "${openautomate.grid.artifact-sweep-initial-delay-ms:30000}")
+    public int scheduledSweepIncompleteArtifacts() {
+        if (startupReadinessCoordinator != null && !startupReadinessCoordinator.isBackgroundSchedulingAllowed()) {
+            return 0;
+        }
+        return sweepIncompleteArtifacts();
+    }
+
+    /**
      * Periodic scanner safely cleaning up abandoned temporary upload files (.tmp-*)
      * left by crashed workers
      * or interrupted streaming uploads.
      *
      * @return number of deleted temporary files
      */
-    @Scheduled(scheduler = "maintenanceTaskScheduler", fixedDelayString = "${openautomate.grid.artifact-sweep-interval-ms:60000}", initialDelayString = "${openautomate.grid.artifact-sweep-initial-delay-ms:30000}")
     public int sweepIncompleteArtifacts() {
         if (!isLeaderNode()) {
             return 0;

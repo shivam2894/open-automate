@@ -1,6 +1,7 @@
 package com.openautomate.service.execution;
 
 import com.openautomate.config.OpenAutomateProperties;
+import com.openautomate.config.StartupReadinessCoordinator;
 import com.openautomate.exception.StaleWorkerFencedException;
 import com.openautomate.model.execution.ExecutionStatus;
 import com.openautomate.model.suite.SuiteExecutionStatus;
@@ -52,6 +53,9 @@ public class ExecutionHeartbeatService {
 
     private final ConcurrentHashMap<String, HeartbeatRecord> activeSuiteRegistrations = new ConcurrentHashMap<>();
     private final java.util.Set<String> fencedSuites = ConcurrentHashMap.newKeySet();
+
+    @Autowired(required = false)
+    private StartupReadinessCoordinator startupReadinessCoordinator;
 
     public static class HeartbeatRecord {
         private final String executionId;
@@ -306,6 +310,9 @@ public class ExecutionHeartbeatService {
      */
     @Scheduled(scheduler = "defaultSimpleAsyncTaskScheduler", fixedDelayString = "${openautomate.execution.heartbeat-interval-ms:20000}", initialDelay = 5000)
     public void renewAllHeartbeats() {
+        if (startupReadinessCoordinator != null && !startupReadinessCoordinator.isBackgroundSchedulingAllowed()) {
+            return;
+        }
         if (!activeRegistrations.isEmpty()) {
             for (String executionId : activeRegistrations.keySet()) {
                 try {

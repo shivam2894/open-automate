@@ -1,15 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import {
-  AlertTriangle,
-  CheckCircle2,
-  Clock,
   Search,
-  Filter,
   ShieldAlert,
-  Eye,
-  Check,
-  XCircle,
-  FileText,
   RefreshCw,
 } from 'lucide-react';
 import {

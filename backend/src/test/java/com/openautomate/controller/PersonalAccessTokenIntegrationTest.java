@@ -83,6 +83,10 @@ public class PersonalAccessTokenIntegrationTest {
     @Autowired
     private PlatformTransactionManager transactionManager;
 
+    @Autowired(required = false)
+    @org.springframework.beans.factory.annotation.Qualifier("stringRedisStateTemplate")
+    private org.springframework.data.redis.core.StringRedisTemplate redisStateTemplate;
+
     private UserEntity userA;
     private UserEntity userB;
     private UserEntity adminUser;
@@ -90,8 +94,13 @@ public class PersonalAccessTokenIntegrationTest {
 
     @BeforeEach
     void setUp() throws Exception {
+        if (redisStateTemplate != null) {
+            var keys = redisStateTemplate.keys("openautomate:state:ratelimit:*");
+            if (keys != null && !keys.isEmpty()) {
+                redisStateTemplate.delete(keys);
+            }
+        }
         tokenRepository.deleteAll();
-        auditRepository.deleteAll();
         projectRepository.deleteAll();
         membershipRepository.deleteAll();
         userRepository.deleteAll();
@@ -444,5 +453,14 @@ public class PersonalAccessTokenIntegrationTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectPayload))
                 .andExpect(status().isCreated());
+    }
+
+    @org.junit.jupiter.api.AfterEach
+    void tearDown() {
+        tokenRepository.deleteAll();
+        projectRepository.deleteAll();
+        membershipRepository.deleteAll();
+        userRepository.deleteAll();
+        projectRegistryService.clear();
     }
 }

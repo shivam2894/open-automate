@@ -7,8 +7,6 @@ import {
   RotateCcw,
   Trash2,
   ShieldCheck,
-  AlertCircle,
-  CheckCircle,
 } from 'lucide-react';
 import {
   fetchDlqRecords,
@@ -217,9 +215,11 @@ export const DlqRecordsPage: React.FC = () => {
                     <td className="px-4 py-3 text-right whitespace-nowrap space-x-1.5">
                       <button
                         onClick={() => handleInspect(record.id)}
-                        className="px-2 py-1 rounded border border-border hover:bg-surface-raised text-[11px] font-medium text-foreground transition-all"
+                        disabled={isInspecting}
+                        className="px-2 py-1 rounded border border-border hover:bg-surface-raised disabled:opacity-50 text-[11px] font-medium text-foreground transition-all inline-flex items-center gap-1"
                       >
-                        Inspect
+                        <Eye className="w-3 h-3" />
+                        {isInspecting ? 'Inspecting...' : 'Inspect'}
                       </button>
                       {record.status === 'ARCHIVED' && (
                         <>

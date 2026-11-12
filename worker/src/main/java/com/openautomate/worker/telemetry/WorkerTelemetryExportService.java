@@ -1,14 +1,23 @@
 package com.openautomate.worker.telemetry;
 
+import com.openautomate.model.execution.StepExecutionResult;
+import com.openautomate.model.execution.StepExecutionStatus;
 import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
+import io.opentelemetry.api.trace.Span;
+import io.opentelemetry.api.trace.SpanKind;
+import io.opentelemetry.api.trace.StatusCode;
+import io.opentelemetry.api.trace.Tracer;
+import io.opentelemetry.context.Context;
 import jakarta.annotation.PreDestroy;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.ThreadFactory;
@@ -34,8 +43,16 @@ public class WorkerTelemetryExportService {
     private final ArrayBlockingQueue<Runnable> workQueue;
     private final ThreadPoolExecutor executor;
     private final Counter shutdownDrainTimeoutDrops;
+    private final Tracer tracer;
 
-    public WorkerTelemetryExportService(@Autowired(required = false) MeterRegistry meterRegistry) {
+    public WorkerTelemetryExportService(MeterRegistry meterRegistry) {
+        this(meterRegistry, null);
+    }
+
+    @Autowired
+    public WorkerTelemetryExportService(@Autowired(required = false) MeterRegistry meterRegistry,
+                                        @Autowired(required = false) Tracer tracer) {
+        this.tracer = tracer;
         this.meterRegistry = meterRegistry != null ? meterRegistry : new SimpleMeterRegistry();
         this.rejectionPolicy = new InstrumentedDiscardOldestPolicy(this.meterRegistry);
         this.workQueue = new ArrayBlockingQueue<>(QUEUE_CAPACITY);
@@ -77,6 +94,68 @@ public class WorkerTelemetryExportService {
                 log.warn("Telemetry batch submission failed: {}", e.getMessage());
             }
         }
+    }
+
+    /**
+     * Emits asynchronous execution root and step spans to Grafana Alloy (/v1/traces).
+     */
+    public void exportExecutionTraceAsync(String executionId,
+                                          String assignmentId,
+                                          String workerId,
+                                          String status,
+                                          Instant startTime,
+                                          Instant endTime,
+                                          long durationMs,
+                                          List<StepExecutionResult> stepResults) {
+        if (tracer == null || executionId == null) {
+            return;
+        }
+        List<StepExecutionResult> snapshot = stepResults != null ? new ArrayList<>(stepResults) : List.of();
+        submitBatch(() -> {
+            Instant effectiveStart = startTime != null ? startTime : Instant.now();
+            Instant effectiveEnd = endTime != null ? endTime : Instant.now();
+            boolean failed = "FAILED".equalsIgnoreCase(status) || "ERROR".equalsIgnoreCase(status);
+
+            Span rootSpan = tracer.spanBuilder("worker.execution")
+                    .setSpanKind(SpanKind.CONSUMER)
+                    .setStartTimestamp(effectiveStart)
+                    .setAttribute("openautomate.execution_id", executionId)
+                    .setAttribute("openautomate.assignment_id", assignmentId != null ? assignmentId : "")
+                    .setAttribute("openautomate.worker_id", workerId != null ? workerId : "")
+                    .setAttribute("execution.status", status != null ? status : "UNKNOWN")
+                    .setAttribute("execution.failed", failed)
+                    .setAttribute("execution.duration_ms", durationMs)
+                    .setAttribute("openautomate.retain", true)
+                    .startSpan();
+
+            if (failed) {
+                rootSpan.setStatus(StatusCode.ERROR, "Execution finished with status " + status);
+            }
+
+            Context parentCtx = Context.current().with(rootSpan);
+            Instant cursor = effectiveStart;
+            for (StepExecutionResult step : snapshot) {
+                Instant stepStart = cursor;
+                long stepDur = Math.max(1L, step.getDurationMs());
+                Instant stepEnd = stepStart.plusMillis(stepDur);
+                cursor = stepEnd;
+
+                Span stepSpan = tracer.spanBuilder("worker.step." + (step.getAction() != null ? step.getAction().name() : "STEP"))
+                        .setParent(parentCtx)
+                        .setStartTimestamp(stepStart)
+                        .setAttribute("openautomate.execution_id", executionId)
+                        .setAttribute("step.index", step.getStepIndex())
+                        .setAttribute("step.name", step.getStepName() != null ? step.getStepName() : "")
+                        .setAttribute("step.status", step.getStatus() != null ? step.getStatus().name() : "")
+                        .startSpan();
+                if (step.getStatus() == StepExecutionStatus.FAILED || step.getStatus() == StepExecutionStatus.ERROR) {
+                    stepSpan.setStatus(StatusCode.ERROR, step.getErrorMessage() != null ? step.getErrorMessage() : "Step failed");
+                }
+                stepSpan.end(stepEnd);
+            }
+
+            rootSpan.end(effectiveEnd.isBefore(effectiveStart) ? effectiveStart.plusMillis(Math.max(1L, durationMs)) : effectiveEnd);
+        });
     }
 
     /**

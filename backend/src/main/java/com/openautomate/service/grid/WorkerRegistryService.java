@@ -137,10 +137,11 @@ public class WorkerRegistryService {
             log.warn("Failed to serialize labels/metadata for worker [{}]", workerId, e);
         }
 
-        workerRepository.save(workerEntity);
+        workerRepository.saveAndFlush(workerEntity);
 
-        // 4. Persist advertised browser capabilities
+        // 4. Persist advertised browser capabilities (flush delete before insert to avoid Hibernate ActionQueue ordering conflict)
         capabilityRepository.deleteByWorkerIdAndWorkerIncarnationId(workerId, incarnationId);
+        capabilityRepository.flush();
         if (request.getCapabilities() != null) {
             for (WorkerCapabilityDto capDto : request.getCapabilities()) {
                 try {

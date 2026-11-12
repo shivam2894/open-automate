@@ -1,0 +1,179 @@
+// ==============================================================================
+// OpenAutomate — Canonical Compose Grafana Alloy Configuration (v1.21.3)
+// Reconciled for: docker/docker-compose.yml -> stage to /data/open-automate/alloy/config.alloy
+// Requires CLI flag: --stability.level=experimental
+// NOTE: Zero /var/run/docker.sock or host journal mounts (Phase 09 §6 / §14 #6).
+// ==============================================================================
+
+prometheus.remote_write "local_prometheus" {
+  endpoint {
+    url = "http://openautomate-prometheus:9090/api/v1/write"
+
+    queue_config {
+      capacity             = 10000
+      max_shards           = 10
+      min_shards           = 1
+      max_samples_per_send = 2000
+      batch_send_deadline  = "5s"
+      min_backoff          = "30ms"
+      max_backoff          = "5s"
+      retry_on_http_429    = true
+    }
+  }
+
+  wal {
+    truncate_frequency = "2h"
+    min_keepalive_time = "30s"
+    max_keepalive_time = "2h"
+  }
+}
+
+prometheus.exporter.self "alloy_self" {
+}
+
+prometheus.scrape "alloy_internal" {
+  targets         = prometheus.exporter.self.alloy_self.targets
+  forward_to      = [prometheus.remote_write.local_prometheus.receiver]
+  scrape_interval = "15s"
+}
+
+// ------------------------------------------------------------------------------
+// OTLP Ingestion Receiver (Traces -> Tempo, Logs -> Loki)
+// ------------------------------------------------------------------------------
+otelcol.receiver.otlp "default" {
+  grpc {
+    endpoint = "0.0.0.0:4317"
+  }
+  http {
+    endpoint = "0.0.0.0:4318"
+  }
+  output {
+    traces = [otelcol.processor.tail_sampling.openautomate_sampler.input]
+    logs   = [otelcol.processor.transform.loki_hints.input]
+  }
+}
+
+// Trace Tail-Sampling -> Tempo
+otelcol.processor.tail_sampling "openautomate_sampler" {
+  decision_wait               = "10s"
+  num_traces                  = 5000
+  expected_new_traces_per_sec = 100
+
+  policy {
+    name = "error-policy"
+    type = "status_code"
+    status_code {
+      status_codes = ["ERROR"]
+    }
+  }
+
+  policy {
+    name = "test-failure-policy"
+    type = "boolean_attribute"
+    boolean_attribute {
+      key   = "execution.failed"
+      value = true
+    }
+  }
+
+  policy {
+    name = "important-lifecycle-and-execution-policy"
+    type = "boolean_attribute"
+    boolean_attribute {
+      key   = "openautomate.retain"
+      value = true
+    }
+  }
+
+  policy {
+    name = "admin-ops-policy"
+    type = "string_attribute"
+    string_attribute {
+      key    = "service.name"
+      values = ["openautomate-host-agent", "openautomate-admin-center"]
+    }
+  }
+
+  policy {
+    name = "latency-policy"
+    type = "latency"
+    latency {
+      threshold_ms = 30000
+    }
+  }
+
+  policy {
+    name = "execution-duration-policy"
+    type = "numeric_attribute"
+    numeric_attribute {
+      key       = "execution.duration_ms"
+      min_value = 30000
+      max_value = 86400000
+    }
+  }
+
+  policy {
+    name = "probabilistic-policy"
+    type = "probabilistic"
+    probabilistic {
+      sampling_percentage = 5.0
+    }
+  }
+
+  output {
+    traces = [otelcol.exporter.otlp.tempo.input]
+  }
+}
+
+otelcol.exporter.otlp "tempo" {
+  client {
+    endpoint = "openautomate-tempo:4317"
+    tls {
+      insecure = true
+    }
+  }
+}
+
+// OTLP Structured Logs Pipeline -> Grafana Loki (:3100)
+otelcol.processor.transform "loki_hints" {
+  error_mode = "ignore"
+
+  log_statements {
+    context = "resource"
+    statements = [
+      `set(attributes["loki.resource.labels"], "service.name, deployment.environment, container, host.name")`,
+    ]
+  }
+
+  log_statements {
+    context = "log"
+    statements = [
+      `set(attributes["loki.attribute.labels"], "level, service, container, environment, worker_id")`,
+    ]
+  }
+
+  output {
+    logs = [otelcol.exporter.loki.to_loki.input]
+  }
+}
+
+otelcol.exporter.loki "to_loki" {
+  forward_to = [loki.process.otlp_enrich.receiver]
+}
+
+loki.process "otlp_enrich" {
+  forward_to = [loki.write.local_loki.receiver]
+
+  stage.label_drop {
+    values = ["exporter"]
+  }
+}
+
+loki.write "local_loki" {
+  endpoint {
+    url = "http://openautomate-loki:3100/loki/api/v1/push"
+  }
+  wal {
+    enabled = true
+  }
+}

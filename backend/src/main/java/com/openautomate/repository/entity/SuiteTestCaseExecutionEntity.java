@@ -19,6 +19,9 @@ public class SuiteTestCaseExecutionEntity {
     @JoinColumn(name = "suite_execution_id", nullable = false)
     private SuiteExecutionEntity suiteExecution;
 
+    @Column(name = "project_id", length = 64, nullable = false)
+    private String projectId;
+
     @Column(name = "run_order", nullable = false)
     private int runOrder;
 
@@ -71,6 +74,9 @@ public class SuiteTestCaseExecutionEntity {
         SuiteTestCaseExecutionEntity entity = new SuiteTestCaseExecutionEntity();
         entity.setId(UUID.randomUUID().toString());
         entity.setSuiteExecution(parent);
+        if (parent != null && parent.getProject() != null) {
+            entity.setProjectId(parent.getProject().getId());
+        }
         entity.setRunOrder(model.getOrder());
         entity.setTestCaseId(model.getTestCaseId());
         entity.setTestCaseName(model.getTestCaseName());
@@ -121,6 +127,25 @@ public class SuiteTestCaseExecutionEntity {
 
     public void setSuiteExecution(SuiteExecutionEntity suiteExecution) {
         this.suiteExecution = suiteExecution;
+        if (this.projectId == null && suiteExecution != null && suiteExecution.getProject() != null) {
+            this.projectId = suiteExecution.getProject().getId();
+        }
+    }
+
+    public String getProjectId() {
+        return projectId;
+    }
+
+    public void setProjectId(String projectId) {
+        this.projectId = projectId;
+    }
+
+    @PrePersist
+    @PreUpdate
+    private void syncProjectIdFromParent() {
+        if (this.projectId == null && this.suiteExecution != null && this.suiteExecution.getProject() != null) {
+            this.projectId = this.suiteExecution.getProject().getId();
+        }
     }
 
     public int getRunOrder() {

@@ -220,7 +220,7 @@ public class GridCancellationWatchdogService {
 
         // 2. Request Host Agent process/container termination
         if (hostAgentClient == null) {
-            log.warn("Host Agent not configured; failing closed (capacity retained) for runaway worker [{}]", workerId);
+            log.warn("DEFERRED_DEPENDENCY [BLK-12 / DEP-02-P09-02..04]: HostAgentClient is not configured; failing closed (capacity retained) for runaway worker [{}] on execution [{}]", workerId, executionId);
             return WatchdogEscalationResult.HOST_AGENT_UNAVAILABLE_FAIL_CLOSED;
         }
 

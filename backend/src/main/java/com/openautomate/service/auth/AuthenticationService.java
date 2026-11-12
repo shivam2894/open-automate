@@ -118,16 +118,19 @@ public class AuthenticationService {
 
         // 4. Check account status & lockout
         if (user.getStatus() == UserStatus.SUSPENDED) {
-            auditService.recordLoginFailure(user.getId(), normalizedEmail, clientIp, userAgent, "Account suspended");
+            auditService.recordAuditEvent("LOGIN_FAILURE", user.getId(), normalizedEmail, clientIp, userAgent,
+                    Map.of("reason", "Account suspended"));
             throw new LockedException("Your account has been suspended. Please contact an administrator.");
         }
         if (user.getStatus() == UserStatus.DEACTIVATED) {
-            auditService.recordLoginFailure(user.getId(), normalizedEmail, clientIp, userAgent, "Account deactivated");
+            auditService.recordAuditEvent("LOGIN_FAILURE", user.getId(), normalizedEmail, clientIp, userAgent,
+                    Map.of("reason", "Account deactivated"));
             throw new DisabledException("Your account has been deactivated.");
         }
         if (user.getLockedUntil() != null) {
             if (Instant.now().isBefore(user.getLockedUntil())) {
-                auditService.recordLoginFailure(user.getId(), normalizedEmail, clientIp, userAgent, "Account locked until " + user.getLockedUntil());
+                auditService.recordAuditEvent("LOGIN_FAILURE", user.getId(), normalizedEmail, clientIp, userAgent,
+                        Map.of("reason", "Account locked until " + user.getLockedUntil()));
                 throw new LockedException("Account is temporarily locked due to too many failed attempts. Please try again later.");
             } else {
                 // Lockout expired
@@ -140,11 +143,17 @@ public class AuthenticationService {
         if (!passwordEncoder.matches(request.getPassword(), user.getPasswordHash())) {
             if (durableLockoutService != null) {
                 durableLockoutService.recordAuthenticationFailure(clientIp, user.getId());
+                if (loginAttemptService != null) {
+                    loginAttemptService.recordFailure(clientIp);
+                }
+                auditService.recordAuditEvent("LOGIN_FAILURE", user.getId(), normalizedEmail, clientIp, userAgent,
+                        Map.of("reason", "Invalid password"));
+            } else {
+                if (loginAttemptService != null) {
+                    loginAttemptService.recordFailure(clientIp);
+                }
+                auditService.recordLoginFailure(user.getId(), normalizedEmail, clientIp, userAgent, "Invalid password");
             }
-            if (loginAttemptService != null) {
-                loginAttemptService.recordFailure(clientIp);
-            }
-            auditService.recordLoginFailure(user.getId(), normalizedEmail, clientIp, userAgent, "Invalid password");
             throw new BadCredentialsException("Invalid email or password");
         }
 

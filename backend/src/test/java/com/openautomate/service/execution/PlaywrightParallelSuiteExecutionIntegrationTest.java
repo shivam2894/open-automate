@@ -66,6 +66,9 @@ class PlaywrightParallelSuiteExecutionIntegrationTest {
     @Autowired
     private com.openautomate.repository.UserJpaRepository userRepository;
 
+    @Autowired
+    private org.springframework.jdbc.core.JdbcTemplate jdbcTemplate;
+
     private com.openautomate.repository.entity.UserEntity executionUser;
 
     @org.junit.jupiter.api.BeforeEach
@@ -224,6 +227,11 @@ class PlaywrightParallelSuiteExecutionIntegrationTest {
 
         } finally {
             try {
+                jdbcTemplate.update("DELETE FROM execution_artifacts WHERE execution_id IN (SELECT id FROM executions WHERE project_id = ?)", projectId);
+                jdbcTemplate.update("DELETE FROM step_execution_results WHERE execution_id IN (SELECT id FROM executions WHERE project_id = ?)", projectId);
+                jdbcTemplate.update("DELETE FROM suite_test_case_executions WHERE project_id = ?", projectId);
+                jdbcTemplate.update("DELETE FROM executions WHERE project_id = ?", projectId);
+                jdbcTemplate.update("DELETE FROM suite_executions WHERE project_id = ?", projectId);
                 projectService.unregisterProject(projectId);
             } catch (Exception ignored) {}
         }

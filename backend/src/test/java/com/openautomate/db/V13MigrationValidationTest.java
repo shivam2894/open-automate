@@ -87,7 +87,7 @@ class V13MigrationValidationTest {
             Flyway flyway = Flyway.configure()
                     .dataSource(dataSource)
                     .schemas(testSchema)
-                    .locations("classpath:db/migration")
+                    .locations("classpath:db/migration_historical_v1_v16")
                     .target("13")
                     .load();
 
@@ -119,7 +119,7 @@ class V13MigrationValidationTest {
             Flyway flywayV12 = Flyway.configure()
                     .dataSource(dataSource)
                     .schemas(testSchema)
-                    .locations("classpath:db/migration")
+                    .locations("classpath:db/migration_historical_v1_v16")
                     .target("12")
                     .load();
             int appliedV12 = flywayV12.migrate().migrationsExecuted;
@@ -129,7 +129,7 @@ class V13MigrationValidationTest {
             Flyway flywayV13 = Flyway.configure()
                     .dataSource(dataSource)
                     .schemas(testSchema)
-                    .locations("classpath:db/migration")
+                    .locations("classpath:db/migration_historical_v1_v16")
                     .target("13")
                     .load();
             int appliedV13 = flywayV13.migrate().migrationsExecuted;
@@ -158,7 +158,7 @@ class V13MigrationValidationTest {
             Flyway flyway = Flyway.configure()
                     .dataSource(dataSource)
                     .schemas(testSchema)
-                    .locations("classpath:db/migration")
+                    .locations("classpath:db/migration_historical_v1_v16")
                     .target("13")
                     .load();
             flyway.migrate();
@@ -199,7 +199,7 @@ class V13MigrationValidationTest {
             Flyway flyway = Flyway.configure()
                     .dataSource(dataSource)
                     .schemas(testSchema)
-                    .locations("classpath:db/migration")
+                    .locations("classpath:db/migration_historical_v1_v16")
                     .target("13")
                     .load();
             flyway.migrate();
@@ -259,7 +259,7 @@ class V13MigrationValidationTest {
             Flyway flyway = Flyway.configure()
                     .dataSource(dataSource)
                     .schemas(testSchema)
-                    .locations("classpath:db/migration")
+                    .locations("classpath:db/migration_historical_v1_v16")
                     .target("13")
                     .load();
             flyway.migrate();
@@ -299,9 +299,9 @@ class V13MigrationValidationTest {
     @Test
     @DisplayName("Test 6: Historical Migration Immutability (V1-V12 checksum & size verification)")
     void test6_historicalMigrationImmutability() throws Exception {
-        Path migrationDir = Paths.get("src/main/resources/db/migration");
+        Path migrationDir = Paths.get("src/main/resources/db/migration_historical_v1_v16");
         if (!Files.exists(migrationDir)) {
-            migrationDir = Paths.get("backend/src/main/resources/db/migration");
+            migrationDir = Paths.get("backend/src/main/resources/db/migration_historical_v1_v16");
         }
         assertThat(migrationDir).exists();
 
@@ -341,7 +341,7 @@ class V13MigrationValidationTest {
             Flyway flyway = Flyway.configure()
                     .dataSource(dataSource)
                     .schemas(testSchema)
-                    .locations("classpath:db/migration")
+                    .locations("classpath:db/migration_historical_v1_v16")
                     .load();
             flyway.migrate();
 

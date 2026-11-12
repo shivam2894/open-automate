@@ -5,12 +5,18 @@ import com.openautomate.dto.auth.CsrfTokenResponseDto;
 import com.openautomate.dto.auth.LoginRequestDto;
 import com.openautomate.dto.auth.UserResponseDto;
 import com.openautomate.service.auth.AuthenticationService;
+import com.openautomate.service.auth.DevAdminBootstrapService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.NotBlank;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.web.csrf.CsrfToken;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.Map;
 
@@ -19,10 +25,24 @@ import java.util.Map;
 public class AuthController {
 
     private final AuthenticationService authenticationService;
+    private final DevAdminBootstrapService devAdminBootstrapService;
 
     public AuthController(AuthenticationService authenticationService) {
-        this.authenticationService = authenticationService;
+        this(authenticationService, null);
     }
+
+    @Autowired
+    public AuthController(AuthenticationService authenticationService,
+                          @Autowired(required = false) DevAdminBootstrapService devAdminBootstrapService) {
+        this.authenticationService = authenticationService;
+        this.devAdminBootstrapService = devAdminBootstrapService;
+    }
+
+    public record BootstrapDevAdminRequest(
+            @NotBlank @Email String email,
+            @NotBlank String password,
+            String fullName
+    ) {}
 
     /**
      * Initializes and returns the CSRF token for the client.
@@ -84,6 +104,38 @@ public class AuthController {
                                                           HttpServletResponse response) {
         UserResponseDto user = authenticationService.changePassword(requestDto, request, response);
         return ResponseEntity.ok(user);
+    }
+
+    /**
+     * Secret-gated single-use initial ROLE_DEV_ADMIN bootstrap endpoint.
+     * Permanently returns 409 Conflict after platform_bootstrap_state.is_bootstrapped = true
+     * and returns 403 Forbidden unless OPENAUTOMATE_DEV_ADMIN_BOOTSTRAP_SECRET is configured and matches.
+     */
+    @PostMapping("/bootstrap-dev-admin")
+    public ResponseEntity<UserResponseDto> bootstrapInitialDevAdmin(
+            @RequestHeader(value = "X-OpenAutomate-Bootstrap-Secret", required = false) String bootstrapSecret,
+            @Valid @RequestBody BootstrapDevAdminRequest requestBody,
+            HttpServletRequest request) {
+        if (devAdminBootstrapService == null) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Bootstrap service unavailable");
+        }
+        try {
+            UserResponseDto created = devAdminBootstrapService.bootstrapWithSecret(
+                    bootstrapSecret,
+                    requestBody.email(),
+                    requestBody.password(),
+                    requestBody.fullName(),
+                    request != null ? request.getRemoteAddr() : "127.0.0.1",
+                    request != null ? request.getHeader("User-Agent") : "Bootstrap-Client"
+            );
+            return ResponseEntity.status(HttpStatus.CREATED).body(created);
+        } catch (org.springframework.security.access.AccessDeniedException ex) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, ex.getMessage(), ex);
+        } catch (IllegalStateException ex) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, ex.getMessage(), ex);
+        } catch (IllegalArgumentException ex) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, ex.getMessage(), ex);
+        }
     }
 
     /**

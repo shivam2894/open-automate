@@ -1,0 +1,103 @@
+# ==============================================================================
+# OpenAutomate — Canonical Compose Prometheus Configuration
+# Reconciled for: docker/docker-compose.yml -> stage to /data/open-automate/prometheus/prometheus.yml
+# Note: deployment/observability/prometheus/prometheus.yml remains untouched for Phase 07 standalone Compose.
+# ==============================================================================
+
+global:
+  scrape_interval: 15s
+  evaluation_interval: 1m
+  scrape_timeout: 10s
+
+rule_files:
+  - "/etc/prometheus/rules/recording_rules.yml"
+  - "/etc/prometheus/rules/alert_rules.yml"
+
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets:
+            - "openautomate-alertmanager:9093"
+      scheme: http
+      timeout: 10s
+      api_version: v2
+
+# Remote-write ingestion from Grafana Alloy & Tempo metrics-generator (--web.enable-remote-write-receiver)
+scrape_configs:
+  - job_name: "prometheus"
+    static_configs:
+      - targets: ["localhost:9090"]
+
+  # Scraped directly over isolated management-net (172.27.0.2 -> 172.27.0.3:8081)
+  - job_name: "openautomate-control-plane"
+    metrics_path: "/actuator/prometheus"
+    static_configs:
+      - targets: ["172.27.0.3:8081"]
+
+  # Scraped directly over telemetry-storage-net with Phase 07 7-rule queue_type classification
+  - job_name: "openautomate-rabbitmq"
+    metrics_path: "/metrics"
+    static_configs:
+      - targets: ["172.25.0.8:15692"]
+    metric_relabel_configs:
+      - action: labeldrop
+        regex: "^queue_type$"
+      - source_labels: ["queue"]
+        regex: "^openautomate\\.execution\\.worker\\.[a-zA-Z0-9_-]+$"
+        target_label: "queue_type"
+        replacement: "worker_dispatch"
+      - source_labels: ["queue"]
+        regex: "^openautomate\\.(worker\\.control|control\\.worker)\\.[a-zA-Z0-9_-]+$"
+        target_label: "queue_type"
+        replacement: "worker_control"
+      - source_labels: ["queue"]
+        regex: "^openautomate\\.execution\\.events$"
+        target_label: "queue_type"
+        replacement: "execution_events"
+      - source_labels: ["queue"]
+        regex: "^openautomate\\.execution\\.cancel\\.[a-zA-Z0-9_-]+$"
+        target_label: "queue_type"
+        replacement: "cancel_signals"
+      - source_labels: ["queue"]
+        regex: "^openautomate\\.(dlq|(execution\\.)?retry\\.[a-zA-Z0-9_-]+)$"
+        target_label: "queue_type"
+        replacement: "dead_letter"
+      - source_labels: ["queue_type"]
+        regex: "^$"
+        target_label: "queue_type"
+        replacement: "unknown"
+
+  - job_name: "openautomate-postgres-exporter"
+    metrics_path: "/metrics"
+    static_configs:
+      - targets: ["openautomate-postgres-exporter:9187"]
+
+  # Redis Dual-Instance Read-Only Exporters (job=~"redis-.*" matches Alert rule & Dashboard 09)
+  - job_name: "redis-cache"
+    metrics_path: "/metrics"
+    static_configs:
+      - targets: ["openautomate-redis-cache-exporter:9121"]
+    relabel_configs:
+      - target_label: "instance"
+        replacement: "redis-cache:6379"
+
+  - job_name: "redis-state"
+    metrics_path: "/metrics"
+    static_configs:
+      - targets: ["openautomate-redis-state-exporter:9121"]
+    relabel_configs:
+      - target_label: "instance"
+        replacement: "redis-state:6380"
+
+  - job_name: "openautomate-alloy"
+    metrics_path: "/metrics"
+    static_configs:
+      - targets: ["openautomate-alloy:12345"]
+
+  # Host-level Node Exporter on telemetry-storage-net bridge gateway (Phase 09 §10.1-10.2)
+  - job_name: "openautomate-node-exporter"
+    metrics_path: "/metrics"
+    static_configs:
+      - targets: ["172.25.0.1:9100"]
+        labels:
+          instance: "host:9100"

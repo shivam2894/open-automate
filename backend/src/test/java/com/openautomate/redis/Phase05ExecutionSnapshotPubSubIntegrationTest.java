@@ -164,7 +164,7 @@ public class Phase05ExecutionSnapshotPubSubIntegrationTest {
     @DisplayName("Domain 3: Verify sweeper recovers terminal status from PostgreSQL when publisher crashes")
     void testPostgreSqlRecoveryWhenPublisherCrashes() {
         String execId = "exec_crash_" + UUID.randomUUID().toString().substring(0, 8);
-        ProjectEntity project = projectJpaRepository.findAll().stream().findFirst().orElseThrow();
+        ProjectEntity project = ensureTestProject();
 
         // 1. Persist completed execution directly to PostgreSQL (simulating DB commit before publisher died)
         ExecutionEntity entity = new ExecutionEntity();
@@ -213,7 +213,7 @@ public class Phase05ExecutionSnapshotPubSubIntegrationTest {
     @DisplayName("Domain 3: Verify bounded sync pagination endpoint enforces max page_size of 200")
     void testBoundedSyncPagination() {
         String execId = "exec_test_sync_" + UUID.randomUUID().toString().substring(0, 8);
-        ProjectEntity project = projectJpaRepository.findAll().stream().findFirst().orElseThrow();
+        ProjectEntity project = ensureTestProject();
         UUID ownerId = project.getOwner().getId();
         UserEntity owner = userJpaRepository.findById(ownerId).orElseThrow();
 
@@ -234,5 +234,35 @@ public class Phase05ExecutionSnapshotPubSubIntegrationTest {
         assertThat(syncResponse.getSteps()).isNotNull();
 
         org.springframework.security.core.context.SecurityContextHolder.clearContext();
+    }
+
+    @Autowired
+    private org.springframework.transaction.PlatformTransactionManager transactionManager;
+
+    private ProjectEntity ensureTestProject() {
+        return projectJpaRepository.findById("proj-p05-pubsub").orElseGet(() -> {
+            org.springframework.transaction.support.TransactionTemplate tx =
+                    new org.springframework.transaction.support.TransactionTemplate(transactionManager);
+            return tx.execute(status -> {
+                UserEntity owner = userJpaRepository.findByEmailIgnoreCase("phase05-pubsub@openautomate.local")
+                        .orElseGet(() -> userJpaRepository.saveAndFlush(new UserEntity(
+                                "phase05-pubsub@openautomate.local", "hash", "Phase05 PubSub Owner"
+                        )));
+                String pid = "proj-p05-pubsub";
+                ProjectEntity p = projectJpaRepository.saveAndFlush(new ProjectEntity(
+                        pid,
+                        "Phase05 PubSub Project " + UUID.randomUUID().toString().substring(0, 8),
+                        "Test project for Redis snapshot integration",
+                        com.openautomate.model.ProjectType.WEB,
+                        "/tmp/" + pid,
+                        Instant.now(),
+                        Instant.now(),
+                        owner.getId()
+                ));
+                membershipRepository.saveAndFlush(new com.openautomate.repository.entity.ProjectMembershipEntity(
+                        pid, owner.getId(), com.openautomate.model.auth.ProjectRole.OWNER));
+                return p;
+            });
+        });
     }
 }

@@ -58,11 +58,28 @@ public class Phase06CancellationWatchdogIntegrationTest {
     @Autowired
     private org.springframework.transaction.PlatformTransactionManager transactionManager;
 
+    @Autowired
+    private ProjectMembershipJpaRepository membershipRepository;
+
+    @Autowired
+    private org.springframework.jdbc.core.JdbcTemplate jdbcTemplate;
+
     private UserEntity anchorUser;
+
+    @org.junit.jupiter.api.AfterEach
+    void tearDown() {
+        jdbcTemplate.update("DELETE FROM concurrency_reservations WHERE project_id LIKE 'proj-cancel-%'");
+        jdbcTemplate.update("DELETE FROM execution_worker_assignments WHERE execution_id IN (SELECT id FROM executions WHERE project_id LIKE 'proj-cancel-%')");
+        jdbcTemplate.update("DELETE FROM execution_dispatch_queue WHERE project_id LIKE 'proj-cancel-%'");
+        jdbcTemplate.update("DELETE FROM executions WHERE project_id LIKE 'proj-cancel-%'");
+        jdbcTemplate.update("DELETE FROM project_concurrency_quotas WHERE project_id LIKE 'proj-cancel-%'");
+        jdbcTemplate.update("DELETE FROM projects WHERE id LIKE 'proj-cancel-%'");
+    }
 
     @BeforeEach
     void setUp() {
-        anchorUser = userRepository.findAll().stream().findFirst().orElseThrow();
+        anchorUser = userRepository.findAll().stream().findFirst().orElseGet(() ->
+                userRepository.saveAndFlush(new UserEntity("p06-cancel-" + UUID.randomUUID().toString().substring(0, 8) + "@openautomate.test", "hash", "P06 Cancel User")));
     }
 
     private record TestSetup(String projectId, String executionId, String assignmentId, String workerId, String incarnationId) {}
@@ -74,11 +91,16 @@ public class Phase06CancellationWatchdogIntegrationTest {
         String workerId = "worker-cancel-" + suffix;
         String incarnationId = UUID.randomUUID().toString();
 
-        ProjectEntity project = new ProjectEntity(
-                projectId, testName + " " + suffix, "Test", ProjectType.WEB, "/tmp/" + projectId,
-                Instant.now(), Instant.now(), anchorUser.getId()
-        );
-        projectRepository.save(project);
+        ProjectEntity project = new TransactionTemplate(transactionManager).execute(status -> {
+            ProjectEntity p = new ProjectEntity(
+                    projectId, testName + " " + suffix, "Test", ProjectType.WEB, "/tmp/" + projectId,
+                    Instant.now(), Instant.now(), anchorUser.getId()
+            );
+            p = projectRepository.saveAndFlush(p);
+            membershipRepository.saveAndFlush(new ProjectMembershipEntity(
+                    projectId, anchorUser.getId(), com.openautomate.model.auth.ProjectRole.OWNER));
+            return p;
+        });
 
         ProjectConcurrencyQuotaEntity quota = new ProjectConcurrencyQuotaEntity();
         quota.setProjectId(projectId);

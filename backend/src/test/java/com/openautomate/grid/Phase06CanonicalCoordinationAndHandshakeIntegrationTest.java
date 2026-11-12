@@ -62,11 +62,28 @@ public class Phase06CanonicalCoordinationAndHandshakeIntegrationTest {
     @Autowired
     private TransactionTemplate transactionTemplate;
 
+    @Autowired
+    private ProjectMembershipJpaRepository membershipRepository;
+
+    @Autowired
+    private org.springframework.jdbc.core.JdbcTemplate jdbcTemplate;
+
+    @org.junit.jupiter.api.AfterEach
+    void tearDown() {
+        jdbcTemplate.update("DELETE FROM concurrency_reservations WHERE project_id LIKE 'proj-coord-%' OR project_id LIKE 'proj-quota-exceeded-%'");
+        jdbcTemplate.update("DELETE FROM execution_worker_assignments WHERE execution_id IN (SELECT id FROM executions WHERE project_id LIKE 'proj-coord-%' OR project_id LIKE 'proj-quota-exceeded-%')");
+        jdbcTemplate.update("DELETE FROM execution_dispatch_queue WHERE project_id LIKE 'proj-coord-%' OR project_id LIKE 'proj-quota-exceeded-%'");
+        jdbcTemplate.update("DELETE FROM executions WHERE project_id LIKE 'proj-coord-%' OR project_id LIKE 'proj-quota-exceeded-%'");
+        jdbcTemplate.update("DELETE FROM project_concurrency_quotas WHERE project_id LIKE 'proj-coord-%' OR project_id LIKE 'proj-quota-exceeded-%'");
+        jdbcTemplate.update("DELETE FROM projects WHERE id LIKE 'proj-coord-%' OR id LIKE 'proj-quota-exceeded-%'");
+    }
+
     private UserEntity anchorUser;
 
     @BeforeEach
     void setUp() {
-        anchorUser = userRepository.findAll().stream().findFirst().orElseThrow();
+        anchorUser = userRepository.findAll().stream().findFirst().orElseGet(() ->
+                userRepository.saveAndFlush(new UserEntity("p06-coord-" + UUID.randomUUID().toString().substring(0, 8) + "@openautomate.test", "hash", "P06 Coord User")));
     }
 
     @Test
@@ -79,11 +96,16 @@ public class Phase06CanonicalCoordinationAndHandshakeIntegrationTest {
         String incarnationId = UUID.randomUUID().toString();
 
         // 1. Setup Project & Quota
-        ProjectEntity project = new ProjectEntity(
-                projectId, "Coordination Test " + suffix, "Test", ProjectType.WEB, "/tmp/" + projectId,
-                Instant.now(), Instant.now(), anchorUser.getId()
-        );
-        projectRepository.save(project);
+        ProjectEntity project = transactionTemplate.execute(status -> {
+            ProjectEntity p = new ProjectEntity(
+                    projectId, "Coordination Test " + suffix, "Test", ProjectType.WEB, "/tmp/" + projectId,
+                    Instant.now(), Instant.now(), anchorUser.getId()
+            );
+            p = projectRepository.saveAndFlush(p);
+            membershipRepository.saveAndFlush(new ProjectMembershipEntity(
+                    projectId, anchorUser.getId(), com.openautomate.model.auth.ProjectRole.OWNER));
+            return p;
+        });
 
         ProjectConcurrencyQuotaEntity quota = new ProjectConcurrencyQuotaEntity();
         quota.setProjectId(projectId);
@@ -212,11 +234,16 @@ public class Phase06CanonicalCoordinationAndHandshakeIntegrationTest {
         String workerId = "worker-quota-exceeded-" + suffix;
         String incarnationId = UUID.randomUUID().toString();
 
-        ProjectEntity project = new ProjectEntity(
-                projectId, "Quota Test " + suffix, "Test", ProjectType.WEB, "/tmp/" + projectId,
-                Instant.now(), Instant.now(), anchorUser.getId()
-        );
-        projectRepository.save(project);
+        ProjectEntity project = transactionTemplate.execute(status -> {
+            ProjectEntity p = new ProjectEntity(
+                    projectId, "Quota Test " + suffix, "Test", ProjectType.WEB, "/tmp/" + projectId,
+                    Instant.now(), Instant.now(), anchorUser.getId()
+            );
+            p = projectRepository.saveAndFlush(p);
+            membershipRepository.saveAndFlush(new ProjectMembershipEntity(
+                    projectId, anchorUser.getId(), com.openautomate.model.auth.ProjectRole.OWNER));
+            return p;
+        });
 
         ProjectConcurrencyQuotaEntity quota = new ProjectConcurrencyQuotaEntity();
         quota.setProjectId(projectId);

@@ -10,6 +10,7 @@ import com.openautomate.repository.entity.UserEntity;
 import com.openautomate.repository.entity.UserPlatformRoleEntity;
 import com.openautomate.service.persistence.DevAdminTransferService;
 import com.openautomate.service.persistence.PlatformBootstrapStateService;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -223,6 +224,25 @@ class Phase03DevAdminGovernanceIntegrationTest {
         PlatformBootstrapStateEntity state = bootstrapRepository.findById(PlatformBootstrapStateEntity.SINGLETON_ID).orElseThrow();
         assertThat(state.getDevAdminUserId()).isEqualTo(recoveryTarget.getId());
         assertThat(roleRepository.existsByUserIdAndRole(recoveryTarget.getId(), PlatformRole.ROLE_DEV_ADMIN)).isTrue();
+    }
+
+    @AfterEach
+    void tearDownGovernanceState() {
+        tx.executeWithoutResult(status -> {
+            jdbcTemplate.update("DELETE FROM dev_admin_transfer_history");
+            jdbcTemplate.update("DELETE FROM user_platform_roles WHERE role = 'ROLE_DEV_ADMIN'");
+            jdbcTemplate.update("""
+                    INSERT INTO platform_bootstrap_state (id, is_bootstrapped, dev_admin_user_id, bootstrap_token_hash, token_status, created_at)
+                    VALUES ('GLOBAL_PLATFORM_STATE', FALSE, NULL, NULL, 'UNPROVISIONED', clock_timestamp())
+                    ON CONFLICT (id) DO UPDATE SET
+                        is_bootstrapped = FALSE,
+                        dev_admin_user_id = NULL,
+                        bootstrap_token_hash = NULL,
+                        token_status = 'UNPROVISIONED',
+                        token_issued_at = NULL,
+                        bootstrapped_at = NULL
+                    """);
+        });
     }
 }
 

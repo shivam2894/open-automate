@@ -1,6 +1,7 @@
 package com.openautomate.service.schedule;
 
 import com.openautomate.config.OpenAutomateProperties;
+import com.openautomate.config.StartupReadinessCoordinator;
 import com.openautomate.repository.entity.SuiteScheduleEntity;
 import com.openautomate.service.cluster.ClusterSchedulerLeaderService;
 import org.slf4j.Logger;
@@ -9,6 +10,7 @@ import org.springframework.beans.factory.DisposableBean;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.event.EventListener;
+import org.springframework.core.annotation.Order;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.scheduling.concurrent.ThreadPoolTaskScheduler;
 import org.springframework.stereotype.Component;
@@ -30,6 +32,9 @@ public class SuiteSchedulerManager implements DisposableBean, ClusterSchedulerLe
     private final OpenAutomateProperties properties;
     private final ThreadPoolTaskScheduler taskScheduler;
     private final ClusterSchedulerLeaderService leaderService;
+
+    @Autowired(required = false)
+    private StartupReadinessCoordinator startupReadinessCoordinator;
 
     public SuiteSchedulerManager(SuiteScheduleService suiteScheduleService,
                                  OpenAutomateProperties properties,
@@ -56,6 +61,7 @@ public class SuiteSchedulerManager implements DisposableBean, ClusterSchedulerLe
     }
 
     @EventListener(ApplicationReadyEvent.class)
+    @Order(40)
     public void onApplicationReady() {
         if (properties.getSchedule() != null && !properties.getSchedule().isEnabled()) {
             log.info("Suite scheduling engine is disabled by configuration (openautomate.schedule.enabled=false)");
@@ -98,6 +104,9 @@ public class SuiteSchedulerManager implements DisposableBean, ClusterSchedulerLe
 
     @Scheduled(scheduler = "defaultSimpleAsyncTaskScheduler", fixedDelayString = "${openautomate.schedule.poll-interval-ms:5000}", initialDelay = 10000)
     public void pollDueSchedules() {
+        if (startupReadinessCoordinator != null && !startupReadinessCoordinator.isBackgroundSchedulingAllowed()) {
+            return;
+        }
         if (properties.getSchedule() != null && !properties.getSchedule().isEnabled()) {
             return;
         }

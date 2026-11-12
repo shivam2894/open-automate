@@ -19,8 +19,10 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.core.io.ByteArrayResource;
@@ -98,6 +100,10 @@ public class JenkinsCiCdIntegrationWorkflowTest {
         @MockitoBean
         private SuiteExecutionService suiteExecutionService;
 
+        @Autowired(required = false)
+        @Qualifier("stringRedisStateTemplate")
+        private StringRedisTemplate redisStateTemplate;
+
         private UserEntity ownerUser;
         private ProjectEntity project;
         private ServiceAccountEntity serviceAccountMaintainer;
@@ -105,9 +111,14 @@ public class JenkinsCiCdIntegrationWorkflowTest {
 
         @BeforeEach
         void setUp() throws Exception {
+                if (redisStateTemplate != null) {
+                        var keys = redisStateTemplate.keys("openautomate:state:ratelimit:*");
+                        if (keys != null && !keys.isEmpty()) {
+                                redisStateTemplate.delete(keys);
+                        }
+                }
                 tokenRepository.deleteAll();
                 serviceAccountRepository.deleteAll();
-                auditRepository.deleteAll();
                 projectRepository.deleteAll();
                 membershipRepository.deleteAll();
                 userRepository.deleteAll();

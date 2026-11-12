@@ -62,6 +62,25 @@ public class Phase06ArtifactStorageAuthorityIntegrationTest {
     @Autowired(required = false)
     private UserJpaRepository userRepository;
 
+    @Autowired(required = false)
+    private com.openautomate.repository.ProjectMembershipJpaRepository membershipRepository;
+
+    @Autowired(required = false)
+    private org.springframework.transaction.PlatformTransactionManager transactionManager;
+
+    @Autowired(required = false)
+    private org.springframework.jdbc.core.JdbcTemplate jdbcTemplate;
+
+    @org.junit.jupiter.api.AfterEach
+    void tearDown() {
+        if (jdbcTemplate != null) {
+            jdbcTemplate.update("DELETE FROM artifact_upload_leases WHERE execution_id IN (SELECT id FROM executions WHERE project_id LIKE 'proj-lock-%')");
+            jdbcTemplate.update("DELETE FROM execution_artifacts WHERE execution_id IN (SELECT id FROM executions WHERE project_id LIKE 'proj-lock-%')");
+            jdbcTemplate.update("DELETE FROM executions WHERE project_id LIKE 'proj-lock-%'");
+            jdbcTemplate.update("DELETE FROM projects WHERE id LIKE 'proj-lock-%'");
+        }
+    }
+
     private String sha256(byte[] data) throws Exception {
         MessageDigest md = MessageDigest.getInstance("SHA-256");
         return HexFormat.of().formatHex(md.digest(data));
@@ -155,15 +174,21 @@ public class Phase06ArtifactStorageAuthorityIntegrationTest {
     void testStorageLockOrderingAcrossUploadAndReconciliation() throws Exception {
         if (leaseRepository == null || executionRepository == null) return;
 
-        UserEntity user = userRepository.findAll().stream().findFirst().orElseThrow();
         String projId = "proj-lock-" + UUID.randomUUID().toString().substring(0, 8);
-        ProjectEntity project = new ProjectEntity();
-        project.setId(projId);
-        project.setName("Lock Project " + UUID.randomUUID().toString().substring(0, 8));
-        project.setProjectType(ProjectType.WEB);
-        project.setFilesystemPath("/tmp/" + projId);
-        project.setOwner(user);
-        projectRepository.save(project);
+        ProjectEntity project = new org.springframework.transaction.support.TransactionTemplate(transactionManager).execute(status -> {
+            UserEntity user = userRepository.findAll().stream().findFirst().orElseGet(() ->
+                    userRepository.saveAndFlush(new UserEntity("p06-art-" + UUID.randomUUID().toString().substring(0, 8) + "@openautomate.test", "hash", "P06 Art User")));
+            ProjectEntity p = new ProjectEntity();
+            p.setId(projId);
+            p.setName("Lock Project " + UUID.randomUUID().toString().substring(0, 8));
+            p.setProjectType(ProjectType.WEB);
+            p.setFilesystemPath("/tmp/" + projId);
+            p.setOwner(user);
+            p = projectRepository.saveAndFlush(p);
+            membershipRepository.saveAndFlush(new com.openautomate.repository.entity.ProjectMembershipEntity(
+                    projId, user.getId(), com.openautomate.model.auth.ProjectRole.OWNER));
+            return p;
+        });
 
         String execId = "exec-lock-" + UUID.randomUUID().toString().substring(0, 8);
         ExecutionEntity execution = new ExecutionEntity();

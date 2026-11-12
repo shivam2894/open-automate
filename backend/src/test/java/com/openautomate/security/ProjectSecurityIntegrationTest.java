@@ -74,6 +74,13 @@ public class ProjectSecurityIntegrationTest {
     @Autowired
     private PlatformTransactionManager transactionManager;
 
+    @Autowired
+    private org.springframework.jdbc.core.JdbcTemplate jdbcTemplate;
+
+    @Autowired(required = false)
+    @org.springframework.beans.factory.annotation.Qualifier("stringRedisStateTemplate")
+    private org.springframework.data.redis.core.StringRedisTemplate redisStateTemplate;
+
     private UserEntity ownerUser;
     private UserEntity maintainerUser;
     private UserEntity viewerUser;
@@ -85,7 +92,12 @@ public class ProjectSecurityIntegrationTest {
     @BeforeEach
     void setUp() throws Exception {
         loginAttemptService.reset();
-        auditRepository.deleteAll();
+        if (redisStateTemplate != null) {
+            var keys = redisStateTemplate.keys("openautomate:state:ratelimit:*");
+            if (keys != null && !keys.isEmpty()) {
+                redisStateTemplate.delete(keys);
+            }
+        }
         projectRepository.deleteAll();
         membershipRepository.deleteAll();
         userRepository.deleteAll();
@@ -343,5 +355,18 @@ public class ProjectSecurityIntegrationTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"url\":\"https://example.com\"}"))
                 .andExpect(status().isForbidden());
+    }
+
+    @org.junit.jupiter.api.AfterEach
+    void tearDown() {
+        jdbcTemplate.update("DELETE FROM execution_artifacts WHERE execution_id IN (SELECT id FROM executions WHERE project_id = 'sec-test-proj')");
+        jdbcTemplate.update("DELETE FROM step_execution_results WHERE execution_id IN (SELECT id FROM executions WHERE project_id = 'sec-test-proj')");
+        jdbcTemplate.update("DELETE FROM execution_worker_assignments WHERE execution_id IN (SELECT id FROM executions WHERE project_id = 'sec-test-proj')");
+        jdbcTemplate.update("DELETE FROM execution_dispatch_queue WHERE project_id = 'sec-test-proj'");
+        jdbcTemplate.update("DELETE FROM executions WHERE project_id = 'sec-test-proj'");
+        projectRepository.deleteAll();
+        membershipRepository.deleteAll();
+        userRepository.deleteAll();
+        projectRegistryService.clear();
     }
 }

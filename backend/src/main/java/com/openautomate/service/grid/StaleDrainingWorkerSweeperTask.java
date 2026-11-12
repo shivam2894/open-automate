@@ -1,5 +1,6 @@
 package com.openautomate.service.grid;
 
+import com.openautomate.config.StartupReadinessCoordinator;
 import tools.jackson.databind.ObjectMapper;
 import com.openautomate.service.auth.SecurityAuditService;
 import org.slf4j.Logger;
@@ -29,6 +30,9 @@ public class StaleDrainingWorkerSweeperTask {
     private final SecurityAuditService auditService;
     private final ObjectMapper objectMapper;
 
+    @Autowired(required = false)
+    private StartupReadinessCoordinator startupReadinessCoordinator;
+
     @Autowired
     public StaleDrainingWorkerSweeperTask(
             JdbcTemplate jdbcTemplate,
@@ -41,6 +45,9 @@ public class StaleDrainingWorkerSweeperTask {
 
     @Scheduled(fixedDelay = 10000, initialDelay = 10000)
     public void sweep() {
+        if (startupReadinessCoordinator != null && !startupReadinessCoordinator.isBackgroundSchedulingAllowed()) {
+            return;
+        }
         sweepStaleDrainingWorkers();
     }
 
@@ -105,9 +112,7 @@ public class StaleDrainingWorkerSweeperTask {
                 UPDATE public.executions
                 SET status = 'FAILED',
                     failure_category = 'OUTCOME_UNKNOWN',
-                    is_terminal = TRUE,
-                    completed_at = clock_timestamp(),
-                    updated_at = clock_timestamp()
+                    end_time = clock_timestamp()
                 WHERE claimed_by_worker = ?
                   AND worker_incarnation_id = ?
                   AND status IN ('DISPATCHED', 'RUNNING')

@@ -1,5 +1,6 @@
 package com.openautomate.service.execution;
 
+import com.openautomate.config.StartupReadinessCoordinator;
 import com.openautomate.model.execution.ExecutionStatus;
 import com.openautomate.model.suite.SuiteExecutionStatus;
 import com.openautomate.model.suite.TestCaseExecutionSummaryStatus;
@@ -15,7 +16,9 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
+import org.springframework.context.annotation.Lazy;
 import org.springframework.context.event.EventListener;
+import org.springframework.core.annotation.Order;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -59,6 +62,13 @@ public class ExecutionRecoveryService {
     private final ClusterNodeRegistryService clusterNodeRegistryService;
     private final com.openautomate.repository.ExecutionDispatchQueueJpaRepository queueRepository;
 
+    @Autowired(required = false)
+    private StartupReadinessCoordinator startupReadinessCoordinator;
+
+    @Lazy
+    @Autowired(required = false)
+    private ExecutionRecoveryService self;
+
     public ExecutionRecoveryService(ExecutionJpaRepository executionJpaRepository,
                                     SuiteExecutionJpaRepository suiteExecutionJpaRepository,
                                     SecurityAuditService securityAuditService,
@@ -99,6 +109,7 @@ public class ExecutionRecoveryService {
      * maintaining node isolation so healthy peer nodes in a cluster are unaffected.
      */
     @EventListener(ApplicationReadyEvent.class)
+    @Order(30)
     @Transactional
     public void onStartup() {
         recoverOrphanedOnStartup();
@@ -203,13 +214,23 @@ public class ExecutionRecoveryService {
     }
 
     /**
+     * Scheduled wrapper detecting expired worker leases once startup bootstrap/recovery completes.
+     */
+    @Scheduled(scheduler = "recoveryTaskScheduler", fixedDelayString = "${openautomate.execution.recovery-interval-ms:30000}", initialDelay = 10000)
+    public int scheduledRecoverExpiredExecutions() {
+        if (startupReadinessCoordinator != null && !startupReadinessCoordinator.isBackgroundSchedulingAllowed()) {
+            return 0;
+        }
+        return (self != null ? self : this).recoverExpiredExecutions();
+    }
+
+    /**
      * Periodic scanner detecting expired worker leases for single test case executions under Policy A.
      * Candidate executions are in RUNNING or CANCEL_PENDING status with claim_expires_at < clock_timestamp().
      * Atomically advances claim_generation and transitions execution to ERROR.
      *
      * @return number of expired executions successfully recovered
      */
-    @Scheduled(scheduler = "recoveryTaskScheduler", fixedDelayString = "${openautomate.execution.recovery-interval-ms:30000}", initialDelay = 10000)
     @Transactional
     public int recoverExpiredExecutions() {
         if (executionJpaRepository == null) {
@@ -280,12 +301,22 @@ public class ExecutionRecoveryService {
     }
 
     /**
+     * Scheduled wrapper running suite recovery sweeps once startup bootstrap/recovery completes.
+     */
+    @Scheduled(scheduler = "recoveryTaskScheduler", fixedDelayString = "${openautomate.execution.suite-recovery-interval-ms:30000}", initialDelay = 15000)
+    public int scheduledRecoverExpiredSuiteExecutions() {
+        if (startupReadinessCoordinator != null && !startupReadinessCoordinator.isBackgroundSchedulingAllowed()) {
+            return 0;
+        }
+        return (self != null ? self : this).recoverExpiredSuiteExecutions();
+    }
+
+    /**
      * Periodic scanner executing the 5-phase recovery lifecycle for expired suite executions.
      * Follows the parent-first, child-second locking protocol to prevent parent-child lock inversion.
      *
      * @return number of expired suite executions successfully recovered
      */
-    @Scheduled(scheduler = "recoveryTaskScheduler", fixedDelayString = "${openautomate.execution.suite-recovery-interval-ms:30000}", initialDelay = 15000)
     @Transactional
     public int recoverExpiredSuiteExecutions() {
         if (suiteExecutionJpaRepository == null) {

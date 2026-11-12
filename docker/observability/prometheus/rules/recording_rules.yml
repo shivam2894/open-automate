@@ -1,0 +1,483 @@
+# ==============================================================================
+# OpenAutomate Phase 07: Authoritative Production Recording Rules
+# Exactly 27 individually executable rule definitions across 19 canonical families
+# Target: Prometheus v3.13.5 LTS (1m evaluation interval)
+# ==============================================================================
+
+groups:
+  - name: openautomate_observability_recording_rules
+    interval: 1m
+    rules:
+      # Rule 1: Control Plane Host Inventory Validity Boolean (Label Set: {})
+      - record: openautomate:controlplane_inventory_valid:bool
+        expr: |
+          (
+            (
+              (
+                ((count(openautomate_inventory_controlplane_expected_nodes{topology_mode="standalone"}) or vector(0)) == bool 1)
+                *
+                ((count(openautomate_inventory_controlplane_expected_nodes{topology_mode="clustered"}) or vector(0)) == bool 0)
+                *
+                ((max(openautomate_inventory_controlplane_expected_nodes{topology_mode="standalone"}) or vector(0)) == bool 1)
+                *
+                ((min(openautomate_inventory_controlplane_expected_nodes{topology_mode="standalone"}) or vector(0)) == bool 1)
+              )
+              +
+              (
+                ((count(openautomate_inventory_controlplane_expected_nodes{topology_mode="clustered"}) or vector(0)) > bool 0)
+                *
+                ((count(openautomate_inventory_controlplane_expected_nodes{topology_mode="standalone"}) or vector(0)) == bool 0)
+                *
+                ((max(openautomate_inventory_controlplane_expected_nodes{topology_mode="clustered"}) or vector(0)) >= bool 2)
+                *
+                ((max(openautomate_inventory_controlplane_expected_nodes{topology_mode="clustered"}) or vector(0)) == bool (min(openautomate_inventory_controlplane_expected_nodes{topology_mode="clustered"}) or vector(0)))
+                *
+                ((max(openautomate_inventory_controlplane_expected_nodes{topology_mode="clustered"}) or vector(0)) == bool floor(max(openautomate_inventory_controlplane_expected_nodes{topology_mode="clustered"}) or vector(0)))
+              )
+            ) == bool 1
+          )
+          * on()
+          (
+            ((max(openautomate_inventory_last_refresh_seconds) or vector(999)) <= bool 45)
+          ) or vector(0)
+
+      # Rule 2: Expected Control Plane Targets (Label Set: {})
+      - record: openautomate:controlplane_expected_targets:count
+        expr: |
+          (
+            max(openautomate_inventory_controlplane_expected_nodes)
+            * on()
+            (openautomate:controlplane_inventory_valid:bool == 1)
+          )
+
+      # Rule 3: Healthy Scraped Control Plane Instances (Label Set: {})
+      - record: openautomate:controlplane_healthy_instances:count
+        expr: count(up{job="openautomate-control-plane"} == 1) or vector(0)
+
+      # Rule 4: Quorum Threshold (Strict Majority: floor(N/2) + 1, Label Set: {})
+      - record: openautomate:controlplane_quorum_threshold:count
+        expr: floor(openautomate:controlplane_expected_targets:count / 2) + 1
+
+      # Rule 5: Fleet Control Plane Scrape Health Ratio (Label Set: {})
+      - record: openautomate:controlplane:scrape_health_ratio
+        expr: |
+          (
+            openautomate:controlplane_healthy_instances:count
+            /
+            openautomate:controlplane_expected_targets:count
+          ) or vector(0)
+
+      # Rule 6: Fleet Control Plane Operational Boolean (State-Anchored Quorum Health, Label Set: {})
+      - record: openautomate:controlplane:healthy_bool
+        expr: |
+          (
+            (
+              (openautomate:controlplane_inventory_valid:bool == bool 1)
+              * on()
+              (
+                openautomate:controlplane_healthy_instances:count
+                >= bool on()
+                openautomate:controlplane_quorum_threshold:count
+              )
+            ) == bool 1
+          ) or vector(0)
+
+      # Rule 6b: Fleet Control Plane Source Observation Boolean (Unanchored Genuine Observation, Label Set: {})
+      - record: openautomate:controlplane:source_observed_bool
+        expr: |
+          (
+            (openautomate:controlplane_inventory_valid:bool == 1)
+            * on()
+            (openautomate:controlplane_healthy_instances:count > 0)
+          )
+
+      # Rule 6c: Fleet Control Plane Proven Quorum Outage Boolean (Label Set: {})
+      - record: openautomate:controlplane:quorum_lost_proven:bool
+        expr: |
+          (
+            (openautomate:controlplane_inventory_valid:bool == bool 1)
+            * on()
+            (
+              openautomate:controlplane_healthy_instances:count
+              < bool on()
+              openautomate:controlplane_quorum_threshold:count
+            )
+          ) == bool 1
+
+      # Rule 7: Capacity Registry Source Freshness Boolean (Label Set: {})
+      - record: openautomate:worker_grid_registry_source_fresh:bool
+        expr: |
+          (
+            (
+              (
+                (
+                  ((count(openautomate_worker_grid_capacity_state) or vector(0)) > bool 0)
+                  *
+                  (
+                    ((max(openautomate_worker_grid_capacity_state) or vector(0)) == bool 0)
+                    or
+                    ((max(openautomate_worker_grid_capacity_state) or vector(0)) == bool 2)
+                    or
+                    ((max(openautomate_worker_grid_capacity_state) or vector(0)) == bool 3)
+                  )
+                  *
+                  ((max(openautomate_worker_grid_capacity_state) or vector(0)) == bool floor(max(openautomate_worker_grid_capacity_state) or vector(0)))
+                  *
+                  ((count(up{job="openautomate-control-plane"} == 1) or vector(0)) > bool 0)
+                )
+                +
+                (
+                  ((count(openautomate_worker_grid_capacity_state) or vector(0)) > bool 0)
+                  *
+                  ((max(openautomate_worker_grid_capacity_state) or vector(0)) == bool 1)
+                  *
+                  ((count(openautomate_worker_grid_registered_workers{status="ACTIVE"}) or vector(0)) == bool (count(up{job="openautomate-control-plane"} == 1) or vector(0)))
+                  *
+                  ((max(openautomate_worker_grid_registered_workers{status="ACTIVE"}) or vector(0)) == bool (min(openautomate_worker_grid_registered_workers{status="ACTIVE"}) or vector(0)))
+                  *
+                  ((min(openautomate_worker_grid_registered_workers{status="ACTIVE"}) or vector(0)) >= bool 0)
+                  *
+                  ((max(openautomate_worker_grid_registered_workers{status="ACTIVE"}) or vector(0)) == bool floor(max(openautomate_worker_grid_registered_workers{status="ACTIVE"}) or vector(0)))
+                  *
+                  ((count(up{job="openautomate-control-plane"} == 1) or vector(0)) > bool 0)
+                )
+              ) == bool 1
+            )
+            * on()
+            (
+              ((count(openautomate_worker_grid_desired_workers) or vector(0)) == bool (count(up{job="openautomate-control-plane"} == 1) or vector(0)))
+              *
+              ((max(openautomate_worker_grid_desired_workers) or vector(0)) == bool (min(openautomate_worker_grid_desired_workers) or vector(0)))
+              *
+              ((min(openautomate_worker_grid_desired_workers) or vector(0)) >= bool 0)
+              *
+              ((max(openautomate_worker_grid_desired_workers) or vector(0)) == bool floor(max(openautomate_worker_grid_desired_workers) or vector(0)))
+            )
+            * on()
+            (
+              (((max(openautomate_worker_grid_capacity_state) or vector(0)) == bool (min(openautomate_worker_grid_capacity_state) or vector(0))) == bool 1)
+            )
+            * on()
+            (
+              ((count(openautomate_worker_grid_capacity_state) or vector(0)) == bool (count(up{job="openautomate-control-plane"} == 1) or vector(0)))
+            )
+            * on()
+            (
+              (((max(openautomate_worker_grid_registry_last_refresh_seconds) or vector(999)) <= bool 45) == bool 1)
+              *
+              (((count(openautomate_worker_grid_registry_last_refresh_seconds) or vector(0)) == bool (count(up{job="openautomate-control-plane"} == 1) or vector(0))) == bool 1)
+            )
+          ) or vector(0)
+
+      # Rule 8: Trustworthy Observed Active Worker Capacity (Label Set: {})
+      - record: openautomate:worker_grid:registered_active
+        expr: |
+          (
+            (
+              max(openautomate_worker_grid_registered_workers{status="ACTIVE"})
+              * on()
+              (openautomate:worker_grid_registry_source_fresh:bool == 1)
+              * on()
+              (max(openautomate_worker_grid_capacity_state) == 1)
+            )
+            or
+            (
+              0 * (
+                max(openautomate_worker_grid_capacity_state)
+                * on()
+                (openautomate:worker_grid_registry_source_fresh:bool == 1)
+                * on()
+                (max(openautomate_worker_grid_capacity_state) != 1)
+              )
+            )
+          )
+
+      # Rule 8b: Authoritative Intentional Decommissioned State Boolean (Label Set: {})
+      - record: openautomate:worker_grid:intentional_decommissioned_bool
+        expr: |
+          (
+            (
+              # Branch 1: Control Plane Quorum Healthy and reports decommissioned state
+              (
+                (
+                  ((max(openautomate_worker_grid_capacity_state) == bool 0) or (max(openautomate_worker_grid_capacity_state) == bool 3))
+                  * on()
+                  (max(openautomate_worker_grid_desired_workers) == bool 0)
+                )
+                + on()
+                (
+                  (max(openautomate_worker_grid_capacity_state) == bool 2)
+                  * on()
+                  (max(openautomate_worker_grid_desired_workers) == bool 0)
+                )
+              )
+              * on()
+              (openautomate:worker_grid_registry_source_fresh:bool == 1)
+              * on()
+              (openautomate:controlplane:healthy_bool == 1)
+              * on()
+              (openautomate:controlplane_inventory_valid:bool == 1)
+              * on()
+              # Host manifest must affirmatively agree with valid non-active state in {0, 2, 3} and zero desired capacity
+              (
+                (
+                  ((max(openautomate_inventory_worker_grid_capacity_state) == bool 0) or (max(openautomate_inventory_worker_grid_capacity_state) == bool 2) or (max(openautomate_inventory_worker_grid_capacity_state) == bool 3))
+                  * on()
+                  (max(openautomate_inventory_worker_grid_desired_workers) == bool 0)
+                ) == bool 1
+              )
+            )
+            or
+            # Branch 2: Complete CP Outage / Quorum Loss with Authoritative Decommissioned Host Manifest
+            (
+              (openautomate:controlplane:quorum_lost_proven:bool == 1)
+              * on()
+              (
+                ((max(openautomate_inventory_worker_grid_capacity_state) == bool 0) or (max(openautomate_inventory_worker_grid_capacity_state) == bool 2) or (max(openautomate_inventory_worker_grid_capacity_state) == bool 3))
+                * on()
+                (max(openautomate_inventory_worker_grid_desired_workers) == bool 0)
+              )
+              * on()
+              (openautomate:controlplane_inventory_valid:bool == 1)
+              * on()
+              # Responding CP replicas (if any) must not report active desired capacity
+              (
+                (max(openautomate_worker_grid_desired_workers) or vector(0)) == bool 0
+              )
+            )
+          ) == bool 1
+          * on()
+          # Mutual Exclusion Gate: Strictly forbidden from emitting 1 if Rule 8c is 1
+          ((openautomate:worker_grid:active_provisioned_observed_bool or vector(0)) == bool 0)
+
+      # Rule 8c: Active Provisioned Capacity Observed Boolean (Label Set: {})
+      - record: openautomate:worker_grid:active_provisioned_observed_bool
+        expr: |
+          (
+            (
+              # Branch 1: Active provisioned observation via Control Plane with healthy quorum
+              (
+                (max(openautomate_worker_grid_capacity_state) == bool 1)
+                * on()
+                (max(openautomate_worker_grid_desired_workers) > bool 0)
+                * on()
+                (openautomate:worker_grid_registry_source_fresh:bool == 1)
+                * on()
+                (openautomate:controlplane:healthy_bool == 1)
+              )
+              or
+              # Branch 2: Active provisioned observation via independent host manifest during CP quorum loss / crash
+              (
+                (openautomate:controlplane:quorum_lost_proven:bool == 1)
+                * on()
+                (max(openautomate_inventory_worker_grid_capacity_state) == bool 1)
+                * on()
+                (max(openautomate_inventory_worker_grid_desired_workers) > bool 0)
+                * on()
+                (openautomate:controlplane_inventory_valid:bool == 1)
+              )
+            ) == bool 1
+          )
+
+      # Rule 9: Healthy Available Worker Count (Label Set: {})
+      - record: openautomate:worker_grid:available_count
+        expr: |
+          (
+            sum(
+              min by (worker_id) (openautomate_worker_available)
+              * on(worker_id) group_left()
+              (
+                (count by (worker_id) (openautomate_worker_available))
+                == bool on() group_left()
+                count(up{job="openautomate-control-plane"} == 1)
+              )
+            )
+            or
+            (0 * openautomate:worker_grid:registered_active)
+          )
+
+      # Rule 10: Raw Instantaneous Availability Ratio (Label Set: {})
+      - record: openautomate:worker_fleet_raw_availability:ratio_1m
+        expr: |
+          (
+            openautomate:worker_grid:available_count
+            /
+            (openautomate:worker_grid:registered_active > 0)
+          )
+
+      # Rule 11: Effective Instantaneous Availability Ratio (Label Set: {})
+      - record: openautomate:worker_fleet_effective_availability:ratio_1m
+        expr: |
+          (
+            openautomate:worker_fleet_raw_availability:ratio_1m
+            * on()
+            (openautomate:controlplane:healthy_bool == 1)
+          )
+          or
+          (
+            0.0 * on()
+            (openautomate:controlplane:quorum_lost_proven:bool == 1)
+            * on()
+            (
+              (openautomate:worker_grid:registered_active > bool 0)
+              or
+              (
+                (max(openautomate_inventory_worker_grid_capacity_state) == bool 1)
+                * on()
+                (max(openautomate_inventory_worker_grid_desired_workers) > bool 0)
+              )
+            )
+          )
+          or
+          (
+            0.0 * on()
+            (
+              (max(openautomate_worker_grid_capacity_state) == bool 1)
+              * on()
+              (max(openautomate_worker_grid_desired_workers) > bool 0)
+              * on()
+              (openautomate:worker_grid:registered_active == bool 0)
+              * on()
+              (openautomate:worker_grid_registry_source_fresh:bool == 1)
+            )
+          )
+
+      # Rule 12: 30-Day Control Plane Genuine Observation Samples (Label Set: {})
+      - record: openautomate:controlplane_observation_samples:count_30d
+        expr: count_over_time(openautomate:controlplane:source_observed_bool[30d:1m]) or vector(0)
+
+      # Rule 12b: 30-Day Control Plane Quorum Sufficiency Ratio (Label Set: {})
+      - record: openautomate:controlplane_quorum_sufficiency:ratio_30d
+        expr: |
+          (
+            sum_over_time((openautomate:controlplane:healthy_bool * on() openautomate:controlplane:source_observed_bool)[30d:1m])
+            /
+            clamp_min(count_over_time(openautomate:controlplane:source_observed_bool[30d:1m]), 1)
+          ) or vector(0)
+
+      # Rule 13: 30-Day Active Provisioned Capacity Recorded Samples (Label Set: {})
+      - record: openautomate:worker_grid_active_capacity_samples:count_30d
+        expr: count_over_time((openautomate:worker_grid:active_provisioned_observed_bool == 1)[30d:1m]) or vector(0)
+
+      # Rule 13b: 30-Day Intentional Decommissioned Recorded Samples (Label Set: {})
+      - record: openautomate:worker_grid_decommissioned_samples:count_30d
+        expr: count_over_time((openautomate:worker_grid:intentional_decommissioned_bool == 1)[30d:1m]) or vector(0)
+
+      # Rule 13c: Authoritative 30-Day Provisioned Window Minutes (Label Set: {})
+      - record: openautomate:worker_grid_provisioned_window_minutes:count_30d
+        expr: clamp_min(43200 - (openautomate:worker_grid_decommissioned_samples:count_30d or vector(0)), 0)
+
+      # Rule 14: 30-Day Maximum Registered Active Capacity (Label Set: {})
+      - record: openautomate:worker_grid_registered_active_max:30d
+        expr: max_over_time(openautomate:worker_grid:registered_active[30d:1m]) or vector(0)
+
+      # Rule 14b: 30-Day Maximum Desired Active Capacity (Label Set: {})
+      - record: openautomate:worker_grid_desired_max:30d
+        expr: |
+          (
+            (
+              (max(max_over_time(openautomate_worker_grid_desired_workers[30d:1m])) or vector(0))
+              >= bool on()
+              (max(max_over_time(openautomate_inventory_worker_grid_desired_workers[30d:1m])) or vector(0))
+            )
+            * on()
+            (max(max_over_time(openautomate_worker_grid_desired_workers[30d:1m])) or vector(0))
+          )
+          + on()
+          (
+            (
+              (max(max_over_time(openautomate_inventory_worker_grid_desired_workers[30d:1m])) or vector(0))
+              > bool on()
+              (max(max_over_time(openautomate_worker_grid_desired_workers[30d:1m])) or vector(0))
+            )
+            * on()
+            (max(max_over_time(openautomate_inventory_worker_grid_desired_workers[30d:1m])) or vector(0))
+          )
+
+      # Rule 15: Telemetry Validity Boolean Gate (Label Set: {})
+      - record: openautomate:slo2_telemetry_valid:bool
+        expr: |
+          (
+            (openautomate:controlplane_observation_samples:count_30d >= bool 43157)
+            * on()
+            (
+              (
+                (openautomate:worker_grid_provisioned_window_minutes:count_30d > bool 0)
+                * on()
+                (
+                  openautomate:worker_grid_active_capacity_samples:count_30d
+                  >= bool on()
+                  (0.999 * openautomate:worker_grid_provisioned_window_minutes:count_30d)
+                )
+              )
+              or
+              (
+                (openautomate:worker_grid_provisioned_window_minutes:count_30d == bool 0)
+                * on()
+                (openautomate:worker_grid_decommissioned_samples:count_30d >= bool 43157)
+              )
+            )
+          ) or vector(0)
+
+      # Rule 16: Authoritative 4-State Certification Code (Label Set: {})
+      - record: openautomate:worker_fleet_slo2_certification:status
+        expr: |
+          (
+            (
+              -1 * on() (
+                (openautomate:slo2_telemetry_valid:bool == bool 0)
+                * on()
+                (
+                  (((count_over_time(openautomate:worker_fleet_effective_availability:ratio_1m[30d:1m]) or vector(0)) - (sum_over_time(openautomate:worker_fleet_effective_availability:ratio_1m[30d:1m]) or vector(0))) <= bool on() (0.005 * clamp_min(openautomate:worker_grid_provisioned_window_minutes:count_30d, 1))) == bool 1
+                )
+              )
+            )
+            + on()
+            (
+              (openautomate:slo2_telemetry_valid:bool == bool 1)
+              * on()
+              (
+                (
+                  -2 * on() (
+                    (openautomate:worker_grid_provisioned_window_minutes:count_30d == bool 0)
+                    * on()
+                    (openautomate:worker_grid_registered_active_max:30d == bool 0)
+                    * on()
+                    (openautomate:worker_grid_desired_max:30d == bool 0)
+                  )
+                )
+                + on()
+                (
+                  (openautomate:worker_grid_provisioned_window_minutes:count_30d > bool 0)
+                  * on()
+                  (
+                    ((sum_over_time(openautomate:worker_fleet_effective_availability:ratio_1m[30d:1m]) or vector(0)) >= bool on() (0.995 * openautomate:worker_grid_provisioned_window_minutes:count_30d))
+                    *
+                    ((avg_over_time(openautomate:worker_fleet_effective_availability:ratio_1m[30d:1m]) or vector(0)) >= bool 0.995)
+                  )
+                )
+              )
+            )
+          ) or vector(-1)
+
+      # Rule 17: 1-Minute Individual Worker Availability Ratio (Label Set: {worker_id})
+      - record: openautomate:worker_individual_available:ratio_1m
+        expr: |
+          (
+            min by (worker_id) (avg_over_time(openautomate_worker_available[1m]))
+            * on(worker_id) group_left()
+            (
+              (count by (worker_id) (openautomate_worker_available))
+              == bool on() group_left()
+              count(up{job="openautomate-control-plane"} == 1)
+            )
+          )
+
+      # Rule 18: RabbitMQ Ready Messages Sum by Queue Type (Label Set: {queue_type})
+      - record: openautomate:rabbitmq_queue_messages_ready:sum_by_type
+        expr: sum by (queue_type) (rabbitmq_queue_messages_ready)
+
+      # Rule 19: RabbitMQ Unacknowledged Messages Sum by Queue Type (Label Set: {queue_type})
+      - record: openautomate:rabbitmq_queue_messages_unacknowledged:sum_by_type
+        expr: sum by (queue_type) (rabbitmq_queue_messages_unacknowledged)
+

@@ -1,0 +1,297 @@
+# ==============================================================================
+# OpenAutomate — Local macOS Docker Desktop Development / Qualification Override
+# ==============================================================================
+# Usage:
+#   docker compose -f docker/docker-compose.yml -f docker/docker-compose.mac-dev.yml --env-file ... up -d
+#
+# Preserves canonical production resource limits, host bind paths (/data/open-automate),
+# and 80/443 bindings untouched inside docker/docker-compose.yml while scaling memory
+# within Docker Desktop's ~11.68 GiB VM budget and mapping host mounts to staged
+# local directories + loopback ports 127.0.0.1:8088 / 127.0.0.1:8443.
+# ==============================================================================
+
+volumes:
+  postgres-data:
+    driver: local
+    driver_opts: !reset {}
+  rabbitmq-data:
+    driver: local
+    driver_opts: !reset {}
+  redis-state-data:
+    driver: local
+    driver_opts: !reset {}
+  projects-data:
+    driver: local
+    driver_opts: !reset {}
+  artifacts-data:
+    driver: local
+    driver_opts: !reset {}
+  prometheus-data:
+    driver: local
+    driver_opts: !reset {}
+  grafana-data:
+    driver: local
+    driver_opts: !reset {}
+  loki-data:
+    driver: local
+    driver_opts: !reset {}
+  tempo-data:
+    driver: local
+    driver_opts: !reset {}
+  alertmanager-data:
+    driver: local
+    driver_opts: !reset {}
+
+services:
+  openautomate-nginx:
+    ports: !override
+      - "127.0.0.1:8088:80"
+      - "127.0.0.1:8443:443"
+    volumes: !override
+      - ${OPENAUTOMATE_MAC_STAGE_DIR:-/tmp/openautomate-mac-data}/nginx/conf.d:/etc/nginx/conf.d:ro
+      - ${OPENAUTOMATE_MAC_STAGE_DIR:-/tmp/openautomate-mac-data}/nginx/certs:/etc/nginx/certs:ro
+      - ${OPENAUTOMATE_MAC_STAGE_DIR:-/tmp/openautomate-mac-data}/frontend:/var/www/frontend:ro
+    deploy:
+      resources:
+        limits:
+          cpus: '0.5'
+          memory: 128M
+          pids: 128
+        reservations:
+          cpus: '0.1'
+          memory: 32M
+
+  openautomate-control-plane:
+    environment:
+      JAVA_OPTS: "-XX:+UseG1GC -XX:+UseStringDeduplication -XX:MaxRAMPercentage=65.0 -XX:+ExitOnOutOfMemoryError -Djava.security.egd=file:/dev/./urandom -Djava.io.tmpdir=/app/tmp"
+      OPENAUTOMATE_CORS_ALLOWED_ORIGINS: ${OPENAUTOMATE_CORS_ALLOWED_ORIGINS:-https://localhost:8443,https://egov-oam.pune.cdac.in}
+    deploy:
+      resources:
+        limits:
+          cpus: '2.0'
+          memory: 1536M
+          pids: 512
+        reservations:
+          cpus: '0.5'
+          memory: 512M
+
+  openautomate-worker-1:
+    shm_size: '1gb'
+    environment:
+      OPENAUTOMATE_WORKER_MAX_CONCURRENCY: ${WORKER_MAX_CONCURRENCY:-1}
+      JAVA_OPTS: "-XX:+UseG1GC -XX:+UseStringDeduplication -XX:MaxRAMPercentage=55.0 -XX:+ExitOnOutOfMemoryError -Djava.io.tmpdir=/opt/openautomate/worker/tmp -Dplaywright.cli.dir=/opt/openautomate/worker/playwright-driver"
+    deploy:
+      resources:
+        limits:
+          cpus: '1.5'
+          memory: 1280M
+          pids: 512
+        reservations:
+          cpus: '0.25'
+          memory: 512M
+
+  openautomate-worker-2:
+    shm_size: '1gb'
+    environment:
+      OPENAUTOMATE_WORKER_MAX_CONCURRENCY: ${WORKER_MAX_CONCURRENCY:-1}
+      JAVA_OPTS: "-XX:+UseG1GC -XX:+UseStringDeduplication -XX:MaxRAMPercentage=55.0 -XX:+ExitOnOutOfMemoryError -Djava.io.tmpdir=/opt/openautomate/worker/tmp -Dplaywright.cli.dir=/opt/openautomate/worker/playwright-driver"
+    deploy:
+      resources:
+        limits:
+          cpus: '1.5'
+          memory: 1280M
+          pids: 512
+        reservations:
+          cpus: '0.25'
+          memory: 512M
+
+  openautomate-worker-3:
+    shm_size: '1gb'
+    environment:
+      OPENAUTOMATE_WORKER_MAX_CONCURRENCY: ${WORKER_MAX_CONCURRENCY:-1}
+      JAVA_OPTS: "-XX:+UseG1GC -XX:+UseStringDeduplication -XX:MaxRAMPercentage=55.0 -XX:+ExitOnOutOfMemoryError -Djava.io.tmpdir=/opt/openautomate/worker/tmp -Dplaywright.cli.dir=/opt/openautomate/worker/playwright-driver"
+    deploy:
+      resources:
+        limits:
+          cpus: '1.5'
+          memory: 1280M
+          pids: 512
+        reservations:
+          cpus: '0.25'
+          memory: 512M
+
+  openautomate-postgres:
+    volumes: !override
+      - postgres-data:/var/lib/postgresql:rw
+      - ${OPENAUTOMATE_MAC_STAGE_DIR:-/tmp/openautomate-mac-data}/postgres/init:/docker-entrypoint-initdb.d:ro
+    deploy:
+      resources:
+        limits:
+          cpus: '1.5'
+          memory: 512M
+          pids: 256
+        reservations:
+          cpus: '0.25'
+          memory: 128M
+
+  openautomate-rabbitmq:
+    volumes: !override
+      - rabbitmq-data:/var/lib/rabbitmq:rw
+      - ${OPENAUTOMATE_MAC_STAGE_DIR:-/tmp/openautomate-mac-data}/rabbitmq/20-openautomate.conf:/etc/rabbitmq/conf.d/20-openautomate.conf:ro
+      - ${OPENAUTOMATE_MAC_STAGE_DIR:-/tmp/openautomate-mac-data}/rabbitmq/init-users.sh:/usr/local/bin/init-users.sh:ro
+    deploy:
+      resources:
+        limits:
+          cpus: '1.0'
+          memory: 512M
+          pids: 512
+        reservations:
+          cpus: '0.25'
+          memory: 128M
+
+  openautomate-redis-cache:
+    volumes: !override
+      - ${OPENAUTOMATE_MAC_STAGE_DIR:-/tmp/openautomate-mac-data}/redis-cache/redis.conf:/usr/local/etc/redis/redis.conf:ro
+    deploy:
+      resources:
+        limits:
+          cpus: '0.5'
+          memory: 256M
+          pids: 128
+        reservations:
+          cpus: '0.1'
+          memory: 64M
+
+  openautomate-redis-state:
+    volumes: !override
+      - ${OPENAUTOMATE_MAC_STAGE_DIR:-/tmp/openautomate-mac-data}/redis-state/redis.conf:/usr/local/etc/redis/redis.conf:ro
+      - redis-state-data:/data:rw
+    deploy:
+      resources:
+        limits:
+          cpus: '0.5'
+          memory: 256M
+          pids: 128
+        reservations:
+          cpus: '0.1'
+          memory: 64M
+
+  openautomate-prometheus:
+    volumes: !override
+      - ${OPENAUTOMATE_MAC_STAGE_DIR:-/tmp/openautomate-mac-data}/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ${OPENAUTOMATE_MAC_STAGE_DIR:-/tmp/openautomate-mac-data}/prometheus/rules:/etc/prometheus/rules:ro
+      - prometheus-data:/prometheus:rw
+    deploy:
+      resources:
+        limits:
+          cpus: '1.0'
+          memory: 512M
+          pids: 256
+        reservations:
+          cpus: '0.2'
+          memory: 128M
+
+  openautomate-grafana:
+    volumes: !override
+      - grafana-data:/var/lib/grafana:rw
+      - ${OPENAUTOMATE_MAC_STAGE_DIR:-/tmp/openautomate-mac-data}/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ${OPENAUTOMATE_MAC_STAGE_DIR:-/tmp/openautomate-mac-data}/grafana/dashboards:/etc/grafana/dashboards:ro
+    deploy:
+      resources:
+        limits:
+          cpus: '0.5'
+          memory: 384M
+          pids: 128
+        reservations:
+          cpus: '0.1'
+          memory: 128M
+
+  openautomate-loki:
+    volumes: !override
+      - ${OPENAUTOMATE_MAC_STAGE_DIR:-/tmp/openautomate-mac-data}/loki/loki-config.yml:/etc/loki/loki-config.yml:ro
+      - loki-data:/loki:rw
+    deploy:
+      resources:
+        limits:
+          cpus: '0.5'
+          memory: 384M
+          pids: 128
+        reservations:
+          cpus: '0.1'
+          memory: 128M
+
+  openautomate-tempo:
+    volumes: !override
+      - ${OPENAUTOMATE_MAC_STAGE_DIR:-/tmp/openautomate-mac-data}/tempo/tempo.yml:/etc/tempo/tempo.yml:ro
+      - tempo-data:/var/tempo:rw
+    deploy:
+      resources:
+        limits:
+          cpus: '0.5'
+          memory: 384M
+          pids: 128
+        reservations:
+          cpus: '0.1'
+          memory: 128M
+
+  openautomate-alloy:
+    volumes: !override
+      - ${OPENAUTOMATE_MAC_STAGE_DIR:-/tmp/openautomate-mac-data}/alloy/config.alloy:/etc/alloy/config.alloy:ro
+    deploy:
+      resources:
+        limits:
+          cpus: '0.5'
+          memory: 384M
+          pids: 256
+        reservations:
+          cpus: '0.1'
+          memory: 128M
+
+  openautomate-alertmanager:
+    volumes: !override
+      - ${OPENAUTOMATE_MAC_STAGE_DIR:-/tmp/openautomate-mac-data}/alertmanager/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
+      - ${OPENAUTOMATE_MAC_STAGE_DIR:-/tmp/openautomate-mac-data}/alertmanager/secrets/webhook_token:/etc/alertmanager/secrets/webhook_token:ro
+      - alertmanager-data:/alertmanager:rw
+    deploy:
+      resources:
+        limits:
+          cpus: '0.25'
+          memory: 128M
+          pids: 128
+        reservations:
+          cpus: '0.05'
+          memory: 32M
+
+  openautomate-postgres-exporter:
+    deploy:
+      resources:
+        limits:
+          cpus: '0.25'
+          memory: 64M
+          pids: 64
+        reservations:
+          cpus: '0.05'
+          memory: 16M
+
+  openautomate-redis-cache-exporter:
+    deploy:
+      resources:
+        limits:
+          cpus: '0.15'
+          memory: 32M
+          pids: 32
+        reservations:
+          cpus: '0.05'
+          memory: 16M
+
+  openautomate-redis-state-exporter:
+    deploy:
+      resources:
+        limits:
+          cpus: '0.15'
+          memory: 32M
+          pids: 32
+        reservations:
+          cpus: '0.05'
+          memory: 16M
+

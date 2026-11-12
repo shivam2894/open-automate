@@ -70,6 +70,9 @@ class PlaywrightSuiteSharedSessionIntegrationTest {
     private TestCaseService testCaseService;
 
     @Autowired
+    private org.springframework.jdbc.core.JdbcTemplate jdbcTemplate;
+
+    @Autowired
     private TestSuiteService testSuiteService;
 
     @Autowired
@@ -110,6 +113,11 @@ class PlaywrightSuiteSharedSessionIntegrationTest {
     void cleanUpTestProjects() {
         for (String id : createdProjectIds) {
             try {
+                jdbcTemplate.update("DELETE FROM execution_artifacts WHERE execution_id IN (SELECT id FROM executions WHERE project_id = ?)", id);
+                jdbcTemplate.update("DELETE FROM step_execution_results WHERE execution_id IN (SELECT id FROM executions WHERE project_id = ?)", id);
+                jdbcTemplate.update("DELETE FROM suite_test_case_executions WHERE project_id = ?", id);
+                jdbcTemplate.update("DELETE FROM executions WHERE project_id = ?", id);
+                jdbcTemplate.update("DELETE FROM suite_executions WHERE project_id = ?", id);
                 projectService.unregisterProject(id);
             } catch (Exception ignored) {
             }

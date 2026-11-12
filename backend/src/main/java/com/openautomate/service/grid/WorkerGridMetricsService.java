@@ -1,5 +1,6 @@
 package com.openautomate.service.grid;
 
+import com.openautomate.config.StartupReadinessCoordinator;
 import com.openautomate.model.deployment.DeploymentLifecycleState;
 import com.openautomate.model.grid.WorkerStatus;
 import com.openautomate.repository.ExecutionWorkerJpaRepository;
@@ -21,6 +22,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.DoubleAdder;
+import java.util.concurrent.locks.ReentrantLock;
 
 /**
  * Service that continuously evaluates and exports Distributed Execution Grid telemetry
@@ -67,6 +69,10 @@ public class WorkerGridMetricsService {
     private final Map<String, AtomicInteger> workerStatusMap = new ConcurrentHashMap<>();
 
     private final AtomicBoolean initialized = new AtomicBoolean(false);
+    private final ReentrantLock telemetryLock = new ReentrantLock();
+
+    @Autowired(required = false)
+    private StartupReadinessCoordinator startupReadinessCoordinator;
 
     public WorkerGridMetricsService(ExecutionWorkerJpaRepository workerRepository,
                                     DeploymentLifecycleService deploymentLifecycleService,
@@ -115,8 +121,11 @@ public class WorkerGridMetricsService {
     /**
      * Poll cycle every 10 seconds refreshing worker grid telemetry.
      */
-    @Scheduled(fixedRate = 10000)
+    @Scheduled(fixedRate = 10000, initialDelayString = "${openautomate.grid.metrics-initial-delay-ms:5000}")
     public void pollWorkerGridTelemetry() {
+        if (startupReadinessCoordinator != null && !startupReadinessCoordinator.isBackgroundSchedulingAllowed()) {
+            return;
+        }
         try {
             registerMeters();
             refreshTelemetry();
@@ -125,17 +134,19 @@ public class WorkerGridMetricsService {
         }
     }
 
-    public synchronized void refreshTelemetry() {
-        Instant now = Instant.now();
+    public void refreshTelemetry() {
+        telemetryLock.lock();
+        try {
+            Instant now = Instant.now();
 
-        // 1. Authoritative capacity state and desired workers from DeploymentLifecycleService
-        DeploymentLifecycleState lifecycleState = deploymentLifecycleService.getLifecycleState();
-        int desired = deploymentLifecycleService.getDesiredWorkers();
-        capacityStateCode.set(lifecycleState.getStateCode());
-        desiredWorkersCount.set(desired);
+            // 1. Authoritative capacity state and desired workers from DeploymentLifecycleService
+            DeploymentLifecycleState lifecycleState = deploymentLifecycleService.getLifecycleState();
+            int desired = deploymentLifecycleService.getDesiredWorkers();
+            capacityStateCode.set(lifecycleState.getStateCode());
+            desiredWorkersCount.set(desired);
 
-        // 2. Fetch all workers from database
-        List<ExecutionWorkerEntity> allWorkers = workerRepository.findAll();
+            // 2. Fetch all workers from database
+            List<ExecutionWorkerEntity> allWorkers = workerRepository.findAll();
         Set<String> activeWorkerIds = new HashSet<>();
         Set<String> seenWorkerIds = new HashSet<>();
         int healthyCount = 0;
@@ -186,6 +197,9 @@ public class WorkerGridMetricsService {
 
         // Mark refresh timestamp
         lastRefreshEpochMs = System.currentTimeMillis();
+        } finally {
+            telemetryLock.unlock();
+        }
     }
 
     private void updateWorkerAvailable(String workerId, int availableValue) {

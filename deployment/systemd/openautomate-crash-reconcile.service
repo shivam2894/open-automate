@@ -1,0 +1,23 @@
+[Unit]
+Description=OpenAutomate Phase 10 Crash Reconciliation Boot Recovery
+Documentation=migration/PHASE-10-JENKINS-CICD-INTEGRATION.md
+Requires=docker.service
+After=docker.service network-online.target openautomate-observability.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=deployer
+Group=openautomate
+Environment=DEPLOY_BASE_PATH=/data/open-automate
+Environment=TARGET_HOST=egov-oam.pune.cdac.in
+Environment=CA_CERT=/data/open-automate/nginx/certs/ca.crt
+Environment=DEVADMIN_TOKEN_FILE=/data/open-automate/secrets/reconcile-devadmin.token
+ExecStart=/data/open-automate/bin/crash_reconcile.sh --reconcile --devadmin-token-file /data/open-automate/secrets/reconcile-devadmin.token
+RemainAfterExit=yes
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target
+

@@ -60,6 +60,16 @@ class AuthControllerIntegrationTest {
     @Autowired
     private com.openautomate.service.ProjectRegistryService projectRegistryService;
 
+    @Autowired(required = false)
+    @org.springframework.beans.factory.annotation.Qualifier("stringRedisStateTemplate")
+    private org.springframework.data.redis.core.StringRedisTemplate redisStateTemplate;
+
+    @Autowired(required = false)
+    private com.openautomate.security.session.SessionRevocationCacheService sessionRevocationCacheService;
+
+    @Autowired
+    private org.springframework.jdbc.core.JdbcTemplate jdbcTemplate;
+
     private UserEntity testAdmin;
     private UserEntity testTempUser;
     private UserEntity testSuspendedUser;
@@ -67,7 +77,21 @@ class AuthControllerIntegrationTest {
     @BeforeEach
     void setUp() {
         loginAttemptService.reset();
-        auditRepository.deleteAll();
+        jdbcTemplate.execute("DELETE FROM ip_lockout_records");
+        if (redisStateTemplate != null) {
+            var keys = redisStateTemplate.keys("openautomate:state:ratelimit:*");
+            if (keys != null && !keys.isEmpty()) {
+                redisStateTemplate.delete(keys);
+            }
+            var lockKeys = redisStateTemplate.keys("openautomate:state:lockout:*");
+            if (lockKeys != null && !lockKeys.isEmpty()) {
+                redisStateTemplate.delete(lockKeys);
+            }
+            var authKeys = redisStateTemplate.keys("openautomate:state:auth:*");
+            if (authKeys != null && !authKeys.isEmpty()) {
+                redisStateTemplate.delete(authKeys);
+            }
+        }
         projectRegistryService.clear();
         userRepository.deleteAll();
 
@@ -123,6 +147,7 @@ class AuthControllerIntegrationTest {
 
     @Test
     void login_invalidCredentials_returnsUnauthorized401WithoutAccountDisclosure() throws Exception {
+        int failuresBefore = auditRepository.findByEventTypeOrderByCreatedAtDesc("LOGIN_FAILURE").size();
         LoginRequestDto wrongPass = new LoginRequestDto("admin@openautomate.local", "WrongPassword999!");
 
         mockMvc.perform(post("/api/v1/auth/login")
@@ -145,7 +170,7 @@ class AuthControllerIntegrationTest {
 
         // Verify failure audit logged
         List<SecurityAuditEventEntity> failures = auditRepository.findByEventTypeOrderByCreatedAtDesc("LOGIN_FAILURE");
-        assertThat(failures).hasSize(2);
+        assertThat(failures).hasSize(failuresBefore + 2);
     }
 
     @Test
@@ -173,7 +198,21 @@ class AuthControllerIntegrationTest {
                     .andExpect(status().isUnauthorized());
         }
 
-        // 6th attempt should return locked
+        // 6th rapid attempt is rejected by Layer 1 Redis rate limiter with 423 Locked
+        mockMvc.perform(post("/api/v1/auth/login")
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(badReq)))
+                .andExpect(status().isLocked())
+                .andExpect(jsonPath("$.message", containsString("Too many login attempts")));
+
+        // Clearing Layer 1 Redis window proves Layer 2 PostgreSQL durable lockout still rejects with "locked"
+        if (redisStateTemplate != null) {
+            var rlKeys = redisStateTemplate.keys("openautomate:state:ratelimit:*");
+            if (rlKeys != null && !rlKeys.isEmpty()) {
+                redisStateTemplate.delete(rlKeys);
+            }
+        }
         mockMvc.perform(post("/api/v1/auth/login")
                         .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
@@ -420,6 +459,9 @@ class AuthControllerIntegrationTest {
         UserEntity admin = userRepository.findByEmailIgnoreCase("admin@openautomate.local").orElseThrow();
         admin.setStatus(com.openautomate.model.auth.UserStatus.SUSPENDED);
         userRepository.saveAndFlush(admin);
+        if (sessionRevocationCacheService != null) {
+            sessionRevocationCacheService.evictSession(admin.getId());
+        }
 
         // 4. User's very next request to /api/v1/projects must be immediately rejected with 403 ACCOUNT_SUSPENDED
         mockMvc.perform(get("/api/v1/projects").session(session))
@@ -437,6 +479,9 @@ class AuthControllerIntegrationTest {
         // 7. Reactivate user to ACTIVE and verify they can log in again
         admin.setStatus(com.openautomate.model.auth.UserStatus.ACTIVE);
         userRepository.saveAndFlush(admin);
+        if (sessionRevocationCacheService != null) {
+            sessionRevocationCacheService.evictSession(admin.getId());
+        }
 
         mockMvc.perform(post("/api/v1/auth/login")
                         .with(csrf())
@@ -461,6 +506,9 @@ class AuthControllerIntegrationTest {
         UserEntity admin = userRepository.findByEmailIgnoreCase("admin@openautomate.local").orElseThrow();
         admin.setStatus(com.openautomate.model.auth.UserStatus.DEACTIVATED);
         userRepository.saveAndFlush(admin);
+        if (sessionRevocationCacheService != null) {
+            sessionRevocationCacheService.evictSession(admin.getId());
+        }
 
         // Next request must be rejected with 403 ACCOUNT_DEACTIVATED and session invalidated
         mockMvc.perform(get("/api/v1/projects").session(session))
@@ -472,5 +520,23 @@ class AuthControllerIntegrationTest {
         // Clean up: restore ACTIVE status
         admin.setStatus(com.openautomate.model.auth.UserStatus.ACTIVE);
         userRepository.saveAndFlush(admin);
+        if (sessionRevocationCacheService != null) {
+            sessionRevocationCacheService.evictSession(admin.getId());
+        }
+    }
+
+    @org.junit.jupiter.api.AfterEach
+    void tearDown() {
+        loginAttemptService.reset();
+        jdbcTemplate.execute("DELETE FROM ip_lockout_records");
+        if (redisStateTemplate != null) {
+            for (String pattern : List.of("openautomate:state:ratelimit:*", "openautomate:state:lockout:*", "openautomate:state:auth:*")) {
+                var keys = redisStateTemplate.keys(pattern);
+                if (keys != null && !keys.isEmpty()) {
+                    redisStateTemplate.delete(keys);
+                }
+            }
+        }
+        userRepository.deleteAll();
     }
 }

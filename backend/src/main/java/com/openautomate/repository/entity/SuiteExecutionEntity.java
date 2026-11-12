@@ -81,24 +81,24 @@ public class SuiteExecutionEntity {
     @Column(name = "failure_summary", columnDefinition = "TEXT")
     private String failureSummary;
 
-    @Column(name = "screenshot_on_failure")
-    private Boolean screenshotOnFailure;
+    @Column(name = "screenshot_on_failure", nullable = false)
+    private Boolean screenshotOnFailure = true;
 
-    @Column(name = "screenshot_before_step")
-    private Boolean screenshotBeforeStep;
+    @Column(name = "screenshot_before_step", nullable = false)
+    private Boolean screenshotBeforeStep = false;
 
-    @Column(name = "screenshot_after_step")
-    private Boolean screenshotAfterStep;
+    @Column(name = "screenshot_after_step", nullable = false)
+    private Boolean screenshotAfterStep = false;
 
-    @Column(name = "full_page_screenshot")
-    private Boolean fullPageScreenshot;
+    @Column(name = "full_page_screenshot", nullable = false)
+    private Boolean fullPageScreenshot = false;
 
     @Enumerated(EnumType.STRING)
-    @Column(name = "trace_mode", length = 32)
-    private TraceRecordingMode traceMode;
+    @Column(name = "trace_mode", length = 32, nullable = false)
+    private TraceRecordingMode traceMode = TraceRecordingMode.ON_FAILURE;
 
-    @Column(name = "triggered_by", length = 64)
-    private String triggeredBy;
+    @Column(name = "triggered_by", length = 64, nullable = false)
+    private String triggeredBy = "MANUAL";
 
     @Column(name = "cancellation_requested_at")
     private Instant cancellationRequestedAt;
@@ -615,6 +615,18 @@ public class SuiteExecutionEntity {
 
     public void setLastHeartbeatAt(Instant lastHeartbeatAt) {
         this.lastHeartbeatAt = lastHeartbeatAt;
+    }
+
+    @PrePersist
+    @PreUpdate
+    private void ensureCaptureDefaults() {
+        if (this.screenshotOnFailure == null) this.screenshotOnFailure = Boolean.TRUE;
+        if (this.screenshotBeforeStep == null) this.screenshotBeforeStep = Boolean.FALSE;
+        if (this.screenshotAfterStep == null) this.screenshotAfterStep = Boolean.FALSE;
+        if (this.fullPageScreenshot == null) this.fullPageScreenshot = Boolean.FALSE;
+        if (this.traceMode == null) this.traceMode = TraceRecordingMode.ON_FAILURE;
+        if (this.triggeredBy == null) this.triggeredBy = "MANUAL";
+        if (this.cleanupStatus == null) this.cleanupStatus = "NOT_APPLICABLE";
     }
 
     @Override

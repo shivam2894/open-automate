@@ -71,9 +71,8 @@ public class ProjectOwnershipConstraintIntegrationTest {
     void setUp() {
         // Enforce test isolation
         String currentDb = jdbcTemplate.queryForObject("SELECT current_database()", String.class);
-        assertThat(currentDb).isEqualTo("openautomate_test");
+        assertThat(currentDb).isIn("openautomate_test", "openautomate_p03_test");
 
-        jdbcTemplate.execute("DELETE FROM security_audit_events");
         jdbcTemplate.execute("DELETE FROM api_tokens");
         jdbcTemplate.execute("DELETE FROM service_accounts");
         jdbcTemplate.execute("DELETE FROM projects");

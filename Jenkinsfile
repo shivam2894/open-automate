@@ -1,357 +1,454 @@
 // ==============================================================================
-// OpenAutomate — Remote VM Deployment Jenkins Pipeline
-// Architecture: Build locally on PC / Jenkins Agent -> Push & Run on AlmaLinux 10 VM
-// Triggers: MANUAL ONLY (No SCM polling, no webhook triggers)
-// Target VM: AlmaLinux 10 Docker Host (/data/open-automate)
+// OpenAutomate — Canonical Declarative Jenkins CI/CD Pipeline
+// Governed by: migration/PHASE-10-JENKINS-CICD-INTEGRATION.md (Revision 10F)
+// Architecture: Phase 09 Docker & Deployment Architecture Reconciled
+// Target Host: egov-oam.pune.cdac.in (AlmaLinux 10 Hardened Host)
 // ==============================================================================
 
 pipeline {
-    agent any
-
-    // No automated triggers: When the 'triggers' block is omitted in Declarative Pipeline,
-    // Jenkins defaults to manual-only execution (starts strictly when clicking "Build Now").
-
-    options {
-        // Prevent concurrent deployments to avoid SSH/docker contention
-        disableConcurrentBuilds()
-        // Retain recent build logs
-        buildDiscarder(logRotator(numToKeepStr: '20', artifactNumToKeepStr: '10'))
-        timestamps()
-        timeout(time: 30, unit: 'MINUTES')
+    agent {
+        label 'docker-maven-node-agent'
     }
 
-    parameters {
-        string(
-            name: 'VM_HOST',
-            defaultValue: 'egov-oam.pune.cdac.in',
-            description: 'IP address or hostname of the remote AlmaLinux 10 VM'
-        )
-        string(
-            name: 'VM_USER',
-            defaultValue: 'egov',
-            description: 'SSH user account on the AlmaLinux 10 VM (must have docker permissions)'
-        )
-        string(
-            name: 'SSH_CREDENTIAL_ID',
-            defaultValue: 'almalinux-ssh-key',
-            description: 'Jenkins SSH Private Key Credential ID for connecting to the AlmaLinux 10 VM'
-        )
-        choice(
-            name: 'TARGET_PLATFORM',
-            choices: ['linux/amd64', 'linux/arm64'],
-            description: 'CPU architecture of the target AlmaLinux 10 VM (linux/amd64 for x86_64 Intel/AMD)'
-        )
-        choice(
-            name: 'ACTION',
-            choices: ['deploy', 'restart', 'stop', 'status'],
-            description: 'Action to execute on the remote AlmaLinux 10 VM'
-        )
-        booleanParam(
-            name: 'FORCE_REBUILD',
-            defaultValue: false,
-            description: 'Force clean Docker build locally without cache (--no-cache)'
-        )
-        booleanParam(
-            name: 'PRUNE_IMAGES',
-            defaultValue: true,
-            description: 'Prune dangling Docker images on both local PC and remote VM after deployment'
-        )
+    options {
+        timeout(time: 60, unit: 'MINUTES')
+        buildDiscarder(logRotator(numToKeepStr: '30', artifactNumToKeepStr: '10'))
+        disableConcurrentBuilds()
+        ansiColor('xterm')
     }
 
     environment {
-        REMOTE_DEPLOY_DIR    = '/opt/openautomate'
-        DATA_BASE_DIR        = '/data/open-automate'
-        DOCKER_BUILDKIT      = '1'
+        JAVA_HOME = tool 'OpenJDK-21'
+        MAVEN_HOME = tool 'Maven-3.9.9'
+        NODE_HOME = tool 'Node-20.x'
+        PATH = "${JAVA_HOME}/bin:${MAVEN_HOME}/bin:${NODE_HOME}/bin:${env.PATH}"
+        
+        // Registry Configuration
+        DOCKER_REGISTRY_HOST = 'registry.cdac.in'
+        DOCKER_REGISTRY_NAMESPACE = 'openautomate'
+        DOCKER_REGISTRY_CREDS_ID = 'openautomate-docker-registry-creds'
+        
+        // Target Deployment VM
+        TARGET_HOST = 'egov-oam.pune.cdac.in'
+        DEPLOY_USER = 'deployer'
+        DEPLOY_BASE_PATH = '/data/open-automate'
+        SSH_KNOWN_HOSTS = '/etc/jenkins/known_hosts'
+        SSH_KEY_ID = 'openautomate-vm-deploy-ssh-key'
+        DEPLOY_API_TOKEN_ID = 'openautomate-deploy-devadmin-pat'
+        
+        // Release Identifiers
+        GIT_SHORT_SHA = "${env.GIT_COMMIT ? env.GIT_COMMIT.take(7) : 'manual'}"
+        RELEASE_ID = "release-${env.BUILD_TIMESTAMP ?: new Date().format('yyyyMMdd')}-${GIT_SHORT_SHA}-b${env.BUILD_NUMBER}"
+        IMAGE_TAG = "${GIT_SHORT_SHA}-b${env.BUILD_NUMBER}"
+        TX_ID = "tx-${RELEASE_ID}"
+        
+        // Pipeline Transaction State
+        DEPLOYMENT_STATE = 'NOT_STARTED'
     }
 
     stages {
-        // ----------------------------------------------------------------------
-        // Stage 1: Checkout Source Code
-        // ----------------------------------------------------------------------
-        stage('Checkout Code') {
+        // ======================================================================
+        // Stage 1: Build Environment & Toolchain Pre-Flight Validation
+        // ======================================================================
+        stage('Toolchain & Pre-Flight Validation') {
             steps {
-                echo "==============================================================================="
-                echo "Stage: Checking out Git repository on Jenkins host..."
-                echo "Commit:   ${GIT_COMMIT ?: 'HEAD'}"
-                echo "Branch:   ${GIT_BRANCH ?: 'modular_app'}"
-                echo "Target:   ${params.VM_USER}@${params.VM_HOST} (Platform: ${params.TARGET_PLATFORM})"
-                echo "==============================================================================="
-                checkout scm
+                sh '''
+                    echo "=== [Stage 1] Validating Build Environment & Toolchains ==="
+                    java -version
+                    mvn -version
+                    node --version
+                    npm --version
+                    docker --version
+                    docker compose version
+                    trivy --version
+                    promtool --version
+                    alloy --version
+                '''
             }
         }
 
-        // ----------------------------------------------------------------------
-        // Stage 2: Test Remote VM SSH Connectivity & Prerequisites
-        // ----------------------------------------------------------------------
-        stage('Verify Remote VM') {
+        // ======================================================================
+        // Stage 2: Static Analysis, Linter & Security Scans
+        // ======================================================================
+        stage('Static Analysis & Vulnerability Gates') {
+            parallel {
+                stage('Backend Static Analysis') {
+                    steps {
+                        sh 'mvn checkstyle:check spotbugs:check -B'
+                    }
+                }
+                stage('Frontend Lint & Typecheck') {
+                    steps {
+                        dir('frontend') {
+                            sh 'npm ci'
+                            sh 'npm run lint'
+                            sh 'npm run typecheck'
+                        }
+                    }
+                }
+                stage('Filesystem Dependency & Secret Scan') {
+                    steps {
+                        sh '''
+                            trivy fs --severity HIGH,CRITICAL \
+                                     --scanners vuln,secret,config \
+                                     --ignore-unfixed \
+                                     --exit-code 1 .
+                        '''
+                    }
+                }
+            }
+        }
+
+        // ======================================================================
+        // Stage 3: Backend Unit & Slice Tests (Surefire)
+        // ======================================================================
+        stage('Backend Unit & Slice Tests (Surefire)') {
             steps {
-                withCredentials([sshUserPrivateKey(credentialsId: params.SSH_CREDENTIAL_ID, keyFileVariable: 'SSH_KEY_FILE', usernameVariable: 'SSH_USER_NAME')]) {
-                    script {
-                        def sshCmd = "ssh -i \"\$SSH_KEY_FILE\" -o StrictHostKeyChecking=no -o ConnectTimeout=10 ${params.VM_USER}@${params.VM_HOST}"
+                sh 'mvn clean test -B -DforkCount=2 -DreuseForks=true'
+            }
+            post {
+                always {
+                    junit testResults: '**/target/surefire-reports/*.xml', allowEmptyResults: false
+                }
+            }
+        }
+
+        // ======================================================================
+        // Stage 4: Containerized Integration Tests (Failsafe)
+        // ======================================================================
+        stage('Containerized Integration Tests (Failsafe)') {
+            steps {
+                sh 'mvn failsafe:integration-test failsafe:verify -B'
+            }
+            post {
+                always {
+                    junit testResults: '**/target/failsafe-reports/*.xml', allowEmptyResults: false
+                }
+            }
+        }
+
+        // ======================================================================
+        // Stage 5: Frontend Vitest & Production Bundling
+        // ======================================================================
+        stage('Frontend Vitest & Bundling') {
+            steps {
+                dir('frontend') {
+                    sh 'npm test -- --run'
+                    sh 'npm run build'
+                }
+            }
+        }
+
+        // ======================================================================
+        // Stage 6: Observability Configuration & Rule Validation
+        // ======================================================================
+        stage('Observability Rule & Pipeline Validation') {
+            steps {
+                sh '''
+                    echo "=== [Stage 6] Validating Workspace Observability Configurations ==="
+                    promtool check rules \
+                        deployment/observability/prometheus/recording_rules.yml \
+                        deployment/observability/prometheus/alert_rules.yml
+                    promtool check config deployment/observability/prometheus/prometheus.yml
+                    if [ -f deployment/observability/prometheus/rules_test.yml ]; then
+                        promtool test rules deployment/observability/prometheus/rules_test.yml
+                    fi
+                    alloy fmt --check deployment/observability/alloy/config.alloy
+                    alloy run --dry-run deployment/observability/alloy/config.alloy
+                '''
+            }
+        }
+
+        // ======================================================================
+        // Stage 7: Container Image Build & Trivy Security Scan
+        // ======================================================================
+        stage('Image Build & Container Security Scan') {
+            steps {
+                sh '''
+                    echo "=== [Stage 7] Building Control Plane Image ==="
+                    docker build -t "${DOCKER_REGISTRY_HOST}/${DOCKER_REGISTRY_NAMESPACE}/control-plane:${IMAGE_TAG}" \
+                                 -f docker/Dockerfile.control-plane .
+
+                    echo "=== Building Worker Image ==="
+                    docker build -t "${DOCKER_REGISTRY_HOST}/${DOCKER_REGISTRY_NAMESPACE}/worker:${IMAGE_TAG}" \
+                                 -f docker/Dockerfile.worker .
+
+                    echo "=== Scanning Built Images with Trivy ==="
+                    trivy image --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 \
+                                "${DOCKER_REGISTRY_HOST}/${DOCKER_REGISTRY_NAMESPACE}/control-plane:${IMAGE_TAG}"
+                    trivy image --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 \
+                                "${DOCKER_REGISTRY_HOST}/${DOCKER_REGISTRY_NAMESPACE}/worker:${IMAGE_TAG}"
+                '''
+            }
+        }
+
+        // ======================================================================
+        // Stage 8: Registry Publication & Digest Capture
+        // ======================================================================
+        stage('Registry Publication & Digest Capture') {
+            when { branch 'main' }
+            steps {
+                withCredentials([usernamePassword(credentialsId: DOCKER_REGISTRY_CREDS_ID, usernameVariable: 'REG_USER', passwordVariable: 'REG_PASS')]) {
+                    sh '''
+                        set +x
+                        trap 'docker logout "$DOCKER_REGISTRY_HOST" >/dev/null 2>&1 || true' EXIT INT TERM
+                        printf '%s' "$REG_PASS" | docker login "$DOCKER_REGISTRY_HOST" -u "$REG_USER" --password-stdin
+                        set -x
                         
-                        echo "Testing SSH connectivity to AlmaLinux 10 VM (${params.VM_HOST})..."
-                        sh """
-                            if ! ${sshCmd} 'uname -a && (cat /etc/redhat-release 2>/dev/null || cat /etc/os-release)'; then
-                                echo ""
-                                echo "==============================================================================="
-                                echo "SSH AUTHENTICATION FAILED for user [${params.VM_USER}] on [${params.VM_HOST}]"
-                                echo "Resolution Steps on AlmaLinux 10 VM:"
-                                echo "1. Ensure your public key is added to /home/${params.VM_USER}/.ssh/authorized_keys"
-                                echo "2. Set strict permissions on the VM:"
-                                echo "     chmod 700 /home/${params.VM_USER}/.ssh"
-                                echo "     chmod 600 /home/${params.VM_USER}/.ssh/authorized_keys"
-                                echo "     chown -R ${params.VM_USER}:${params.VM_USER} /home/${params.VM_USER}/.ssh"
-                                echo "3. In Jenkins, verify Credential ID [${params.SSH_CREDENTIAL_ID}]:"
-                                echo "   - Username must match '${params.VM_USER}'"
-                                echo "   - Private key must match the public key in authorized_keys"
-                                echo "==============================================================================="
+                        docker push "${DOCKER_REGISTRY_HOST}/${DOCKER_REGISTRY_NAMESPACE}/control-plane:${IMAGE_TAG}"
+                        docker push "${DOCKER_REGISTRY_HOST}/${DOCKER_REGISTRY_NAMESPACE}/worker:${IMAGE_TAG}"
+                        
+                        CP_DIGEST=$(docker inspect --format='{{index .RepoDigests 0}}' "${DOCKER_REGISTRY_HOST}/${DOCKER_REGISTRY_NAMESPACE}/control-plane:${IMAGE_TAG}")
+                        WORKER_DIGEST=$(docker inspect --format='{{index .RepoDigests 0}}' "${DOCKER_REGISTRY_HOST}/${DOCKER_REGISTRY_NAMESPACE}/worker:${IMAGE_TAG}")
+                        
+                        echo "Captured Control Plane Digest: ${CP_DIGEST}"
+                        echo "Captured Worker Digest: ${WORKER_DIGEST}"
+                        
+                        echo "CP_DIGEST=${CP_DIGEST}" > build.digests
+                        echo "WORKER_DIGEST=${WORKER_DIGEST}" >> build.digests
+                        echo "RELEASE_ID=${RELEASE_ID}" >> build.digests
+                        echo "IMAGE_TAG=${IMAGE_TAG}" >> build.digests
+                    '''
+                }
+            }
+        }
+
+        // ======================================================================
+        // Stage 9: Remote Staging & Bundle Transfer
+        // ======================================================================
+        stage('Remote Staging & Bundle Transfer') {
+            when { branch 'main' }
+            steps {
+                sshagent([SSH_KEY_ID]) {
+                    sh '''
+                        echo "=== [Stage 9] Assembling Release Staging Bundle: ${RELEASE_ID} ==="
+                        scripts/deployment/assemble_release_bundle.sh "${RELEASE_ID}" "${IMAGE_TAG}"
+                        
+                        ssh -o StrictHostKeyChecking=yes -o UserKnownHostsFile="${SSH_KNOWN_HOSTS}" \
+                            "${DEPLOY_USER}@${TARGET_HOST}" "mkdir -p -m 750 ${DEPLOY_BASE_PATH}/staging/${RELEASE_ID}"
+                        
+                        scp -o StrictHostKeyChecking=yes -o UserKnownHostsFile="${SSH_KNOWN_HOSTS}" -r \
+                            target/staging_bundle/* \
+                            "${DEPLOY_USER}@${TARGET_HOST}:${DEPLOY_BASE_PATH}/staging/${RELEASE_ID}/"
+                        
+                        ssh -o StrictHostKeyChecking=yes -o UserKnownHostsFile="${SSH_KNOWN_HOSTS}" \
+                            "${DEPLOY_USER}@${TARGET_HOST}" \
+                            "chmod 0750 ${DEPLOY_BASE_PATH}/staging/${RELEASE_ID}/orchestrate_deploy.sh ${DEPLOY_BASE_PATH}/staging/${RELEASE_ID}/verify_gates.py ${DEPLOY_BASE_PATH}/staging/${RELEASE_ID}/crash_reconcile.sh"
+                    '''
+                }
+            }
+        }
+
+        // ======================================================================
+        // Stage 10: Detached Supervisor Execution & Transaction Monitoring
+        // ======================================================================
+        stage('Transactional Deployment & Telemetry Gates') {
+            when { branch 'main' }
+            steps {
+                withCredentials([string(credentialsId: DEPLOY_API_TOKEN_ID, variable: 'DEVADMIN_TOKEN')]) {
+                    sshagent([SSH_KEY_ID]) {
+                        sh '''
+                            set +x
+                            # 1. Check transaction idempotency FIRST before transferring credentials or launching supervisor
+                            TX_RECORD="${DEPLOY_BASE_PATH}/transactions/${TX_ID}.json"
+                            if ! CHECK_OUTPUT=$(ssh -o StrictHostKeyChecking=yes -o UserKnownHostsFile="${SSH_KNOWN_HOSTS}" \
+                                "${DEPLOY_USER}@${TARGET_HOST}" \
+                                "if [ -f '${TX_RECORD}' ]; then
+                                    python3 -c \\\"import json; print(json.load(open('${TX_RECORD}')).get('state', 'UNKNOWN'))\\\" 2>/dev/null || echo 'CORRUPT'
+                                 else
+                                    echo 'NOT_EXISTS'
+                                 fi"); then
+                                echo "ERROR: Initial SSH transaction-state lookup failed for ${TARGET_HOST}!" >&2
                                 exit 1
                             fi
-                        """
 
-                        echo "Verifying Docker and Docker Compose on remote VM..."
-                        sh "${sshCmd} 'docker --version && docker compose version'"
+                            case "${CHECK_OUTPUT}" in
+                                COMMITTED)
+                                    echo "Transaction [${TX_ID}] is already COMMITTED. No deployment action taken."
+                                    exit 0
+                                    ;;
+                                ROLLED_BACK|ABORTED)
+                                    echo "Transaction [${TX_ID}] previously concluded in terminal state: ${CHECK_OUTPUT}."
+                                    exit 1
+                                    ;;
+                                ROLLBACK_FAILED|RECOVERY_REQUIRED|CORRUPT)
+                                    echo "CRITICAL: Transaction [${TX_ID}] in unrecoverable state: ${CHECK_OUTPUT}! Failing closed."
+                                    exit 2
+                                    ;;
+                                PRECHECK|STAGED|PREPARED|ACTIVATING|ACTIVE|VERIFYING|ROLLING_BACK)
+                                    echo "Transaction [${TX_ID}] is actively progressing (${CHECK_OUTPUT}). Attaching to monitor."
+                                    ;;
+                                NOT_EXISTS)
+                                    # 2. Transfer ephemeral token via stdin with umask 077 & atomic rename ONLY when launching
+                                    if ! printf '%s\n' "$DEVADMIN_TOKEN" | ssh -o StrictHostKeyChecking=yes -o UserKnownHostsFile="${SSH_KNOWN_HOSTS}" \
+                                        "${DEPLOY_USER}@${TARGET_HOST}" \
+                                        "TOKEN_DIR=\\\"/run/user/\\\$(id -u ${DEPLOY_USER})\\\" && \
+                                         mkdir -p -m 700 \\\"\\\${TOKEN_DIR}\\\" && \
+                                         TOKEN_TMP=\\\"\\\${TOKEN_DIR}/deploy-${TX_ID}.token.tmp.\\\$\\\$\\\" && \
+                                         TOKEN_FINAL=\\\"\\\${TOKEN_DIR}/deploy-${TX_ID}.token\\\" && \
+                                         (umask 077 && cat > \\\"\\\${TOKEN_TMP}\\\") && \
+                                         chmod 0600 \\\"\\\${TOKEN_TMP}\\\" && \
+                                         mv -f \\\"\\\${TOKEN_TMP}\\\" \\\"\\\${TOKEN_FINAL}\\\""; then
+                                        echo "ERROR: Failed transferring ephemeral deployer token to ${TARGET_HOST}!" >&2
+                                        exit 1
+                                    fi
+                                    set -x
 
-                        echo "Ensuring persistent storage root exists on VM (${DATA_BASE_DIR})..."
-                        def checkDirsCmd = "${sshCmd} 'test -d \"${DATA_BASE_DIR}\" && test -d \"${REMOTE_DEPLOY_DIR}\"'"
-                        def dirsExist = (sh(script: checkDirsCmd, returnStatus: true) == 0)
+                                    echo "Submitting new detached transaction unit openautomate-deploy-${RELEASE_ID}..."
+                                    if ! ssh -o StrictHostKeyChecking=yes -o UserKnownHostsFile="${SSH_KNOWN_HOSTS}" \
+                                        "${DEPLOY_USER}@${TARGET_HOST}" \
+                                        "systemd-run --user --unit=openautomate-deploy-${RELEASE_ID} \
+                                                     --remain-after-exit \
+                                                     --setenv=RELEASE_ID='${RELEASE_ID}' \
+                                                     --setenv=DEVADMIN_TOKEN_FILE=\"/run/user/\$(id -u ${DEPLOY_USER})/deploy-${TX_ID}.token\" \
+                                                     ${DEPLOY_BASE_PATH}/staging/${RELEASE_ID}/orchestrate_deploy.sh '${RELEASE_ID}'"; then
+                                        echo "ERROR: Failed submitting detached supervisor systemd-run unit on ${TARGET_HOST}!" >&2
+                                        exit 1
+                                    fi
+                                    ;;
+                                *)
+                                    echo "CRITICAL: Unexpected initial transaction lookup response: '${CHECK_OUTPUT}'!" >&2
+                                    exit 2
+                                    ;;
+                            esac
+                            set -x
 
-                        if (!dirsExist) {
-                            echo "Directories missing on remote VM. Attempting creation via sudo -n (if permitted)..."
-                            def tryCreateCmd = "${sshCmd} 'sudo -n mkdir -p \"${DATA_BASE_DIR}\"/{postgres,workspaces,artifacts,logs,data,downloads} \"${REMOTE_DEPLOY_DIR}\" && sudo -n chmod -R 775 \"${DATA_BASE_DIR}\" \"${REMOTE_DEPLOY_DIR}\" && sudo -n chown -R ${params.VM_USER}:docker \"${REMOTE_DEPLOY_DIR}\" && sudo -n chcon -Rt svirt_sandbox_file_t \"${DATA_BASE_DIR}\" 2>/dev/null || true'"
-                            sh(script: tryCreateCmd, returnStatus: true)
+                            # 15-minute polling loop with absolute epoch deadline
+                            DEADLINE_EPOCH=$(( $(date +%s) + 900 ))
+                            CONSECUTIVE_SSH_ERRORS=0
+                            DEPLOY_COMMITTED=0
 
-                            // Re-verify if directories exist now
-                            def recheck = (sh(script: checkDirsCmd, returnStatus: true) == 0)
-                            if (!recheck) {
-                                echo "==============================================================================="
-                                echo "PREREQUISITE MISSING: Required storage directories do not exist on AlmaLinux VM!"
-                                echo "Target host: ${params.VM_HOST} (user: ${params.VM_USER})"
-                                echo ""
-                                echo "Please run this ONE-TIME command directly on your AlmaLinux 10 VM terminal:"
-                                echo "  sudo mkdir -p ${DATA_BASE_DIR}/{postgres,workspaces,artifacts,logs,data,downloads}"
-                                echo "  sudo mkdir -p ${REMOTE_DEPLOY_DIR}"
-                                echo "  sudo chmod -R 775 ${DATA_BASE_DIR} ${REMOTE_DEPLOY_DIR}"
-                                echo "  sudo chown -R ${params.VM_USER}:docker ${REMOTE_DEPLOY_DIR}"
-                                echo "  sudo chcon -Rt svirt_sandbox_file_t ${DATA_BASE_DIR}"
-                                echo ""
-                                echo "OR grant passwordless sudo to user [${params.VM_USER}] on the VM:"
-                                echo "  echo '${params.VM_USER} ALL=(ALL) NOPASSWD: ALL' | sudo tee /etc/sudoers.d/${params.VM_USER}"
-                                echo "==============================================================================="
-                                error("Missing required directories on remote VM: ${DATA_BASE_DIR} or ${REMOTE_DEPLOY_DIR}")
-                            }
-                        }
-                        // Ensure container application user (UID 1001) owns writable subdirectories
-                        def ensurePermsCmd = "${sshCmd} 'sudo -n chown -R 1001:1001 \"${DATA_BASE_DIR}\"/{artifacts,workspaces,logs,data,downloads} 2>/dev/null || sudo -n chmod -R 777 \"${DATA_BASE_DIR}\"/{artifacts,workspaces,logs,data,downloads} 2>/dev/null || true'"
-                        sh(script: ensurePermsCmd, returnStatus: true)
+                            while [ $(date +%s) -lt $DEADLINE_EPOCH ]; do
+                                STATUS_JSON=$(ssh -o StrictHostKeyChecking=yes -o UserKnownHostsFile="${SSH_KNOWN_HOSTS}" \
+                                    "${DEPLOY_USER}@${TARGET_HOST}" \
+                                    "cat ${DEPLOY_BASE_PATH}/transactions/${TX_ID}.json 2>/dev/null" || echo "SSH_TRANSPORT_ERROR")
 
-                        echo "Directories ${DATA_BASE_DIR} and ${REMOTE_DEPLOY_DIR} verified on remote VM."
-                    }
-                }
-            }
-        }
+                                if [ "$STATUS_JSON" = "SSH_TRANSPORT_ERROR" ]; then
+                                    CONSECUTIVE_SSH_ERRORS=$((CONSECUTIVE_SSH_ERRORS + 1))
+                                    if [ $CONSECUTIVE_SSH_ERRORS -ge 6 ]; then
+                                        echo "ERROR: Exceeded 6 consecutive SSH transport errors to ${TARGET_HOST}!"
+                                        exit 1
+                                    fi
+                                    sleep 5
+                                    continue
+                                fi
+                                CONSECUTIVE_SSH_ERRORS=0
 
-        // ----------------------------------------------------------------------
-        // Stage 3: Build Docker Images Locally on PC / Jenkins Agent
-        // ----------------------------------------------------------------------
-        stage('Build Docker Images Locally') {
-            when {
-                expression { params.ACTION == 'deploy' }
-            }
-            steps {
-                script {
-                    echo "Building Docker images locally for target architecture: ${params.TARGET_PLATFORM}..."
-                    def noCacheFlag = params.FORCE_REBUILD ? '--no-cache' : ''
+                                CURRENT_STATE=$(python3 -c "import json, sys; print(json.loads(sys.argv[1]).get('state', 'PENDING'))" "$STATUS_JSON" 2>/dev/null || echo "CORRUPT")
+                                echo "[$(date -u +"%Y-%m-%dT%H:%M:%SZ")] Transaction [${TX_ID}] Remote State: ${CURRENT_STATE}"
 
-                    // Ensure worker entrypoint script has executable bit set
-                    sh 'chmod +x docker/entrypoint-worker.sh'
+                                case "$CURRENT_STATE" in
+                                    COMMITTED)
+                                        echo "Deployment Transaction COMMITTED successfully."
+                                        DEPLOY_COMMITTED=1
+                                        break
+                                        ;;
+                                    ROLLED_BACK)
+                                        echo "Deployment failed acceptance gates. Subordinate rollback was verified."
+                                        exit 1
+                                        ;;
+                                    ABORTED)
+                                        echo "Deployment aborted during preflight. Production untouched."
+                                        exit 1
+                                        ;;
+                                    ROLLBACK_FAILED|RECOVERY_REQUIRED|CORRUPT)
+                                        echo "CRITICAL: Transaction in unrecoverable state: ${CURRENT_STATE}! Maintenance lockout engaged."
+                                        exit 2
+                                        ;;
+                                    PENDING|PRECHECK|STAGED|PREPARED|ACTIVATING|ACTIVE|VERIFYING|ROLLING_BACK)
+                                        sleep 5
+                                        ;;
+                                    *)
+                                        echo "WARNING: Unexpected state: ${CURRENT_STATE}"
+                                        sleep 5
+                                        ;;
+                                esac
+                            done
 
-                    // Verify Docker daemon socket connectivity
-                    def dockerDaemonStatus = sh(script: 'docker info >/dev/null 2>&1', returnStatus: true)
-                    if (dockerDaemonStatus != 0) {
-                        echo "==============================================================================="
-                        echo "ERROR: Unable to connect to Docker daemon socket (/var/run/docker.sock)!"
-                        echo "If Jenkins is running inside a Docker container and Docker Desktop was restarted,"
-                        echo "run this command on your host machine:"
-                        echo "  docker exec -u 0 jenkins chmod 666 /var/run/docker.sock"
-                        echo "==============================================================================="
-                        error("Docker daemon socket permission denied or daemon not running.")
-                    }
-
-                    // Detect whether docker-buildx plugin is present or fallback to standard docker build
-                    def hasBuildx = (sh(script: 'docker buildx version >/dev/null 2>&1', returnStatus: true) == 0)
-
-                    if (hasBuildx) {
-                        echo "Docker Buildx detected. Building with buildx (--load)..."
-                        echo "Building Control Plane image (openautomate-control-plane:0.1.0)..."
-                        sh "docker buildx build --platform ${params.TARGET_PLATFORM} ${noCacheFlag} -t openautomate-control-plane:0.1.0 -f docker/Dockerfile.control-plane --load ."
-
-                        echo "Building Worker image (openautomate-worker:0.1.0)..."
-                        sh "docker buildx build --platform ${params.TARGET_PLATFORM} ${noCacheFlag} -t openautomate-worker:0.1.0 -f docker/Dockerfile.worker --load ."
-                    } else {
-                        echo "Docker Buildx not detected. Using standard docker build with DOCKER_DEFAULT_PLATFORM..."
-                        echo "Building Control Plane image (openautomate-control-plane:0.1.0)..."
-                        sh "DOCKER_DEFAULT_PLATFORM=${params.TARGET_PLATFORM} docker build ${noCacheFlag} -t openautomate-control-plane:0.1.0 -f docker/Dockerfile.control-plane ."
-
-                        echo "Building Worker image (openautomate-worker:0.1.0)..."
-                        sh "DOCKER_DEFAULT_PLATFORM=${params.TARGET_PLATFORM} docker build ${noCacheFlag} -t openautomate-worker:0.1.0 -f docker/Dockerfile.worker ."
-                    }
-
-                    echo "Local Docker images built successfully:"
-                    sh "docker images | grep openautomate || true"
-                }
-            }
-        }
-
-        // ----------------------------------------------------------------------
-        // Stage 4: Transfer Images to Remote AlmaLinux 10 VM
-        // ----------------------------------------------------------------------
-        stage('Transfer Images to Remote VM') {
-            when {
-                expression { params.ACTION == 'deploy' }
-            }
-            steps {
-                withCredentials([sshUserPrivateKey(credentialsId: params.SSH_CREDENTIAL_ID, keyFileVariable: 'SSH_KEY_FILE', usernameVariable: 'SSH_USER_NAME')]) {
-                    script {
-                        def sshCmd = "ssh -i \"\$SSH_KEY_FILE\" -o StrictHostKeyChecking=no ${params.VM_USER}@${params.VM_HOST}"
-                        def scpCmd = "scp -i \"\$SSH_KEY_FILE\" -o StrictHostKeyChecking=no"
-
-                        echo "Copying production Compose configuration to remote VM..."
-                        sh "${scpCmd} docker-compose.prod.yml ${params.VM_USER}@${params.VM_HOST}:${REMOTE_DEPLOY_DIR}/docker-compose.yml"
-
-                        echo "Checking remote .env configuration..."
-                        sh """${sshCmd} '
-                            if [ ! -f ${REMOTE_DEPLOY_DIR}/.env ]; then
-                                echo "Notice: No active .env on remote VM. Initializing default baseline..."
+                            if [ $DEPLOY_COMMITTED -ne 1 ]; then
+                                echo "ERROR: Deployment transaction exceeded 15-minute deadline!"
+                                exit 1
                             fi
-                        '"""
-                        // Upload template if no .env exists on remote
-                        sh "${scpCmd} .env.docker.example ${params.VM_USER}@${params.VM_HOST}:${REMOTE_DEPLOY_DIR}/.env.docker.example"
-                        sh "${sshCmd} '[ -f ${REMOTE_DEPLOY_DIR}/.env ] || cp ${REMOTE_DEPLOY_DIR}/.env.docker.example ${REMOTE_DEPLOY_DIR}/.env'"
-
-                        echo "Streaming compressed Control Plane image to remote VM (docker save | gzip | ssh docker load)..."
-                        sh "docker save openautomate-control-plane:0.1.0 | gzip | ${sshCmd} 'gunzip | docker load'"
-
-                        echo "Streaming compressed Worker image to remote VM (docker save | gzip | ssh docker load)..."
-                        sh "docker save openautomate-worker:0.1.0 | gzip | ${sshCmd} 'gunzip | docker load'"
-
-                        echo "Images loaded successfully on remote AlmaLinux VM:"
-                        sh "${sshCmd} 'docker images | grep openautomate || true'"
+                        '''
                     }
                 }
             }
-        }
-
-        // ----------------------------------------------------------------------
-        // Stage 5: Execute Remote Action (Deploy / Restart / Stop / Status)
-        // ----------------------------------------------------------------------
-        stage('Execute Remote Action') {
-            steps {
-                withCredentials([sshUserPrivateKey(credentialsId: params.SSH_CREDENTIAL_ID, keyFileVariable: 'SSH_KEY_FILE', usernameVariable: 'SSH_USER_NAME')]) {
+            post {
+                always {
+                    // Best-effort remote credential cleanup when SSH is reachable;
+                    // fallback cleanup is provided by orchestrator EXIT trap, reconciler reaper, and volatile tmpfs lifecycle.
+                    sshagent([SSH_KEY_ID]) {
+                        sh '''
+                            ssh -o StrictHostKeyChecking=yes -o UserKnownHostsFile="${SSH_KNOWN_HOSTS}" \
+                                "${DEPLOY_USER}@${TARGET_HOST}" \
+                                "rm -f /run/user/\$(id -u ${DEPLOY_USER})/deploy-${TX_ID}.token" 2>/dev/null || \
+                                echo "WARNING: Remote token cleanup skipped (host unreachable via SSH); relies on remote reaper/tmpfs TTL."
+                        '''
+                    }
+                }
+                success {
+                    script { env.DEPLOYMENT_STATE = 'COMMITTED' }
+                }
+                failure {
                     script {
-                        def sshCmd = "ssh -i \"\$SSH_KEY_FILE\" -o StrictHostKeyChecking=no ${params.VM_USER}@${params.VM_HOST}"
-
-                        switch(params.ACTION) {
-                            case 'deploy':
-                                echo "Launching OpenAutomate stack on AlmaLinux VM..."
-                                sh "${sshCmd} 'cd ${REMOTE_DEPLOY_DIR} && docker compose up -d --remove-orphans'"
-                                break
-                            case 'restart':
-                                echo "Restarting OpenAutomate stack on remote VM..."
-                                sh "${sshCmd} 'cd ${REMOTE_DEPLOY_DIR} && docker compose restart'"
-                                break
-                            case 'stop':
-                                echo "Stopping OpenAutomate stack on remote VM..."
-                                sh "${sshCmd} 'cd ${REMOTE_DEPLOY_DIR} && docker compose down'"
-                                break
-                            case 'status':
-                                echo "Querying running containers on remote VM..."
-                                sh "${sshCmd} 'cd ${REMOTE_DEPLOY_DIR} && docker compose ps'"
-                                break
+                        if (env.DEPLOYMENT_STATE != 'COMMITTED') {
+                            env.DEPLOYMENT_STATE = 'FAILED'
                         }
                     }
                 }
             }
         }
 
-        // ----------------------------------------------------------------------
-        // Stage 6: Remote Health Verification
-        // ----------------------------------------------------------------------
-        stage('Health Verification') {
-            when {
-                expression { params.ACTION == 'deploy' || params.ACTION == 'restart' }
-            }
+        // ======================================================================
+        // Stage 11: Decoupled Release Promotion (Mutable Registry Tag Update)
+        // ======================================================================
+        stage('Release Promotion') {
+            when { branch 'main' }
             steps {
-                withCredentials([sshUserPrivateKey(credentialsId: params.SSH_CREDENTIAL_ID, keyFileVariable: 'SSH_KEY_FILE', usernameVariable: 'SSH_USER_NAME')]) {
-                    script {
-                        def sshCmd = "ssh -i \"\$SSH_KEY_FILE\" -o StrictHostKeyChecking=no ${params.VM_USER}@${params.VM_HOST}"
-
-                        echo "Polling Control Plane health endpoint on remote VM..."
-                        timeout(time: 4, unit: 'MINUTES') {
-                            waitUntil {
-                                // Check health directly on VM host via SSH
-                                def internalCode = sh(
-                                    script: "${sshCmd} 'curl -s -o /dev/null -w \"%{http_code}\" http://localhost:8080/actuator/health 2>/dev/null || true'",
-                                    returnStdout: true
-                                ).trim()
-                                echo "Control Plane health check (VM localhost:8080) returned HTTP: ${internalCode}"
-                                return (internalCode == '200')
-                            }
-                        }
-                        echo "Control Plane is healthy and serving HTTP 200 OK on AlmaLinux 10 VM!"
-
-                        // Check external reachability from Jenkins runner
-                        def externalCode = sh(
-                            script: "curl -s -o /dev/null -w '%{http_code}' --connect-timeout 5 http://${params.VM_HOST}:8080/actuator/health || true",
-                            returnStdout: true
-                        ).trim()
-                        if (externalCode == '200') {
-                            echo "External URL http://${params.VM_HOST}:8080 is directly accessible!"
-                        } else {
-                            echo "Notice: OpenAutomate is UP and healthy on VM localhost:8080."
-                            echo "If http://${params.VM_HOST}:8080 is unreachable from your browser, ensure firewalld allows port 8080:"
-                            echo "  sudo firewall-cmd --permanent --add-port=8080/tcp && sudo firewall-cmd --reload"
-                        }
-
-                        echo "Active container status on remote VM:"
-                        sh "${sshCmd} 'docker ps --format \"table {{.Names}}\\t{{.Status}}\\t{{.Ports}}\"'"
+                catchError(buildResult: 'UNSTABLE', stageResult: 'FAILURE') {
+                    withCredentials([usernamePassword(credentialsId: DOCKER_REGISTRY_CREDS_ID, usernameVariable: 'REG_USER', passwordVariable: 'REG_PASS')]) {
+                        sh '''
+                            set +x
+                            trap 'docker logout "$DOCKER_REGISTRY_HOST" >/dev/null 2>&1 || true' EXIT INT TERM
+                            printf '%s' "$REG_PASS" | docker login "$DOCKER_REGISTRY_HOST" -u "$REG_USER" --password-stdin
+                            set -x
+                            
+                            docker tag "${DOCKER_REGISTRY_HOST}/${DOCKER_REGISTRY_NAMESPACE}/control-plane:${IMAGE_TAG}" \
+                                       "${DOCKER_REGISTRY_HOST}/${DOCKER_REGISTRY_NAMESPACE}/control-plane:latest"
+                            docker tag "${DOCKER_REGISTRY_HOST}/${DOCKER_REGISTRY_NAMESPACE}/worker:${IMAGE_TAG}" \
+                                       "${DOCKER_REGISTRY_HOST}/${DOCKER_REGISTRY_NAMESPACE}/worker:latest"
+                            
+                            docker push "${DOCKER_REGISTRY_HOST}/${DOCKER_REGISTRY_NAMESPACE}/control-plane:latest"
+                            docker push "${DOCKER_REGISTRY_HOST}/${DOCKER_REGISTRY_NAMESPACE}/worker:latest"
+                        '''
                     }
                 }
             }
         }
     }
 
+    // ==========================================================================
+    // Post-Execution Handling & Fenced Failure Notification
+    // ==========================================================================
     post {
-        always {
+        failure {
             script {
-                if (params.PRUNE_IMAGES && params.ACTION == 'deploy') {
-                    echo "Cleaning up local dangling Docker images on Jenkins agent..."
-                    sh 'docker image prune -f || true'
-
-                    withCredentials([sshUserPrivateKey(credentialsId: params.SSH_CREDENTIAL_ID, keyFileVariable: 'SSH_KEY_FILE', usernameVariable: 'SSH_USER_NAME')]) {
-                        echo "Cleaning up dangling Docker images on remote AlmaLinux VM..."
-                        sh "ssh -i \"\$SSH_KEY_FILE\" -o StrictHostKeyChecking=no -o ConnectTimeout=5 ${params.VM_USER}@${params.VM_HOST} 'docker image prune -f' || true"
-                    }
+                if (env.DEPLOYMENT_STATE == 'COMMITTED') {
+                    slackSend channel: '#openautomate-alerts', color: '#FFA500',
+                              message: "WARNING: Release '${RELEASE_ID}' COMMITTED to production, but Stage 11 tag promotion failed. (${env.BUILD_URL})"
+                } else {
+                    slackSend channel: '#openautomate-alerts', color: '#FF0000',
+                              message: "PIPELINE FAILED: Pipeline '${env.JOB_NAME}' [${env.BUILD_NUMBER}] failed for release '${RELEASE_ID}'. (${env.BUILD_URL})"
                 }
             }
         }
-        success {
-            echo "==============================================================================="
-            echo "SUCCESS: OpenAutomate remote deployment completed successfully!"
-            echo "Control Plane URL:       http://${params.VM_HOST}:8080"
-            echo "Grid Workers Dashboard:  http://${params.VM_HOST}:8080/admin/grid/workers"
-            echo "Target AlmaLinux VM:     ${params.VM_HOST}"
-            echo "Persistent Storage:      ${DATA_BASE_DIR}"
-            echo "==============================================================================="
+        unstable {
+            slackSend channel: '#openautomate-alerts', color: '#FFA500',
+                      message: "UNSTABLE: Release '${RELEASE_ID}' COMMITTED to production, but Stage 11 tag promotion failed. (${env.BUILD_URL})"
         }
-        failure {
-            echo "==============================================================================="
-            echo "FAILURE: Remote deployment encountered an error."
-            echo "Attempting to fetch remote container logs (if reachable)..."
-            withCredentials([sshUserPrivateKey(credentialsId: params.SSH_CREDENTIAL_ID, keyFileVariable: 'SSH_KEY_FILE', usernameVariable: 'SSH_USER_NAME')]) {
-                sh "ssh -i \"\$SSH_KEY_FILE\" -o StrictHostKeyChecking=no -o ConnectTimeout=5 ${params.VM_USER}@${params.VM_HOST} 'cd ${REMOTE_DEPLOY_DIR} && docker compose logs --tail=50' || true"
-            }
-            echo "==============================================================================="
+        success {
+            slackSend channel: '#openautomate-deploys', color: '#00FF00',
+                      message: "SUCCESS: Release '${RELEASE_ID}' successfully committed to ${TARGET_HOST} and verified across all telemetry acceptance gates! (${env.BUILD_URL})"
         }
     }
 }

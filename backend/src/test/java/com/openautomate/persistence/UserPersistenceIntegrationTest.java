@@ -50,7 +50,6 @@ class UserPersistenceIntegrationTest {
 
     @BeforeEach
     void setUp() {
-        auditRepository.deleteAll();
         projectRepository.deleteAll();
         membershipRepository.deleteAll();
         userRepository.deleteAll();
@@ -134,8 +133,9 @@ class UserPersistenceIntegrationTest {
     void shouldPersistSecurityAuditEvent() {
         UserEntity admin = userRepository.saveAndFlush(new UserEntity("audit-user@openautomate.local", "hash", "Admin"));
 
+        String uniqueEventType = "USER_LOGIN_SUCCESS_" + UUID.randomUUID();
         SecurityAuditEventEntity event = new SecurityAuditEventEntity(
-                "USER_LOGIN_SUCCESS",
+                uniqueEventType,
                 admin.getId(),
                 admin.getEmail(),
                 "127.0.0.1",
@@ -146,6 +146,6 @@ class UserPersistenceIntegrationTest {
 
         SecurityAuditEventEntity savedEvent = auditRepository.saveAndFlush(event);
         assertThat(savedEvent.getId()).isNotNull();
-        assertThat(auditRepository.findByEventType("USER_LOGIN_SUCCESS")).hasSize(1);
+        assertThat(auditRepository.findByEventType(uniqueEventType)).hasSize(1);
     }
 }

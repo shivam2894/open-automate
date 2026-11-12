@@ -36,6 +36,7 @@
         <maven-surefire-plugin.version>3.5.2</maven-surefire-plugin.version>
         <maven-failsafe-plugin.version>3.5.2</maven-failsafe-plugin.version>
         <maven-war-plugin.version>3.4.0</maven-war-plugin.version>
+        <argLine></argLine>
     </properties>
 
     <dependencyManagement>
@@ -113,7 +114,7 @@
                     <artifactId>maven-surefire-plugin</artifactId>
                     <version>${maven-surefire-plugin.version}</version>
                     <configuration>
-                        <argLine>-XX:+EnableDynamicAgentLoading -Djdk.tracePinnedThreads=full -Dfile.encoding=UTF-8</argLine>
+                        <argLine>@{argLine} -XX:+EnableDynamicAgentLoading -Dfile.encoding=UTF-8</argLine>
                         <excludes>
                             <exclude>**/*IntegrationTest.java</exclude>
                             <exclude>**/*IT.java</exclude>
@@ -127,7 +128,7 @@
                     <artifactId>maven-failsafe-plugin</artifactId>
                     <version>${maven-failsafe-plugin.version}</version>
                     <configuration>
-                        <argLine>-XX:+EnableDynamicAgentLoading -Djdk.tracePinnedThreads=full -Dfile.encoding=UTF-8</argLine>
+                        <argLine>@{argLine} -XX:+EnableDynamicAgentLoading -Dfile.encoding=UTF-8</argLine>
                         <includes>
                             <include>**/*IntegrationTest.java</include>
                             <include>**/*IT.java</include>

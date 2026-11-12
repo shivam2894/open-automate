@@ -11,6 +11,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.Instant;
 import java.util.Objects;
 import java.util.Set;
+import java.util.concurrent.locks.ReentrantLock;
 
 /**
  * Service managing authoritative worker grid capacity lifecycle state and desired worker pool.
@@ -22,6 +23,7 @@ public class DeploymentLifecycleService {
     private static final Logger log = LoggerFactory.getLogger(DeploymentLifecycleService.class);
 
     private final SystemDeploymentConfigurationJpaRepository repository;
+    private final ReentrantLock mutationLock = new ReentrantLock();
 
     public DeploymentLifecycleService(SystemDeploymentConfigurationJpaRepository repository) {
         this.repository = repository;
@@ -46,47 +48,57 @@ public class DeploymentLifecycleService {
     }
 
     @Transactional
-    public synchronized SystemDeploymentConfigurationEntity transitionLifecycleState(DeploymentLifecycleState newState, String updatedBy) {
+    public SystemDeploymentConfigurationEntity transitionLifecycleState(DeploymentLifecycleState newState, String updatedBy) {
         Objects.requireNonNull(newState, "Target lifecycle state must not be null");
-        SystemDeploymentConfigurationEntity entity = repository.findAuthoritativeConfiguration()
-                .orElseGet(() -> new SystemDeploymentConfigurationEntity(DeploymentLifecycleState.UNPROVISIONED, 0, "SYSTEM"));
+        mutationLock.lock();
+        try {
+            SystemDeploymentConfigurationEntity entity = repository.findAuthoritativeConfiguration()
+                    .orElseGet(() -> new SystemDeploymentConfigurationEntity(DeploymentLifecycleState.UNPROVISIONED, 0, "SYSTEM"));
 
-        DeploymentLifecycleState currentState = entity.getLifecycleState();
-        if (currentState == newState) {
-            log.debug("Lifecycle state transition is a no-op: already in state {}", newState);
-            return entity;
+            DeploymentLifecycleState currentState = entity.getLifecycleState();
+            if (currentState == newState) {
+                log.debug("Lifecycle state transition is a no-op: already in state {}", newState);
+                return entity;
+            }
+
+            validateTransition(currentState, newState);
+
+            entity.setLifecycleState(newState);
+            entity.setUpdatedAt(Instant.now());
+            entity.setUpdatedBy(updatedBy != null && !updatedBy.isBlank() ? updatedBy : "SYSTEM");
+
+            SystemDeploymentConfigurationEntity saved = repository.saveAndFlush(entity);
+            log.info("Transitioned cluster deployment capacity lifecycle: {} -> {} (updated by: {})",
+                    currentState, newState, entity.getUpdatedBy());
+            return saved;
+        } finally {
+            mutationLock.unlock();
         }
-
-        validateTransition(currentState, newState);
-
-        entity.setLifecycleState(newState);
-        entity.setUpdatedAt(Instant.now());
-        entity.setUpdatedBy(updatedBy != null && !updatedBy.isBlank() ? updatedBy : "SYSTEM");
-
-        SystemDeploymentConfigurationEntity saved = repository.saveAndFlush(entity);
-        log.info("Transitioned cluster deployment capacity lifecycle: {} -> {} (updated by: {})",
-                currentState, newState, entity.getUpdatedBy());
-        return saved;
     }
 
     @Transactional
-    public synchronized SystemDeploymentConfigurationEntity setDesiredWorkers(int desiredWorkers, String updatedBy) {
+    public SystemDeploymentConfigurationEntity setDesiredWorkers(int desiredWorkers, String updatedBy) {
         if (desiredWorkers < 0) {
             throw new IllegalArgumentException("desiredWorkers cannot be negative: " + desiredWorkers);
         }
 
-        SystemDeploymentConfigurationEntity entity = repository.findAuthoritativeConfiguration()
-                .orElseGet(() -> new SystemDeploymentConfigurationEntity(DeploymentLifecycleState.UNPROVISIONED, 0, "SYSTEM"));
+        mutationLock.lock();
+        try {
+            SystemDeploymentConfigurationEntity entity = repository.findAuthoritativeConfiguration()
+                    .orElseGet(() -> new SystemDeploymentConfigurationEntity(DeploymentLifecycleState.UNPROVISIONED, 0, "SYSTEM"));
 
-        int previousDesired = entity.getDesiredWorkers();
-        entity.setDesiredWorkers(desiredWorkers);
-        entity.setUpdatedAt(Instant.now());
-        entity.setUpdatedBy(updatedBy != null && !updatedBy.isBlank() ? updatedBy : "SYSTEM");
+            int previousDesired = entity.getDesiredWorkers();
+            entity.setDesiredWorkers(desiredWorkers);
+            entity.setUpdatedAt(Instant.now());
+            entity.setUpdatedBy(updatedBy != null && !updatedBy.isBlank() ? updatedBy : "SYSTEM");
 
-        SystemDeploymentConfigurationEntity saved = repository.saveAndFlush(entity);
-        log.info("Updated desired worker capacity: {} -> {} (updated by: {})",
-                previousDesired, desiredWorkers, entity.getUpdatedBy());
-        return saved;
+            SystemDeploymentConfigurationEntity saved = repository.saveAndFlush(entity);
+            log.info("Updated desired worker capacity: {} -> {} (updated by: {})",
+                    previousDesired, desiredWorkers, entity.getUpdatedBy());
+            return saved;
+        } finally {
+            mutationLock.unlock();
+        }
     }
 
     private void validateTransition(DeploymentLifecycleState from, DeploymentLifecycleState to) {

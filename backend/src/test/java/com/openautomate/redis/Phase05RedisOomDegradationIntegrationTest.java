@@ -115,11 +115,40 @@ public class Phase05RedisOomDegradationIntegrationTest {
     @Autowired
     private com.openautomate.repository.StepExecutionResultJpaRepository stepResultJpaRepository;
 
+    @Autowired
+    private com.openautomate.repository.ProjectMembershipJpaRepository membershipRepository;
+
+    @Autowired
+    private org.springframework.transaction.PlatformTransactionManager transactionManager;
+
     @Test
     @DisplayName("4.3: Tier 2 Degradation: Execution snapshot write failure drops ephemeral cache without affecting PostgreSQL source of truth")
     void testExecutionSnapshotDegradationFallbackToPostgres() {
         String executionId = "exec_oom_" + UUID.randomUUID().toString().substring(0, 8);
-        var project = projectJpaRepository.findAll().stream().findFirst().orElseThrow();
+        var project = projectJpaRepository.findById("proj-p05-oom").orElseGet(() -> {
+            org.springframework.transaction.support.TransactionTemplate tx =
+                    new org.springframework.transaction.support.TransactionTemplate(transactionManager);
+            return tx.execute(status -> {
+                UserEntity owner = userRepository.findByEmailIgnoreCase("phase05-oom@openautomate.local")
+                        .orElseGet(() -> userRepository.saveAndFlush(new UserEntity(
+                                "phase05-oom@openautomate.local", "hash", "Phase05 OOM Owner"
+                        )));
+                String pid = "proj-p05-oom";
+                com.openautomate.repository.entity.ProjectEntity p = projectJpaRepository.saveAndFlush(new com.openautomate.repository.entity.ProjectEntity(
+                        pid,
+                        "Phase05 OOM Project " + UUID.randomUUID().toString().substring(0, 8),
+                        "Test project for Redis OOM degradation",
+                        com.openautomate.model.ProjectType.WEB,
+                        "/tmp/" + pid,
+                        Instant.now(),
+                        Instant.now(),
+                        owner.getId()
+                ));
+                membershipRepository.saveAndFlush(new com.openautomate.repository.entity.ProjectMembershipEntity(
+                        pid, owner.getId(), com.openautomate.model.auth.ProjectRole.OWNER));
+                return p;
+            });
+        });
 
         ExecutionEntity entity = new ExecutionEntity();
         entity.setId(executionId);

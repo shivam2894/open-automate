@@ -1,6 +1,7 @@
 package com.openautomate.service.admin;
 
 import com.openautomate.config.OpenAutomateProperties;
+import com.openautomate.config.StartupReadinessCoordinator;
 import com.openautomate.dto.metrics.SystemTelemetryResponse;
 import com.openautomate.dto.metrics.SystemTelemetryResponse.*;
 import com.openautomate.service.cluster.ClusterNodeRegistryService;
@@ -47,6 +48,9 @@ public class SystemTelemetryService {
     private final DataSource dataSource;
     private final ClusterNodeRegistryService clusterNodeRegistryService;
 
+    @Autowired(required = false)
+    private StartupReadinessCoordinator startupReadinessCoordinator;
+
     private final ConcurrentLinkedDeque<TelemetryTimeseriesPoint> historyBuffer = new ConcurrentLinkedDeque<>();
     private final RuntimeMXBean runtimeMxBean = ManagementFactory.getRuntimeMXBean();
     private final MemoryMXBean memoryMxBean = ManagementFactory.getMemoryMXBean();
@@ -81,7 +85,14 @@ public class SystemTelemetryService {
     /**
      * Samples live system telemetry every 5 seconds for historical trend charts.
      */
-    @Scheduled(scheduler = "defaultSimpleAsyncTaskScheduler", fixedRate = 5000)
+    @Scheduled(scheduler = "defaultSimpleAsyncTaskScheduler", fixedRate = 5000, initialDelay = 5000)
+    public void scheduledCaptureTelemetrySnapshot() {
+        if (startupReadinessCoordinator != null && !startupReadinessCoordinator.isBackgroundSchedulingAllowed()) {
+            return;
+        }
+        captureTelemetrySnapshot();
+    }
+
     public void captureTelemetrySnapshot() {
         try {
             long now = System.currentTimeMillis();

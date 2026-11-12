@@ -46,11 +46,37 @@ public class Phase06SharedSessionLeaseIntegrationTest {
     @Autowired
     private UserJpaRepository userRepository;
 
+    @Autowired
+    private ProjectMembershipJpaRepository membershipRepository;
+
+    @Autowired
+    private org.springframework.transaction.PlatformTransactionManager transactionManager;
+
+    @Autowired
+    private org.springframework.jdbc.core.JdbcTemplate jdbcTemplate;
+
+    private final java.util.List<String> createdProjectIds = new java.util.concurrent.CopyOnWriteArrayList<>();
+
     private UserEntity anchorUser;
 
     @BeforeEach
     void setUp() {
-        anchorUser = userRepository.findAll().stream().findFirst().orElseThrow();
+        anchorUser = userRepository.findAll().stream().findFirst().orElseGet(() ->
+                userRepository.saveAndFlush(new UserEntity("p06-lease-" + UUID.randomUUID().toString().substring(0, 8) + "@openautomate.test", "hash", "P06 Lease User")));
+    }
+
+    @org.junit.jupiter.api.AfterEach
+    void tearDown() {
+        for (String id : createdProjectIds) {
+            jdbcTemplate.update("DELETE FROM execution_artifacts WHERE execution_id IN (SELECT id FROM executions WHERE project_id = ?)", id);
+            jdbcTemplate.update("DELETE FROM step_execution_results WHERE execution_id IN (SELECT id FROM executions WHERE project_id = ?)", id);
+            jdbcTemplate.update("DELETE FROM worker_session_leases WHERE project_id = ?", id);
+            jdbcTemplate.update("DELETE FROM suite_test_case_executions WHERE project_id = ?", id);
+            jdbcTemplate.update("DELETE FROM executions WHERE project_id = ?", id);
+            jdbcTemplate.update("DELETE FROM suite_executions WHERE project_id = ?", id);
+            jdbcTemplate.update("DELETE FROM projects WHERE id = ?", id);
+        }
+        createdProjectIds.clear();
     }
 
     private record SharedSessionTestContext(
@@ -65,17 +91,23 @@ public class Phase06SharedSessionLeaseIntegrationTest {
     private SharedSessionTestContext setupSuiteAndChildren(String testName) {
         String suffix = UUID.randomUUID().toString().substring(0, 8);
         String projectId = "proj-suite-" + suffix;
+        createdProjectIds.add(projectId);
         String suiteExecutionId = "suite-exec-" + suffix;
         String child1Id = "child-1-" + suffix;
         String child2Id = "child-2-" + suffix;
         String workerId = "worker-suite-" + suffix;
         String incarnationId = UUID.randomUUID().toString();
 
-        ProjectEntity project = new ProjectEntity(
-                projectId, testName + " " + suffix, "Test", ProjectType.WEB, "/tmp/" + projectId,
-                Instant.now(), Instant.now(), anchorUser.getId()
-        );
-        projectRepository.save(project);
+        ProjectEntity project = new org.springframework.transaction.support.TransactionTemplate(transactionManager).execute(status -> {
+            ProjectEntity p = new ProjectEntity(
+                    projectId, testName + " " + suffix, "Test", ProjectType.WEB, "/tmp/" + projectId,
+                    Instant.now(), Instant.now(), anchorUser.getId()
+            );
+            p = projectRepository.saveAndFlush(p);
+            membershipRepository.saveAndFlush(new ProjectMembershipEntity(
+                    projectId, anchorUser.getId(), com.openautomate.model.auth.ProjectRole.OWNER));
+            return p;
+        });
 
         ExecutionWorkerEntity worker = new ExecutionWorkerEntity();
         worker.setWorkerId(workerId);

@@ -1,6 +1,7 @@
 package com.openautomate.service.recorder;
 
 import tools.jackson.databind.ObjectMapper;
+import com.openautomate.config.StartupReadinessCoordinator;
 import com.openautomate.dto.CreateTestCaseRequest;
 import com.openautomate.dto.CreateTestObjectRequest;
 import com.openautomate.dto.TestCaseResponse;
@@ -67,6 +68,9 @@ public class WebRecorderSessionService {
     private final Map<String, WebRecorderSession> activeSessions = new ConcurrentHashMap<>();
     private final Map<String, WebRecorderSessionWorker> activeWorkers = new ConcurrentHashMap<>();
     private final String recorderAgentScript;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private StartupReadinessCoordinator startupReadinessCoordinator;
 
     public WebRecorderSessionService(ProjectRegistryService projectRegistryService,
             NetworkSafetyValidator networkSafetyValidator,
@@ -866,8 +870,11 @@ public class WebRecorderSessionService {
         }
     }
 
-    @Scheduled(scheduler = "defaultSimpleAsyncTaskScheduler", fixedRate = 60000)
+    @Scheduled(scheduler = "defaultSimpleAsyncTaskScheduler", fixedRate = 60000, initialDelay = 30000)
     public void cleanExpiredSessions() {
+        if (startupReadinessCoordinator != null && !startupReadinessCoordinator.isBackgroundSchedulingAllowed()) {
+            return;
+        }
         Instant cutoff = Instant.now().minus(Duration.ofMinutes(SESSION_IDLE_TIMEOUT_MINUTES));
         List<String> expiredIds = activeSessions.values().stream()
                 .filter(s -> s.getLastActivityAt().isBefore(cutoff))

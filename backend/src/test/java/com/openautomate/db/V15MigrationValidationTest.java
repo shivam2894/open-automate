@@ -96,7 +96,7 @@ class V15MigrationValidationTest {
             Flyway flyway = Flyway.configure()
                     .dataSource(dataSource)
                     .schemas(testSchema)
-                    .locations("classpath:db/migration")
+                    .locations("classpath:db/migration_historical_v1_v16")
                     .target("15")
                     .load();
 
@@ -128,7 +128,7 @@ class V15MigrationValidationTest {
             Flyway flywayV14 = Flyway.configure()
                     .dataSource(dataSource)
                     .schemas(testSchema)
-                    .locations("classpath:db/migration")
+                    .locations("classpath:db/migration_historical_v1_v16")
                     .target("14")
                     .load();
             int appliedV14 = flywayV14.migrate().migrationsExecuted;
@@ -138,7 +138,7 @@ class V15MigrationValidationTest {
             Flyway flywayV15 = Flyway.configure()
                     .dataSource(dataSource)
                     .schemas(testSchema)
-                    .locations("classpath:db/migration")
+                    .locations("classpath:db/migration_historical_v1_v16")
                     .target("15")
                     .load();
             int appliedV15 = flywayV15.migrate().migrationsExecuted;
@@ -167,7 +167,7 @@ class V15MigrationValidationTest {
             Flyway flyway = Flyway.configure()
                     .dataSource(dataSource)
                     .schemas(testSchema)
-                    .locations("classpath:db/migration")
+                    .locations("classpath:db/migration_historical_v1_v16")
                     .target("15")
                     .load();
             flyway.migrate();
@@ -207,9 +207,9 @@ class V15MigrationValidationTest {
     @Test
     @DisplayName("Test 4: Historical Immutability verifies V1 through V14 migration files have not been modified")
     void test4_historicalImmutabilityV1toV14() throws Exception {
-        Path migrationDir = Paths.get("src/main/resources/db/migration");
+        Path migrationDir = Paths.get("src/main/resources/db/migration_historical_v1_v16");
         if (!Files.exists(migrationDir)) {
-            migrationDir = Paths.get("backend/src/main/resources/db/migration");
+            migrationDir = Paths.get("backend/src/main/resources/db/migration_historical_v1_v16");
         }
         assertThat(Files.exists(migrationDir)).isTrue();
 
@@ -255,7 +255,7 @@ class V15MigrationValidationTest {
             Flyway flyway = Flyway.configure()
                     .dataSource(dataSource)
                     .schemas(testSchema)
-                    .locations("classpath:db/migration")
+                    .locations("classpath:db/migration_historical_v1_v16")
                     .target("15")
                     .load();
             flyway.migrate();
@@ -336,7 +336,7 @@ class V15MigrationValidationTest {
             Flyway flyway = Flyway.configure()
                     .dataSource(dataSource)
                     .schemas(testSchema)
-                    .locations("classpath:db/migration")
+                    .locations("classpath:db/migration_historical_v1_v16")
                     .target("15")
                     .load();
             flyway.migrate();

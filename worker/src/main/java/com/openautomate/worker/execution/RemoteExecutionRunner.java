@@ -15,6 +15,7 @@ import com.openautomate.service.execution.TestObjectResolver;
 import com.openautomate.worker.WorkerLifecycleManager.ActiveAssignmentContext;
 import com.openautomate.worker.config.WorkerProperties;
 import com.openautomate.worker.net.WorkerControlPlaneClient;
+import com.openautomate.worker.telemetry.WorkerTelemetryExportService;
 import jakarta.annotation.PreDestroy;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -46,6 +47,7 @@ public class RemoteExecutionRunner {
     private final WorkerProperties properties;
     private final StepExecutor stepExecutor;
     private final VariableInterpolator variableInterpolator;
+    private final WorkerTelemetryExportService telemetryExportService;
     private final ExecutorService executionThreadPool;
     private volatile long startBackoffMs = 2000L;
     private volatile int startMaxAttempts = 3;
@@ -75,11 +77,21 @@ public class RemoteExecutionRunner {
     public RemoteExecutionRunner(WorkerControlPlaneClient client,
                                  WorkerProperties properties,
                                  StepExecutor stepExecutor,
-                                 @org.springframework.beans.factory.annotation.Autowired(required = false) VariableInterpolator variableInterpolator) {
+                                 VariableInterpolator variableInterpolator) {
+        this(client, properties, stepExecutor, variableInterpolator, null);
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired
+    public RemoteExecutionRunner(WorkerControlPlaneClient client,
+                                 WorkerProperties properties,
+                                 StepExecutor stepExecutor,
+                                 @org.springframework.beans.factory.annotation.Autowired(required = false) VariableInterpolator variableInterpolator,
+                                 @org.springframework.beans.factory.annotation.Autowired(required = false) WorkerTelemetryExportService telemetryExportService) {
         this.client = client;
         this.properties = properties;
         this.stepExecutor = stepExecutor;
         this.variableInterpolator = variableInterpolator != null ? variableInterpolator : new VariableInterpolator();
+        this.telemetryExportService = telemetryExportService;
         int maxConcurrency = Math.max(1, properties.getMaxConcurrency());
         this.executionThreadPool = Executors.newFixedThreadPool(maxConcurrency, r -> {
             Thread t = new Thread(r, "worker-exec-thread");
@@ -635,6 +647,13 @@ public class RemoteExecutionRunner {
             submitCompletion(assignmentId, executionId, incarnationId, claimGeneration,
                     finalStatus, startInstant, endInstant, duration, failedStepIndex, errorMessage,
                     "CLEAN_EXIT", stepResults);
+
+            if (telemetryExportService != null) {
+                telemetryExportService.exportExecutionTraceAsync(
+                        executionId, assignmentId, properties.getWorkerId(),
+                        finalStatus, startInstant, endInstant, duration, stepResults
+                );
+            }
         } else {
             log.warn("Skipping completion submission for assignment [{}] because worker was fenced.", assignmentId);
         }

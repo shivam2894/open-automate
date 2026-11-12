@@ -1,5 +1,6 @@
 package com.openautomate.service.websocket;
 
+import com.openautomate.config.StartupReadinessCoordinator;
 import com.openautomate.model.auth.PlatformRole;
 import com.openautomate.repository.UserPlatformRoleJpaRepository;
 import com.openautomate.service.auth.SecurityAuditService;
@@ -34,6 +35,9 @@ public class AuthoritativeStompSessionRevalidationTask {
     private final Map<String, WebSocketSession> webSocketSessions = new ConcurrentHashMap<>();
 
     private volatile long lastSuccessfulDbCheckNanos = System.nanoTime();
+
+    @Autowired(required = false)
+    private StartupReadinessCoordinator startupReadinessCoordinator;
 
     public record ActiveAdminStompSession(String sessionId, UUID userId, String username, long establishedNanos) {}
 
@@ -91,8 +95,11 @@ public class AuthoritativeStompSessionRevalidationTask {
         return activeSessions.size();
     }
 
-    @Scheduled(fixedDelay = 30000)
+    @Scheduled(fixedDelay = 30000, initialDelay = 10000)
     public void revalidateSessions() {
+        if (startupReadinessCoordinator != null && !startupReadinessCoordinator.isBackgroundSchedulingAllowed()) {
+            return;
+        }
         if (activeSessions.isEmpty()) {
             return;
         }

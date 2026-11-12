@@ -79,6 +79,9 @@ class GitOperationalPersistenceIntegrationTest {
     private ExecutionJpaRepository executionRepository;
 
     @Autowired
+    private com.openautomate.repository.SuiteExecutionJpaRepository suiteExecutionRepository;
+
+    @Autowired
     private ProjectJpaRepository projectRepository;
 
     @Autowired
@@ -94,6 +97,7 @@ class GitOperationalPersistenceIntegrationTest {
     @BeforeEach
     void setUp() throws IOException {
         executionRepository.deleteAll();
+        suiteExecutionRepository.deleteAll();
         projectRepository.deleteAll();
         userRepository.deleteAll();
 
@@ -125,6 +129,7 @@ class GitOperationalPersistenceIntegrationTest {
     void tearDown() {
         org.springframework.security.core.context.SecurityContextHolder.clearContext();
         executionRepository.deleteAll();
+        suiteExecutionRepository.deleteAll();
         projectRepository.deleteAll();
         userRepository.deleteAll();
     }

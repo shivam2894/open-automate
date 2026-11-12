@@ -112,7 +112,6 @@ public class Stage8FIntegratedSecurityLifecycleTest {
     void setUp() throws IOException {
         projectRepository.deleteAll();
         membershipRepository.deleteAll();
-        auditEventRepository.deleteAll();
         userRepository.deleteAll();
         projectRegistryService.clear();
 

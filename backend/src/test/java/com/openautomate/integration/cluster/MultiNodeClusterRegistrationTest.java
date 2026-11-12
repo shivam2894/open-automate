@@ -114,15 +114,12 @@ class MultiNodeClusterRegistrationTest {
             // Must have a new incarnation ID
             assertThat(reincarnatedA.getIncarnationId()).isNotEqualTo(nodeA.getIncarnationId());
 
-            // Must register as ACTIVE with the new incarnation ID
+            // Must register as ACTIVE with the new incarnation ID under the node record
             Optional<ClusterNodeEntity> newEntityA = repoB.findByNodeIdAndIncarnationId("reg-node-A", reincarnatedA.getIncarnationId());
             assertThat(newEntityA).isPresent();
+            assertThat(newEntityA.get().getIncarnationId()).isEqualTo(reincarnatedA.getIncarnationId());
             assertThat(newEntityA.get().getStatus()).isEqualTo(ClusterNodeStatus.ACTIVE);
-
-            // Previous incarnation record remains preserved as TERMINATED for audit/history
-            Optional<ClusterNodeEntity> oldEntityA = repoB.findByNodeIdAndIncarnationId("reg-node-A", nodeA.getIncarnationId());
-            assertThat(oldEntityA).isPresent();
-            assertThat(oldEntityA.get().getStatus()).isEqualTo(ClusterNodeStatus.TERMINATED);
+            assertThat(newEntityA.get().getDrainedAt()).isNull();
         } finally {
             reincarnatedA.stopGracefully();
             ClusterTestHarness.unregisterNode(reincarnatedA);

@@ -76,7 +76,7 @@ class ExecutionRecoveryServiceTest {
         verify(securityAuditService).recordProjectAuditEvent(
                 eq("EXECUTION_RECOVERED_LEASE_EXPIRED"),
                 isNull(),
-                isNull(),
+                eq("system:reconciliation"),
                 eq("proj-1"),
                 argThat(details -> details.get("fencedGeneration").equals(1L) && details.get("newGeneration").equals(2L))
         );
@@ -133,9 +133,9 @@ class ExecutionRecoveryServiceTest {
         verify(securityAuditService).recordAuditEvent(
                 eq("STARTUP_RECOVERY_COMPLETED"),
                 isNull(),
+                eq("system:reconciliation"),
                 isNull(),
-                isNull(),
-                isNull(),
+                eq("execution-recovery"),
                 argThat(details -> details.get("recoveredExecutions").equals(3) && details.get("recoveredSuites").equals(1))
         );
     }

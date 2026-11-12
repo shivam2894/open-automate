@@ -64,6 +64,11 @@ class Phase03ConcurrencyReservationIntegrationTest {
             );
 
             jdbcTemplate.update(
+                    "INSERT INTO project_memberships (id, project_id, user_id, role, created_at, updated_at) VALUES (?, ?, ?, 'OWNER', clock_timestamp(), clock_timestamp())",
+                    UUID.randomUUID(), projectId, ownerUserId
+            );
+
+            jdbcTemplate.update(
                     "INSERT INTO project_concurrency_quotas (project_id, max_concurrent_executions, allocated_executions) VALUES (?, 2, 0)",
                     projectId
             );
@@ -188,6 +193,21 @@ class Phase03ConcurrencyReservationIntegrationTest {
 
         ProjectConcurrencyQuotaEntity quota = quotaRepository.findById(projectId).orElseThrow();
         assertThat(quota.getAllocatedExecutions()).isEqualTo(0);
+    }
+
+    @org.junit.jupiter.api.AfterEach
+    void tearDown() {
+        tx.executeWithoutResult(status -> {
+            jdbcTemplate.update("DELETE FROM concurrency_reservations WHERE project_id = ?", projectId);
+            jdbcTemplate.update("DELETE FROM execution_artifacts WHERE execution_id IN (SELECT id FROM executions WHERE project_id = ?)", projectId);
+            jdbcTemplate.update("DELETE FROM step_execution_results WHERE execution_id IN (SELECT id FROM executions WHERE project_id = ?)", projectId);
+            jdbcTemplate.update("DELETE FROM executions WHERE project_id = ?", projectId);
+            jdbcTemplate.update("DELETE FROM suite_test_case_executions WHERE project_id = ?", projectId);
+            jdbcTemplate.update("DELETE FROM suite_executions WHERE project_id = ?", projectId);
+            jdbcTemplate.update("DELETE FROM project_concurrency_quotas WHERE project_id = ?", projectId);
+            jdbcTemplate.update("DELETE FROM projects WHERE id = ?", projectId);
+            jdbcTemplate.update("DELETE FROM users WHERE id = ?", ownerUserId);
+        });
     }
 }
 

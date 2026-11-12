@@ -1,5 +1,6 @@
 package com.openautomate.service.messaging;
 
+import com.openautomate.config.StartupReadinessCoordinator;
 import com.openautomate.dto.messaging.CloudEventsEnvelope;
 import com.openautomate.repository.entity.TransactionalOutboxEntity;
 import com.openautomate.service.persistence.DlqEvidenceService;
@@ -13,6 +14,7 @@ import org.springframework.amqp.core.MessageDeliveryMode;
 import org.springframework.amqp.core.ReturnedMessage;
 import org.springframework.amqp.rabbit.connection.CorrelationData;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -49,6 +51,9 @@ public class OutboxRelayService {
     @Value("${openautomate.messaging.relay-enabled:true}")
     private boolean relayEnabled;
 
+    @Autowired(required = false)
+    private StartupReadinessCoordinator startupReadinessCoordinator;
+
     public OutboxRelayService(OutboxInboxPersistenceService persistenceService,
                               DlqEvidenceService dlqEvidenceService,
                               RabbitTemplate rabbitTemplate,
@@ -68,6 +73,9 @@ public class OutboxRelayService {
      */
     @Scheduled(fixedDelayString = "${openautomate.messaging.relay-interval-ms:5000}")
     public void scheduledRelay() {
+        if (startupReadinessCoordinator != null && !startupReadinessCoordinator.isBackgroundSchedulingAllowed()) {
+            return;
+        }
         if (!relayEnabled) {
             return;
         }

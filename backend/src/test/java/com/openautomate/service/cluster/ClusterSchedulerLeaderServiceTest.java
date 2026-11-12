@@ -592,6 +592,13 @@ class ClusterSchedulerLeaderServiceTest {
             assertThat(reloadedExec.getStatus()).isEqualTo(SuiteExecutionStatus.RUNNING);
         } finally {
             SecurityContextHolder.clearContext();
+            transactionTemplate.execute(status -> {
+                suiteExecutionRepository.deleteById(executionId);
+                scheduleRepository.deleteById(scheduleId);
+                projectRepository.deleteById(projectId);
+                userRepository.deleteById(creator.getId());
+                return null;
+            });
         }
     }
 

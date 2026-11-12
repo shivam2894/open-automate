@@ -23,6 +23,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -108,7 +109,7 @@ class MultiNodeExecutionLeaseAndFencingTest {
         });
 
         // 2. Node A renews lease at generation 1 -> returns 1 row updated
-        Instant renewalTime = Instant.now();
+        Instant renewalTime = Instant.now().truncatedTo(ChronoUnit.MICROS);
         Instant newExpiry = renewalTime.plusSeconds(45);
         int rowsA = txA.execute(status -> execRepoA.updateHeartbeat(
                 execId,

@@ -80,6 +80,10 @@ public class ApiTokenSecurityIntegrationTest {
     @Autowired
     private ApiTokenService apiTokenService;
 
+    @Autowired(required = false)
+    @org.springframework.beans.factory.annotation.Qualifier("stringRedisStateTemplate")
+    private org.springframework.data.redis.core.StringRedisTemplate redisStateTemplate;
+
     private UserEntity ownerUser;
     private ProjectEntity projectA;
     private ProjectEntity projectB;
@@ -88,9 +92,14 @@ public class ApiTokenSecurityIntegrationTest {
 
     @BeforeEach
     void setUp() throws Exception {
+        if (redisStateTemplate != null) {
+            var keys = redisStateTemplate.keys("openautomate:state:ratelimit:*");
+            if (keys != null && !keys.isEmpty()) {
+                redisStateTemplate.delete(keys);
+            }
+        }
         tokenRepository.deleteAll();
         serviceAccountRepository.deleteAll();
-        auditRepository.deleteAll();
         projectRepository.deleteAll();
         membershipRepository.deleteAll();
         userRepository.deleteAll();
@@ -341,5 +350,15 @@ public class ApiTokenSecurityIntegrationTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectPayload))
                 .andExpect(status().isForbidden());
+    }
+
+    @org.junit.jupiter.api.AfterEach
+    void tearDown() {
+        tokenRepository.deleteAll();
+        serviceAccountRepository.deleteAll();
+        projectRepository.deleteAll();
+        membershipRepository.deleteAll();
+        userRepository.deleteAll();
+        projectRegistryService.clear();
     }
 }

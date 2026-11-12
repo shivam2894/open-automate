@@ -88,9 +88,9 @@ class V16MigrationValidationTest {
     @Test
     @DisplayName("Test 1: Verify Immutability of Historical Migrations (V1 through V15)")
     void test1_historicalMigrationsImmutability() throws Exception {
-        Path migrationsDir = Paths.get("src/main/resources/db/migration");
+        Path migrationsDir = Paths.get("src/main/resources/db/migration_historical_v1_v16");
         if (!Files.exists(migrationsDir)) {
-            migrationsDir = Paths.get("backend/src/main/resources/db/migration");
+            migrationsDir = Paths.get("backend/src/main/resources/db/migration_historical_v1_v16");
         }
         assertThat(Files.exists(migrationsDir))
                 .withFailMessage("Migrations directory must exist at %s", migrationsDir)
@@ -146,7 +146,7 @@ class V16MigrationValidationTest {
                 Flyway flyway = Flyway.configure()
                         .dataSource(dataSource)
                         .schemas(testSchema)
-                        .locations("classpath:db/migration")
+                        .locations("classpath:db/migration_historical_v1_v16")
                         .load();
 
                 flyway.migrate();
@@ -175,7 +175,7 @@ class V16MigrationValidationTest {
                 Flyway flywayV15 = Flyway.configure()
                         .dataSource(dataSource)
                         .schemas(testSchema)
-                        .locations("classpath:db/migration")
+                        .locations("classpath:db/migration_historical_v1_v16")
                         .target("15")
                         .load();
 
@@ -189,7 +189,7 @@ class V16MigrationValidationTest {
                 Flyway flywayV16 = Flyway.configure()
                         .dataSource(dataSource)
                         .schemas(testSchema)
-                        .locations("classpath:db/migration")
+                        .locations("classpath:db/migration_historical_v1_v16")
                         .load();
 
                 flywayV16.migrate();
@@ -217,7 +217,7 @@ class V16MigrationValidationTest {
                 Flyway flyway = Flyway.configure()
                         .dataSource(dataSource)
                         .schemas(testSchema)
-                        .locations("classpath:db/migration")
+                        .locations("classpath:db/migration_historical_v1_v16")
                         .load();
 
                 flyway.migrate();

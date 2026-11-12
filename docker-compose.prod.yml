@@ -1,4 +1,6 @@
 # ==============================================================================
+# DEPRECATED LEGACY COMPOSE FILE — DO NOT USE FOR PHASE 09 / 10 / 11 DEPLOYMENTS
+# Use the canonical 16-container Phase 09/10 manifest: docker/docker-compose.yml
 # OpenAutomate — Production Runtime Stack (For Remote VM Deployment)
 # Uses pre-built Docker images loaded via Jenkins over SSH (No local source build)
 # Target Host: AlmaLinux 10 VM

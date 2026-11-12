@@ -35,6 +35,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
+import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.TestPropertySource;
 
 import java.io.OutputStream;
@@ -51,6 +52,7 @@ import java.util.*;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+@ActiveProfiles("test")
 @TestPropertySource(properties = {
         "openautomate.grid.enabled=true",
         "openautomate.grid.bootstrap-token=owk_boot_remote_exec_test_token_789",
@@ -131,6 +133,14 @@ class GridRemoteExecutionEndToEndIntegrationTest {
         }
     }
 
+    @Autowired
+    private org.springframework.transaction.PlatformTransactionManager transactionManager;
+
+    @Autowired
+    private org.springframework.jdbc.core.JdbcTemplate jdbcTemplate;
+
+    private final Set<String> createdProjectIds = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
     @BeforeEach
     void setUp() {
         stepResultRepository.deleteAll();
@@ -138,30 +148,48 @@ class GridRemoteExecutionEndToEndIntegrationTest {
         queueRepository.deleteAll();
     }
 
-    private ProjectEntity getOrCreateProject(String projectId) {
-        return projectRepository.findById(projectId).orElseGet(() -> {
-            Optional<ProjectEntity> existing = projectRepository.findAll().stream().findFirst();
-            if (existing.isPresent()) {
-                return existing.get();
-            }
-            UserEntity user = new UserEntity(
-                    "grid-e2e-user-" + UUID.randomUUID().toString().substring(0, 8) + "@openautomate.test",
-                    "$2a$12$N9qo8uLOICKgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy",
-                    "Grid Admin"
-            );
-            user = userRepository.saveAndFlush(user);
+    @org.junit.jupiter.api.AfterEach
+    void tearDown() {
+        stepResultRepository.deleteAll();
+        assignmentRepository.deleteAll();
+        queueRepository.deleteAll();
+        for (String projectId : createdProjectIds) {
+            jdbcTemplate.update("DELETE FROM execution_artifacts WHERE execution_id IN (SELECT id FROM executions WHERE project_id = ?)", projectId);
+            jdbcTemplate.update("DELETE FROM executions WHERE project_id = ?", projectId);
+            jdbcTemplate.update("DELETE FROM projects WHERE id = ?", projectId);
+        }
+        createdProjectIds.clear();
+    }
 
-            ProjectEntity p = new ProjectEntity(
-                    projectId,
-                    "Remote Exec Project",
-                    "desc",
-                    com.openautomate.model.ProjectType.WEB,
-                    "/tmp/remote-exec-" + projectId,
-                    Instant.now(),
-                    Instant.now(),
-                    user.getId()
-            );
-            return projectRepository.saveAndFlush(p);
+    private ProjectEntity getOrCreateProject(String projectId) {
+        createdProjectIds.add(projectId);
+        return projectRepository.findById(projectId).orElseGet(() -> {
+            org.springframework.transaction.support.TransactionTemplate tx =
+                    new org.springframework.transaction.support.TransactionTemplate(transactionManager);
+            return tx.execute(status -> {
+                UserEntity user = new UserEntity(
+                        "grid-e2e-user-" + UUID.randomUUID().toString().substring(0, 8) + "@openautomate.test",
+                        "$2a$12$N9qo8uLOICKgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy",
+                        "Grid Admin"
+                );
+                user = userRepository.saveAndFlush(user);
+
+                ProjectEntity p = new ProjectEntity(
+                        projectId,
+                        "Remote Exec Project " + projectId,
+                        "desc",
+                        com.openautomate.model.ProjectType.WEB,
+                        "/tmp/remote-exec-" + projectId,
+                        Instant.now(),
+                        Instant.now(),
+                        user.getId()
+                );
+                p = projectRepository.saveAndFlush(p);
+                jdbcTemplate.update(
+                        "INSERT INTO project_memberships (id, project_id, user_id, role, created_at, updated_at) VALUES (?, ?, ?, 'OWNER', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)",
+                        UUID.randomUUID(), projectId, user.getId());
+                return p;
+            });
         });
     }
 

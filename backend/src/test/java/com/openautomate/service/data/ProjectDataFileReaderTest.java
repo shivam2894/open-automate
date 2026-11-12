@@ -126,7 +126,8 @@ class ProjectDataFileReaderTest {
     @DisplayName("Rejects path traversal attempts outside project workspace boundary")
     void testPathTraversalRejected() {
         assertThatThrownBy(() -> reader.readDataset(tempDir, "../../../etc/passwd", DataProviderType.CSV))
-                .isInstanceOf(DataFileNotFoundException.class);
+                .isInstanceOf(SecurityException.class)
+                .hasMessageContaining("Path traversal");
     }
 
     @Test

@@ -103,15 +103,16 @@ class WorkerRegistryServiceTest {
                 eq("worker-node-1"), eq(WorkerStatus.TERMINATED), any(Instant.class), anyCollection()
         );
 
-        // Verify entity persisted
+        // Verify entity persisted and capability table flushed before insert
         ArgumentCaptor<ExecutionWorkerEntity> workerCaptor = ArgumentCaptor.forClass(ExecutionWorkerEntity.class);
-        verify(workerRepository).save(workerCaptor.capture());
+        verify(workerRepository).saveAndFlush(workerCaptor.capture());
         ExecutionWorkerEntity savedWorker = workerCaptor.getValue();
         assertThat(savedWorker.getWorkerId()).isEqualTo("worker-node-1");
         assertThat(savedWorker.getSessionTokenHash()).isEqualTo("mocked_hash_value");
         assertThat(savedWorker.getMaxConcurrency()).isEqualTo(4);
 
-        // Verify capability persisted
+        verify(capabilityRepository).deleteByWorkerIdAndWorkerIncarnationId("worker-node-1", "inc-1234-uuid");
+        verify(capabilityRepository).flush();
         verify(capabilityRepository).save(any(WorkerCapabilityEntity.class));
     }
 

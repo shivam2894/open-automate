@@ -7,6 +7,7 @@ import com.microsoft.playwright.BrowserType;
 import com.microsoft.playwright.Page;
 import com.microsoft.playwright.Playwright;
 import com.microsoft.playwright.options.WaitUntilState;
+import com.openautomate.config.StartupReadinessCoordinator;
 import com.openautomate.dto.TestObjectLocatorDto;
 import com.openautomate.dto.TestObjectResponse;
 import com.openautomate.dto.spy.*;
@@ -58,6 +59,9 @@ public class WebSpySessionService {
 
     private final Map<String, WebSpySession> activeSessions = new ConcurrentHashMap<>();
     private final String spyAgentScript;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private StartupReadinessCoordinator startupReadinessCoordinator;
 
     @org.springframework.beans.factory.annotation.Autowired
     public WebSpySessionService(ProjectRegistryService projectRegistryService,
@@ -402,8 +406,11 @@ public class WebSpySessionService {
     /**
      * Bounded idle session cleanup running periodically every minute.
      */
-    @Scheduled(scheduler = "defaultSimpleAsyncTaskScheduler", fixedRate = 60000)
+    @Scheduled(scheduler = "defaultSimpleAsyncTaskScheduler", fixedRate = 60000, initialDelay = 30000)
     public void cleanupAbandonedSessions() {
+        if (startupReadinessCoordinator != null && !startupReadinessCoordinator.isBackgroundSchedulingAllowed()) {
+            return;
+        }
         Instant threshold = Instant.now().minus(IDLE_SESSION_TIMEOUT);
         List<String> abandonedIds = new ArrayList<>();
 

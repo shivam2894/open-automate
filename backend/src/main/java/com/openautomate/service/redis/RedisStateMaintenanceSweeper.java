@@ -1,5 +1,6 @@
 package com.openautomate.service.redis;
 
+import com.openautomate.config.StartupReadinessCoordinator;
 import com.openautomate.repository.ExecutionJpaRepository;
 import com.openautomate.repository.entity.ExecutionEntity;
 import com.openautomate.service.execution.ExecutionSnapshotService;
@@ -27,6 +28,9 @@ public class RedisStateMaintenanceSweeper {
     private final ExecutionSnapshotService snapshotService;
     private final ExecutionJpaRepository executionRepository;
 
+    @Autowired(required = false)
+    private StartupReadinessCoordinator startupReadinessCoordinator;
+
     public RedisStateMaintenanceSweeper(
             @Autowired(required = false) ExecutionSnapshotService snapshotService,
             @Autowired(required = false) ExecutionJpaRepository executionRepository) {
@@ -39,6 +43,9 @@ public class RedisStateMaintenanceSweeper {
      */
     @Scheduled(fixedRate = 600000, initialDelay = 60000)
     public void sweepTerminalSnapshots() {
+        if (startupReadinessCoordinator != null && !startupReadinessCoordinator.isBackgroundSchedulingAllowed()) {
+            return;
+        }
         if (snapshotService == null || executionRepository == null) {
             return;
         }

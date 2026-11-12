@@ -1,5 +1,6 @@
 package com.openautomate.service.grid;
 
+import com.openautomate.config.StartupReadinessCoordinator;
 import com.openautomate.repository.ExecutionJpaRepository;
 import com.openautomate.service.auth.SecurityAuditService;
 import org.slf4j.Logger;
@@ -32,6 +33,9 @@ public class StaleExecutionAssignmentSweeperTask {
     private final ExecutionJpaRepository executionRepository;
     private final SecurityAuditService auditService;
 
+    @Autowired(required = false)
+    private StartupReadinessCoordinator startupReadinessCoordinator;
+
     @Autowired
     public StaleExecutionAssignmentSweeperTask(
             JdbcTemplate jdbcTemplate,
@@ -44,6 +48,9 @@ public class StaleExecutionAssignmentSweeperTask {
 
     @Scheduled(fixedDelay = 5000, initialDelay = 5000)
     public void sweep() {
+        if (startupReadinessCoordinator != null && !startupReadinessCoordinator.isBackgroundSchedulingAllowed()) {
+            return;
+        }
         sweepOfflineWorkers();
         sweepUnstartedDispatches();
         sweepInterruptedExecutions();

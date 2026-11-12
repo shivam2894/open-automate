@@ -670,6 +670,17 @@ public class ExecutionEntity {
         this.datasetSha256 = datasetSha256;
     }
 
+    @PrePersist
+    @PreUpdate
+    private void ensureCaptureDefaults() {
+        if (this.screenshotOnFailure == null) this.screenshotOnFailure = Boolean.TRUE;
+        if (this.screenshotBeforeStep == null) this.screenshotBeforeStep = Boolean.FALSE;
+        if (this.screenshotAfterStep == null) this.screenshotAfterStep = Boolean.FALSE;
+        if (this.fullPageScreenshot == null) this.fullPageScreenshot = Boolean.FALSE;
+        if (this.traceMode == null) this.traceMode = TraceRecordingMode.ON_FAILURE;
+        if (this.triggeredBy == null) this.triggeredBy = "MANUAL";
+    }
+
     @Override
     public boolean equals(Object o) {
         if (this == o) return true;

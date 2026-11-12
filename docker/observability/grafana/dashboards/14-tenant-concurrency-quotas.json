@@ -1,0 +1,141 @@
+{
+  "annotations": { "list": [] },
+  "editable": true,
+  "fiscalYearStartMonth": 0,
+  "graphTooltip": 1,
+  "id": null,
+  "links": [],
+  "liveNow": false,
+  "panels": [
+    {
+      "collapsed": false,
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 0 },
+      "id": 100,
+      "title": "Tenant Slot Allocation & Quotas",
+      "type": "row"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "openautomate-prometheus" },
+      "fieldConfig": {
+        "defaults": {
+          "custom": { "drawStyle": "line", "fillOpacity": 15 },
+          "unit": "percentunit",
+          "min": 0,
+          "max": 1,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "yellow", "value": 0.8 },
+              { "color": "red", "value": 0.95 }
+            ]
+          }
+        }
+      },
+      "gridPos": { "h": 7, "w": 12, "x": 0, "y": 1 },
+      "id": 1,
+      "title": "Quota Utilization by Project",
+      "type": "timeseries",
+      "targets": [
+        {
+          "expr": "openautomate_project_quota_allocated{project_id=~\"$project_id\"} / openautomate_project_quota_limit{project_id=~\"$project_id\"}",
+          "legendFormat": "{{project_id}} Quota Ratio"
+        }
+      ]
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "openautomate-prometheus" },
+      "fieldConfig": {
+        "defaults": {
+          "custom": { "drawStyle": "line", "lineStyle": { "dash": [4, 4] } },
+          "unit": "short"
+        }
+      },
+      "gridPos": { "h": 7, "w": 12, "x": 12, "y": 1 },
+      "id": 2,
+      "title": "Allocated vs Limit Slots",
+      "type": "timeseries",
+      "targets": [
+        {
+          "expr": "openautomate_project_quota_allocated{project_id=~\"$project_id\"}",
+          "legendFormat": "Allocated - {{project_id}}"
+        },
+        {
+          "expr": "openautomate_project_quota_limit{project_id=~\"$project_id\"}",
+          "legendFormat": "Limit - {{project_id}}"
+        }
+      ]
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "openautomate-prometheus" },
+      "fieldConfig": {
+        "defaults": {
+          "custom": { "drawStyle": "bars" },
+          "unit": "ops",
+          "color": { "mode": "fixed", "fixedColor": "orange" }
+        }
+      },
+      "gridPos": { "h": 7, "w": 12, "x": 0, "y": 8 },
+      "id": 3,
+      "title": "Quota Starvation & Throttling Events",
+      "type": "timeseries",
+      "targets": [
+        {
+          "expr": "rate(openautomate_quota_starvation_total{project_id=~\"$project_id\"}[5m])",
+          "legendFormat": "Starvation Rate - {{project_id}}"
+        }
+      ]
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "openautomate-prometheus" },
+      "fieldConfig": {
+        "defaults": {
+          "custom": { "drawStyle": "line" },
+          "unit": "ops",
+          "color": { "mode": "fixed", "fixedColor": "red" }
+        }
+      },
+      "gridPos": { "h": 7, "w": 12, "x": 12, "y": 8 },
+      "id": 4,
+      "title": "Reconciliation Drift Anomaly Events",
+      "type": "timeseries",
+      "targets": [
+        {
+          "expr": "rate(openautomate_quota_reconciliation_drift_total[1h])",
+          "legendFormat": "Drift Events / sec"
+        }
+      ]
+    }
+  ],
+  "refresh": "10s",
+  "schemaVersion": 39,
+  "tags": ["openautomate", "tenancy", "quotas"],
+  "templating": {
+    "list": [
+      {
+        "allValue": ".*",
+        "current": { "selected": true, "text": "All", "value": "$__all" },
+        "datasource": { "type": "prometheus", "uid": "openautomate-prometheus" },
+        "definition": "label_values(openautomate_project_quota_limit, project_id)",
+        "hide": 0,
+        "includeAll": true,
+        "multi": true,
+        "name": "project_id",
+        "query": {
+          "query": "label_values(openautomate_project_quota_limit, project_id)",
+          "refId": "StandardVariableQuery"
+        },
+        "refresh": 1,
+        "regex": "",
+        "sort": 1,
+        "type": "query"
+      }
+    ]
+  },
+  "time": { "from": "now-6h", "to": "now" },
+  "timezone": "utc",
+  "title": "Project Tenant Quota & Slot Reservations",
+  "uid": "oam-tenant-quotas",
+  "version": 1
+}
+

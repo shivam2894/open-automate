@@ -263,9 +263,11 @@ public class ExecutionDispatchService {
 
         long newGeneration = execution.getClaimGeneration() + 1;
         String workerIdentity = workerId + ":" + workerIncarnationId;
+        String assignmentId = "asgn-" + UUID.randomUUID().toString().replace("-", "").substring(0, 16);
 
         execution.setClaimGeneration(newGeneration);
         execution.setClaimedByWorker(workerIdentity);
+        execution.setCurrentAssignmentId(assignmentId);
         execution.setStatus(ExecutionStatus.RUNNING);
         execution.setClaimExpiresAt(leaseExpiresAt);
         execution.setLastHeartbeatAt(now);
@@ -280,7 +282,6 @@ public class ExecutionDispatchService {
         queueRepository.save(queueItem);
 
         // 7. Create Historical Assignment Ledger Record & bind Artifact Upload Token
-        String assignmentId = "asgn-" + UUID.randomUUID().toString().replace("-", "").substring(0, 16);
         ExecutionWorkerAssignmentEntity assignment = new ExecutionWorkerAssignmentEntity(
                 executionId,
                 workerId,

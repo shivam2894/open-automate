@@ -54,7 +54,7 @@ public class ArtifactStorageAuthorityService {
     private ScheduledExecutorService watchdogExecutor;
 
     public ArtifactStorageAuthorityService(
-            @Value("${openautomate.artifacts.directory:${user.home}/.openautomate/artifacts}") String storageRootPath,
+            @Value("${openautomate.artifacts.directory:${openautomate.storage.artifacts-dir:${openautomate.base-dir:${user.home}/.openautomate}/artifacts}}") String storageRootPath,
             @Autowired(required = false) ArtifactStorageAuthorityLeadershipJpaRepository leadershipRepository,
             @Autowired(required = false) ArtifactStorageCoordinationJpaRepository coordinationRepository) {
         this.storageRoot = Paths.get(storageRootPath).toAbsolutePath().normalize();

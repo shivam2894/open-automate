@@ -1,5 +1,6 @@
 package com.openautomate.service.storage;
 
+import com.openautomate.config.StartupReadinessCoordinator;
 import com.openautomate.repository.ArtifactReconciliationClaimJpaRepository;
 import com.openautomate.repository.ArtifactUploadLeaseJpaRepository;
 import com.openautomate.repository.ExecutionArtifactJpaRepository;
@@ -37,6 +38,9 @@ public class ArtifactStorageReconciliationTask {
     private final ArtifactReconciliationClaimJpaRepository claimRepository;
     private final String nodeId;
 
+    @Autowired(required = false)
+    private StartupReadinessCoordinator startupReadinessCoordinator;
+
     @Autowired
     public ArtifactStorageReconciliationTask(
             ArtifactStorageAuthorityService storageAuthority,
@@ -53,6 +57,9 @@ public class ArtifactStorageReconciliationTask {
 
     @Scheduled(fixedDelay = 6 * 3600 * 1000, initialDelay = 60 * 1000)
     public void reconcileOrphans() {
+        if (startupReadinessCoordinator != null && !startupReadinessCoordinator.isBackgroundSchedulingAllowed()) {
+            return;
+        }
         log.info("Starting background orphan artifact reconciliation scan...");
         Path executionsDir = storageAuthority.getExecutionsDir();
         if (!Files.exists(executionsDir)) {

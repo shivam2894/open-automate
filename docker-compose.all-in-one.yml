@@ -1,4 +1,6 @@
 # ==============================================================================
+# DEPRECATED LEGACY COMPOSE FILE — DO NOT USE FOR PHASE 09 / 10 / 11 DEPLOYMENTS
+# Use the canonical 16-container Phase 09/10 manifest: docker/docker-compose.yml
 # OpenAutomate — Lightweight All-in-One Multi-Browser Grid Stack
 # Architecture: Control Plane + 1 Multi-Browser Worker (Chromium + Firefox + WebKit)
 # Recommended for: VMs with limited RAM (e.g., 4GB–8GB)

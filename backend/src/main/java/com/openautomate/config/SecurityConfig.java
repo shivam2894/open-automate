@@ -61,6 +61,9 @@ public class SecurityConfig {
     @Value("${openautomate.cors.allowed-origins:}")
     private String additionalOrigins;
 
+    @Value("${management.server.port:-1}")
+    private int managementServerPort;
+
     private final CustomUserDetailsService userDetailsService;
     private final JsonAuthenticationEntryPoint authenticationEntryPoint;
     private final JsonAccessDeniedHandler accessDeniedHandler;
@@ -130,7 +133,7 @@ public class SecurityConfig {
                             String auth = request.getHeader("Authorization");
                             return auth != null && (auth.startsWith("Bearer oat_") || auth.startsWith("Bearer owk_"));
                         })
-                        .ignoringRequestMatchers("/api/v1/incidents/webhook"))
+                        .ignoringRequestMatchers("/api/v1/incidents/webhook", "/api/v1/auth/bootstrap-dev-admin"))
                 .headers(headers -> headers
                         .frameOptions(frameOptions -> frameOptions.sameOrigin()))
                 .httpBasic(AbstractHttpConfigurer::disable)
@@ -142,8 +145,13 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(HttpMethod.GET, "/api/v1/auth/csrf").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/v1/auth/login").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/v1/auth/bootstrap-dev-admin").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/v1/incidents/webhook").permitAll()
                         .requestMatchers(HttpMethod.GET, "/actuator/health", "/actuator/health/**", "/actuator/info").permitAll()
+                        .requestMatchers(request -> managementServerPort > 0
+                                && request.getLocalPort() == managementServerPort
+                                && HttpMethod.GET.matches(request.getMethod())
+                                && "/actuator/prometheus".equals(request.getRequestURI())).permitAll()
                         .requestMatchers("/error").permitAll()
                         .requestMatchers("/trace-viewer/**").permitAll()
                         .requestMatchers(HttpMethod.GET,

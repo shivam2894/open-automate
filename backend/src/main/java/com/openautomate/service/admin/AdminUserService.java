@@ -8,10 +8,12 @@ import com.openautomate.repository.ProjectJpaRepository;
 import com.openautomate.repository.UserJpaRepository;
 import com.openautomate.repository.entity.ProjectEntity;
 import com.openautomate.repository.entity.UserEntity;
+import com.openautomate.security.session.SessionRevocationCacheService;
 import com.openautomate.service.auth.ProjectSecurityService;
 import com.openautomate.service.auth.SecurityAuditService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -51,6 +53,7 @@ public class AdminUserService {
     private final ProjectSecurityService securityService;
     private final SecurityAuditService auditService;
     private final PasswordEncoder passwordEncoder;
+    private final SessionRevocationCacheService sessionRevocationCacheService;
     private final SecureRandom secureRandom = new SecureRandom();
 
     public AdminUserService(UserJpaRepository userRepository,
@@ -58,11 +61,22 @@ public class AdminUserService {
                             ProjectSecurityService securityService,
                             SecurityAuditService auditService,
                             PasswordEncoder passwordEncoder) {
+        this(userRepository, projectRepository, securityService, auditService, passwordEncoder, null);
+    }
+
+    @Autowired
+    public AdminUserService(UserJpaRepository userRepository,
+                            ProjectJpaRepository projectRepository,
+                            ProjectSecurityService securityService,
+                            SecurityAuditService auditService,
+                            PasswordEncoder passwordEncoder,
+                            @Autowired(required = false) SessionRevocationCacheService sessionRevocationCacheService) {
         this.userRepository = userRepository;
         this.projectRepository = projectRepository;
         this.securityService = securityService;
         this.auditService = auditService;
         this.passwordEncoder = passwordEncoder;
+        this.sessionRevocationCacheService = sessionRevocationCacheService;
     }
 
     @Transactional
@@ -182,8 +196,14 @@ public class AdminUserService {
 
         UserStatus previousStatus = targetUser.getStatus();
         targetUser.setStatus(newStatus);
+        if (newStatus != UserStatus.ACTIVE) {
+            targetUser.setSessionRevocationEpoch(targetUser.getSessionRevocationEpoch() + 1);
+        }
         targetUser.setUpdatedAt(Instant.now());
         UserEntity saved = userRepository.saveAndFlush(targetUser);
+        if (sessionRevocationCacheService != null) {
+            sessionRevocationCacheService.evictSession(saved.getId());
+        }
 
         auditService.recordAuditEvent(
                 "ADMIN_USER_STATUS_CHANGED",
@@ -244,8 +264,12 @@ public class AdminUserService {
 
         Set<PlatformRole> previousRoles = new HashSet<>(targetUser.getRoles());
         targetUser.setRoles(desiredRoles);
+        targetUser.setSessionRevocationEpoch(targetUser.getSessionRevocationEpoch() + 1);
         targetUser.setUpdatedAt(Instant.now());
         UserEntity saved = userRepository.saveAndFlush(targetUser);
+        if (sessionRevocationCacheService != null) {
+            sessionRevocationCacheService.evictSession(saved.getId());
+        }
 
         auditService.recordAuditEvent(
                 "ADMIN_USER_ROLES_CHANGED",
@@ -278,8 +302,12 @@ public class AdminUserService {
         targetUser.setMustChangePassword(true);
         targetUser.setFailedLoginAttempts(0);
         targetUser.setLockedUntil(null);
+        targetUser.setSessionRevocationEpoch(targetUser.getSessionRevocationEpoch() + 1);
         targetUser.setUpdatedAt(Instant.now());
         UserEntity saved = userRepository.saveAndFlush(targetUser);
+        if (sessionRevocationCacheService != null) {
+            sessionRevocationCacheService.evictSession(saved.getId());
+        }
 
         UserEntity currentUser = securityService.getCurrentUser();
         auditService.recordAuditEvent(
@@ -313,6 +341,9 @@ public class AdminUserService {
         targetUser.setLockedUntil(null);
         targetUser.setUpdatedAt(Instant.now());
         UserEntity saved = userRepository.saveAndFlush(targetUser);
+        if (sessionRevocationCacheService != null) {
+            sessionRevocationCacheService.evictSession(saved.getId());
+        }
 
         UserEntity currentUser = securityService.getCurrentUser();
         auditService.recordAuditEvent(

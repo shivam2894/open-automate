@@ -43,6 +43,7 @@ import java.nio.file.Files;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.Collections;
+import java.util.UUID;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -93,14 +94,23 @@ public class AdminAuditExplorerIntegrationTest {
         @Autowired
         private PlatformTransactionManager transactionManager;
 
+        @Autowired(required = false)
+        @org.springframework.beans.factory.annotation.Qualifier("stringRedisStateTemplate")
+        private org.springframework.data.redis.core.StringRedisTemplate redisStateTemplate;
+
         private UserEntity adminUser;
         private UserEntity regularUser;
 
         @BeforeEach
         void setUp() {
+                if (redisStateTemplate != null) {
+                        var keys = redisStateTemplate.keys("openautomate:state:ratelimit:*");
+                        if (keys != null && !keys.isEmpty()) {
+                                redisStateTemplate.delete(keys);
+                        }
+                }
                 tokenRepository.deleteAll();
                 serviceAccountRepository.deleteAll();
-                auditRepository.deleteAll();
                 projectRepository.deleteAll();
                 membershipRepository.deleteAll();
                 userRepository.deleteAll();
@@ -250,20 +260,22 @@ public class AdminAuditExplorerIntegrationTest {
         @DisplayName("Audit: Admin interactive session can query audit events with pagination")
         void testAdminCanSearchAuditEvents() throws Exception {
                 MockHttpSession adminSession = loginAs("admin@openautomate.local", "Password123!");
-                auditRepository.deleteAll(); // Clear the login audit event so only seeded test records exist
 
-                Instant now = Instant.now();
+                Instant baseTime = Instant.parse("2030-01-01T12:00:00Z")
+                                .plus(java.util.concurrent.ThreadLocalRandom.current().nextInt(1, 3000), ChronoUnit.DAYS);
                 SecurityAuditEventEntity event1 = new SecurityAuditEventEntity("LOGIN_SUCCESS", adminUser.getId(),
                                 adminUser.getEmail(), "127.0.0.1", "Mozilla/5.0", null, "{\"msg\":\"ok\"}");
-                event1.setCreatedAt(now.minus(2, ChronoUnit.HOURS));
+                event1.setCreatedAt(baseTime.minus(2, ChronoUnit.HOURS));
                 SecurityAuditEventEntity event2 = new SecurityAuditEventEntity("PROJECT_CREATED", adminUser.getId(),
                                 adminUser.getEmail(), "127.0.0.1", "Mozilla/5.0", "proj-alpha", "{\"name\":\"Alpha\"}");
-                event2.setCreatedAt(now.minus(1, ChronoUnit.HOURS));
+                event2.setCreatedAt(baseTime.minus(1, ChronoUnit.HOURS));
 
                 auditRepository.saveAll(List.of(event1, event2));
 
                 mockMvc.perform(get("/api/v1/admin/audit-events")
                                 .session(adminSession)
+                                .param("from", baseTime.minus(3, ChronoUnit.HOURS).toString())
+                                .param("to", baseTime.toString())
                                 .param("page", "0")
                                 .param("size", "10"))
                                 .andExpect(status().isOk())
@@ -281,9 +293,10 @@ public class AdminAuditExplorerIntegrationTest {
         void testDateRangeHalfOpenInterval() throws Exception {
                 MockHttpSession adminSession = loginAs("admin@openautomate.local", "Password123!");
 
-                Instant t0 = Instant.parse("2025-01-01T10:00:00Z");
-                Instant t1 = Instant.parse("2025-01-01T11:00:00Z");
-                Instant t2 = Instant.parse("2025-01-01T12:00:00Z");
+                Instant t0 = Instant.parse("2040-01-01T10:00:00Z")
+                                .plus(java.util.concurrent.ThreadLocalRandom.current().nextInt(1, 3000), ChronoUnit.DAYS);
+                Instant t1 = t0.plus(1, ChronoUnit.HOURS);
+                Instant t2 = t0.plus(2, ChronoUnit.HOURS);
 
                 SecurityAuditEventEntity ev0 = new SecurityAuditEventEntity("EV0", null, null, null, null, null, null);
                 ev0.setCreatedAt(t0);
@@ -294,12 +307,12 @@ public class AdminAuditExplorerIntegrationTest {
 
                 auditRepository.saveAll(List.of(ev0, ev1, ev2));
 
-                // Range [10:00:00Z, 12:00:00Z) should include ev0 and ev1, but exclude ev2
+                // Range [t0, t2) should include ev0 and ev1, but exclude ev2
                 // (half-open)
                 mockMvc.perform(get("/api/v1/admin/audit-events")
                                 .session(adminSession)
-                                .param("from", "2025-01-01T10:00:00Z")
-                                .param("to", "2025-01-01T12:00:00Z"))
+                                .param("from", t0.toString())
+                                .param("to", t2.toString()))
                                 .andExpect(status().isOk())
                                 .andExpect(jsonPath("$.content", hasSize(2)))
                                 .andExpect(jsonPath("$.content[0].eventType").value("EV1"))
@@ -324,11 +337,12 @@ public class AdminAuditExplorerIntegrationTest {
         @DisplayName("Audit: Actor filtering supports exact UUID and case-insensitive prefix search")
         void testActorFiltering() throws Exception {
                 MockHttpSession adminSession = loginAs("admin@openautomate.local", "Password123!");
+                String suffix = UUID.randomUUID().toString().substring(0, 6);
 
                 SecurityAuditEventEntity evAlice = new SecurityAuditEventEntity("AUTH_ALICE", regularUser.getId(),
-                                "alice.smith@openautomate.local", null, null, null, null);
+                                "alice." + suffix + "@openautomate.local", "127.0.0.1", null, null, null);
                 SecurityAuditEventEntity evBob = new SecurityAuditEventEntity("AUTH_BOB", adminUser.getId(),
-                                "bob.jones@openautomate.local", null, null, null, null);
+                                "bob." + suffix + "@openautomate.local", "127.0.0.1", null, null, null);
                 auditRepository.saveAll(List.of(evAlice, evBob));
 
                 // 1. UUID exact search
@@ -342,7 +356,7 @@ public class AdminAuditExplorerIntegrationTest {
                 // 2. Case-insensitive prefix search
                 mockMvc.perform(get("/api/v1/admin/audit-events")
                                 .session(adminSession)
-                                .param("actor", "BOB"))
+                                .param("actor", "BOB." + suffix))
                                 .andExpect(status().isOk())
                                 .andExpect(jsonPath("$.content", hasSize(1)))
                                 .andExpect(jsonPath("$.content[0].eventType").value("AUTH_BOB"));
@@ -350,7 +364,7 @@ public class AdminAuditExplorerIntegrationTest {
                 // 3. Prefix search does not match non-prefix
                 mockMvc.perform(get("/api/v1/admin/audit-events")
                                 .session(adminSession)
-                                .param("actor", "smith"))
+                                .param("actor", suffix))
                                 .andExpect(status().isOk())
                                 .andExpect(jsonPath("$.content", hasSize(0)));
         }
@@ -359,17 +373,18 @@ public class AdminAuditExplorerIntegrationTest {
         @DisplayName("Audit: SQL wildcard characters in actor input are escaped")
         void testActorWildcardEscaping() throws Exception {
                 MockHttpSession adminSession = loginAs("admin@openautomate.local", "Password123!");
+                String suffix = UUID.randomUUID().toString().substring(0, 6);
 
                 SecurityAuditEventEntity evWild = new SecurityAuditEventEntity("WILDCARD_MATCH", null,
-                                "user%test@openautomate.local", null, null, null, null);
+                                "user" + suffix + "%test@openautomate.local", "127.0.0.1", null, null, null);
                 SecurityAuditEventEntity evOther = new SecurityAuditEventEntity("OTHER_MATCH", null,
-                                "userXtest@openautomate.local", null, null, null, null);
+                                "user" + suffix + "Xtest@openautomate.local", "127.0.0.1", null, null, null);
                 auditRepository.saveAll(List.of(evWild, evOther));
 
-                // Searching literally for "user%" should match only evWild, not evOther
+                // Searching literally for "user<suffix>%" should match only evWild, not evOther
                 mockMvc.perform(get("/api/v1/admin/audit-events")
                                 .session(adminSession)
-                                .param("actor", "user%"))
+                                .param("actor", "user" + suffix + "%"))
                                 .andExpect(status().isOk())
                                 .andExpect(jsonPath("$.content", hasSize(1)))
                                 .andExpect(jsonPath("$.content[0].eventType").value("WILDCARD_MATCH"));
@@ -380,22 +395,25 @@ public class AdminAuditExplorerIntegrationTest {
         void testEventTypeAndProjectFiltering() throws Exception {
                 MockHttpSession adminSession = loginAs("admin@openautomate.local", "Password123!");
 
+                String suffix = UUID.randomUUID().toString().substring(0, 8);
+                String projGamma = "proj-gamma-" + suffix;
+                String projDelta = "proj-delta-" + suffix;
                 SecurityAuditEventEntity ev1 = new SecurityAuditEventEntity("PROJECT_EXPORTED", null, null, null, null,
-                                "proj-gamma", "{}");
+                                projGamma, "{}");
                 SecurityAuditEventEntity ev2 = new SecurityAuditEventEntity("PROJECT_DELETED", null, null, null, null,
-                                "proj-gamma", "{}");
+                                projGamma, "{}");
                 SecurityAuditEventEntity ev3 = new SecurityAuditEventEntity("PROJECT_EXPORTED", null, null, null, null,
-                                "proj-delta", "{}");
+                                projDelta, "{}");
                 auditRepository.saveAll(List.of(ev1, ev2, ev3));
 
                 mockMvc.perform(get("/api/v1/admin/audit-events")
                                 .session(adminSession)
                                 .param("eventType", "PROJECT_EXPORTED")
-                                .param("projectId", "proj-gamma"))
+                                .param("projectId", projGamma))
                                 .andExpect(status().isOk())
                                 .andExpect(jsonPath("$.content", hasSize(1)))
                                 .andExpect(jsonPath("$.content[0].eventType").value("PROJECT_EXPORTED"))
-                                .andExpect(jsonPath("$.content[0].projectId").value("proj-gamma"));
+                                .andExpect(jsonPath("$.content[0].projectId").value(projGamma));
         }
 
         @Test
@@ -461,7 +479,7 @@ public class AdminAuditExplorerIntegrationTest {
                 MockHttpSession adminSession = loginAs("admin@openautomate.local", "Password123!");
 
                 SecurityAuditEventEntity ev = new SecurityAuditEventEntity("PRESERVE_ME", null,
-                                "test@openautomate.local", null, null, null, "{\"immutable\":true}");
+                                "test@openautomate.local", "127.0.0.1", null, null, "{\"immutable\":true}");
                 auditRepository.save(ev);
                 long initialCount = auditRepository.count();
 

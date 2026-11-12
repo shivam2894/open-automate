@@ -1,18 +1,14 @@
 package com.openautomate.service.persistence;
 
-import com.openautomate.model.auth.PlatformRole;
-import com.openautomate.model.auth.UserStatus;
 import com.openautomate.repository.PlatformBootstrapStateJpaRepository;
-import com.openautomate.repository.SecurityAuditEventJpaRepository;
 import com.openautomate.repository.UserJpaRepository;
-import com.openautomate.repository.UserPlatformRoleJpaRepository;
 import com.openautomate.repository.entity.PlatformBootstrapStateEntity;
-import com.openautomate.repository.entity.SecurityAuditEventEntity;
 import com.openautomate.repository.entity.UserEntity;
-import com.openautomate.repository.entity.UserPlatformRoleEntity;
+import jakarta.persistence.EntityManager;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.dao.DataAccessException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -22,15 +18,19 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.security.SecureRandom;
+import java.sql.SQLException;
 import java.time.Instant;
 import java.util.Base64;
 import java.util.HexFormat;
-import java.util.Optional;
-import java.util.UUID;
 
 /**
  * Service managing the crash-safe first-user deployment bootstrap protocol and
  * platform ownership state anchored in platform_bootstrap_state.
+ *
+ * Delegates mutations on platform_bootstrap_state to SECURITY DEFINER stored
+ * procedures (V9) so the runtime database role (openautomate_app) preserves its
+ * V1 least-privilege REVOKE UPDATE, DELETE restrictions while adhering strictly
+ * to the Canonical Global Lock Hierarchy and check_dev_admin_invariants().
  */
 @Service
 public class PlatformBootstrapStateService {
@@ -39,71 +39,51 @@ public class PlatformBootstrapStateService {
 
     private final PlatformBootstrapStateJpaRepository bootstrapRepository;
     private final UserJpaRepository userRepository;
-    private final UserPlatformRoleJpaRepository roleRepository;
-    private final SecurityAuditEventJpaRepository auditRepository;
     private final PasswordEncoder passwordEncoder;
     private final JdbcTemplate jdbcTemplate;
+    private final EntityManager entityManager;
     private final SecureRandom secureRandom = new SecureRandom();
 
+    @Autowired
     public PlatformBootstrapStateService(PlatformBootstrapStateJpaRepository bootstrapRepository,
                                          UserJpaRepository userRepository,
-                                         UserPlatformRoleJpaRepository roleRepository,
-                                         SecurityAuditEventJpaRepository auditRepository,
                                          PasswordEncoder passwordEncoder,
-                                         JdbcTemplate jdbcTemplate) {
+                                         JdbcTemplate jdbcTemplate,
+                                         EntityManager entityManager) {
         this.bootstrapRepository = bootstrapRepository;
         this.userRepository = userRepository;
-        this.roleRepository = roleRepository;
-        this.auditRepository = auditRepository;
         this.passwordEncoder = passwordEncoder;
         this.jdbcTemplate = jdbcTemplate;
+        this.entityManager = entityManager;
     }
 
     /**
-     * Ensures the singleton platform_bootstrap_state record exists.
+     * Checks whether the platform has completed authoritative DEV_ADMIN bootstrap.
      */
-    @Transactional
-    public PlatformBootstrapStateEntity ensureBootstrapAnchor() {
+    @Transactional(readOnly = true)
+    public boolean isBootstrapped() {
         return bootstrapRepository.findById(PlatformBootstrapStateEntity.SINGLETON_ID)
-                .orElseGet(() -> {
-                    PlatformBootstrapStateEntity entity = new PlatformBootstrapStateEntity();
-                    entity.setId(PlatformBootstrapStateEntity.SINGLETON_ID);
-                    entity.setBootstrapped(false);
-                    entity.setTokenStatus("UNPROVISIONED");
-                    entity.setCreatedAt(Instant.now());
-                    return bootstrapRepository.saveAndFlush(entity);
-                });
+                .map(PlatformBootstrapStateEntity::isBootstrapped)
+                .orElse(false);
     }
 
     /**
-     * Issues a new one-time bootstrap token.
+     * Issues a new one-time bootstrap token via SECURITY DEFINER procedure.
      * Allowed only when tokenStatus is UNPROVISIONED or REVOKED, and platform is not bootstrapped.
      */
     @Transactional
     public String issueBootstrapToken(String clientIp, String userAgent) {
-        // Position 1: Lock platform_bootstrap_state
-        PlatformBootstrapStateEntity state = bootstrapRepository.findGlobalStateForUpdate()
-                .orElseGet(this::ensureBootstrapAnchor);
-
-        if (state.isBootstrapped()) {
-            throw new IllegalStateException("Platform is already bootstrapped. Token generation prohibited.");
-        }
-
-        if ("ISSUED".equals(state.getTokenStatus())) {
-            throw new IllegalStateException("A bootstrap token is already active. Revoke it before issuing a new one.");
-        }
-
         byte[] randomBytes = new byte[32];
         secureRandom.nextBytes(randomBytes);
         String rawToken = Base64.getUrlEncoder().withoutPadding().encodeToString(randomBytes);
         String tokenHash = sha256Hex(rawToken);
 
-        state.setBootstrapTokenHash(tokenHash);
-        state.setTokenStatus("ISSUED");
-        state.setTokenIssuedAt(Instant.now());
-        state.setClientIp(clientIp);
-        state.setUserAgent(userAgent);
-        bootstrapRepository.saveAndFlush(state);
+        flushAndClearPersistenceContext();
+        executeBootstrapCall(
+                "CALL openautomate_system.issue_bootstrap_token(?::varchar, ?::varchar, ?::varchar)",
+                tokenHash, clientIp, userAgent
+        );
+        flushAndClearPersistenceContext();
 
         log.info("Issued fresh platform bootstrap token (status=ISSUED)");
         return rawToken;
@@ -114,28 +94,16 @@ public class PlatformBootstrapStateService {
      */
     @Transactional
     public void revokeBootstrapToken(String reason, String clientIp) {
-        PlatformBootstrapStateEntity state = bootstrapRepository.findGlobalStateForUpdate()
-                .orElseThrow(() -> new IllegalStateException("Bootstrap state anchor missing"));
-
-        if (state.isBootstrapped()) {
-            throw new IllegalStateException("Cannot revoke bootstrap token: platform is already bootstrapped");
-        }
-
-        state.setTokenStatus("REVOKED");
-        state.setBootstrapTokenHash(null);
-        bootstrapRepository.saveAndFlush(state);
-
-        recordAuditEvent("BOOTSTRAP_TOKEN_REVOKED", null, "system:bootstrap",
-                "platform_bootstrap_state", PlatformBootstrapStateEntity.SINGLETON_ID,
-                clientIp, "Revoked bootstrap token: " + reason);
+        flushAndClearPersistenceContext();
+        executeBootstrapCall(
+                "CALL openautomate_system.revoke_bootstrap_token(?::text, ?::varchar)",
+                reason, clientIp
+        );
+        flushAndClearPersistenceContext();
     }
 
     /**
-     * Consumes the bootstrap token to initialize the single authoritative DEV_ADMIN user.
-     * Adheres to the canonical lock hierarchy:
-     * Position 1: platform_bootstrap_state
-     * Position 2: users (id ASC)
-     * Position 3: user_platform_roles (user_id ASC, role ASC)
+     * Consumes the one-time issued bootstrap token to initialize the single authoritative DEV_ADMIN user.
      */
     @Transactional
     public UserEntity consumeBootstrapToken(String rawToken, String email, String password, String fullName,
@@ -144,8 +112,7 @@ public class PlatformBootstrapStateService {
             throw new IllegalArgumentException("Bootstrap token cannot be blank");
         }
 
-        // Canonical Position 1: Lock platform_bootstrap_state FOR UPDATE
-        PlatformBootstrapStateEntity state = bootstrapRepository.findGlobalStateForUpdate()
+        PlatformBootstrapStateEntity state = bootstrapRepository.findById(PlatformBootstrapStateEntity.SINGLETON_ID)
                 .orElseThrow(() -> new IllegalStateException("Bootstrap state anchor missing"));
 
         if (state.isBootstrapped()) {
@@ -157,62 +124,118 @@ public class PlatformBootstrapStateService {
         }
 
         String providedHash = sha256Hex(rawToken.trim());
-        if (!providedHash.equalsIgnoreCase(state.getBootstrapTokenHash())) {
-            throw new IllegalArgumentException("Invalid bootstrap token");
+        UserEntity devAdmin = createActiveUser(email, password, fullName, "Primary Developer Administrator");
+
+        flushAndClearPersistenceContext();
+        executeBootstrapCall(
+                "CALL openautomate_system.complete_initial_dev_admin_bootstrap(?::uuid, ?::varchar, ?::boolean, ?::varchar, ?::varchar, ?::varchar)",
+                devAdmin.getId(),
+                providedHash,
+                Boolean.TRUE,
+                devAdmin.getEmail(),
+                clientIp,
+                userAgent
+        );
+        flushAndClearPersistenceContext();
+
+        return userRepository.findById(devAdmin.getId()).orElse(devAdmin);
+    }
+
+    /**
+     * Completes controlled initial ROLE_DEV_ADMIN bootstrap for an explicitly provisioned or
+     * secret-authorized initial operator account without an interactive pre-issued token.
+     * Single-use enforced atomically inside PostgreSQL SECURITY DEFINER procedure & deferred triggers.
+     */
+    @Transactional
+    public UserEntity bootstrapInitialDevAdminDirect(String email, String password, String fullName,
+                                                     String actorUsername, String clientIp, String userAgent) {
+        if (email == null || email.isBlank()) {
+            throw new IllegalArgumentException("DEV_ADMIN email must be provided");
         }
 
         String sanitizedEmail = email.trim().toLowerCase();
+        UserEntity devAdmin = userRepository.findByEmailIgnoreCase(sanitizedEmail).orElse(null);
 
-        // Canonical Position 2: Create and persist user (users)
-        UserEntity devAdmin = new UserEntity();
-        devAdmin.setEmail(sanitizedEmail);
-        devAdmin.setFullName(fullName != null ? fullName.trim() : "Primary Developer Administrator");
-        devAdmin.setPasswordHash(passwordEncoder.encode(password));
-        devAdmin.setStatus(UserStatus.ACTIVE);
-        devAdmin.setSessionRevocationEpoch(1L);
-        devAdmin.setCreatedAt(Instant.now());
-        devAdmin.setUpdatedAt(Instant.now());
+        if (devAdmin == null) {
+            if (password == null || password.isBlank()) {
+                throw new IllegalArgumentException("DEV_ADMIN password must be provided for new user creation");
+            }
+            devAdmin = createActiveUser(sanitizedEmail, password, fullName, "Platform Developer Administrator");
+        } else {
+            devAdmin.setStatus(com.openautomate.model.auth.UserStatus.ACTIVE);
+            devAdmin.setUpdatedAt(Instant.now());
+            devAdmin = userRepository.saveAndFlush(devAdmin);
+        }
 
-        devAdmin = userRepository.saveAndFlush(devAdmin);
+        flushAndClearPersistenceContext();
+        executeBootstrapCall(
+                "CALL openautomate_system.complete_initial_dev_admin_bootstrap(?::uuid, ?::varchar, ?::boolean, ?::varchar, ?::varchar, ?::varchar)",
+                devAdmin.getId(),
+                null,
+                Boolean.FALSE,
+                actorUsername != null && !actorUsername.isBlank() ? actorUsername : "system:bootstrap",
+                clientIp,
+                userAgent
+        );
+        flushAndClearPersistenceContext();
 
-        // Canonical Position 3: Grant ROLE_DEV_ADMIN, ROLE_ADMIN, ROLE_USER
-        UserPlatformRoleEntity roleDevAdmin = new UserPlatformRoleEntity(devAdmin, PlatformRole.ROLE_DEV_ADMIN);
-        UserPlatformRoleEntity roleAdmin = new UserPlatformRoleEntity(devAdmin, PlatformRole.ROLE_ADMIN);
-        UserPlatformRoleEntity roleUser = new UserPlatformRoleEntity(devAdmin, PlatformRole.ROLE_USER);
-
-        roleRepository.save(roleDevAdmin);
-        roleRepository.save(roleAdmin);
-        roleRepository.save(roleUser);
-        roleRepository.flush();
-
-        // Update platform_bootstrap_state anchor
-        state.setBootstrapped(true);
-        state.setDevAdminUserId(devAdmin.getId());
-        state.setTokenStatus("CONSUMED");
-        state.setBootstrappedAt(Instant.now());
-        state.setClientIp(clientIp);
-        state.setUserAgent(userAgent);
-        bootstrapRepository.saveAndFlush(state);
-
-        recordAuditEvent("PLATFORM_BOOTSTRAP_SUCCESS", devAdmin.getId(), sanitizedEmail,
-                "users", devAdmin.getId().toString(), clientIp,
-                "Initial platform deployment bootstrap complete. DEV_ADMIN assigned to " + sanitizedEmail);
-
-        return devAdmin;
+        return userRepository.findById(devAdmin.getId()).orElse(devAdmin);
     }
 
-    private void recordAuditEvent(String eventType, UUID actorId, String actorUsername,
-                                  String targetResource, String targetId, String clientIp, String description) {
-        SecurityAuditEventEntity event = new SecurityAuditEventEntity();
-        event.setEventType(eventType);
-        event.setUserId(actorId);
-        event.setUserEmail(actorUsername != null ? actorUsername : "system:bootstrap");
-        event.setTargetResource(targetResource);
-        event.setProjectId(targetId);
-        event.setIpAddress(clientIp);
-        event.setDescription(description);
-        event.setCreatedAt(Instant.now());
-        auditRepository.save(event);
+    private UserEntity createActiveUser(String email, String password, String fullName, String defaultName) {
+        if (email == null || email.isBlank()) {
+            throw new IllegalArgumentException("Email must not be blank");
+        }
+        if (password == null || password.isBlank()) {
+            throw new IllegalArgumentException("Password must not be blank");
+        }
+        String sanitizedEmail = email.trim().toLowerCase();
+
+        UserEntity user = new UserEntity();
+        user.setEmail(sanitizedEmail);
+        user.setFullName(fullName != null && !fullName.isBlank() ? fullName.trim() : defaultName);
+        user.setPasswordHash(passwordEncoder.encode(password));
+        user.setStatus(com.openautomate.model.auth.UserStatus.ACTIVE);
+        user.setMustChangePassword(false);
+        user.setSessionRevocationEpoch(1L);
+        user.setCreatedAt(Instant.now());
+        user.setUpdatedAt(Instant.now());
+
+        return userRepository.saveAndFlush(user);
+    }
+
+    private void executeBootstrapCall(String sql, Object... args) {
+        try {
+            jdbcTemplate.update(sql, args);
+        } catch (DataAccessException ex) {
+            RuntimeException translated = translateBootstrapProcedureException(ex);
+            throw translated;
+        }
+    }
+
+    private RuntimeException translateBootstrapProcedureException(DataAccessException ex) {
+        Throwable cursor = ex;
+        while (cursor != null) {
+            if (cursor instanceof SQLException sqlEx) {
+                String state = sqlEx.getSQLState();
+                String message = sqlEx.getMessage() != null ? sqlEx.getMessage() : ex.getMessage();
+                if ("22023".equals(state)) {
+                    return new IllegalArgumentException(message, ex);
+                }
+                if ("55000".equals(state) || "23001".equals(state)) {
+                    return new IllegalStateException(message, ex);
+                }
+            }
+            cursor = cursor.getCause();
+        }
+        return new IllegalStateException(ex.getMostSpecificCause().getMessage(), ex);
+    }
+
+    private void flushAndClearPersistenceContext() {
+        if (entityManager != null) {
+            entityManager.flush();
+            entityManager.clear();
+        }
     }
 
     private String sha256Hex(String input) {
@@ -225,4 +248,3 @@ public class PlatformBootstrapStateService {
         }
     }
 }
-

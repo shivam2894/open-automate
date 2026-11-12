@@ -9,8 +9,11 @@ import com.openautomate.worker.net.WorkerControlPlaneClient;
 import com.openautomate.worker.net.dto.*;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 import org.mockito.Mockito;
 
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.Instant;
 import java.util.Map;
 
@@ -22,12 +25,16 @@ import static org.mockito.Mockito.when;
 
 class WorkerLifecycleManagerTest {
 
+    @TempDir
+    Path tempDir;
+
     @Test
     @DisplayName("Should initialize online state, register capabilities, and shutdown gracefully")
     void testSuccessfulLifecycle() throws Exception {
         WorkerProperties properties = new WorkerProperties();
         properties.setKeepAlive(false); // Do not block in test
         properties.setBootstrapToken("owk_boot_test");
+        properties.setHeartbeatFilePath(tempDir.resolve("hb-1.alive").toString());
 
         WorkerControlPlaneClient mockClient = Mockito.mock(WorkerControlPlaneClient.class);
         when(mockClient.validateBootstrap()).thenReturn(
@@ -65,6 +72,7 @@ class WorkerLifecycleManagerTest {
         WorkerProperties properties = new WorkerProperties();
         properties.setKeepAlive(false);
         properties.setBootstrapToken("owk_boot_invalid");
+        properties.setHeartbeatFilePath(tempDir.resolve("hb-2.alive").toString());
 
         WorkerControlPlaneClient mockClient = Mockito.mock(WorkerControlPlaneClient.class);
         when(mockClient.validateBootstrap()).thenReturn(
@@ -87,6 +95,7 @@ class WorkerLifecycleManagerTest {
         WorkerProperties properties = new WorkerProperties();
         properties.setKeepAlive(false);
         properties.setBootstrapToken("owk_boot_test");
+        properties.setHeartbeatFilePath(tempDir.resolve("hb-3.alive").toString());
 
         WorkerControlPlaneClient mockClient = Mockito.mock(WorkerControlPlaneClient.class);
         when(mockClient.validateBootstrap()).thenReturn(
@@ -114,6 +123,7 @@ class WorkerLifecycleManagerTest {
         properties.setBootstrapToken("owk_boot_test");
         properties.setMaxConcurrency(2);
         properties.setPollEnabled(false); // test manual pollOnce invocation
+        properties.setHeartbeatFilePath(tempDir.resolve("hb-4.alive").toString());
 
         WorkerControlPlaneClient mockClient = Mockito.mock(WorkerControlPlaneClient.class);
         when(mockClient.validateBootstrap()).thenReturn(
@@ -181,6 +191,7 @@ class WorkerLifecycleManagerTest {
         properties.setKeepAlive(false);
         properties.setBootstrapToken("owk_boot_test");
         properties.setPollEnabled(false);
+        properties.setHeartbeatFilePath(tempDir.resolve("hb-5.alive").toString());
 
         WorkerControlPlaneClient mockClient = Mockito.mock(WorkerControlPlaneClient.class);
         when(mockClient.validateBootstrap()).thenReturn(
@@ -221,6 +232,7 @@ class WorkerLifecycleManagerTest {
         properties.setKeepAlive(false);
         properties.setBootstrapToken("owk_boot_test");
         properties.setPollEnabled(false);
+        properties.setHeartbeatFilePath(tempDir.resolve("hb-6.alive").toString());
 
         WorkerControlPlaneClient mockClient = Mockito.mock(WorkerControlPlaneClient.class);
         when(mockClient.validateBootstrap()).thenReturn(
@@ -258,5 +270,93 @@ class WorkerLifecycleManagerTest {
         assertThat(rejectResp.isRejected()).isTrue();
         assertThat(manager.getActiveConcurrency()).isEqualTo(0);
         assertThat(manager.getActiveAssignments()).isEmpty();
+        manager.initiateShutdown();
+    }
+
+    @Test
+    @DisplayName("Should atomically write heartbeat file only after registration, refresh on ACK, and delete on shutdown")
+    void testHeartbeatFileLifecycleOnSuccessAndShutdown(@TempDir Path tempDir) throws Exception {
+        Path hbFile = tempDir.resolve("worker-heartbeat.alive");
+
+        WorkerProperties properties = new WorkerProperties();
+        properties.setWorkerId("worker-hb-test");
+        properties.setKeepAlive(false);
+        properties.setBootstrapToken("owk_boot_test");
+        properties.setPollEnabled(false);
+        properties.setHeartbeatFilePath(hbFile.toString());
+
+        WorkerControlPlaneClient mockClient = Mockito.mock(WorkerControlPlaneClient.class);
+        when(mockClient.validateBootstrap()).thenReturn(
+                HandshakeResult.success("0.1.0-SNAPSHOT", "worker-hb-test", 10L, Map.of())
+        );
+        when(mockClient.register(any())).thenReturn(
+                new WorkerRegistrationResponse("worker-hb-test", "inc-hb-1", "owk_sess_hb",
+                        Instant.now().plusSeconds(30), 60, "REGISTERED", Instant.now())
+        );
+        when(mockClient.hasActiveSession()).thenReturn(true);
+        WorkerHeartbeatResponse hbResp = new WorkerHeartbeatResponse();
+        hbResp.setWorkerId("worker-hb-test");
+        hbResp.setWorkerIncarnationId("inc-hb-1");
+        hbResp.setStatus("ACTIVE");
+        hbResp.setAcknowledgedAt(Instant.now());
+        hbResp.setSessionTokenExpiresAt(Instant.now().plusSeconds(30));
+        hbResp.setDrainRequested(false);
+        when(mockClient.sendHeartbeat(any())).thenReturn(hbResp);
+
+        WorkerLifecycleManager manager = new WorkerLifecycleManager(properties, mockClient, new WorkerCapabilityDetector());
+        assertThat(hbFile).doesNotExist();
+
+        manager.run();
+        assertThat(hbFile).exists();
+        String initialContent = Files.readString(hbFile);
+        assertThat(initialContent).contains("worker-hb-test|" + manager.getWorkerIncarnationId() + "|");
+
+        Thread.sleep(15);
+        manager.performHeartbeatTick();
+        String refreshedContent = Files.readString(hbFile);
+        assertThat(refreshedContent).isNotEqualTo(initialContent);
+        assertThat(refreshedContent).contains("worker-hb-test|");
+
+        manager.initiateShutdown();
+        assertThat(hbFile).doesNotExist();
+    }
+
+    @Test
+    @DisplayName("Should not write heartbeat file on failed registration and remove it on unrecoverable session loss")
+    void testHeartbeatFileFailureAndSessionLoss(@TempDir Path tempDir) throws Exception {
+        Path hbFile = tempDir.resolve("worker-heartbeat-fail.alive");
+
+        WorkerProperties properties = new WorkerProperties();
+        properties.setWorkerId("worker-hb-fail");
+        properties.setKeepAlive(false);
+        properties.setBootstrapToken("owk_boot_test");
+        properties.setPollEnabled(false);
+        properties.setHeartbeatFilePath(hbFile.toString());
+
+        WorkerControlPlaneClient mockClient = Mockito.mock(WorkerControlPlaneClient.class);
+        when(mockClient.validateBootstrap()).thenReturn(
+                HandshakeResult.success("0.1.0-SNAPSHOT", "worker-hb-fail", 10L, Map.of())
+        );
+        when(mockClient.register(any()))
+                .thenReturn(new WorkerRegistrationResponse("worker-hb-fail", "inc-hb-2", "owk_sess_hb",
+                        Instant.now().plusSeconds(30), 60, "REGISTERED", Instant.now()))
+                .thenThrow(new IllegalStateException("Registration forbidden (403)"));
+        when(mockClient.hasActiveSession()).thenReturn(true, true, false, false);
+        when(mockClient.sendHeartbeat(any())).thenReturn(null);
+
+        WorkerLifecycleManager manager = new WorkerLifecycleManager(properties, mockClient, new WorkerCapabilityDetector());
+        manager.run();
+        assertThat(hbFile).exists();
+        String contentBeforeFailure = Files.readString(hbFile);
+
+        // Transient heartbeat failure while session token still present -> file is NOT refreshed
+        Thread.sleep(15);
+        manager.performHeartbeatTick();
+        assertThat(hbFile).exists();
+        assertThat(Files.readString(hbFile)).isEqualTo(contentBeforeFailure);
+
+        // Permanent session loss + failed re-registration -> heartbeat file removed immediately
+        manager.performHeartbeatTick();
+        assertThat(hbFile).doesNotExist();
     }
 }

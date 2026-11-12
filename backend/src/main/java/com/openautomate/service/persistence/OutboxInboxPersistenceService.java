@@ -301,8 +301,8 @@ public class OutboxInboxPersistenceService {
                            ?, 'Transactional Outbox Event Dead-Lettered: ' || f.event_type,
                            ?, 'OPEN', clock_timestamp(), clock_timestamp()
                     FROM failed_outbox f
-                    ON CONFLICT (fingerprint) DO UPDATE 
-                    SET updated_at = clock_timestamp(), description = EXCLUDED.description
+                    ON CONFLICT (fingerprint) WHERE status IN ('OPEN', 'ACKNOWLEDGED', 'INVESTIGATING') DO UPDATE
+                    SET updated_at = clock_timestamp(), last_seen_at = clock_timestamp(), description = EXCLUDED.description
                     RETURNING id
                 )
                 SELECT 

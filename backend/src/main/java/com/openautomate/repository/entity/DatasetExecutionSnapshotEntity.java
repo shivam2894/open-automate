@@ -18,10 +18,10 @@ public class DatasetExecutionSnapshotEntity {
     @Column(name = "id", length = 64, nullable = false)
     private String id;
 
-    @Column(name = "execution_id", length = 64, nullable = false)
+    @Column(name = "execution_id", length = 64)
     private String executionId;
 
-    @Column(name = "dataset_id", length = 64, nullable = false)
+    @Column(name = "dataset_id", length = 64)
     private String datasetId;
 
     @Column(name = "iteration_index", nullable = false)
@@ -34,31 +34,33 @@ public class DatasetExecutionSnapshotEntity {
     @Column(name = "created_at", nullable = false)
     private Instant createdAt = Instant.now();
 
-    @Transient
+    @Column(name = "suite_execution_id", length = 64)
     private String suiteExecutionId;
 
-    @Transient
+    @Column(name = "dataset_name", length = 255)
     private String datasetName;
 
-    @Transient
-    private int datasetVersion;
+    @Column(name = "dataset_version", nullable = false)
+    private int datasetVersion = 1;
 
-    @Transient
+    @Column(name = "dataset_sha256", length = 64)
     private String datasetSha256;
 
-    @Transient
+    @Column(name = "format", length = 32)
     private String format;
 
-    @Transient
-    private int rowCount;
+    @Column(name = "row_count", nullable = false)
+    private int rowCount = 0;
 
-    @Transient
-    private String columns;
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "columns", columnDefinition = "jsonb", nullable = false)
+    private String columns = "[]";
 
-    @Transient
-    private String normalizedRows;
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "normalized_rows", columnDefinition = "jsonb", nullable = false)
+    private String normalizedRows = "[]";
 
-    @Transient
+    @Column(name = "captured_at", nullable = false)
     private Instant capturedAt = Instant.now();
 
     public DatasetExecutionSnapshotEntity() {

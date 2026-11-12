@@ -1,5 +1,6 @@
 package com.openautomate.service.websocket;
 
+import com.openautomate.config.StartupReadinessCoordinator;
 import com.openautomate.dto.execution.ExecutionProgressSnapshotDto;
 import com.openautomate.repository.ExecutionJpaRepository;
 import com.openautomate.repository.entity.ExecutionEntity;
@@ -46,6 +47,9 @@ public class ActiveExecutionHeartbeatSweeper {
     private final ExecutionJpaRepository executionJpaRepository;
     private final SimpMessagingTemplate messagingTemplate;
     private final ObjectMapper objectMapper;
+
+    @Autowired(required = false)
+    private StartupReadinessCoordinator startupReadinessCoordinator;
 
     public ActiveExecutionHeartbeatSweeper(
             @Autowired(required = false) ExecutionSnapshotService snapshotService,
@@ -134,7 +138,14 @@ public class ActiveExecutionHeartbeatSweeper {
      * Executes the subscriber-driven discovery sweep every 3.0 seconds.
      * Inspects every execution with active subscribers, independent of database status.
      */
-    @Scheduled(fixedRate = 3000)
+    @Scheduled(fixedRate = 3000, initialDelay = 5000)
+    public void scheduledSweepActiveSubscriptions() {
+        if (startupReadinessCoordinator != null && !startupReadinessCoordinator.isBackgroundSchedulingAllowed()) {
+            return;
+        }
+        sweepActiveSubscriptions();
+    }
+
     public void sweepActiveSubscriptions() {
         if (snapshotService == null || messagingTemplate == null) {
             return;

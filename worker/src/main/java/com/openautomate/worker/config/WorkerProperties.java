@@ -91,6 +91,12 @@ public class WorkerProperties {
      */
     private boolean pollEnabled = true;
 
+    /**
+     * Local container health-probe heartbeat file written atomically after registration
+     * and refreshed strictly on acknowledged Control Plane heartbeats.
+     */
+    private String heartbeatFilePath = "/tmp/worker-heartbeat.alive";
+
     public int getPollIntervalSeconds() {
         return pollIntervalSeconds;
     }
@@ -105,6 +111,16 @@ public class WorkerProperties {
 
     public void setPollEnabled(boolean pollEnabled) {
         this.pollEnabled = pollEnabled;
+    }
+
+    public String getHeartbeatFilePath() {
+        return heartbeatFilePath;
+    }
+
+    public void setHeartbeatFilePath(String heartbeatFilePath) {
+        this.heartbeatFilePath = (heartbeatFilePath != null && !heartbeatFilePath.isBlank())
+                ? heartbeatFilePath.trim()
+                : null;
     }
 
     public WorkerProperties() {

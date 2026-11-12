@@ -27,7 +27,8 @@ public class AssignmentRejectRequestDto {
     @NotBlank(message = "reason is required")
     private String reason;
 
-    private boolean retryable = true;
+    @com.fasterxml.jackson.annotation.JsonAlias("requeue")
+    private Boolean retryable = Boolean.TRUE;
 
     public AssignmentRejectRequestDto() {
     }
@@ -89,15 +90,17 @@ public class AssignmentRejectRequestDto {
     }
 
     public boolean isRetryable() {
-        return retryable;
+        return retryable == null || retryable;
     }
 
-    public void setRetryable(boolean retryable) {
-        this.retryable = retryable;
+    public void setRetryable(Boolean retryable) {
+        this.retryable = retryable != null ? retryable : Boolean.TRUE;
     }
 
     @com.fasterxml.jackson.annotation.JsonProperty("requeue")
-    public void setRequeue(boolean requeue) {
-        this.retryable = requeue;
+    public void setRequeue(Boolean requeue) {
+        if (requeue != null) {
+            this.retryable = requeue;
+        }
     }
 }

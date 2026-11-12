@@ -25,6 +25,14 @@ import org.slf4j.LoggerFactory;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.stereotype.Component;
 
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.AtomicMoveNotSupportedException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.nio.file.StandardCopyOption;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -95,6 +103,7 @@ public class WorkerLifecycleManager implements CommandLineRunner {
     @Override
     public void run(String... args) throws Exception {
         logWorkerBanner();
+        deleteHeartbeatFile();
 
         log.info("Starting OpenAutomate Grid Worker [{}]", properties.getWorkerId());
         log.info("Incarnation ID: {}", workerIncarnationId);
@@ -135,6 +144,7 @@ public class WorkerLifecycleManager implements CommandLineRunner {
         this.lastRegistrationResponse = regResp;
 
         online.set(true);
+        touchHeartbeatFile();
         log.info("===============================================================================");
         log.info("OpenAutomate Grid Worker [{}] is ONLINE and REGISTERED.", properties.getWorkerId());
         log.info("Incarnation ID: {}", workerIncarnationId);
@@ -183,9 +193,9 @@ public class WorkerLifecycleManager implements CommandLineRunner {
         log.info("Scheduled worker heartbeat every {} seconds", intervalSeconds);
     }
 
-    private synchronized void reRegisterIfSessionLost() {
+    private synchronized boolean reRegisterIfSessionLost() {
         if (!online.get() || shuttingDown.get()) {
-            return;
+            return false;
         }
         if (!client.hasActiveSession()) {
             log.info("Worker session token is missing or invalidated. Re-registering with Control Plane...");
@@ -198,10 +208,14 @@ public class WorkerLifecycleManager implements CommandLineRunner {
                 WorkerRegistrationResponse regResp = client.register(regReq);
                 this.lastRegistrationResponse = regResp;
                 log.info("Worker re-registration successful. New lease until: {}", regResp.getSessionTokenExpiresAt());
+                return true;
             } catch (Exception e) {
                 log.warn("Failed to re-register worker with Control Plane: {}", e.getMessage());
+                deleteHeartbeatFile();
+                return false;
             }
         }
+        return true;
     }
 
     private WorkerRegistrationRequest buildRegistrationRequest(DetectedSystemInfo sysInfo, List<DetectedCapability> detectedCaps) {
@@ -237,12 +251,14 @@ public class WorkerLifecycleManager implements CommandLineRunner {
         return regReq;
     }
 
-    private void performHeartbeatTick() {
+    public void performHeartbeatTick() {
         if (!online.get() || shuttingDown.get()) {
             return;
         }
 
-        reRegisterIfSessionLost();
+        if (!reRegisterIfSessionLost()) {
+            return;
+        }
 
         try {
             Map<String, Object> metrics = new HashMap<>();
@@ -256,6 +272,7 @@ public class WorkerLifecycleManager implements CommandLineRunner {
 
             WorkerHeartbeatResponse resp = client.sendHeartbeat(hbReq);
             if (resp != null) {
+                touchHeartbeatFile();
                 log.debug("Heartbeat acknowledged at {}. Lease extended to: {}",
                         resp.getAcknowledgedAt(), resp.getSessionTokenExpiresAt());
                 if (resp.isDrainRequested() && draining.compareAndSet(false, true)) {
@@ -266,9 +283,60 @@ public class WorkerLifecycleManager implements CommandLineRunner {
                 }
             } else {
                 log.warn("Heartbeat tick returned null: session may be expired or worker fenced.");
+                if (!client.hasActiveSession()) {
+                    deleteHeartbeatFile();
+                }
             }
         } catch (Exception e) {
             log.warn("Error during worker heartbeat execution: {}", e.getMessage());
+            if (!client.hasActiveSession()) {
+                deleteHeartbeatFile();
+            }
+        }
+    }
+
+    private void touchHeartbeatFile() {
+        String configuredPath = properties.getHeartbeatFilePath();
+        if (configuredPath == null || configuredPath.isBlank()) {
+            return;
+        }
+        Path target = Paths.get(configuredPath);
+        Path tempFile = null;
+        try {
+            Path parent = target.getParent();
+            if (parent != null) {
+                Files.createDirectories(parent);
+            }
+            tempFile = Files.createTempFile(parent != null ? parent : Paths.get("."), ".worker-heartbeat-", ".tmp");
+            String payload = Instant.now() + "|" + properties.getWorkerId() + "|" + workerIncarnationId + "|" + activeConcurrency.get() + "\n";
+            Files.writeString(tempFile, payload, StandardCharsets.UTF_8);
+            try {
+                Files.move(tempFile, target, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+            } catch (AtomicMoveNotSupportedException ignored) {
+                Files.move(tempFile, target, StandardCopyOption.REPLACE_EXISTING);
+            }
+            tempFile = null;
+        } catch (IOException e) {
+            log.warn("Unable to update worker heartbeat file {}: {}", target, e.getMessage());
+        } finally {
+            if (tempFile != null) {
+                try {
+                    Files.deleteIfExists(tempFile);
+                } catch (IOException ignored) {
+                }
+            }
+        }
+    }
+
+    private void deleteHeartbeatFile() {
+        String configuredPath = properties.getHeartbeatFilePath();
+        if (configuredPath == null || configuredPath.isBlank()) {
+            return;
+        }
+        try {
+            Files.deleteIfExists(Paths.get(configuredPath));
+        } catch (IOException e) {
+            log.debug("Unable to delete worker heartbeat file {}: {}", configuredPath, e.getMessage());
         }
     }
 
@@ -278,6 +346,7 @@ public class WorkerLifecycleManager implements CommandLineRunner {
             log.info("SIGTERM/SIGINT received. Initiating graceful shutdown of Worker [{}]...",
                     properties.getWorkerId());
             online.set(false);
+            deleteHeartbeatFile();
 
             if (heartbeatExecutor != null) {
                 heartbeatExecutor.shutdownNow();

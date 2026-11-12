@@ -17,11 +17,14 @@ import com.openautomate.repository.entity.ProjectEntity;
 import com.openautomate.repository.entity.ProjectMembershipEntity;
 import com.openautomate.repository.entity.UserEntity;
 import com.openautomate.service.ProjectRegistryService;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockHttpSession;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -79,6 +82,10 @@ public class CrossProjectIdorSecurityTest {
     @Autowired
     private PlatformTransactionManager transactionManager;
 
+    @Autowired(required = false)
+    @Qualifier("stringRedisStateTemplate")
+    private StringRedisTemplate redisStateTemplate;
+
     private UserEntity userA;
     private UserEntity userB;
     private UserEntity platformAdminUser;
@@ -91,7 +98,12 @@ public class CrossProjectIdorSecurityTest {
     @BeforeEach
     void setUp() throws Exception {
         loginAttemptService.reset();
-        auditRepository.deleteAll();
+        if (redisStateTemplate != null) {
+            var keys = redisStateTemplate.keys("openautomate:state:ratelimit:*");
+            if (keys != null && !keys.isEmpty()) {
+                redisStateTemplate.delete(keys);
+            }
+        }
         executionRepository.deleteAll();
         projectRepository.deleteAll();
         membershipRepository.deleteAll();
@@ -220,5 +232,14 @@ public class CrossProjectIdorSecurityTest {
 
         // Verify no membership was added
         assertThat(membershipRepository.count()).isEqualTo(membersBefore);
+    }
+
+    @AfterEach
+    void tearDown() {
+        executionRepository.deleteAll();
+        projectRepository.deleteAll();
+        membershipRepository.deleteAll();
+        userRepository.deleteAll();
+        projectRegistryService.clear();
     }
 }

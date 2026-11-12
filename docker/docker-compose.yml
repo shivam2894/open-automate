@@ -1,0 +1,1103 @@
+# ==============================================================================
+# OpenAutomate — Canonical 16-Container, 8-Network Docker Compose Architecture
+# Governed by: migration/PHASE-09-DOCKER-AND-DEPLOYMENT-ARCHITECTURE.md
+#              migration/PHASE-10-JENKINS-CICD-INTEGRATION.md (Revision 10F)
+# Purpose: Single canonical Compose manifest consumed by Phase 10 release assembly
+#          (docker/docker-compose.yml -> docker-compose.release.yml).
+# NOTE: Several P0 pre-deployment blockers remain open in the repository and
+#       are tracked explicitly in migration/P0-REMEDIATION-PHASE-1-REPORT.md.
+# ==============================================================================
+
+name: openautomate
+
+networks:
+  frontend-net:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.20.0.0/24
+          gateway: 172.20.0.1
+    internal: false
+
+  worker-egress-net:
+    name: worker-egress-net
+    driver: bridge
+    driver_opts:
+      com.docker.network.bridge.name: br-wrk-egress
+    enable_ipv6: false
+    ipam:
+      config:
+        - subnet: 172.21.0.0/24
+          gateway: 172.21.0.1
+    internal: false
+
+  execution-net:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.22.0.0/24
+          gateway: 172.22.0.1
+    internal: true
+
+  datastore-net:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.23.0.0/24
+          gateway: 172.23.0.1
+    internal: true
+
+  telemetry-ingest-net:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.24.0.0/24
+          gateway: 172.24.0.1
+    internal: true
+
+  telemetry-storage-net:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.25.0.0/24
+          gateway: 172.25.0.1
+    internal: true
+
+  notification-net:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.26.0.0/28
+          gateway: 172.26.0.1
+    internal: true
+
+  management-net:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.27.0.0/28
+          gateway: 172.27.0.1
+    internal: true
+
+  telemetry-query-net:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.28.0.0/28
+          gateway: 172.28.0.1
+    internal: true
+
+volumes:
+  postgres-data:
+    driver: local
+    driver_opts:
+      type: none
+      o: bind
+      device: /data/open-automate/postgres/data
+  rabbitmq-data:
+    driver: local
+    driver_opts:
+      type: none
+      o: bind
+      device: /data/open-automate/rabbitmq/data
+  redis-state-data:
+    driver: local
+    driver_opts:
+      type: none
+      o: bind
+      device: /data/open-automate/redis-state/data
+  projects-data:
+    driver: local
+    driver_opts:
+      type: none
+      o: bind
+      device: /data/open-automate/projects
+  artifacts-data:
+    driver: local
+    driver_opts:
+      type: none
+      o: bind
+      device: /data/open-automate/artifacts
+  prometheus-data:
+    driver: local
+    driver_opts:
+      type: none
+      o: bind
+      device: /data/open-automate/prometheus/tsdb
+  grafana-data:
+    driver: local
+    driver_opts:
+      type: none
+      o: bind
+      device: /data/open-automate/grafana/data
+  loki-data:
+    driver: local
+    driver_opts:
+      type: none
+      o: bind
+      device: /data/open-automate/loki/chunks
+  tempo-data:
+    driver: local
+    driver_opts:
+      type: none
+      o: bind
+      device: /data/open-automate/tempo/wal
+  alertmanager-data:
+    driver: local
+    driver_opts:
+      type: none
+      o: bind
+      device: /data/open-automate/alertmanager/data
+
+services:
+  # ----------------------------------------------------------------------------
+  # 1. Edge Reverse Proxy & Decoupled Frontend Static Server
+  # ----------------------------------------------------------------------------
+  openautomate-nginx:
+    image: nginx:1.27-alpine
+    container_name: openautomate-nginx
+    restart: unless-stopped
+    user: "101:101"
+    cap_drop:
+      - ALL
+    cap_add:
+      - NET_BIND_SERVICE
+    security_opt:
+      - no-new-privileges:true
+    read_only: true
+    ports:
+      - "80:80"
+      - "443:443"
+    tmpfs:
+      - /var/cache/nginx:rw,noexec,nosuid,nodev,size=256m,uid=101,gid=101,mode=0755
+      - /run:rw,noexec,nosuid,nodev,size=16m,uid=101,gid=101,mode=0755
+      - /tmp:rw,noexec,nosuid,nodev,size=64m,uid=101,gid=101,mode=0755
+    volumes:
+      - /data/open-automate/nginx/conf.d:/etc/nginx/conf.d:ro,z
+      - /data/open-automate/nginx/certs:/etc/nginx/certs:ro,z
+      - /data/open-automate/frontend:/var/www/frontend:ro,z
+    networks:
+      frontend-net:
+        ipv4_address: 172.20.0.2
+    depends_on:
+      openautomate-control-plane:
+        condition: service_healthy
+      openautomate-grafana:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "nginx -t >/dev/null 2>&1 && wget -q --tries=1 --spider http://127.0.0.1:80/healthz || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    logging:
+      driver: json-file
+      options:
+        max-size: "50m"
+        max-file: "5"
+    deploy:
+      resources:
+        limits:
+          cpus: '1.0'
+          memory: 512M
+          pids: 128
+        reservations:
+          cpus: '0.25'
+          memory: 128M
+
+  # ----------------------------------------------------------------------------
+  # 2. Control Plane (Java 21 LTS / Spring Boot 4.1.2 / Executable ROOT.war)
+  # Dependency: Requires BLK-02 Dockerfile.control-plane conversion to JDK 21 &
+  #             UID 10001, BLK-04 Postgres init identities, BLK-05 DEV_ADMIN bootstrap.
+  # ----------------------------------------------------------------------------
+  openautomate-control-plane:
+    image: registry.cdac.in/openautomate/control-plane:0.1.0-SNAPSHOT
+    container_name: openautomate-control-plane
+    restart: unless-stopped
+    user: "10001:10001"
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,size=512m
+      - /app/tmp:rw,noexec,nosuid,nodev,size=512m,uid=10001,gid=10001,mode=0755
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      SERVER_SERVLET_SESSION_COOKIE_SECURE: "true"
+      SPRING_DATASOURCE_URL: jdbc:postgresql://openautomate-postgres:5432/openautomate
+      SPRING_DATASOURCE_USERNAME: openautomate_app
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_APP_PASSWORD}
+      SPRING_FLYWAY_ENABLED: "true"
+      SPRING_FLYWAY_URL: jdbc:postgresql://openautomate-postgres:5432/openautomate
+      SPRING_FLYWAY_USER: openautomate_migrator
+      SPRING_FLYWAY_PASSWORD: ${POSTGRES_MIGRATOR_PASSWORD}
+      SPRING_RABBITMQ_HOST: openautomate-rabbitmq
+      SPRING_RABBITMQ_PORT: 5672
+      SPRING_RABBITMQ_USERNAME: ${RABBITMQ_APP_USER}
+      SPRING_RABBITMQ_PASSWORD: ${RABBITMQ_APP_PASSWORD}
+      OPENAUTOMATE_REDIS_ENABLED: "true"
+      OPENAUTOMATE_REDIS_CACHE_HOST: openautomate-redis-cache
+      OPENAUTOMATE_REDIS_CACHE_PORT: 6379
+      OPENAUTOMATE_REDIS_CACHE_PASSWORD: ${REDIS_CACHE_PASSWORD}
+      OPENAUTOMATE_REDIS_STATE_HOST: openautomate-redis-state
+      OPENAUTOMATE_REDIS_STATE_PORT: 6380
+      OPENAUTOMATE_REDIS_STATE_PASSWORD: ${REDIS_STATE_PASSWORD}
+      OPENAUTOMATE_BASE_DIR: /data/open-automate
+      OPENAUTOMATE_DEFAULT_WORKSPACE: /data/open-automate/projects
+      OPENAUTOMATE_STORAGE_ARTIFACTS_DIR: /data/open-automate/artifacts
+      OPENAUTOMATE_LOGGING_DIR: /app/tmp/logs
+      OPENAUTOMATE_TRUSTED_PROXY_IP: 172.20.0.2
+      OPENAUTOMATE_SECURITY_TRUSTED_PROXIES: "127.0.0.1,::1,172.20.0.2,172.26.0.2"
+      OPENAUTOMATE_SECURITY_DLQ_ENCRYPTION_KEY: ${OPENAUTOMATE_DLQ_ENCRYPTION_KEY}
+      OPENAUTOMATE_ENCRYPTION_KEY: ${OPENAUTOMATE_ENCRYPTION_KEY:-${OPENAUTOMATE_DLQ_ENCRYPTION_KEY}}
+      OPENAUTOMATE_CORS_ALLOWED_ORIGINS: ${OPENAUTOMATE_CORS_ALLOWED_ORIGINS:-https://egov-oam.pune.cdac.in}
+      OPENAUTOMATE_SECURITY_DLQ_LEGACY_ENCRYPTION_KEY: ${OPENAUTOMATE_DLQ_LEGACY_ENCRYPTION_KEY:-}
+      ALERTMANAGER_WEBHOOK_SECRET: ${ALERTMANAGER_WEBHOOK_SECRET}
+      OPENAUTOMATE_GRID_ENABLED: "true"
+      OPENAUTOMATE_GRID_BOOTSTRAP_TOKEN: ${OPENAUTOMATE_GRID_BOOTSTRAP_TOKEN}
+      OPENAUTOMATE_INITIAL_ADMIN_EMAIL: ${OPENAUTOMATE_INITIAL_ADMIN_EMAIL}
+      OPENAUTOMATE_INITIAL_ADMIN_PASSWORD: ${OPENAUTOMATE_INITIAL_ADMIN_PASSWORD}
+      OPENAUTOMATE_INITIAL_DEV_ADMIN_EMAIL: ${OPENAUTOMATE_INITIAL_DEV_ADMIN_EMAIL:-}
+      OPENAUTOMATE_INITIAL_DEV_ADMIN_PASSWORD: ${OPENAUTOMATE_INITIAL_DEV_ADMIN_PASSWORD:-}
+      OPENAUTOMATE_DEV_ADMIN_BOOTSTRAP_SECRET: ${OPENAUTOMATE_DEV_ADMIN_BOOTSTRAP_SECRET:-}
+      MANAGEMENT_SERVER_ADDRESS: 172.27.0.3
+      MANAGEMENT_SERVER_PORT: 8081
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://openautomate-alloy:4318
+      OTEL_EXPORTER_OTLP_PROTOCOL: http/protobuf
+      OTEL_SERVICE_NAME: openautomate-control-plane
+      OTEL_RESOURCE_ATTRIBUTES: "openautomate.release_id=${RELEASE_ID:-unreleased},deployment.environment=${OPENAUTOMATE_ENVIRONMENT:-production}"
+      OPENAUTOMATE_ENVIRONMENT: ${OPENAUTOMATE_ENVIRONMENT:-production}
+      OPENAUTOMATE_RELEASE_ID: ${RELEASE_ID:-unreleased}
+      OPENAUTOMATE_LOKI_URL: http://openautomate-loki:3100
+      OPENAUTOMATE_RABBITMQ_MANAGEMENT_URL: http://openautomate-rabbitmq:15672/api/queues
+    volumes:
+      - projects-data:/data/open-automate/projects:rw,z
+      - artifacts-data:/data/open-automate/artifacts:rw,z
+    networks:
+      frontend-net:
+        ipv4_address: 172.20.0.3
+      execution-net:
+        ipv4_address: 172.22.0.2
+      datastore-net:
+        ipv4_address: 172.23.0.2
+      telemetry-ingest-net:
+        ipv4_address: 172.24.0.3
+      notification-net:
+        ipv4_address: 172.26.0.3
+      management-net:
+        ipv4_address: 172.27.0.3
+      telemetry-query-net:
+        ipv4_address: 172.28.0.3
+    depends_on:
+      openautomate-postgres:
+        condition: service_healthy
+      openautomate-rabbitmq:
+        condition: service_healthy
+      openautomate-redis-state:
+        condition: service_healthy
+      openautomate-redis-cache:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://172.27.0.3:8081/actuator/health/readiness || exit 1"]
+      interval: 15s
+      timeout: 5s
+      start_period: 30s
+      retries: 3
+    logging:
+      driver: json-file
+      options:
+        max-size: "50m"
+        max-file: "5"
+    deploy:
+      resources:
+        limits:
+          cpus: '4.0'
+          memory: 4096M
+          pids: 512
+        reservations:
+          cpus: '1.0'
+          memory: 2048M
+
+  # ----------------------------------------------------------------------------
+  # 3. Playwright Browser Worker 1 (HTTP Polling/REST Client Runtime)
+  # ----------------------------------------------------------------------------
+  openautomate-worker-1:
+    image: registry.cdac.in/openautomate/worker:0.1.0-SNAPSHOT
+    container_name: openautomate-worker-1
+    restart: unless-stopped
+    user: "10001:10001"
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    read_only: true
+    shm_size: '2gb'
+    sysctls:
+      net.ipv6.conf.all.disable_ipv6: 1
+      net.ipv6.conf.default.disable_ipv6: 1
+    tmpfs:
+      - /tmp:rw,nosuid,nodev,size=1024m
+      - /opt/openautomate/worker/tmp:rw,nosuid,nodev,size=512m,uid=10001,gid=10001,mode=0755
+      - /home/workeruser/.cache:rw,nosuid,nodev,size=1024m,uid=10001,gid=10001,mode=0755
+    environment:
+      OPENAUTOMATE_WORKER_ID: worker-node-01
+      OPENAUTOMATE_WORKER_CONTROL_PLANE_URL: http://172.22.0.2:8080
+      OPENAUTOMATE_WORKER_BOOTSTRAP_TOKEN: ${OPENAUTOMATE_GRID_BOOTSTRAP_TOKEN}
+      OPENAUTOMATE_WORKER_MAX_CONCURRENCY: ${WORKER_MAX_CONCURRENCY:-2}
+      OPENAUTOMATE_WORKER_KEEP_ALIVE: "true"
+      JAVA_OPTS: "-XX:+UseG1GC -XX:+UseStringDeduplication -XX:MaxRAMPercentage=70.0 -XX:+ExitOnOutOfMemoryError -Djava.io.tmpdir=/opt/openautomate/worker/tmp -Dplaywright.cli.dir=/opt/openautomate/worker/playwright-driver"
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://openautomate-alloy:4318
+      OTEL_EXPORTER_OTLP_PROTOCOL: http/protobuf
+      OTEL_SERVICE_NAME: openautomate-worker-01
+      OTEL_RESOURCE_ATTRIBUTES: "openautomate.release_id=${RELEASE_ID:-unreleased},deployment.environment=${OPENAUTOMATE_ENVIRONMENT:-production},worker.id=worker-node-01"
+      OPENAUTOMATE_ENVIRONMENT: ${OPENAUTOMATE_ENVIRONMENT:-production}
+    networks:
+      execution-net:
+        ipv4_address: 172.22.0.11
+      telemetry-ingest-net:
+        ipv4_address: 172.24.0.11
+      worker-egress-net:
+        ipv4_address: 172.21.0.11
+    depends_on:
+      openautomate-control-plane:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "test -f /tmp/worker-heartbeat.alive && test $$(find /tmp/worker-heartbeat.alive -mmin -1.0 | wc -l) -gt 0 || exit 1"]
+      interval: 20s
+      timeout: 5s
+      retries: 3
+      start_period: 25s
+    logging:
+      driver: json-file
+      options:
+        max-size: "50m"
+        max-file: "5"
+    deploy:
+      resources:
+        limits:
+          cpus: '3.0'
+          memory: 4096M
+          pids: 1024
+        reservations:
+          cpus: '1.0'
+          memory: 2048M
+
+  # ----------------------------------------------------------------------------
+  # 4. Playwright Browser Worker 2
+  # ----------------------------------------------------------------------------
+  openautomate-worker-2:
+    image: registry.cdac.in/openautomate/worker:0.1.0-SNAPSHOT
+    container_name: openautomate-worker-2
+    restart: unless-stopped
+    user: "10001:10001"
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    read_only: true
+    shm_size: '2gb'
+    sysctls:
+      net.ipv6.conf.all.disable_ipv6: 1
+      net.ipv6.conf.default.disable_ipv6: 1
+    tmpfs:
+      - /tmp:rw,nosuid,nodev,size=1024m
+      - /opt/openautomate/worker/tmp:rw,nosuid,nodev,size=512m,uid=10001,gid=10001,mode=0755
+      - /home/workeruser/.cache:rw,nosuid,nodev,size=1024m,uid=10001,gid=10001,mode=0755
+    environment:
+      OPENAUTOMATE_WORKER_ID: worker-node-02
+      OPENAUTOMATE_WORKER_CONTROL_PLANE_URL: http://172.22.0.2:8080
+      OPENAUTOMATE_WORKER_BOOTSTRAP_TOKEN: ${OPENAUTOMATE_GRID_BOOTSTRAP_TOKEN}
+      OPENAUTOMATE_WORKER_MAX_CONCURRENCY: ${WORKER_MAX_CONCURRENCY:-2}
+      OPENAUTOMATE_WORKER_KEEP_ALIVE: "true"
+      JAVA_OPTS: "-XX:+UseG1GC -XX:+UseStringDeduplication -XX:MaxRAMPercentage=70.0 -XX:+ExitOnOutOfMemoryError -Djava.io.tmpdir=/opt/openautomate/worker/tmp -Dplaywright.cli.dir=/opt/openautomate/worker/playwright-driver"
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://openautomate-alloy:4318
+      OTEL_EXPORTER_OTLP_PROTOCOL: http/protobuf
+      OTEL_SERVICE_NAME: openautomate-worker-02
+      OTEL_RESOURCE_ATTRIBUTES: "openautomate.release_id=${RELEASE_ID:-unreleased},deployment.environment=${OPENAUTOMATE_ENVIRONMENT:-production},worker.id=worker-node-02"
+      OPENAUTOMATE_ENVIRONMENT: ${OPENAUTOMATE_ENVIRONMENT:-production}
+    networks:
+      execution-net:
+        ipv4_address: 172.22.0.12
+      telemetry-ingest-net:
+        ipv4_address: 172.24.0.12
+      worker-egress-net:
+        ipv4_address: 172.21.0.12
+    depends_on:
+      openautomate-control-plane:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "test -f /tmp/worker-heartbeat.alive && test $$(find /tmp/worker-heartbeat.alive -mmin -1.0 | wc -l) -gt 0 || exit 1"]
+      interval: 20s
+      timeout: 5s
+      retries: 3
+      start_period: 25s
+    logging:
+      driver: json-file
+      options:
+        max-size: "50m"
+        max-file: "5"
+    deploy:
+      resources:
+        limits:
+          cpus: '3.0'
+          memory: 4096M
+          pids: 1024
+        reservations:
+          cpus: '1.0'
+          memory: 2048M
+
+  # ----------------------------------------------------------------------------
+  # 5. Playwright Browser Worker 3
+  # ----------------------------------------------------------------------------
+  openautomate-worker-3:
+    image: registry.cdac.in/openautomate/worker:0.1.0-SNAPSHOT
+    container_name: openautomate-worker-3
+    restart: unless-stopped
+    user: "10001:10001"
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    read_only: true
+    shm_size: '2gb'
+    sysctls:
+      net.ipv6.conf.all.disable_ipv6: 1
+      net.ipv6.conf.default.disable_ipv6: 1
+    tmpfs:
+      - /tmp:rw,nosuid,nodev,size=1024m
+      - /opt/openautomate/worker/tmp:rw,nosuid,nodev,size=512m,uid=10001,gid=10001,mode=0755
+      - /home/workeruser/.cache:rw,nosuid,nodev,size=1024m,uid=10001,gid=10001,mode=0755
+    environment:
+      OPENAUTOMATE_WORKER_ID: worker-node-03
+      OPENAUTOMATE_WORKER_CONTROL_PLANE_URL: http://172.22.0.2:8080
+      OPENAUTOMATE_WORKER_BOOTSTRAP_TOKEN: ${OPENAUTOMATE_GRID_BOOTSTRAP_TOKEN}
+      OPENAUTOMATE_WORKER_MAX_CONCURRENCY: ${WORKER_MAX_CONCURRENCY:-2}
+      OPENAUTOMATE_WORKER_KEEP_ALIVE: "true"
+      JAVA_OPTS: "-XX:+UseG1GC -XX:+UseStringDeduplication -XX:MaxRAMPercentage=70.0 -XX:+ExitOnOutOfMemoryError -Djava.io.tmpdir=/opt/openautomate/worker/tmp -Dplaywright.cli.dir=/opt/openautomate/worker/playwright-driver"
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://openautomate-alloy:4318
+      OTEL_EXPORTER_OTLP_PROTOCOL: http/protobuf
+      OTEL_SERVICE_NAME: openautomate-worker-03
+      OTEL_RESOURCE_ATTRIBUTES: "openautomate.release_id=${RELEASE_ID:-unreleased},deployment.environment=${OPENAUTOMATE_ENVIRONMENT:-production},worker.id=worker-node-03"
+      OPENAUTOMATE_ENVIRONMENT: ${OPENAUTOMATE_ENVIRONMENT:-production}
+    networks:
+      execution-net:
+        ipv4_address: 172.22.0.13
+      telemetry-ingest-net:
+        ipv4_address: 172.24.0.13
+      worker-egress-net:
+        ipv4_address: 172.21.0.13
+    depends_on:
+      openautomate-control-plane:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "test -f /tmp/worker-heartbeat.alive && test $$(find /tmp/worker-heartbeat.alive -mmin -1.0 | wc -l) -gt 0 || exit 1"]
+      interval: 20s
+      timeout: 5s
+      retries: 3
+      start_period: 25s
+    logging:
+      driver: json-file
+      options:
+        max-size: "50m"
+        max-file: "5"
+    deploy:
+      resources:
+        limits:
+          cpus: '3.0'
+          memory: 4096M
+          pids: 1024
+        reservations:
+          cpus: '1.0'
+          memory: 2048M
+
+  # ----------------------------------------------------------------------------
+  # 6. PostgreSQL 18.3 Durable Relational Store
+  # Dependency: Requires BLK-04 /data/open-automate/postgres/init/01-init-identities.sh
+  # ----------------------------------------------------------------------------
+  openautomate-postgres:
+    image: postgres:18.3-alpine
+    container_name: openautomate-postgres
+    restart: unless-stopped
+    user: "70:70"
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    environment:
+      POSTGRES_DB: openautomate
+      POSTGRES_USER: ${POSTGRES_DB_ADMIN_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_DB_ADMIN_PASSWORD}
+      POSTGRES_MIGRATOR_PASSWORD: ${POSTGRES_MIGRATOR_PASSWORD}
+      POSTGRES_APP_PASSWORD: ${POSTGRES_APP_PASSWORD}
+      POSTGRES_EXPORTER_PASSWORD: ${POSTGRES_EXPORTER_PASSWORD}
+      PGDATA: /var/lib/postgresql/data/pgdata
+    volumes:
+      - postgres-data:/var/lib/postgresql:rw,Z
+      - /data/open-automate/postgres/init:/docker-entrypoint-initdb.d:ro,Z
+    networks:
+      datastore-net:
+        ipv4_address: 172.23.0.3
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U \"$$POSTGRES_USER\" -d openautomate >/dev/null 2>&1 && PGPASSWORD=\"$$POSTGRES_PASSWORD\" psql -h 127.0.0.1 -U \"$$POSTGRES_USER\" -d openautomate -tAc 'SELECT 1' >/dev/null || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+    logging:
+      driver: json-file
+      options:
+        max-size: "50m"
+        max-file: "5"
+    deploy:
+      resources:
+        limits:
+          cpus: '2.0'
+          memory: 4096M
+          pids: 256
+        reservations:
+          cpus: '0.5'
+          memory: 1024M
+
+  # ----------------------------------------------------------------------------
+  # 7. RabbitMQ 3.13 Messaging Broker
+  # ----------------------------------------------------------------------------
+  openautomate-rabbitmq:
+    image: rabbitmq:3.13-management-alpine
+    container_name: openautomate-rabbitmq
+    restart: unless-stopped
+    user: "100:101"
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    command: ["sh", "-c", "/usr/local/bin/init-users.sh & exec docker-entrypoint.sh rabbitmq-server"]
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_ADMIN_USER}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_ADMIN_PASSWORD}
+      RABBITMQ_APP_USER: ${RABBITMQ_APP_USER}
+      RABBITMQ_APP_PASSWORD: ${RABBITMQ_APP_PASSWORD}
+    volumes:
+      - rabbitmq-data:/var/lib/rabbitmq:rw,Z
+      - /data/open-automate/rabbitmq/20-openautomate.conf:/etc/rabbitmq/conf.d/20-openautomate.conf:ro,Z
+      - /data/open-automate/rabbitmq/init-users.sh:/usr/local/bin/init-users.sh:ro,Z
+    networks:
+      execution-net:
+        ipv4_address: 172.22.0.3
+      telemetry-storage-net:
+        ipv4_address: 172.25.0.8
+    healthcheck:
+      test: ["CMD-SHELL", "rabbitmq-diagnostics -q check_running && rabbitmqctl -q list_users | grep -qE \"^$${RABBITMQ_APP_USER}[[:space:]]\""]
+      interval: 10s
+      timeout: 15s
+      retries: 6
+      start_period: 35s
+    logging:
+      driver: json-file
+      options:
+        max-size: "50m"
+        max-file: "5"
+    deploy:
+      resources:
+        limits:
+          cpus: '2.0'
+          memory: 2048M
+          pids: 512
+        reservations:
+          cpus: '0.5'
+          memory: 512M
+
+  # ----------------------------------------------------------------------------
+  # 8. Redis Cache (allkeys-lru, Non-Persistent, Port 6379)
+  # Reconciliation: Container limit raised from Phase 09 §6 1280M -> 2560M so
+  #                 docker/redis-cache.conf maxmemory 2048mb cannot cause OOM kill.
+  # ----------------------------------------------------------------------------
+  openautomate-redis-cache:
+    image: redis:7.2-alpine
+    container_name: openautomate-redis-cache
+    restart: unless-stopped
+    user: "999:999"
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    read_only: true
+    command: ["sh", "-c", "exec redis-server /usr/local/etc/redis/redis.conf --requirepass \"$$REDIS_CACHE_PASSWORD\""]
+    volumes:
+      - /data/open-automate/redis-cache/redis.conf:/usr/local/etc/redis/redis.conf:ro,Z
+    networks:
+      datastore-net:
+        ipv4_address: 172.23.0.4
+    healthcheck:
+      test: ["CMD-SHELL", "REDISCLI_AUTH=\"$$REDIS_CACHE_PASSWORD\" redis-cli -p 6379 ping | grep -q PONG || exit 1"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+    environment:
+      REDIS_CACHE_PASSWORD: ${REDIS_CACHE_PASSWORD}
+    logging:
+      driver: json-file
+      options:
+        max-size: "50m"
+        max-file: "5"
+    deploy:
+      resources:
+        limits:
+          cpus: '1.0'
+          memory: 2560M
+          pids: 128
+        reservations:
+          cpus: '0.25'
+          memory: 512M
+
+  # ----------------------------------------------------------------------------
+  # 9. Redis State & Pub/Sub (noeviction + Multi-Part AOF, Port 6380)
+  # ----------------------------------------------------------------------------
+  openautomate-redis-state:
+    image: redis:7.2-alpine
+    container_name: openautomate-redis-state
+    restart: unless-stopped
+    user: "999:999"
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    command: ["sh", "-c", "exec redis-server /usr/local/etc/redis/redis.conf --requirepass \"$$REDIS_STATE_PASSWORD\""]
+    volumes:
+      - /data/open-automate/redis-state/redis.conf:/usr/local/etc/redis/redis.conf:ro,Z
+      - redis-state-data:/data:rw,Z
+    networks:
+      datastore-net:
+        ipv4_address: 172.23.0.5
+    healthcheck:
+      test: ["CMD-SHELL", "REDISCLI_AUTH=\"$$REDIS_STATE_PASSWORD\" redis-cli -p 6380 ping | grep -q PONG || exit 1"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+    environment:
+      REDIS_STATE_PASSWORD: ${REDIS_STATE_PASSWORD}
+    logging:
+      driver: json-file
+      options:
+        max-size: "50m"
+        max-file: "5"
+    deploy:
+      resources:
+        limits:
+          cpus: '1.0'
+          memory: 2560M
+          pids: 128
+        reservations:
+          cpus: '0.25'
+          memory: 512M
+
+  # ----------------------------------------------------------------------------
+  # 10. Prometheus 3.13.5 Time-Series Metrics Engine
+  # ----------------------------------------------------------------------------
+  openautomate-prometheus:
+    image: prom/prometheus:v3.13.5
+    container_name: openautomate-prometheus
+    restart: unless-stopped
+    user: "65534:65534"
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+      - '--storage.tsdb.path=/prometheus'
+      - '--storage.tsdb.retention.time=35d'
+      - '--web.enable-remote-write-receiver'
+    volumes:
+      - /data/open-automate/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro,Z
+      - /data/open-automate/prometheus/rules:/etc/prometheus/rules:ro,Z
+      - prometheus-data:/prometheus:rw,Z
+    networks:
+      telemetry-storage-net:
+        ipv4_address: 172.25.0.10
+      management-net:
+        ipv4_address: 172.27.0.2
+    extra_hosts:
+      - "host.docker.internal:172.25.0.1"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q --tries=1 --spider http://127.0.0.1:9090/-/ready || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+    logging:
+      driver: json-file
+      options:
+        max-size: "50m"
+        max-file: "5"
+    deploy:
+      resources:
+        limits:
+          cpus: '1.5'
+          memory: 2048M
+          pids: 256
+        reservations:
+          cpus: '0.5'
+          memory: 512M
+
+  # ----------------------------------------------------------------------------
+  # 11. Grafana 11.3.0 Visual Operations Dashboard
+  # ----------------------------------------------------------------------------
+  openautomate-grafana:
+    image: grafana/grafana:11.3.0
+    container_name: openautomate-grafana
+    restart: unless-stopped
+    user: "472:472"
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_SERVER_SERVE_FROM_SUB_PATH: "true"
+      GF_SERVER_ROOT_URL: "%(protocol)s://%(domain)s:%(http_port)s/grafana/"
+      GF_AUTH_PROXY_ENABLED: "true"
+      GF_AUTH_PROXY_HEADER_NAME: "X-WEBAUTH-USER"
+      GF_AUTH_PROXY_HEADER_PROPERTY: "username"
+      GF_AUTH_PROXY_AUTO_SIGN_UP: "true"
+      GF_AUTH_PROXY_WHITELIST: "127.0.0.1, 172.20.0.2"
+    volumes:
+      - grafana-data:/var/lib/grafana:rw,Z
+      - /data/open-automate/grafana/provisioning:/etc/grafana/provisioning:ro,Z
+      - /data/open-automate/grafana/dashboards:/etc/grafana/dashboards:ro,Z
+    networks:
+      frontend-net:
+        ipv4_address: 172.20.0.4
+      telemetry-storage-net:
+        ipv4_address: 172.25.0.4
+    depends_on:
+      openautomate-prometheus:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q --tries=1 --spider http://127.0.0.1:3000/api/health || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    logging:
+      driver: json-file
+      options:
+        max-size: "50m"
+        max-file: "5"
+    deploy:
+      resources:
+        limits:
+          cpus: '1.0'
+          memory: 1024M
+          pids: 128
+        reservations:
+          cpus: '0.25'
+          memory: 256M
+
+  # ----------------------------------------------------------------------------
+  # 12. Loki 3.2.0 Structured Logs Storage
+  # ----------------------------------------------------------------------------
+  openautomate-loki:
+    image: grafana/loki:3.2.0
+    container_name: openautomate-loki
+    restart: unless-stopped
+    user: "10001:10001"
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    command: ["-config.file=/etc/loki/loki-config.yml"]
+    volumes:
+      - /data/open-automate/loki/loki-config.yml:/etc/loki/loki-config.yml:ro,Z
+      - loki-data:/loki:rw,Z
+    networks:
+      telemetry-storage-net:
+        ipv4_address: 172.25.0.5
+      telemetry-query-net:
+        ipv4_address: 172.28.0.2
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q --tries=1 --spider http://127.0.0.1:3100/ready || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    logging:
+      driver: json-file
+      options:
+        max-size: "50m"
+        max-file: "5"
+    deploy:
+      resources:
+        limits:
+          cpus: '1.0'
+          memory: 1536M
+          pids: 128
+        reservations:
+          cpus: '0.25'
+          memory: 512M
+
+  # ----------------------------------------------------------------------------
+  # 13. Tempo 2.6.0 Distributed Tracing Backend
+  # ----------------------------------------------------------------------------
+  openautomate-tempo:
+    image: grafana/tempo:2.6.0
+    container_name: openautomate-tempo
+    restart: unless-stopped
+    user: "10001:10001"
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    command: ["-config.file=/etc/tempo/tempo.yml"]
+    volumes:
+      - /data/open-automate/tempo/tempo.yml:/etc/tempo/tempo.yml:ro,Z
+      - tempo-data:/var/tempo:rw,Z
+    networks:
+      telemetry-storage-net:
+        ipv4_address: 172.25.0.6
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q --tries=1 --spider http://127.0.0.1:3200/ready || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    logging:
+      driver: json-file
+      options:
+        max-size: "50m"
+        max-file: "5"
+    deploy:
+      resources:
+        limits:
+          cpus: '1.0'
+          memory: 1536M
+          pids: 128
+        reservations:
+          cpus: '0.25'
+          memory: 512M
+
+  # ----------------------------------------------------------------------------
+  # 14. Grafana Alloy 1.21.3 OTLP Collector & Tail Sampler (Zero Docker Socket)
+  # ----------------------------------------------------------------------------
+  openautomate-alloy:
+    image: grafana/alloy:v1.21.3
+    container_name: openautomate-alloy
+    restart: unless-stopped
+    user: "10001:10001"
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    tmpfs:
+      - /tmp/alloy:rw,noexec,nosuid,nodev,size=256m,uid=10001,gid=10001,mode=0755
+    command:
+      - run
+      - '--server.http.listen-addr=0.0.0.0:12345'
+      - '--storage.path=/tmp/alloy'
+      - '--stability.level=experimental'
+      - '/etc/alloy/config.alloy'
+    volumes:
+      - /data/open-automate/alloy/config.alloy:/etc/alloy/config.alloy:ro,Z
+    networks:
+      telemetry-ingest-net:
+        ipv4_address: 172.24.0.2
+      telemetry-storage-net:
+        ipv4_address: 172.25.0.2
+    depends_on:
+      openautomate-prometheus:
+        condition: service_healthy
+      openautomate-loki:
+        condition: service_healthy
+      openautomate-tempo:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c 'exec 3<>/dev/tcp/127.0.0.1/12345 && printf \"GET /-/ready HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n\" >&3 && grep -q \"200 OK\" <&3'"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+    logging:
+      driver: json-file
+      options:
+        max-size: "50m"
+        max-file: "5"
+    deploy:
+      resources:
+        limits:
+          cpus: '1.0'
+          memory: 1024M
+          pids: 256
+        reservations:
+          cpus: '0.25'
+          memory: 256M
+
+  # ----------------------------------------------------------------------------
+  # 15. Alertmanager 0.28.0 Incident Webhook Router
+  # ----------------------------------------------------------------------------
+  openautomate-alertmanager:
+    image: prom/alertmanager:v0.28.0
+    container_name: openautomate-alertmanager
+    restart: unless-stopped
+    user: "65534:65534"
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    command:
+      - '--config.file=/etc/alertmanager/alertmanager.yml'
+      - '--storage.path=/alertmanager'
+    volumes:
+      - /data/open-automate/alertmanager/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro,Z
+      - /data/open-automate/alertmanager/secrets/webhook_token:/etc/alertmanager/secrets/webhook_token:ro,Z
+      - alertmanager-data:/alertmanager:rw,Z
+    networks:
+      telemetry-storage-net:
+        ipv4_address: 172.25.0.7
+      notification-net:
+        ipv4_address: 172.26.0.2
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q --tries=1 --spider http://127.0.0.1:9093/-/ready || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    logging:
+      driver: json-file
+      options:
+        max-size: "50m"
+        max-file: "5"
+    deploy:
+      resources:
+        limits:
+          cpus: '0.5'
+          memory: 512M
+          pids: 128
+        reservations:
+          cpus: '0.1'
+          memory: 128M
+
+  # ----------------------------------------------------------------------------
+  # 16. PostgreSQL Prometheus Exporter
+  # ----------------------------------------------------------------------------
+  openautomate-postgres-exporter:
+    image: prometheuscommunity/postgres-exporter:v0.17.1
+    container_name: openautomate-postgres-exporter
+    restart: unless-stopped
+    user: "65534:65534"
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    read_only: true
+    environment:
+      DATA_SOURCE_URI: "openautomate-postgres:5432/openautomate?sslmode=disable"
+      DATA_SOURCE_USER: "openautomate_exporter"
+      DATA_SOURCE_PASS: "${POSTGRES_EXPORTER_PASSWORD}"
+    networks:
+      datastore-net:
+        ipv4_address: 172.23.0.6
+      telemetry-storage-net:
+        ipv4_address: 172.25.0.9
+    depends_on:
+      openautomate-postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q --tries=1 --spider http://127.0.0.1:9187/metrics || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    logging:
+      driver: json-file
+      options:
+        max-size: "50m"
+        max-file: "5"
+    deploy:
+      resources:
+        limits:
+          cpus: '0.5'
+          memory: 256M
+          pids: 64
+        reservations:
+          cpus: '0.1'
+          memory: 64M
+
+  # ----------------------------------------------------------------------------
+  # 17. Redis Cache Prometheus Exporter (Read-Only, Port 6379)
+  # ----------------------------------------------------------------------------
+  openautomate-redis-cache-exporter:
+    image: oliver006/redis_exporter:v1.66.0
+    container_name: openautomate-redis-cache-exporter
+    restart: unless-stopped
+    user: "59000:59000"
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    read_only: true
+    environment:
+      REDIS_ADDR: "redis://openautomate-redis-cache:6379"
+      REDIS_PASSWORD: "${REDIS_CACHE_PASSWORD}"
+    networks:
+      datastore-net:
+        ipv4_address: 172.23.0.8
+      telemetry-storage-net:
+        ipv4_address: 172.25.0.11
+    depends_on:
+      openautomate-redis-cache:
+        condition: service_healthy
+    logging:
+      driver: json-file
+      options:
+        max-size: "25m"
+        max-file: "3"
+    deploy:
+      resources:
+        limits:
+          cpus: '0.2'
+          memory: 64M
+          pids: 32
+        reservations:
+          cpus: '0.05'
+          memory: 16M
+
+  # ----------------------------------------------------------------------------
+  # 18. Redis State Prometheus Exporter (Read-Only, Port 6380)
+  # ----------------------------------------------------------------------------
+  openautomate-redis-state-exporter:
+    image: oliver006/redis_exporter:v1.66.0
+    container_name: openautomate-redis-state-exporter
+    restart: unless-stopped
+    user: "59000:59000"
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    read_only: true
+    environment:
+      REDIS_ADDR: "redis://openautomate-redis-state:6380"
+      REDIS_PASSWORD: "${REDIS_STATE_PASSWORD}"
+    networks:
+      datastore-net:
+        ipv4_address: 172.23.0.9
+      telemetry-storage-net:
+        ipv4_address: 172.25.0.12
+    depends_on:
+      openautomate-redis-state:
+        condition: service_healthy
+    logging:
+      driver: json-file
+      options:
+        max-size: "25m"
+        max-file: "3"
+    deploy:
+      resources:
+        limits:
+          cpus: '0.2'
+          memory: 64M
+          pids: 32
+        reservations:
+          cpus: '0.05'
+          memory: 16M

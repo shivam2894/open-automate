@@ -26,6 +26,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.security.test.context.support.WithMockUser;
+import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.TransactionDefinition;
@@ -45,6 +46,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @SpringBootTest
 @AutoConfigureMockMvc
+@ActiveProfiles("test")
 class GridQueueCancellationIntegrationTest {
 
     @Autowired
@@ -74,6 +76,9 @@ class GridQueueCancellationIntegrationTest {
     @Autowired
     private PlatformTransactionManager transactionManager;
 
+    @Autowired
+    private org.springframework.jdbc.core.JdbcTemplate jdbcTemplate;
+
     private ProjectEntity testProject;
     private String workerId;
     private String incarnationId;
@@ -83,11 +88,30 @@ class GridQueueCancellationIntegrationTest {
         assignmentRepository.deleteAll();
         queueRepository.deleteAll();
 
-        testProject = projectRepository.findAll().stream().findFirst().orElseGet(() -> {
-            ProjectEntity p = new ProjectEntity();
-            p.setId("proj-queue-cancel");
-            p.setName("Queue Cancel Test Project");
-            return projectRepository.save(p);
+        testProject = projectRepository.findById("proj-queue-cancel").orElseGet(() -> {
+            TransactionTemplate tx = new TransactionTemplate(transactionManager);
+            return tx.execute(status -> {
+                UUID ownerId = jdbcTemplate.query(
+                        "SELECT id FROM users ORDER BY created_at ASC LIMIT 1",
+                        (rs, rn) -> UUID.fromString(rs.getString("id"))
+                ).stream().findFirst().orElseGet(() -> {
+                    UUID id = UUID.randomUUID();
+                    jdbcTemplate.update(
+                            "INSERT INTO users (id, email, full_name, password_hash, status) VALUES (?, ?, ?, ?, 'ACTIVE')",
+                            id, "queue-cancel-" + id.toString().substring(0, 8) + "@openautomate.test", "Queue Cancel Owner", "hash"
+                    );
+                    return id;
+                });
+                jdbcTemplate.update(
+                        "INSERT INTO projects (id, name, description, project_type, filesystem_path, owner_id, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)",
+                        "proj-queue-cancel", "Queue Cancel Test Project " + UUID.randomUUID().toString().substring(0, 8), "desc", "WEB", "/tmp/proj-queue-cancel", ownerId
+                );
+                jdbcTemplate.update(
+                        "INSERT INTO project_memberships (id, project_id, user_id, role, created_at, updated_at) VALUES (?, ?, ?, 'OWNER', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)",
+                        UUID.randomUUID(), "proj-queue-cancel", ownerId
+                );
+                return projectRepository.findById("proj-queue-cancel").orElseThrow();
+            });
         });
 
         workerId = "worker-cancel-" + UUID.randomUUID().toString().substring(0, 6);
@@ -260,7 +284,7 @@ class GridQueueCancellationIntegrationTest {
         for (ExecutionStatus terminalStatus : List.of(ExecutionStatus.PASSED, ExecutionStatus.FAILED, ExecutionStatus.ERROR, ExecutionStatus.CANCELLED)) {
             String execId = "exec-term-" + terminalStatus.name().toLowerCase() + "-" + UUID.randomUUID().toString().substring(0, 4);
             ExecutionEntity exec = createExecution(execId, terminalStatus, 1L);
-            Instant origEndTime = Instant.now().minusSeconds(60);
+            Instant origEndTime = Instant.now().minusSeconds(60).truncatedTo(java.time.temporal.ChronoUnit.MICROS);
             exec.setEndTime(origEndTime);
             executionRepository.saveAndFlush(exec);
 
@@ -385,5 +409,15 @@ class GridQueueCancellationIntegrationTest {
         assertThat(rolledBackExec.getStatus()).isEqualTo(ExecutionStatus.QUEUED);
         assertThat(rolledBackExec.getEndTime()).isNull();
         assertThat(rolledBackQueue.getStatus()).isEqualTo(DispatchQueueStatus.QUEUED);
+    }
+
+    @org.junit.jupiter.api.AfterEach
+    void tearDown() {
+        jdbcTemplate.update("DELETE FROM execution_artifacts WHERE execution_id IN (SELECT id FROM executions WHERE project_id = 'proj-queue-cancel')");
+        jdbcTemplate.update("DELETE FROM step_execution_results WHERE execution_id IN (SELECT id FROM executions WHERE project_id = 'proj-queue-cancel')");
+        jdbcTemplate.update("DELETE FROM execution_worker_assignments WHERE execution_id IN (SELECT id FROM executions WHERE project_id = 'proj-queue-cancel')");
+        jdbcTemplate.update("DELETE FROM execution_dispatch_queue WHERE project_id = 'proj-queue-cancel'");
+        jdbcTemplate.update("DELETE FROM executions WHERE project_id = 'proj-queue-cancel'");
+        jdbcTemplate.update("DELETE FROM projects WHERE id = 'proj-queue-cancel'");
     }
 }

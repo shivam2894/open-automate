@@ -19,6 +19,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
+import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.TestPropertySource;
 
 import java.net.URI;
@@ -33,6 +34,7 @@ import java.util.concurrent.*;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+@ActiveProfiles("test")
 @TestPropertySource(properties = {
                 "openautomate.grid.enabled=true",
                 "openautomate.grid.bootstrap-token=owk_boot_dispatch_secret_token_123",
@@ -65,36 +67,62 @@ class GridDispatchEndToEndIntegrationTest {
         @Autowired
         private com.openautomate.repository.UserJpaRepository userRepository;
 
+        @Autowired
+        private org.springframework.transaction.PlatformTransactionManager transactionManager;
+
+        @Autowired
+        private org.springframework.jdbc.core.JdbcTemplate jdbcTemplate;
+
+        private final Set<String> createdProjectIds = ConcurrentHashMap.newKeySet();
+
         @BeforeEach
         void setUp() {
                 assignmentRepository.deleteAll();
                 queueRepository.deleteAll();
         }
 
-        private com.openautomate.repository.entity.ProjectEntity getOrCreateProject(String projectId) {
-                return projectRepository.findById(projectId).orElseGet(() -> {
-                        Optional<com.openautomate.repository.entity.ProjectEntity> existing = projectRepository
-                                        .findAll().stream().findFirst();
-                        if (existing.isPresent()) {
-                                return existing.get();
-                        }
-                        com.openautomate.repository.entity.UserEntity user = new com.openautomate.repository.entity.UserEntity(
-                                        "grid-admin-" + UUID.randomUUID().toString().substring(0, 8)
-                                                        + "@openautomate.test",
-                                        "$2a$12$N9qo8uLOICKgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy",
-                                        "Grid Admin");
-                        user = userRepository.saveAndFlush(user);
+        @org.junit.jupiter.api.AfterEach
+        void tearDown() {
+                assignmentRepository.deleteAll();
+                queueRepository.deleteAll();
+                for (String projectId : createdProjectIds) {
+                        jdbcTemplate.update("DELETE FROM execution_artifacts WHERE execution_id IN (SELECT id FROM executions WHERE project_id = ?)", projectId);
+                        jdbcTemplate.update("DELETE FROM step_execution_results WHERE execution_id IN (SELECT id FROM executions WHERE project_id = ?)", projectId);
+                        jdbcTemplate.update("DELETE FROM execution_worker_assignments WHERE execution_id IN (SELECT id FROM executions WHERE project_id = ?)", projectId);
+                        jdbcTemplate.update("DELETE FROM executions WHERE project_id = ?", projectId);
+                        jdbcTemplate.update("DELETE FROM projects WHERE id = ?", projectId);
+                }
+                createdProjectIds.clear();
+        }
 
-                        com.openautomate.repository.entity.ProjectEntity p = new com.openautomate.repository.entity.ProjectEntity(
-                                        projectId,
-                                        "E2E Grid Project",
-                                        "desc",
-                                        com.openautomate.model.ProjectType.WEB,
-                                        "/tmp/grid-test-" + projectId,
-                                        Instant.now(),
-                                        Instant.now(),
-                                        user.getId());
-                        return projectRepository.saveAndFlush(p);
+        private com.openautomate.repository.entity.ProjectEntity getOrCreateProject(String projectId) {
+                createdProjectIds.add(projectId);
+                return projectRepository.findById(projectId).orElseGet(() -> {
+                        org.springframework.transaction.support.TransactionTemplate tx =
+                                        new org.springframework.transaction.support.TransactionTemplate(transactionManager);
+                        return tx.execute(status -> {
+                                com.openautomate.repository.entity.UserEntity user = new com.openautomate.repository.entity.UserEntity(
+                                                "grid-admin-" + UUID.randomUUID().toString().substring(0, 8)
+                                                                + "@openautomate.test",
+                                                "$2a$12$N9qo8uLOICKgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy",
+                                                "Grid Admin");
+                                user = userRepository.saveAndFlush(user);
+
+                                com.openautomate.repository.entity.ProjectEntity p = new com.openautomate.repository.entity.ProjectEntity(
+                                                projectId,
+                                                "E2E Grid Project " + projectId,
+                                                "desc",
+                                                com.openautomate.model.ProjectType.WEB,
+                                                "/tmp/grid-test-" + projectId,
+                                                Instant.now(),
+                                                Instant.now(),
+                                                user.getId());
+                                p = projectRepository.saveAndFlush(p);
+                                jdbcTemplate.update(
+                                                "INSERT INTO project_memberships (id, project_id, user_id, role, created_at, updated_at) VALUES (?, ?, ?, 'OWNER', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)",
+                                                UUID.randomUUID(), projectId, user.getId());
+                                return p;
+                        });
                 });
         }
 
@@ -239,9 +267,9 @@ class GridDispatchEndToEndIntegrationTest {
                 AssignmentAckResponseDto ackResp = objectMapper.readValue(ackResponse.body(),
                                 AssignmentAckResponseDto.class);
                 assertThat(ackResp.isAcknowledged()).isTrue();
-                assertThat(ackResp.getStatus()).isEqualTo("RUNNING");
+                assertThat(ackResp.getStatus()).isEqualTo("ASSIGNED");
 
-                // Verify DB states after acknowledgment
+                // Verify DB states after acknowledgment (Phase 2 of two-way handshake)
                 ExecutionEntity execAfterAck = executionRepository.findById(executionId).orElseThrow();
                 assertThat(execAfterAck.getStatus()).isEqualTo(ExecutionStatus.RUNNING);
 
@@ -252,7 +280,7 @@ class GridDispatchEndToEndIntegrationTest {
                 ExecutionWorkerAssignmentEntity assignmentEntity = assignmentRepository.findByAssignmentId(assignmentId)
                                 .orElseThrow();
                 assertThat(assignmentEntity.getStatus())
-                                .isEqualTo(com.openautomate.model.grid.AssignmentStatus.RUNNING);
+                                .isEqualTo(com.openautomate.model.grid.AssignmentStatus.ASSIGNED);
 
                 // 5. Worker sends claim lease heartbeat
                 AssignmentHeartbeatRequestDto hbReq = new AssignmentHeartbeatRequestDto(incarnationId, executionId, 2L);
