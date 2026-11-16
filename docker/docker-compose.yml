@@ -766,6 +766,7 @@ services:
       GF_SECURITY_ALLOW_EMBEDDING: "true"
       GF_SECURITY_COOKIE_SECURE: "false"
       GF_SECURITY_COOKIE_SAMESITE: "lax"
+      GF_LIVE_MAX_CONNECTIONS: "0"
     volumes:
       - grafana-data:/var/lib/grafana:rw,Z
       - /data/open-automate/grafana/provisioning:/etc/grafana/provisioning:ro,Z
