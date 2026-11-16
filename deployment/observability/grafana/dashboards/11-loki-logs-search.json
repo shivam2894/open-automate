@@ -514,122 +514,133 @@
       "type": "timeseries"
     },
     {
+      "collapsed": false,
       "datasource": {
         "type": "loki",
         "uid": "openautomate-loki"
       },
-      "description": "Comparative log volume distribution across all fleet containers for the currently active Log Level and Text Search filters.",
+      "description": "Real-time event throughput (ops/sec) tracking error bursts and warning intensity against total platform log ingestion.",
       "fieldConfig": {
         "defaults": {
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "smooth",
+            "lineWidth": 2,
+            "fillOpacity": 15,
+            "gradientMode": "opacity",
+            "spanNulls": true,
+            "showPoints": "auto",
+            "pointSize": 4,
+            "thresholdsStyle": {
+              "mode": "dashed"
+            }
+          },
           "color": {
             "mode": "palette-classic"
           },
           "mappings": [],
           "min": 0,
-          "unit": "short"
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "#F2495C",
+                "value": 0.1
+              }
+            ]
+          },
+          "unit": "ops/s"
         },
         "overrides": [
           {
             "matcher": {
-              "id": "byFrameRefID",
-              "options": "A"
+              "id": "byName",
+              "options": "Error & Fatal Surge Rate"
             },
             "properties": [
               {
-                "id": "displayName",
-                "value": "openautomate-control-plane"
-              },
-              {
                 "id": "color",
                 "value": {
-                  "fixedColor": "#5794F2",
+                  "fixedColor": "#FF4D4F",
                   "mode": "fixed"
                 }
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 30
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 2
               }
             ]
           },
           {
             "matcher": {
-              "id": "byFrameRefID",
-              "options": "B"
+              "id": "byName",
+              "options": "Warning Intensity Velocity"
             },
             "properties": [
-              {
-                "id": "displayName",
-                "value": "openautomate-worker-01"
-              },
-              {
-                "id": "color",
-                "value": {
-                  "fixedColor": "#00D2D3",
-                  "mode": "fixed"
-                }
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byFrameRefID",
-              "options": "C"
-            },
-            "properties": [
-              {
-                "id": "displayName",
-                "value": "openautomate-worker-02"
-              },
-              {
-                "id": "color",
-                "value": {
-                  "fixedColor": "#73BF69",
-                  "mode": "fixed"
-                }
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byFrameRefID",
-              "options": "D"
-            },
-            "properties": [
-              {
-                "id": "displayName",
-                "value": "openautomate-worker-03"
-              },
               {
                 "id": "color",
                 "value": {
                   "fixedColor": "#FAAD14",
                   "mode": "fixed"
                 }
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 15
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Total Ingestion Throughput"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#00D2D3",
+                  "mode": "fixed"
+                }
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 5
               }
             ]
           }
         ]
       },
       "gridPos": {
-        "h": 9,
-        "w": 24,
+        "h": 8,
+        "w": 12,
         "x": 0,
         "y": 16
       },
       "id": 11,
       "options": {
-        "displayMode": "gradient",
-        "minVizHeight": 14,
-        "minVizWidth": 0,
-        "namePlacement": "left",
-        "orientation": "horizontal",
-        "reduceOptions": {
+        "legend": {
           "calcs": [
+            "mean",
+            "max",
             "lastNotNull"
           ],
-          "fields": "",
-          "values": false
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true
         },
-        "showUnfilled": true,
-        "sizing": "auto",
-        "valueMode": "color"
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
       },
       "pluginVersion": "11.1.0",
       "targets": [
@@ -639,9 +650,9 @@
             "uid": "openautomate-loki"
           },
           "editorMode": "code",
-          "expr": "sum(count_over_time({environment=~\"$environment\", container=\"openautomate-control-plane\", level=~\"(?i)($level)\"} |~ \"$search\" [$__range])) or vector(0)",
-          "legendFormat": "openautomate-control-plane",
-          "queryType": "instant",
+          "expr": "sum(rate({environment=~\"$environment\", container=~\"$container\", level=~\"(?i)(ERROR|FATAL)\"} |~ \"$search\" [$__interval])) or vector(0)",
+          "legendFormat": "Error & Fatal Surge Rate",
+          "queryType": "range",
           "refId": "A"
         },
         {
@@ -650,9 +661,9 @@
             "uid": "openautomate-loki"
           },
           "editorMode": "code",
-          "expr": "sum(count_over_time({environment=~\"$environment\", container=\"openautomate-worker-01\", level=~\"(?i)($level)\"} |~ \"$search\" [$__range])) or vector(0)",
-          "legendFormat": "openautomate-worker-01",
-          "queryType": "instant",
+          "expr": "sum(rate({environment=~\"$environment\", container=~\"$container\", level=~\"(?i)(WARN.*)\"} |~ \"$search\" [$__interval])) or vector(0)",
+          "legendFormat": "Warning Intensity Velocity",
+          "queryType": "range",
           "refId": "B"
         },
         {
@@ -661,10 +672,142 @@
             "uid": "openautomate-loki"
           },
           "editorMode": "code",
-          "expr": "sum(count_over_time({environment=~\"$environment\", container=\"openautomate-worker-02\", level=~\"(?i)($level)\"} |~ \"$search\" [$__range])) or vector(0)",
-          "legendFormat": "openautomate-worker-02",
-          "queryType": "instant",
+          "expr": "sum(rate({environment=~\"$environment\", container=~\"$container\"} |~ \"$search\" [$__interval])) or vector(0)",
+          "legendFormat": "Total Ingestion Throughput",
+          "queryType": "range",
           "refId": "C"
+        }
+      ],
+      "title": "Log Ingestion Velocity & Failure Surge Rate",
+      "type": "timeseries"
+    },
+    {
+      "collapsed": false,
+      "datasource": {
+        "type": "loki",
+        "uid": "openautomate-loki"
+      },
+      "description": "SRE reliability index measuring the percentage of total log traffic representing errors and warnings over time.",
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "smooth",
+            "lineWidth": 2,
+            "fillOpacity": 20,
+            "gradientMode": "opacity",
+            "spanNulls": true,
+            "showPoints": "auto",
+            "pointSize": 4,
+            "thresholdsStyle": {
+              "mode": "dashed"
+            }
+          },
+          "color": {
+            "mode": "palette-classic"
+          },
+          "mappings": [],
+          "min": 0,
+          "max": 100,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#73BF69",
+                "value": null
+              },
+              {
+                "color": "#FAAD14",
+                "value": 1
+              },
+              {
+                "color": "#F2495C",
+                "value": 5
+              }
+            ]
+          },
+          "unit": "percent"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Error / Failure Ratio (%)"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#FF4D4F",
+                  "mode": "fixed"
+                }
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 30
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 2
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Warning / Caution Ratio (%)"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#FAAD14",
+                  "mode": "fixed"
+                }
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 15
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 16
+      },
+      "id": 12,
+      "options": {
+        "legend": {
+          "calcs": [
+            "mean",
+            "max",
+            "lastNotNull"
+          ],
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "pluginVersion": "11.1.0",
+      "targets": [
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "openautomate-loki"
+          },
+          "editorMode": "code",
+          "expr": "((sum(rate({environment=~\"$environment\", container=~\"$container\", level=~\"(?i)(ERROR|FATAL)\"} |~ \"$search\" [$__interval])) or vector(0)) / (sum(rate({environment=~\"$environment\", container=~\"$container\"} |~ \"$search\" [$__interval])) > 0)) * 100 or vector(0)",
+          "legendFormat": "Error / Failure Ratio (%)",
+          "queryType": "range",
+          "refId": "A"
         },
         {
           "datasource": {
@@ -672,14 +815,14 @@
             "uid": "openautomate-loki"
           },
           "editorMode": "code",
-          "expr": "sum(count_over_time({environment=~\"$environment\", container=\"openautomate-worker-03\", level=~\"(?i)($level)\"} |~ \"$search\" [$__range])) or vector(0)",
-          "legendFormat": "openautomate-worker-03",
-          "queryType": "instant",
-          "refId": "D"
+          "expr": "((sum(rate({environment=~\"$environment\", container=~\"$container\", level=~\"(?i)(WARN.*)\"} |~ \"$search\" [$__interval])) or vector(0)) / (sum(rate({environment=~\"$environment\", container=~\"$container\"} |~ \"$search\" [$__interval])) > 0)) * 100 or vector(0)",
+          "legendFormat": "Warning / Caution Ratio (%)",
+          "queryType": "range",
+          "refId": "B"
         }
       ],
-      "title": "Cross-Container Fleet Comparison by Selected Log Level",
-      "type": "bargauge"
+      "title": "Platform Error & Warning Severity Ratio (%)",
+      "type": "timeseries"
     },
     {
       "collapsed": false,
@@ -687,7 +830,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 25
+        "y": 24
       },
       "id": 102,
       "title": "Live Application Log Stream (Per-Container & Severity Filtered)",
@@ -702,7 +845,7 @@
         "h": 14,
         "w": 24,
         "x": 0,
-        "y": 26
+        "y": 25
       },
       "id": 7,
       "options": {
@@ -735,7 +878,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 40
+        "y": 39
       },
       "id": 103,
       "title": "Dedicated Root-Cause Exception & Warning Explorer (Instant Diagnostics)",
@@ -750,7 +893,7 @@
         "h": 11,
         "w": 24,
         "x": 0,
-        "y": 41
+        "y": 40
       },
       "id": 8,
       "options": {
