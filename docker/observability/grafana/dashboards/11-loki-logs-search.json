@@ -957,7 +957,7 @@
             "properties": [
               {
                 "id": "custom.width",
-                "value": 200
+                "value": 180
               },
               {
                 "id": "color",
@@ -983,7 +983,7 @@
             "properties": [
               {
                 "id": "custom.width",
-                "value": 240
+                "value": 220
               },
               {
                 "id": "color",
@@ -1004,6 +1004,32 @@
           {
             "matcher": {
               "id": "byName",
+              "options": "EXCEPTION"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 240
+              },
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#F2495C",
+                  "mode": "fixed"
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text",
+                  "wrapText": false
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
               "options": "MESSAGE"
             },
             "properties": [
@@ -1013,6 +1039,10 @@
                   "type": "auto",
                   "wrapText": true
                 }
+              },
+              {
+                "id": "custom.inspect",
+                "value": true
               }
             ]
           }
@@ -1026,7 +1056,7 @@
       },
       "id": 7,
       "options": {
-        "cellHeight": "md",
+        "cellHeight": "auto",
         "footer": {
           "countRows": true,
           "enablePagination": true,
@@ -1052,7 +1082,7 @@
             "uid": "openautomate-loki"
           },
           "editorMode": "code",
-          "expr": "{environment=~\"$environment\", container=~\"$container\", level=~\"(?i)($level)\"} |~ \"$search\" | json | line_format \"{{if .body}}{{.body}}{{else}}{{._entry}}{{end}}\" | json | line_format \"{\\\"timestamp\\\":\\\"{{.timestamp}}\\\",\\\"level\\\":\\\"{{.level}}\\\",\\\"service\\\":\\\"{{if .container}}{{.container}}{{else}}{{.service}}{{end}}\\\",\\\"logger\\\":\\\"{{.logger}}\\\",\\\"message\\\":\\\"{{.message}}{{if .exception}}  \ud83d\udca5 [{{.exception}}]{{end}}{{if .correlationId}}  \ud83d\udd17 corr: {{.correlationId}}{{end}}{{if .correlation_id}}  \ud83d\udd17 corr: {{.correlation_id}}{{end}}\\\",\\\"trace_id\\\":\\\"{{if .trace_id}}{{.trace_id}}{{else}}{{.traceid}}{{end}}\\\"}\"",
+          "expr": "{environment=~\"$environment\", container=~\"$container\", level=~\"(?i)($level)\"} |~ \"$search\" | json | line_format \"{{if .body}}{{.body}}{{else}}{{._entry}}{{end}}\"",
           "legendFormat": "",
           "queryType": "range"
         }
@@ -1077,7 +1107,7 @@
               "correlation_id": true,
               "correlationid": true,
               "environment": true,
-              "exception": true,
+              "exception": false,
               "execution_id": true,
               "executionid": true,
               "id": true,
@@ -1092,6 +1122,7 @@
               "service": false,
               "span_id": true,
               "spanid": true,
+              "stackTrace": true,
               "stack_trace": true,
               "stacktrace": true,
               "thread": true,
@@ -1106,13 +1137,15 @@
               "level": 1,
               "service": 2,
               "logger": 3,
-              "message": 4
+              "exception": 4,
+              "message": 5
             },
             "renameByName": {
               "Time": "DATE & TIME",
               "level": "LEVEL",
               "service": "SOURCE",
               "logger": "LOGGER",
+              "exception": "EXCEPTION",
               "message": "MESSAGE"
             }
           }
@@ -1264,12 +1297,38 @@
           {
             "matcher": {
               "id": "byName",
+              "options": "LOGGER"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 200
+              },
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#FADE2A",
+                  "mode": "fixed"
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "auto",
+                  "wrapText": false
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
               "options": "EXCEPTION"
             },
             "properties": [
               {
                 "id": "custom.width",
-                "value": 260
+                "value": 240
               },
               {
                 "id": "color",
@@ -1295,7 +1354,7 @@
             "properties": [
               {
                 "id": "custom.width",
-                "value": 300
+                "value": 280
               },
               {
                 "id": "custom.cellOptions",
@@ -1303,6 +1362,10 @@
                   "type": "auto",
                   "wrapText": true
                 }
+              },
+              {
+                "id": "custom.inspect",
+                "value": true
               }
             ]
           },
@@ -1318,20 +1381,24 @@
                   "type": "auto",
                   "wrapText": true
                 }
+              },
+              {
+                "id": "custom.inspect",
+                "value": true
               }
             ]
           }
         ]
       },
       "gridPos": {
-        "h": 16,
+        "h": 18,
         "w": 24,
         "x": 0,
         "y": 42
       },
       "id": 8,
       "options": {
-        "cellHeight": "lg",
+        "cellHeight": "auto",
         "footer": {
           "countRows": true,
           "enablePagination": true,
@@ -1357,7 +1424,7 @@
             "uid": "openautomate-loki"
           },
           "editorMode": "code",
-          "expr": "{environment=~\"$environment\", container=~\"$container\", level=~\"(?i)(ERROR|FATAL|WARN.*)\"} |~ \"$search\" | json | line_format \"{{if .body}}{{.body}}{{else}}{{._entry}}{{end}}\" | json | line_format \"{\\\"timestamp\\\":\\\"{{.timestamp}}\\\",\\\"level\\\":\\\"{{.level}}\\\",\\\"service\\\":\\\"{{if .container}}{{.container}}{{else}}{{.service}}{{end}}\\\",\\\"logger\\\":\\\"{{.logger}}\\\",\\\"exception\\\":\\\"{{.exception}}\\\",\\\"message\\\":\\\"{{.message}}\\\",\\\"stackTrace\\\":\\\"{{if .stackTrace}}{{.stackTrace}}{{else}}{{if .stack_trace}}{{.stack_trace}}{{else}}{{.stacktrace}}{{end}}{{end}}\\\"}\"",
+          "expr": "{environment=~\"$environment\", container=~\"$container\", level=~\"(?i)(ERROR|FATAL|WARN.*)\"} |~ \"$search\" | json | line_format \"{{if .body}}{{.body}}{{else}}{{._entry}}{{end}}\"",
           "legendFormat": "",
           "queryType": "range"
         }
@@ -1390,7 +1457,7 @@
               "labelTypes": true,
               "labels": true,
               "level": false,
-              "logger": true,
+              "logger": false,
               "message": false,
               "release_id": true,
               "resources": true,
@@ -1411,14 +1478,16 @@
               "Time": 0,
               "level": 1,
               "service": 2,
-              "exception": 3,
-              "message": 4,
-              "stackTrace": 5
+              "logger": 3,
+              "exception": 4,
+              "message": 5,
+              "stackTrace": 6
             },
             "renameByName": {
               "Time": "DATE & TIME",
               "level": "LEVEL",
               "service": "SOURCE",
+              "logger": "LOGGER",
               "exception": "EXCEPTION",
               "message": "ERROR MESSAGE",
               "stackTrace": "FULL STACK TRACE & TRACEBACK"
