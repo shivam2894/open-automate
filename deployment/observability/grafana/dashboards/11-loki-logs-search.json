@@ -38,14 +38,14 @@
     {
       "collapsed": false,
       "gridPos": {
-        "h": 4,
+        "h": 3,
         "w": 24,
         "x": 0,
         "y": 0
       },
       "id": 100,
       "options": {
-        "content": "<div style=\"background: linear-gradient(135deg, rgba(20, 24, 35, 0.98) 0%, rgba(11, 14, 22, 0.98) 100%); border-left: 4px solid #00D2D3; border-radius: 8px; padding: 14px 20px; box-shadow: 0 4px 20px rgba(0,0,0,0.45); display: flex; justify-content: space-between; align-items: center;\">\n  <div>\n    <div style=\"display: flex; align-items: center; gap: 10px;\">\n      <span style=\"font-size: 22px;\">\ud83d\udcdc</span>\n      <h2 style=\"margin: 0; color: #FFFFFF; font-size: 20px; font-weight: 700; letter-spacing: -0.3px;\">\n        Application Log Explorer & LogQL Intelligence\n      </h2>\n      <span style=\"font-size: 11px; font-weight: 700; background: rgba(0, 210, 211, 0.15); color: #00D2D3; border: 1px solid rgba(0, 210, 211, 0.4); padding: 2px 10px; border-radius: 12px; letter-spacing: 0.5px;\">\n        \u25cf ALL SOURCES\n      </span>\n      <span style=\"font-size: 11px; font-weight: 700; background: rgba(87, 148, 242, 0.15); color: #5794F2; border: 1px solid rgba(87, 148, 242, 0.4); padding: 2px 10px; border-radius: 12px;\">\n        LOKI v3.2.0 + ALLOY\n      </span>\n    </div>\n    <div style=\"margin-top: 6px; font-size: 12px; color: #8F9BB3; display: flex; gap: 16px;\">\n      <span>Target Container: <strong style=\"color: #00D2D3;\">$container</strong></span>\n      <span>Severity Filter: <strong style=\"color: #FADE2A;\">$level</strong></span>\n      <span>Text Query: <strong style=\"color: #E4E7EB;\">${search:-none}</strong></span>\n      <span>Ingest Pipeline: <strong style=\"color: #73BF69;\">OTLP \u2192 Alloy \u2192 Loki</strong></span>\n    </div>\n  </div>\n  <div style=\"display: flex; flex-direction: column; align-items: flex-end; gap: 6px;\">\n    <div style=\"display: flex; gap: 6px;\">\n      <a href=\"/grafana/d/oam-loki-logs?from=now-6h&to=now&var-container=$container&var-level=ERROR&var-level=FATAL\" style=\"background: rgba(242, 73, 92, 0.2); color: #F2495C; border: 1px solid rgba(242, 73, 92, 0.5); padding: 4px 12px; border-radius: 6px; font-size: 11px; font-weight: 700; text-decoration: none;\">\ud83d\udea8 Errors Only</a>\n      <a href=\"/grafana/d/oam-loki-logs?from=now-6h&to=now&var-container=$container&var-level=ERROR&var-level=FATAL&var-level=WARN\" style=\"background: rgba(250, 222, 42, 0.2); color: #FADE2A; border: 1px solid rgba(250, 222, 42, 0.5); padding: 4px 12px; border-radius: 6px; font-size: 11px; font-weight: 700; text-decoration: none;\">\u26a0\ufe0f Warnings & Errors</a>\n      <a href=\"/grafana/d/oam-loki-logs?from=now-6h&to=now&var-container=$container&var-level=INFO\" style=\"background: rgba(87, 148, 242, 0.2); color: #5794F2; border: 1px solid rgba(87, 148, 242, 0.5); padding: 4px 12px; border-radius: 6px; font-size: 11px; font-weight: 700; text-decoration: none;\">\u2139\ufe0f Info Events</a>\n      <a href=\"/grafana/d/oam-loki-logs?from=now-6h&to=now&var-container=$__all&var-level=$__all&var-search=\" style=\"background: #1F232D; color: #E4E7EB; border: 1px solid rgba(255, 255, 255, 0.2); padding: 4px 12px; border-radius: 6px; font-size: 11px; font-weight: 700; text-decoration: none;\">\ud83d\udd04 Reset All</a>\n    </div>\n    <div style=\"font-size: 11px; color: #6E798E;\">\n      Quick Presets: 6-Hour platform telemetry diagnostic window\n    </div>\n  </div>\n</div>",
+        "content": "<div style=\"background: linear-gradient(135deg, rgba(20, 24, 35, 0.98) 0%, rgba(11, 14, 22, 0.98) 100%); border-left: 4px solid #00D2D3; border-radius: 8px; padding: 12px 20px; box-shadow: 0 4px 20px rgba(0,0,0,0.45); display: flex; justify-content: space-between; align-items: center;\">\n  <div>\n    <div style=\"display: flex; align-items: center; gap: 10px;\">\n      <span style=\"font-size: 22px;\">\ud83d\udcdc</span>\n      <h2 style=\"margin: 0; color: #FFFFFF; font-size: 20px; font-weight: 700; letter-spacing: -0.3px;\">\n        Application Log Explorer & LogQL Intelligence\n      </h2>\n      <span style=\"font-size: 11px; font-weight: 700; background: rgba(0, 210, 211, 0.15); color: #00D2D3; border: 1px solid rgba(0, 210, 211, 0.4); padding: 2px 10px; border-radius: 12px; letter-spacing: 0.5px;\">\n        \u25cf ALL SOURCES\n      </span>\n      <span style=\"font-size: 11px; font-weight: 700; background: rgba(87, 148, 242, 0.15); color: #5794F2; border: 1px solid rgba(87, 148, 242, 0.4); padding: 2px 10px; border-radius: 12px;\">\n        LOKI v3.2.0 + ALLOY\n      </span>\n    </div>\n    <div style=\"margin-top: 5px; font-size: 12px; color: #8F9BB3; display: flex; gap: 16px;\">\n      <span>Target Container: <strong style=\"color: #00D2D3;\">$container</strong></span>\n      <span>Severity Filter: <strong style=\"color: #FADE2A;\">$level</strong></span>\n      <span>Text Query: <strong style=\"color: #E4E7EB;\">${search:-none}</strong></span>\n      <span>Ingest Pipeline: <strong style=\"color: #73BF69;\">OTLP \u2192 Alloy \u2192 Loki</strong></span>\n    </div>\n  </div>\n  <div style=\"display: flex; align-items: center; gap: 8px;\">\n    <div style=\"font-size: 12px; color: #6E798E;\">\n      Fleet Telemetry Window: <strong style=\"color: #E4E7EB;\">Last 6 Hours</strong>\n    </div>\n  </div>\n</div>",
         "mode": "html"
       },
       "title": "",
@@ -80,7 +80,7 @@
         "h": 4,
         "w": 5,
         "x": 0,
-        "y": 4
+        "y": 3
       },
       "id": 1,
       "options": {
@@ -144,7 +144,7 @@
         "h": 4,
         "w": 5,
         "x": 5,
-        "y": 4
+        "y": 3
       },
       "id": 2,
       "options": {
@@ -208,7 +208,7 @@
         "h": 4,
         "w": 5,
         "x": 10,
-        "y": 4
+        "y": 3
       },
       "id": 3,
       "options": {
@@ -269,7 +269,7 @@
         "h": 4,
         "w": 5,
         "x": 15,
-        "y": 4
+        "y": 3
       },
       "id": 4,
       "options": {
@@ -330,7 +330,7 @@
         "h": 4,
         "w": 4,
         "x": 20,
-        "y": 4
+        "y": 3
       },
       "id": 5,
       "options": {
@@ -369,7 +369,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 8
+        "y": 7
       },
       "id": 101,
       "title": "Visual Analytics & Log Ingestion Volume Breakdown",
@@ -477,9 +477,9 @@
       },
       "gridPos": {
         "h": 8,
-        "w": 12,
+        "w": 24,
         "x": 0,
-        "y": 9
+        "y": 8
       },
       "id": 6,
       "options": {
@@ -489,7 +489,7 @@
             "lastNotNull"
           ],
           "displayMode": "table",
-          "placement": "bottom",
+          "placement": "right",
           "showLegend": true
         },
         "tooltip": {
@@ -523,68 +523,15 @@
           "color": {
             "mode": "palette-classic"
           },
-          "displayName": "${__field.labels.container}",
-          "unit": "short"
-        },
-        "overrides": []
-      },
-      "gridPos": {
-        "h": 8,
-        "w": 6,
-        "x": 12,
-        "y": 9
-      },
-      "id": 11,
-      "options": {
-        "displayMode": "gradient",
-        "minVizHeight": 10,
-        "minVizWidth": 0,
-        "namePlacement": "auto",
-        "orientation": "horizontal",
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        },
-        "showUnfilled": true,
-        "sizing": "auto",
-        "valueMode": "color"
-      },
-      "pluginVersion": "11.1.0",
-      "targets": [
-        {
-          "datasource": {
-            "type": "loki",
-            "uid": "openautomate-loki"
-          },
-          "editorMode": "code",
-          "expr": "sum by (container) (count_over_time({environment=~\"$environment\", container=~\"$container\"}[$__range]))",
-          "queryType": "instant"
-        }
-      ],
-      "title": "Log Distribution by Container & Fleet Node",
-      "type": "bargauge"
-    },
-    {
-      "datasource": {
-        "type": "loki",
-        "uid": "openautomate-loki"
-      },
-      "fieldConfig": {
-        "defaults": {
-          "color": {
-            "mode": "palette-classic"
-          },
-          "displayName": "${__field.labels.level}",
-          "unit": "short"
+          "displayName": "${__series.name}",
+          "unit": "short",
+          "min": 0
         },
         "overrides": [
           {
             "matcher": {
               "id": "byRegexp",
-              "options": ".*ERROR.*"
+              "options": ".*ERROR.*|.*FATAL.*"
             },
             "properties": [
               {
@@ -644,17 +591,17 @@
         ]
       },
       "gridPos": {
-        "h": 8,
-        "w": 6,
-        "x": 18,
-        "y": 9
+        "h": 9,
+        "w": 24,
+        "x": 0,
+        "y": 16
       },
-      "id": 12,
+      "id": 11,
       "options": {
         "displayMode": "gradient",
-        "minVizHeight": 10,
+        "minVizHeight": 14,
         "minVizWidth": 0,
-        "namePlacement": "auto",
+        "namePlacement": "left",
         "orientation": "horizontal",
         "reduceOptions": {
           "calcs": [
@@ -675,11 +622,12 @@
             "uid": "openautomate-loki"
           },
           "editorMode": "code",
-          "expr": "sum by (level) (count_over_time({environment=~\"$environment\", container=~\"$container\"}[$__range]))",
+          "expr": "sum by (container, level) (count_over_time({environment=~\"$environment\", level=~\"(?i)($level)\"} |~ \"$search\" [$__range]))",
+          "legendFormat": "{{container}} - [{{level}}]",
           "queryType": "instant"
         }
       ],
-      "title": "Severity Proportion Breakdown",
+      "title": "Cross-Container Fleet Comparison by Selected Log Level (Relative Volume Share)",
       "type": "bargauge"
     },
     {
@@ -688,7 +636,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 17
+        "y": 25
       },
       "id": 102,
       "title": "Live Application Log Stream (Per-Container & Severity Filtered)",
@@ -703,7 +651,7 @@
         "h": 14,
         "w": 24,
         "x": 0,
-        "y": 18
+        "y": 26
       },
       "id": 7,
       "options": {
@@ -736,7 +684,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 32
+        "y": 40
       },
       "id": 103,
       "title": "Dedicated Root-Cause Exception & Warning Explorer (Instant Diagnostics)",
@@ -751,7 +699,7 @@
         "h": 11,
         "w": 24,
         "x": 0,
-        "y": 33
+        "y": 41
       },
       "id": 8,
       "options": {
@@ -955,5 +903,5 @@
   "timezone": "browser",
   "title": "Centralized Structured Logging & LogQL Search",
   "uid": "oam-loki-logs",
-  "version": 6
+  "version": 7
 }
