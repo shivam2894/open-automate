@@ -62,7 +62,7 @@ export const GrafanaConsolePage: React.FC = () => {
           src="/grafana/"
           title="Grafana Operational Console"
           className="w-full h-full border-0"
-          sandbox="allow-same-origin allow-scripts allow-popups allow-forms"
+          sandbox="allow-same-origin allow-scripts allow-popups allow-forms allow-modals allow-downloads"
         />
       </div>
     </div>

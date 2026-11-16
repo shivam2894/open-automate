@@ -1,175 +1,523 @@
 {
-  "annotations": { "list": [] },
+  "annotations": {
+    "list": []
+  },
   "editable": true,
   "fiscalYearStartMonth": 0,
-  "graphTooltip": 1,
+  "graphTooltip": 2,
   "id": null,
   "links": [],
   "liveNow": false,
   "panels": [
     {
       "collapsed": false,
-      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 0 },
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 0
+      },
       "id": 100,
-      "title": "SLO 2 — 30-Day Worker Grid Fleet Availability & Four-State Certification",
+      "title": "SLO 2 \u2014 30-Day Worker Grid Fleet Availability & Four-State Certification",
       "type": "row"
     },
     {
-      "datasource": { "type": "prometheus", "uid": "openautomate-prometheus" },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "openautomate-prometheus"
+      },
       "fieldConfig": {
         "defaults": {
           "mappings": [
-            { "options": { "1": { "color": "green", "index": 0, "text": "COMPLIANT (1)" }, "0": { "color": "red", "index": 1, "text": "NON-COMPLIANT (0)" }, "-1": { "color": "yellow", "index": 2, "text": "UNKNOWN / INSUFFICIENT TELEMETRY (-1)" }, "-2": { "color": "blue", "index": 3, "text": "NOT APPLICABLE (PAUSED) (-2)" } }, "type": "value" }
+            {
+              "options": {
+                "1": {
+                  "color": "green",
+                  "index": 0,
+                  "text": "COMPLIANT (1)"
+                },
+                "0": {
+                  "color": "red",
+                  "index": 1,
+                  "text": "NON-COMPLIANT (0)"
+                },
+                "-1": {
+                  "color": "yellow",
+                  "index": 2,
+                  "text": "UNKNOWN / INSUFFICIENT TELEMETRY (-1)"
+                },
+                "-2": {
+                  "color": "blue",
+                  "index": 3,
+                  "text": "NOT APPLICABLE (PAUSED) (-2)"
+                }
+              },
+              "type": "value"
+            }
           ],
-          "thresholds": { "mode": "absolute", "steps": [{ "color": "red", "value": null }] }
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              }
+            ]
+          },
+          "custom": {}
         }
       },
-      "gridPos": { "h": 4, "w": 6, "x": 0, "y": 1 },
+      "gridPos": {
+        "h": 4,
+        "w": 6,
+        "x": 0,
+        "y": 1
+      },
       "id": 1,
-      "options": { "colorMode": "background", "graphMode": "none", "justifyMode": "center", "textMode": "auto" },
+      "options": {
+        "colorMode": "background",
+        "graphMode": "area",
+        "justifyMode": "center",
+        "textMode": "auto"
+      },
       "title": "SLO 2 30-Day Certification Status",
       "type": "stat",
-      "targets": [{ "expr": "openautomate:worker_fleet_slo2_certification:status", "legendFormat": "SLO 2 Status" }]
+      "targets": [
+        {
+          "expr": "openautomate:worker_fleet_slo2_certification:status",
+          "legendFormat": "SLO 2 Status"
+        }
+      ]
     },
     {
-      "datasource": { "type": "prometheus", "uid": "openautomate-prometheus" },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "openautomate-prometheus"
+      },
       "fieldConfig": {
         "defaults": {
           "max": 1,
           "min": 0,
-          "thresholds": { "mode": "absolute", "steps": [{ "color": "red", "value": null }, { "color": "yellow", "value": 0.95 }, { "color": "green", "value": 0.995 }] },
-          "unit": "percentunit"
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 0.95
+              },
+              {
+                "color": "green",
+                "value": 0.995
+              }
+            ]
+          },
+          "unit": "percentunit",
+          "custom": {}
         }
       },
-      "gridPos": { "h": 4, "w": 6, "x": 6, "y": 1 },
+      "gridPos": {
+        "h": 4,
+        "w": 6,
+        "x": 6,
+        "y": 1
+      },
       "id": 2,
-      "options": { "orientation": "auto", "showThresholdLabels": false, "showThresholdMarkers": true },
+      "options": {
+        "orientation": "auto",
+        "showThresholdLabels": false,
+        "showThresholdMarkers": true
+      },
       "title": "Instantaneous Effective Availability Ratio",
       "type": "gauge",
-      "targets": [{ "expr": "openautomate:worker_fleet_effective_availability:ratio_1m", "legendFormat": "Effective Availability" }]
+      "targets": [
+        {
+          "expr": "openautomate:worker_fleet_effective_availability:ratio_1m",
+          "legendFormat": "Effective Availability"
+        }
+      ]
     },
     {
-      "datasource": { "type": "prometheus", "uid": "openautomate-prometheus" },
-      "fieldConfig": { "defaults": { "color": { "mode": "palette-classic" }, "unit": "short" } },
-      "gridPos": { "h": 4, "w": 6, "x": 12, "y": 1 },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "openautomate-prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "unit": "short",
+          "custom": {}
+        }
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 6,
+        "x": 12,
+        "y": 1
+      },
       "id": 3,
-      "options": { "colorMode": "value", "graphMode": "area", "justifyMode": "auto" },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "area",
+        "justifyMode": "center",
+        "textMode": "auto"
+      },
       "title": "Active Registered Worker Capacity",
       "type": "stat",
-      "targets": [{ "expr": "openautomate:worker_grid:registered_active", "legendFormat": "Registered Active Workers" }]
+      "targets": [
+        {
+          "expr": "openautomate:worker_grid:registered_active",
+          "legendFormat": "Registered Active Workers"
+        }
+      ]
     },
     {
-      "datasource": { "type": "prometheus", "uid": "openautomate-prometheus" },
-      "fieldConfig": { "defaults": { "color": { "mode": "palette-classic" }, "unit": "short" } },
-      "gridPos": { "h": 4, "w": 6, "x": 18, "y": 1 },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "openautomate-prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "unit": "short",
+          "custom": {}
+        }
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 6,
+        "x": 18,
+        "y": 1
+      },
       "id": 4,
-      "options": { "colorMode": "value", "graphMode": "area", "justifyMode": "auto" },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "area",
+        "justifyMode": "center",
+        "textMode": "auto"
+      },
       "title": "Healthy Available Worker Count",
       "type": "stat",
-      "targets": [{ "expr": "openautomate:worker_grid:available_count", "legendFormat": "Available Workers (<= 30s Heartbeat)" }]
+      "targets": [
+        {
+          "expr": "openautomate:worker_grid:available_count",
+          "legendFormat": "Available Workers (<= 30s Heartbeat)"
+        }
+      ]
     },
     {
       "collapsed": false,
-      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 5 },
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 5
+      },
       "id": 101,
       "title": "Measurement Coverage & Authority Telemetry",
       "type": "row"
     },
     {
-      "datasource": { "type": "prometheus", "uid": "openautomate-prometheus" },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "openautomate-prometheus"
+      },
       "fieldConfig": {
         "defaults": {
           "mappings": [
-            { "options": { "1": { "color": "green", "index": 0, "text": "REGISTRY FRESH (1)" }, "0": { "color": "red", "index": 1, "text": "TELEMETRY GAPS / STALE (0)" } }, "type": "value" }
-          ]
+            {
+              "options": {
+                "1": {
+                  "color": "green",
+                  "index": 0,
+                  "text": "REGISTRY FRESH (1)"
+                },
+                "0": {
+                  "color": "red",
+                  "index": 1,
+                  "text": "TELEMETRY GAPS / STALE (0)"
+                }
+              },
+              "type": "value"
+            }
+          ],
+          "custom": {}
         }
       },
-      "gridPos": { "h": 3, "w": 6, "x": 0, "y": 6 },
+      "gridPos": {
+        "h": 3,
+        "w": 6,
+        "x": 0,
+        "y": 6
+      },
       "id": 5,
-      "options": { "colorMode": "background", "graphMode": "none", "justifyMode": "center" },
+      "options": {
+        "colorMode": "background",
+        "graphMode": "area",
+        "justifyMode": "center",
+        "textMode": "auto"
+      },
       "title": "Capacity Registry Source Freshness",
       "type": "stat",
-      "targets": [{ "expr": "openautomate:worker_grid_registry_source_fresh:bool", "legendFormat": "Registry Fresh" }]
+      "targets": [
+        {
+          "expr": "openautomate:worker_grid_registry_source_fresh:bool",
+          "legendFormat": "Registry Fresh"
+        }
+      ]
     },
     {
-      "datasource": { "type": "prometheus", "uid": "openautomate-prometheus" },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "openautomate-prometheus"
+      },
       "fieldConfig": {
         "defaults": {
           "mappings": [
-            { "options": { "1": { "color": "green", "index": 0, "text": "VALID INVENTORY (1)" }, "0": { "color": "red", "index": 1, "text": "INVALID / MISSING (0)" } }, "type": "value" }
-          ]
+            {
+              "options": {
+                "1": {
+                  "color": "green",
+                  "index": 0,
+                  "text": "VALID INVENTORY (1)"
+                },
+                "0": {
+                  "color": "red",
+                  "index": 1,
+                  "text": "INVALID / MISSING (0)"
+                }
+              },
+              "type": "value"
+            }
+          ],
+          "custom": {}
         }
       },
-      "gridPos": { "h": 3, "w": 6, "x": 6, "y": 6 },
+      "gridPos": {
+        "h": 3,
+        "w": 6,
+        "x": 6,
+        "y": 6
+      },
       "id": 6,
-      "options": { "colorMode": "background", "graphMode": "none", "justifyMode": "center" },
+      "options": {
+        "colorMode": "background",
+        "graphMode": "area",
+        "justifyMode": "center",
+        "textMode": "auto"
+      },
       "title": "Control Plane Host Inventory Validity",
       "type": "stat",
-      "targets": [{ "expr": "openautomate:controlplane_inventory_valid:bool", "legendFormat": "Inventory Valid" }]
+      "targets": [
+        {
+          "expr": "openautomate:controlplane_inventory_valid:bool",
+          "legendFormat": "Inventory Valid"
+        }
+      ]
     },
     {
-      "datasource": { "type": "prometheus", "uid": "openautomate-prometheus" },
-      "fieldConfig": { "defaults": { "unit": "short" } },
-      "gridPos": { "h": 3, "w": 6, "x": 12, "y": 6 },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "openautomate-prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {}
+        }
+      },
+      "gridPos": {
+        "h": 3,
+        "w": 6,
+        "x": 12,
+        "y": 6
+      },
       "id": 7,
-      "options": { "colorMode": "value", "graphMode": "none", "justifyMode": "auto" },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "area",
+        "justifyMode": "center",
+        "textMode": "auto"
+      },
       "title": "30-Day CP Observation Samples (Goal >= 43,157)",
       "type": "stat",
-      "targets": [{ "expr": "openautomate:controlplane_observation_samples:count_30d", "legendFormat": "Recorded Samples" }]
+      "targets": [
+        {
+          "expr": "openautomate:controlplane_observation_samples:count_30d",
+          "legendFormat": "Recorded Samples"
+        }
+      ]
     },
     {
-      "datasource": { "type": "prometheus", "uid": "openautomate-prometheus" },
-      "fieldConfig": { "defaults": { "max": 1, "min": 0, "unit": "percentunit" } },
-      "gridPos": { "h": 3, "w": 6, "x": 18, "y": 6 },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "openautomate-prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "max": 1,
+          "min": 0,
+          "unit": "percentunit",
+          "custom": {}
+        }
+      },
+      "gridPos": {
+        "h": 3,
+        "w": 6,
+        "x": 18,
+        "y": 6
+      },
       "id": 8,
-      "options": { "colorMode": "value", "graphMode": "none", "justifyMode": "auto" },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "area",
+        "justifyMode": "center",
+        "textMode": "auto"
+      },
       "title": "30-Day Quorum Sufficiency Ratio (Diagnostic)",
       "type": "stat",
-      "targets": [{ "expr": "openautomate:controlplane_quorum_sufficiency:ratio_30d", "legendFormat": "Quorum Ratio" }]
+      "targets": [
+        {
+          "expr": "openautomate:controlplane_quorum_sufficiency:ratio_30d",
+          "legendFormat": "Quorum Ratio"
+        }
+      ]
     },
     {
       "collapsed": false,
-      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 9 },
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 9
+      },
       "id": 102,
       "title": "Platform Execution Throughput & Outcomes",
       "type": "row"
     },
     {
-      "datasource": { "type": "prometheus", "uid": "openautomate-prometheus" },
-      "fieldConfig": { "defaults": { "custom": { "drawStyle": "line", "lineInterpolation": "smooth" }, "unit": "ops" } },
-      "gridPos": { "h": 6, "w": 18, "x": 0, "y": 10 },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "openautomate-prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "smooth",
+            "lineWidth": 2,
+            "fillOpacity": 25,
+            "gradientMode": "opacity",
+            "spanNulls": false,
+            "pointSize": 5,
+            "thresholdsStyle": {
+              "mode": "line"
+            }
+          },
+          "unit": "ops",
+          "color": {
+            "mode": "palette-classic"
+          }
+        }
+      },
+      "gridPos": {
+        "h": 6,
+        "w": 18,
+        "x": 0,
+        "y": 10
+      },
       "id": 9,
-      "options": { "legend": { "displayMode": "list", "placement": "bottom" }, "tooltip": { "mode": "multi" } },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
       "title": "Execution Throughput & Outcomes",
       "type": "timeseries",
-      "targets": [{ "expr": "sum by (status) (rate(openautomate_executions_total[5m]))", "legendFormat": "{{status}}" }]
+      "targets": [
+        {
+          "expr": "sum by (status) (rate(openautomate_executions_total[5m]))",
+          "legendFormat": "{{status}}"
+        }
+      ]
     },
     {
-      "datasource": { "type": "prometheus", "uid": "openautomate-prometheus" },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "openautomate-prometheus"
+      },
       "fieldConfig": {
         "defaults": {
           "max": 1,
           "min": 0,
-          "thresholds": { "mode": "absolute", "steps": [{ "color": "red", "value": null }, { "color": "yellow", "value": 0.8 }, { "color": "green", "value": 0.95 }] },
-          "unit": "percentunit"
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 0.8
+              },
+              {
+                "color": "green",
+                "value": 0.95
+              }
+            ]
+          },
+          "unit": "percentunit",
+          "custom": {}
         }
       },
-      "gridPos": { "h": 6, "w": 6, "x": 18, "y": 10 },
+      "gridPos": {
+        "h": 6,
+        "w": 6,
+        "x": 18,
+        "y": 10
+      },
       "id": 10,
-      "options": { "orientation": "auto" },
+      "options": {
+        "orientation": "auto",
+        "showThresholdLabels": false,
+        "showThresholdMarkers": true
+      },
       "title": "1-Hour Test Pass Rate",
       "type": "gauge",
-      "targets": [{ "expr": "sum(rate(openautomate_executions_total{status=\"PASSED\"}[1h])) / clamp_min(sum(rate(openautomate_executions_total[1h])), 0.001)", "legendFormat": "Pass Rate" }]
+      "targets": [
+        {
+          "expr": "sum(rate(openautomate_executions_total{status=\"PASSED\"}[1h])) / clamp_min(sum(rate(openautomate_executions_total[1h])), 0.001)",
+          "legendFormat": "Pass Rate"
+        }
+      ]
     }
   ],
   "refresh": "10s",
   "schemaVersion": 39,
-  "tags": ["openautomate", "slo", "executive"],
-  "time": { "from": "now-6h", "to": "now" },
+  "tags": [
+    "openautomate",
+    "slo",
+    "executive"
+  ],
+  "time": {
+    "from": "now-6h",
+    "to": "now"
+  },
   "timepicker": {},
   "timezone": "utc",
   "title": "Platform Executive Overview & SLO Status",
   "uid": "oam-exec-slo",
   "version": 1
 }
-

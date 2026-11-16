@@ -1,93 +1,236 @@
 {
-  "annotations": { "list": [] },
+  "annotations": {
+    "list": []
+  },
   "editable": true,
   "fiscalYearStartMonth": 0,
-  "graphTooltip": 1,
+  "graphTooltip": 2,
   "id": null,
   "links": [],
   "liveNow": false,
   "panels": [
     {
       "collapsed": false,
-      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 0 },
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 0
+      },
       "id": 100,
       "title": "Aggregated Queue Depths by Type (Rules 18 & 19)",
       "type": "row"
     },
     {
-      "datasource": { "type": "prometheus", "uid": "openautomate-prometheus" },
-      "fieldConfig": { "defaults": { "custom": { "drawStyle": "line" }, "unit": "short" } },
-      "gridPos": { "h": 6, "w": 12, "x": 0, "y": 1 },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "openautomate-prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "smooth",
+            "lineWidth": 2,
+            "fillOpacity": 25,
+            "gradientMode": "opacity",
+            "spanNulls": false,
+            "pointSize": 5,
+            "thresholdsStyle": {
+              "mode": "line"
+            }
+          },
+          "unit": "short",
+          "color": {
+            "mode": "palette-classic"
+          }
+        }
+      },
+      "gridPos": {
+        "h": 6,
+        "w": 12,
+        "x": 0,
+        "y": 1
+      },
       "id": 1,
       "title": "Ready Messages Sum by Canonical Queue Type (Rule 18)",
       "type": "timeseries",
       "targets": [
-        { "expr": "openautomate:rabbitmq_queue_messages_ready:sum_by_type", "legendFormat": "{{queue_type}}" }
-      ]
+        {
+          "expr": "openautomate:rabbitmq_queue_messages_ready:sum_by_type",
+          "legendFormat": "{{queue_type}}"
+        }
+      ],
+      "options": {}
     },
     {
-      "datasource": { "type": "prometheus", "uid": "openautomate-prometheus" },
-      "fieldConfig": { "defaults": { "custom": { "drawStyle": "line" }, "unit": "short" } },
-      "gridPos": { "h": 6, "w": 12, "x": 12, "y": 1 },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "openautomate-prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "smooth",
+            "lineWidth": 2,
+            "fillOpacity": 25,
+            "gradientMode": "opacity",
+            "spanNulls": false,
+            "pointSize": 5,
+            "thresholdsStyle": {
+              "mode": "line"
+            }
+          },
+          "unit": "short",
+          "color": {
+            "mode": "palette-classic"
+          }
+        }
+      },
+      "gridPos": {
+        "h": 6,
+        "w": 12,
+        "x": 12,
+        "y": 1
+      },
       "id": 2,
       "title": "Unacknowledged Messages Sum by Canonical Queue Type (Rule 19)",
       "type": "timeseries",
       "targets": [
-        { "expr": "openautomate:rabbitmq_queue_messages_unacknowledged:sum_by_type", "legendFormat": "{{queue_type}}" }
-      ]
+        {
+          "expr": "openautomate:rabbitmq_queue_messages_unacknowledged:sum_by_type",
+          "legendFormat": "{{queue_type}}"
+        }
+      ],
+      "options": {}
     },
     {
       "collapsed": false,
-      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 7 },
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 7
+      },
       "id": 101,
       "title": "Broker Resources & Unmatched Queue Detection",
       "type": "row"
     },
     {
-      "datasource": { "type": "prometheus", "uid": "openautomate-prometheus" },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "openautomate-prometheus"
+      },
       "fieldConfig": {
         "defaults": {
           "max": 1,
           "min": 0,
-          "thresholds": { "mode": "absolute", "steps": [{ "color": "green", "value": null }, { "color": "yellow", "value": 0.70 }, { "color": "red", "value": 0.85 }] },
-          "unit": "percentunit"
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 0.7
+              },
+              {
+                "color": "red",
+                "value": 0.85
+              }
+            ]
+          },
+          "unit": "percentunit",
+          "custom": {}
         }
       },
-      "gridPos": { "h": 6, "w": 12, "x": 0, "y": 8 },
+      "gridPos": {
+        "h": 6,
+        "w": 12,
+        "x": 0,
+        "y": 8
+      },
       "id": 3,
-      "options": { "orientation": "auto" },
+      "options": {
+        "orientation": "auto",
+        "showThresholdLabels": false,
+        "showThresholdMarkers": true
+      },
       "title": "Broker Resident Memory vs Watermark (Alert 8)",
       "type": "gauge",
       "targets": [
-        { "expr": "rabbitmq_process_resident_memory_bytes / clamp_min(rabbitmq_resident_memory_limit_bytes, 1)", "legendFormat": "Memory Ratio" }
+        {
+          "expr": "rabbitmq_process_resident_memory_bytes / clamp_min(rabbitmq_resident_memory_limit_bytes, 1)",
+          "legendFormat": "Memory Ratio"
+        }
       ]
     },
     {
-      "datasource": { "type": "prometheus", "uid": "openautomate-prometheus" },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "openautomate-prometheus"
+      },
       "fieldConfig": {
         "defaults": {
-          "color": { "mode": "thresholds" },
-          "thresholds": { "mode": "absolute", "steps": [{ "color": "green", "value": null }, { "color": "red", "value": 1 }] },
-          "unit": "short"
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 1
+              }
+            ]
+          },
+          "unit": "short",
+          "custom": {}
         }
       },
-      "gridPos": { "h": 6, "w": 12, "x": 12, "y": 8 },
+      "gridPos": {
+        "h": 6,
+        "w": 12,
+        "x": 12,
+        "y": 8
+      },
       "id": 4,
-      "options": { "colorMode": "background", "justifyMode": "center" },
+      "options": {
+        "colorMode": "background",
+        "justifyMode": "center",
+        "graphMode": "area",
+        "textMode": "auto"
+      },
       "title": "Rogue / Unmatched Queues Count (Alert 20)",
       "type": "stat",
       "targets": [
-        { "expr": "count(rabbitmq_queue_messages_ready{queue_type=\"unknown\"}) or vector(0)", "legendFormat": "Rogue Queues" }
+        {
+          "expr": "count(rabbitmq_queue_messages_ready{queue_type=\"unknown\"}) or vector(0)",
+          "legendFormat": "Rogue Queues"
+        }
       ]
     }
   ],
   "refresh": "10s",
   "schemaVersion": 39,
-  "tags": ["openautomate", "rabbitmq", "queues"],
-  "time": { "from": "now-1h", "to": "now" },
+  "tags": [
+    "openautomate",
+    "rabbitmq",
+    "queues"
+  ],
+  "time": {
+    "from": "now-1h",
+    "to": "now"
+  },
   "timezone": "utc",
   "title": "RabbitMQ Core Routing & Queue Telemetry",
   "uid": "oam-rabbitmq",
   "version": 1
 }
-
