@@ -772,7 +772,6 @@ services:
       - grafana-data:/var/lib/grafana:rw,Z
       - /data/open-automate/grafana/provisioning:/etc/grafana/provisioning:ro,Z
       - /data/open-automate/grafana/dashboards:/etc/grafana/dashboards:ro,Z
-      - /data/open-automate/grafana/patches/322.9e448e90c86f8dd2907e.js:/usr/share/grafana/public/build/322.9e448e90c86f8dd2907e.js:ro,Z
     networks:
       frontend-net:
         ipv4_address: 172.20.0.4

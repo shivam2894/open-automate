@@ -841,7 +841,7 @@
         "type": "loki",
         "uid": "openautomate-loki"
       },
-      "description": "Structured application log events formatted in an enterprise tabular grid. Click View to pop up the structured event inspector modal with full stack trace and correlation attributes.",
+      "description": "Structured enterprise application logs with inline correlation IDs, execution tags, and exception stack traces matching OpenAutomate console.",
       "fieldConfig": {
         "defaults": {
           "custom": {
@@ -996,51 +996,6 @@
                 "value": true
               }
             ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "View Details"
-            },
-            "properties": [
-              {
-                "id": "custom.width",
-                "value": 110
-              },
-              {
-                "id": "custom.align",
-                "value": "center"
-              },
-              {
-                "id": "custom.cellOptions",
-                "value": {
-                  "type": "color-text"
-                }
-              },
-              {
-                "id": "custom.inspect",
-                "value": true
-              },
-              {
-                "id": "custom.filterable",
-                "value": false
-              },
-              {
-                "id": "mappings",
-                "value": [
-                  {
-                    "type": "regex",
-                    "options": {
-                      "pattern": ".*",
-                      "result": {
-                        "text": "\ud83d\udd0d View",
-                        "color": "#A78BFA"
-                      }
-                    }
-                  }
-                ]
-              }
-            ]
           }
         ]
       },
@@ -1078,12 +1033,12 @@
             "uid": "openautomate-loki"
           },
           "editorMode": "code",
-          "expr": "{environment=~\"$environment\", container=~\"$container\", level=~\"(?i)($level)\"} |~ \"$search\" | json | line_format \"{{if .body}}{{.body}}{{else}}{{._entry}}{{end}}\" | json | line_format \"{\\\"timestamp\\\":\\\"{{.timestamp}}\\\",\\\"level\\\":\\\"{{.level}}\\\",\\\"service\\\":\\\"{{if .container}}{{.container}}{{else}}{{.service}}{{end}}\\\",\\\"logger\\\":\\\"{{.logger}}\\\",\\\"message\\\":\\\"{{.message}}{{if .correlation_id}}  \u3010corr: {{.correlation_id}}\u3011{{end}}{{if .execution_id}}  \u3010exec: {{.execution_id}}\u3011{{end}}\\\",\\\"correlation_id\\\":\\\"{{.correlation_id}}\\\",\\\"worker_id\\\":\\\"{{.worker_id}}\\\",\\\"execution_id\\\":\\\"{{.execution_id}}\\\",\\\"span_id\\\":\\\"{{.span_id}}\\\",\\\"stack_trace\\\":\\\"{{.stack_trace}}\\\",\\\"thread\\\":\\\"{{.thread}}\\\",\\\"release_id\\\":\\\"{{.release_id}}\\\"}\"",
+          "expr": "{environment=~\"$environment\", container=~\"$container\", level=~\"(?i)($level)\"} |~ \"$search\" | json | line_format \"{{if .body}}{{.body}}{{else}}{{._entry}}{{end}}\" | json | line_format \"{\\\"timestamp\\\":\\\"{{.timestamp}}\\\",\\\"level\\\":\\\"{{.level}}\\\",\\\"service\\\":\\\"{{if .container}}{{.container}}{{else}}{{.service}}{{end}}\\\",\\\"logger\\\":\\\"{{.logger}}\\\",\\\"message\\\":\\\"{{.message}}{{if .correlationId}}\\n  🔗 corr: {{.correlationId}}{{end}}{{if .correlation_id}}\\n  🔗 corr: {{.correlation_id}}{{end}}{{if .executionId}}\\n  ⚡ exec: {{.executionId}}{{end}}{{if .execution_id}}\\n  ⚡ exec: {{.execution_id}}{{end}}{{if .stack_trace}}\\n\\n💥 STACKTRACE:\\n{{.stack_trace}}{{end}}{{if .stacktrace}}\\n\\n💥 STACKTRACE:\\n{{.stacktrace}}{{end}}\\\"}\"",
           "legendFormat": "",
           "queryType": "range"
         }
       ],
-      "title": "Application Structured Log Explorer (Click View to pop up full details)",
+      "title": "Application Structured Log Explorer",
       "transformations": [
         {
           "id": "extractFields",
@@ -1096,7 +1051,7 @@
           "id": "organize",
           "options": {
             "excludeByName": {
-              "Line": false,
+              "Line": true,
               "Time": false,
               "TraceID": true,
               "attributes": true,
@@ -1128,7 +1083,6 @@
               "workerid": true
             },
             "indexByName": {
-              "Line": 5,
               "Time": 0,
               "level": 1,
               "logger": 3,
@@ -1136,7 +1090,6 @@
               "service": 2
             },
             "renameByName": {
-              "Line": "View Details",
               "Time": "DATE & TIME",
               "level": "LEVEL",
               "logger": "LOGGER",
@@ -1165,7 +1118,7 @@
         "type": "loki",
         "uid": "openautomate-loki"
       },
-      "description": "High-priority isolated warnings and errors presented in a diagnostic table with instant pop-up inspection.",
+      "description": "High-priority isolated warnings, errors, and unhandled exceptions with full multi-line stack traces and correlation attributes.",
       "fieldConfig": {
         "defaults": {
           "custom": {
@@ -1310,51 +1263,6 @@
                 "value": true
               }
             ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "View Details"
-            },
-            "properties": [
-              {
-                "id": "custom.width",
-                "value": 110
-              },
-              {
-                "id": "custom.align",
-                "value": "center"
-              },
-              {
-                "id": "custom.cellOptions",
-                "value": {
-                  "type": "color-text"
-                }
-              },
-              {
-                "id": "custom.inspect",
-                "value": true
-              },
-              {
-                "id": "custom.filterable",
-                "value": false
-              },
-              {
-                "id": "mappings",
-                "value": [
-                  {
-                    "type": "regex",
-                    "options": {
-                      "pattern": ".*",
-                      "result": {
-                        "text": "\ud83d\udd0d View",
-                        "color": "#A78BFA"
-                      }
-                    }
-                  }
-                ]
-              }
-            ]
           }
         ]
       },
@@ -1392,12 +1300,12 @@
             "uid": "openautomate-loki"
           },
           "editorMode": "code",
-          "expr": "{environment=~\"$environment\", container=~\"$container\", level=~\"(?i)(ERROR|FATAL|WARN.*)\"} |~ \"$search\" | json | line_format \"{{if .body}}{{.body}}{{else}}{{._entry}}{{end}}\" | json | line_format \"{\\\"timestamp\\\":\\\"{{.timestamp}}\\\",\\\"level\\\":\\\"{{.level}}\\\",\\\"service\\\":\\\"{{if .container}}{{.container}}{{else}}{{.service}}{{end}}\\\",\\\"logger\\\":\\\"{{.logger}}\\\",\\\"message\\\":\\\"{{.message}}{{if .correlation_id}}  \u3010corr: {{.correlation_id}}\u3011{{end}}{{if .execution_id}}  \u3010exec: {{.execution_id}}\u3011{{end}}{{if .exception}}  \u3010exception: {{.exception}}\u3011{{end}}\\\",\\\"correlation_id\\\":\\\"{{.correlation_id}}\\\",\\\"worker_id\\\":\\\"{{.worker_id}}\\\",\\\"execution_id\\\":\\\"{{.execution_id}}\\\",\\\"span_id\\\":\\\"{{.span_id}}\\\",\\\"exception\\\":\\\"{{.exception}}\\\",\\\"stack_trace\\\":\\\"{{.stack_trace}}\\\",\\\"thread\\\":\\\"{{.thread}}\\\",\\\"release_id\\\":\\\"{{.release_id}}\\\"}\"",
+          "expr": "{environment=~\"$environment\", container=~\"$container\", level=~\"(?i)(ERROR|FATAL|WARN.*)\"} |~ \"$search\" | json | line_format \"{{if .body}}{{.body}}{{else}}{{._entry}}{{end}}\" | json | line_format \"{\\\"timestamp\\\":\\\"{{.timestamp}}\\\",\\\"level\\\":\\\"{{.level}}\\\",\\\"service\\\":\\\"{{if .container}}{{.container}}{{else}}{{.service}}{{end}}\\\",\\\"logger\\\":\\\"{{.logger}}\\\",\\\"message\\\":\\\"{{.message}}{{if .correlationId}}\\n  🔗 corr: {{.correlationId}}{{end}}{{if .correlation_id}}\\n  🔗 corr: {{.correlation_id}}{{end}}{{if .executionId}}\\n  ⚡ exec: {{.executionId}}{{end}}{{if .execution_id}}\\n  ⚡ exec: {{.execution_id}}{{end}}{{if .stack_trace}}\\n\\n💥 STACKTRACE:\\n{{.stack_trace}}{{end}}{{if .stacktrace}}\\n\\n💥 STACKTRACE:\\n{{.stacktrace}}{{end}}\\\"}\"",
           "legendFormat": "",
           "queryType": "range"
         }
       ],
-      "title": "Isolated Warnings & Errors Only (Instant Root-Cause Diagnostics)",
+      "title": "Dedicated Root-Cause Exception & Stack Trace Analyzer (Instant Diagnostics)",
       "transformations": [
         {
           "id": "extractFields",
@@ -1410,7 +1318,7 @@
           "id": "organize",
           "options": {
             "excludeByName": {
-              "Line": false,
+              "Line": true,
               "Time": false,
               "TraceID": true,
               "attributes": true,
@@ -1442,7 +1350,6 @@
               "workerid": true
             },
             "indexByName": {
-              "Line": 5,
               "Time": 0,
               "level": 1,
               "logger": 3,
@@ -1450,7 +1357,6 @@
               "service": 2
             },
             "renameByName": {
-              "Line": "View Details",
               "Time": "DATE & TIME",
               "level": "LEVEL",
               "logger": "LOGGER",
