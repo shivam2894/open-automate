@@ -61,6 +61,7 @@ public class WorkerRegistryService {
         this(workerRepository, capabilityRepository, sessionTokenService, properties, auditService, objectMapper, null);
     }
 
+    @org.springframework.beans.factory.annotation.Autowired
     public WorkerRegistryService(ExecutionWorkerJpaRepository workerRepository,
                                  WorkerCapabilityJpaRepository capabilityRepository,
                                  GridSessionTokenService sessionTokenService,
