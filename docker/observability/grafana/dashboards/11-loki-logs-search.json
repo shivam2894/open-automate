@@ -841,7 +841,7 @@
         "type": "loki",
         "uid": "openautomate-loki"
       },
-      "description": "Structured application log events formatted in an enterprise tabular grid matching OpenAutomate console. Click {...} in the INSPECT EVENT column or cell inspect to pop up full structured details.",
+      "description": "Structured application log events formatted in an enterprise tabular grid matching OpenAutomate console. Click View Details to inspect full structured event details.",
       "fieldConfig": {
         "defaults": {
           "custom": {
@@ -950,7 +950,7 @@
             "properties": [
               {
                 "id": "custom.width",
-                "value": 220
+                "value": 200
               },
               {
                 "id": "color",
@@ -975,7 +975,7 @@
             "properties": [
               {
                 "id": "custom.width",
-                "value": 250
+                "value": 240
               },
               {
                 "id": "color",
@@ -1001,12 +1001,12 @@
           {
             "matcher": {
               "id": "byName",
-              "options": "INSPECT EVENT"
+              "options": "View Details"
             },
             "properties": [
               {
                 "id": "custom.width",
-                "value": 130
+                "value": 120
               },
               {
                 "id": "custom.align",
@@ -1015,8 +1015,32 @@
               {
                 "id": "custom.cellOptions",
                 "value": {
-                  "type": "json-view"
+                  "mode": "basic",
+                  "type": "color-background"
                 }
+              },
+              {
+                "id": "custom.inspect",
+                "value": true
+              },
+              {
+                "id": "custom.filterable",
+                "value": false
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": ".*",
+                      "result": {
+                        "text": "View",
+                        "color": "#1F60C4"
+                      }
+                    }
+                  }
+                ]
               }
             ]
           }
@@ -1061,7 +1085,7 @@
           "queryType": "range"
         }
       ],
-      "title": "Application Structured Log Explorer (Click {...} in INSPECT EVENT to pop up full details)",
+      "title": "Application Structured Log Explorer (Click View Details to inspect event)",
       "transformations": [
         {
           "id": "extractFields",
@@ -1114,7 +1138,7 @@
               "service": 2
             },
             "renameByName": {
-              "Line": "INSPECT EVENT",
+              "Line": "View Details",
               "Time": "DATE & TIME",
               "level": "LEVEL",
               "logger": "LOGGER",
@@ -1242,7 +1266,7 @@
             "properties": [
               {
                 "id": "custom.width",
-                "value": 220
+                "value": 200
               },
               {
                 "id": "color",
@@ -1267,7 +1291,7 @@
             "properties": [
               {
                 "id": "custom.width",
-                "value": 250
+                "value": 240
               },
               {
                 "id": "color",
@@ -1293,12 +1317,12 @@
           {
             "matcher": {
               "id": "byName",
-              "options": "INSPECT EVENT"
+              "options": "View Details"
             },
             "properties": [
               {
                 "id": "custom.width",
-                "value": 130
+                "value": 120
               },
               {
                 "id": "custom.align",
@@ -1307,8 +1331,32 @@
               {
                 "id": "custom.cellOptions",
                 "value": {
-                  "type": "json-view"
+                  "mode": "basic",
+                  "type": "color-background"
                 }
+              },
+              {
+                "id": "custom.inspect",
+                "value": true
+              },
+              {
+                "id": "custom.filterable",
+                "value": false
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": ".*",
+                      "result": {
+                        "text": "View",
+                        "color": "#1F60C4"
+                      }
+                    }
+                  }
+                ]
               }
             ]
           }
@@ -1406,7 +1454,7 @@
               "service": 2
             },
             "renameByName": {
-              "Line": "INSPECT EVENT",
+              "Line": "View Details",
               "Time": "DATE & TIME",
               "level": "LEVEL",
               "logger": "LOGGER",
