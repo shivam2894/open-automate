@@ -11,6 +11,7 @@ import com.openautomate.repository.entity.UserEntity;
 import com.openautomate.security.session.SessionRevocationCacheService;
 import com.openautomate.service.auth.ProjectSecurityService;
 import com.openautomate.service.auth.SecurityAuditService;
+import com.openautomate.service.persistence.DevAdminTransferService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -54,6 +55,7 @@ public class AdminUserService {
     private final SecurityAuditService auditService;
     private final PasswordEncoder passwordEncoder;
     private final SessionRevocationCacheService sessionRevocationCacheService;
+    private final DevAdminTransferService devAdminTransferService;
     private final SecureRandom secureRandom = new SecureRandom();
 
     public AdminUserService(UserJpaRepository userRepository,
@@ -61,7 +63,7 @@ public class AdminUserService {
                             ProjectSecurityService securityService,
                             SecurityAuditService auditService,
                             PasswordEncoder passwordEncoder) {
-        this(userRepository, projectRepository, securityService, auditService, passwordEncoder, null);
+        this(userRepository, projectRepository, securityService, auditService, passwordEncoder, null, null);
     }
 
     @Autowired
@@ -70,13 +72,15 @@ public class AdminUserService {
                             ProjectSecurityService securityService,
                             SecurityAuditService auditService,
                             PasswordEncoder passwordEncoder,
-                            @Autowired(required = false) SessionRevocationCacheService sessionRevocationCacheService) {
+                            @Autowired(required = false) SessionRevocationCacheService sessionRevocationCacheService,
+                            @Autowired(required = false) DevAdminTransferService devAdminTransferService) {
         this.userRepository = userRepository;
         this.projectRepository = projectRepository;
         this.securityService = securityService;
         this.auditService = auditService;
         this.passwordEncoder = passwordEncoder;
         this.sessionRevocationCacheService = sessionRevocationCacheService;
+        this.devAdminTransferService = devAdminTransferService;
     }
 
     @Transactional
@@ -246,6 +250,15 @@ public class AdminUserService {
         }
         desiredRoles.add(PlatformRole.ROLE_USER);
 
+        // DEV_ADMIN role cannot be granted through regular role assignment
+        if (desiredRoles.contains(PlatformRole.ROLE_DEV_ADMIN) && !targetUser.hasRole(PlatformRole.ROLE_DEV_ADMIN)) {
+            throw new IllegalArgumentException("DEV_ADMIN role cannot be assigned directly; use DEV_ADMIN transfer ownership.");
+        }
+        // Preserve DEV_ADMIN role if the user already holds it
+        if (targetUser.hasRole(PlatformRole.ROLE_DEV_ADMIN)) {
+            desiredRoles.add(PlatformRole.ROLE_DEV_ADMIN);
+        }
+
         boolean currentlyAdmin = targetUser.hasRole(PlatformRole.ROLE_ADMIN);
         boolean willBeAdmin = desiredRoles.contains(PlatformRole.ROLE_ADMIN);
 
@@ -365,6 +378,36 @@ public class AdminUserService {
 
         long ownedCount = projectRepository.countByOwnerId(saved.getId());
         return AdminUserResponse.fromEntity(saved, ownedCount);
+    }
+
+    @Transactional
+    public TransferDevAdminResponse transferDevAdminOwnership(UUID targetUserId, TransferDevAdminRequest request, String clientIp) {
+        if (devAdminTransferService == null) {
+            throw new IllegalStateException("DEV_ADMIN transfer service is not available");
+        }
+        UserEntity currentUser = securityService.getCurrentUser();
+        if (!currentUser.hasRole(PlatformRole.ROLE_DEV_ADMIN)) {
+            throw new AccessDeniedException("Only the active Platform Developer Administrator (DEV_ADMIN) can transfer ownership");
+        }
+
+        devAdminTransferService.transferOwnership(
+                currentUser.getId(),
+                targetUserId,
+                request.getReason(),
+                clientIp != null ? clientIp : "127.0.0.1"
+        );
+
+        if (sessionRevocationCacheService != null) {
+            sessionRevocationCacheService.evictSession(currentUser.getId());
+            sessionRevocationCacheService.evictSession(targetUserId);
+        }
+
+        return new TransferDevAdminResponse(
+                currentUser.getId(),
+                targetUserId,
+                "Platform Developer Administrator (DEV_ADMIN) ownership successfully transferred",
+                Instant.now()
+        );
     }
 
     private String generateSecureRandomPassword() {

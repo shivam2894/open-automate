@@ -764,8 +764,8 @@ services:
       GF_AUTH_PROXY_AUTO_SIGN_UP: "true"
       GF_AUTH_PROXY_WHITELIST: "127.0.0.1, 172.20.0.2"
       GF_SECURITY_ALLOW_EMBEDDING: "true"
-      GF_SECURITY_COOKIE_SECURE: "true"
-      GF_SECURITY_COOKIE_SAMESITE: "none"
+      GF_SECURITY_COOKIE_SECURE: "false"
+      GF_SECURITY_COOKIE_SAMESITE: "lax"
     volumes:
       - grafana-data:/var/lib/grafana:rw,Z
       - /data/open-automate/grafana/provisioning:/etc/grafana/provisioning:ro,Z

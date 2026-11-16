@@ -1579,6 +1579,18 @@ export const api = {
     return handleResponse<AdminUser>(res);
   },
 
+  async adminTransferDevAdmin(userId: string, reason: string): Promise<{ priorDevAdminId: string; newDevAdminId: string; message: string; transferredAt: string }> {
+    const res = await authFetch(`${BASE_URL}/admin/users/${encodeURIComponent(userId)}/transfer-dev-admin`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+      },
+      body: JSON.stringify({ reason }),
+    });
+    return handleResponse<{ priorDevAdminId: string; newDevAdminId: string; message: string; transferredAt: string }>(res);
+  },
+
   async adminResetPassword(userId: string): Promise<ResetPasswordResponse> {
     const res = await authFetch(`${BASE_URL}/admin/users/${encodeURIComponent(userId)}/reset-password`, {
       method: 'POST',

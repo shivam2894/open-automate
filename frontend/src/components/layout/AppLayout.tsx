@@ -840,12 +840,14 @@ export const AppLayout: React.FC = () => {
                       <div className="flex items-center gap-1 mt-0.5">
                         <span
                           className={`inline-flex items-center px-1.5 py-0.2 rounded text-[9px] font-mono font-medium border ${
-                            user.roles?.includes('ROLE_ADMIN')
+                            user.roles?.includes('ROLE_DEV_ADMIN')
+                              ? 'bg-amber-500/15 text-amber-300 border-amber-500/30'
+                              : user.roles?.includes('ROLE_ADMIN')
                               ? 'bg-purple-500/15 text-purple-300 border-purple-500/30'
                               : 'bg-surface-raised text-muted-foreground border-border/80'
                           }`}
                         >
-                          {user.roles?.includes('ROLE_ADMIN') ? 'Admin' : 'Member'}
+                          {user.roles?.includes('ROLE_DEV_ADMIN') ? 'Dev Admin' : user.roles?.includes('ROLE_ADMIN') ? 'Admin' : 'Member'}
                         </span>
                       </div>
                     </div>
@@ -885,12 +887,19 @@ export const AppLayout: React.FC = () => {
                             <div className="flex items-center gap-1.5 mt-2 flex-wrap">
                               <span
                                 className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-mono font-medium border ${
-                                  user.roles?.includes('ROLE_ADMIN')
+                                  user.roles?.includes('ROLE_DEV_ADMIN')
+                                    ? 'bg-amber-500/15 text-amber-300 border-amber-500/30'
+                                    : user.roles?.includes('ROLE_ADMIN')
                                     ? 'bg-purple-500/15 text-purple-300 border-purple-500/30'
                                     : 'bg-surface-raised text-muted-foreground border-border'
                                 }`}
                               >
-                                {user.roles?.includes('ROLE_ADMIN') ? (
+                                {user.roles?.includes('ROLE_DEV_ADMIN') ? (
+                                  <>
+                                    <ShieldAlert className="w-2.5 h-2.5 text-amber-400" />
+                                    <span>Developer Administrator</span>
+                                  </>
+                                ) : user.roles?.includes('ROLE_ADMIN') ? (
                                   <>
                                     <Shield className="w-2.5 h-2.5 text-purple-400" />
                                     <span>Administrator</span>

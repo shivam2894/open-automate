@@ -56,6 +56,15 @@ public class WorkerRegistryService {
                                  WorkerCapabilityJpaRepository capabilityRepository,
                                  GridSessionTokenService sessionTokenService,
                                  OpenAutomateProperties properties,
+                                 SecurityAuditService auditService,
+                                 ObjectMapper objectMapper) {
+        this(workerRepository, capabilityRepository, sessionTokenService, properties, auditService, objectMapper, null);
+    }
+
+    public WorkerRegistryService(ExecutionWorkerJpaRepository workerRepository,
+                                 WorkerCapabilityJpaRepository capabilityRepository,
+                                 GridSessionTokenService sessionTokenService,
+                                 OpenAutomateProperties properties,
                                  @org.springframework.beans.factory.annotation.Autowired(required = false) SecurityAuditService auditService,
                                  @org.springframework.beans.factory.annotation.Autowired(required = false) ObjectMapper objectMapper,
                                  @org.springframework.beans.factory.annotation.Autowired(required = false) org.springframework.amqp.rabbit.core.RabbitAdmin rabbitAdmin) {

@@ -79,4 +79,14 @@ public class AdminUserController {
         AdminUserResponse response = adminUserService.unlockAccount(userId);
         return ResponseEntity.ok(response);
     }
+
+    @PostMapping("/{userId}/transfer-dev-admin")
+    @PreAuthorize("hasAuthority('ROLE_DEV_ADMIN')")
+    public ResponseEntity<TransferDevAdminResponse> transferDevAdminOwnership(
+            @PathVariable UUID userId,
+            @Valid @RequestBody TransferDevAdminRequest request,
+            jakarta.servlet.http.HttpServletRequest servletRequest) {
+        TransferDevAdminResponse response = adminUserService.transferDevAdminOwnership(userId, request, servletRequest.getRemoteAddr());
+        return ResponseEntity.ok(response);
+    }
 }

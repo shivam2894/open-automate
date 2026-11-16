@@ -19,6 +19,7 @@ import {
   Lock,
   X,
   Pencil,
+  Crown,
 } from 'lucide-react';
 import { api, ApiClientError } from '../api/client';
 import { AdminUser, CreateUserResponse, ResetPasswordResponse } from '../types';
@@ -66,6 +67,12 @@ export const UsersManagementPage: React.FC = () => {
   // Role edit modal state
   const [roleEditUser, setRoleEditUser] = useState<AdminUser | null>(null);
   const [roleEditIsAdmin, setRoleEditIsAdmin] = useState(false);
+
+  // DevAdmin Transfer Modal state
+  const [devAdminTransferUser, setDevAdminTransferUser] = useState<AdminUser | null>(null);
+  const [devAdminTransferReason, setDevAdminTransferReason] = useState('');
+  const [devAdminTransferConfirmText, setDevAdminTransferConfirmText] = useState('');
+  const [isTransferringDevAdmin, setIsTransferringDevAdmin] = useState(false);
 
   // Action confirmations
   const [actionInProgressId, setActionInProgressId] = useState<string | null>(null);
@@ -227,6 +234,42 @@ export const UsersManagementPage: React.FC = () => {
     }
   };
 
+  const handleConfirmDevAdminTransfer = async () => {
+    if (!devAdminTransferUser || devAdminTransferConfirmText !== 'TRANSFER') {
+      return;
+    }
+    if (!devAdminTransferReason || devAdminTransferReason.trim().length < 5) {
+      setErrorMessage('A transfer reason of at least 5 characters is required');
+      return;
+    }
+
+    setActionInProgressId(devAdminTransferUser.id);
+    setIsTransferringDevAdmin(true);
+    setErrorMessage(null);
+
+    try {
+      await api.adminTransferDevAdmin(devAdminTransferUser.id, devAdminTransferReason.trim());
+      setSuccessMessage(
+        `DEV_ADMIN authority successfully transferred to ${devAdminTransferUser.fullName} (${devAdminTransferUser.email}). Your session has been revoked. Redirecting to login...`
+      );
+      setDevAdminTransferUser(null);
+      setTimeout(() => {
+        window.location.href = '/login';
+      }, 2500);
+    } catch (err: unknown) {
+      if (err instanceof ApiClientError) {
+        setErrorMessage(err.message);
+      } else if (err instanceof Error) {
+        setErrorMessage(err.message);
+      } else {
+        setErrorMessage('Failed to transfer DEV_ADMIN ownership');
+      }
+    } finally {
+      setIsTransferringDevAdmin(false);
+      setActionInProgressId(null);
+    }
+  };
+
   return (
     <div className="space-y-6 animate-fadeIn">
       {/* Top Header */}
@@ -382,6 +425,12 @@ export const UsersManagementPage: React.FC = () => {
                       <td className="py-3 px-4">
                         <div className="flex items-center gap-2">
                           <div className="flex flex-wrap gap-1.5">
+                            {u.roles.includes('ROLE_DEV_ADMIN') && (
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-500/15 text-amber-300 border border-amber-500/30 text-[11px] font-semibold shadow-sm">
+                                <ShieldAlert className="w-3 h-3 text-amber-400" />
+                                Dev Admin
+                              </span>
+                            )}
                             {u.roles.includes('ROLE_ADMIN') && (
                               <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-purple-500/10 text-purple-300 border border-purple-500/20 text-[11px] font-semibold">
                                 <ShieldCheck className="w-3 h-3" />
@@ -501,6 +550,23 @@ export const UsersManagementPage: React.FC = () => {
                           >
                             <KeyRound className="w-3.5 h-3.5" />
                           </button>
+
+                          {/* Transfer DevAdmin Authority */}
+                          {currentUser?.roles?.includes('ROLE_DEV_ADMIN') && !u.roles.includes('ROLE_DEV_ADMIN') && u.status === 'ACTIVE' && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setDevAdminTransferUser(u);
+                                setDevAdminTransferReason('');
+                                setDevAdminTransferConfirmText('');
+                              }}
+                              disabled={isBusy}
+                              className="p-1.5 rounded-lg text-amber-400 hover:text-amber-200 hover:bg-amber-500/15 border border-amber-500/30 transition-colors disabled:opacity-50"
+                              title={`Transfer Platform Developer Administrator (DEV_ADMIN) Authority to ${u.fullName || u.email}`}
+                            >
+                              <Crown className="w-3.5 h-3.5" />
+                            </button>
+                          )}
                         </div>
                       </td>
                     </tr>
@@ -821,10 +887,23 @@ export const UsersManagementPage: React.FC = () => {
                 <div className="flex items-center justify-between">
                   <span>Current Roles:</span>
                   <span className="text-purple-300 font-medium">
-                    {roleEditUser.roles.includes('ROLE_ADMIN') ? 'Admin, User' : 'User'}
+                    {roleEditUser.roles.includes('ROLE_DEV_ADMIN')
+                      ? 'Dev Admin, Admin, User'
+                      : roleEditUser.roles.includes('ROLE_ADMIN')
+                      ? 'Admin, User'
+                      : 'User'}
                   </span>
                 </div>
               </div>
+
+              {roleEditUser.roles.includes('ROLE_DEV_ADMIN') && (
+                <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-300 text-xs flex items-start gap-2">
+                  <ShieldAlert className="w-4 h-4 text-amber-400 mt-0.5 shrink-0" />
+                  <span>
+                    This user holds the platform <strong>DEV_ADMIN</strong> singleton authority. DEV_ADMIN privileges cannot be revoked directly; they must be transferred to another active user.
+                  </span>
+                </div>
+              )}
 
               <div className="space-y-2.5">
                 <label className="block text-xs font-semibold text-slate-300 uppercase tracking-wider">
@@ -932,6 +1011,121 @@ export const UsersManagementPage: React.FC = () => {
               >
                 {actionInProgressId === roleEditUser.id && <RefreshCw className="w-3.5 h-3.5 animate-spin" />}
                 <span>Save Roles</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* DevAdmin Transfer Modal */}
+      {devAdminTransferUser && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm animate-fadeIn">
+          <div className="relative w-full max-w-lg bg-slate-900 border border-amber-500/30 rounded-2xl shadow-2xl overflow-hidden p-6 space-y-4">
+            <div className="flex items-center justify-between pb-3 border-b border-slate-800">
+              <div className="flex items-center gap-2.5">
+                <div className="w-9 h-9 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-400 flex items-center justify-center">
+                  <Crown className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="text-base font-bold text-white">Transfer DEV_ADMIN Authority</h3>
+                  <p className="text-xs text-amber-400/90 font-medium">Irreversible Singleton Authority Handover</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setDevAdminTransferUser(null)}
+                className="p-1 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="space-y-3 text-xs">
+              {/* Target User Info */}
+              <div className="p-3 rounded-xl bg-slate-950 border border-slate-800 space-y-1 text-slate-400">
+                <div className="flex items-center justify-between">
+                  <span>Target Recipient:</span>
+                  <span className="text-white font-semibold">{devAdminTransferUser.fullName}</span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span>Recipient Email:</span>
+                  <span className="font-mono text-slate-300">{devAdminTransferUser.email}</span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span>Status:</span>
+                  <span className="text-emerald-400 font-medium">Active</span>
+                </div>
+              </div>
+
+              {/* Warning Notice */}
+              <div className="p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-300 space-y-2">
+                <div className="flex items-center gap-2 font-semibold text-xs text-amber-200">
+                  <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0" />
+                  <span>Important Governance Notice:</span>
+                </div>
+                <ul className="list-disc list-inside space-y-1 text-[11px] text-amber-300/90 leading-relaxed pl-1">
+                  <li>
+                    There can only be <strong>one DEV_ADMIN</strong> on OpenAutomate at any time.
+                  </li>
+                  <li>
+                    You will immediately forfeit your <strong>DEV_ADMIN</strong> authority and become a standard <strong>Administrator (ROLE_ADMIN)</strong>.
+                  </li>
+                  <li>
+                    Active sessions for both users will be revoked immediately. You will be logged out and required to sign in again.
+                  </li>
+                </ul>
+              </div>
+
+              {/* Transfer Reason */}
+              <div className="space-y-1.5">
+                <label className="block text-xs font-semibold text-slate-300">
+                  Mandatory Transfer Reason <span className="text-rose-400">*</span>
+                </label>
+                <textarea
+                  value={devAdminTransferReason}
+                  onChange={(e) => setDevAdminTransferReason(e.target.value)}
+                  placeholder="Provide audit justification for handing over DEV_ADMIN ownership (min 5 characters)..."
+                  rows={3}
+                  className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white placeholder-slate-500 text-xs focus:outline-none focus:border-amber-500/50 resize-none"
+                />
+              </div>
+
+              {/* Confirmation Phrase */}
+              <div className="space-y-1.5">
+                <label className="block text-xs font-semibold text-slate-300">
+                  Type <span className="font-mono text-amber-400 font-bold">TRANSFER</span> to confirm:
+                </label>
+                <input
+                  type="text"
+                  value={devAdminTransferConfirmText}
+                  onChange={(e) => setDevAdminTransferConfirmText(e.target.value)}
+                  placeholder="Type TRANSFER"
+                  className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white placeholder-slate-500 text-xs font-mono focus:outline-none focus:border-amber-500/50"
+                />
+              </div>
+            </div>
+
+            <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-800">
+              <button
+                type="button"
+                onClick={() => setDevAdminTransferUser(null)}
+                disabled={isTransferringDevAdmin}
+                className="px-4 py-2 text-xs font-semibold rounded-xl text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={handleConfirmDevAdminTransfer}
+                disabled={
+                  isTransferringDevAdmin ||
+                  devAdminTransferConfirmText !== 'TRANSFER' ||
+                  devAdminTransferReason.trim().length < 5
+                }
+                className="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold rounded-xl bg-amber-600 hover:bg-amber-500 text-white transition-colors disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed shadow-md"
+              >
+                {isTransferringDevAdmin && <RefreshCw className="w-3.5 h-3.5 animate-spin" />}
+                <span>Confirm Handover</span>
               </button>
             </div>
           </div>
