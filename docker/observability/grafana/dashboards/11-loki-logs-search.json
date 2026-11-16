@@ -1,179 +1,139 @@
 {
-  "annotations": {
-    "list": []
-  },
+  "annotations": { "list": [] },
   "editable": true,
   "fiscalYearStartMonth": 0,
   "graphTooltip": 2,
   "id": null,
-  "links": [],
+  "links": [
+    {
+      "asDropdown": true,
+      "icon": "external link",
+      "includeVars": true,
+      "keepTime": true,
+      "tags": ["openautomate"],
+      "targetBlank": false,
+      "title": "OpenAutomate Navigation",
+      "type": "dashboards"
+    }
+  ],
   "liveNow": false,
   "panels": [
     {
       "collapsed": false,
-      "gridPos": {
-        "h": 1,
-        "w": 24,
-        "x": 0,
-        "y": 0
-      },
+      "gridPos": { "h": 3, "w": 24, "x": 0, "y": 0 },
       "id": 100,
-      "title": "Log Volumes & Rate by Level",
-      "type": "row"
-    },
-    {
-      "datasource": {
-        "type": "loki",
-        "uid": "openautomate-loki"
+      "options": {
+        "content": "<div style=\"display: flex; justify-content: space-between; align-items: center; padding: 12px 18px; background: linear-gradient(135deg, rgba(24, 27, 36, 0.95) 0%, rgba(13, 16, 23, 0.95) 100%); border-left: 4px solid #FADE2A; border-radius: 8px; box-shadow: 0 4px 14px rgba(0,0,0,0.35);\">\n  <div>\n    <h3 style=\"margin: 0 0 4px 0; color: #FFFFFF; font-size: 18px; font-weight: 600; display: flex; align-items: center; gap: 8px;\">\n      <span>📜</span> OpenAutomate Centralized Application Logging & LogQL Console\n      <span style=\"font-size: 11px; font-weight: 700; background: rgba(250, 222, 42, 0.2); color: #FADE2A; border: 1px solid #FADE2A; padding: 2px 8px; border-radius: 12px; margin-left: 8px;\">LOKI + ALLOY STREAM</span>\n    </h3>\n    <div style=\"font-size: 12px; color: #8F9BB3;\">\n      Aggregator: <strong style=\"color: #E4E7EB;\">Grafana Loki v3.2.0</strong> | Collector: <span style=\"color: #73BF69;\">Grafana Alloy Ingest Pipeline</span> | Target: <strong style=\"color: #5794F2;\">Control Plane & Grid Fleet</strong>\n    </div>\n  </div>\n  <div style=\"display: flex; gap: 8px;\">\n    <a href=\"/grafana/d/oam-exec-slo\" style=\"background: #1F232D; color: #5794F2; border: 1px solid rgba(87, 148, 242, 0.3); padding: 5px 12px; border-radius: 6px; font-size: 12px; font-weight: 500; text-decoration: none;\">📊 Executive SLO</a>\n    <a href=\"/grafana/d/oam-worker-grid\" style=\"background: #1F232D; color: #73BF69; border: 1px solid rgba(115, 191, 105, 0.3); padding: 5px 12px; border-radius: 6px; font-size: 12px; font-weight: 500; text-decoration: none;\">⚡ Worker Grid</a>\n    <a href=\"/grafana/d/oam-ctrl-jvm\" style=\"background: #1F232D; color: #FADE2A; border: 1px solid rgba(250, 222, 42, 0.3); padding: 5px 12px; border-radius: 6px; font-size: 12px; font-weight: 500; text-decoration: none;\">☕ Control Plane JVM</a>\n    <a href=\"/grafana/d/oam-postgres\" style=\"background: #1F232D; color: #B877D9; border: 1px solid rgba(184, 119, 217, 0.3); padding: 5px 12px; border-radius: 6px; font-size: 12px; font-weight: 500; text-decoration: none;\">🐘 PostgreSQL</a>\n  </div>\n</div>",
+        "mode": "html"
       },
-      "fieldConfig": {
-        "defaults": {
-          "custom": {
-            "drawStyle": "line",
-            "stacking": {
-              "mode": "normal"
-            },
-            "lineInterpolation": "smooth",
-            "lineWidth": 2,
-            "fillOpacity": 25,
-            "gradientMode": "opacity",
-            "spanNulls": false,
-            "pointSize": 5,
-            "thresholdsStyle": {
-              "mode": "line"
-            }
-          },
-          "unit": "ops",
-          "color": {
-            "mode": "palette-classic"
-          }
-        }
-      },
-      "gridPos": {
-        "h": 6,
-        "w": 24,
-        "x": 0,
-        "y": 1
-      },
-      "id": 1,
-      "title": "Log Ingestion Rate by Level",
-      "type": "timeseries",
-      "targets": [
-        {
-          "expr": "sum by (level) (rate({environment=~\"$environment\"}[1m]))",
-          "legendFormat": "{{level}}"
-        }
-      ],
-      "options": {}
+      "title": "",
+      "transparent": true,
+      "type": "text"
     },
     {
       "collapsed": false,
-      "gridPos": {
-        "h": 1,
-        "w": 24,
-        "x": 0,
-        "y": 7
-      },
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 3 },
       "id": 101,
-      "title": "Structured Log Stream & Project Isolation Explorer",
+      "title": "Log Ingestion Volumes & Level Distribution",
       "type": "row"
     },
     {
-      "datasource": {
-        "type": "loki",
-        "uid": "openautomate-loki"
+      "datasource": { "type": "loki", "uid": "openautomate-loki" },
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "palette-classic" },
+          "custom": {
+            "drawStyle": "bars",
+            "fillOpacity": 85,
+            "gradientMode": "opacity",
+            "lineWidth": 1,
+            "stacking": { "group": "A", "mode": "normal" }
+          },
+          "unit": "ops"
+        }
       },
-      "gridPos": {
-        "h": 12,
-        "w": 24,
-        "x": 0,
-        "y": 8
+      "gridPos": { "h": 6, "w": 24, "x": 0, "y": 4 },
+      "id": 1,
+      "options": {
+        "legend": {
+          "calcs": ["sum", "lastNotNull"],
+          "displayMode": "table",
+          "placement": "right",
+          "showLegend": true
+        },
+        "tooltip": { "mode": "multi", "sort": "desc" }
       },
+      "title": "Log Event Rate by Level (INFO, WARN, ERROR)",
+      "type": "timeseries",
+      "targets": [
+        {
+          "expr": "sum by (level) (rate({environment=~\"$environment\", service=~\"$service\"}[1m]))",
+          "legendFormat": "{{level}}"
+        }
+      ]
+    },
+    {
+      "collapsed": false,
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 10 },
+      "id": 102,
+      "title": "Live Application Log Stream (Human-Readable Format)",
+      "type": "row"
+    },
+    {
+      "datasource": { "type": "loki", "uid": "openautomate-loki" },
+      "gridPos": { "h": 16, "w": 24, "x": 0, "y": 11 },
       "id": 2,
       "options": {
         "dedupStrategy": "none",
         "enableLogDetails": true,
-        "prettifyLogMessage": true,
+        "prettifyLogMessage": false,
         "showCommonLabels": false,
-        "showLabels": true,
+        "showLabels": false,
         "showTime": true,
         "sortOrder": "Descending",
         "wrapLogMessage": true
       },
-      "title": "Application Structured JSON Log Stream",
+      "title": "Application Log Messages (Click any row to view full metadata)",
       "type": "logs",
       "targets": [
         {
-          "expr": "{service=~\"$service\", environment=~\"$environment\"} | json",
+          "expr": "{service=~\"$service\", environment=~\"$environment\"} | json | line_format \"{{.body}}\" | json | line_format \"[{{.level}}] [{{.logger}}] {{.message}}\"",
           "legendFormat": ""
         }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "custom": {}
-        }
-      }
+      ]
     }
   ],
   "refresh": "10s",
   "schemaVersion": 39,
-  "tags": [
-    "openautomate",
-    "loki",
-    "logs"
-  ],
+  "tags": ["openautomate", "loki", "logs"],
   "templating": {
     "list": [
       {
-        "current": {
-          "text": "production",
-          "value": "production"
-        },
+        "current": { "text": "production", "value": "production" },
         "name": "environment",
         "options": [
-          {
-            "text": "production",
-            "value": "production"
-          },
-          {
-            "text": "staging",
-            "value": "staging"
-          }
+          { "text": "production", "value": "production" },
+          { "text": "staging", "value": "staging" }
         ],
         "query": "production,staging",
         "type": "custom"
       },
       {
-        "current": {
-          "text": "All",
-          "value": ".*"
-        },
+        "current": { "text": "All", "value": ".*" },
         "name": "service",
         "options": [
-          {
-            "text": "All",
-            "value": ".*"
-          },
-          {
-            "text": "openautomate-control-plane",
-            "value": "openautomate-control-plane"
-          },
-          {
-            "text": "openautomate-worker",
-            "value": "openautomate-worker"
-          }
+          { "text": "All Services", "value": ".*" },
+          { "text": "openautomate-control-plane", "value": "openautomate-control-plane" },
+          { "text": "openautomate-worker", "value": "openautomate-worker" }
         ],
         "query": ".*,openautomate-control-plane,openautomate-worker",
         "type": "custom"
       }
     ]
   },
-  "time": {
-    "from": "now-1h",
-    "to": "now"
-  },
+  "time": { "from": "now-1h", "to": "now" },
   "timezone": "utc",
   "title": "Centralized Structured Logging & LogQL Search",
   "uid": "oam-loki-logs",
-  "version": 1
+  "version": 2
 }
