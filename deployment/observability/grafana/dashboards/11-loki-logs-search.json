@@ -841,7 +841,7 @@
         "type": "loki",
         "uid": "openautomate-loki"
       },
-      "description": "Structured application log events formatted in an enterprise tabular grid matching OpenAutomate console. Click View Details to inspect full structured event details.",
+      "description": "Enterprise tabular log explorer matching OpenAutomate console. Click View to inspect full structured log attributes, traces, and context.",
       "fieldConfig": {
         "defaults": {
           "custom": {
@@ -892,7 +892,7 @@
             "properties": [
               {
                 "id": "custom.width",
-                "value": 110
+                "value": 100
               },
               {
                 "id": "custom.align",
@@ -901,8 +901,7 @@
               {
                 "id": "custom.cellOptions",
                 "value": {
-                  "mode": "basic",
-                  "type": "color-background"
+                  "type": "color-text"
                 }
               },
               {
@@ -926,7 +925,7 @@
                         "text": "\u25b2 WARN"
                       },
                       "INFO": {
-                        "color": "#3274D9",
+                        "color": "#58A6FF",
                         "index": 3,
                         "text": "INFO"
                       },
@@ -1006,7 +1005,7 @@
             "properties": [
               {
                 "id": "custom.width",
-                "value": 120
+                "value": 110
               },
               {
                 "id": "custom.align",
@@ -1015,13 +1014,12 @@
               {
                 "id": "custom.cellOptions",
                 "value": {
-                  "mode": "basic",
-                  "type": "color-background"
+                  "type": "color-text"
                 }
               },
               {
                 "id": "custom.inspect",
-                "value": true
+                "value": false
               },
               {
                 "id": "custom.filterable",
@@ -1035,10 +1033,20 @@
                     "options": {
                       "pattern": ".*",
                       "result": {
-                        "text": "View",
-                        "color": "#1F60C4"
+                        "text": "\ud83d\udd0d View",
+                        "color": "#A78BFA"
                       }
                     }
+                  }
+                ]
+              },
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "\ud83d\udd0d Inspect Log & Trace Payload in Explore",
+                    "url": "/grafana/explore?left=%7B%22datasource%22:%22openautomate-loki%22,%22queries%22:%5B%7B%22refId%22:%22A%22,%22expr%22:%22%7Bcontainer%3D%5C%22${__data.fields.SOURCE}%5C%22%7D%20%7C~%20%60${__data.fields.LOGGER}%60%22%7D%5D,%22range%22:%7B%22from%22:%22${__from}%22,%22to%22:%22${__to}%22%7D%7D",
+                    "targetBlank": true
                   }
                 ]
               }
@@ -1085,7 +1093,7 @@
           "queryType": "range"
         }
       ],
-      "title": "Application Structured Log Explorer (Click View Details to inspect event)",
+      "title": "Application Structured Log Explorer",
       "transformations": [
         {
           "id": "extractFields",
@@ -1167,7 +1175,7 @@
         "type": "loki",
         "uid": "openautomate-loki"
       },
-      "description": "High-priority isolated warnings and errors presented in a diagnostic table with instant pop-up inspection.",
+      "description": "High-priority isolated warnings and errors presented in a diagnostic table with one-click deep log inspection.",
       "fieldConfig": {
         "defaults": {
           "custom": {
@@ -1218,7 +1226,7 @@
             "properties": [
               {
                 "id": "custom.width",
-                "value": 110
+                "value": 100
               },
               {
                 "id": "custom.align",
@@ -1227,8 +1235,7 @@
               {
                 "id": "custom.cellOptions",
                 "value": {
-                  "mode": "basic",
-                  "type": "color-background"
+                  "type": "color-text"
                 }
               },
               {
@@ -1322,7 +1329,7 @@
             "properties": [
               {
                 "id": "custom.width",
-                "value": 120
+                "value": 110
               },
               {
                 "id": "custom.align",
@@ -1331,13 +1338,12 @@
               {
                 "id": "custom.cellOptions",
                 "value": {
-                  "mode": "basic",
-                  "type": "color-background"
+                  "type": "color-text"
                 }
               },
               {
                 "id": "custom.inspect",
-                "value": true
+                "value": false
               },
               {
                 "id": "custom.filterable",
@@ -1351,10 +1357,20 @@
                     "options": {
                       "pattern": ".*",
                       "result": {
-                        "text": "View",
-                        "color": "#1F60C4"
+                        "text": "\ud83d\udd0d View",
+                        "color": "#A78BFA"
                       }
                     }
+                  }
+                ]
+              },
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "\ud83d\udd0d Inspect Log & Trace Payload in Explore",
+                    "url": "/grafana/explore?left=%7B%22datasource%22:%22openautomate-loki%22,%22queries%22:%5B%7B%22refId%22:%22A%22,%22expr%22:%22%7Bcontainer%3D%5C%22${__data.fields.SOURCE}%5C%22%7D%20%7C~%20%60${__data.fields.LOGGER}%60%22%7D%5D,%22range%22:%7B%22from%22:%22${__from}%22,%22to%22:%22${__to}%22%7D%7D",
+                    "targetBlank": true
                   }
                 ]
               }
