@@ -16,14 +16,14 @@
       "type": "dashboards"
     }
   ],
-  "liveNow": false,
+  "liveNow": true,
   "panels": [
     {
       "collapsed": false,
       "gridPos": { "h": 3, "w": 24, "x": 0, "y": 0 },
       "id": 100,
       "options": {
-        "content": "<div style=\"display: flex; justify-content: space-between; align-items: center; padding: 12px 18px; background: linear-gradient(135deg, rgba(24, 27, 36, 0.95) 0%, rgba(13, 16, 23, 0.95) 100%); border-left: 4px solid #FADE2A; border-radius: 8px; box-shadow: 0 4px 14px rgba(0,0,0,0.35);\">\n  <div>\n    <h3 style=\"margin: 0 0 4px 0; color: #FFFFFF; font-size: 18px; font-weight: 600; display: flex; align-items: center; gap: 8px;\">\n      <span>📜</span> OpenAutomate Centralized Application Logging & LogQL Console\n      <span style=\"font-size: 11px; font-weight: 700; background: rgba(250, 222, 42, 0.2); color: #FADE2A; border: 1px solid #FADE2A; padding: 2px 8px; border-radius: 12px; margin-left: 8px;\">LOKI + ALLOY STREAM</span>\n    </h3>\n    <div style=\"font-size: 12px; color: #8F9BB3;\">\n      Aggregator: <strong style=\"color: #E4E7EB;\">Grafana Loki v3.2.0</strong> | Collector: <span style=\"color: #73BF69;\">Grafana Alloy Ingest Pipeline</span> | Target: <strong style=\"color: #5794F2;\">Control Plane & Grid Fleet</strong>\n    </div>\n  </div>\n  <div style=\"display: flex; gap: 8px;\">\n    <a href=\"/grafana/d/oam-exec-slo\" style=\"background: #1F232D; color: #5794F2; border: 1px solid rgba(87, 148, 242, 0.3); padding: 5px 12px; border-radius: 6px; font-size: 12px; font-weight: 500; text-decoration: none;\">📊 Executive SLO</a>\n    <a href=\"/grafana/d/oam-worker-grid\" style=\"background: #1F232D; color: #73BF69; border: 1px solid rgba(115, 191, 105, 0.3); padding: 5px 12px; border-radius: 6px; font-size: 12px; font-weight: 500; text-decoration: none;\">⚡ Worker Grid</a>\n    <a href=\"/grafana/d/oam-ctrl-jvm\" style=\"background: #1F232D; color: #FADE2A; border: 1px solid rgba(250, 222, 42, 0.3); padding: 5px 12px; border-radius: 6px; font-size: 12px; font-weight: 500; text-decoration: none;\">☕ Control Plane JVM</a>\n    <a href=\"/grafana/d/oam-postgres\" style=\"background: #1F232D; color: #B877D9; border: 1px solid rgba(184, 119, 217, 0.3); padding: 5px 12px; border-radius: 6px; font-size: 12px; font-weight: 500; text-decoration: none;\">🐘 PostgreSQL</a>\n  </div>\n</div>",
+        "content": "<div style=\"display: flex; justify-content: space-between; align-items: center; padding: 12px 18px; background: linear-gradient(135deg, rgba(24, 27, 36, 0.95) 0%, rgba(13, 16, 23, 0.95) 100%); border-left: 4px solid #5794F2; border-radius: 8px; box-shadow: 0 4px 14px rgba(0,0,0,0.35);\">\n  <div>\n    <h3 style=\"margin: 0 0 4px 0; color: #FFFFFF; font-size: 18px; font-weight: 600; display: flex; align-items: center; gap: 8px;\">\n      <span>📜</span> OpenAutomate Centralized Application Logging & LogQL Console\n      <span style=\"font-size: 11px; font-weight: 700; background: rgba(87, 148, 242, 0.2); color: #5794F2; border: 1px solid #5794F2; padding: 2px 8px; border-radius: 12px; margin-left: 8px;\">ENTERPRISE LOG EXPLORER</span>\n    </h3>\n    <div style=\"font-size: 12px; color: #8F9BB3;\">\n      Active Filter: <strong style=\"color: #E4E7EB;\">$service</strong> | Severity: <span style=\"color: #FADE2A;\">$level</span> | Search: <span style=\"color: #73BF69;\">${search:-none}</span> | Engine: <strong style=\"color: #5794F2;\">Grafana Loki v3.2.0 + Alloy</strong>\n    </div>\n  </div>\n  <div style=\"display: flex; gap: 8px;\">\n    <a href=\"/grafana/d/oam-exec-slo\" style=\"background: #1F232D; color: #5794F2; border: 1px solid rgba(87, 148, 242, 0.3); padding: 5px 12px; border-radius: 6px; font-size: 12px; font-weight: 500; text-decoration: none;\">📊 Executive SLO</a>\n    <a href=\"/grafana/d/oam-worker-grid\" style=\"background: #1F232D; color: #73BF69; border: 1px solid rgba(115, 191, 105, 0.3); padding: 5px 12px; border-radius: 6px; font-size: 12px; font-weight: 500; text-decoration: none;\">⚡ Worker Grid</a>\n    <a href=\"/grafana/d/oam-ctrl-jvm\" style=\"background: #1F232D; color: #FADE2A; border: 1px solid rgba(250, 222, 42, 0.3); padding: 5px 12px; border-radius: 6px; font-size: 12px; font-weight: 500; text-decoration: none;\">☕ Control Plane JVM</a>\n    <a href=\"/grafana/d/oam-postgres\" style=\"background: #1F232D; color: #B877D9; border: 1px solid rgba(184, 119, 217, 0.3); padding: 5px 12px; border-radius: 6px; font-size: 12px; font-weight: 500; text-decoration: none;\">🐘 PostgreSQL</a>\n  </div>\n</div>",
         "mode": "html"
       },
       "title": "",
@@ -31,10 +31,163 @@
       "type": "text"
     },
     {
+      "datasource": { "type": "loki", "uid": "openautomate-loki" },
+      "fieldConfig": {
+        "defaults": {
+          "color": { "fixedColor": "#5794F2", "mode": "fixed" },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [{ "color": "#5794F2", "value": null }]
+          },
+          "unit": "short"
+        }
+      },
+      "gridPos": { "h": 4, "w": 5, "x": 0, "y": 3 },
+      "id": 1,
+      "options": {
+        "colorMode": "value",
+        "graphMode": "area",
+        "justifyMode": "auto",
+        "reduceOptions": { "calcs": ["lastNotNull"], "values": false },
+        "textMode": "auto"
+      },
+      "title": "Matching Log Events",
+      "type": "stat",
+      "targets": [
+        {
+          "expr": "sum(count_over_time({environment=~\"$environment\", service=~\"$service\", level=~\"$level\"} |~ \"$search\" [$__range])) or vector(0)",
+          "legendFormat": "Matching Logs"
+        }
+      ]
+    },
+    {
+      "datasource": { "type": "loki", "uid": "openautomate-loki" },
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "thresholds" },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "#73BF69", "value": null },
+              { "color": "#F2495C", "value": 1 }
+            ]
+          },
+          "unit": "short"
+        }
+      },
+      "gridPos": { "h": 4, "w": 5, "x": 5, "y": 3 },
+      "id": 2,
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "reduceOptions": { "calcs": ["lastNotNull"], "values": false },
+        "textMode": "auto"
+      },
+      "title": "Errors & Critical Events",
+      "type": "stat",
+      "targets": [
+        {
+          "expr": "sum(count_over_time({environment=~\"$environment\", service=~\"$service\", level=~\"(?i)ERROR|FATAL\"} |~ \"$search\" [$__range])) or vector(0)",
+          "legendFormat": "Error Events"
+        }
+      ]
+    },
+    {
+      "datasource": { "type": "loki", "uid": "openautomate-loki" },
+      "fieldConfig": {
+        "defaults": {
+          "color": { "fixedColor": "#FADE2A", "mode": "fixed" },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [{ "color": "#FADE2A", "value": null }]
+          },
+          "unit": "short"
+        }
+      },
+      "gridPos": { "h": 4, "w": 5, "x": 10, "y": 3 },
+      "id": 3,
+      "options": {
+        "colorMode": "value",
+        "graphMode": "area",
+        "justifyMode": "auto",
+        "reduceOptions": { "calcs": ["lastNotNull"], "values": false },
+        "textMode": "auto"
+      },
+      "title": "Warnings & Cautions",
+      "type": "stat",
+      "targets": [
+        {
+          "expr": "sum(count_over_time({environment=~\"$environment\", service=~\"$service\", level=~\"(?i)WARN.*\"} |~ \"$search\" [$__range])) or vector(0)",
+          "legendFormat": "Warnings"
+        }
+      ]
+    },
+    {
+      "datasource": { "type": "loki", "uid": "openautomate-loki" },
+      "fieldConfig": {
+        "defaults": {
+          "color": { "fixedColor": "#73BF69", "mode": "fixed" },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [{ "color": "#73BF69", "value": null }]
+          },
+          "unit": "short"
+        }
+      },
+      "gridPos": { "h": 4, "w": 5, "x": 15, "y": 3 },
+      "id": 4,
+      "options": {
+        "colorMode": "value",
+        "graphMode": "area",
+        "justifyMode": "auto",
+        "reduceOptions": { "calcs": ["lastNotNull"], "values": false },
+        "textMode": "auto"
+      },
+      "title": "Info Operational Events",
+      "type": "stat",
+      "targets": [
+        {
+          "expr": "sum(count_over_time({environment=~\"$environment\", service=~\"$service\", level=~\"(?i)INFO.*\"} |~ \"$search\" [$__range])) or vector(0)",
+          "legendFormat": "Info Events"
+        }
+      ]
+    },
+    {
+      "datasource": { "type": "loki", "uid": "openautomate-loki" },
+      "fieldConfig": {
+        "defaults": {
+          "color": { "fixedColor": "#B877D9", "mode": "fixed" },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [{ "color": "#B877D9", "value": null }]
+          },
+          "unit": "ops"
+        }
+      },
+      "gridPos": { "h": 4, "w": 4, "x": 20, "y": 3 },
+      "id": 5,
+      "options": {
+        "colorMode": "value",
+        "graphMode": "area",
+        "justifyMode": "auto",
+        "reduceOptions": { "calcs": ["lastNotNull"], "values": false },
+        "textMode": "auto"
+      },
+      "title": "Current Ingestion Rate",
+      "type": "stat",
+      "targets": [
+        {
+          "expr": "sum(rate({environment=~\"$environment\", service=~\"$service\"}[1m])) or vector(0)",
+          "legendFormat": "Logs / sec"
+        }
+      ]
+    },
+    {
       "collapsed": false,
-      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 3 },
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 7 },
       "id": 101,
-      "title": "Log Ingestion Volumes & Level Distribution",
+      "title": "Log Activity Histogram & Volume Distribution by Severity",
       "type": "row"
     },
     {
@@ -47,13 +200,34 @@
             "fillOpacity": 85,
             "gradientMode": "opacity",
             "lineWidth": 1,
+            "pointSize": 5,
+            "showPoints": "auto",
+            "spanNulls": false,
             "stacking": { "group": "A", "mode": "normal" }
           },
           "unit": "ops"
-        }
+        },
+        "overrides": [
+          {
+            "matcher": { "id": "byRegexp", "options": "(?i).*error.*" },
+            "properties": [{ "id": "color", "value": { "fixedColor": "#F2495C", "mode": "fixed" } }]
+          },
+          {
+            "matcher": { "id": "byRegexp", "options": "(?i).*warn.*" },
+            "properties": [{ "id": "color", "value": { "fixedColor": "#FADE2A", "mode": "fixed" } }]
+          },
+          {
+            "matcher": { "id": "byRegexp", "options": "(?i).*info.*" },
+            "properties": [{ "id": "color", "value": { "fixedColor": "#5794F2", "mode": "fixed" } }]
+          },
+          {
+            "matcher": { "id": "byRegexp", "options": "(?i).*debug.*" },
+            "properties": [{ "id": "color", "value": { "fixedColor": "#8F9BB3", "mode": "fixed" } }]
+          }
+        ]
       },
-      "gridPos": { "h": 6, "w": 24, "x": 0, "y": 4 },
-      "id": 1,
+      "gridPos": { "h": 6, "w": 24, "x": 0, "y": 8 },
+      "id": 6,
       "options": {
         "legend": {
           "calcs": ["sum", "lastNotNull"],
@@ -63,26 +237,26 @@
         },
         "tooltip": { "mode": "multi", "sort": "desc" }
       },
-      "title": "Log Event Rate by Level (INFO, WARN, ERROR)",
+      "title": "Log Ingestion Activity Timeline by Level (Stacked)",
       "type": "timeseries",
       "targets": [
         {
-          "expr": "sum by (level) (rate({environment=~\"$environment\", service=~\"$service\"}[1m]))",
+          "expr": "sum by (level) (rate({environment=~\"$environment\", service=~\"$service\", level=~\"$level\"} |~ \"$search\" [1m]))",
           "legendFormat": "{{level}}"
         }
       ]
     },
     {
       "collapsed": false,
-      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 10 },
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 14 },
       "id": 102,
-      "title": "Live Application Log Stream (Human-Readable Format)",
+      "title": "Live Application Log Stream (Per-Container & Severity Filtered)",
       "type": "row"
     },
     {
       "datasource": { "type": "loki", "uid": "openautomate-loki" },
-      "gridPos": { "h": 16, "w": 24, "x": 0, "y": 11 },
-      "id": 2,
+      "gridPos": { "h": 18, "w": 24, "x": 0, "y": 15 },
+      "id": 7,
       "options": {
         "dedupStrategy": "none",
         "enableLogDetails": true,
@@ -93,19 +267,54 @@
         "sortOrder": "Descending",
         "wrapLogMessage": true
       },
-      "title": "Application Log Messages (Click any row to view full metadata)",
+      "title": "Application Log Messages (Click any row to expand structured trace attributes)",
       "type": "logs",
       "targets": [
         {
-          "expr": "{service=~\"$service\", environment=~\"$environment\"} | json | line_format \"{{.body}}\" | json | line_format \"[{{.level}}] [{{.logger}}] {{.message}}\"",
+          "expr": "{environment=~\"$environment\", service=~\"$service\", level=~\"$level\"} |~ \"$search\" | json | line_format \"{{if .body}}{{.body}}{{else}}{{._entry}}{{end}}\" | json | line_format \"{{if .message}}[{{.level}}] [{{.service}}] [{{.logger}}] {{.message}}{{else}}{{.body}}{{end}}\"",
+          "legendFormat": ""
+        }
+      ]
+    },
+    {
+      "collapsed": false,
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 33 },
+      "id": 103,
+      "title": "Dedicated Root-Cause Exception & Warning Explorer",
+      "type": "row"
+    },
+    {
+      "datasource": { "type": "loki", "uid": "openautomate-loki" },
+      "gridPos": { "h": 10, "w": 24, "x": 0, "y": 34 },
+      "id": 8,
+      "options": {
+        "dedupStrategy": "none",
+        "enableLogDetails": true,
+        "prettifyLogMessage": false,
+        "showCommonLabels": false,
+        "showLabels": false,
+        "showTime": true,
+        "sortOrder": "Descending",
+        "wrapLogMessage": true
+      },
+      "title": "Isolated Warnings & Errors Only (Instant Root-Cause Diagnostics)",
+      "type": "logs",
+      "targets": [
+        {
+          "expr": "{environment=~\"$environment\", service=~\"$service\", level=~\"(?i)ERROR|FATAL|WARN\"} |~ \"$search\" | json | line_format \"{{if .body}}{{.body}}{{else}}{{._entry}}{{end}}\" | json | line_format \"{{if .message}}[{{.level}}] [{{.service}}] [{{.logger}}] {{.message}}{{else}}{{.body}}{{end}}\"",
           "legendFormat": ""
         }
       ]
     }
   ],
-  "refresh": "10s",
+  "refresh": "5s",
   "schemaVersion": 39,
-  "tags": ["openautomate", "loki", "logs"],
+  "tags": [
+    "openautomate",
+    "loki",
+    "logs",
+    "explorer"
+  ],
   "templating": {
     "list": [
       {
@@ -119,21 +328,62 @@
         "type": "custom"
       },
       {
-        "current": { "text": "All", "value": ".*" },
+        "allValue": ".*",
+        "current": { "text": "All Containers / Services", "value": ".*" },
+        "description": "Filter logs by specific Docker container or service name",
+        "includeAll": true,
+        "label": "Container / Service",
+        "multi": true,
         "name": "service",
         "options": [
-          { "text": "All Services", "value": ".*" },
+          { "text": "All Containers / Services", "value": ".*" },
           { "text": "openautomate-control-plane", "value": "openautomate-control-plane" },
-          { "text": "openautomate-worker", "value": "openautomate-worker" }
+          { "text": "openautomate-worker-01", "value": "openautomate-worker-01" },
+          { "text": "openautomate-worker-02", "value": "openautomate-worker-02" },
+          { "text": "openautomate-worker-03", "value": "openautomate-worker-03" },
+          { "text": "openautomate-nginx", "value": "openautomate-nginx" },
+          { "text": "openautomate-postgres", "value": "openautomate-postgres" },
+          { "text": "openautomate-rabbitmq", "value": "openautomate-rabbitmq" },
+          { "text": "openautomate-redis-state", "value": "openautomate-redis-state" },
+          { "text": "openautomate-redis-cache", "value": "openautomate-redis-cache" },
+          { "text": "openautomate-alloy", "value": "openautomate-alloy" }
         ],
-        "query": ".*,openautomate-control-plane,openautomate-worker",
+        "query": ".*,openautomate-control-plane,openautomate-worker-01,openautomate-worker-02,openautomate-worker-03,openautomate-nginx,openautomate-postgres,openautomate-rabbitmq,openautomate-redis-state,openautomate-redis-cache,openautomate-alloy",
         "type": "custom"
+      },
+      {
+        "allValue": ".*",
+        "current": { "text": "All Severity Levels", "value": ".*" },
+        "description": "Filter by Log Severity Level (ERROR, WARN, INFO, DEBUG)",
+        "includeAll": true,
+        "label": "Log Level",
+        "multi": true,
+        "name": "level",
+        "options": [
+          { "text": "All Severity Levels", "value": ".*" },
+          { "text": "ERROR / FATAL", "value": "(?i)ERROR|FATAL" },
+          { "text": "WARN", "value": "(?i)WARN.*" },
+          { "text": "INFO", "value": "(?i)INFO.*" },
+          { "text": "DEBUG", "value": "(?i)DEBUG.*" }
+        ],
+        "query": ".*,(?i)ERROR|FATAL,(?i)WARN.*,(?i)INFO.*,(?i)DEBUG.*",
+        "type": "custom"
+      },
+      {
+        "current": { "text": "", "value": "" },
+        "description": "Substring or regex pattern search across log message text",
+        "label": "Text Search",
+        "name": "search",
+        "type": "textbox"
       }
     ]
   },
-  "time": { "from": "now-1h", "to": "now" },
+  "time": {
+    "from": "now-1h",
+    "to": "now"
+  },
   "timezone": "utc",
   "title": "Centralized Structured Logging & LogQL Search",
   "uid": "oam-loki-logs",
-  "version": 2
+  "version": 3
 }
