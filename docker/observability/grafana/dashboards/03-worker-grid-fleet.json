@@ -9,12 +9,14 @@
   "links": [
     {
       "asDropdown": true,
-      "icon": "external link",
+      "icon": "dashboard",
       "includeVars": true,
       "keepTime": true,
-      "tags": ["openautomate"],
+      "tags": [
+        "openautomate"
+      ],
       "targetBlank": false,
-      "title": "OpenAutomate Navigation",
+      "title": "OpenAutomate Dashboards",
       "type": "dashboards"
     }
   ],
@@ -22,10 +24,15 @@
   "panels": [
     {
       "collapsed": false,
-      "gridPos": { "h": 3, "w": 24, "x": 0, "y": 0 },
+      "gridPos": {
+        "h": 3,
+        "w": 24,
+        "x": 0,
+        "y": 0
+      },
       "id": 100,
       "options": {
-        "content": "<div style=\"display: flex; justify-content: space-between; align-items: center; padding: 12px 18px; background: linear-gradient(135deg, rgba(24, 27, 36, 0.95) 0%, rgba(13, 16, 23, 0.95) 100%); border-left: 4px solid #73BF69; border-radius: 8px; box-shadow: 0 4px 14px rgba(0,0,0,0.35);\">\n  <div>\n    <h3 style=\"margin: 0 0 4px 0; color: #FFFFFF; font-size: 18px; font-weight: 600; display: flex; align-items: center; gap: 8px;\">\n      <span>⚡</span> OpenAutomate Distributed Execution Grid Fleet Overview\n      <span style=\"font-size: 11px; font-weight: 700; background: rgba(115, 191, 105, 0.2); color: #73BF69; border: 1px solid #73BF69; padding: 2px 8px; border-radius: 12px; margin-left: 8px;\">PRODUCTION OPERATIONAL</span>\n    </h3>\n    <div style=\"font-size: 12px; color: #8F9BB3;\">\n      Target Host: <strong style=\"color: #E4E7EB;\">egov-oam.pune.cdac.in</strong> | Engines: <span style=\"color: #5794F2;\">Chromium</span> • <span style=\"color: #FADE2A;\">Firefox</span> • <span style=\"color: #B877D9;\">WebKit</span> | Heartbeat Interval: <strong style=\"color: #73BF69;\">10s Active Sweep</strong>\n    </div>\n  </div>\n  <div style=\"display: flex; gap: 8px;\">\n    <a href=\"/grafana/d/oam-exec-slo\" style=\"background: #1F232D; color: #5794F2; border: 1px solid rgba(87, 148, 242, 0.3); padding: 5px 12px; border-radius: 6px; font-size: 12px; font-weight: 500; text-decoration: none;\">📊 Executive SLO</a>\n    <a href=\"/grafana/d/oam-ctrl-jvm\" style=\"background: #1F232D; color: #FADE2A; border: 1px solid rgba(250, 222, 42, 0.3); padding: 5px 12px; border-radius: 6px; font-size: 12px; font-weight: 500; text-decoration: none;\">☕ Control Plane JVM</a>\n    <a href=\"/grafana/d/oam-postgres\" style=\"background: #1F232D; color: #B877D9; border: 1px solid rgba(184, 119, 217, 0.3); padding: 5px 12px; border-radius: 6px; font-size: 12px; font-weight: 500; text-decoration: none;\">🐘 PostgreSQL</a>\n    <a href=\"/grafana/d/oam-host-infra\" style=\"background: #1F232D; color: #73BF69; border: 1px solid rgba(115, 191, 105, 0.3); padding: 5px 12px; border-radius: 6px; font-size: 12px; font-weight: 500; text-decoration: none;\">🖥️ Host Infra</a>\n  </div>\n</div>",
+        "content": "<div style=\"display: flex; justify-content: space-between; align-items: center; padding: 12px 18px; background: linear-gradient(135deg, rgba(24, 27, 36, 0.95) 0%, rgba(13, 16, 23, 0.95) 100%); border-left: 4px solid #73BF69; border-radius: 8px; box-shadow: 0 4px 14px rgba(0,0,0,0.35);\">\n  <div>\n    <h3 style=\"margin: 0 0 4px 0; color: #FFFFFF; font-size: 18px; font-weight: 600; display: flex; align-items: center; gap: 8px;\">\n      <span>\u26a1</span> OpenAutomate Distributed Execution Grid Fleet Overview\n      <span style=\"font-size: 11px; font-weight: 700; background: rgba(115, 191, 105, 0.2); color: #73BF69; border: 1px solid #73BF69; padding: 2px 8px; border-radius: 12px; margin-left: 8px;\">PRODUCTION OPERATIONAL</span>\n    </h3>\n    <div style=\"font-size: 12px; color: #8F9BB3;\">\n      Target Host: <strong style=\"color: #E4E7EB;\">egov-oam.pune.cdac.in</strong> | Engines: <span style=\"color: #5794F2;\">Chromium</span> \u2022 <span style=\"color: #FADE2A;\">Firefox</span> \u2022 <span style=\"color: #B877D9;\">WebKit</span> | Heartbeat Interval: <strong style=\"color: #73BF69;\">10s Active Sweep</strong>\n    </div>\n  </div>\n  <div style=\"display: flex; gap: 8px;\">\n    <a href=\"/grafana/d/oam-exec-slo\" style=\"background: #1F232D; color: #5794F2; border: 1px solid rgba(87, 148, 242, 0.3); padding: 5px 12px; border-radius: 6px; font-size: 12px; font-weight: 500; text-decoration: none;\">\ud83d\udcca Executive SLO</a>\n    <a href=\"/grafana/d/oam-ctrl-jvm\" style=\"background: #1F232D; color: #FADE2A; border: 1px solid rgba(250, 222, 42, 0.3); padding: 5px 12px; border-radius: 6px; font-size: 12px; font-weight: 500; text-decoration: none;\">\u2615 Control Plane JVM</a>\n    <a href=\"/grafana/d/oam-postgres\" style=\"background: #1F232D; color: #B877D9; border: 1px solid rgba(184, 119, 217, 0.3); padding: 5px 12px; border-radius: 6px; font-size: 12px; font-weight: 500; text-decoration: none;\">\ud83d\udc18 PostgreSQL</a>\n    <a href=\"/grafana/d/oam-host-infra\" style=\"background: #1F232D; color: #73BF69; border: 1px solid rgba(115, 191, 105, 0.3); padding: 5px 12px; border-radius: 6px; font-size: 12px; font-weight: 500; text-decoration: none;\">\ud83d\udda5\ufe0f Host Infra</a>\n  </div>\n</div>",
         "mode": "html"
       },
       "title": "",
@@ -33,28 +40,52 @@
       "type": "text"
     },
     {
-      "datasource": { "type": "prometheus", "uid": "openautomate-prometheus" },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "openautomate-prometheus"
+      },
       "fieldConfig": {
         "defaults": {
-          "color": { "mode": "thresholds" },
+          "color": {
+            "mode": "thresholds"
+          },
           "max": 1,
           "min": 0,
           "thresholds": {
             "mode": "absolute",
             "steps": [
-              { "color": "#F2495C", "value": null },
-              { "color": "#FADE2A", "value": 0.95 },
-              { "color": "#73BF69", "value": 0.995 }
+              {
+                "color": "#F2495C",
+                "value": null
+              },
+              {
+                "color": "#FADE2A",
+                "value": 0.95
+              },
+              {
+                "color": "#73BF69",
+                "value": 0.995
+              }
             ]
           },
           "unit": "percentunit"
         }
       },
-      "gridPos": { "h": 5, "w": 5, "x": 0, "y": 3 },
+      "gridPos": {
+        "h": 5,
+        "w": 5,
+        "x": 0,
+        "y": 3
+      },
       "id": 1,
       "options": {
         "orientation": "auto",
-        "reduceOptions": { "calcs": ["lastNotNull"], "values": false },
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "values": false
+        },
         "showThresholdLabels": false,
         "showThresholdMarkers": true
       },
@@ -68,27 +99,49 @@
       ]
     },
     {
-      "datasource": { "type": "prometheus", "uid": "openautomate-prometheus" },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "openautomate-prometheus"
+      },
       "fieldConfig": {
         "defaults": {
-          "color": { "fixedColor": "#73BF69", "mode": "fixed" },
+          "color": {
+            "fixedColor": "#73BF69",
+            "mode": "fixed"
+          },
           "thresholds": {
             "mode": "absolute",
             "steps": [
-              { "color": "#F2495C", "value": null },
-              { "color": "#73BF69", "value": 1 }
+              {
+                "color": "#F2495C",
+                "value": null
+              },
+              {
+                "color": "#73BF69",
+                "value": 1
+              }
             ]
           },
           "unit": "short"
         }
       },
-      "gridPos": { "h": 5, "w": 5, "x": 5, "y": 3 },
+      "gridPos": {
+        "h": 5,
+        "w": 5,
+        "x": 5,
+        "y": 3
+      },
       "id": 2,
       "options": {
         "colorMode": "value",
         "graphMode": "area",
         "justifyMode": "auto",
-        "reduceOptions": { "calcs": ["lastNotNull"], "values": false },
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "values": false
+        },
         "textMode": "auto"
       },
       "title": "Healthy Available Workers",
@@ -101,26 +154,45 @@
       ]
     },
     {
-      "datasource": { "type": "prometheus", "uid": "openautomate-prometheus" },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "openautomate-prometheus"
+      },
       "fieldConfig": {
         "defaults": {
-          "color": { "fixedColor": "#5794F2", "mode": "fixed" },
+          "color": {
+            "fixedColor": "#5794F2",
+            "mode": "fixed"
+          },
           "thresholds": {
             "mode": "absolute",
             "steps": [
-              { "color": "#5794F2", "value": null }
+              {
+                "color": "#5794F2",
+                "value": null
+              }
             ]
           },
           "unit": "short"
         }
       },
-      "gridPos": { "h": 5, "w": 5, "x": 10, "y": 3 },
+      "gridPos": {
+        "h": 5,
+        "w": 5,
+        "x": 10,
+        "y": 3
+      },
       "id": 3,
       "options": {
         "colorMode": "value",
         "graphMode": "area",
         "justifyMode": "auto",
-        "reduceOptions": { "calcs": ["lastNotNull"], "values": false },
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "values": false
+        },
         "textMode": "auto"
       },
       "title": "Registered Active Capacity",
@@ -133,28 +205,53 @@
       ]
     },
     {
-      "datasource": { "type": "prometheus", "uid": "openautomate-prometheus" },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "openautomate-prometheus"
+      },
       "fieldConfig": {
         "defaults": {
-          "color": { "fixedColor": "#FADE2A", "mode": "fixed" },
+          "color": {
+            "fixedColor": "#FADE2A",
+            "mode": "fixed"
+          },
           "thresholds": {
             "mode": "absolute",
             "steps": [
-              { "color": "#73BF69", "value": null },
-              { "color": "#FADE2A", "value": 5 },
-              { "color": "#F2495C", "value": 15 }
+              {
+                "color": "#73BF69",
+                "value": null
+              },
+              {
+                "color": "#FADE2A",
+                "value": 5
+              },
+              {
+                "color": "#F2495C",
+                "value": 15
+              }
             ]
           },
           "unit": "short"
         }
       },
-      "gridPos": { "h": 5, "w": 5, "x": 15, "y": 3 },
+      "gridPos": {
+        "h": 5,
+        "w": 5,
+        "x": 15,
+        "y": 3
+      },
       "id": 4,
       "options": {
         "colorMode": "value",
         "graphMode": "area",
         "justifyMode": "auto",
-        "reduceOptions": { "calcs": ["lastNotNull"], "values": false },
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "values": false
+        },
         "textMode": "auto"
       },
       "title": "Active Browser Executions",
@@ -167,26 +264,45 @@
       ]
     },
     {
-      "datasource": { "type": "prometheus", "uid": "openautomate-prometheus" },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "openautomate-prometheus"
+      },
       "fieldConfig": {
         "defaults": {
-          "color": { "fixedColor": "#B877D9", "mode": "fixed" },
+          "color": {
+            "fixedColor": "#B877D9",
+            "mode": "fixed"
+          },
           "thresholds": {
             "mode": "absolute",
             "steps": [
-              { "color": "#B877D9", "value": null }
+              {
+                "color": "#B877D9",
+                "value": null
+              }
             ]
           },
           "unit": "ops"
         }
       },
-      "gridPos": { "h": 5, "w": 4, "x": 20, "y": 3 },
+      "gridPos": {
+        "h": 5,
+        "w": 4,
+        "x": 20,
+        "y": 3
+      },
       "id": 5,
       "options": {
         "colorMode": "value",
         "graphMode": "area",
         "justifyMode": "auto",
-        "reduceOptions": { "calcs": ["lastNotNull"], "values": false },
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "values": false
+        },
         "textMode": "auto"
       },
       "title": "Grid Recovery Sweeps",
@@ -200,16 +316,26 @@
     },
     {
       "collapsed": false,
-      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 8 },
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 8
+      },
       "id": 101,
       "title": "Worker Fleet Continuity & Health Timelines",
       "type": "row"
     },
     {
-      "datasource": { "type": "prometheus", "uid": "openautomate-prometheus" },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "openautomate-prometheus"
+      },
       "fieldConfig": {
         "defaults": {
-          "color": { "mode": "thresholds" },
+          "color": {
+            "mode": "thresholds"
+          },
           "custom": {
             "fillOpacity": 80,
             "lineWidth": 1,
@@ -218,8 +344,14 @@
           "mappings": [
             {
               "options": {
-                "0": { "color": "#F2495C", "text": "HEARTBEAT LOST (0)" },
-                "1": { "color": "#73BF69", "text": "AVAILABLE (1)" }
+                "0": {
+                  "color": "#F2495C",
+                  "text": "HEARTBEAT LOST (0)"
+                },
+                "1": {
+                  "color": "#73BF69",
+                  "text": "AVAILABLE (1)"
+                }
               },
               "type": "value"
             }
@@ -227,21 +359,38 @@
           "thresholds": {
             "mode": "absolute",
             "steps": [
-              { "color": "#F2495C", "value": null },
-              { "color": "#73BF69", "value": 1 }
+              {
+                "color": "#F2495C",
+                "value": null
+              },
+              {
+                "color": "#73BF69",
+                "value": 1
+              }
             ]
           }
         }
       },
-      "gridPos": { "h": 7, "w": 14, "x": 0, "y": 9 },
+      "gridPos": {
+        "h": 7,
+        "w": 14,
+        "x": 0,
+        "y": 9
+      },
       "id": 6,
       "options": {
         "alignValue": "center",
-        "legend": { "displayMode": "list", "placement": "bottom" },
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
         "mergeValues": true,
         "rowHeight": 0.85,
         "showValue": "auto",
-        "tooltip": { "mode": "single", "sort": "none" }
+        "tooltip": {
+          "mode": "single",
+          "sort": "none"
+        }
       },
       "title": "Worker Continuous Availability State Timeline (1.0 = Available)",
       "type": "state-timeline",
@@ -253,28 +402,52 @@
       ]
     },
     {
-      "datasource": { "type": "prometheus", "uid": "openautomate-prometheus" },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "openautomate-prometheus"
+      },
       "fieldConfig": {
         "defaults": {
-          "color": { "mode": "thresholds" },
+          "color": {
+            "mode": "thresholds"
+          },
           "custom": {},
           "thresholds": {
             "mode": "absolute",
             "steps": [
-              { "color": "#73BF69", "value": null },
-              { "color": "#FADE2A", "value": 15 },
-              { "color": "#F2495C", "value": 30 }
+              {
+                "color": "#73BF69",
+                "value": null
+              },
+              {
+                "color": "#FADE2A",
+                "value": 15
+              },
+              {
+                "color": "#F2495C",
+                "value": 30
+              }
             ]
           },
           "unit": "s"
         }
       },
-      "gridPos": { "h": 7, "w": 10, "x": 14, "y": 9 },
+      "gridPos": {
+        "h": 7,
+        "w": 10,
+        "x": 14,
+        "y": 9
+      },
       "id": 7,
       "options": {
         "displayMode": "gradient",
         "orientation": "horizontal",
-        "reduceOptions": { "calcs": ["lastNotNull"], "values": false },
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "values": false
+        },
         "showUnfilled": true,
         "valueMode": "color"
       },
@@ -289,30 +462,67 @@
     },
     {
       "collapsed": false,
-      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 16 },
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 16
+      },
       "id": 102,
       "title": "Browser Execution Dynamics & Concurrency",
       "type": "row"
     },
     {
-      "datasource": { "type": "prometheus", "uid": "openautomate-prometheus" },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "openautomate-prometheus"
+      },
       "fieldConfig": {
         "defaults": {
-          "color": { "mode": "palette-classic" },
+          "color": {
+            "mode": "palette-classic"
+          },
           "custom": {
-            "hideFrom": { "legend": false, "tooltip": false, "viz": false }
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            }
           },
           "unit": "short"
         }
       },
-      "gridPos": { "h": 7, "w": 7, "x": 0, "y": 17 },
+      "gridPos": {
+        "h": 7,
+        "w": 7,
+        "x": 0,
+        "y": 17
+      },
       "id": 8,
       "options": {
-        "displayLabels": ["name", "percent"],
-        "legend": { "displayMode": "table", "placement": "bottom", "values": ["value", "percent"] },
+        "displayLabels": [
+          "name",
+          "percent"
+        ],
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "values": [
+            "value",
+            "percent"
+          ]
+        },
         "pieType": "donut",
-        "reduceOptions": { "calcs": ["lastNotNull"], "values": false },
-        "tooltip": { "mode": "single", "sort": "none" }
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "values": false
+        },
+        "tooltip": {
+          "mode": "single",
+          "sort": "none"
+        }
       },
       "title": "Browser Engine Capacity Share",
       "type": "piechart",
@@ -324,10 +534,15 @@
       ]
     },
     {
-      "datasource": { "type": "prometheus", "uid": "openautomate-prometheus" },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "openautomate-prometheus"
+      },
       "fieldConfig": {
         "defaults": {
-          "color": { "mode": "palette-classic" },
+          "color": {
+            "mode": "palette-classic"
+          },
           "custom": {
             "drawStyle": "line",
             "fillOpacity": 20,
@@ -337,21 +552,35 @@
             "pointSize": 5,
             "showPoints": "auto",
             "spanNulls": false,
-            "thresholdsStyle": { "mode": "off" }
+            "thresholdsStyle": {
+              "mode": "off"
+            }
           },
           "unit": "short"
         }
       },
-      "gridPos": { "h": 7, "w": 17, "x": 7, "y": 17 },
+      "gridPos": {
+        "h": 7,
+        "w": 17,
+        "x": 7,
+        "y": 17
+      },
       "id": 9,
       "options": {
         "legend": {
-          "calcs": ["lastNotNull", "max", "mean"],
+          "calcs": [
+            "lastNotNull",
+            "max",
+            "mean"
+          ],
           "displayMode": "table",
           "placement": "bottom",
           "showLegend": true
         },
-        "tooltip": { "mode": "multi", "sort": "desc" }
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
       },
       "title": "Active Browser Execution Sessions by Engine",
       "type": "timeseries",
@@ -364,16 +593,26 @@
     },
     {
       "collapsed": false,
-      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 24 },
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 24
+      },
       "id": 103,
       "title": "Worker Resource Footprint & Recovery Operations",
       "type": "row"
     },
     {
-      "datasource": { "type": "prometheus", "uid": "openautomate-prometheus" },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "openautomate-prometheus"
+      },
       "fieldConfig": {
         "defaults": {
-          "color": { "mode": "palette-classic" },
+          "color": {
+            "mode": "palette-classic"
+          },
           "custom": {
             "drawStyle": "line",
             "fillOpacity": 15,
@@ -385,16 +624,28 @@
           "unit": "bytes"
         }
       },
-      "gridPos": { "h": 7, "w": 12, "x": 0, "y": 25 },
+      "gridPos": {
+        "h": 7,
+        "w": 12,
+        "x": 0,
+        "y": 25
+      },
       "id": 10,
       "options": {
         "legend": {
-          "calcs": ["lastNotNull", "max", "mean"],
+          "calcs": [
+            "lastNotNull",
+            "max",
+            "mean"
+          ],
           "displayMode": "table",
           "placement": "bottom",
           "showLegend": true
         },
-        "tooltip": { "mode": "multi", "sort": "desc" }
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
       },
       "title": "Worker Container Working Set Memory (cgroup)",
       "type": "timeseries",
@@ -406,10 +657,15 @@
       ]
     },
     {
-      "datasource": { "type": "prometheus", "uid": "openautomate-prometheus" },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "openautomate-prometheus"
+      },
       "fieldConfig": {
         "defaults": {
-          "color": { "mode": "palette-classic" },
+          "color": {
+            "mode": "palette-classic"
+          },
           "custom": {
             "drawStyle": "line",
             "fillOpacity": 15,
@@ -421,16 +677,27 @@
           "unit": "ops"
         }
       },
-      "gridPos": { "h": 7, "w": 12, "x": 12, "y": 25 },
+      "gridPos": {
+        "h": 7,
+        "w": 12,
+        "x": 12,
+        "y": 25
+      },
       "id": 11,
       "options": {
         "legend": {
-          "calcs": ["lastNotNull", "max"],
+          "calcs": [
+            "lastNotNull",
+            "max"
+          ],
           "displayMode": "table",
           "placement": "bottom",
           "showLegend": true
         },
-        "tooltip": { "mode": "multi", "sort": "desc" }
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
       },
       "title": "Grid Recovery Sweeper Actions & Evictions",
       "type": "timeseries",

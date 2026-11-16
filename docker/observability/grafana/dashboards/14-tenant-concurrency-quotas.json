@@ -4,9 +4,22 @@
   },
   "editable": true,
   "fiscalYearStartMonth": 0,
-  "graphTooltip": 2,
+  "graphTooltip": 1,
   "id": null,
-  "links": [],
+  "links": [
+    {
+      "asDropdown": true,
+      "icon": "dashboard",
+      "includeVars": true,
+      "keepTime": true,
+      "tags": [
+        "openautomate"
+      ],
+      "targetBlank": false,
+      "title": "OpenAutomate Dashboards",
+      "type": "dashboards"
+    }
+  ],
   "liveNow": false,
   "panels": [
     {
@@ -30,15 +43,7 @@
         "defaults": {
           "custom": {
             "drawStyle": "line",
-            "fillOpacity": 25,
-            "lineInterpolation": "smooth",
-            "lineWidth": 2,
-            "gradientMode": "opacity",
-            "spanNulls": false,
-            "pointSize": 5,
-            "thresholdsStyle": {
-              "mode": "line"
-            }
+            "fillOpacity": 15
           },
           "unit": "percentunit",
           "min": 0,
@@ -59,9 +64,6 @@
                 "value": 0.95
               }
             ]
-          },
-          "color": {
-            "mode": "palette-classic"
           }
         }
       },
@@ -79,8 +81,7 @@
           "expr": "openautomate_project_quota_allocated{project_id=~\"$project_id\"} / openautomate_project_quota_limit{project_id=~\"$project_id\"}",
           "legendFormat": "{{project_id}} Quota Ratio"
         }
-      ],
-      "options": {}
+      ]
     },
     {
       "datasource": {
@@ -96,21 +97,9 @@
                 4,
                 4
               ]
-            },
-            "lineInterpolation": "smooth",
-            "lineWidth": 2,
-            "fillOpacity": 25,
-            "gradientMode": "opacity",
-            "spanNulls": false,
-            "pointSize": 5,
-            "thresholdsStyle": {
-              "mode": "line"
             }
           },
-          "unit": "short",
-          "color": {
-            "mode": "palette-classic"
-          }
+          "unit": "short"
         }
       },
       "gridPos": {
@@ -131,8 +120,7 @@
           "expr": "openautomate_project_quota_limit{project_id=~\"$project_id\"}",
           "legendFormat": "Limit - {{project_id}}"
         }
-      ],
-      "options": {}
+      ]
     },
     {
       "datasource": {
@@ -142,16 +130,7 @@
       "fieldConfig": {
         "defaults": {
           "custom": {
-            "drawStyle": "line",
-            "lineInterpolation": "smooth",
-            "lineWidth": 2,
-            "fillOpacity": 25,
-            "gradientMode": "opacity",
-            "spanNulls": false,
-            "pointSize": 5,
-            "thresholdsStyle": {
-              "mode": "line"
-            }
+            "drawStyle": "bars"
           },
           "unit": "ops",
           "color": {
@@ -174,8 +153,7 @@
           "expr": "rate(openautomate_quota_starvation_total{project_id=~\"$project_id\"}[5m])",
           "legendFormat": "Starvation Rate - {{project_id}}"
         }
-      ],
-      "options": {}
+      ]
     },
     {
       "datasource": {
@@ -185,16 +163,7 @@
       "fieldConfig": {
         "defaults": {
           "custom": {
-            "drawStyle": "line",
-            "lineInterpolation": "smooth",
-            "lineWidth": 2,
-            "fillOpacity": 25,
-            "gradientMode": "opacity",
-            "spanNulls": false,
-            "pointSize": 5,
-            "thresholdsStyle": {
-              "mode": "line"
-            }
+            "drawStyle": "line"
           },
           "unit": "ops",
           "color": {
@@ -217,8 +186,7 @@
           "expr": "rate(openautomate_quota_reconciliation_drift_total[1h])",
           "legendFormat": "Drift Events / sec"
         }
-      ],
-      "options": {}
+      ]
     }
   ],
   "refresh": "10s",

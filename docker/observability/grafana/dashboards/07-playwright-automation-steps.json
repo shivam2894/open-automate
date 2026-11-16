@@ -4,9 +4,22 @@
   },
   "editable": true,
   "fiscalYearStartMonth": 0,
-  "graphTooltip": 2,
+  "graphTooltip": 1,
   "id": null,
-  "links": [],
+  "links": [
+    {
+      "asDropdown": true,
+      "icon": "dashboard",
+      "includeVars": true,
+      "keepTime": true,
+      "tags": [
+        "openautomate"
+      ],
+      "targetBlank": false,
+      "title": "OpenAutomate Dashboards",
+      "type": "dashboards"
+    }
+  ],
   "liveNow": false,
   "panels": [
     {
@@ -29,21 +42,9 @@
       "fieldConfig": {
         "defaults": {
           "custom": {
-            "drawStyle": "line",
-            "lineInterpolation": "smooth",
-            "lineWidth": 2,
-            "fillOpacity": 25,
-            "gradientMode": "opacity",
-            "spanNulls": false,
-            "pointSize": 5,
-            "thresholdsStyle": {
-              "mode": "line"
-            }
+            "drawStyle": "line"
           },
-          "unit": "ops",
-          "color": {
-            "mode": "palette-classic"
-          }
+          "unit": "ops"
         }
       },
       "gridPos": {
@@ -60,8 +61,7 @@
           "expr": "sum by (action) (rate(openautomate_step_duration_seconds_count[5m]))",
           "legendFormat": "{{action}}"
         }
-      ],
-      "options": {}
+      ]
     },
     {
       "datasource": {
@@ -89,22 +89,7 @@
               }
             ]
           },
-          "unit": "percentunit",
-          "custom": {
-            "drawStyle": "line",
-            "lineInterpolation": "smooth",
-            "lineWidth": 2,
-            "fillOpacity": 25,
-            "gradientMode": "opacity",
-            "spanNulls": false,
-            "pointSize": 5,
-            "thresholdsStyle": {
-              "mode": "line"
-            }
-          },
-          "color": {
-            "mode": "palette-classic"
-          }
+          "unit": "percentunit"
         }
       },
       "gridPos": {
@@ -121,8 +106,7 @@
           "expr": "sum by (action) (rate(openautomate_step_duration_seconds_count{status=~\"FAILED|ERROR\"}[5m])) / clamp_min(sum by (action) (rate(openautomate_step_duration_seconds_count[5m])), 0.001)",
           "legendFormat": "{{action}} Failure Rate"
         }
-      ],
-      "options": {}
+      ]
     },
     {
       "collapsed": false,
@@ -144,21 +128,9 @@
       "fieldConfig": {
         "defaults": {
           "custom": {
-            "drawStyle": "line",
-            "lineInterpolation": "smooth",
-            "lineWidth": 2,
-            "fillOpacity": 25,
-            "gradientMode": "opacity",
-            "spanNulls": false,
-            "pointSize": 5,
-            "thresholdsStyle": {
-              "mode": "line"
-            }
+            "drawStyle": "line"
           },
-          "unit": "ops",
-          "color": {
-            "mode": "palette-classic"
-          }
+          "unit": "ops"
         }
       },
       "gridPos": {
@@ -175,8 +147,7 @@
           "expr": "sum by (strategy, outcome) (rate(openautomate_locator_strategy_attempts_total[5m]))",
           "legendFormat": "{{strategy}} ({{outcome}})"
         }
-      ],
-      "options": {}
+      ]
     },
     {
       "datasource": {
@@ -186,21 +157,9 @@
       "fieldConfig": {
         "defaults": {
           "custom": {
-            "drawStyle": "line",
-            "lineInterpolation": "smooth",
-            "lineWidth": 2,
-            "fillOpacity": 25,
-            "gradientMode": "opacity",
-            "spanNulls": false,
-            "pointSize": 5,
-            "thresholdsStyle": {
-              "mode": "line"
-            }
+            "drawStyle": "line"
           },
-          "unit": "s",
-          "color": {
-            "mode": "palette-classic"
-          }
+          "unit": "s"
         }
       },
       "gridPos": {
@@ -217,8 +176,7 @@
           "expr": "histogram_quantile(0.95, sum by (le, action) (rate(openautomate_step_duration_seconds_bucket[5m])))",
           "legendFormat": "{{action}} p95"
         }
-      ],
-      "options": {}
+      ]
     }
   ],
   "refresh": "10s",

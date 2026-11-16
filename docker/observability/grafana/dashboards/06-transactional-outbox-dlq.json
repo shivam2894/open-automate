@@ -4,9 +4,22 @@
   },
   "editable": true,
   "fiscalYearStartMonth": 0,
-  "graphTooltip": 2,
+  "graphTooltip": 1,
   "id": null,
-  "links": [],
+  "links": [
+    {
+      "asDropdown": true,
+      "icon": "dashboard",
+      "includeVars": true,
+      "keepTime": true,
+      "tags": [
+        "openautomate"
+      ],
+      "targetBlank": false,
+      "title": "OpenAutomate Dashboards",
+      "type": "dashboards"
+    }
+  ],
   "liveNow": false,
   "panels": [
     {
@@ -32,21 +45,9 @@
             "drawStyle": "line",
             "stacking": {
               "mode": "normal"
-            },
-            "lineInterpolation": "smooth",
-            "lineWidth": 2,
-            "fillOpacity": 25,
-            "gradientMode": "opacity",
-            "spanNulls": false,
-            "pointSize": 5,
-            "thresholdsStyle": {
-              "mode": "line"
             }
           },
-          "unit": "short",
-          "color": {
-            "mode": "palette-classic"
-          }
+          "unit": "short"
         }
       },
       "gridPos": {
@@ -63,8 +64,7 @@
           "expr": "openautomate_outbox_queue_depth",
           "legendFormat": "{{status}}"
         }
-      ],
-      "options": {}
+      ]
     },
     {
       "datasource": {
@@ -90,8 +90,7 @@
               }
             ]
           },
-          "unit": "s",
-          "custom": {}
+          "unit": "s"
         }
       },
       "gridPos": {
@@ -103,9 +102,7 @@
       "id": 2,
       "options": {
         "colorMode": "background",
-        "justifyMode": "center",
-        "graphMode": "area",
-        "textMode": "auto"
+        "justifyMode": "center"
       },
       "title": "Oldest Unpublished Message Age (Alerts 3 & 4)",
       "type": "stat",
@@ -124,21 +121,9 @@
       "fieldConfig": {
         "defaults": {
           "custom": {
-            "drawStyle": "line",
-            "lineInterpolation": "smooth",
-            "lineWidth": 2,
-            "fillOpacity": 25,
-            "gradientMode": "opacity",
-            "spanNulls": false,
-            "pointSize": 5,
-            "thresholdsStyle": {
-              "mode": "line"
-            }
+            "drawStyle": "line"
           },
-          "unit": "s",
-          "color": {
-            "mode": "palette-classic"
-          }
+          "unit": "s"
         }
       },
       "gridPos": {
@@ -155,8 +140,7 @@
           "expr": "histogram_quantile(0.95, rate(openautomate_outbox_relay_latency_seconds_bucket[5m]))",
           "legendFormat": "p95 Relay Latency"
         }
-      ],
-      "options": {}
+      ]
     },
     {
       "collapsed": false,
@@ -178,21 +162,9 @@
       "fieldConfig": {
         "defaults": {
           "custom": {
-            "drawStyle": "line",
-            "lineInterpolation": "smooth",
-            "lineWidth": 2,
-            "fillOpacity": 25,
-            "gradientMode": "opacity",
-            "spanNulls": false,
-            "pointSize": 5,
-            "thresholdsStyle": {
-              "mode": "line"
-            }
+            "drawStyle": "line"
           },
-          "unit": "ops",
-          "color": {
-            "mode": "palette-classic"
-          }
+          "unit": "ops"
         }
       },
       "gridPos": {
@@ -209,8 +181,7 @@
           "expr": "rate(openautomate_outbox_dead_letter_total[5m])",
           "legendFormat": "{{reason}}"
         }
-      ],
-      "options": {}
+      ]
     },
     {
       "datasource": {
@@ -219,8 +190,7 @@
       },
       "fieldConfig": {
         "defaults": {
-          "unit": "short",
-          "custom": {}
+          "unit": "short"
         }
       },
       "gridPos": {
@@ -231,10 +201,7 @@
       },
       "id": 5,
       "options": {
-        "colorMode": "background",
-        "graphMode": "area",
-        "textMode": "auto",
-        "justifyMode": "center"
+        "colorMode": "background"
       },
       "title": "DLQ Messages in Table (Alert 7)",
       "type": "stat",
@@ -253,21 +220,9 @@
       "fieldConfig": {
         "defaults": {
           "custom": {
-            "drawStyle": "line",
-            "lineInterpolation": "smooth",
-            "lineWidth": 2,
-            "fillOpacity": 25,
-            "gradientMode": "opacity",
-            "spanNulls": false,
-            "pointSize": 5,
-            "thresholdsStyle": {
-              "mode": "line"
-            }
+            "drawStyle": "line"
           },
-          "unit": "ops",
-          "color": {
-            "mode": "palette-classic"
-          }
+          "unit": "ops"
         }
       },
       "gridPos": {
@@ -284,8 +239,7 @@
           "expr": "rate(openautomate_dlq_replay_total[5m])",
           "legendFormat": "{{result}}"
         }
-      ],
-      "options": {}
+      ]
     }
   ],
   "refresh": "10s",

@@ -4,9 +4,22 @@
   },
   "editable": true,
   "fiscalYearStartMonth": 0,
-  "graphTooltip": 2,
+  "graphTooltip": 1,
   "id": null,
-  "links": [],
+  "links": [
+    {
+      "asDropdown": true,
+      "icon": "dashboard",
+      "includeVars": true,
+      "keepTime": true,
+      "tags": [
+        "openautomate"
+      ],
+      "targetBlank": false,
+      "title": "OpenAutomate Dashboards",
+      "type": "dashboards"
+    }
+  ],
   "liveNow": false,
   "panels": [
     {
@@ -29,21 +42,9 @@
       "fieldConfig": {
         "defaults": {
           "custom": {
-            "drawStyle": "line",
-            "lineInterpolation": "smooth",
-            "lineWidth": 2,
-            "fillOpacity": 25,
-            "gradientMode": "opacity",
-            "spanNulls": false,
-            "pointSize": 5,
-            "thresholdsStyle": {
-              "mode": "line"
-            }
+            "drawStyle": "line"
           },
-          "unit": "percentunit",
-          "color": {
-            "mode": "palette-classic"
-          }
+          "unit": "percentunit"
         }
       },
       "gridPos": {
@@ -60,8 +61,7 @@
           "expr": "rate(node_cpu_seconds_total{mode!=\"idle\"}[5m])",
           "legendFormat": "{{mode}}"
         }
-      ],
-      "options": {}
+      ]
     },
     {
       "datasource": {
@@ -70,8 +70,7 @@
       },
       "fieldConfig": {
         "defaults": {
-          "unit": "bytes",
-          "custom": {}
+          "unit": "bytes"
         }
       },
       "gridPos": {
@@ -83,9 +82,7 @@
       "id": 2,
       "options": {
         "colorMode": "value",
-        "graphMode": "area",
-        "textMode": "auto",
-        "justifyMode": "center"
+        "graphMode": "area"
       },
       "title": "Host Available Memory",
       "type": "stat",
@@ -122,8 +119,7 @@
               }
             ]
           },
-          "unit": "percentunit",
-          "custom": {}
+          "unit": "percentunit"
         }
       },
       "gridPos": {
@@ -134,9 +130,7 @@
       },
       "id": 3,
       "options": {
-        "orientation": "auto",
-        "showThresholdLabels": false,
-        "showThresholdMarkers": true
+        "orientation": "auto"
       },
       "title": "Dedicated NVMe /data/open-automate Disk Usage (Alert 15)",
       "type": "gauge",
@@ -167,21 +161,9 @@
       "fieldConfig": {
         "defaults": {
           "custom": {
-            "drawStyle": "line",
-            "lineInterpolation": "smooth",
-            "lineWidth": 2,
-            "fillOpacity": 25,
-            "gradientMode": "opacity",
-            "spanNulls": false,
-            "pointSize": 5,
-            "thresholdsStyle": {
-              "mode": "line"
-            }
+            "drawStyle": "line"
           },
-          "unit": "bytes",
-          "color": {
-            "mode": "palette-classic"
-          }
+          "unit": "bytes"
         }
       },
       "gridPos": {
@@ -198,8 +180,7 @@
           "expr": "topk(10, container_memory_working_set_bytes{name!=\"\"})",
           "legendFormat": "{{name}}"
         }
-      ],
-      "options": {}
+      ]
     },
     {
       "datasource": {
@@ -222,8 +203,7 @@
               },
               "type": "value"
             }
-          ],
-          "custom": {}
+          ]
         }
       },
       "gridPos": {
@@ -235,9 +215,7 @@
       "id": 5,
       "options": {
         "colorMode": "background",
-        "justifyMode": "center",
-        "graphMode": "area",
-        "textMode": "auto"
+        "justifyMode": "center"
       },
       "title": "Storage Service Systemd Unit State",
       "type": "stat",

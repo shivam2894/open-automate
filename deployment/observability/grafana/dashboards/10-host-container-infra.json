@@ -1,95 +1,245 @@
 {
-  "annotations": { "list": [] },
+  "annotations": {
+    "list": []
+  },
   "editable": true,
   "fiscalYearStartMonth": 0,
   "graphTooltip": 1,
   "id": null,
-  "links": [],
+  "links": [
+    {
+      "asDropdown": true,
+      "icon": "dashboard",
+      "includeVars": true,
+      "keepTime": true,
+      "tags": [
+        "openautomate"
+      ],
+      "targetBlank": false,
+      "title": "OpenAutomate Dashboards",
+      "type": "dashboards"
+    }
+  ],
   "liveNow": false,
   "panels": [
     {
       "collapsed": false,
-      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 0 },
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 0
+      },
       "id": 100,
       "title": "AlmaLinux 10 Host Hardware Health",
       "type": "row"
     },
     {
-      "datasource": { "type": "prometheus", "uid": "openautomate-prometheus" },
-      "fieldConfig": { "defaults": { "custom": { "drawStyle": "line" }, "unit": "percentunit" } },
-      "gridPos": { "h": 6, "w": 8, "x": 0, "y": 1 },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "openautomate-prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "line"
+          },
+          "unit": "percentunit"
+        }
+      },
+      "gridPos": {
+        "h": 6,
+        "w": 8,
+        "x": 0,
+        "y": 1
+      },
       "id": 1,
       "title": "Host CPU Utilization by Mode",
       "type": "timeseries",
-      "targets": [{ "expr": "rate(node_cpu_seconds_total{mode!=\"idle\"}[5m])", "legendFormat": "{{mode}}" }]
+      "targets": [
+        {
+          "expr": "rate(node_cpu_seconds_total{mode!=\"idle\"}[5m])",
+          "legendFormat": "{{mode}}"
+        }
+      ]
     },
     {
-      "datasource": { "type": "prometheus", "uid": "openautomate-prometheus" },
-      "fieldConfig": { "defaults": { "unit": "bytes" } },
-      "gridPos": { "h": 6, "w": 8, "x": 8, "y": 1 },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "openautomate-prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bytes"
+        }
+      },
+      "gridPos": {
+        "h": 6,
+        "w": 8,
+        "x": 8,
+        "y": 1
+      },
       "id": 2,
-      "options": { "colorMode": "value", "graphMode": "area" },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "area"
+      },
       "title": "Host Available Memory",
       "type": "stat",
-      "targets": [{ "expr": "node_memory_MemAvailable_bytes", "legendFormat": "Available RAM" }]
+      "targets": [
+        {
+          "expr": "node_memory_MemAvailable_bytes",
+          "legendFormat": "Available RAM"
+        }
+      ]
     },
     {
-      "datasource": { "type": "prometheus", "uid": "openautomate-prometheus" },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "openautomate-prometheus"
+      },
       "fieldConfig": {
         "defaults": {
           "max": 1,
           "min": 0,
-          "thresholds": { "mode": "absolute", "steps": [{ "color": "green", "value": null }, { "color": "yellow", "value": 0.80 }, { "color": "red", "value": 0.90 }] },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 0.8
+              },
+              {
+                "color": "red",
+                "value": 0.9
+              }
+            ]
+          },
           "unit": "percentunit"
         }
       },
-      "gridPos": { "h": 6, "w": 8, "x": 16, "y": 1 },
+      "gridPos": {
+        "h": 6,
+        "w": 8,
+        "x": 16,
+        "y": 1
+      },
       "id": 3,
-      "options": { "orientation": "auto" },
+      "options": {
+        "orientation": "auto"
+      },
       "title": "Dedicated NVMe /data/open-automate Disk Usage (Alert 15)",
       "type": "gauge",
-      "targets": [{ "expr": "1 - (node_filesystem_avail_bytes{mountpoint=\"/data/open-automate\"} / node_filesystem_size_bytes{mountpoint=\"/data/open-automate\"})", "legendFormat": "NVMe Mount Usage" }]
+      "targets": [
+        {
+          "expr": "1 - (node_filesystem_avail_bytes{mountpoint=\"/data/open-automate\"} / node_filesystem_size_bytes{mountpoint=\"/data/open-automate\"})",
+          "legendFormat": "NVMe Mount Usage"
+        }
+      ]
     },
     {
       "collapsed": false,
-      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 7 },
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 7
+      },
       "id": 101,
       "title": "Container cgroup Memory & Host Daemons",
       "type": "row"
     },
     {
-      "datasource": { "type": "prometheus", "uid": "openautomate-prometheus" },
-      "fieldConfig": { "defaults": { "custom": { "drawStyle": "line" }, "unit": "bytes" } },
-      "gridPos": { "h": 6, "w": 16, "x": 0, "y": 8 },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "openautomate-prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "line"
+          },
+          "unit": "bytes"
+        }
+      },
+      "gridPos": {
+        "h": 6,
+        "w": 16,
+        "x": 0,
+        "y": 8
+      },
       "id": 4,
       "title": "Top Container Working Set Memory",
       "type": "timeseries",
-      "targets": [{ "expr": "topk(10, container_memory_working_set_bytes{name!=\"\"})", "legendFormat": "{{name}}" }]
+      "targets": [
+        {
+          "expr": "topk(10, container_memory_working_set_bytes{name!=\"\"})",
+          "legendFormat": "{{name}}"
+        }
+      ]
     },
     {
-      "datasource": { "type": "prometheus", "uid": "openautomate-prometheus" },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "openautomate-prometheus"
+      },
       "fieldConfig": {
         "defaults": {
           "mappings": [
-            { "options": { "1": { "color": "green", "text": "RUNNING" }, "0": { "color": "red", "text": "FAILED / STOPPED" } }, "type": "value" }
+            {
+              "options": {
+                "1": {
+                  "color": "green",
+                  "text": "RUNNING"
+                },
+                "0": {
+                  "color": "red",
+                  "text": "FAILED / STOPPED"
+                }
+              },
+              "type": "value"
+            }
           ]
         }
       },
-      "gridPos": { "h": 6, "w": 8, "x": 16, "y": 8 },
+      "gridPos": {
+        "h": 6,
+        "w": 8,
+        "x": 16,
+        "y": 8
+      },
       "id": 5,
-      "options": { "colorMode": "background", "justifyMode": "center" },
+      "options": {
+        "colorMode": "background",
+        "justifyMode": "center"
+      },
       "title": "Storage Service Systemd Unit State",
       "type": "stat",
-      "targets": [{ "expr": "node_systemd_unit_state{name=\"openautomate-storage.service\", state=\"active\"}", "legendFormat": "openautomate-storage" }]
+      "targets": [
+        {
+          "expr": "node_systemd_unit_state{name=\"openautomate-storage.service\", state=\"active\"}",
+          "legendFormat": "openautomate-storage"
+        }
+      ]
     }
   ],
   "refresh": "10s",
   "schemaVersion": 39,
-  "tags": ["openautomate", "host", "infrastructure"],
-  "time": { "from": "now-1h", "to": "now" },
+  "tags": [
+    "openautomate",
+    "host",
+    "infrastructure"
+  ],
+  "time": {
+    "from": "now-1h",
+    "to": "now"
+  },
   "timezone": "utc",
   "title": "AlmaLinux Host Infrastructure & Storage Authority",
   "uid": "oam-host-infra",
   "version": 1
 }
-

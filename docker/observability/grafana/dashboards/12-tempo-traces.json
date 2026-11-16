@@ -4,9 +4,22 @@
   },
   "editable": true,
   "fiscalYearStartMonth": 0,
-  "graphTooltip": 2,
+  "graphTooltip": 1,
   "id": null,
-  "links": [],
+  "links": [
+    {
+      "asDropdown": true,
+      "icon": "dashboard",
+      "includeVars": true,
+      "keepTime": true,
+      "tags": [
+        "openautomate"
+      ],
+      "targetBlank": false,
+      "title": "OpenAutomate Dashboards",
+      "type": "dashboards"
+    }
+  ],
   "liveNow": false,
   "panels": [
     {
@@ -40,13 +53,7 @@
           "query": "{ .openautomate.execution_id = \"$execution_id\" }",
           "queryType": "traceql"
         }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "custom": {}
-        }
-      },
-      "options": {}
+      ]
     },
     {
       "collapsed": false,
@@ -79,13 +86,7 @@
           "query": "{ status = error && duration > 5s }",
           "queryType": "traceql"
         }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "custom": {}
-        }
-      },
-      "options": {}
+      ]
     }
   ],
   "refresh": "10s",

@@ -1,88 +1,219 @@
 {
-  "annotations": { "list": [] },
+  "annotations": {
+    "list": []
+  },
   "editable": true,
   "fiscalYearStartMonth": 0,
   "graphTooltip": 1,
   "id": null,
-  "links": [],
+  "links": [
+    {
+      "asDropdown": true,
+      "icon": "dashboard",
+      "includeVars": true,
+      "keepTime": true,
+      "tags": [
+        "openautomate"
+      ],
+      "targetBlank": false,
+      "title": "OpenAutomate Dashboards",
+      "type": "dashboards"
+    }
+  ],
   "liveNow": false,
   "panels": [
     {
       "collapsed": false,
-      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 0 },
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 0
+      },
       "id": 100,
       "title": "Redis Dual-Instance Health & Memory",
       "type": "row"
     },
     {
-      "datasource": { "type": "prometheus", "uid": "openautomate-prometheus" },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "openautomate-prometheus"
+      },
       "fieldConfig": {
         "defaults": {
           "mappings": [
-            { "options": { "1": { "color": "green", "text": "HEALTHY" }, "0": { "color": "red", "text": "DOWN (ALERT 13)" } }, "type": "value" }
+            {
+              "options": {
+                "1": {
+                  "color": "green",
+                  "text": "HEALTHY"
+                },
+                "0": {
+                  "color": "red",
+                  "text": "DOWN (ALERT 13)"
+                }
+              },
+              "type": "value"
+            }
           ]
         }
       },
-      "gridPos": { "h": 6, "w": 8, "x": 0, "y": 1 },
+      "gridPos": {
+        "h": 6,
+        "w": 8,
+        "x": 0,
+        "y": 1
+      },
       "id": 1,
-      "options": { "colorMode": "background", "justifyMode": "auto" },
+      "options": {
+        "colorMode": "background",
+        "justifyMode": "auto"
+      },
       "title": "Redis Instance Liveness (redis_up)",
       "type": "stat",
-      "targets": [{ "expr": "redis_up", "legendFormat": "{{instance}}" }]
+      "targets": [
+        {
+          "expr": "redis_up",
+          "legendFormat": "{{instance}}"
+        }
+      ]
     },
     {
-      "datasource": { "type": "prometheus", "uid": "openautomate-prometheus" },
-      "fieldConfig": { "defaults": { "custom": { "drawStyle": "line" }, "unit": "bytes" } },
-      "gridPos": { "h": 6, "w": 16, "x": 8, "y": 1 },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "openautomate-prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "line"
+          },
+          "unit": "bytes"
+        }
+      },
+      "gridPos": {
+        "h": 6,
+        "w": 16,
+        "x": 8,
+        "y": 1
+      },
       "id": 2,
       "title": "Memory Allocated vs Max Configured Ceiling",
       "type": "timeseries",
       "targets": [
-        { "expr": "redis_memory_used_bytes", "legendFormat": "{{instance}} Used" },
-        { "expr": "redis_config_maxmemory", "legendFormat": "{{instance}} Max" }
+        {
+          "expr": "redis_memory_used_bytes",
+          "legendFormat": "{{instance}} Used"
+        },
+        {
+          "expr": "redis_config_maxmemory",
+          "legendFormat": "{{instance}} Max"
+        }
       ]
     },
     {
       "collapsed": false,
-      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 7 },
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 7
+      },
       "id": 101,
       "title": "Throughput & Cache Hit Performance",
       "type": "row"
     },
     {
-      "datasource": { "type": "prometheus", "uid": "openautomate-prometheus" },
-      "fieldConfig": { "defaults": { "custom": { "drawStyle": "line" }, "unit": "ops" } },
-      "gridPos": { "h": 6, "w": 12, "x": 0, "y": 8 },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "openautomate-prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "line"
+          },
+          "unit": "ops"
+        }
+      },
+      "gridPos": {
+        "h": 6,
+        "w": 12,
+        "x": 0,
+        "y": 8
+      },
       "id": 3,
       "title": "Commands Processed Rate (Ops/sec)",
       "type": "timeseries",
-      "targets": [{ "expr": "rate(redis_commands_processed_total[5m])", "legendFormat": "{{instance}}" }]
+      "targets": [
+        {
+          "expr": "rate(redis_commands_processed_total[5m])",
+          "legendFormat": "{{instance}}"
+        }
+      ]
     },
     {
-      "datasource": { "type": "prometheus", "uid": "openautomate-prometheus" },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "openautomate-prometheus"
+      },
       "fieldConfig": {
         "defaults": {
           "max": 1,
           "min": 0,
-          "thresholds": { "mode": "absolute", "steps": [{ "color": "red", "value": null }, { "color": "yellow", "value": 0.80 }, { "color": "green", "value": 0.90 }] },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 0.8
+              },
+              {
+                "color": "green",
+                "value": 0.9
+              }
+            ]
+          },
           "unit": "percentunit"
         }
       },
-      "gridPos": { "h": 6, "w": 12, "x": 12, "y": 8 },
+      "gridPos": {
+        "h": 6,
+        "w": 12,
+        "x": 12,
+        "y": 8
+      },
       "id": 4,
-      "options": { "orientation": "auto" },
+      "options": {
+        "orientation": "auto"
+      },
       "title": "Cache Keyspace Hit Ratio",
       "type": "gauge",
-      "targets": [{ "expr": "rate(redis_keyspace_hits_total[5m]) / clamp_min(rate(redis_keyspace_hits_total[5m]) + rate(redis_keyspace_misses_total[5m]), 0.001)", "legendFormat": "Hit Ratio" }]
+      "targets": [
+        {
+          "expr": "rate(redis_keyspace_hits_total[5m]) / clamp_min(rate(redis_keyspace_hits_total[5m]) + rate(redis_keyspace_misses_total[5m]), 0.001)",
+          "legendFormat": "Hit Ratio"
+        }
+      ]
     }
   ],
   "refresh": "10s",
   "schemaVersion": 39,
-  "tags": ["openautomate", "redis", "cache"],
-  "time": { "from": "now-1h", "to": "now" },
+  "tags": [
+    "openautomate",
+    "redis",
+    "cache"
+  ],
+  "time": {
+    "from": "now-1h",
+    "to": "now"
+  },
   "timezone": "utc",
   "title": "Redis Cache & Distributed State Clusters",
   "uid": "oam-redis",
   "version": 1
 }
-

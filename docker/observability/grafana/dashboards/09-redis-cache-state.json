@@ -4,9 +4,22 @@
   },
   "editable": true,
   "fiscalYearStartMonth": 0,
-  "graphTooltip": 2,
+  "graphTooltip": 1,
   "id": null,
-  "links": [],
+  "links": [
+    {
+      "asDropdown": true,
+      "icon": "dashboard",
+      "includeVars": true,
+      "keepTime": true,
+      "tags": [
+        "openautomate"
+      ],
+      "targetBlank": false,
+      "title": "OpenAutomate Dashboards",
+      "type": "dashboards"
+    }
+  ],
   "liveNow": false,
   "panels": [
     {
@@ -42,8 +55,7 @@
               },
               "type": "value"
             }
-          ],
-          "custom": {}
+          ]
         }
       },
       "gridPos": {
@@ -55,9 +67,7 @@
       "id": 1,
       "options": {
         "colorMode": "background",
-        "justifyMode": "center",
-        "graphMode": "area",
-        "textMode": "auto"
+        "justifyMode": "auto"
       },
       "title": "Redis Instance Liveness (redis_up)",
       "type": "stat",
@@ -76,21 +86,9 @@
       "fieldConfig": {
         "defaults": {
           "custom": {
-            "drawStyle": "line",
-            "lineInterpolation": "smooth",
-            "lineWidth": 2,
-            "fillOpacity": 25,
-            "gradientMode": "opacity",
-            "spanNulls": false,
-            "pointSize": 5,
-            "thresholdsStyle": {
-              "mode": "line"
-            }
+            "drawStyle": "line"
           },
-          "unit": "bytes",
-          "color": {
-            "mode": "palette-classic"
-          }
+          "unit": "bytes"
         }
       },
       "gridPos": {
@@ -111,8 +109,7 @@
           "expr": "redis_config_maxmemory",
           "legendFormat": "{{instance}} Max"
         }
-      ],
-      "options": {}
+      ]
     },
     {
       "collapsed": false,
@@ -134,21 +131,9 @@
       "fieldConfig": {
         "defaults": {
           "custom": {
-            "drawStyle": "line",
-            "lineInterpolation": "smooth",
-            "lineWidth": 2,
-            "fillOpacity": 25,
-            "gradientMode": "opacity",
-            "spanNulls": false,
-            "pointSize": 5,
-            "thresholdsStyle": {
-              "mode": "line"
-            }
+            "drawStyle": "line"
           },
-          "unit": "ops",
-          "color": {
-            "mode": "palette-classic"
-          }
+          "unit": "ops"
         }
       },
       "gridPos": {
@@ -165,8 +150,7 @@
           "expr": "rate(redis_commands_processed_total[5m])",
           "legendFormat": "{{instance}}"
         }
-      ],
-      "options": {}
+      ]
     },
     {
       "datasource": {
@@ -194,8 +178,7 @@
               }
             ]
           },
-          "unit": "percentunit",
-          "custom": {}
+          "unit": "percentunit"
         }
       },
       "gridPos": {
@@ -206,9 +189,7 @@
       },
       "id": 4,
       "options": {
-        "orientation": "auto",
-        "showThresholdLabels": false,
-        "showThresholdMarkers": true
+        "orientation": "auto"
       },
       "title": "Cache Keyspace Hit Ratio",
       "type": "gauge",

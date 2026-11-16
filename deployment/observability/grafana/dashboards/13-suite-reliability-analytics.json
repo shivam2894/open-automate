@@ -1,45 +1,111 @@
 {
-  "annotations": { "list": [] },
+  "annotations": {
+    "list": []
+  },
   "editable": true,
   "fiscalYearStartMonth": 0,
   "graphTooltip": 1,
   "id": null,
-  "links": [],
+  "links": [
+    {
+      "asDropdown": true,
+      "icon": "dashboard",
+      "includeVars": true,
+      "keepTime": true,
+      "tags": [
+        "openautomate"
+      ],
+      "targetBlank": false,
+      "title": "OpenAutomate Dashboards",
+      "type": "dashboards"
+    }
+  ],
   "liveNow": false,
   "panels": [
     {
       "collapsed": false,
-      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 0 },
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 0
+      },
       "id": 100,
       "title": "Suite Run Throughput & Stability",
       "type": "row"
     },
     {
-      "datasource": { "type": "prometheus", "uid": "openautomate-prometheus" },
-      "fieldConfig": { "defaults": { "custom": { "drawStyle": "line" }, "unit": "ops" } },
-      "gridPos": { "h": 6, "w": 12, "x": 0, "y": 1 },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "openautomate-prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "line"
+          },
+          "unit": "ops"
+        }
+      },
+      "gridPos": {
+        "h": 6,
+        "w": 12,
+        "x": 0,
+        "y": 1
+      },
       "id": 1,
       "title": "Suite Execution Throughput by Status (1h)",
       "type": "timeseries",
-      "targets": [{ "expr": "sum by (status) (rate(openautomate_executions_total[1h]))", "legendFormat": "{{status}}" }]
+      "targets": [
+        {
+          "expr": "sum by (status) (rate(openautomate_executions_total[1h]))",
+          "legendFormat": "{{status}}"
+        }
+      ]
     },
     {
-      "datasource": { "type": "prometheus", "uid": "openautomate-prometheus" },
-      "fieldConfig": { "defaults": { "custom": { "drawStyle": "line" }, "unit": "s" } },
-      "gridPos": { "h": 6, "w": 12, "x": 12, "y": 1 },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "openautomate-prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "line"
+          },
+          "unit": "s"
+        }
+      },
+      "gridPos": {
+        "h": 6,
+        "w": 12,
+        "x": 12,
+        "y": 1
+      },
       "id": 2,
       "title": "Average Test Case Execution Duration",
       "type": "timeseries",
-      "targets": [{ "expr": "rate(openautomate_execution_duration_seconds_sum[1h]) / clamp_min(rate(openautomate_execution_duration_seconds_count[1h]), 0.001)", "legendFormat": "Avg Duration" }]
+      "targets": [
+        {
+          "expr": "rate(openautomate_execution_duration_seconds_sum[1h]) / clamp_min(rate(openautomate_execution_duration_seconds_count[1h]), 0.001)",
+          "legendFormat": "Avg Duration"
+        }
+      ]
     }
   ],
   "refresh": "30s",
   "schemaVersion": 39,
-  "tags": ["openautomate", "suites", "analytics"],
-  "time": { "from": "now-24h", "to": "now" },
+  "tags": [
+    "openautomate",
+    "suites",
+    "analytics"
+  ],
+  "time": {
+    "from": "now-24h",
+    "to": "now"
+  },
   "timezone": "utc",
   "title": "Test Suite Reliability & Operational Execution",
   "uid": "oam-suite-analytics",
   "version": 1
 }
-

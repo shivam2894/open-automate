@@ -1,95 +1,260 @@
 {
-  "annotations": { "list": [] },
+  "annotations": {
+    "list": []
+  },
   "editable": true,
   "fiscalYearStartMonth": 0,
   "graphTooltip": 1,
   "id": null,
-  "links": [],
+  "links": [
+    {
+      "asDropdown": true,
+      "icon": "dashboard",
+      "includeVars": true,
+      "keepTime": true,
+      "tags": [
+        "openautomate"
+      ],
+      "targetBlank": false,
+      "title": "OpenAutomate Dashboards",
+      "type": "dashboards"
+    }
+  ],
   "liveNow": false,
   "panels": [
     {
       "collapsed": false,
-      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 0 },
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 0
+      },
       "id": 100,
       "title": "Transactional Outbox Depth & Latency",
       "type": "row"
     },
     {
-      "datasource": { "type": "prometheus", "uid": "openautomate-prometheus" },
-      "fieldConfig": { "defaults": { "custom": { "drawStyle": "line", "stacking": { "mode": "normal" } }, "unit": "short" } },
-      "gridPos": { "h": 6, "w": 12, "x": 0, "y": 1 },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "openautomate-prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "line",
+            "stacking": {
+              "mode": "normal"
+            }
+          },
+          "unit": "short"
+        }
+      },
+      "gridPos": {
+        "h": 6,
+        "w": 12,
+        "x": 0,
+        "y": 1
+      },
       "id": 1,
       "title": "Outbox Queue Depth by Status",
       "type": "timeseries",
-      "targets": [{ "expr": "openautomate_outbox_queue_depth", "legendFormat": "{{status}}" }]
+      "targets": [
+        {
+          "expr": "openautomate_outbox_queue_depth",
+          "legendFormat": "{{status}}"
+        }
+      ]
     },
     {
-      "datasource": { "type": "prometheus", "uid": "openautomate-prometheus" },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "openautomate-prometheus"
+      },
       "fieldConfig": {
         "defaults": {
-          "thresholds": { "mode": "absolute", "steps": [{ "color": "green", "value": null }, { "color": "yellow", "value": 7200 }, { "color": "red", "value": 43200 }] },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 7200
+              },
+              {
+                "color": "red",
+                "value": 43200
+              }
+            ]
+          },
           "unit": "s"
         }
       },
-      "gridPos": { "h": 6, "w": 6, "x": 12, "y": 1 },
+      "gridPos": {
+        "h": 6,
+        "w": 6,
+        "x": 12,
+        "y": 1
+      },
       "id": 2,
-      "options": { "colorMode": "background", "justifyMode": "center" },
+      "options": {
+        "colorMode": "background",
+        "justifyMode": "center"
+      },
       "title": "Oldest Unpublished Message Age (Alerts 3 & 4)",
       "type": "stat",
-      "targets": [{ "expr": "openautomate_outbox_oldest_message_age_seconds", "legendFormat": "Oldest Age" }]
+      "targets": [
+        {
+          "expr": "openautomate_outbox_oldest_message_age_seconds",
+          "legendFormat": "Oldest Age"
+        }
+      ]
     },
     {
-      "datasource": { "type": "prometheus", "uid": "openautomate-prometheus" },
-      "fieldConfig": { "defaults": { "custom": { "drawStyle": "line" }, "unit": "s" } },
-      "gridPos": { "h": 6, "w": 6, "x": 18, "y": 1 },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "openautomate-prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "line"
+          },
+          "unit": "s"
+        }
+      },
+      "gridPos": {
+        "h": 6,
+        "w": 6,
+        "x": 18,
+        "y": 1
+      },
       "id": 3,
       "title": "Outbox Relay Latency (p95)",
       "type": "timeseries",
-      "targets": [{ "expr": "histogram_quantile(0.95, rate(openautomate_outbox_relay_latency_seconds_bucket[5m]))", "legendFormat": "p95 Relay Latency" }]
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.95, rate(openautomate_outbox_relay_latency_seconds_bucket[5m]))",
+          "legendFormat": "p95 Relay Latency"
+        }
+      ]
     },
     {
       "collapsed": false,
-      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 7 },
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 7
+      },
       "id": 101,
       "title": "Dead-Letter Queue (DLQ) & Operator Replays",
       "type": "row"
     },
     {
-      "datasource": { "type": "prometheus", "uid": "openautomate-prometheus" },
-      "fieldConfig": { "defaults": { "custom": { "drawStyle": "line" }, "unit": "ops" } },
-      "gridPos": { "h": 6, "w": 8, "x": 0, "y": 8 },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "openautomate-prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "line"
+          },
+          "unit": "ops"
+        }
+      },
+      "gridPos": {
+        "h": 6,
+        "w": 8,
+        "x": 0,
+        "y": 8
+      },
       "id": 4,
       "title": "Terminal Dead-Letter Event Rate (Alert 5)",
       "type": "timeseries",
-      "targets": [{ "expr": "rate(openautomate_outbox_dead_letter_total[5m])", "legendFormat": "{{reason}}" }]
+      "targets": [
+        {
+          "expr": "rate(openautomate_outbox_dead_letter_total[5m])",
+          "legendFormat": "{{reason}}"
+        }
+      ]
     },
     {
-      "datasource": { "type": "prometheus", "uid": "openautomate-prometheus" },
-      "fieldConfig": { "defaults": { "unit": "short" } },
-      "gridPos": { "h": 6, "w": 8, "x": 8, "y": 8 },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "openautomate-prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        }
+      },
+      "gridPos": {
+        "h": 6,
+        "w": 8,
+        "x": 8,
+        "y": 8
+      },
       "id": 5,
-      "options": { "colorMode": "background" },
+      "options": {
+        "colorMode": "background"
+      },
       "title": "DLQ Messages in Table (Alert 7)",
       "type": "stat",
-      "targets": [{ "expr": "openautomate_outbox_queue_depth{status=\"DEAD_LETTER\"}", "legendFormat": "DLQ Count" }]
+      "targets": [
+        {
+          "expr": "openautomate_outbox_queue_depth{status=\"DEAD_LETTER\"}",
+          "legendFormat": "DLQ Count"
+        }
+      ]
     },
     {
-      "datasource": { "type": "prometheus", "uid": "openautomate-prometheus" },
-      "fieldConfig": { "defaults": { "custom": { "drawStyle": "line" }, "unit": "ops" } },
-      "gridPos": { "h": 6, "w": 8, "x": 16, "y": 8 },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "openautomate-prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "line"
+          },
+          "unit": "ops"
+        }
+      },
+      "gridPos": {
+        "h": 6,
+        "w": 8,
+        "x": 16,
+        "y": 8
+      },
       "id": 6,
       "title": "Operator DLQ Replay Activity",
       "type": "timeseries",
-      "targets": [{ "expr": "rate(openautomate_dlq_replay_total[5m])", "legendFormat": "{{result}}" }]
+      "targets": [
+        {
+          "expr": "rate(openautomate_dlq_replay_total[5m])",
+          "legendFormat": "{{result}}"
+        }
+      ]
     }
   ],
   "refresh": "10s",
   "schemaVersion": 39,
-  "tags": ["openautomate", "outbox", "dlq"],
-  "time": { "from": "now-6h", "to": "now" },
+  "tags": [
+    "openautomate",
+    "outbox",
+    "dlq"
+  ],
+  "time": {
+    "from": "now-6h",
+    "to": "now"
+  },
   "timezone": "utc",
   "title": "Transactional Outbox & Inbox Reliability",
   "uid": "oam-outbox-dlq",
   "version": 1
 }
-

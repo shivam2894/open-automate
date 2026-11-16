@@ -4,9 +4,22 @@
   },
   "editable": true,
   "fiscalYearStartMonth": 0,
-  "graphTooltip": 2,
+  "graphTooltip": 1,
   "id": null,
-  "links": [],
+  "links": [
+    {
+      "asDropdown": true,
+      "icon": "dashboard",
+      "includeVars": true,
+      "keepTime": true,
+      "tags": [
+        "openautomate"
+      ],
+      "targetBlank": false,
+      "title": "OpenAutomate Dashboards",
+      "type": "dashboards"
+    }
+  ],
   "liveNow": false,
   "panels": [
     {
@@ -29,21 +42,9 @@
       "fieldConfig": {
         "defaults": {
           "custom": {
-            "drawStyle": "line",
-            "lineInterpolation": "smooth",
-            "lineWidth": 2,
-            "fillOpacity": 25,
-            "gradientMode": "opacity",
-            "spanNulls": false,
-            "pointSize": 5,
-            "thresholdsStyle": {
-              "mode": "line"
-            }
+            "drawStyle": "line"
           },
-          "unit": "short",
-          "color": {
-            "mode": "palette-classic"
-          }
+          "unit": "short"
         }
       },
       "gridPos": {
@@ -60,8 +61,7 @@
           "expr": "openautomate:rabbitmq_queue_messages_ready:sum_by_type",
           "legendFormat": "{{queue_type}}"
         }
-      ],
-      "options": {}
+      ]
     },
     {
       "datasource": {
@@ -71,21 +71,9 @@
       "fieldConfig": {
         "defaults": {
           "custom": {
-            "drawStyle": "line",
-            "lineInterpolation": "smooth",
-            "lineWidth": 2,
-            "fillOpacity": 25,
-            "gradientMode": "opacity",
-            "spanNulls": false,
-            "pointSize": 5,
-            "thresholdsStyle": {
-              "mode": "line"
-            }
+            "drawStyle": "line"
           },
-          "unit": "short",
-          "color": {
-            "mode": "palette-classic"
-          }
+          "unit": "short"
         }
       },
       "gridPos": {
@@ -102,8 +90,7 @@
           "expr": "openautomate:rabbitmq_queue_messages_unacknowledged:sum_by_type",
           "legendFormat": "{{queue_type}}"
         }
-      ],
-      "options": {}
+      ]
     },
     {
       "collapsed": false,
@@ -143,8 +130,7 @@
               }
             ]
           },
-          "unit": "percentunit",
-          "custom": {}
+          "unit": "percentunit"
         }
       },
       "gridPos": {
@@ -155,9 +141,7 @@
       },
       "id": 3,
       "options": {
-        "orientation": "auto",
-        "showThresholdLabels": false,
-        "showThresholdMarkers": true
+        "orientation": "auto"
       },
       "title": "Broker Resident Memory vs Watermark (Alert 8)",
       "type": "gauge",
@@ -191,8 +175,7 @@
               }
             ]
           },
-          "unit": "short",
-          "custom": {}
+          "unit": "short"
         }
       },
       "gridPos": {
@@ -204,9 +187,7 @@
       "id": 4,
       "options": {
         "colorMode": "background",
-        "justifyMode": "center",
-        "graphMode": "area",
-        "textMode": "auto"
+        "justifyMode": "center"
       },
       "title": "Rogue / Unmatched Queues Count (Alert 20)",
       "type": "stat",

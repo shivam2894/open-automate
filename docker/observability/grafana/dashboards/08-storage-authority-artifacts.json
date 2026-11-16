@@ -4,9 +4,22 @@
   },
   "editable": true,
   "fiscalYearStartMonth": 0,
-  "graphTooltip": 2,
+  "graphTooltip": 1,
   "id": null,
-  "links": [],
+  "links": [
+    {
+      "asDropdown": true,
+      "icon": "dashboard",
+      "includeVars": true,
+      "keepTime": true,
+      "tags": [
+        "openautomate"
+      ],
+      "targetBlank": false,
+      "title": "OpenAutomate Dashboards",
+      "type": "dashboards"
+    }
+  ],
   "liveNow": false,
   "panels": [
     {
@@ -42,8 +55,7 @@
               },
               "type": "value"
             }
-          ],
-          "custom": {}
+          ]
         }
       },
       "gridPos": {
@@ -55,9 +67,7 @@
       "id": 1,
       "options": {
         "colorMode": "background",
-        "justifyMode": "center",
-        "graphMode": "area",
-        "textMode": "auto"
+        "justifyMode": "center"
       },
       "title": "Storage Authority Liveness",
       "type": "stat",
@@ -76,21 +86,9 @@
       "fieldConfig": {
         "defaults": {
           "custom": {
-            "drawStyle": "line",
-            "lineInterpolation": "smooth",
-            "lineWidth": 2,
-            "fillOpacity": 25,
-            "gradientMode": "opacity",
-            "spanNulls": false,
-            "pointSize": 5,
-            "thresholdsStyle": {
-              "mode": "line"
-            }
+            "drawStyle": "line"
           },
-          "unit": "ops",
-          "color": {
-            "mode": "palette-classic"
-          }
+          "unit": "ops"
         }
       },
       "gridPos": {
@@ -107,8 +105,7 @@
           "expr": "rate(openautomate_artifact_storage_operations_total[5m])",
           "legendFormat": "{{operation}} ({{status}})"
         }
-      ],
-      "options": {}
+      ]
     },
     {
       "datasource": {
@@ -117,8 +114,7 @@
       },
       "fieldConfig": {
         "defaults": {
-          "unit": "bytes",
-          "custom": {}
+          "unit": "bytes"
         }
       },
       "gridPos": {
@@ -130,9 +126,7 @@
       "id": 3,
       "options": {
         "colorMode": "value",
-        "graphMode": "area",
-        "textMode": "auto",
-        "justifyMode": "center"
+        "graphMode": "area"
       },
       "title": "Artifacts Storage Disk Usage",
       "type": "stat",
@@ -163,21 +157,9 @@
       "fieldConfig": {
         "defaults": {
           "custom": {
-            "drawStyle": "line",
-            "lineInterpolation": "smooth",
-            "lineWidth": 2,
-            "fillOpacity": 25,
-            "gradientMode": "opacity",
-            "spanNulls": false,
-            "pointSize": 5,
-            "thresholdsStyle": {
-              "mode": "line"
-            }
+            "drawStyle": "line"
           },
-          "unit": "s",
-          "color": {
-            "mode": "palette-classic"
-          }
+          "unit": "s"
         }
       },
       "gridPos": {
@@ -194,8 +176,7 @@
           "expr": "histogram_quantile(0.95, rate(openautomate_storage_authority_latency_seconds_bucket[5m]))",
           "legendFormat": "p95 Latency"
         }
-      ],
-      "options": {}
+      ]
     },
     {
       "datasource": {
@@ -204,8 +185,7 @@
       },
       "fieldConfig": {
         "defaults": {
-          "unit": "short",
-          "custom": {}
+          "unit": "short"
         }
       },
       "gridPos": {
@@ -217,9 +197,7 @@
       "id": 5,
       "options": {
         "colorMode": "value",
-        "graphMode": "area",
-        "textMode": "auto",
-        "justifyMode": "center"
+        "graphMode": "area"
       },
       "title": "Active Upload Leases",
       "type": "stat",
@@ -238,21 +216,9 @@
       "fieldConfig": {
         "defaults": {
           "custom": {
-            "drawStyle": "line",
-            "lineInterpolation": "smooth",
-            "lineWidth": 2,
-            "fillOpacity": 25,
-            "gradientMode": "opacity",
-            "spanNulls": false,
-            "pointSize": 5,
-            "thresholdsStyle": {
-              "mode": "line"
-            }
+            "drawStyle": "line"
           },
-          "unit": "ops",
-          "color": {
-            "mode": "palette-classic"
-          }
+          "unit": "ops"
         }
       },
       "gridPos": {
@@ -269,8 +235,7 @@
           "expr": "rate(openautomate_artifact_reconciliation_orphans_purged_total[1h])",
           "legendFormat": "{{status}}"
         }
-      ],
-      "options": {}
+      ]
     }
   ],
   "refresh": "10s",
