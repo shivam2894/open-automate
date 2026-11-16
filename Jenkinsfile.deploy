@@ -1,0 +1,349 @@
+// ==============================================================================
+// OpenAutomate — Modular Remote VM Deployment Pipeline
+// Architecture: Build on Mac / Local Jenkins Agent -> Stream & Recreate on AlmaLinux 10 VM
+// File: Jenkinsfile.deploy
+// Target Host: egov-oam.pune.cdac.in (/data/open-automate)
+// ==============================================================================
+
+pipeline {
+    agent any
+
+    options {
+        // Prevent concurrent deployments to avoid SSH / Docker contention
+        disableConcurrentBuilds()
+        // Retain recent build logs
+        buildDiscarder(logRotator(numToKeepStr: '25', artifactNumToKeepStr: '10'))
+        timestamps()
+        timeout(time: 45, unit: 'MINUTES')
+        ansiColor('xterm')
+    }
+
+    parameters {
+        booleanParam(
+            name: 'REDEPLOY_CONTROL_PLANE',
+            defaultValue: true,
+            description: 'Build Java 21 Control Plane image & recreate container (openautomate-control-plane)'
+        )
+        booleanParam(
+            name: 'REDEPLOY_WORKERS',
+            defaultValue: false,
+            description: 'Build Worker image & recreate worker containers (openautomate-worker-1, worker-2, worker-3)'
+        )
+        booleanParam(
+            name: 'REDEPLOY_FRONTEND',
+            defaultValue: false,
+            description: 'Build React 18 SPA bundle, deploy to /data/open-automate/frontend, and reload Nginx'
+        )
+        booleanParam(
+            name: 'SYNC_CONFIGS_DASHBOARDS',
+            defaultValue: false,
+            description: 'Sync Grafana dashboards, Nginx config, and Prometheus rules to remote VM and reload services'
+        )
+        string(
+            name: 'VM_HOST',
+            defaultValue: 'egov-oam.pune.cdac.in',
+            description: 'Target AlmaLinux 10 Hostname / IP address'
+        )
+        string(
+            name: 'VM_USER',
+            defaultValue: 'egov',
+            description: 'SSH user account on remote VM (must have docker permissions)'
+        )
+        string(
+            name: 'SSH_CREDENTIAL_ID',
+            defaultValue: 'almalinux-ssh-key',
+            description: 'Jenkins SSH Private Key Credential ID'
+        )
+        booleanParam(
+            name: 'PRUNE_IMAGES',
+            defaultValue: true,
+            description: 'Prune dangling Docker images on Mac and VM after deployment'
+        )
+    }
+
+    environment {
+        REMOTE_DEPLOY_DIR    = '/data/open-automate'
+        DOCKER_BUILDKIT      = '1'
+        CP_IMAGE             = 'registry.cdac.in/openautomate/control-plane:0.1.0-SNAPSHOT'
+        WORKER_IMAGE         = 'registry.cdac.in/openautomate/worker:0.1.0-SNAPSHOT'
+    }
+
+    stages {
+        // ----------------------------------------------------------------------
+        // Stage 1: Toolchain Validation & SSH Connectivity Verification
+        // ----------------------------------------------------------------------
+        stage('Pre-Flight & Remote VM Verification') {
+            steps {
+                echo "==============================================================================="
+                echo "Stage: Toolchain Validation & Remote VM Verification"
+                echo "Target: ${params.VM_USER}@${params.VM_HOST} -> ${env.REMOTE_DEPLOY_DIR}"
+                echo "Selections:"
+                echo "  - REDEPLOY_CONTROL_PLANE:  ${params.REDEPLOY_CONTROL_PLANE}"
+                echo "  - REDEPLOY_WORKERS:        ${params.REDEPLOY_WORKERS}"
+                echo "  - REDEPLOY_FRONTEND:       ${params.REDEPLOY_FRONTEND}"
+                echo "  - SYNC_CONFIGS_DASHBOARDS: ${params.SYNC_CONFIGS_DASHBOARDS}"
+                echo "==============================================================================="
+                withCredentials([sshUserPrivateKey(credentialsId: params.SSH_CREDENTIAL_ID, keyFileVariable: 'SSH_KEY_FILE', usernameVariable: 'SSH_USER_NAME')]) {
+                    sh """
+                        echo "Verifying local Docker daemon connectivity..."
+                        docker info >/dev/null 2>&1 || { echo "ERROR: Docker daemon not reachable via /var/run/docker.sock"; exit 1; }
+
+                        echo "Testing SSH connectivity to AlmaLinux 10 VM (${params.VM_HOST})..."
+                        ssh -i "\$SSH_KEY_FILE" -o StrictHostKeyChecking=no -o ConnectTimeout=10 ${params.VM_USER}@${params.VM_HOST} '
+                            echo "=== Host Info ==="
+                            uname -a
+                            echo "=== Docker Engine ==="
+                            docker --version && docker compose version
+                            echo "=== Verifying Target Deployment Directory ==="
+                            test -f ${env.REMOTE_DEPLOY_DIR}/docker-compose.yml || { echo "ERROR: ${env.REMOTE_DEPLOY_DIR}/docker-compose.yml not found!"; exit 1; }
+                            echo "Target stack verified: ${env.REMOTE_DEPLOY_DIR}"
+                        '
+                    """
+                }
+            }
+        }
+
+        // ----------------------------------------------------------------------
+        // Stage 2: Control Plane Build & Modular Deployment
+        // ----------------------------------------------------------------------
+        stage('Deploy Control Plane') {
+            when {
+                expression { params.REDEPLOY_CONTROL_PLANE }
+            }
+            steps {
+                echo "==============================================================================="
+                echo "Stage: Building & Deploying Control Plane (Java 21 LTS)"
+                echo "Target Container: openautomate-control-plane"
+                echo "==============================================================================="
+                withCredentials([sshUserPrivateKey(credentialsId: params.SSH_CREDENTIAL_ID, keyFileVariable: 'SSH_KEY_FILE', usernameVariable: 'SSH_USER_NAME')]) {
+                    sh """
+                        echo "1/3 Building Control Plane Docker image: ${env.CP_IMAGE}..."
+                        docker build -t ${env.CP_IMAGE} -f docker/Dockerfile.control-plane .
+
+                        echo "2/3 Streaming compressed image to remote VM (${params.VM_HOST})..."
+                        docker save ${env.CP_IMAGE} | gzip -1 | ssh -i "\$SSH_KEY_FILE" -o StrictHostKeyChecking=no ${params.VM_USER}@${params.VM_HOST} 'gunzip | docker load'
+
+                        echo "3/3 Recreating openautomate-control-plane container on remote VM..."
+                        ssh -i "\$SSH_KEY_FILE" -o StrictHostKeyChecking=no ${params.VM_USER}@${params.VM_HOST} '
+                            cd ${env.REMOTE_DEPLOY_DIR} && \
+                            docker compose up -d --no-deps --force-recreate openautomate-control-plane
+                        '
+                    """
+                }
+            }
+        }
+
+        // ----------------------------------------------------------------------
+        // Stage 3: Worker Fleet Build & Modular Deployment
+        // ----------------------------------------------------------------------
+        stage('Deploy Worker Fleet') {
+            when {
+                expression { params.REDEPLOY_WORKERS }
+            }
+            steps {
+                echo "==============================================================================="
+                echo "Stage: Building & Deploying Worker Fleet (Playwright 1.49 / Java 21)"
+                echo "Target Containers: openautomate-worker-1, openautomate-worker-2, openautomate-worker-3"
+                echo "==============================================================================="
+                withCredentials([sshUserPrivateKey(credentialsId: params.SSH_CREDENTIAL_ID, keyFileVariable: 'SSH_KEY_FILE', usernameVariable: 'SSH_USER_NAME')]) {
+                    sh """
+                        chmod +x docker/entrypoint-worker.sh 2>/dev/null || true
+
+                        echo "1/3 Building Worker Docker image: ${env.WORKER_IMAGE}..."
+                        docker build -t ${env.WORKER_IMAGE} -f docker/Dockerfile.worker .
+
+                        echo "2/3 Streaming compressed worker image to remote VM (${params.VM_HOST})..."
+                        docker save ${env.WORKER_IMAGE} | gzip -1 | ssh -i "\$SSH_KEY_FILE" -o StrictHostKeyChecking=no ${params.VM_USER}@${params.VM_HOST} 'gunzip | docker load'
+
+                        echo "3/3 Recreating worker containers on remote VM..."
+                        ssh -i "\$SSH_KEY_FILE" -o StrictHostKeyChecking=no ${params.VM_USER}@${params.VM_HOST} '
+                            cd ${env.REMOTE_DEPLOY_DIR} && \
+                            docker compose up -d --no-deps --force-recreate openautomate-worker-1 openautomate-worker-2 openautomate-worker-3
+                        '
+                    """
+                }
+            }
+        }
+
+        // ----------------------------------------------------------------------
+        // Stage 4: Frontend SPA Build & Edge Nginx Deployment
+        // ----------------------------------------------------------------------
+        stage('Deploy Frontend SPA') {
+            when {
+                expression { params.REDEPLOY_FRONTEND }
+            }
+            steps {
+                echo "==============================================================================="
+                echo "Stage: Building & Deploying React 18 SPA Frontend"
+                echo "Target Path: ${env.REMOTE_DEPLOY_DIR}/frontend/releases/0.1.0"
+                echo "==============================================================================="
+                withCredentials([sshUserPrivateKey(credentialsId: params.SSH_CREDENTIAL_ID, keyFileVariable: 'SSH_KEY_FILE', usernameVariable: 'SSH_USER_NAME')]) {
+                    script {
+                        echo "1/4 Compiling React SPA bundle via Node.js container..."
+                        def hasJenkinsVolume = (sh(script: 'docker volume inspect jenkins_home >/dev/null 2>&1', returnStatus: true) == 0)
+                        if (hasJenkinsVolume) {
+                            sh "docker run --rm -v jenkins_home:/var/jenkins_home -w \"${env.WORKSPACE}/frontend\" node:20-alpine sh -c 'npm ci && npm run build'"
+                        } else if (sh(script: 'which npm >/dev/null 2>&1', returnStatus: true) == 0) {
+                            dir('frontend') {
+                                sh 'npm ci && npm run build'
+                            }
+                        } else {
+                            sh "docker run --rm -v \"${env.WORKSPACE}/frontend\":/app -w /app node:20-alpine sh -c 'npm ci && npm run build'"
+                        }
+
+                        echo "2/4 Packaging compiled frontend artifacts..."
+                        sh 'tar -czf frontend-dist.tar.gz -C frontend/dist .'
+
+                        echo "3/4 Transferring bundle to remote VM..."
+                        sh "scp -i \"\$SSH_KEY_FILE\" -o StrictHostKeyChecking=no frontend-dist.tar.gz ${params.VM_USER}@${params.VM_HOST}:/home/${params.VM_USER}/frontend-dist.tar.gz"
+
+                        echo "4/4 Extracting into /data/open-automate/frontend and reloading Nginx..."
+                        sh """
+                            ssh -i "\$SSH_KEY_FILE" -o StrictHostKeyChecking=no ${params.VM_USER}@${params.VM_HOST} '
+                                mkdir -p ${env.REMOTE_DEPLOY_DIR}/frontend/releases/0.1.0 && \
+                                tar -xzf /home/${params.VM_USER}/frontend-dist.tar.gz -C ${env.REMOTE_DEPLOY_DIR}/frontend/releases/0.1.0 && \
+                                ln -sfn releases/0.1.0 ${env.REMOTE_DEPLOY_DIR}/frontend/current && \
+                                rm -f /home/${params.VM_USER}/frontend-dist.tar.gz && \
+                                cd ${env.REMOTE_DEPLOY_DIR} && \
+                                docker compose exec -T openautomate-nginx nginx -s reload
+                            '
+                        """
+                    }
+                }
+            }
+        }
+
+        // ----------------------------------------------------------------------
+        // Stage 5: Configs & Observability Dashboards Sync
+        // ----------------------------------------------------------------------
+        stage('Sync Configs & Dashboards') {
+            when {
+                expression { params.SYNC_CONFIGS_DASHBOARDS }
+            }
+            steps {
+                echo "==============================================================================="
+                echo "Stage: Synchronizing Grafana Dashboards & Nginx Configurations"
+                echo "==============================================================================="
+                withCredentials([sshUserPrivateKey(credentialsId: params.SSH_CREDENTIAL_ID, keyFileVariable: 'SSH_KEY_FILE', usernameVariable: 'SSH_USER_NAME')]) {
+                    sh """
+                        echo "1/3 Packaging Grafana dashboards..."
+                        DASHBOARD_SRC="deployment/observability/grafana/dashboards"
+                        if [ ! -d "\$DASHBOARD_SRC" ]; then
+                            DASHBOARD_SRC="docker/observability/grafana/dashboards"
+                        fi
+                        tar -czf grafana-dashboards.tar.gz -C "\$DASHBOARD_SRC" .
+
+                        echo "2/3 Transferring dashboards and Nginx configuration to remote VM..."
+                        scp -i "\$SSH_KEY_FILE" -o StrictHostKeyChecking=no grafana-dashboards.tar.gz ${params.VM_USER}@${params.VM_HOST}:/home/${params.VM_USER}/grafana-dashboards.tar.gz
+                        if [ -f "docker/nginx/default.conf" ]; then
+                            scp -i "\$SSH_KEY_FILE" -o StrictHostKeyChecking=no docker/nginx/default.conf ${params.VM_USER}@${params.VM_HOST}:${env.REMOTE_DEPLOY_DIR}/nginx/conf.d/default.conf
+                        elif [ -f "docker/nginx/conf.d/default.conf" ]; then
+                            scp -i "\$SSH_KEY_FILE" -o StrictHostKeyChecking=no docker/nginx/conf.d/default.conf ${params.VM_USER}@${params.VM_HOST}:${env.REMOTE_DEPLOY_DIR}/nginx/conf.d/default.conf
+                        fi
+
+                        echo "3/3 Updating dashboards and reloading observability services..."
+                        ssh -i "\$SSH_KEY_FILE" -o StrictHostKeyChecking=no ${params.VM_USER}@${params.VM_HOST} '
+                            mkdir -p ${env.REMOTE_DEPLOY_DIR}/grafana/dashboards && \
+                            tar -xzf /home/${params.VM_USER}/grafana-dashboards.tar.gz -C ${env.REMOTE_DEPLOY_DIR}/grafana/dashboards && \
+                            rm -f /home/${params.VM_USER}/grafana-dashboards.tar.gz && \
+                            cd ${env.REMOTE_DEPLOY_DIR} && \
+                            docker compose exec -T openautomate-nginx nginx -s reload || true && \
+                            docker compose restart openautomate-grafana || true
+                        '
+                    """
+                }
+            }
+        }
+
+        // ----------------------------------------------------------------------
+        // Stage 6: Remote Health Verification
+        // ----------------------------------------------------------------------
+        stage('Health Verification') {
+            when {
+                expression {
+                    params.REDEPLOY_CONTROL_PLANE || params.REDEPLOY_WORKERS || params.REDEPLOY_FRONTEND || params.SYNC_CONFIGS_DASHBOARDS
+                }
+            }
+            steps {
+                echo "==============================================================================="
+                echo "Stage: Verifying Container Health & Fleet State"
+                echo "==============================================================================="
+                withCredentials([sshUserPrivateKey(credentialsId: params.SSH_CREDENTIAL_ID, keyFileVariable: 'SSH_KEY_FILE', usernameVariable: 'SSH_USER_NAME')]) {
+                    script {
+                        def sshCmd = "ssh -i \"\$SSH_KEY_FILE\" -o StrictHostKeyChecking=no -o ConnectTimeout=10 ${params.VM_USER}@${params.VM_HOST}"
+
+                        if (params.REDEPLOY_CONTROL_PLANE) {
+                            echo "Waiting for Control Plane container to report healthy status..."
+                            timeout(time: 3, unit: 'MINUTES') {
+                                waitUntil {
+                                    def status = sh(
+                                        script: "${sshCmd} \"docker inspect openautomate-control-plane --format '{{.State.Health.Status}}' 2>/dev/null || true\"",
+                                        returnStdout: true
+                                    ).trim()
+                                    echo "openautomate-control-plane health status: ${status}"
+                                    return (status == 'healthy')
+                                }
+                            }
+                            echo "Checking actuator health endpoint via Nginx reverse proxy..."
+                            def httpCode = sh(
+                                script: "${sshCmd} \"curl -fsS -o /dev/null -w '%{http_code}' http://localhost/actuator/health 2>/dev/null || true\"",
+                                returnStdout: true
+                            ).trim()
+                            echo "Actuator health probe returned HTTP ${httpCode}"
+                        }
+
+                        if (params.REDEPLOY_WORKERS) {
+                            echo "Waiting for Worker containers (1-3) to report healthy status..."
+                            timeout(time: 3, unit: 'MINUTES') {
+                                waitUntil {
+                                    def w1 = sh(script: "${sshCmd} \"docker inspect openautomate-worker-1 --format '{{.State.Health.Status}}' 2>/dev/null || true\"", returnStdout: true).trim()
+                                    def w2 = sh(script: "${sshCmd} \"docker inspect openautomate-worker-2 --format '{{.State.Health.Status}}' 2>/dev/null || true\"", returnStdout: true).trim()
+                                    def w3 = sh(script: "${sshCmd} \"docker inspect openautomate-worker-3 --format '{{.State.Health.Status}}' 2>/dev/null || true\"", returnStdout: true).trim()
+                                    echo "Worker health: worker-1=${w1}, worker-2=${w2}, worker-3=${w3}"
+                                    return (w1 == 'healthy' && w2 == 'healthy' && w3 == 'healthy')
+                                }
+                            }
+                        }
+
+                        echo "Active Docker Compose stack status on AlmaLinux VM:"
+                        sh "${sshCmd} 'cd ${env.REMOTE_DEPLOY_DIR} && docker compose ps'"
+                    }
+                }
+            }
+        }
+    }
+
+    post {
+        always {
+            script {
+                if (params.PRUNE_IMAGES) {
+                    echo "Cleaning up dangling images locally on Mac..."
+                    sh 'docker image prune -f || true'
+
+                    withCredentials([sshUserPrivateKey(credentialsId: params.SSH_CREDENTIAL_ID, keyFileVariable: 'SSH_KEY_FILE', usernameVariable: 'SSH_USER_NAME')]) {
+                        echo "Cleaning up dangling images on remote AlmaLinux VM..."
+                        sh "ssh -i \"\$SSH_KEY_FILE\" -o StrictHostKeyChecking=no -o ConnectTimeout=5 ${params.VM_USER}@${params.VM_HOST} 'docker image prune -f' || true"
+                    }
+                }
+                sh 'rm -f frontend-dist.tar.gz grafana-dashboards.tar.gz || true'
+            }
+        }
+        success {
+            echo "==============================================================================="
+            echo "SUCCESS: OpenAutomate remote deployment completed!"
+            echo "Target Host:       http://${params.VM_HOST}"
+            echo "Control Plane:     http://${params.VM_HOST}/api/v1"
+            echo "Admin Console:     http://${params.VM_HOST}/admin"
+            echo "Grafana Console:   http://${params.VM_HOST}/admin/grafana"
+            echo "==============================================================================="
+        }
+        failure {
+            echo "==============================================================================="
+            echo "FAILURE: Deployment encountered an issue. Inspecting recent remote logs..."
+            echo "==============================================================================="
+            withCredentials([sshUserPrivateKey(credentialsId: params.SSH_CREDENTIAL_ID, keyFileVariable: 'SSH_KEY_FILE', usernameVariable: 'SSH_USER_NAME')]) {
+                sh "ssh -i \"\$SSH_KEY_FILE\" -o StrictHostKeyChecking=no -o ConnectTimeout=5 ${params.VM_USER}@${params.VM_HOST} 'cd ${env.REMOTE_DEPLOY_DIR} && docker compose ps && docker compose logs --tail=40' || true"
+            }
+        }
+    }
+}
