@@ -10,6 +10,7 @@ import java.util.List;
 import java.util.Optional;
 
 @Repository
+@org.springframework.transaction.annotation.Transactional
 public interface ExecutionJpaRepository extends JpaRepository<ExecutionEntity, String> {
 
     @Query("SELECT DISTINCT e FROM ExecutionEntity e LEFT JOIN FETCH e.stepResults LEFT JOIN FETCH e.artifacts WHERE e.id = :id")

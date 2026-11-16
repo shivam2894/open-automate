@@ -50,19 +50,22 @@ public class WorkerRegistryService {
     private final OpenAutomateProperties properties;
     private final SecurityAuditService auditService;
     private final ObjectMapper objectMapper;
+    private final org.springframework.amqp.rabbit.core.RabbitAdmin rabbitAdmin;
 
     public WorkerRegistryService(ExecutionWorkerJpaRepository workerRepository,
                                  WorkerCapabilityJpaRepository capabilityRepository,
                                  GridSessionTokenService sessionTokenService,
                                  OpenAutomateProperties properties,
                                  @org.springframework.beans.factory.annotation.Autowired(required = false) SecurityAuditService auditService,
-                                 @org.springframework.beans.factory.annotation.Autowired(required = false) ObjectMapper objectMapper) {
+                                 @org.springframework.beans.factory.annotation.Autowired(required = false) ObjectMapper objectMapper,
+                                 @org.springframework.beans.factory.annotation.Autowired(required = false) org.springframework.amqp.rabbit.core.RabbitAdmin rabbitAdmin) {
         this.workerRepository = workerRepository;
         this.capabilityRepository = capabilityRepository;
         this.sessionTokenService = sessionTokenService;
         this.properties = properties;
         this.auditService = auditService;
         this.objectMapper = objectMapper != null ? objectMapper : JsonMapper.builder().findAndAddModules().build();
+        this.rabbitAdmin = rabbitAdmin;
     }
 
     /**
@@ -187,6 +190,15 @@ public class WorkerRegistryService {
                 workerId, incarnationId,
                 request.getCapabilities() != null ? request.getCapabilities().size() : 0,
                 workerEntity.getMaxConcurrency());
+
+        if (rabbitAdmin != null) {
+            try {
+                com.openautomate.config.messaging.RabbitMqTopologyConfiguration.declareWorkerQueues(rabbitAdmin, workerId);
+                log.info("Declared dedicated worker queues on RabbitMQ for [{}]", workerId);
+            } catch (Exception ex) {
+                log.warn("Failed to declare RabbitMQ queues for worker [{}]: {}", workerId, ex.getMessage());
+            }
+        }
 
         return new WorkerRegistrationResponseDto(
                 workerId,

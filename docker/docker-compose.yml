@@ -198,11 +198,11 @@ services:
     deploy:
       resources:
         limits:
-          cpus: '1.0'
-          memory: 512M
+          cpus: '0.5'
+          memory: 256M
           pids: 128
         reservations:
-          cpus: '0.25'
+          cpus: '0.15'
           memory: 128M
 
   # ----------------------------------------------------------------------------
@@ -313,7 +313,7 @@ services:
     deploy:
       resources:
         limits:
-          cpus: '4.0'
+          cpus: '3.0'
           memory: 4096M
           pids: 512
         reservations:
@@ -377,12 +377,12 @@ services:
     deploy:
       resources:
         limits:
-          cpus: '3.0'
-          memory: 4096M
+          cpus: '2.5'
+          memory: 3072M
           pids: 1024
         reservations:
-          cpus: '1.0'
-          memory: 2048M
+          cpus: '0.80'
+          memory: 1280M
 
   # ----------------------------------------------------------------------------
   # 4. Playwright Browser Worker 2
@@ -441,12 +441,12 @@ services:
     deploy:
       resources:
         limits:
-          cpus: '3.0'
-          memory: 4096M
+          cpus: '2.5'
+          memory: 3072M
           pids: 1024
         reservations:
-          cpus: '1.0'
-          memory: 2048M
+          cpus: '0.80'
+          memory: 1280M
 
   # ----------------------------------------------------------------------------
   # 5. Playwright Browser Worker 3
@@ -505,12 +505,12 @@ services:
     deploy:
       resources:
         limits:
-          cpus: '3.0'
-          memory: 4096M
+          cpus: '2.5'
+          memory: 3072M
           pids: 1024
         reservations:
-          cpus: '1.0'
-          memory: 2048M
+          cpus: '0.80'
+          memory: 1280M
 
   # ----------------------------------------------------------------------------
   # 6. PostgreSQL 18.3 Durable Relational Store
@@ -554,11 +554,11 @@ services:
       resources:
         limits:
           cpus: '2.0'
-          memory: 4096M
+          memory: 3072M
           pids: 256
         reservations:
-          cpus: '0.5'
-          memory: 1024M
+          cpus: '0.85'
+          memory: 1536M
 
   # ----------------------------------------------------------------------------
   # 7. RabbitMQ 3.13 Messaging Broker
@@ -601,12 +601,12 @@ services:
     deploy:
       resources:
         limits:
-          cpus: '2.0'
-          memory: 2048M
+          cpus: '1.0'
+          memory: 768M
           pids: 512
         reservations:
-          cpus: '0.5'
-          memory: 512M
+          cpus: '0.30'
+          memory: 384M
 
   # ----------------------------------------------------------------------------
   # 8. Redis Cache (allkeys-lru, Non-Persistent, Port 6379)
@@ -644,12 +644,12 @@ services:
     deploy:
       resources:
         limits:
-          cpus: '1.0'
-          memory: 2560M
+          cpus: '0.5'
+          memory: 768M
           pids: 128
         reservations:
-          cpus: '0.25'
-          memory: 512M
+          cpus: '0.15'
+          memory: 256M
 
   # ----------------------------------------------------------------------------
   # 9. Redis State & Pub/Sub (noeviction + Multi-Part AOF, Port 6380)
@@ -685,12 +685,12 @@ services:
     deploy:
       resources:
         limits:
-          cpus: '1.0'
-          memory: 2560M
+          cpus: '0.5'
+          memory: 768M
           pids: 128
         reservations:
-          cpus: '0.25'
-          memory: 512M
+          cpus: '0.15'
+          memory: 256M
 
   # ----------------------------------------------------------------------------
   # 10. Prometheus 3.13.5 Time-Series Metrics Engine
@@ -734,11 +734,11 @@ services:
     deploy:
       resources:
         limits:
-          cpus: '1.5'
-          memory: 2048M
+          cpus: '1.0'
+          memory: 1024M
           pids: 256
         reservations:
-          cpus: '0.5'
+          cpus: '0.25'
           memory: 512M
 
   # ----------------------------------------------------------------------------
@@ -789,11 +789,11 @@ services:
     deploy:
       resources:
         limits:
-          cpus: '1.0'
-          memory: 1024M
+          cpus: '0.5'
+          memory: 512M
           pids: 128
         reservations:
-          cpus: '0.25'
+          cpus: '0.10'
           memory: 256M
 
   # ----------------------------------------------------------------------------
@@ -831,12 +831,12 @@ services:
     deploy:
       resources:
         limits:
-          cpus: '1.0'
-          memory: 1536M
+          cpus: '0.5'
+          memory: 512M
           pids: 128
         reservations:
-          cpus: '0.25'
-          memory: 512M
+          cpus: '0.10'
+          memory: 256M
 
   # ----------------------------------------------------------------------------
   # 13. Tempo 2.6.0 Distributed Tracing Backend
@@ -871,12 +871,12 @@ services:
     deploy:
       resources:
         limits:
-          cpus: '1.0'
-          memory: 1536M
+          cpus: '0.5'
+          memory: 512M
           pids: 128
         reservations:
-          cpus: '0.25'
-          memory: 512M
+          cpus: '0.10'
+          memory: 256M
 
   # ----------------------------------------------------------------------------
   # 14. Grafana Alloy 1.21.3 OTLP Collector & Tail Sampler (Zero Docker Socket)
@@ -926,12 +926,12 @@ services:
     deploy:
       resources:
         limits:
-          cpus: '1.0'
-          memory: 1024M
+          cpus: '0.5'
+          memory: 384M
           pids: 256
         reservations:
-          cpus: '0.25'
-          memory: 256M
+          cpus: '0.10'
+          memory: 192M
 
   # ----------------------------------------------------------------------------
   # 15. Alertmanager 0.28.0 Incident Webhook Router
@@ -971,12 +971,12 @@ services:
     deploy:
       resources:
         limits:
-          cpus: '0.5'
-          memory: 512M
-          pids: 128
-        reservations:
-          cpus: '0.1'
+          cpus: '0.2'
           memory: 128M
+          pids: 64
+        reservations:
+          cpus: '0.05'
+          memory: 64M
 
   # ----------------------------------------------------------------------------
   # 16. PostgreSQL Prometheus Exporter
@@ -1017,12 +1017,12 @@ services:
     deploy:
       resources:
         limits:
-          cpus: '0.5'
-          memory: 256M
-          pids: 64
-        reservations:
           cpus: '0.1'
           memory: 64M
+          pids: 64
+        reservations:
+          cpus: '0.02'
+          memory: 32M
 
   # ----------------------------------------------------------------------------
   # 17. Redis Cache Prometheus Exporter (Read-Only, Port 6379)
@@ -1056,12 +1056,12 @@ services:
     deploy:
       resources:
         limits:
-          cpus: '0.2'
+          cpus: '0.1'
           memory: 64M
           pids: 32
         reservations:
-          cpus: '0.05'
-          memory: 16M
+          cpus: '0.02'
+          memory: 32M
 
   # ----------------------------------------------------------------------------
   # 18. Redis State Prometheus Exporter (Read-Only, Port 6380)
@@ -1095,9 +1095,9 @@ services:
     deploy:
       resources:
         limits:
-          cpus: '0.2'
+          cpus: '0.1'
           memory: 64M
           pids: 32
         reservations:
-          cpus: '0.05'
-          memory: 16M
+          cpus: '0.02'
+          memory: 32M

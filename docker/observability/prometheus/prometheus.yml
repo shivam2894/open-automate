@@ -43,15 +43,15 @@ scrape_configs:
       - action: labeldrop
         regex: "^queue_type$"
       - source_labels: ["queue"]
-        regex: "^openautomate\\.execution\\.worker\\.[a-zA-Z0-9_-]+$"
+        regex: "^(openautomate\\.execution\\.worker\\.[a-zA-Z0-9_-]+|queue\\.background\\.tasks|queue\\.scheduler\\.triggers)$"
         target_label: "queue_type"
         replacement: "worker_dispatch"
       - source_labels: ["queue"]
-        regex: "^openautomate\\.(worker\\.control|control\\.worker)\\.[a-zA-Z0-9_-]+$"
+        regex: "^(openautomate\\.(worker\\.control|control\\.worker)\\.[a-zA-Z0-9_-]+|queue\\.controlplane\\.worker-registration|queue\\.controlplane\\.worker-lifecycle)$"
         target_label: "queue_type"
         replacement: "worker_control"
       - source_labels: ["queue"]
-        regex: "^openautomate\\.execution\\.events$"
+        regex: "^(openautomate\\.execution\\.events|queue\\.controlplane\\.execution-telemetry|queue\\.controlplane\\.execution-terminal)$"
         target_label: "queue_type"
         replacement: "execution_events"
       - source_labels: ["queue"]
@@ -59,9 +59,13 @@ scrape_configs:
         target_label: "queue_type"
         replacement: "cancel_signals"
       - source_labels: ["queue"]
-        regex: "^openautomate\\.(dlq|(execution\\.)?retry\\.[a-zA-Z0-9_-]+)$"
+        regex: "^(openautomate\\.(dlq|(execution\\.)?retry\\.[a-zA-Z0-9_-]+)|queue\\.platform\\.dead-letter)$"
         target_label: "queue_type"
         replacement: "dead_letter"
+      - source_labels: ["queue"]
+        regex: "^$"
+        target_label: "queue_type"
+        replacement: "node_aggregate"
       - source_labels: ["queue_type"]
         regex: "^$"
         target_label: "queue_type"

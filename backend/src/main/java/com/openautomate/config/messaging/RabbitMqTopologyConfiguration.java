@@ -319,6 +319,7 @@ public class RabbitMqTopologyConfiguration {
         args.put("x-dead-letter-strategy", "at-least-once");
         args.put("x-dead-letter-exchange", EXCHANGE_DEAD_LETTER_DIRECT);
         args.put("x-dead-letter-routing-key", ROUTING_KEY_DLQ_POISON);
+        args.put("x-overflow", "reject-publish");
         return args;
     }
 }
