@@ -946,6 +946,16 @@
                     "type": "value"
                   }
                 ]
+              },
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Jump to Root-Cause Stack Trace Analyzer",
+                    "url": "#panel-8",
+                    "targetBlank": false
+                  }
+                ]
               }
             ]
           },
@@ -1024,6 +1034,16 @@
                   "type": "color-text",
                   "wrapText": false
                 }
+              },
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Jump to Full Stack Trace in Panel 8",
+                    "url": "#panel-8",
+                    "targetBlank": false
+                  }
+                ]
               }
             ]
           },
@@ -1037,12 +1057,8 @@
                 "id": "custom.cellOptions",
                 "value": {
                   "type": "auto",
-                  "wrapText": true
+                  "wrapText": false
                 }
-              },
-              {
-                "id": "custom.inspect",
-                "value": true
               }
             ]
           }
@@ -1056,7 +1072,7 @@
       },
       "id": 7,
       "options": {
-        "cellHeight": "auto",
+        "cellHeight": "md",
         "footer": {
           "countRows": true,
           "enablePagination": true,
@@ -1391,30 +1407,21 @@
         ]
       },
       "gridPos": {
-        "h": 18,
+        "h": 22,
         "w": 24,
         "x": 0,
         "y": 42
       },
       "id": 8,
       "options": {
-        "cellHeight": "auto",
-        "footer": {
-          "countRows": true,
-          "enablePagination": true,
-          "fields": "",
-          "reducer": [
-            "count"
-          ],
-          "show": true
-        },
-        "showHeader": true,
-        "sortBy": [
-          {
-            "desc": true,
-            "displayName": "DATE & TIME"
-          }
-        ]
+        "dedupStrategy": "none",
+        "enableLogDetails": true,
+        "prettifyLogMessage": true,
+        "showCommonLabels": false,
+        "showLabels": false,
+        "showTime": true,
+        "sortOrder": "Descending",
+        "wrapLogMessage": true
       },
       "pluginVersion": "11.3.0",
       "targets": [
@@ -1424,78 +1431,13 @@
             "uid": "openautomate-loki"
           },
           "editorMode": "code",
-          "expr": "{environment=~\"$environment\", container=~\"$container\", level=~\"(?i)(ERROR|FATAL|WARN.*)\"} |~ \"$search\" | json | line_format \"{{if .body}}{{.body}}{{else}}{{._entry}}{{end}}\"",
+          "expr": "{environment=~\"$environment\", container=~\"$container\", level=~\"(?i)(ERROR|FATAL|WARN.*)\"} |~ \"$search\" | json | line_format \"{{if .body}}{{.body}}{{else}}{{._entry}}{{end}}\" | json | line_format \"{{.level}} | {{if .container}}{{.container}}{{else}}{{.service}}{{end}} | {{.logger}} | {{if .exception}}{{.exception}} - {{end}}{{.message}}{{if .stackTrace}}\n\n\ud83d\udd25 FULL ROOT-CAUSE STACK TRACE:\n{{.stackTrace}}\n{{end}}\"",
           "legendFormat": "",
           "queryType": "range"
         }
       ],
       "title": "Dedicated Root-Cause Exception & Stack Trace Analyzer (Instant Diagnostics)",
-      "transformations": [
-        {
-          "id": "extractFields",
-          "options": {
-            "format": "json",
-            "source": "Line"
-          }
-        },
-        {
-          "id": "organize",
-          "options": {
-            "excludeByName": {
-              "Line": true,
-              "Time": false,
-              "TraceID": true,
-              "attributes": true,
-              "correlation_id": true,
-              "correlationid": true,
-              "environment": true,
-              "exception": false,
-              "execution_id": true,
-              "executionid": true,
-              "id": true,
-              "instrumentation_scope": true,
-              "labelTypes": true,
-              "labels": true,
-              "level": false,
-              "logger": false,
-              "message": false,
-              "release_id": true,
-              "resources": true,
-              "service": false,
-              "span_id": true,
-              "spanid": true,
-              "stackTrace": false,
-              "stack_trace": true,
-              "stacktrace": true,
-              "thread": true,
-              "timestamp": true,
-              "trace_id": true,
-              "tsNs": true,
-              "worker_id": true,
-              "workerid": true
-            },
-            "indexByName": {
-              "Time": 0,
-              "level": 1,
-              "service": 2,
-              "logger": 3,
-              "exception": 4,
-              "message": 5,
-              "stackTrace": 6
-            },
-            "renameByName": {
-              "Time": "DATE & TIME",
-              "level": "LEVEL",
-              "service": "SOURCE",
-              "logger": "LOGGER",
-              "exception": "EXCEPTION",
-              "message": "ERROR MESSAGE",
-              "stackTrace": "FULL STACK TRACE & TRACEBACK"
-            }
-          }
-        }
-      ],
-      "type": "table"
+      "type": "logs"
     }
   ],
   "refresh": "",
