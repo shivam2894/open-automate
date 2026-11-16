@@ -950,7 +950,7 @@
             "properties": [
               {
                 "id": "custom.width",
-                "value": 190
+                "value": 220
               },
               {
                 "id": "color",
@@ -975,7 +975,7 @@
             "properties": [
               {
                 "id": "custom.width",
-                "value": 260
+                "value": 250
               },
               {
                 "id": "color",
@@ -1001,6 +1001,32 @@
                 "value": true
               }
             ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "DETAILS"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 130
+              },
+              {
+                "id": "custom.align",
+                "value": "center"
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "json-view"
+                }
+              },
+              {
+                "id": "custom.inspect",
+                "value": true
+              }
+            ]
           }
         ]
       },
@@ -1012,7 +1038,7 @@
       },
       "id": 7,
       "options": {
-        "cellHeight": "sm",
+        "cellHeight": "md",
         "footer": {
           "countRows": true,
           "enablePagination": true,
@@ -1056,25 +1082,34 @@
           "id": "organize",
           "options": {
             "excludeByName": {
-              "Line": true,
+              "Line": false,
               "Time": false,
+              "TraceID": true,
+              "attributes": true,
               "environment": true,
+              "exception": true,
               "id": true,
+              "instrumentation_scope": true,
               "labelTypes": true,
               "labels": true,
               "release_id": true,
+              "resources": true,
+              "stack_trace": true,
               "thread": true,
               "timestamp": true,
+              "trace_id": true,
               "tsNs": true
             },
             "indexByName": {
+              "Line": 5,
               "Time": 0,
               "level": 1,
-              "service": 2,
               "logger": 3,
-              "message": 4
+              "message": 4,
+              "service": 2
             },
             "renameByName": {
+              "Line": "DETAILS",
               "Time": "DATE & TIME",
               "level": "LEVEL",
               "logger": "LOGGER",
@@ -1202,7 +1237,7 @@
             "properties": [
               {
                 "id": "custom.width",
-                "value": 190
+                "value": 220
               },
               {
                 "id": "color",
@@ -1227,7 +1262,7 @@
             "properties": [
               {
                 "id": "custom.width",
-                "value": 260
+                "value": 250
               },
               {
                 "id": "color",
@@ -1253,6 +1288,32 @@
                 "value": true
               }
             ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "DETAILS"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 130
+              },
+              {
+                "id": "custom.align",
+                "value": "center"
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "json-view"
+                }
+              },
+              {
+                "id": "custom.inspect",
+                "value": true
+              }
+            ]
           }
         ]
       },
@@ -1264,7 +1325,7 @@
       },
       "id": 8,
       "options": {
-        "cellHeight": "sm",
+        "cellHeight": "md",
         "footer": {
           "countRows": true,
           "enablePagination": true,
@@ -1308,25 +1369,34 @@
           "id": "organize",
           "options": {
             "excludeByName": {
-              "Line": true,
+              "Line": false,
               "Time": false,
+              "TraceID": true,
+              "attributes": true,
               "environment": true,
+              "exception": true,
               "id": true,
+              "instrumentation_scope": true,
               "labelTypes": true,
               "labels": true,
               "release_id": true,
+              "resources": true,
+              "stack_trace": true,
               "thread": true,
               "timestamp": true,
+              "trace_id": true,
               "tsNs": true
             },
             "indexByName": {
+              "Line": 5,
               "Time": 0,
               "level": 1,
-              "service": 2,
               "logger": 3,
-              "message": 4
+              "message": 4,
+              "service": 2
             },
             "renameByName": {
+              "Line": "DETAILS",
               "Time": "DATE & TIME",
               "level": "LEVEL",
               "logger": "LOGGER",
@@ -1339,7 +1409,7 @@
       "type": "table"
     }
   ],
-  "refresh": "5s",
+  "refresh": "",
   "schemaVersion": 39,
   "tags": [
     "openautomate",
