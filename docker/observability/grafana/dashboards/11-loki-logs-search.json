@@ -518,26 +518,31 @@
         "type": "loki",
         "uid": "openautomate-loki"
       },
+      "description": "Comparative log volume distribution across all fleet containers for the currently active Log Level and Text Search filters.",
       "fieldConfig": {
         "defaults": {
           "color": {
             "mode": "palette-classic"
           },
-          "displayName": "${__series.name}",
-          "unit": "short",
-          "min": 0
+          "mappings": [],
+          "min": 0,
+          "unit": "short"
         },
         "overrides": [
           {
             "matcher": {
-              "id": "byRegexp",
-              "options": ".*ERROR.*|.*FATAL.*"
+              "id": "byFrameRefID",
+              "options": "A"
             },
             "properties": [
               {
+                "id": "displayName",
+                "value": "openautomate-control-plane"
+              },
+              {
                 "id": "color",
                 "value": {
-                  "fixedColor": "#FF4D4F",
+                  "fixedColor": "#5794F2",
                   "mode": "fixed"
                 }
               }
@@ -545,44 +550,56 @@
           },
           {
             "matcher": {
-              "id": "byRegexp",
-              "options": ".*WARN.*"
+              "id": "byFrameRefID",
+              "options": "B"
             },
             "properties": [
+              {
+                "id": "displayName",
+                "value": "openautomate-worker-01"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#00D2D3",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "C"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "openautomate-worker-02"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#73BF69",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "D"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "openautomate-worker-03"
+              },
               {
                 "id": "color",
                 "value": {
                   "fixedColor": "#FAAD14",
-                  "mode": "fixed"
-                }
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byRegexp",
-              "options": ".*INFO.*"
-            },
-            "properties": [
-              {
-                "id": "color",
-                "value": {
-                  "fixedColor": "#1890FF",
-                  "mode": "fixed"
-                }
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byRegexp",
-              "options": ".*DEBUG.*"
-            },
-            "properties": [
-              {
-                "id": "color",
-                "value": {
-                  "fixedColor": "#722ED1",
                   "mode": "fixed"
                 }
               }
@@ -622,12 +639,46 @@
             "uid": "openautomate-loki"
           },
           "editorMode": "code",
-          "expr": "sum by (container, level) (count_over_time({environment=~\"$environment\", level=~\"(?i)($level)\"} |~ \"$search\" [$__range]))",
-          "legendFormat": "{{container}} - [{{level}}]",
-          "queryType": "instant"
+          "expr": "sum(count_over_time({environment=~\"$environment\", container=\"openautomate-control-plane\", level=~\"(?i)($level)\"} |~ \"$search\" [$__range])) or vector(0)",
+          "legendFormat": "openautomate-control-plane",
+          "queryType": "instant",
+          "refId": "A"
+        },
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "openautomate-loki"
+          },
+          "editorMode": "code",
+          "expr": "sum(count_over_time({environment=~\"$environment\", container=\"openautomate-worker-01\", level=~\"(?i)($level)\"} |~ \"$search\" [$__range])) or vector(0)",
+          "legendFormat": "openautomate-worker-01",
+          "queryType": "instant",
+          "refId": "B"
+        },
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "openautomate-loki"
+          },
+          "editorMode": "code",
+          "expr": "sum(count_over_time({environment=~\"$environment\", container=\"openautomate-worker-02\", level=~\"(?i)($level)\"} |~ \"$search\" [$__range])) or vector(0)",
+          "legendFormat": "openautomate-worker-02",
+          "queryType": "instant",
+          "refId": "C"
+        },
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "openautomate-loki"
+          },
+          "editorMode": "code",
+          "expr": "sum(count_over_time({environment=~\"$environment\", container=\"openautomate-worker-03\", level=~\"(?i)($level)\"} |~ \"$search\" [$__range])) or vector(0)",
+          "legendFormat": "openautomate-worker-03",
+          "queryType": "instant",
+          "refId": "D"
         }
       ],
-      "title": "Cross-Container Fleet Comparison by Selected Log Level (Relative Volume Share)",
+      "title": "Cross-Container Fleet Comparison by Selected Log Level",
       "type": "bargauge"
     },
     {
