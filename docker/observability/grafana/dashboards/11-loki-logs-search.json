@@ -841,7 +841,195 @@
         "type": "loki",
         "uid": "openautomate-loki"
       },
-      "description": "Enterprise-grade structured log stream matching OpenAutomate console. Click any log row to expand full event details (worker ID, correlation ID, trace ID, stack trace, attributes).",
+      "description": "Structured application log events formatted in an enterprise tabular grid matching OpenAutomate console. Click {...} in the INSPECT EVENT column or cell inspect to pop up full structured details.",
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "inspect": true,
+            "minWidth": 80
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "DATE & TIME"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "time:YYYY-MM-DD HH:mm:ss.SSS"
+              },
+              {
+                "id": "custom.width",
+                "value": 195
+              },
+              {
+                "id": "custom.align",
+                "value": "center"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "LEVEL"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 110
+              },
+              {
+                "id": "custom.align",
+                "value": "center"
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "mode": "basic",
+                  "type": "color-background"
+                }
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "options": {
+                      "ERROR": {
+                        "color": "#F2495C",
+                        "index": 0,
+                        "text": "\u25cf ERROR"
+                      },
+                      "FATAL": {
+                        "color": "#E02F44",
+                        "index": 1,
+                        "text": "\u25cf FATAL"
+                      },
+                      "WARN": {
+                        "color": "#FAAD14",
+                        "index": 2,
+                        "text": "\u25b2 WARN"
+                      },
+                      "INFO": {
+                        "color": "#3274D9",
+                        "index": 3,
+                        "text": "INFO"
+                      },
+                      "DEBUG": {
+                        "color": "#8E8E8E",
+                        "index": 4,
+                        "text": "DEBUG"
+                      }
+                    },
+                    "type": "value"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "SOURCE"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 220
+              },
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#00D2D3",
+                  "mode": "fixed"
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "LOGGER"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 250
+              },
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#FADE2A",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "MESSAGE"
+            },
+            "properties": [
+              {
+                "id": "custom.wrapText",
+                "value": true
+              },
+              {
+                "id": "custom.inspect",
+                "value": true
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "INSPECT EVENT"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 130
+              },
+              {
+                "id": "custom.align",
+                "value": "center"
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "json-view"
+                }
+              },
+              {
+                "id": "custom.inspect",
+                "value": true
+              }
+            ]
+          }
+        ]
+      },
       "gridPos": {
         "h": 16,
         "w": 24,
@@ -850,18 +1038,22 @@
       },
       "id": 7,
       "options": {
-        "dedupStrategy": "none",
-        "enableLogDetails": true,
-        "prettifyLogMessage": false,
-        "showCommonLabels": false,
-        "showLabels": false,
-        "showTime": true,
-        "sortOrder": "Descending",
-        "wrapLogMessage": true,
-        "displayedFields": [
-          "level",
-          "container",
-          "logger"
+        "cellHeight": "md",
+        "footer": {
+          "countRows": true,
+          "enablePagination": true,
+          "fields": "",
+          "reducer": [
+            "count"
+          ],
+          "show": true
+        },
+        "showHeader": true,
+        "sortBy": [
+          {
+            "desc": true,
+            "displayName": "DATE & TIME"
+          }
         ]
       },
       "pluginVersion": "11.3.0",
@@ -872,13 +1064,75 @@
             "uid": "openautomate-loki"
           },
           "editorMode": "code",
-          "expr": "{environment=~\"$environment\", container=~\"$container\", level=~\"(?i)($level)\"} |~ \"$search\" | json | line_format \"{{if .body}}{{.body}}{{else}}{{._entry}}{{end}}\" | json | line_format \"{{.message}}{{if .correlation_id}} \u001b[35;1m[corr: {{.correlation_id}}]\u001b[0m{{end}}{{if .execution_id}} \u001b[36;1m[exec: {{.execution_id}}]\u001b[0m{{end}}{{if .worker_id}} \u001b[33;1m[worker: {{.worker_id}}]\u001b[0m{{end}}\"",
+          "expr": "{environment=~\"$environment\", container=~\"$container\", level=~\"(?i)($level)\"} |~ \"$search\" | json | line_format \"{{if .body}}{{.body}}{{else}}{{._entry}}{{end}}\" | json | line_format \"{\\\"timestamp\\\":\\\"{{.timestamp}}\\\",\\\"level\\\":\\\"{{.level}}\\\",\\\"service\\\":\\\"{{if .container}}{{.container}}{{else}}{{.service}}{{end}}\\\",\\\"logger\\\":\\\"{{.logger}}\\\",\\\"message\\\":\\\"{{.message}}{{if .correlation_id}}  \u3010corr: {{.correlation_id}}\u3011{{end}}{{if .execution_id}}  \u3010exec: {{.execution_id}}\u3011{{end}}\\\",\\\"correlation_id\\\":\\\"{{.correlation_id}}\\\",\\\"worker_id\\\":\\\"{{.worker_id}}\\\",\\\"execution_id\\\":\\\"{{.execution_id}}\\\",\\\"span_id\\\":\\\"{{.span_id}}\\\",\\\"stack_trace\\\":\\\"{{.stack_trace}}\\\",\\\"thread\\\":\\\"{{.thread}}\\\",\\\"release_id\\\":\\\"{{.release_id}}\\\"}\"",
           "legendFormat": "",
           "queryType": "range"
         }
       ],
-      "title": "Application Structured Log Explorer (Click any row to expand full event details)",
-      "type": "logs"
+      "title": "Application Structured Log Explorer (Click {...} in INSPECT EVENT to pop up full details)",
+      "transformations": [
+        {
+          "id": "extractFields",
+          "options": {
+            "format": "json",
+            "source": "Line"
+          }
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Line": false,
+              "Time": false,
+              "TraceID": true,
+              "attributes": true,
+              "correlation_id": true,
+              "correlationid": true,
+              "environment": true,
+              "exception": true,
+              "execution_id": true,
+              "executionid": true,
+              "id": true,
+              "instrumentation_scope": true,
+              "labelTypes": true,
+              "labels": true,
+              "level": false,
+              "logger": false,
+              "message": false,
+              "release_id": true,
+              "resources": true,
+              "service": false,
+              "span_id": true,
+              "spanid": true,
+              "stack_trace": true,
+              "stacktrace": true,
+              "thread": true,
+              "timestamp": true,
+              "trace_id": true,
+              "tsNs": true,
+              "worker_id": true,
+              "workerid": true
+            },
+            "indexByName": {
+              "Line": 5,
+              "Time": 0,
+              "level": 1,
+              "logger": 3,
+              "message": 4,
+              "service": 2
+            },
+            "renameByName": {
+              "Line": "INSPECT EVENT",
+              "Time": "DATE & TIME",
+              "level": "LEVEL",
+              "logger": "LOGGER",
+              "message": "MESSAGE",
+              "service": "SOURCE"
+            }
+          }
+        }
+      ],
+      "type": "table"
     },
     {
       "collapsed": false,
@@ -897,7 +1151,185 @@
         "type": "loki",
         "uid": "openautomate-loki"
       },
-      "description": "High-priority isolated warnings and errors presented in a diagnostic view with instant click-to-expand details and Tempo trace correlation.",
+      "description": "High-priority isolated warnings and errors presented in a diagnostic table with instant pop-up inspection.",
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "inspect": true,
+            "minWidth": 80
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "DATE & TIME"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "time:YYYY-MM-DD HH:mm:ss.SSS"
+              },
+              {
+                "id": "custom.width",
+                "value": 195
+              },
+              {
+                "id": "custom.align",
+                "value": "center"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "LEVEL"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 110
+              },
+              {
+                "id": "custom.align",
+                "value": "center"
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "mode": "basic",
+                  "type": "color-background"
+                }
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "options": {
+                      "ERROR": {
+                        "color": "#F2495C",
+                        "index": 0,
+                        "text": "\u25cf ERROR"
+                      },
+                      "FATAL": {
+                        "color": "#E02F44",
+                        "index": 1,
+                        "text": "\u25cf FATAL"
+                      },
+                      "WARN": {
+                        "color": "#FAAD14",
+                        "index": 2,
+                        "text": "\u25b2 WARN"
+                      }
+                    },
+                    "type": "value"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "SOURCE"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 220
+              },
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#00D2D3",
+                  "mode": "fixed"
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "LOGGER"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 250
+              },
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#FADE2A",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "MESSAGE"
+            },
+            "properties": [
+              {
+                "id": "custom.wrapText",
+                "value": true
+              },
+              {
+                "id": "custom.inspect",
+                "value": true
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "INSPECT EVENT"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 130
+              },
+              {
+                "id": "custom.align",
+                "value": "center"
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "json-view"
+                }
+              },
+              {
+                "id": "custom.inspect",
+                "value": true
+              }
+            ]
+          }
+        ]
+      },
       "gridPos": {
         "h": 14,
         "w": 24,
@@ -906,18 +1338,22 @@
       },
       "id": 8,
       "options": {
-        "dedupStrategy": "none",
-        "enableLogDetails": true,
-        "prettifyLogMessage": false,
-        "showCommonLabels": false,
-        "showLabels": false,
-        "showTime": true,
-        "sortOrder": "Descending",
-        "wrapLogMessage": true,
-        "displayedFields": [
-          "level",
-          "container",
-          "logger"
+        "cellHeight": "md",
+        "footer": {
+          "countRows": true,
+          "enablePagination": true,
+          "fields": "",
+          "reducer": [
+            "count"
+          ],
+          "show": true
+        },
+        "showHeader": true,
+        "sortBy": [
+          {
+            "desc": true,
+            "displayName": "DATE & TIME"
+          }
         ]
       },
       "pluginVersion": "11.3.0",
@@ -928,13 +1364,75 @@
             "uid": "openautomate-loki"
           },
           "editorMode": "code",
-          "expr": "{environment=~\"$environment\", container=~\"$container\", level=~\"(?i)(ERROR|FATAL|WARN.*)\"} |~ \"$search\" | json | line_format \"{{if .body}}{{.body}}{{else}}{{._entry}}{{end}}\" | json | line_format \"{{.message}}{{if .correlation_id}} \u001b[35;1m[corr: {{.correlation_id}}]\u001b[0m{{end}}{{if .execution_id}} \u001b[36;1m[exec: {{.execution_id}}]\u001b[0m{{end}}{{if .worker_id}} \u001b[33;1m[worker: {{.worker_id}}]\u001b[0m{{end}}{{if .exception}} \u001b[31;1m[exception: {{.exception}}]\u001b[0m{{end}}\"",
+          "expr": "{environment=~\"$environment\", container=~\"$container\", level=~\"(?i)(ERROR|FATAL|WARN.*)\"} |~ \"$search\" | json | line_format \"{{if .body}}{{.body}}{{else}}{{._entry}}{{end}}\" | json | line_format \"{\\\"timestamp\\\":\\\"{{.timestamp}}\\\",\\\"level\\\":\\\"{{.level}}\\\",\\\"service\\\":\\\"{{if .container}}{{.container}}{{else}}{{.service}}{{end}}\\\",\\\"logger\\\":\\\"{{.logger}}\\\",\\\"message\\\":\\\"{{.message}}{{if .correlation_id}}  \u3010corr: {{.correlation_id}}\u3011{{end}}{{if .execution_id}}  \u3010exec: {{.execution_id}}\u3011{{end}}{{if .exception}}  \u3010exception: {{.exception}}\u3011{{end}}\\\",\\\"correlation_id\\\":\\\"{{.correlation_id}}\\\",\\\"worker_id\\\":\\\"{{.worker_id}}\\\",\\\"execution_id\\\":\\\"{{.execution_id}}\\\",\\\"span_id\\\":\\\"{{.span_id}}\\\",\\\"exception\\\":\\\"{{.exception}}\\\",\\\"stack_trace\\\":\\\"{{.stack_trace}}\\\",\\\"thread\\\":\\\"{{.thread}}\\\",\\\"release_id\\\":\\\"{{.release_id}}\\\"}\"",
           "legendFormat": "",
           "queryType": "range"
         }
       ],
       "title": "Isolated Warnings & Errors Only (Instant Root-Cause Diagnostics)",
-      "type": "logs"
+      "transformations": [
+        {
+          "id": "extractFields",
+          "options": {
+            "format": "json",
+            "source": "Line"
+          }
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Line": false,
+              "Time": false,
+              "TraceID": true,
+              "attributes": true,
+              "correlation_id": true,
+              "correlationid": true,
+              "environment": true,
+              "exception": true,
+              "execution_id": true,
+              "executionid": true,
+              "id": true,
+              "instrumentation_scope": true,
+              "labelTypes": true,
+              "labels": true,
+              "level": false,
+              "logger": false,
+              "message": false,
+              "release_id": true,
+              "resources": true,
+              "service": false,
+              "span_id": true,
+              "spanid": true,
+              "stack_trace": true,
+              "stacktrace": true,
+              "thread": true,
+              "timestamp": true,
+              "trace_id": true,
+              "tsNs": true,
+              "worker_id": true,
+              "workerid": true
+            },
+            "indexByName": {
+              "Line": 5,
+              "Time": 0,
+              "level": 1,
+              "logger": 3,
+              "message": 4,
+              "service": 2
+            },
+            "renameByName": {
+              "Line": "INSPECT EVENT",
+              "Time": "DATE & TIME",
+              "level": "LEVEL",
+              "logger": "LOGGER",
+              "message": "MESSAGE",
+              "service": "SOURCE"
+            }
+          }
+        }
+      ],
+      "type": "table"
     }
   ],
   "refresh": "",
