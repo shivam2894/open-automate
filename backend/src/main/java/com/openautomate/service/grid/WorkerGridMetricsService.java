@@ -145,16 +145,37 @@ public class WorkerGridMetricsService {
             capacityStateCode.set(lifecycleState.getStateCode());
             desiredWorkersCount.set(desired);
 
-            // 2. Fetch all workers from database
+            // 2. Fetch all workers from database and resolve the authoritative current incarnation per workerId
             List<ExecutionWorkerEntity> allWorkers = workerRepository.findAll();
-        Set<String> activeWorkerIds = new HashSet<>();
-        Set<String> seenWorkerIds = new HashSet<>();
-        int healthyCount = 0;
+            Map<String, ExecutionWorkerEntity> authoritativeWorkers = new LinkedHashMap<>();
+            for (ExecutionWorkerEntity worker : allWorkers) {
+                String wid = worker.getWorkerId();
+                ExecutionWorkerEntity existing = authoritativeWorkers.get(wid);
+                if (existing == null) {
+                    authoritativeWorkers.put(wid, worker);
+                } else {
+                    boolean existingActive = ACTIVE_STATUSES.contains(existing.getStatus());
+                    boolean currentActive = ACTIVE_STATUSES.contains(worker.getStatus());
+                    if (currentActive && !existingActive) {
+                        authoritativeWorkers.put(wid, worker);
+                    } else if (currentActive == existingActive) {
+                        Instant existingReg = existing.getRegisteredAt();
+                        Instant currentReg = worker.getRegisteredAt();
+                        if (currentReg != null && (existingReg == null || currentReg.isAfter(existingReg))) {
+                            authoritativeWorkers.put(wid, worker);
+                        }
+                    }
+                }
+            }
 
-        for (ExecutionWorkerEntity worker : allWorkers) {
-            String workerId = worker.getWorkerId();
-            WorkerStatus status = worker.getStatus();
-            seenWorkerIds.add(workerId);
+            Set<String> activeWorkerIds = new HashSet<>();
+            Set<String> seenWorkerIds = new HashSet<>();
+            int healthyCount = 0;
+
+            for (ExecutionWorkerEntity worker : authoritativeWorkers.values()) {
+                String workerId = worker.getWorkerId();
+                WorkerStatus status = worker.getStatus();
+                seenWorkerIds.add(workerId);
 
             boolean isActive = ACTIVE_STATUSES.contains(status);
             if (isActive) {
