@@ -849,7 +849,7 @@
             "cellOptions": {
               "type": "auto"
             },
-            "inspect": true,
+            "inspect": false,
             "minWidth": 80
           },
           "mappings": [],
@@ -995,10 +995,6 @@
               {
                 "id": "custom.wrapText",
                 "value": true
-              },
-              {
-                "id": "custom.inspect",
-                "value": true
               }
             ]
           },
@@ -1021,10 +1017,6 @@
                 "value": {
                   "type": "json-view"
                 }
-              },
-              {
-                "id": "custom.inspect",
-                "value": true
               }
             ]
           }
@@ -1159,7 +1151,7 @@
             "cellOptions": {
               "type": "auto"
             },
-            "inspect": true,
+            "inspect": false,
             "minWidth": 80
           },
           "mappings": [],
@@ -1295,10 +1287,6 @@
               {
                 "id": "custom.wrapText",
                 "value": true
-              },
-              {
-                "id": "custom.inspect",
-                "value": true
               }
             ]
           },
@@ -1321,10 +1309,6 @@
                 "value": {
                   "type": "json-view"
                 }
-              },
-              {
-                "id": "custom.inspect",
-                "value": true
               }
             ]
           }
