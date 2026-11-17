@@ -1559,7 +1559,7 @@ public class ExecutionService {
                                             l.getValue(),
                                             l.getPriority(),
                                             l.isEnabled(),
-                                            l.isExact()
+                                            l.getExact()
                                     ));
                                 }
                             }
