@@ -72,6 +72,9 @@ public class ExecutionDispatchService {
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private com.openautomate.service.execution.ExecutionReportFilesystemService reportFilesystemService;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.openautomate.service.telemetry.PlaywrightStepMetricsService stepMetricsService;
+
     public ExecutionDispatchService(ExecutionDispatchQueueJpaRepository queueRepository,
                                     ExecutionWorkerAssignmentJpaRepository assignmentRepository,
                                     ExecutionWorkerJpaRepository workerRepository,
@@ -712,6 +715,15 @@ public class ExecutionDispatchService {
             }
         }
 
+        if (stepMetricsService != null) {
+            stepMetricsService.recordStep(
+                    request.getAction(),
+                    request.getStatus(),
+                    request.getDurationMs(),
+                    request.getMatchedLocatorStrategy()
+            );
+        }
+
         boolean cancellationRequested = execution.getCancellationRequestedAt() != null ||
                 execution.getStatus() == ExecutionStatus.CANCEL_PENDING ||
                 execution.getStatus() == ExecutionStatus.CANCELLED;
@@ -872,6 +884,14 @@ public class ExecutionDispatchService {
                     se.setClaimGeneration(request.getClaimGeneration());
                     se.setDataIterationIndex(iterationIndex);
                     stepResultRepository.save(se);
+                }
+                if (stepMetricsService != null) {
+                    stepMetricsService.recordStep(
+                            r.getAction() != null ? r.getAction().name() : "CLICK",
+                            r.getStatus() != null ? r.getStatus().name() : "PASSED",
+                            r.getDurationMs(),
+                            r.getMatchedLocatorStrategy() != null ? r.getMatchedLocatorStrategy().name() : null
+                    );
                 }
             }
         }

@@ -4,7 +4,7 @@
   },
   "editable": true,
   "fiscalYearStartMonth": 0,
-  "graphTooltip": 1,
+  "graphTooltip": 2,
   "id": null,
   "links": [
     {
@@ -25,13 +25,30 @@
     {
       "collapsed": false,
       "gridPos": {
-        "h": 1,
+        "h": 3,
         "w": 24,
         "x": 0,
         "y": 0
       },
       "id": 100,
-      "title": "Playwright Actions & Failure Rates",
+      "options": {
+        "content": "<div style=\"display: flex; justify-content: space-between; align-items: center; padding: 12px 18px; background: linear-gradient(135deg, rgba(24, 27, 36, 0.95) 0%, rgba(13, 16, 23, 0.95) 100%); border-left: 4px solid #B877D9; border-radius: 8px; box-shadow: 0 4px 14px rgba(0,0,0,0.35);\">\n  <div>\n    <h3 style=\"margin: 0 0 4px 0; color: #FFFFFF; font-size: 18px; font-weight: 600; display: flex; align-items: center; gap: 8px;\">\n      <span>🎭</span> Playwright Automation Step Diagnostics & Smart Locator Health\n      <span style=\"font-size: 11px; font-weight: 700; background: rgba(184, 119, 217, 0.2); color: #B877D9; border: 1px solid #B877D9; padding: 2px 8px; border-radius: 12px; margin-left: 8px;\">PLAYWRIGHT 1.49.0 ACTIVE</span>\n    </h3>\n    <div style=\"font-size: 12px; color: #8F9BB3;\">\n      Target Host: <strong style=\"color: #E4E7EB;\">egov-oam.pune.cdac.in</strong> | Engines: <span style=\"color: #5794F2;\">Chromium</span> • <span style=\"color: #FADE2A;\">Firefox</span> • <span style=\"color: #B877D9;\">WebKit</span> | Smart Locators: <strong style=\"color: #73BF69;\">Self-Healing Cascade Active</strong>\n    </div>\n  </div>\n  <div style=\"display: flex; gap: 8px;\">\n    <a href=\"/grafana/d/oam-exec-slo\" style=\"background: #1F232D; color: #5794F2; border: 1px solid rgba(87, 148, 242, 0.3); padding: 5px 12px; border-radius: 6px; font-size: 12px; font-weight: 500; text-decoration: none;\">📊 Executive SLO</a>\n    <a href=\"/grafana/d/oam-worker-grid\" style=\"background: #1F232D; color: #73BF69; border: 1px solid rgba(115, 191, 105, 0.3); padding: 5px 12px; border-radius: 6px; font-size: 12px; font-weight: 500; text-decoration: none;\">⚡ Worker Grid</a>\n    <a href=\"/grafana/d/oam-tempo-traces\" style=\"background: #1F232D; color: #B877D9; border: 1px solid rgba(184, 119, 217, 0.3); padding: 5px 12px; border-radius: 6px; font-size: 12px; font-weight: 500; text-decoration: none;\">🔍 Tempo Traces</a>\n    <a href=\"/grafana/d/oam-loki-logs\" style=\"background: #1F232D; color: #FADE2A; border: 1px solid rgba(250, 222, 42, 0.3); padding: 5px 12px; border-radius: 6px; font-size: 12px; font-weight: 500; text-decoration: none;\">📜 Loki Logs</a>\n  </div>\n</div>",
+        "mode": "html"
+      },
+      "title": "",
+      "transparent": true,
+      "type": "text"
+    },
+    {
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 3
+      },
+      "id": 101,
+      "title": "🏆 Playwright Step Execution Vital Signs & Fleet KPIs",
       "type": "row"
     },
     {
@@ -39,27 +56,62 @@
         "type": "prometheus",
         "uid": "openautomate-prometheus"
       },
+      "description": "Total cumulative volume of individual Playwright test steps executed across all distributed worker nodes.\n\n• Metric: openautomate_step_duration_seconds_count\n• Coverage: Actions across all test runs (CLICK, SET_TEXT, OPEN_URL, etc.)\n• Purpose: Quantifies overall test execution activity and automation workload volume.",
       "fieldConfig": {
         "defaults": {
-          "custom": {
-            "drawStyle": "line"
+          "color": {
+            "fixedColor": "#5794F2",
+            "mode": "fixed"
           },
-          "unit": "ops"
-        }
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#5794F2",
+                "value": null
+              }
+            ]
+          },
+          "unit": "short"
+        },
+        "overrides": []
       },
       "gridPos": {
-        "h": 6,
-        "w": 12,
+        "h": 4,
+        "w": 5,
         "x": 0,
-        "y": 1
+        "y": 4
       },
       "id": 1,
-      "title": "Step Execution Throughput by Action",
-      "type": "timeseries",
+      "options": {
+        "colorMode": "value",
+        "graphMode": "area",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "auto"
+      },
+      "pluginVersion": "10.4.0",
+      "title": "Total Step Executions",
+      "type": "stat",
       "targets": [
         {
-          "expr": "sum by (action) (rate(openautomate_step_duration_seconds_count[5m]))",
-          "legendFormat": "{{action}}"
+          "datasource": {
+            "type": "prometheus",
+            "uid": "openautomate-prometheus"
+          },
+          "editorMode": "code",
+          "expr": "sum(openautomate_step_duration_seconds_count) or vector(0)",
+          "instant": true,
+          "range": false,
+          "refId": "A"
         }
       ]
     },
@@ -68,43 +120,277 @@
         "type": "prometheus",
         "uid": "openautomate-prometheus"
       },
+      "description": "Percentage of Playwright step executions completing with PASSED status without timeouts, assertion errors, or element resolution failures.\n\n• Target: >= 99.00% in production suites\n• Warning: < 95% indicates flaky locators or target application instability.\n• Formula: (PASSED Steps / Total Steps) * 100",
       "fieldConfig": {
         "defaults": {
-          "max": 1,
+          "color": {
+            "mode": "thresholds"
+          },
+          "max": 100,
           "min": 0,
           "thresholds": {
             "mode": "absolute",
             "steps": [
               {
-                "color": "green",
+                "color": "#F2495C",
                 "value": null
               },
               {
-                "color": "yellow",
-                "value": 0.15
+                "color": "#FADE2A",
+                "value": 85
               },
               {
-                "color": "red",
-                "value": 0.3
+                "color": "#73BF69",
+                "value": 95
               }
             ]
           },
-          "unit": "percentunit"
-        }
+          "unit": "percent"
+        },
+        "overrides": []
       },
       "gridPos": {
-        "h": 6,
-        "w": 12,
-        "x": 12,
-        "y": 1
+        "h": 4,
+        "w": 5,
+        "x": 5,
+        "y": 4
       },
       "id": 2,
-      "title": "Step Failure Rate by Action",
-      "type": "timeseries",
+      "options": {
+        "minVizHeight": 75,
+        "minVizWidth": 75,
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "showThresholdLabels": false,
+        "showThresholdMarkers": true
+      },
+      "pluginVersion": "10.4.0",
+      "title": "Step Execution Pass Rate",
+      "type": "gauge",
       "targets": [
         {
-          "expr": "sum by (action) (rate(openautomate_step_duration_seconds_count{status=~\"FAILED|ERROR\"}[5m])) / clamp_min(sum by (action) (rate(openautomate_step_duration_seconds_count[5m])), 0.001)",
-          "legendFormat": "{{action}} Failure Rate"
+          "datasource": {
+            "type": "prometheus",
+            "uid": "openautomate-prometheus"
+          },
+          "editorMode": "code",
+          "expr": "((sum(openautomate_step_duration_seconds_count{status=\"PASSED\"}) or vector(0)) / clamp_min(sum(openautomate_step_duration_seconds_count), 1)) * 100",
+          "instant": true,
+          "range": false,
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "openautomate-prometheus"
+      },
+      "description": "95th percentile latency of individual Playwright action executions across the distributed worker fleet.\n\n• Metric: openautomate_step_duration_seconds_bucket\n• Purpose: Measures the latency of the 5% slowest browser actions.\n• Interpretation: High p95 latency flags slow DOM element queries, heavy animations, or server-side API delays.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#73BF69",
+                "value": null
+              },
+              {
+                "color": "#FADE2A",
+                "value": 2
+              },
+              {
+                "color": "#F2495C",
+                "value": 5
+              }
+            ]
+          },
+          "unit": "s"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 5,
+        "x": 10,
+        "y": 4
+      },
+      "id": 3,
+      "options": {
+        "colorMode": "value",
+        "graphMode": "area",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "auto"
+      },
+      "pluginVersion": "10.4.0",
+      "title": "p95 Step Execution Latency",
+      "type": "stat",
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "openautomate-prometheus"
+          },
+          "editorMode": "code",
+          "expr": "histogram_quantile(0.95, sum by (le) (openautomate_step_duration_seconds_bucket)) or (sum(openautomate_step_duration_seconds_sum) / clamp_min(sum(openautomate_step_duration_seconds_count), 1)) or vector(0)",
+          "instant": true,
+          "range": false,
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "openautomate-prometheus"
+      },
+      "description": "Number of unique browser interaction primitives currently exercised by automated suites.\n\n• Supported Actions: CLICK, OPEN_URL, SET_TEXT, SELECT_OPTION, HOVER, SCROLL, ASSERT, WAIT, etc.\n• Purpose: Confirms diversity and scope of browser API automation.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "fixedColor": "#B877D9",
+            "mode": "fixed"
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#B877D9",
+                "value": null
+              }
+            ]
+          },
+          "unit": "none"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 15,
+        "y": 4
+      },
+      "id": 4,
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "auto"
+      },
+      "pluginVersion": "10.4.0",
+      "title": "Active Action Primitives",
+      "type": "stat",
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "openautomate-prometheus"
+          },
+          "editorMode": "code",
+          "expr": "count(count by (action) (openautomate_step_duration_seconds_count > 0)) or vector(0)",
+          "instant": true,
+          "range": false,
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "openautomate-prometheus"
+      },
+      "description": "Ratio of successful smart locator evaluations relative to total locator cascade attempts.\n\n• Metric: openautomate_locator_strategy_attempts_total\n• High (>95%): Robust object repository locators that match target DOM elements cleanly.\n• Low (<80%): Signifies obsolete locators triggering multi-strategy cascade evaluations or timeouts.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "max": 100,
+          "min": 0,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#F2495C",
+                "value": null
+              },
+              {
+                "color": "#FADE2A",
+                "value": 80
+              },
+              {
+                "color": "#73BF69",
+                "value": 95
+              }
+            ]
+          },
+          "unit": "percent"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 5,
+        "x": 19,
+        "y": 4
+      },
+      "id": 5,
+      "options": {
+        "minVizHeight": 75,
+        "minVizWidth": 75,
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "showThresholdLabels": false,
+        "showThresholdMarkers": true
+      },
+      "pluginVersion": "10.4.0",
+      "title": "Smart Locator Match Rate",
+      "type": "gauge",
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "openautomate-prometheus"
+          },
+          "editorMode": "code",
+          "expr": "((sum(openautomate_locator_strategy_attempts_total{outcome=~\"MATCHED|FALLBACK_MATCHED\"}) or vector(0)) / clamp_min(sum(openautomate_locator_strategy_attempts_total), 1)) * 100",
+          "instant": true,
+          "range": false,
+          "refId": "A"
         }
       ]
     },
@@ -114,10 +400,10 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 7
+        "y": 8
       },
-      "id": 101,
-      "title": "Smart Locator Cascade & Latencies",
+      "id": 102,
+      "title": "⚡ Playwright Action Throughput & Workload Distribution",
       "type": "row"
     },
     {
@@ -125,27 +411,58 @@
         "type": "prometheus",
         "uid": "openautomate-prometheus"
       },
+      "description": "Real-time execution throughput of Playwright action types expressed in operations per second.\n\n• Metric: sum by (action) (rate(openautomate_step_duration_seconds_count[5m]))\n• Legend: Shows breakdown by individual action (CLICK, SET_TEXT, OPEN_URL, etc.)\n• Operational Insight: Identifies grid throughput surges, action concurrency, and execution pipeline throughput over time.",
       "fieldConfig": {
         "defaults": {
           "custom": {
-            "drawStyle": "line"
+            "drawStyle": "line",
+            "fillOpacity": 15,
+            "gradientMode": "opacity",
+            "lineInterpolation": "smooth",
+            "lineWidth": 2,
+            "pointSize": 5,
+            "showPoints": "auto",
+            "spanNulls": true
           },
           "unit": "ops"
-        }
+        },
+        "overrides": []
       },
       "gridPos": {
-        "h": 6,
-        "w": 12,
+        "h": 7,
+        "w": 16,
         "x": 0,
-        "y": 8
+        "y": 9
       },
-      "id": 3,
-      "title": "Smart Locator Cascade Attempts by Strategy",
+      "id": 6,
+      "options": {
+        "legend": {
+          "calcs": [
+            "mean",
+            "max",
+            "lastNotNull"
+          ],
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "title": "Step Execution Throughput by Action",
       "type": "timeseries",
       "targets": [
         {
-          "expr": "sum by (strategy, outcome) (rate(openautomate_locator_strategy_attempts_total[5m]))",
-          "legendFormat": "{{strategy}} ({{outcome}})"
+          "datasource": {
+            "type": "prometheus",
+            "uid": "openautomate-prometheus"
+          },
+          "editorMode": "code",
+          "expr": "sum by (action) (rate(openautomate_step_duration_seconds_count[5m]))",
+          "legendFormat": "{{action}} Throughput",
+          "refId": "A"
         }
       ]
     },
@@ -154,27 +471,620 @@
         "type": "prometheus",
         "uid": "openautomate-prometheus"
       },
+      "description": "Cumulative distribution of all executed steps partitioned by action type.\n\n• Purpose: Visualizes which browser actions dominate the execution workload (e.g. Clicks vs Inputs vs Page Navigations) to prioritize performance and reliability testing.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 7,
+        "w": 8,
+        "x": 16,
+        "y": 9
+      },
+      "id": 7,
+      "options": {
+        "displayLabels": [
+          "percent"
+        ],
+        "legend": {
+          "displayMode": "table",
+          "placement": "right",
+          "showLegend": true,
+          "values": [
+            "value",
+            "percent"
+          ]
+        },
+        "pieType": "donut",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "tooltip": {
+          "mode": "single"
+        }
+      },
+      "title": "Step Action Workload Share",
+      "type": "piechart",
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "openautomate-prometheus"
+          },
+          "editorMode": "code",
+          "expr": "sum by (action) (openautomate_step_duration_seconds_count)",
+          "legendFormat": "{{action}}",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 16
+      },
+      "id": 103,
+      "title": "🛡️ Step Reliability, Error Categorization & Failure Rates",
+      "type": "row"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "openautomate-prometheus"
+      },
+      "description": "Percentage of executed steps resulting in FAILED or ERROR outcomes for each action type.\n\n• Formula: (Failed Steps / Total Steps) * 100 over a 5m rolling window.\n• Critical Threshold: > 10% sustained action failure rate triggers test flakiness investigation.\n• Interpretation: Pinpoints exactly which interaction types (e.g. CLICK vs SET_TEXT) are encountering element visibility or DOM interaction errors.",
       "fieldConfig": {
         "defaults": {
           "custom": {
-            "drawStyle": "line"
+            "drawStyle": "line",
+            "fillOpacity": 15,
+            "gradientMode": "opacity",
+            "lineInterpolation": "smooth",
+            "lineWidth": 2,
+            "pointSize": 5,
+            "showPoints": "auto",
+            "spanNulls": true
           },
-          "unit": "s"
-        }
+          "max": 100,
+          "min": 0,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#73BF69",
+                "value": null
+              },
+              {
+                "color": "#FADE2A",
+                "value": 5
+              },
+              {
+                "color": "#F2495C",
+                "value": 15
+              }
+            ]
+          },
+          "unit": "percent"
+        },
+        "overrides": []
       },
       "gridPos": {
-        "h": 6,
-        "w": 12,
-        "x": 12,
-        "y": 8
+        "h": 7,
+        "w": 14,
+        "x": 0,
+        "y": 17
       },
-      "id": 4,
-      "title": "Step Duration (p95 by Action)",
+      "id": 8,
+      "options": {
+        "legend": {
+          "calcs": [
+            "mean",
+            "max",
+            "lastNotNull"
+          ],
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "title": "Step Failure Rate by Action (%)",
       "type": "timeseries",
       "targets": [
         {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "openautomate-prometheus"
+          },
+          "editorMode": "code",
+          "expr": "(sum by (action) (rate(openautomate_step_duration_seconds_count{status=~\"FAILED|ERROR\"}[5m])) / clamp_min(sum by (action) (rate(openautomate_step_duration_seconds_count[5m])), 0.001)) * 100",
+          "legendFormat": "{{action}} Failure Rate",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "openautomate-prometheus"
+      },
+      "description": "Categorized step volume segmented by action type and execution outcome (PASSED, FAILED, ERROR).\n\n• Purpose: Rapidly exposes which action types have accumulated non-passing step outcomes.\n• Action: Prioritize test maintenance on actions with high red/yellow bars.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "unit": "short"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "PASSED"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#73BF69",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "FAILED"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#F2495C",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "ERROR"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#FF780A",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 7,
+        "w": 10,
+        "x": 14,
+        "y": 17
+      },
+      "id": 9,
+      "options": {
+        "displayMode": "gradient",
+        "minVizHeight": 10,
+        "minVizWidth": 0,
+        "orientation": "horizontal",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "showUnfilled": true
+      },
+      "pluginVersion": "10.4.0",
+      "title": "Action Execution Volume by Status",
+      "type": "bargauge",
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "openautomate-prometheus"
+          },
+          "editorMode": "code",
+          "expr": "sum by (action, status) (openautomate_step_duration_seconds_count)",
+          "legendFormat": "{{action}} [{{status}}]",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 24
+      },
+      "id": 104,
+      "title": "⏱️ Step Duration Spectrum & Latency Benchmarks",
+      "type": "row"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "openautomate-prometheus"
+      },
+      "description": "95th percentile execution latency for each action type.\n\n• Metric: histogram_quantile(0.95, sum by (le, action) (rate(openautomate_step_duration_seconds_bucket[5m])))\n• Interpretation: Identifies slow tail interactions (e.g., slow page loads on OPEN_URL vs fast local clicks).\n• Alert Threshold: Sustained p95 > 5s indicates element polling exhaustion or server slowdown.",
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 15,
+            "gradientMode": "opacity",
+            "lineInterpolation": "smooth",
+            "lineWidth": 2,
+            "pointSize": 5,
+            "showPoints": "auto",
+            "spanNulls": true
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#73BF69",
+                "value": null
+              },
+              {
+                "color": "#FADE2A",
+                "value": 3
+              },
+              {
+                "color": "#F2495C",
+                "value": 6
+              }
+            ]
+          },
+          "unit": "s"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 7,
+        "w": 12,
+        "x": 0,
+        "y": 25
+      },
+      "id": 10,
+      "options": {
+        "legend": {
+          "calcs": [
+            "mean",
+            "max",
+            "lastNotNull"
+          ],
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "title": "p95 Step Execution Latency by Action",
+      "type": "timeseries",
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "openautomate-prometheus"
+          },
+          "editorMode": "code",
           "expr": "histogram_quantile(0.95, sum by (le, action) (rate(openautomate_step_duration_seconds_bucket[5m])))",
-          "legendFormat": "{{action}} p95"
+          "legendFormat": "{{action}} p95 Latency",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "openautomate-prometheus"
+      },
+      "description": "Median (50th percentile) typical execution latency for each action type.\n\n• Metric: histogram_quantile(0.50, sum by (le, action) (rate(openautomate_step_duration_seconds_bucket[5m])))\n• Interpretation: Represents the typical baseline execution time under healthy conditions without extreme tail latency skew.",
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 15,
+            "gradientMode": "opacity",
+            "lineInterpolation": "smooth",
+            "lineWidth": 2,
+            "pointSize": 5,
+            "showPoints": "auto",
+            "spanNulls": true
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#73BF69",
+                "value": null
+              },
+              {
+                "color": "#FADE2A",
+                "value": 1.5
+              },
+              {
+                "color": "#F2495C",
+                "value": 3
+              }
+            ]
+          },
+          "unit": "s"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 7,
+        "w": 12,
+        "x": 12,
+        "y": 25
+      },
+      "id": 11,
+      "options": {
+        "legend": {
+          "calcs": [
+            "mean",
+            "max",
+            "lastNotNull"
+          ],
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "title": "Median (p50) Step Execution Latency by Action",
+      "type": "timeseries",
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "openautomate-prometheus"
+          },
+          "editorMode": "code",
+          "expr": "histogram_quantile(0.50, sum by (le, action) (rate(openautomate_step_duration_seconds_bucket[5m])))",
+          "legendFormat": "{{action}} p50 Latency",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 32
+      },
+      "id": 105,
+      "title": "🎯 Smart Locator Cascade & Self-Healing Resilience",
+      "type": "row"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "openautomate-prometheus"
+      },
+      "description": "Real-time evaluation rate of smart locator strategies broken down by strategy (ROLE, CSS, XPATH, TEXT, ID) and outcome (MATCHED, FALLBACK_MATCHED, TIMEOUT, FAILED).\n\n• Metric: sum by (strategy, outcome) (rate(openautomate_locator_strategy_attempts_total[5m]))\n• Operational Insight: Visualizes the self-healing engine resolving elements across UI revisions.",
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 15,
+            "gradientMode": "opacity",
+            "lineInterpolation": "smooth",
+            "lineWidth": 2,
+            "pointSize": 5,
+            "showPoints": "auto",
+            "spanNulls": true
+          },
+          "unit": "ops"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 7,
+        "w": 14,
+        "x": 0,
+        "y": 33
+      },
+      "id": 12,
+      "options": {
+        "legend": {
+          "calcs": [
+            "mean",
+            "max",
+            "lastNotNull"
+          ],
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "title": "Smart Locator Strategy Attempts by Outcome",
+      "type": "timeseries",
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "openautomate-prometheus"
+          },
+          "editorMode": "code",
+          "expr": "sum by (strategy, outcome) (rate(openautomate_locator_strategy_attempts_total[5m]))",
+          "legendFormat": "{{strategy}} ({{outcome}})",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "openautomate-prometheus"
+      },
+      "description": "Cumulative distribution of element locator strategies evaluated across all test steps.\n\n• Best Practice: Modern accessible testing encourages high proportion of ROLE, TEST_ID, and LABEL over fragile CSS and XPATH selectors.\n• Insight: High CSS/XPATH volume suggests opportunity to refactor toward semantic testing.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 7,
+        "w": 10,
+        "x": 14,
+        "y": 33
+      },
+      "id": 13,
+      "options": {
+        "displayMode": "gradient",
+        "minVizHeight": 10,
+        "minVizWidth": 0,
+        "orientation": "horizontal",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "showUnfilled": true
+      },
+      "pluginVersion": "10.4.0",
+      "title": "Locator Strategy Adoption Breakdown",
+      "type": "bargauge",
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "openautomate-prometheus"
+          },
+          "editorMode": "code",
+          "expr": "sum by (strategy) (openautomate_locator_strategy_attempts_total)",
+          "legendFormat": "{{strategy}}",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 40
+      },
+      "id": 106,
+      "title": "📊 Playwright Action Performance Scorecard",
+      "type": "row"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "openautomate-prometheus"
+      },
+      "description": "Average execution latency in seconds across all step executions for each action type.\n\n• Formula: sum(duration_seconds_sum) / sum(duration_seconds_count)\n• Insight: Helps identify which actions consume the majority of total test run duration.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#73BF69",
+                "value": null
+              },
+              {
+                "color": "#FADE2A",
+                "value": 1.5
+              },
+              {
+                "color": "#F2495C",
+                "value": 4
+              }
+            ]
+          },
+          "unit": "s"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 6,
+        "w": 24,
+        "x": 0,
+        "y": 41
+      },
+      "id": 14,
+      "options": {
+        "displayMode": "gradient",
+        "minVizHeight": 10,
+        "minVizWidth": 0,
+        "orientation": "horizontal",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "showUnfilled": true
+      },
+      "pluginVersion": "10.4.0",
+      "title": "Average Action Execution Duration",
+      "type": "bargauge",
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "openautomate-prometheus"
+          },
+          "editorMode": "code",
+          "expr": "sum by (action) (openautomate_step_duration_seconds_sum) / clamp_min(sum by (action) (openautomate_step_duration_seconds_count), 1)",
+          "legendFormat": "{{action}} Average Duration",
+          "refId": "A"
         }
       ]
     }
@@ -187,11 +1097,11 @@
     "steps"
   ],
   "time": {
-    "from": "now-1h",
+    "from": "now-24h",
     "to": "now"
   },
-  "timezone": "utc",
+  "timezone": "browser",
   "title": "Playwright Automation Step Diagnostics",
   "uid": "oam-playwright-steps",
-  "version": 1
+  "version": 2
 }
