@@ -481,6 +481,23 @@ export const AppLayout: React.FC = () => {
                             />
                             <span>Grafana Console</span>
                           </Link>
+
+                          <Link
+                            to="/admin/rabbitmq"
+                            className={`w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
+                              location.pathname === '/admin/rabbitmq'
+                                ? 'bg-amber-500/20 text-amber-200 border border-amber-500/40 font-semibold shadow-sm'
+                                : 'text-muted-foreground hover:text-foreground hover:bg-surface-raised/60'
+                            }`}
+                            title="RabbitMQ Management Console"
+                          >
+                            <Layers
+                              className={`w-3.5 h-3.5 shrink-0 ${
+                                location.pathname === '/admin/rabbitmq' ? 'text-amber-400' : 'text-muted-foreground'
+                              }`}
+                            />
+                            <span>RabbitMQ Console</span>
+                          </Link>
                         </>
                       )}
                     </div>

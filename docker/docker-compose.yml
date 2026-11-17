@@ -272,7 +272,7 @@ services:
       OPENAUTOMATE_ENVIRONMENT: ${OPENAUTOMATE_ENVIRONMENT:-production}
       OPENAUTOMATE_RELEASE_ID: ${RELEASE_ID:-unreleased}
       OPENAUTOMATE_LOKI_URL: http://openautomate-loki:3100
-      OPENAUTOMATE_RABBITMQ_MANAGEMENT_URL: http://openautomate-rabbitmq:15672/api/queues
+      OPENAUTOMATE_RABBITMQ_MANAGEMENT_URL: http://openautomate-rabbitmq:15672/rabbitmq/api/queues
     volumes:
       - projects-data:/data/open-automate/projects:rw,z
       - artifacts-data:/data/open-automate/artifacts:rw,z
@@ -587,6 +587,8 @@ services:
       - /data/open-automate/rabbitmq/20-openautomate.conf:/etc/rabbitmq/conf.d/20-openautomate.conf:ro,Z
       - /data/open-automate/rabbitmq/init-users.sh:/usr/local/bin/init-users.sh:ro,Z
     networks:
+      frontend-net:
+        ipv4_address: 172.20.0.12
       execution-net:
         ipv4_address: 172.22.0.3
       telemetry-storage-net:

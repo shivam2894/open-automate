@@ -430,6 +430,8 @@ describe('AppLayout Admin Console navigation & Application Log Explorer', () => 
     expect(screen.queryByTitle('System Health & Metrics')).not.toBeInTheDocument();
     expect(screen.queryByTitle('Incident Center')).not.toBeInTheDocument();
     expect(screen.queryByTitle('DLQ Replay Center')).not.toBeInTheDocument();
+    expect(screen.queryByTitle('Grafana Operational Console')).not.toBeInTheDocument();
+    expect(screen.queryByTitle('RabbitMQ Management Console')).not.toBeInTheDocument();
 
     // Profile dropdown check
     const profileBtn = screen.getByRole('button', { name: /User profile menu/i });
