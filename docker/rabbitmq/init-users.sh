@@ -30,3 +30,8 @@ rabbitmqctl -q set_user_tags "${RABBITMQ_APP_USER}" monitoring >/dev/null
 rabbitmqctl -q set_permissions -p / "${RABBITMQ_APP_USER}" ".*" ".*" ".*" >/dev/null
 echo "[rabbitmq-init] RabbitMQ user '${RABBITMQ_APP_USER}' verified with monitoring + vhost '/' permissions."
 
+# Automatic 2-minute message TTL policy for ephemeral worker control queues to prevent message accumulation
+rabbitmqctl -q set_policy -p / worker_control_ttl "^openautomate\.control\.worker\..*" '{"message-ttl": 120000}' --apply-to queues >/dev/null || true
+echo "[rabbitmq-init] Applied worker_control_ttl policy (120s) to '^openautomate.control.worker..*'"
+
+
