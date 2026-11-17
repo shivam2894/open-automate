@@ -303,12 +303,6 @@ public class RabbitMqTopologyConfiguration {
                 .with(workerCancelRoutingKey(workerId)));
         admin.declareBinding(BindingBuilder.bind(ctrlQueue)
                 .to(new TopicExchange(EXCHANGE_EXECUTION_CONTROL))
-                .with(workerClaimConfirmedRoutingKey(workerId)));
-        admin.declareBinding(BindingBuilder.bind(ctrlQueue)
-                .to(new TopicExchange(EXCHANGE_EXECUTION_CONTROL))
-                .with(workerStartConfirmedRoutingKey(workerId)));
-        admin.declareBinding(BindingBuilder.bind(ctrlQueue)
-                .to(new TopicExchange(EXCHANGE_EXECUTION_CONTROL))
                 .with(workerFenceRoutingKey(workerId)));
     }
 

@@ -305,28 +305,6 @@ public class CanonicalExecutionCoordinationService {
         assignment.setLastHeartbeatAt(Instant.now());
         assignmentRepository.save(assignment);
 
-        // Publish claim_confirmed to worker's control queue
-        try {
-            Map<String, Object> payload = new HashMap<>();
-            payload.put("correlationId", correlationId);
-            payload.put("assignmentId", assignmentId);
-            payload.put("confirmed", true);
-
-            outboxService.stageEvent(
-                    "ASSIGNMENT",
-                    assignmentId,
-                    "com.openautomate.execution.claim_confirmed",
-                    EXCHANGE_EXECUTION_CONTROL,
-                    workerClaimConfirmedRoutingKey(workerId),
-                    objectMapper.writeValueAsString(payload),
-                    Instant.now(),
-                    null
-            );
-        } catch (Exception ex) {
-            log.error("Failed to stage claim_confirmed outbox event for assignment [{}]: {}", assignmentId, ex.getMessage());
-            throw new RuntimeException("Claim confirmation outbox staging failed: " + ex.getMessage(), ex);
-        }
-
         log.info("Claim confirmed for assignment [{}] by worker [{}] (generation {})", assignmentId, workerId, claimGeneration);
         return true;
     }
@@ -353,8 +331,7 @@ public class CanonicalExecutionCoordinationService {
 
         // Idempotent start confirmation replay
         if (assignment.getStartedAt() != null) {
-            log.info("Start request already confirmed for assignment [{}]; re-publishing confirmation (Idempotent)", assignmentId);
-            stageStartConfirmedEvent(workerId, correlationId, executionId, assignmentId);
+            log.info("Start request already confirmed for assignment [{}]; returning true (Idempotent)", assignmentId);
             return true;
         }
 
@@ -379,33 +356,8 @@ public class CanonicalExecutionCoordinationService {
         assignment.setLastHeartbeatAt(now);
         assignmentRepository.save(assignment);
 
-        stageStartConfirmedEvent(workerId, correlationId, executionId, assignmentId);
         log.info("Execution start confirmed for execution [{}] (assignment [{}], worker [{}])", executionId, assignmentId, workerId);
         return true;
-    }
-
-    private void stageStartConfirmedEvent(String workerId, String correlationId, String executionId, String assignmentId) {
-        try {
-            Map<String, Object> payload = new HashMap<>();
-            payload.put("correlationId", correlationId);
-            payload.put("executionId", executionId);
-            payload.put("assignmentId", assignmentId);
-            payload.put("confirmed", true);
-
-            outboxService.stageEvent(
-                    "EXECUTION",
-                    executionId,
-                    "com.openautomate.execution.start_confirmed",
-                    EXCHANGE_EXECUTION_CONTROL,
-                    workerStartConfirmedRoutingKey(workerId),
-                    objectMapper.writeValueAsString(payload),
-                    Instant.now(),
-                    null
-            );
-        } catch (Exception ex) {
-            log.error("Failed to stage start_confirmed outbox event for execution [{}]: {}", executionId, ex.getMessage());
-            throw new RuntimeException("Start confirmation outbox staging failed: " + ex.getMessage(), ex);
-        }
     }
 
     public record ExecutionDispatchResult(String assignmentId, UUID reservationId) {}
