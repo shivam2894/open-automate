@@ -371,6 +371,7 @@ public class ExecutionService {
         result.setScreenshotAfterStep(execRequest.getScreenshotAfterStep());
         result.setFullPageScreenshot(execRequest.getFullPageScreenshot());
         result.setTraceMode(execRequest.getTraceMode());
+        result.setSuiteExecutionId(execRequest.getSuiteExecutionId());
         result.setDataIterationIndex(execRequest.getDataIterationIndex());
         result.setTotalIterations(execRequest.getTotalIterations());
         result.setIterationDataSummary(execRequest.getIterationDataSummary());
@@ -381,8 +382,8 @@ public class ExecutionService {
         recordExecution(result);
         reportFilesystemService.recordExecutionState(result);
 
-        boolean isDistributed = !sync && (Boolean.TRUE.equals(execRequest.isDistributed())
-                || (execRequest.getDistributed() == null && dispatchService != null && dispatchService.hasActiveWorkers()));
+        boolean isDistributed = Boolean.TRUE.equals(execRequest.isDistributed())
+                || (execRequest.getDistributed() == null && dispatchService != null && dispatchService.hasActiveWorkers());
 
         if (isDistributed) {
             if (dispatchService == null) {
@@ -399,6 +400,15 @@ public class ExecutionService {
             com.openautomate.dto.grid.ExecutionAssignmentPackage pkg = new com.openautomate.dto.grid.ExecutionAssignmentPackage();
             pkg.setExecutionId(executionId);
             pkg.setProjectId(projectId);
+            if (execRequest.getSuiteExecutionId() != null) {
+                pkg.setSuiteExecutionId(execRequest.getSuiteExecutionId());
+            }
+            if (execRequest.getDataIterationIndex() != null) {
+                pkg.setDataIterationIndex(execRequest.getDataIterationIndex());
+            }
+            if (execRequest.getIterationVariables() != null) {
+                pkg.setIterationVariables(execRequest.getIterationVariables());
+            }
             pkg.setTestCase(mapTestCaseToPayload(testCase));
             pkg.setTestObjects(mapObjectsToPayload(testCase, objectResolver));
 
@@ -421,14 +431,28 @@ public class ExecutionService {
             dispatchService.enqueueExecution(
                     executionId,
                     projectId,
-                    null,
+                    execRequest.getSuiteExecutionId(),
                     100,
                     gridBrowserEngine,
                     result.getBrowser().name().toLowerCase(),
                     pkg
             );
             log.info("Distributed execution {} for test case {} enqueued successfully", executionId, testCaseId);
-            return ExecutionResponse.fromDomain(result);
+
+            if (!sync) {
+                return ExecutionResponse.fromDomain(result);
+            }
+
+            ActiveExecutionContext activeContext = new ActiveExecutionContext(executionId, projectId, Thread.currentThread());
+            activeContext.setClaimGeneration(result.getClaimGeneration());
+            activeContext.setWorkerId(Thread.currentThread().getName());
+            activeExecutionContexts.put(executionId, activeContext);
+            try {
+                return waitForDistributedExecutionCompletion(projectPath, projectId, executionId, execRequest.getTimeoutMs(), activeContext);
+            } finally {
+                activeContext.markCompleted();
+                activeExecutionContexts.remove(executionId);
+            }
         }
 
         if (LoggingContext.getCorrelationId() == null) {
@@ -1450,6 +1474,50 @@ public class ExecutionService {
         }
     }
 
+    private ExecutionResponse waitForDistributedExecutionCompletion(Path projectPath, String projectId, String executionId, Integer timeoutMs, ActiveExecutionContext activeContext) {
+        int timeout = (timeoutMs != null && timeoutMs > 0 ? timeoutMs : 15000);
+        long maxWaitMs = Math.max(timeout * 3L, 60000L);
+        long startTime = System.currentTimeMillis();
+        long pollIntervalMs = 250L;
+
+        while (System.currentTimeMillis() - startTime < maxWaitMs) {
+            if (activeContext != null && activeContext.isCancellationRequested()) {
+                log.info("Distributed execution {} cancellation detected during synchronous wait", executionId);
+                break;
+            }
+
+            try {
+                ExecutionResult current = reportFilesystemService.getExecution(projectPath, projectId, executionId);
+                if (current != null && current.getStatus() != null && current.getStatus().isTerminal()) {
+                    log.info("Synchronous distributed execution {} completed with terminal status: {}", executionId, current.getStatus());
+                    return ExecutionResponse.fromDomain(current);
+                }
+            } catch (Exception ex) {
+                log.debug("Polling status for distributed execution {}: {}", executionId, ex.getMessage());
+            }
+
+            try {
+                Thread.sleep(pollIntervalMs);
+            } catch (InterruptedException ie) {
+                Thread.currentThread().interrupt();
+                log.warn("Synchronous wait interrupted for distributed execution {}", executionId);
+                break;
+            }
+        }
+
+        ExecutionResult lastResult = null;
+        try {
+            lastResult = reportFilesystemService.getExecution(projectPath, projectId, executionId);
+        } catch (Exception ex) {
+            log.warn("Failed to retrieve final execution state for {}: {}", executionId, ex.getMessage());
+        }
+
+        if (lastResult == null || lastResult.getStatus() == null || !lastResult.getStatus().isTerminal()) {
+            log.warn("Synchronous wait for distributed execution {} exceeded threshold of {}ms", executionId, maxWaitMs);
+        }
+        return lastResult != null ? ExecutionResponse.fromDomain(lastResult) : null;
+    }
+
     private com.openautomate.dto.grid.ExecutionAssignmentPackage.TestCasePayloadDto mapTestCaseToPayload(TestCase tc) {
         List<com.openautomate.dto.grid.ExecutionAssignmentPackage.TestStepPayloadDto> stepDtos = new ArrayList<>();
         if (tc.getSteps() != null) {
@@ -1461,6 +1529,7 @@ public class ExecutionService {
                 dto.setName(s.getName());
                 dto.setAction(s.getAction() != null ? s.getAction().name() : null);
                 if (s.getParameters() != null) {
+                    dto.setParameters(s.getParameters());
                     Object url = s.getParameters().get("url");
                     if (url != null) dto.setTargetUrl(url.toString());
                     Object text = s.getParameters().get("text");
@@ -1488,7 +1557,9 @@ public class ExecutionService {
                                     locDtos.add(new com.openautomate.dto.grid.ExecutionAssignmentPackage.LocatorPayloadDto(
                                             l.getStrategy() != null ? l.getStrategy().name() : null,
                                             l.getValue(),
-                                            l.getPriority()
+                                            l.getPriority(),
+                                            l.isEnabled(),
+                                            l.isExact()
                                     ));
                                 }
                             }

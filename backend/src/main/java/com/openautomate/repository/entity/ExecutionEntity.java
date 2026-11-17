@@ -183,6 +183,9 @@ public class ExecutionEntity {
         entity.setIterationDataSummary(model.getIterationDataSummary());
         entity.setDatasetPath(model.getDatasetPath());
         entity.setDatasetSha256(model.getDatasetSha256());
+        if (model.getSuiteExecutionId() != null) {
+            entity.setSuiteExecutionId(model.getSuiteExecutionId());
+        }
 
         return entity;
     }
@@ -247,12 +250,16 @@ public class ExecutionEntity {
         if (model.getDatasetSha256() != null) {
             this.datasetSha256 = model.getDatasetSha256();
         }
+        if (model.getSuiteExecutionId() != null) {
+            this.suiteExecutionId = model.getSuiteExecutionId();
+        }
     }
 
     public ExecutionResult toModel() {
         ExecutionResult model = new ExecutionResult();
         model.setExecutionId(this.id);
         model.setProjectId(this.project != null ? this.project.getId() : null);
+        model.setSuiteExecutionId(this.suiteExecutionId);
         model.setTestCaseId(this.testCaseId);
         model.setTestCaseName(this.testCaseName);
         model.setGitCommitSha(this.gitCommitSha);

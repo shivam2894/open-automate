@@ -371,4 +371,14 @@ public class ExecutionResult {
     public void setDistributed(Boolean distributed) {
         this.distributed = distributed;
     }
+
+    private String suiteExecutionId;
+
+    public String getSuiteExecutionId() {
+        return suiteExecutionId;
+    }
+
+    public void setSuiteExecutionId(String suiteExecutionId) {
+        this.suiteExecutionId = suiteExecutionId;
+    }
 }

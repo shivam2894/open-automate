@@ -1122,6 +1122,7 @@ public class SuiteExecutionService {
                 tcExecReq.setFullPageScreenshot(request.getFullPageScreenshot());
                 tcExecReq.setTraceMode(request.getTraceMode());
                 tcExecReq.setGitRevision(result.getGitCommitSha());
+                tcExecReq.setSuiteExecutionId(result.getSuiteExecutionId());
 
                 tcExecReq.setDataIterationIndex(task.getIterationIndex());
                 tcExecReq.setTotalIterations(task.getTotalIterations());
@@ -1411,6 +1412,7 @@ public class SuiteExecutionService {
                         tcExecReq.setFullPageScreenshot(request.getFullPageScreenshot());
                         tcExecReq.setTraceMode(request.getTraceMode());
                         tcExecReq.setGitRevision(result.getGitCommitSha());
+                        tcExecReq.setSuiteExecutionId(result.getSuiteExecutionId());
                         tcExecReq.setExecutionId(childExecId);
 
                         tcExecReq.setDataIterationIndex(task.getIterationIndex());
