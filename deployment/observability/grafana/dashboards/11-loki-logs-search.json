@@ -841,254 +841,23 @@
         "type": "loki",
         "uid": "openautomate-loki"
       },
-      "description": "Structured enterprise application logs with inline correlation IDs, execution tags, and exception stack traces matching OpenAutomate console.",
-      "fieldConfig": {
-        "defaults": {
-          "custom": {
-            "align": "auto",
-            "cellOptions": {
-              "type": "auto"
-            },
-            "inspect": false,
-            "minWidth": 80
-          },
-          "mappings": [],
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "green",
-                "value": null
-              }
-            ]
-          }
-        },
-        "overrides": [
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "DATE & TIME"
-            },
-            "properties": [
-              {
-                "id": "unit",
-                "value": "time:YYYY-MM-DD HH:mm:ss.SSS"
-              },
-              {
-                "id": "custom.width",
-                "value": 195
-              },
-              {
-                "id": "custom.align",
-                "value": "center"
-              },
-              {
-                "id": "custom.cellOptions",
-                "value": {
-                  "type": "auto",
-                  "wrapText": false
-                }
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "LEVEL"
-            },
-            "properties": [
-              {
-                "id": "custom.width",
-                "value": 95
-              },
-              {
-                "id": "custom.align",
-                "value": "center"
-              },
-              {
-                "id": "custom.cellOptions",
-                "value": {
-                  "type": "color-text",
-                  "wrapText": false
-                }
-              },
-              {
-                "id": "mappings",
-                "value": [
-                  {
-                    "options": {
-                      "ERROR": {
-                        "color": "#F2495C",
-                        "index": 0,
-                        "text": "\u25cf ERROR"
-                      },
-                      "FATAL": {
-                        "color": "#E02F44",
-                        "index": 1,
-                        "text": "\u25cf FATAL"
-                      },
-                      "WARN": {
-                        "color": "#FAAD14",
-                        "index": 2,
-                        "text": "\u25b2 WARN"
-                      },
-                      "INFO": {
-                        "color": "#58A6FF",
-                        "index": 3,
-                        "text": "INFO"
-                      },
-                      "DEBUG": {
-                        "color": "#8E8E8E",
-                        "index": 4,
-                        "text": "DEBUG"
-                      }
-                    },
-                    "type": "value"
-                  }
-                ]
-              },
-              {
-                "id": "links",
-                "value": [
-                  {
-                    "title": "Jump to Root-Cause Stack Trace Analyzer",
-                    "url": "#panel-8",
-                    "targetBlank": false
-                  }
-                ]
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "SOURCE"
-            },
-            "properties": [
-              {
-                "id": "custom.width",
-                "value": 180
-              },
-              {
-                "id": "color",
-                "value": {
-                  "fixedColor": "#00D2D3",
-                  "mode": "fixed"
-                }
-              },
-              {
-                "id": "custom.cellOptions",
-                "value": {
-                  "type": "color-text",
-                  "wrapText": false
-                }
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "LOGGER"
-            },
-            "properties": [
-              {
-                "id": "custom.width",
-                "value": 220
-              },
-              {
-                "id": "color",
-                "value": {
-                  "fixedColor": "#FADE2A",
-                  "mode": "fixed"
-                }
-              },
-              {
-                "id": "custom.cellOptions",
-                "value": {
-                  "type": "auto",
-                  "wrapText": false
-                }
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "EXCEPTION"
-            },
-            "properties": [
-              {
-                "id": "custom.width",
-                "value": 240
-              },
-              {
-                "id": "color",
-                "value": {
-                  "fixedColor": "#F2495C",
-                  "mode": "fixed"
-                }
-              },
-              {
-                "id": "custom.cellOptions",
-                "value": {
-                  "type": "color-text",
-                  "wrapText": false
-                }
-              },
-              {
-                "id": "links",
-                "value": [
-                  {
-                    "title": "Jump to Full Stack Trace in Panel 8",
-                    "url": "#panel-8",
-                    "targetBlank": false
-                  }
-                ]
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "MESSAGE"
-            },
-            "properties": [
-              {
-                "id": "custom.cellOptions",
-                "value": {
-                  "type": "auto",
-                  "wrapText": false
-                }
-              }
-            ]
-          }
-        ]
-      },
+      "description": "Full-width clear log stream. Every message is fully displayed with natural wrapping, clean service/logger tags, and in-place multi-line error stack traces.",
       "gridPos": {
-        "h": 16,
+        "h": 26,
         "w": 24,
         "x": 0,
         "y": 25
       },
       "id": 7,
       "options": {
-        "cellHeight": "md",
-        "footer": {
-          "countRows": true,
-          "enablePagination": true,
-          "fields": "",
-          "reducer": [
-            "count"
-          ],
-          "show": true
-        },
-        "showHeader": true,
-        "sortBy": [
-          {
-            "desc": true,
-            "displayName": "DATE & TIME"
-          }
-        ]
+        "dedupStrategy": "none",
+        "enableLogDetails": true,
+        "prettifyLogMessage": false,
+        "showCommonLabels": false,
+        "showLabels": false,
+        "showTime": true,
+        "sortOrder": "Descending",
+        "wrapLogMessage": true
       },
       "pluginVersion": "11.3.0",
       "targets": [
@@ -1098,76 +867,13 @@
             "uid": "openautomate-loki"
           },
           "editorMode": "code",
-          "expr": "{environment=~\"$environment\", container=~\"$container\", level=~\"(?i)($level)\"} |~ \"$search\" | json | line_format \"{{if .body}}{{.body}}{{else}}{{._entry}}{{end}}\"",
+          "expr": "{environment=~\"$environment\", container=~\"$container\", level=~\"(?i)($level)\"} |~ \"$search\" | json | line_format \"{{if .body}}{{.body}}{{else}}{{._entry}}{{end}}\" | json | line_format \"{{if .service}}[{{.service}}] {{end}}{{if .logger}}({{.logger}}) {{end}}{{.message}}{{if .exception}}  \ud83d\udca5 {{.exception}}{{end}}{{if .stackTrace}}\n\n\ud83d\udd25 FULL STACK TRACE:\n{{.stackTrace}}\n{{end}}\"",
           "legendFormat": "",
           "queryType": "range"
         }
       ],
-      "title": "Application Structured Log Explorer",
-      "transformations": [
-        {
-          "id": "extractFields",
-          "options": {
-            "format": "json",
-            "source": "Line"
-          }
-        },
-        {
-          "id": "organize",
-          "options": {
-            "excludeByName": {
-              "Line": true,
-              "Time": false,
-              "TraceID": true,
-              "attributes": true,
-              "correlation_id": true,
-              "correlationid": true,
-              "environment": true,
-              "exception": false,
-              "execution_id": true,
-              "executionid": true,
-              "id": true,
-              "instrumentation_scope": true,
-              "labelTypes": true,
-              "labels": true,
-              "level": false,
-              "logger": false,
-              "message": false,
-              "release_id": true,
-              "resources": true,
-              "service": false,
-              "span_id": true,
-              "spanid": true,
-              "stackTrace": true,
-              "stack_trace": true,
-              "stacktrace": true,
-              "thread": true,
-              "timestamp": true,
-              "trace_id": true,
-              "tsNs": true,
-              "worker_id": true,
-              "workerid": true
-            },
-            "indexByName": {
-              "Time": 0,
-              "level": 1,
-              "service": 2,
-              "logger": 3,
-              "exception": 4,
-              "message": 5
-            },
-            "renameByName": {
-              "Time": "DATE & TIME",
-              "level": "LEVEL",
-              "service": "SOURCE",
-              "logger": "LOGGER",
-              "exception": "EXCEPTION",
-              "message": "MESSAGE"
-            }
-          }
-        }
-      ],
-      "type": "table"
+      "title": "Application Log Stream & Message Explorer (Full Clarity & Multi-Line Diagnostics)",
+      "type": "logs"
     },
     {
       "collapsed": false,
@@ -1186,237 +892,18 @@
         "type": "loki",
         "uid": "openautomate-loki"
       },
-      "description": "High-priority isolated warnings, errors, and unhandled exceptions with full multi-line stack traces and correlation attributes.",
-      "fieldConfig": {
-        "defaults": {
-          "custom": {
-            "align": "auto",
-            "cellOptions": {
-              "type": "auto"
-            },
-            "inspect": false,
-            "minWidth": 80
-          },
-          "mappings": [],
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "green",
-                "value": null
-              }
-            ]
-          }
-        },
-        "overrides": [
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "DATE & TIME"
-            },
-            "properties": [
-              {
-                "id": "unit",
-                "value": "time:YYYY-MM-DD HH:mm:ss.SSS"
-              },
-              {
-                "id": "custom.width",
-                "value": 195
-              },
-              {
-                "id": "custom.align",
-                "value": "center"
-              },
-              {
-                "id": "custom.cellOptions",
-                "value": {
-                  "type": "auto",
-                  "wrapText": false
-                }
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "LEVEL"
-            },
-            "properties": [
-              {
-                "id": "custom.width",
-                "value": 90
-              },
-              {
-                "id": "custom.align",
-                "value": "center"
-              },
-              {
-                "id": "custom.cellOptions",
-                "value": {
-                  "type": "color-text",
-                  "wrapText": false
-                }
-              },
-              {
-                "id": "mappings",
-                "value": [
-                  {
-                    "options": {
-                      "ERROR": {
-                        "color": "#F2495C",
-                        "index": 0,
-                        "text": "\u25cf ERROR"
-                      },
-                      "FATAL": {
-                        "color": "#E02F44",
-                        "index": 1,
-                        "text": "\u25cf FATAL"
-                      },
-                      "WARN": {
-                        "color": "#FAAD14",
-                        "index": 2,
-                        "text": "\u25b2 WARN"
-                      }
-                    },
-                    "type": "value"
-                  }
-                ]
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "SOURCE"
-            },
-            "properties": [
-              {
-                "id": "custom.width",
-                "value": 170
-              },
-              {
-                "id": "color",
-                "value": {
-                  "fixedColor": "#00D2D3",
-                  "mode": "fixed"
-                }
-              },
-              {
-                "id": "custom.cellOptions",
-                "value": {
-                  "type": "color-text",
-                  "wrapText": false
-                }
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "LOGGER"
-            },
-            "properties": [
-              {
-                "id": "custom.width",
-                "value": 200
-              },
-              {
-                "id": "color",
-                "value": {
-                  "fixedColor": "#FADE2A",
-                  "mode": "fixed"
-                }
-              },
-              {
-                "id": "custom.cellOptions",
-                "value": {
-                  "type": "auto",
-                  "wrapText": false
-                }
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "EXCEPTION"
-            },
-            "properties": [
-              {
-                "id": "custom.width",
-                "value": 240
-              },
-              {
-                "id": "color",
-                "value": {
-                  "fixedColor": "#F2495C",
-                  "mode": "fixed"
-                }
-              },
-              {
-                "id": "custom.cellOptions",
-                "value": {
-                  "type": "color-text",
-                  "wrapText": false
-                }
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "ERROR MESSAGE"
-            },
-            "properties": [
-              {
-                "id": "custom.width",
-                "value": 280
-              },
-              {
-                "id": "custom.cellOptions",
-                "value": {
-                  "type": "auto",
-                  "wrapText": true
-                }
-              },
-              {
-                "id": "custom.inspect",
-                "value": true
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "FULL STACK TRACE & TRACEBACK"
-            },
-            "properties": [
-              {
-                "id": "custom.cellOptions",
-                "value": {
-                  "type": "auto",
-                  "wrapText": true
-                }
-              },
-              {
-                "id": "custom.inspect",
-                "value": true
-              }
-            ]
-          }
-        ]
-      },
+      "description": "Isolated critical errors, unhandled exceptions, and full multi-line tracebacks for deep root-cause diagnosis.",
       "gridPos": {
         "h": 22,
         "w": 24,
         "x": 0,
-        "y": 42
+        "y": 52
       },
       "id": 8,
       "options": {
         "dedupStrategy": "none",
         "enableLogDetails": true,
-        "prettifyLogMessage": true,
+        "prettifyLogMessage": false,
         "showCommonLabels": false,
         "showLabels": false,
         "showTime": true,
@@ -1431,12 +918,12 @@
             "uid": "openautomate-loki"
           },
           "editorMode": "code",
-          "expr": "{environment=~\"$environment\", container=~\"$container\", level=~\"(?i)(ERROR|FATAL|WARN.*)\"} |~ \"$search\" | json | line_format \"{{if .body}}{{.body}}{{else}}{{._entry}}{{end}}\" | json | line_format \"{{.level}} | {{if .container}}{{.container}}{{else}}{{.service}}{{end}} | {{.logger}} | {{if .exception}}{{.exception}} - {{end}}{{.message}}{{if .stackTrace}}\n\n\ud83d\udd25 FULL ROOT-CAUSE STACK TRACE:\n{{.stackTrace}}\n{{end}}\"",
+          "expr": "{environment=~\"$environment\", container=~\"$container\", level=~\"(?i)(ERROR|FATAL|WARN.*)\"} |~ \"$search\" | json | line_format \"{{if .body}}{{.body}}{{else}}{{._entry}}{{end}}\" | json | line_format \"{{.level}} | {{if .service}}[{{.service}}] {{end}}{{if .logger}}({{.logger}}) {{end}}{{if .exception}}\ud83d\udca5 {{.exception}} - {{end}}{{.message}}{{if .stackTrace}}\n\n\ud83d\udd25 FULL ROOT-CAUSE STACK TRACE:\n{{.stackTrace}}\n{{end}}\"",
           "legendFormat": "",
           "queryType": "range"
         }
       ],
-      "title": "Dedicated Root-Cause Exception & Stack Trace Analyzer (Instant Diagnostics)",
+      "title": "Dedicated Error & Exception Traceback Inspector (Isolated Diagnostics)",
       "type": "logs"
     }
   ],
