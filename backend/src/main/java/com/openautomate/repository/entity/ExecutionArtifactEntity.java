@@ -140,10 +140,14 @@ public class ExecutionArtifactEntity {
     }
 
     public ScreenshotArtifact toScreenshotModel() {
+        ScreenshotPhase phase = this.screenshotPhase;
+        if (phase == null && "STEP_FAILURE".equalsIgnoreCase(this.artifactType)) {
+            phase = ScreenshotPhase.FAILURE;
+        }
         return new ScreenshotArtifact(
                 this.id,
                 this.stepIndex != null ? this.stepIndex : 0,
-                this.screenshotPhase,
+                phase,
                 this.filename,
                 this.storageKey,
                 this.capturedAt,
@@ -157,7 +161,7 @@ public class ExecutionArtifactEntity {
         TraceArtifact model = new TraceArtifact(
                 this.filename,
                 this.storageKey,
-                this.traceCaptureStatus,
+                this.traceCaptureStatus != null ? this.traceCaptureStatus : TraceCaptureStatus.RECORDED,
                 this.capturedAt,
                 this.fileSizeBytes,
                 this.sha256Hash,

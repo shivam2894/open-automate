@@ -8,6 +8,8 @@ import com.openautomate.exception.StaleWorkerFencedException;
 import com.openautomate.exception.UnprocessableEntityException;
 import com.openautomate.exception.UploadTokenExpiredException;
 import com.openautomate.model.execution.ExecutionStatus;
+import com.openautomate.model.execution.ScreenshotPhase;
+import com.openautomate.model.execution.TraceCaptureStatus;
 import com.openautomate.model.grid.AssignmentStatus;
 import com.openautomate.model.storage.StoredArtifactMetadata;
 import com.openautomate.repository.ExecutionArtifactJpaRepository;
@@ -258,6 +260,16 @@ public class GridArtifactService {
         entity.setUploadedAt(Instant.now());
         entity.setCapturedAt(Instant.now());
 
+        if ("TRACE".equalsIgnoreCase(normType)) {
+            entity.setTraceCaptureStatus(TraceCaptureStatus.RECORDED);
+        } else if ("STEP_FAILURE".equalsIgnoreCase(normType)) {
+            entity.setScreenshotPhase(ScreenshotPhase.FAILURE);
+        } else if (phase != null && !phase.isBlank()) {
+            try {
+                entity.setScreenshotPhase(ScreenshotPhase.valueOf(phase.trim().toUpperCase()));
+            } catch (Exception ignored) {}
+        }
+
         try {
             artifactRepository.save(entity);
         } catch (Exception ex) {
@@ -318,8 +330,9 @@ public class GridArtifactService {
         return switch (artifactType) {
             case "TRACE" -> "traces/trace.zip";
             case "CONSOLE_LOG" -> "logs/console.log";
-            case "SCREENSHOT" -> {
-                String safePhase = (phase != null && !phase.isBlank()) ? phase.trim().toLowerCase() : "step";
+            case "SCREENSHOT", "STEP_FAILURE", "STEP_SCREENSHOT", "FULL_PAGE" -> {
+                String safePhase = (phase != null && !phase.isBlank()) ? phase.trim().toLowerCase() :
+                        ("STEP_FAILURE".equalsIgnoreCase(artifactType) ? "failure" : "step");
                 yield "screenshots/iter_" + iteration + "_step_" + (stepIndex != null ? stepIndex : 0) + "_" + safePhase + "_" + uuidSuffix + ".png";
             }
             default -> "artifacts/" + uuidSuffix + "_" + sanitizeFilename(originalFilename, "artifact.bin");

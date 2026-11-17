@@ -835,17 +835,16 @@ public class ExecutionDispatchService {
             throw new StaleWorkerFencedException("Worker claim lease expired or was fenced at mutation time for execution " + execution.getId());
         }
 
-        // JPA Persistence Context synchronization: refresh entity from PostgreSQL to eliminate stale entity overwrite on commit
+        // JPA Persistence Context synchronization: refresh entity from PostgreSQL then ensure in-memory state is synchronized
         if (entityManager != null) {
             entityManager.refresh(execution);
-        } else {
-            execution.setStatus(finalStatus);
-            execution.setCleanupStatus(cleanupStatus);
-            execution.setEndTime(completedTime);
-            execution.setDurationMs(request.getDurationMs());
-            execution.setErrorMessage(request.getErrorMessage());
-            execution.setFailedStepIndex(request.getFailedStepIndex());
         }
+        execution.setStatus(finalStatus);
+        execution.setCleanupStatus(cleanupStatus);
+        execution.setEndTime(completedTime);
+        execution.setDurationMs(request.getDurationMs());
+        execution.setErrorMessage(request.getErrorMessage());
+        execution.setFailedStepIndex(request.getFailedStepIndex());
 
         // Update Assignment status
         AssignmentStatus assignStatus = (finalStatus == ExecutionStatus.PASSED)
@@ -873,11 +872,15 @@ public class ExecutionDispatchService {
             queueRepository.save(q);
         });
 
-        // Save any final step results if present and not already recorded
+        // Save any final step results if present and not already recorded for this generation
         if (stepResultRepository != null && request.getStepResults() != null && !request.getStepResults().isEmpty()) {
             int iterationIndex = execution.getDataIterationIndex() != null ? execution.getDataIterationIndex() : 1;
             List<StepExecutionResultEntity> existing = stepResultRepository.findByExecutionIdOrderByStepIndexAsc(execution.getId());
-            Set<Integer> existingIndexes = existing.stream().map(StepExecutionResultEntity::getStepIndex).collect(Collectors.toSet());
+            Set<Integer> existingIndexes = existing.stream()
+                    .filter(s -> s.getClaimGeneration() == request.getClaimGeneration()
+                            && Objects.equals(s.getDataIterationIndex(), iterationIndex))
+                    .map(StepExecutionResultEntity::getStepIndex)
+                    .collect(Collectors.toSet());
             for (StepExecutionResult r : request.getStepResults()) {
                 if (!existingIndexes.contains(r.getStepIndex())) {
                     StepExecutionResultEntity se = StepExecutionResultEntity.fromModel(r, execution);

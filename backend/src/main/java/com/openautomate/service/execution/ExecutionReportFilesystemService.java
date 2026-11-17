@@ -129,27 +129,38 @@ public class ExecutionReportFilesystemService {
                     throw new StaleWorkerFencedException(executionId, result.getClaimGeneration(), entity.getClaimGeneration());
                 }
                 entity.updateFromModel(result);
-                entity.getStepResults().clear();
-                entity.getArtifacts().clear();
             } else {
                 entity = ExecutionEntity.fromModel(result, project);
             }
 
-            // Step results and locator attempts
+            // Step results and locator attempts: add only steps not already attached to entity to prevent duplicate key violations
             if (result.getStepResults() != null) {
+                Set<Integer> existingStepIndexes = entity.getStepResults() != null
+                        ? entity.getStepResults().stream()
+                                .map(StepExecutionResultEntity::getStepIndex)
+                                .collect(Collectors.toSet())
+                        : new HashSet<>();
                 for (StepExecutionResult step : result.getStepResults()) {
-                    if (step.getClaimGeneration() <= 0 && result.getClaimGeneration() > 0) {
-                        step.setClaimGeneration(result.getClaimGeneration());
+                    if (!existingStepIndexes.contains(step.getStepIndex())) {
+                        if (step.getClaimGeneration() <= 0 && result.getClaimGeneration() > 0) {
+                            step.setClaimGeneration(result.getClaimGeneration());
+                        }
+                        StepExecutionResultEntity stepEntity = StepExecutionResultEntity.fromModel(step, entity);
+                        entity.getStepResults().add(stepEntity);
+                        existingStepIndexes.add(step.getStepIndex());
                     }
-                    StepExecutionResultEntity stepEntity = StepExecutionResultEntity.fromModel(step, entity);
-                    entity.getStepResults().add(stepEntity);
                 }
             }
 
-            // Artifact metadata (Screenshots & Traces)
-            if (result.getScreenshots() != null) {
+            // Artifact metadata (Screenshots & Traces): add only if not already attached
+            if (result.getScreenshots() != null && entity.getArtifacts() != null) {
+                Set<String> existingFilenames = entity.getArtifacts().stream()
+                        .map(ExecutionArtifactEntity::getFilename)
+                        .filter(Objects::nonNull)
+                        .collect(Collectors.toSet());
                 for (ScreenshotArtifact screenshot : result.getScreenshots()) {
-                    if (screenshot.getStorageKey() != null && screenshot.getFileSizeBytes() > 0) {
+                    if (screenshot.getStorageKey() != null && screenshot.getFileSizeBytes() > 0
+                            && !existingFilenames.contains(screenshot.getFilename())) {
                         if (screenshot.getSha256Hash() == null && projectPath != null && storageService != null) {
                             try {
                                 Path p = storageService.resolveExecutionArtifactPath(projectPath, projectId, executionId, screenshot.getStorageKey());
@@ -160,32 +171,44 @@ public class ExecutionReportFilesystemService {
                         }
                         ExecutionArtifactEntity artifactEntity = ExecutionArtifactEntity.fromScreenshot(screenshot, entity);
                         entity.getArtifacts().add(artifactEntity);
+                        existingFilenames.add(screenshot.getFilename());
                     }
                 }
             }
-            if (result.getTraceArtifact() != null && result.getTraceArtifact().getStatus() == TraceCaptureStatus.RECORDED) {
-                if (result.getTraceArtifact().getSha256Hash() == null && projectPath != null && storageService != null) {
-                    try {
-                        Path p = storageService.resolveExecutionArtifactPath(projectPath, projectId, executionId, result.getTraceArtifact().getStorageKey());
-                        if (Files.exists(p)) {
-                            result.getTraceArtifact().setSha256Hash(storageService.computeSha256(p));
-                        }
-                    } catch (Exception ignored) {}
-                }
-                ExecutionArtifactEntity traceEntity = ExecutionArtifactEntity.fromTrace(result.getTraceArtifact(), entity);
-                if (traceEntity != null) {
-                    entity.getArtifacts().add(traceEntity);
+            if (result.getTraceArtifact() != null && result.getTraceArtifact().getStatus() == TraceCaptureStatus.RECORDED
+                    && entity.getArtifacts() != null) {
+                boolean hasTrace = entity.getArtifacts().stream()
+                        .anyMatch(a -> "TRACE".equalsIgnoreCase(a.getArtifactType()));
+                if (!hasTrace) {
+                    if (result.getTraceArtifact().getSha256Hash() == null && projectPath != null && storageService != null) {
+                        try {
+                            Path p = storageService.resolveExecutionArtifactPath(projectPath, projectId, executionId, result.getTraceArtifact().getStorageKey());
+                            if (Files.exists(p)) {
+                                result.getTraceArtifact().setSha256Hash(storageService.computeSha256(p));
+                            }
+                        } catch (Exception ignored) {}
+                    }
+                    ExecutionArtifactEntity traceEntity = ExecutionArtifactEntity.fromTrace(result.getTraceArtifact(), entity);
+                    if (traceEntity != null) {
+                        entity.getArtifacts().add(traceEntity);
+                    }
                 }
             }
 
             // Report artifacts (JSON and HTML)
-            if (jsonMeta != null) {
-                entity.getArtifacts().add(ExecutionArtifactEntity.fromReport(
-                        "REPORT_JSON", "report.json", "report.json", jsonMeta.getContentType(), jsonMeta.getFileSizeBytes(), jsonMeta.getSha256Hash(), entity));
-            }
-            if (htmlMeta != null) {
-                entity.getArtifacts().add(ExecutionArtifactEntity.fromReport(
-                        "REPORT_HTML", "report.html", "report.html", htmlMeta.getContentType(), htmlMeta.getFileSizeBytes(), htmlMeta.getSha256Hash(), entity));
+            if (entity.getArtifacts() != null) {
+                Set<String> existingTypes = entity.getArtifacts().stream()
+                        .map(ExecutionArtifactEntity::getArtifactType)
+                        .filter(Objects::nonNull)
+                        .collect(Collectors.toSet());
+                if (jsonMeta != null && !existingTypes.contains("REPORT_JSON")) {
+                    entity.getArtifacts().add(ExecutionArtifactEntity.fromReport(
+                            "REPORT_JSON", "report.json", "report.json", jsonMeta.getContentType(), jsonMeta.getFileSizeBytes(), jsonMeta.getSha256Hash(), entity));
+                }
+                if (htmlMeta != null && !existingTypes.contains("REPORT_HTML")) {
+                    entity.getArtifacts().add(ExecutionArtifactEntity.fromReport(
+                            "REPORT_HTML", "report.html", "report.html", htmlMeta.getContentType(), htmlMeta.getFileSizeBytes(), htmlMeta.getSha256Hash(), entity));
+                }
             }
 
             executionRepository.save(entity);

@@ -226,16 +226,22 @@ public class ExecutionController {
      */
     @GetMapping({
             "/executions/{executionId}/artifacts/screenshots/{filename:.+}",
-            "/executions/{executionId}/screenshots/{filename:.+}"
+            "/executions/{executionId}/screenshots/{filename:.+}",
+            "/executions/{executionId}/artifacts/{filename:.+}"
     })
     public ResponseEntity<Resource> getScreenshotArtifact(
             @PathVariable String projectId,
             @PathVariable String executionId,
             @PathVariable String filename) {
         validateId(executionId, "execution ID");
-        String cleanFilename = (filename != null && filename.startsWith("screenshots/"))
-                ? filename.substring("screenshots/".length())
-                : filename;
+        String cleanFilename = filename;
+        if (cleanFilename != null) {
+            if (cleanFilename.startsWith("screenshots/")) {
+                cleanFilename = cleanFilename.substring("screenshots/".length());
+            } else if (cleanFilename.startsWith("artifacts/")) {
+                cleanFilename = cleanFilename.substring("artifacts/".length());
+            }
+        }
         validateFilename(cleanFilename);
 
         securityService.requirePermission(projectId, com.openautomate.model.auth.ProjectPermission.ARTIFACT_READ);
@@ -244,18 +250,58 @@ public class ExecutionController {
         Project project = getProjectOrThrow(projectId);
         Path projectPath = Paths.get(project.getPath());
 
-        Resource resource = storageService.loadExecutionArtifact(projectPath, projectId, executionId, "screenshots/" + cleanFilename);
+        Resource resource = null;
+        // 1. Try finding by artifactRepository to resolve exact storageKey
+        if (artifactRepository != null) {
+            List<ExecutionArtifactEntity> entities = artifactRepository.findByExecutionId(executionId);
+            for (ExecutionArtifactEntity a : entities) {
+                if (cleanFilename.equalsIgnoreCase(a.getFilename())
+                        || cleanFilename.equalsIgnoreCase(a.getStorageKey())
+                        || (a.getStorageKey() != null && a.getStorageKey().endsWith("/" + cleanFilename))
+                        || cleanFilename.equalsIgnoreCase(a.getId())) {
+                    if (a.getStorageKey() != null) {
+                        resource = storageService.loadExecutionArtifact(projectPath, projectId, executionId, a.getStorageKey());
+                        if (resource != null && resource.exists()) {
+                            break;
+                        }
+                    }
+                }
+            }
+        }
+
+        // 2. Fallbacks
+        if (resource == null || !resource.exists()) {
+            resource = storageService.loadExecutionArtifact(projectPath, projectId, executionId, "screenshots/" + cleanFilename);
+        }
+        if (resource == null || !resource.exists()) {
+            resource = storageService.loadExecutionArtifact(projectPath, projectId, executionId, "artifacts/" + cleanFilename);
+        }
+        if (resource == null || !resource.exists()) {
+            resource = storageService.loadExecutionArtifact(projectPath, projectId, executionId, cleanFilename);
+        }
+
         if (resource == null || !resource.exists()) {
             // Verify if execution itself exists to return appropriate ExecutionNotFoundException
             reportFilesystemService.getExecution(projectPath, projectId, executionId);
-            log.warn("Screenshot artifact not found on filesystem: project={}, execution={}, file=screenshots/{}", projectId, executionId, cleanFilename);
+            log.warn("Screenshot artifact not found on filesystem: project={}, execution={}, file={}", projectId, executionId, cleanFilename);
             return ResponseEntity.notFound().build();
         }
 
         log.debug("Serving execution screenshot: project={}, execution={}, file={}", projectId, executionId, cleanFilename);
+        MediaType mediaType = MediaType.IMAGE_PNG;
+        if (cleanFilename.toLowerCase().endsWith(".jpg") || cleanFilename.toLowerCase().endsWith(".jpeg")) {
+            mediaType = MediaType.IMAGE_JPEG;
+        } else if (cleanFilename.toLowerCase().endsWith(".webp")) {
+            mediaType = MediaType.parseMediaType("image/webp");
+        } else if (cleanFilename.toLowerCase().endsWith(".log") || cleanFilename.toLowerCase().endsWith(".txt")) {
+            mediaType = MediaType.TEXT_PLAIN;
+        } else if (cleanFilename.toLowerCase().endsWith(".json")) {
+            mediaType = MediaType.APPLICATION_JSON;
+        }
+
         return ResponseEntity.ok()
                 .header(HttpHeaders.CONTENT_DISPOSITION, "inline; filename=\"" + cleanFilename + "\"")
-                .contentType(MediaType.IMAGE_PNG)
+                .contentType(mediaType)
                 .body(resource);
     }
 

@@ -43,13 +43,7 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.time.Duration;
 import java.time.Instant;
-import java.util.ArrayDeque;
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.Deque;
-import java.util.List;
-import java.util.Set;
-import java.util.UUID;
+import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -845,7 +839,20 @@ public class ExecutionService {
             List<com.openautomate.repository.entity.StepExecutionResultEntity> entities =
                     stepExecutionResultJpaRepository.findByExecutionIdOrderByStepIndexAsc(executionId);
             if (entities != null && !entities.isEmpty()) {
-                allSteps = entities.stream().map(com.openautomate.repository.entity.StepExecutionResultEntity::toModel).toList();
+                Map<String, com.openautomate.repository.entity.StepExecutionResultEntity> latestStepsByKey = new LinkedHashMap<>();
+                for (com.openautomate.repository.entity.StepExecutionResultEntity se : entities) {
+                    int iter = se.getDataIterationIndex() != null ? se.getDataIterationIndex() : 1;
+                    int stepIdx = se.getStepIndex() != null ? se.getStepIndex() : 0;
+                    String key = iter + ":" + stepIdx;
+                    com.openautomate.repository.entity.StepExecutionResultEntity existing = latestStepsByKey.get(key);
+                    if (existing == null || se.getClaimGeneration() > existing.getClaimGeneration()) {
+                        latestStepsByKey.put(key, se);
+                    }
+                }
+                allSteps = latestStepsByKey.values().stream()
+                        .sorted(Comparator.comparing(s -> s.getStepIndex() != null ? s.getStepIndex() : 0))
+                        .map(com.openautomate.repository.entity.StepExecutionResultEntity::toModel)
+                        .toList();
             }
         }
         if (allSteps == null) {

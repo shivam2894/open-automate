@@ -4,12 +4,8 @@ import com.openautomate.model.execution.*;
 import jakarta.persistence.*;
 
 import java.time.Instant;
-import java.util.ArrayList;
-import java.util.HashSet;
-import java.util.LinkedHashSet;
-import java.util.List;
-import java.util.Objects;
-import java.util.Set;
+import java.util.*;
+import java.util.stream.Collectors;
 
 @Entity
 @Table(name = "executions")
@@ -304,15 +300,22 @@ public class ExecutionEntity {
         model.setJsonReportPath(this.jsonReportPath);
         model.setHtmlReportPath(this.htmlReportPath);
 
-        // Map step results
+        // Map step results - deduplicate by keeping highest claimGeneration per (dataIterationIndex, stepIndex)
         if (this.stepResults != null) {
-            Set<String> seenIds = new HashSet<>();
-            List<StepExecutionResult> steps = new ArrayList<>();
+            Map<String, StepExecutionResultEntity> latestStepsByKey = new LinkedHashMap<>();
             for (StepExecutionResultEntity stepEntity : this.stepResults) {
-                if (stepEntity.getId() == null || seenIds.add(stepEntity.getId())) {
-                    steps.add(stepEntity.toModel());
+                int iter = stepEntity.getDataIterationIndex() != null ? stepEntity.getDataIterationIndex() : 1;
+                int stepIdx = stepEntity.getStepIndex() != null ? stepEntity.getStepIndex() : 0;
+                String key = iter + ":" + stepIdx;
+                StepExecutionResultEntity existing = latestStepsByKey.get(key);
+                if (existing == null || stepEntity.getClaimGeneration() > existing.getClaimGeneration()) {
+                    latestStepsByKey.put(key, stepEntity);
                 }
             }
+            List<StepExecutionResult> steps = latestStepsByKey.values().stream()
+                    .sorted(Comparator.comparing(s -> s.getStepIndex() != null ? s.getStepIndex() : 0))
+                    .map(StepExecutionResultEntity::toModel)
+                    .collect(Collectors.toList());
             model.setStepResults(steps);
         }
 
@@ -320,9 +323,13 @@ public class ExecutionEntity {
         if (this.artifacts != null) {
             List<ScreenshotArtifact> screenshots = new ArrayList<>();
             for (ExecutionArtifactEntity artifactEntity : this.artifacts) {
-                if ("SCREENSHOT".equalsIgnoreCase(artifactEntity.getArtifactType())) {
+                String type = artifactEntity.getArtifactType();
+                if ("SCREENSHOT".equalsIgnoreCase(type)
+                        || "STEP_FAILURE".equalsIgnoreCase(type)
+                        || "STEP_SCREENSHOT".equalsIgnoreCase(type)
+                        || "FULL_PAGE".equalsIgnoreCase(type)) {
                     screenshots.add(artifactEntity.toScreenshotModel());
-                } else if ("TRACE".equalsIgnoreCase(artifactEntity.getArtifactType())) {
+                } else if ("TRACE".equalsIgnoreCase(type)) {
                     model.setTraceArtifact(artifactEntity.toTraceModel());
                 }
             }
