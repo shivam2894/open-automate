@@ -154,6 +154,16 @@ describe('AppLayout persistent left-side project navigation', () => {
 });
 
 describe('AppLayout Admin Console navigation & Application Log Explorer', () => {
+  const mockDevAdminUser: UserSafeProfile = {
+    id: 'dev-admin-1',
+    email: 'devadmin@openautomate.local',
+    fullName: 'Platform Dev Administrator',
+    roles: ['ROLE_DEV_ADMIN', 'ROLE_ADMIN'],
+    status: 'ACTIVE',
+    mustChangePassword: false,
+    lastLoginAt: '2026-10-27T00:00:00Z',
+  };
+
   const mockAdminUser: UserSafeProfile = {
     id: 'admin-1',
     email: 'admin@openautomate.local',
@@ -181,9 +191,9 @@ describe('AppLayout Admin Console navigation & Application Log Explorer', () => 
     vi.mocked(api.getDefaultWorkspace).mockResolvedValue({ defaultWorkspacePath: '/workspace' } as any);
   });
 
-  it('renders Application Log Explorer in Admin Console sidebar and navigates to /admin/logs', async () => {
+  it('renders Application Log Explorer in Admin Console sidebar and navigates to /admin/logs for dev admin', async () => {
     vi.spyOn(AuthContextModule, 'useAuth').mockReturnValue({
-      user: mockAdminUser,
+      user: mockDevAdminUser,
       isAuthenticated: true,
       isLoading: false,
       mustChangePassword: false,
@@ -236,9 +246,9 @@ describe('AppLayout Admin Console navigation & Application Log Explorer', () => 
     expect(appLogLink.className).toContain('text-purple-200');
   });
 
-  it('renders Application Log Explorer in user profile dropdown alongside Audit Log Explorer', async () => {
+  it('renders Application Log Explorer in user profile dropdown alongside Audit Log Explorer for dev admin', async () => {
     vi.spyOn(AuthContextModule, 'useAuth').mockReturnValue({
-      user: mockAdminUser,
+      user: mockDevAdminUser,
       isAuthenticated: true,
       isLoading: false,
       mustChangePassword: false,
@@ -347,9 +357,9 @@ describe('AppLayout Admin Console navigation & Application Log Explorer', () => 
     expect(screen.queryByRole('link', { name: /Audit Log Explorer/i })).not.toBeInTheDocument();
   });
 
-  it('renders System Health & Metrics under Admin Console and removes bottom-left health box', async () => {
+  it('renders System Health & Metrics under Admin Console and removes bottom-left health box for dev admin', async () => {
     vi.spyOn(AuthContextModule, 'useAuth').mockReturnValue({
-      user: mockAdminUser,
+      user: mockDevAdminUser,
       isAuthenticated: true,
       isLoading: false,
       mustChangePassword: false,
@@ -385,5 +395,47 @@ describe('AppLayout Admin Console navigation & Application Log Explorer', () => 
     });
 
     expect(screen.getByText('System Health & Metrics Dashboard')).toBeInTheDocument();
+  });
+
+  it('hides Application Log Explorer and System Health & Metrics from normal admin users without ROLE_DEV_ADMIN', async () => {
+    vi.spyOn(AuthContextModule, 'useAuth').mockReturnValue({
+      user: mockAdminUser,
+      isAuthenticated: true,
+      isLoading: false,
+      mustChangePassword: false,
+      login: vi.fn(),
+      logout: vi.fn(),
+      changePassword: vi.fn(),
+      refreshSession: vi.fn(),
+    });
+
+    render(
+      <MemoryRouter initialEntries={['/admin/projects']}>
+        <Routes>
+          <Route path="/" element={<AppLayout />}>
+            <Route path="admin/projects" element={<div>Project Governance</div>} />
+          </Route>
+        </Routes>
+      </MemoryRouter>
+    );
+
+    // Admin Console sidebar is visible to normal admin
+    expect(screen.getByRole('button', { name: /Admin Console/i })).toBeInTheDocument();
+    expect(screen.getByTitle('User Directory')).toBeInTheDocument();
+    expect(screen.getByTitle('Project Governance')).toBeInTheDocument();
+    expect(screen.getByTitle('Audit Log Explorer')).toBeInTheDocument();
+
+    // Exclusive dev-admin dashboards must NOT be visible to normal admin
+    expect(screen.queryByTitle('Application Log Explorer')).not.toBeInTheDocument();
+    expect(screen.queryByTitle('System Health & Metrics')).not.toBeInTheDocument();
+    expect(screen.queryByTitle('Incident Center')).not.toBeInTheDocument();
+    expect(screen.queryByTitle('DLQ Replay Center')).not.toBeInTheDocument();
+
+    // Profile dropdown check
+    const profileBtn = screen.getByRole('button', { name: /User profile menu/i });
+    fireEvent.click(profileBtn);
+
+    expect(screen.queryByRole('link', { name: /Application Log Explorer/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /System Health & Metrics/i })).not.toBeInTheDocument();
   });
 });

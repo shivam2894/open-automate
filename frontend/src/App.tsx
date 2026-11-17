@@ -39,12 +39,12 @@ export const App: React.FC = () => {
                 <Route path="admin/grid/queue" element={<GridQueuePage />} />
                 <Route path="admin/audit" element={<AdminAuditLogPage />} />
                 <Route path="admin/maintenance" element={<AdminMaintenancePage />} />
-                <Route path="admin/logs" element={<AdminLogExplorerPage />} />
-                <Route path="admin/metrics" element={<AdminMetricsPage />} />
               </Route>
               <Route element={<DevAdminRoute />}>
                 <Route path="admin/workers" element={<GridWorkersPage />} />
                 <Route path="admin/queues" element={<GridQueuePage />} />
+                <Route path="admin/logs" element={<AdminLogExplorerPage />} />
+                <Route path="admin/metrics" element={<AdminMetricsPage />} />
                 <Route path="admin/incidents" element={<IncidentsPage />} />
                 <Route path="admin/dlq" element={<DlqRecordsPage />} />
                 <Route path="admin/grafana" element={<GrafanaConsolePage />} />

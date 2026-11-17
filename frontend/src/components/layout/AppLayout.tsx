@@ -380,23 +380,6 @@ export const AppLayout: React.FC = () => {
                       </Link>
 
                       <Link
-                        to="/admin/logs"
-                        className={`w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
-                          location.pathname === '/admin/logs'
-                            ? 'bg-purple-500/20 text-purple-200 border border-purple-500/40 font-semibold shadow-sm'
-                            : 'text-muted-foreground hover:text-foreground hover:bg-surface-raised/60'
-                        }`}
-                        title="Application Log Explorer"
-                      >
-                        <Terminal
-                          className={`w-3.5 h-3.5 shrink-0 ${
-                            location.pathname === '/admin/logs' ? 'text-purple-400' : 'text-muted-foreground'
-                          }`}
-                        />
-                        <span>Application Log Explorer</span>
-                      </Link>
-
-                      <Link
                         to="/admin/maintenance"
                         className={`w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
                           location.pathname === '/admin/maintenance'
@@ -413,25 +396,41 @@ export const AppLayout: React.FC = () => {
                         <span>Workspace Maintenance</span>
                       </Link>
 
-                      <Link
-                        to="/admin/metrics"
-                        className={`w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
-                          location.pathname === '/admin/metrics'
-                            ? 'bg-purple-500/20 text-purple-200 border border-purple-500/40 font-semibold shadow-sm'
-                            : 'text-muted-foreground hover:text-foreground hover:bg-surface-raised/60'
-                        }`}
-                        title="System Health & Metrics"
-                      >
-                        <Activity
-                          className={`w-3.5 h-3.5 shrink-0 ${
-                            location.pathname === '/admin/metrics' ? 'text-purple-400' : 'text-muted-foreground'
-                          }`}
-                        />
-                        <span>System Health & Metrics</span>
-                      </Link>
-
                       {user?.roles?.includes('ROLE_DEV_ADMIN') && (
                         <>
+                          <Link
+                            to="/admin/logs"
+                            className={`w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
+                              location.pathname === '/admin/logs'
+                                ? 'bg-purple-500/20 text-purple-200 border border-purple-500/40 font-semibold shadow-sm'
+                                : 'text-muted-foreground hover:text-foreground hover:bg-surface-raised/60'
+                            }`}
+                            title="Application Log Explorer"
+                          >
+                            <Terminal
+                              className={`w-3.5 h-3.5 shrink-0 ${
+                                location.pathname === '/admin/logs' ? 'text-purple-400' : 'text-muted-foreground'
+                              }`}
+                            />
+                            <span>Application Log Explorer</span>
+                          </Link>
+
+                          <Link
+                            to="/admin/metrics"
+                            className={`w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
+                              location.pathname === '/admin/metrics'
+                                ? 'bg-purple-500/20 text-purple-200 border border-purple-500/40 font-semibold shadow-sm'
+                                : 'text-muted-foreground hover:text-foreground hover:bg-surface-raised/60'
+                            }`}
+                            title="System Health & Metrics"
+                          >
+                            <Activity
+                              className={`w-3.5 h-3.5 shrink-0 ${
+                                location.pathname === '/admin/metrics' ? 'text-purple-400' : 'text-muted-foreground'
+                              }`}
+                            />
+                            <span>System Health & Metrics</span>
+                          </Link>
                           <Link
                             to="/admin/incidents"
                             className={`w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
@@ -978,18 +977,6 @@ export const AppLayout: React.FC = () => {
                             <span className="text-[10px] font-mono text-muted-foreground/60 group-hover:text-muted-foreground">Security</span>
                           </Link>
                           <Link
-                            to="/admin/logs"
-                            onClick={() => setIsUserMenuOpen(false)}
-                            className="flex items-center justify-between px-2.5 py-2 rounded-xl text-xs text-muted-foreground hover:text-foreground hover:bg-surface-raised/80 transition-colors group"
-                            title="Application Log Explorer"
-                          >
-                            <div className="flex items-center gap-2.5">
-                              <Terminal className="w-4 h-4 text-muted-foreground group-hover:text-purple-400 transition-colors" />
-                              <span>Application Log Explorer</span>
-                            </div>
-                            <span className="text-[10px] font-mono text-muted-foreground/60 group-hover:text-muted-foreground">Observability</span>
-                          </Link>
-                          <Link
                             to="/admin/maintenance"
                             onClick={() => setIsUserMenuOpen(false)}
                             className="flex items-center justify-between px-2.5 py-2 rounded-xl text-xs text-muted-foreground hover:text-foreground hover:bg-surface-raised/80 transition-colors group"
@@ -1000,18 +987,34 @@ export const AppLayout: React.FC = () => {
                             </div>
                             <span className="text-[10px] font-mono text-muted-foreground/60 group-hover:text-muted-foreground">Storage</span>
                           </Link>
-                          <Link
-                            to="/admin/metrics"
-                            onClick={() => setIsUserMenuOpen(false)}
-                            className="flex items-center justify-between px-2.5 py-2 rounded-xl text-xs text-muted-foreground hover:text-foreground hover:bg-surface-raised/80 transition-colors group"
-                            title="System Health & Metrics"
-                          >
-                            <div className="flex items-center gap-2.5">
-                              <Activity className="w-4 h-4 text-muted-foreground group-hover:text-purple-400 transition-colors" />
-                              <span>System Health & Metrics</span>
-                            </div>
-                            <span className="text-[10px] font-mono text-muted-foreground/60 group-hover:text-muted-foreground">Actuator</span>
-                          </Link>
+                          {user.roles?.includes('ROLE_DEV_ADMIN') && (
+                            <>
+                              <Link
+                                to="/admin/logs"
+                                onClick={() => setIsUserMenuOpen(false)}
+                                className="flex items-center justify-between px-2.5 py-2 rounded-xl text-xs text-muted-foreground hover:text-foreground hover:bg-surface-raised/80 transition-colors group"
+                                title="Application Log Explorer"
+                              >
+                                <div className="flex items-center gap-2.5">
+                                  <Terminal className="w-4 h-4 text-muted-foreground group-hover:text-purple-400 transition-colors" />
+                                  <span>Application Log Explorer</span>
+                                </div>
+                                <span className="text-[10px] font-mono text-muted-foreground/60 group-hover:text-muted-foreground">Observability</span>
+                              </Link>
+                              <Link
+                                to="/admin/metrics"
+                                onClick={() => setIsUserMenuOpen(false)}
+                                className="flex items-center justify-between px-2.5 py-2 rounded-xl text-xs text-muted-foreground hover:text-foreground hover:bg-surface-raised/80 transition-colors group"
+                                title="System Health & Metrics"
+                              >
+                                <div className="flex items-center gap-2.5">
+                                  <Activity className="w-4 h-4 text-muted-foreground group-hover:text-purple-400 transition-colors" />
+                                  <span>System Health & Metrics</span>
+                                </div>
+                                <span className="text-[10px] font-mono text-muted-foreground/60 group-hover:text-muted-foreground">Actuator</span>
+                              </Link>
+                            </>
+                          )}
                         </div>
                       )}
 
