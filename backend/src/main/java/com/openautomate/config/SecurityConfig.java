@@ -133,7 +133,7 @@ public class SecurityConfig {
                             String auth = request.getHeader("Authorization");
                             return auth != null && (auth.startsWith("Bearer oat_") || auth.startsWith("Bearer owk_"));
                         })
-                        .ignoringRequestMatchers("/api/v1/incidents/webhook", "/api/v1/auth/bootstrap-dev-admin"))
+                        .ignoringRequestMatchers("/api/v1/incidents/webhook", "/api/v1/auth/bootstrap-dev-admin", "/ws/**"))
                 .headers(headers -> headers
                         .frameOptions(frameOptions -> frameOptions.sameOrigin()))
                 .httpBasic(AbstractHttpConfigurer::disable)
@@ -153,7 +153,7 @@ public class SecurityConfig {
                                 && HttpMethod.GET.matches(request.getMethod())
                                 && "/actuator/prometheus".equals(request.getRequestURI())).permitAll()
                         .requestMatchers("/error").permitAll()
-                        .requestMatchers("/trace-viewer/**").permitAll()
+                        .requestMatchers("/trace-viewer/**", "/ws/**").permitAll()
                         .requestMatchers(HttpMethod.GET,
                                 "/",
                                 "/index.html",

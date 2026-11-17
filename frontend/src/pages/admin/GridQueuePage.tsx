@@ -358,7 +358,7 @@ export const GridQueuePage: React.FC = () => {
                 </tr>
               ) : (
                 filteredItems.map((item) => {
-                  const isFinished = item.status === 'CANCELLED';
+                  const isFinished = item.status === 'CANCELLED' || item.status === 'COMPLETED' || item.status === 'DEAD_LETTER';
                   const isCancelling = cancellingId === item.executionId;
 
                   return (

@@ -126,6 +126,48 @@ describe('GridQueuePage', () => {
     });
   });
 
+  it('does not render Cancel button for COMPLETED or DEAD_LETTER items', async () => {
+    const finishedItems: GridQueueItem[] = [
+      {
+        queueId: 'q-completed',
+        executionId: 'exec-completed-1',
+        projectId: 'demo-project',
+        priority: 10,
+        requiredBrowserEngine: 'CHROMIUM',
+        status: 'COMPLETED',
+        attempts: 1,
+        maxAttempts: 3,
+        enqueuedAt: new Date().toISOString(),
+      },
+      {
+        queueId: 'q-deadletter',
+        executionId: 'exec-deadletter-1',
+        projectId: 'demo-project',
+        priority: 10,
+        requiredBrowserEngine: 'CHROMIUM',
+        status: 'DEAD_LETTER',
+        attempts: 3,
+        maxAttempts: 3,
+        enqueuedAt: new Date().toISOString(),
+      },
+    ];
+
+    vi.mocked(gridAdminApi.fetchGridQueue).mockResolvedValueOnce(finishedItems);
+
+    render(
+      <MemoryRouter>
+        <GridQueuePage />
+      </MemoryRouter>
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText('exec-completed-1')).toBeInTheDocument();
+      expect(screen.getByText('exec-deadletter-1')).toBeInTheDocument();
+    });
+
+    expect(screen.queryByRole('button', { name: /^Cancel$/i })).not.toBeInTheDocument();
+  });
+
   it('displays empty state when no tasks are queued', async () => {
     vi.mocked(gridAdminApi.fetchGridQueue).mockResolvedValueOnce([]);
 
