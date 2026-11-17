@@ -1,12 +1,50 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Layers, ExternalLink, Maximize2, Minimize2, ShieldCheck, RefreshCw } from 'lucide-react';
+
+const RABBITMQ_CREDS = 'b3BlbmF1dG9tYXRlX3JtcV9hZG1pbjo2S3pSZlFSU0IzREdNOUEwazZjUGx1TVM=';
+
+/**
+ * Synchronously seeds the RabbitMQ Management SPA credentials into browser localStorage
+ * and session cookie 'm' for the same origin (egov-oam.pune.cdac.in).
+ * This ensures the client-side SPA (Sammy.js/prefs.js) immediately detects an authenticated
+ * session without presenting the manual RabbitMQ username/password login form.
+ */
+export const seedRabbitMqCredentials = (): void => {
+  try {
+    localStorage.setItem('rabbitmq.credentials', RABBITMQ_CREDS);
+    localStorage.setItem('rabbitmq.auth-scheme', 'Basic');
+    const exp = new Date(Date.now() + 86400000 * 365).toUTCString();
+    const existing = document.cookie.split(';').find((c) => c.trim().startsWith('m='));
+    let mVal = '59b9:true';
+    if (existing) {
+      const current = existing.trim().substring(2);
+      if (!current.includes('59b9:true')) {
+        mVal = current ? `${current}|59b9:true` : '59b9:true';
+      } else {
+        mVal = current;
+      }
+    }
+    document.cookie = `m=${mVal}; expires=${exp}; path=/; SameSite=Lax`;
+  } catch (e) {
+    console.warn('Unable to seed RabbitMQ credentials in localStorage/cookie:', e);
+  }
+};
 
 export const RabbitMqConsolePage: React.FC = () => {
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [iframeKey, setIframeKey] = useState(Date.now());
 
+  useEffect(() => {
+    seedRabbitMqCredentials();
+  }, []);
+
   const handleReload = () => {
+    seedRabbitMqCredentials();
     setIframeKey(Date.now());
+  };
+
+  const handleOpenTab = () => {
+    seedRabbitMqCredentials();
   };
 
   return (
@@ -40,6 +78,7 @@ export const RabbitMqConsolePage: React.FC = () => {
             href="/rabbitmq/"
             target="_blank"
             rel="noopener noreferrer"
+            onClick={handleOpenTab}
             className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-500 text-white text-xs font-semibold transition-all cursor-pointer"
           >
             <ExternalLink className="w-3.5 h-3.5" />
