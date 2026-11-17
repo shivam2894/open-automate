@@ -7,6 +7,7 @@ import com.openautomate.dto.execution.ExecutionSummaryResponse;
 import com.openautomate.exception.ExecutionNotFoundException;
 import com.openautomate.exception.ProjectNotFoundException;
 import com.openautomate.model.Project;
+import com.openautomate.model.execution.ExecutionStatus;
 import com.openautomate.repository.ExecutionArtifactJpaRepository;
 import com.openautomate.repository.entity.ExecutionArtifactEntity;
 import com.openautomate.service.ProjectRegistryService;
@@ -167,9 +168,15 @@ public class ExecutionController {
         Project project = getProjectOrThrow(projectId);
         Path projectPath = Paths.get(project.getPath());
 
-        Resource resource = storageService.loadExecutionArtifact(projectPath, projectId, executionId, "report.json");
+        var execution = reportFilesystemService.getExecution(projectPath, projectId, executionId);
+        boolean isTerminal = execution != null && execution.getStatus() != null &&
+                (execution.getStatus() == ExecutionStatus.PASSED ||
+                 execution.getStatus() == ExecutionStatus.FAILED ||
+                 execution.getStatus() == ExecutionStatus.ERROR ||
+                 execution.getStatus() == ExecutionStatus.CANCELLED);
+
+        Resource resource = isTerminal ? null : storageService.loadExecutionArtifact(projectPath, projectId, executionId, "report.json");
         if (resource == null || !resource.exists()) {
-            var execution = reportFilesystemService.getExecution(projectPath, projectId, executionId);
             String json = reportExporter.exportExecutionToJson(execution);
             storageService.storeExecutionArtifact(projectPath, projectId, executionId, "report.json", json.getBytes(StandardCharsets.UTF_8));
             resource = new ByteArrayResource(json.getBytes(StandardCharsets.UTF_8));
@@ -193,9 +200,15 @@ public class ExecutionController {
         Project project = getProjectOrThrow(projectId);
         Path projectPath = Paths.get(project.getPath());
 
-        Resource resource = storageService.loadExecutionArtifact(projectPath, projectId, executionId, "report.html");
+        var execution = reportFilesystemService.getExecution(projectPath, projectId, executionId);
+        boolean isTerminal = execution != null && execution.getStatus() != null &&
+                (execution.getStatus() == ExecutionStatus.PASSED ||
+                 execution.getStatus() == ExecutionStatus.FAILED ||
+                 execution.getStatus() == ExecutionStatus.ERROR ||
+                 execution.getStatus() == ExecutionStatus.CANCELLED);
+
+        Resource resource = isTerminal ? null : storageService.loadExecutionArtifact(projectPath, projectId, executionId, "report.html");
         if (resource == null || !resource.exists()) {
-            var execution = reportFilesystemService.getExecution(projectPath, projectId, executionId);
             String html = reportExporter.exportExecutionToHtml(execution);
             storageService.storeExecutionArtifact(projectPath, projectId, executionId, "report.html", html.getBytes(StandardCharsets.UTF_8));
             resource = new ByteArrayResource(html.getBytes(StandardCharsets.UTF_8));

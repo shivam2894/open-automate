@@ -4,6 +4,7 @@ import com.openautomate.exception.ExecutionNotFoundException;
 import com.openautomate.exception.ProjectNotFoundException;
 import com.openautomate.exception.StaleWorkerFencedException;
 import com.openautomate.model.execution.ExecutionResult;
+import com.openautomate.model.execution.ExecutionStatus;
 import com.openautomate.model.execution.LocatorAttempt;
 import com.openautomate.model.execution.ScreenshotArtifact;
 import com.openautomate.model.execution.StepExecutionResult;
@@ -95,8 +96,8 @@ public class ExecutionReportFilesystemService {
         StoredArtifactMetadata jsonMeta = null;
         StoredArtifactMetadata htmlMeta = null;
 
-        // Export report.yaml, report.json and report.html derivative files to persistent storage
-        if (storageService != null && reportExporter != null && projectPath != null) {
+        // Export report.yaml, report.json and report.html derivative files to persistent storage (skip during QUEUED state)
+        if (storageService != null && reportExporter != null && projectPath != null && result.getStatus() != ExecutionStatus.QUEUED) {
             try {
                 byte[] yamlBytes = yamlMapper.writeValueAsBytes(result);
                 storageService.storeArtifact(projectPath, projectId, executionId, "report.yaml", yamlBytes);

@@ -69,6 +69,9 @@ public class ExecutionDispatchService {
     @jakarta.persistence.PersistenceContext
     private jakarta.persistence.EntityManager entityManager;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.openautomate.service.execution.ExecutionReportFilesystemService reportFilesystemService;
+
     public ExecutionDispatchService(ExecutionDispatchQueueJpaRepository queueRepository,
                                     ExecutionWorkerAssignmentJpaRepository assignmentRepository,
                                     ExecutionWorkerJpaRepository workerRepository,
@@ -870,6 +873,17 @@ public class ExecutionDispatchService {
                     se.setDataIterationIndex(iterationIndex);
                     stepResultRepository.save(se);
                 }
+            }
+        }
+
+        // Re-export terminal execution reports (report.html, report.json, report.yaml)
+        if (reportFilesystemService != null && execution.getProject() != null && execution.getProject().toModel().getPath() != null) {
+            try {
+                java.nio.file.Path projectPath = java.nio.file.Paths.get(execution.getProject().toModel().getPath());
+                com.openautomate.model.execution.ExecutionResult fullResult = reportFilesystemService.getExecution(projectPath, execution.getProject().getId(), execution.getId());
+                reportFilesystemService.saveExecutionReport(projectPath, fullResult);
+            } catch (Exception ex) {
+                log.warn("Failed to generate terminal execution report on completeAssignment for {}: {}", execution.getId(), ex.getMessage());
             }
         }
 
