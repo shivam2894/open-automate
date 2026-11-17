@@ -210,6 +210,26 @@ otelcol.processor.tail_sampling "openautomate_sampler" {
     }
   }
 
+  // Rule 2b: Retain all worker test execution traces (100% sample rate)
+  policy {
+    name = "worker-execution-policy"
+    type = "string_attribute"
+    string_attribute {
+      key    = "service.name"
+      values = ["openautomate-worker"]
+    }
+  }
+
+  // Rule 2c: Retain all spans marked for explicit retention by worker or control plane
+  policy {
+    name = "important-lifecycle-and-execution-policy"
+    type = "boolean_attribute"
+    boolean_attribute {
+      key   = "openautomate.retain"
+      value = true
+    }
+  }
+
   // Rule 3: Retain all Admin Operations Center and Host Agent traces (100%)
   policy {
     name = "admin-ops-policy"

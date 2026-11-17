@@ -32,7 +32,7 @@
       },
       "id": 100,
       "options": {
-        "content": "<div style=\"display: flex; justify-content: space-between; align-items: center; padding: 12px 18px; background: linear-gradient(135deg, rgba(24, 27, 36, 0.95) 0%, rgba(13, 16, 23, 0.95) 100%); border-left: 4px solid #E57373; border-radius: 8px; box-shadow: 0 4px 14px rgba(0,0,0,0.35);\">\n  <div>\n    <h3 style=\"margin: 0 0 4px 0; color: #FFFFFF; font-size: 18px; font-weight: 600; display: flex; align-items: center; gap: 8px;\">\n      <span>\ud83d\udef0\ufe0f</span> OpenAutomate Distributed Tracing & Tempo APM Console\n      <span style=\"font-size: 11px; font-weight: 700; background: rgba(229, 115, 115, 0.2); color: #E57373; border: 1px solid #E57373; padding: 2px 8px; border-radius: 12px; margin-left: 8px;\">W3C TRACECONTEXT LIVE</span>\n    </h3>\n    <div style=\"font-size: 12px; color: #8F9BB3;\">\n      Engine: <strong style=\"color: #E4E7EB;\">Grafana Tempo 2.6.0</strong> | Collector: <span style=\"color: #5794F2;\">OpenTelemetry 1.62.0</span> | Sampling: <strong style=\"color: #73BF69;\">Tail-Sampling Pipeline Active</strong>\n    </div>\n  </div>\n  <div style=\"display: flex; gap: 8px;\">\n    <a href=\"/grafana/d/oam-exec-slo\" style=\"background: #1F232D; color: #5794F2; border: 1px solid rgba(87, 148, 242, 0.3); padding: 5px 12px; border-radius: 6px; font-size: 12px; font-weight: 500; text-decoration: none;\">\ud83d\udcca Executive SLO</a>\n    <a href=\"/grafana/d/oam-worker-grid\" style=\"background: #1F232D; color: #73BF69; border: 1px solid rgba(115, 191, 105, 0.3); padding: 5px 12px; border-radius: 6px; font-size: 12px; font-weight: 500; text-decoration: none;\">\u26a1 Worker Grid</a>\n    <a href=\"/grafana/d/oam-ctrl-jvm\" style=\"background: #1F232D; color: #FADE2A; border: 1px solid rgba(250, 222, 42, 0.3); padding: 5px 12px; border-radius: 6px; font-size: 12px; font-weight: 500; text-decoration: none;\">\u2615 Control Plane JVM</a>\n    <a href=\"/grafana/d/oam-postgres\" style=\"background: #1F232D; color: #B877D9; border: 1px solid rgba(184, 119, 217, 0.3); padding: 5px 12px; border-radius: 6px; font-size: 12px; font-weight: 500; text-decoration: none;\">\ud83d\udc18 PostgreSQL</a>\n    <a href=\"/grafana/d/oam-loki-logs\" style=\"background: #1F232D; color: #FF9800; border: 1px solid rgba(255, 152, 0, 0.3); padding: 5px 12px; border-radius: 6px; font-size: 12px; font-weight: 500; text-decoration: none;\">\ud83d\udcdc Loki Logs</a>\n  </div>\n</div>",
+        "content": "<div style=\"display: flex; justify-content: space-between; align-items: center; padding: 12px 18px; background: linear-gradient(135deg, rgba(24, 27, 36, 0.95) 0%, rgba(13, 16, 23, 0.95) 100%); border-left: 4px solid #E57373; border-radius: 8px; box-shadow: 0 4px 14px rgba(0,0,0,0.35);\">\n  <div>\n    <h3 style=\"margin: 0 0 4px 0; color: #FFFFFF; font-size: 18px; font-weight: 600; display: flex; align-items: center; gap: 8px;\">\n      <span>\ud83d\udef0\ufe0f</span> OpenAutomate Distributed Tracing & Tempo APM Console\n      <span style=\"font-size: 11px; font-weight: 700; background: rgba(229, 115, 115, 0.2); color: #E57373; border: 1px solid #E57373; padding: 2px 8px; border-radius: 12px; margin-left: 8px;\">W3C TRACECONTEXT LIVE</span>\n    </h3>\n    <div style=\"font-size: 12px; color: #8F9BB3;\">\n      Engine: <strong style=\"color: #E4E7EB;\">Grafana Tempo 2.6.0</strong> | Collector: <span style=\"color: #5794F2;\">OpenTelemetry 1.62.0</span> | Sampling: <strong style=\"color: #73BF69;\">Tail-Sampling Pipeline Active</strong>\n    </div>\n  </div>\n  <div style=\"display: flex; gap: 8px;\">\n    <a href=\"/grafana/d/oam-exec-slo\" style=\"background: #1F232D; color: #5794F2; border: 1px solid rgba(87, 148, 242, 0.3); padding: 5px 12px; border-radius: 6px; font-size: 12px; font-weight: 500; text-decoration: none;\">\ud83d\udcca Executive SLO</a>\n    <a href=\"/grafana/d/oam-worker-grid\" style=\"background: #1F232D; color: #73BF69; border: 1px solid rgba(115, 191, 105, 0.3); padding: 5px 12px; border-radius: 6px; font-size: 12px; font-weight: 500; text-decoration: none;\">\u26a1 Worker Grid</a>\n    <a href=\"/grafana/d/oam-ctrl-jvm\" style=\"background: #1F232D; color: #FADE2A; border: 1px solid rgba(250, 222, 42, 0.3); padding: 5px 12px; border-radius: 6px; font-size: 12px; font-weight: 500; text-decoration: none;\">\u2615 Control Plane JVM</a>\n    <a href=\"/grafana/d/oam-postgres\" style=\"background: #1F232D; color: #B877D9; border: 1px solid rgba(184, 119, 217, 0.3); padding: 5px 12px; border-radius: 6px; font-size: 12px; font-weight: 500; text-decoration: none;\">\ud83d\udc18 PostgreSQL</a>\n    <a href=\"/grafana/d/oam-loki-logs\" style=\"background: #1F232D; color: #FF9800; border: 1px solid rgba(255, 152, 0, 0.3); padding: 5px 12px; border-radius: 6px; font-size: 12px; font-weight: 500; text-decoration: none;\">\ud83d\udcdc Loki Logs</a>\n      <a href=\"/grafana/explore?left=%5B%22now-1h%22,%22now%22,%22openautomate-tempo%22,%7B%22query%22:%22%7B%20resource.service.name%20%3D%20%5C%22openautomate-worker%5C%22%20%7D%22,%22queryType%22:%22traceql%22%7D%5D\" target=\"_blank\" style=\"background: #2E1B1B; color: #E57373; border: 1px solid rgba(229, 115, 115, 0.4); padding: 5px 12px; border-radius: 6px; font-size: 12px; font-weight: 600; text-decoration: none;\">\ud83d\udd0d Explore Traces</a>\n  </div>\n</div>",
         "mode": "html"
       },
       "title": "",
@@ -552,22 +552,181 @@
         "type": "tempo",
         "uid": "openautomate-tempo"
       },
-      "description": "Continuous live stream of distributed traces captured across all OpenAutomate microservices.\n\n\u2022 Click any Trace ID to open the interactive execution waterfall showing W3C traceparent links, child spans, and microsecond latencies.\n\u2022 Query: { resource.service.name =~ \".*\" }",
+      "description": "Continuous live stream of distributed traces captured across all OpenAutomate microservices.\n\n\u2022 Click any Trace ID to open the interactive execution waterfall showing W3C traceparent links, child spans, and microsecond latencies.\n\u2022 Expand any row to inspect nested child spans directly in-place.\n\u2022 Query: { resource.service.name =~ \".*\" }",
       "gridPos": {
-        "h": 10,
+        "h": 11,
         "w": 24,
         "x": 0,
         "y": 19
       },
       "id": 9,
       "title": "Live Distributed Trace Stream (Click Trace ID to Open Interactive Waterfall)",
-      "type": "traces",
+      "type": "table",
       "targets": [
         {
+          "datasource": {
+            "type": "tempo",
+            "uid": "openautomate-tempo"
+          },
+          "limit": 50,
           "query": "{ resource.service.name =~ \".*\" }",
-          "queryType": "traceql"
+          "queryType": "traceql",
+          "tableType": "traces"
         }
-      ]
+      ],
+      "options": {
+        "cellHeight": "sm",
+        "footer": {
+          "countRows": true,
+          "enablePagination": true,
+          "fields": "",
+          "reducer": [
+            "count"
+          ],
+          "show": true
+        },
+        "showHeader": true,
+        "sortBy": [
+          {
+            "desc": true,
+            "displayName": "Timestamp"
+          }
+        ]
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "inspect": false
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "traceID"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Trace ID (Click to View Waterfall)"
+              },
+              {
+                "id": "custom.width",
+                "value": 310
+              },
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Open Trace Waterfall in Explore",
+                    "url": "/grafana/explore?left=%5B%22now-24h%22,%22now%22,%22openautomate-tempo%22,%7B%22query%22:%22${__data.fields.traceID}%22,%22queryType%22:%22traceId%22%7D%5D",
+                    "targetBlank": true
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "startTime"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Timestamp"
+              },
+              {
+                "id": "custom.width",
+                "value": 180
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "traceService"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Originating Service"
+              },
+              {
+                "id": "custom.width",
+                "value": 220
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background"
+                }
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "options": {
+                      "openautomate-worker": {
+                        "color": "green",
+                        "index": 0
+                      },
+                      "openautomate-control-plane": {
+                        "color": "blue",
+                        "index": 1
+                      }
+                    },
+                    "type": "value"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "traceName"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Root Span / Operation"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "traceDuration"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Latency / Duration"
+              },
+              {
+                "id": "unit",
+                "value": "ms"
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "mode": "gradient",
+                  "type": "gauge"
+                }
+              },
+              {
+                "id": "custom.width",
+                "value": 150
+              }
+            ]
+          }
+        ]
+      }
     },
     {
       "collapsed": false,
@@ -575,40 +734,193 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 29
+        "y": 30
       },
       "id": 104,
-      "title": "Latency Outliers & Slow Span Operations (duration >= 2ms)",
+      "title": "\ud83e\uddea Worker Test Executions & Latency Outliers",
       "type": "row",
-      "targets": [
-        {
-          "query": "{ duration >= 2ms }",
-          "queryType": "traceql"
-        }
-      ],
-      "description": "Surfaces execution traces exceeding the 2ms latency baseline.\n\n\u2022 Normal operations in OpenAutomate take 1ms to 2ms. This panel isolates transactions taking >= 2ms to uncover database locks or network delays.\n\u2022 Note: If no transactions exceeded 2ms in the selected time window, 'No data' indicates optimal sub-2ms performance."
+      "description": "Isolates end-to-end worker test executions (root span worker.execution) and operations taking >= 500ms or ending in error.\n\n\u2022 Test executions typically run 5s to 30s. Click any Trace ID to inspect the step execution waterfall."
     },
     {
       "datasource": {
         "type": "tempo",
         "uid": "openautomate-tempo"
       },
-      "description": "Surfaces execution traces exceeding the 2ms latency baseline.\n\n\u2022 Normal operations in OpenAutomate take 1ms to 2ms. This panel isolates transactions taking >= 2ms to uncover database locks or network delays.\n\u2022 Note: If no transactions exceeded 2ms in the selected time window, 'No data' indicates optimal sub-2ms performance.",
+      "description": "Isolates worker test executions (root span worker.execution) and operations taking >= 500ms or ending in error.\n\n\u2022 Test executions typically run 5s to 30s. Click any Trace ID to jump directly to the test step execution waterfall.",
       "gridPos": {
-        "h": 9,
+        "h": 10,
         "w": 24,
         "x": 0,
-        "y": 30
+        "y": 31
       },
       "id": 10,
-      "title": "Latency Outliers & Slow Span Operations (duration >= 2ms)",
-      "type": "traces",
+      "title": "Worker Test Execution Traces & Latency Outliers",
+      "type": "table",
       "targets": [
         {
-          "query": "{ duration >= 2ms }",
-          "queryType": "traceql"
+          "datasource": {
+            "type": "tempo",
+            "uid": "openautomate-tempo"
+          },
+          "limit": 50,
+          "query": "{ resource.service.name = \"openautomate-worker\" || duration >= 500ms || status = error }",
+          "queryType": "traceql",
+          "tableType": "traces"
         }
-      ]
+      ],
+      "options": {
+        "cellHeight": "sm",
+        "footer": {
+          "countRows": true,
+          "enablePagination": true,
+          "fields": "",
+          "reducer": [
+            "count"
+          ],
+          "show": true
+        },
+        "showHeader": true,
+        "sortBy": [
+          {
+            "desc": true,
+            "displayName": "Timestamp"
+          }
+        ]
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "inspect": false
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "traceID"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Trace ID (Click to View Waterfall)"
+              },
+              {
+                "id": "custom.width",
+                "value": 310
+              },
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Open Trace Waterfall in Explore",
+                    "url": "/grafana/explore?left=%5B%22now-24h%22,%22now%22,%22openautomate-tempo%22,%7B%22query%22:%22${__data.fields.traceID}%22,%22queryType%22:%22traceId%22%7D%5D",
+                    "targetBlank": true
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "startTime"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Timestamp"
+              },
+              {
+                "id": "custom.width",
+                "value": 180
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "traceService"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Originating Service"
+              },
+              {
+                "id": "custom.width",
+                "value": 220
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background"
+                }
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "options": {
+                      "openautomate-worker": {
+                        "color": "green",
+                        "index": 0
+                      },
+                      "openautomate-control-plane": {
+                        "color": "blue",
+                        "index": 1
+                      }
+                    },
+                    "type": "value"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "traceName"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Root Span / Operation"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "traceDuration"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Latency / Duration"
+              },
+              {
+                "id": "unit",
+                "value": "ms"
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "mode": "gradient",
+                  "type": "gauge"
+                }
+              },
+              {
+                "id": "custom.width",
+                "value": 150
+              }
+            ]
+          }
+        ]
+      }
     },
     {
       "collapsed": false,
@@ -616,7 +928,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 39
+        "y": 41
       },
       "id": 105,
       "title": "\ud83d\udee1\ufe0f OpenTelemetry Pipeline Buffer & Tail-Sampling Health",
@@ -662,7 +974,7 @@
         "h": 7,
         "w": 12,
         "x": 0,
-        "y": 40
+        "y": 42
       },
       "id": 11,
       "options": {
@@ -739,7 +1051,7 @@
         "h": 7,
         "w": 12,
         "x": 12,
-        "y": 40
+        "y": 42
       },
       "id": 12,
       "options": {

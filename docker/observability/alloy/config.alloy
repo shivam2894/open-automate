@@ -77,6 +77,15 @@ otelcol.processor.tail_sampling "openautomate_sampler" {
   }
 
   policy {
+    name = "worker-execution-policy"
+    type = "string_attribute"
+    string_attribute {
+      key    = "service.name"
+      values = ["openautomate-worker"]
+    }
+  }
+
+  policy {
     name = "important-lifecycle-and-execution-policy"
     type = "boolean_attribute"
     boolean_attribute {
