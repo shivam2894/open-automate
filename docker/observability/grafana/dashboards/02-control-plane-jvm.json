@@ -4,7 +4,7 @@
   },
   "editable": true,
   "fiscalYearStartMonth": 0,
-  "graphTooltip": 2,
+  "graphTooltip": 1,
   "id": null,
   "links": [
     {
@@ -32,11 +32,10 @@
       },
       "id": 100,
       "options": {
-        "content": "<div style=\"display: flex; justify-content: space-between; align-items: center; padding: 12px 18px; background: linear-gradient(135deg, rgba(24, 27, 36, 0.95) 0%, rgba(13, 16, 23, 0.95) 100%); border-left: 4px solid #5794F2; border-radius: 8px; box-shadow: 0 4px 14px rgba(0,0,0,0.35);\">\n  <div>\n    <h3 style=\"margin: 0 0 4px 0; color: #FFFFFF; font-size: 18px; font-weight: 600; display: flex; align-items: center; gap: 8px;\">\n      <span>\u2615</span> OpenAutomate Control Plane \u2014 Java 21 LTS High-Performance Runtime\n      <span style=\"font-size: 11px; font-weight: 700; background: rgba(87, 148, 242, 0.2); color: #5794F2; border: 1px solid #5794F2; padding: 2px 8px; border-radius: 12px; margin-left: 8px;\">JVM 21.0.13+9 LTS</span>\n    </h3>\n    <div style=\"font-size: 12px; color: #8F9BB3;\">\n      Collector: <strong style=\"color: #E4E7EB;\">G1 Garbage Collector (-XX:+UseG1GC)</strong> | Concurrency: <span style=\"color: #73BF69;\">Project Loom Virtual Threads</span> | Web: <strong style=\"color: #FADE2A;\">Tomcat 10.1 (Spring Boot 3.3.5)</strong>\n    </div>\n  </div>\n  <div style=\"display: flex; gap: 8px;\">\n    <a href=\"/grafana/d/oam-exec-slo\" style=\"background: #1F232D; color: #5794F2; border: 1px solid rgba(87, 148, 242, 0.3); padding: 5px 12px; border-radius: 6px; font-size: 12px; font-weight: 500; text-decoration: none;\">\ud83d\udcca Executive SLO</a>\n    <a href=\"/grafana/d/oam-worker-grid\" style=\"background: #1F232D; color: #73BF69; border: 1px solid rgba(115, 191, 105, 0.3); padding: 5px 12px; border-radius: 6px; font-size: 12px; font-weight: 500; text-decoration: none;\">\u26a1 Worker Grid</a>\n    <a href=\"/grafana/d/oam-postgres\" style=\"background: #1F232D; color: #B877D9; border: 1px solid rgba(184, 119, 217, 0.3); padding: 5px 12px; border-radius: 6px; font-size: 12px; font-weight: 500; text-decoration: none;\">\ud83d\udc18 PostgreSQL</a>\n    <a href=\"/grafana/d/oam-host-infra\" style=\"background: #1F232D; color: #E4E7EB; border: 1px solid rgba(228, 231, 235, 0.3); padding: 5px 12px; border-radius: 6px; font-size: 12px; font-weight: 500; text-decoration: none;\">\ud83d\udda5\ufe0f Host Infra</a>\n  </div>\n</div>",
+        "content": "<div style=\"display: flex; justify-content: space-between; align-items: center; padding: 10px 16px; background: rgba(30, 39, 46, 0.7); border: 1px solid rgba(87, 95, 110, 0.4); border-radius: 6px;\">\n  <div>\n    <div style=\"font-size: 16px; font-weight: 700; color: #f1f2f6; display: flex; align-items: center; gap: 8px;\">\n      <span>\u2615 OpenAutomate Control Plane \u2014 Java 21 LTS High-Performance Runtime</span>\n      <span style=\"background: #2ed573; color: #1e272e; padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: 800;\">JVM 21.0.13+9 LTS</span>\n    </div>\n    <div style=\"font-size: 12px; color: #a4b0be; margin-top: 4px;\">\n      Collector: <strong>G1 Garbage Collector (-XX:+UseG1GC)</strong> &nbsp;|&nbsp; \n      Concurrency: <strong>Project Loom Virtual Threads</strong> &nbsp;|&nbsp; \n      Web Engine: <strong>Embedded Tomcat 10.1 (Spring Boot 3.3.5)</strong>\n    </div>\n  </div>\n  <div style=\"display: flex; gap: 8px;\">\n    <a href=\"/grafana/d/oam-platform-slo/platform-executive-slo-and-system-health\" style=\"background: rgba(30, 144, 255, 0.2); color: #1e90ff; border: 1px solid #1e90ff; padding: 4px 10px; border-radius: 4px; font-size: 12px; text-decoration: none; font-weight: 600;\">\ud83d\udcca Executive SLO</a>\n    <a href=\"/grafana/d/oam-host-infra/\" style=\"background: rgba(46, 213, 115, 0.2); color: #2ed573; border: 1px solid #2ed573; padding: 4px 10px; border-radius: 4px; font-size: 12px; text-decoration: none; font-weight: 600;\">\ud83d\udda5\ufe0f Host Infra</a>\n    <a href=\"/grafana/d/oam-postgres-engine/\" style=\"background: rgba(255, 165, 2, 0.2); color: #ffa502; border: 1px solid #ffa502; padding: 4px 10px; border-radius: 4px; font-size: 12px; text-decoration: none; font-weight: 600;\">\ud83d\udc18 PostgreSQL</a>\n    <a href=\"/grafana/d/oam-loki-logs/\" style=\"background: rgba(255, 71, 87, 0.2); color: #ff4757; border: 1px solid #ff4757; padding: 4px 10px; border-radius: 4px; font-size: 12px; text-decoration: none; font-weight: 600;\">\ud83d\udccb Loki Logs</a>\n  </div>\n</div>",
         "mode": "html"
       },
       "title": "",
-      "transparent": true,
       "type": "text"
     },
     {
@@ -44,35 +43,36 @@
         "type": "prometheus",
         "uid": "openautomate-prometheus"
       },
+      "description": "Percentage of host CPU consumed by the OpenAutomate Control Plane Java Virtual Machine process. Healthy: <50% (Green), Elevated: 50-75% (Yellow), High Contention: >75% (Red).",
       "fieldConfig": {
         "defaults": {
           "color": {
             "mode": "thresholds"
           },
-          "max": 1,
+          "max": 100,
           "min": 0,
           "thresholds": {
             "mode": "absolute",
             "steps": [
               {
-                "color": "#73BF69",
+                "color": "green",
                 "value": null
               },
               {
-                "color": "#FADE2A",
-                "value": 0.7
+                "color": "yellow",
+                "value": 50
               },
               {
-                "color": "#F2495C",
-                "value": 0.85
+                "color": "red",
+                "value": 75
               }
             ]
           },
-          "unit": "percentunit"
+          "unit": "percent"
         }
       },
       "gridPos": {
-        "h": 5,
+        "h": 4,
         "w": 4,
         "x": 0,
         "y": 3
@@ -84,6 +84,7 @@
           "calcs": [
             "lastNotNull"
           ],
+          "fields": "",
           "values": false
         },
         "showThresholdLabels": false,
@@ -93,8 +94,14 @@
       "type": "gauge",
       "targets": [
         {
-          "expr": "process_cpu_usage",
-          "legendFormat": "CPU Usage"
+          "datasource": {
+            "type": "prometheus",
+            "uid": "openautomate-prometheus"
+          },
+          "editorMode": "code",
+          "expr": "process_cpu_usage * 100",
+          "legendFormat": "Process CPU",
+          "queryType": "instant"
         }
       ]
     },
@@ -103,35 +110,36 @@
         "type": "prometheus",
         "uid": "openautomate-prometheus"
       },
+      "description": "Total active Java heap memory utilization as a percentage of maximum configured heap limit (-Xmx1024m = 1 GiB). Calculated as sum(jvm_memory_used_bytes{area='heap'}) / sum(jvm_memory_max_bytes{area='heap'} > 0) * 100. Healthy: <70% (Green), Warning: 70-85% (Yellow), Critical OOM Risk: >85% (Red).",
       "fieldConfig": {
         "defaults": {
           "color": {
             "mode": "thresholds"
           },
-          "max": 1,
+          "max": 100,
           "min": 0,
           "thresholds": {
             "mode": "absolute",
             "steps": [
               {
-                "color": "#73BF69",
+                "color": "green",
                 "value": null
               },
               {
-                "color": "#FADE2A",
-                "value": 0.75
+                "color": "yellow",
+                "value": 70
               },
               {
-                "color": "#F2495C",
-                "value": 0.9
+                "color": "red",
+                "value": 85
               }
             ]
           },
-          "unit": "percentunit"
+          "unit": "percent"
         }
       },
       "gridPos": {
-        "h": 5,
+        "h": 4,
         "w": 4,
         "x": 4,
         "y": 3
@@ -143,17 +151,24 @@
           "calcs": [
             "lastNotNull"
           ],
+          "fields": "",
           "values": false
         },
         "showThresholdLabels": false,
         "showThresholdMarkers": true
       },
-      "title": "Heap Memory Saturation",
+      "title": "Heap Memory Saturation %",
       "type": "gauge",
       "targets": [
         {
-          "expr": "jvm_memory_used_bytes{area=\"heap\"} / clamp_min(jvm_memory_max_bytes{area=\"heap\"}, 1)",
-          "legendFormat": "Heap Used / Max"
+          "datasource": {
+            "type": "prometheus",
+            "uid": "openautomate-prometheus"
+          },
+          "editorMode": "code",
+          "expr": "sum(jvm_memory_used_bytes{area=\"heap\"}) / sum(jvm_memory_max_bytes{area=\"heap\"} > 0) * 100",
+          "legendFormat": "Heap Saturation",
+          "queryType": "instant"
         }
       ]
     },
@@ -162,18 +177,26 @@
         "type": "prometheus",
         "uid": "openautomate-prometheus"
       },
+      "description": "Active heap memory consumed across G1 Eden, Survivor, and Old Generation memory pools, measured against 1.0 GiB maximum heap capacity.",
       "fieldConfig": {
         "defaults": {
           "color": {
-            "fixedColor": "#73BF69",
-            "mode": "fixed"
+            "mode": "thresholds"
           },
           "thresholds": {
             "mode": "absolute",
             "steps": [
               {
-                "color": "#73BF69",
+                "color": "green",
                 "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 750000000
+              },
+              {
+                "color": "red",
+                "value": 900000000
               }
             ]
           },
@@ -181,7 +204,7 @@
         }
       },
       "gridPos": {
-        "h": 5,
+        "h": 4,
         "w": 4,
         "x": 8,
         "y": 3
@@ -190,11 +213,13 @@
       "options": {
         "colorMode": "value",
         "graphMode": "area",
-        "justifyMode": "auto",
+        "justifyMode": "center",
+        "orientation": "auto",
         "reduceOptions": {
           "calcs": [
             "lastNotNull"
           ],
+          "fields": "",
           "values": false
         },
         "textMode": "auto"
@@ -203,8 +228,14 @@
       "type": "stat",
       "targets": [
         {
-          "expr": "jvm_memory_used_bytes{area=\"heap\"}",
-          "legendFormat": "Heap Used"
+          "datasource": {
+            "type": "prometheus",
+            "uid": "openautomate-prometheus"
+          },
+          "editorMode": "code",
+          "expr": "sum(jvm_memory_used_bytes{area=\"heap\"})",
+          "legendFormat": "Heap Used",
+          "queryType": "instant"
         }
       ]
     },
@@ -213,27 +244,27 @@
         "type": "prometheus",
         "uid": "openautomate-prometheus"
       },
+      "description": "Non-heap native memory consumed by JVM Metaspace (loaded classes, method metadata) and JIT CodeCache (compiled native x86 machine instructions).",
       "fieldConfig": {
         "defaults": {
           "color": {
-            "fixedColor": "#5794F2",
-            "mode": "fixed"
+            "mode": "thresholds"
           },
           "thresholds": {
             "mode": "absolute",
             "steps": [
               {
-                "color": "#5794F2",
+                "color": "blue",
                 "value": null
               }
             ]
           },
-          "unit": "short"
+          "unit": "bytes"
         }
       },
       "gridPos": {
-        "h": 5,
-        "w": 4,
+        "h": 4,
+        "w": 3,
         "x": 12,
         "y": 3
       },
@@ -241,21 +272,29 @@
       "options": {
         "colorMode": "value",
         "graphMode": "area",
-        "justifyMode": "auto",
+        "justifyMode": "center",
+        "orientation": "auto",
         "reduceOptions": {
           "calcs": [
             "lastNotNull"
           ],
+          "fields": "",
           "values": false
         },
         "textMode": "auto"
       },
-      "title": "Virtual Carrier Threads",
+      "title": "Non-Heap (Metaspace)",
       "type": "stat",
       "targets": [
         {
-          "expr": "jvm_threads_virtual_carrier_active",
-          "legendFormat": "Carrier Active"
+          "datasource": {
+            "type": "prometheus",
+            "uid": "openautomate-prometheus"
+          },
+          "editorMode": "code",
+          "expr": "sum(jvm_memory_used_bytes{area=\"nonheap\"})",
+          "legendFormat": "Non-Heap",
+          "queryType": "instant"
         }
       ]
     },
@@ -264,43 +303,49 @@
         "type": "prometheus",
         "uid": "openautomate-prometheus"
       },
+      "description": "Fraction of elapsed wall-clock execution time spent paused inside G1 Garbage Collection cycles. Normal: <1% (Green), Elevated: 1-5% (Yellow), High Pause Overhead: >5% (Red).",
       "fieldConfig": {
         "defaults": {
           "color": {
-            "fixedColor": "#B877D9",
-            "mode": "fixed"
+            "mode": "thresholds"
           },
           "thresholds": {
             "mode": "absolute",
             "steps": [
               {
-                "color": "#73BF69",
+                "color": "green",
                 "value": null
               },
               {
-                "color": "#F2495C",
-                "value": 0.05
+                "color": "yellow",
+                "value": 2.0
+              },
+              {
+                "color": "red",
+                "value": 5.0
               }
             ]
           },
-          "unit": "percentunit"
+          "unit": "percent"
         }
       },
       "gridPos": {
-        "h": 5,
-        "w": 4,
-        "x": 16,
+        "h": 4,
+        "w": 3,
+        "x": 15,
         "y": 3
       },
       "id": 5,
       "options": {
         "colorMode": "value",
         "graphMode": "area",
-        "justifyMode": "auto",
+        "justifyMode": "center",
+        "orientation": "auto",
         "reduceOptions": {
           "calcs": [
             "lastNotNull"
           ],
+          "fields": "",
           "values": false
         },
         "textMode": "auto"
@@ -309,8 +354,14 @@
       "type": "stat",
       "targets": [
         {
-          "expr": "jvm_gc_overhead",
-          "legendFormat": "GC Overhead"
+          "datasource": {
+            "type": "prometheus",
+            "uid": "openautomate-prometheus"
+          },
+          "editorMode": "code",
+          "expr": "jvm_gc_overhead * 100",
+          "legendFormat": "GC Overhead %",
+          "queryType": "instant"
         }
       ]
     },
@@ -319,18 +370,72 @@
         "type": "prometheus",
         "uid": "openautomate-prometheus"
       },
+      "description": "Total live OS platform threads running within the JVM alongside Java 21 Project Loom virtual carrier thread parallelism. Demonstrates lightweight thread scaling under concurrent workloads.",
       "fieldConfig": {
         "defaults": {
           "color": {
-            "fixedColor": "#FADE2A",
-            "mode": "fixed"
+            "mode": "palette-classic"
+          },
+          "unit": "none"
+        }
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 3,
+        "x": 18,
+        "y": 3
+      },
+      "id": 6,
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "auto"
+      },
+      "title": "Live Platform Threads",
+      "type": "stat",
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "openautomate-prometheus"
+          },
+          "editorMode": "code",
+          "expr": "jvm_threads_live_threads",
+          "legendFormat": "Live Threads",
+          "queryType": "instant"
+        }
+      ]
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "openautomate-prometheus"
+      },
+      "description": "Inbound HTTP/REST API request rate processed per second across embedded Tomcat dispatchers, measured via Spring Boot Actuator micrometer counters.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
           },
           "thresholds": {
             "mode": "absolute",
             "steps": [
               {
-                "color": "#FADE2A",
+                "color": "yellow",
                 "value": null
+              },
+              {
+                "color": "green",
+                "value": 1.0
               }
             ]
           },
@@ -338,30 +443,38 @@
         }
       },
       "gridPos": {
-        "h": 5,
-        "w": 4,
-        "x": 20,
+        "h": 4,
+        "w": 3,
+        "x": 21,
         "y": 3
       },
-      "id": 6,
+      "id": 7,
       "options": {
         "colorMode": "value",
         "graphMode": "area",
-        "justifyMode": "auto",
+        "justifyMode": "center",
+        "orientation": "auto",
         "reduceOptions": {
           "calcs": [
             "lastNotNull"
           ],
+          "fields": "",
           "values": false
         },
         "textMode": "auto"
       },
-      "title": "HTTP Server Requests",
+      "title": "HTTP Ingress Velocity",
       "type": "stat",
       "targets": [
         {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "openautomate-prometheus"
+          },
+          "editorMode": "code",
           "expr": "sum(rate(http_server_requests_seconds_count[1m])) or vector(0)",
-          "legendFormat": "Throughput (req/s)"
+          "legendFormat": "Req/s",
+          "queryType": "instant"
         }
       ]
     },
@@ -371,10 +484,10 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 8
+        "y": 7
       },
       "id": 101,
-      "title": "JVM Memory Topology & G1 Garbage Collection",
+      "title": "JVM Memory Topology & Generation Pools Dynamics",
       "type": "row"
     },
     {
@@ -382,35 +495,57 @@
         "type": "prometheus",
         "uid": "openautomate-prometheus"
       },
+      "description": "Continuous allocation and headroom profile of Java heap versus non-heap memory. Shows Total Heap Used, Heap Committed (allocated by OS), Heap Max (hard limit 1 GiB), and Non-Heap Used/Committed (Metaspace).",
       "fieldConfig": {
         "defaults": {
-          "color": {
-            "mode": "palette-classic"
-          },
           "custom": {
             "drawStyle": "line",
-            "fillOpacity": 20,
-            "gradientMode": "opacity",
-            "lineInterpolation": "smooth",
-            "lineWidth": 2,
-            "spanNulls": false
+            "fillOpacity": 15,
+            "lineWidth": 2
           },
           "unit": "bytes"
-        }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Heap Max Limit (1 GiB)"
+            },
+            "properties": [
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "dash": [
+                    4,
+                    4
+                  ],
+                  "fill": "dash"
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#ff4757",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          }
+        ]
       },
       "gridPos": {
-        "h": 7,
-        "w": 14,
+        "h": 8,
+        "w": 12,
         "x": 0,
-        "y": 9
+        "y": 8
       },
-      "id": 7,
+      "id": 11,
       "options": {
         "legend": {
           "calcs": [
-            "lastNotNull",
+            "mean",
             "max",
-            "mean"
+            "lastNotNull"
           ],
           "displayMode": "table",
           "placement": "bottom",
@@ -418,27 +553,56 @@
         },
         "tooltip": {
           "mode": "multi",
-          "sort": "desc"
+          "sort": "descending"
         }
       },
-      "title": "JVM Heap & Non-Heap Memory Profile",
+      "title": "JVM Heap & Non-Heap Memory Allocation Profile",
       "type": "timeseries",
       "targets": [
         {
-          "expr": "jvm_memory_used_bytes{area=\"heap\"}",
-          "legendFormat": "Heap Used"
+          "datasource": {
+            "type": "prometheus",
+            "uid": "openautomate-prometheus"
+          },
+          "editorMode": "code",
+          "expr": "sum(jvm_memory_used_bytes{area=\"heap\"})",
+          "legendFormat": "Total Heap Used"
         },
         {
-          "expr": "jvm_memory_committed_bytes{area=\"heap\"}",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "openautomate-prometheus"
+          },
+          "editorMode": "code",
+          "expr": "sum(jvm_memory_committed_bytes{area=\"heap\"})",
           "legendFormat": "Heap Committed"
         },
         {
-          "expr": "jvm_memory_max_bytes{area=\"heap\"}",
-          "legendFormat": "Heap Max"
+          "datasource": {
+            "type": "prometheus",
+            "uid": "openautomate-prometheus"
+          },
+          "editorMode": "code",
+          "expr": "sum(jvm_memory_max_bytes{area=\"heap\"} > 0)",
+          "legendFormat": "Heap Max Limit (1 GiB)"
         },
         {
-          "expr": "jvm_memory_used_bytes{area=\"nonheap\"}",
-          "legendFormat": "Non-Heap (Metaspace/CodeCache)"
+          "datasource": {
+            "type": "prometheus",
+            "uid": "openautomate-prometheus"
+          },
+          "editorMode": "code",
+          "expr": "sum(jvm_memory_used_bytes{area=\"nonheap\"})",
+          "legendFormat": "Non-Heap Used"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "openautomate-prometheus"
+          },
+          "editorMode": "code",
+          "expr": "sum(jvm_memory_committed_bytes{area=\"nonheap\"})",
+          "legendFormat": "Non-Heap Committed"
         }
       ]
     },
@@ -447,34 +611,34 @@
         "type": "prometheus",
         "uid": "openautomate-prometheus"
       },
+      "description": "Granular memory pool distribution across G1 Garbage Collector regions: G1 Eden Space (young object creation), G1 Survivor Space (objects surviving young GC), G1 Old Gen (tenured long-lived objects), and Metaspace.",
       "fieldConfig": {
         "defaults": {
-          "color": {
-            "mode": "palette-classic"
-          },
           "custom": {
             "drawStyle": "line",
-            "fillOpacity": 15,
-            "gradientMode": "opacity",
-            "lineInterpolation": "smooth",
+            "fillOpacity": 20,
             "lineWidth": 2,
-            "spanNulls": false
+            "stacking": {
+              "group": "A",
+              "mode": "normal"
+            }
           },
-          "unit": "s"
+          "unit": "bytes"
         }
       },
       "gridPos": {
-        "h": 7,
-        "w": 10,
-        "x": 14,
-        "y": 9
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 8
       },
-      "id": 8,
+      "id": 12,
       "options": {
         "legend": {
           "calcs": [
-            "lastNotNull",
-            "max"
+            "mean",
+            "max",
+            "lastNotNull"
           ],
           "displayMode": "table",
           "placement": "bottom",
@@ -482,19 +646,47 @@
         },
         "tooltip": {
           "mode": "multi",
-          "sort": "desc"
+          "sort": "descending"
         }
       },
-      "title": "G1 GC Pause Durations & Max Pause",
+      "title": "G1 GC Memory Pools Granular Breakdown (Stacked)",
       "type": "timeseries",
       "targets": [
         {
-          "expr": "rate(jvm_gc_pause_seconds_sum[1m]) / clamp_min(rate(jvm_gc_pause_seconds_count[1m]), 0.001)",
-          "legendFormat": "Avg Pause (s)"
+          "datasource": {
+            "type": "prometheus",
+            "uid": "openautomate-prometheus"
+          },
+          "editorMode": "code",
+          "expr": "jvm_memory_used_bytes{id=\"G1 Eden Space\"}",
+          "legendFormat": "G1 Eden Space (Young)"
         },
         {
-          "expr": "jvm_gc_pause_seconds_max",
-          "legendFormat": "Max Pause Recorded"
+          "datasource": {
+            "type": "prometheus",
+            "uid": "openautomate-prometheus"
+          },
+          "editorMode": "code",
+          "expr": "jvm_memory_used_bytes{id=\"G1 Survivor Space\"}",
+          "legendFormat": "G1 Survivor Space"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "openautomate-prometheus"
+          },
+          "editorMode": "code",
+          "expr": "jvm_memory_used_bytes{id=\"G1 Old Gen\"}",
+          "legendFormat": "G1 Old Generation (Tenured)"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "openautomate-prometheus"
+          },
+          "editorMode": "code",
+          "expr": "jvm_memory_used_bytes{id=\"Metaspace\"}",
+          "legendFormat": "Metaspace"
         }
       ]
     },
@@ -507,7 +699,7 @@
         "y": 16
       },
       "id": 102,
-      "title": "Java 21 LTS Project Loom Virtual Threads & Concurrency Engine",
+      "title": "G1 Garbage Collection Performance & Throughput",
       "type": "row"
     },
     {
@@ -515,34 +707,29 @@
         "type": "prometheus",
         "uid": "openautomate-prometheus"
       },
+      "description": "Stop-the-world garbage collection pause duration metrics. Displays moving average pause duration and peak maximum pause recorded per interval in milliseconds. G1 GC targets pauses under 200ms; typical OpenAutomate pauses are under 25ms.",
       "fieldConfig": {
         "defaults": {
-          "color": {
-            "mode": "palette-classic"
-          },
           "custom": {
             "drawStyle": "line",
-            "fillOpacity": 25,
-            "gradientMode": "opacity",
-            "lineInterpolation": "smooth",
-            "lineWidth": 2,
-            "spanNulls": false
+            "lineWidth": 2
           },
-          "unit": "short"
+          "unit": "ms"
         }
       },
       "gridPos": {
-        "h": 7,
+        "h": 8,
         "w": 12,
         "x": 0,
         "y": 17
       },
-      "id": 9,
+      "id": 21,
       "options": {
         "legend": {
           "calcs": [
-            "lastNotNull",
-            "max"
+            "mean",
+            "max",
+            "lastNotNull"
           ],
           "displayMode": "table",
           "placement": "bottom",
@@ -550,27 +737,29 @@
         },
         "tooltip": {
           "mode": "multi",
-          "sort": "desc"
+          "sort": "descending"
         }
       },
-      "title": "Virtual Thread Carrier ForkJoinPool Dynamics",
+      "title": "G1 GC Pause Durations & Peak Stop-The-World Latency",
       "type": "timeseries",
       "targets": [
         {
-          "expr": "jvm_threads_virtual_carrier_pool_size",
-          "legendFormat": "Carrier Pool Size"
+          "datasource": {
+            "type": "prometheus",
+            "uid": "openautomate-prometheus"
+          },
+          "editorMode": "code",
+          "expr": "(rate(jvm_gc_pause_seconds_sum[1m]) / clamp_min(rate(jvm_gc_pause_seconds_count[1m]), 0.001)) * 1000",
+          "legendFormat": "Average GC Pause (ms)"
         },
         {
-          "expr": "jvm_threads_virtual_carrier_active",
-          "legendFormat": "Active Carrier Threads"
-        },
-        {
-          "expr": "jvm_threads_virtual_carrier_parallelism",
-          "legendFormat": "Carrier Parallelism"
-        },
-        {
-          "expr": "jvm_threads_virtual_carrier_queued",
-          "legendFormat": "Queued Tasks"
+          "datasource": {
+            "type": "prometheus",
+            "uid": "openautomate-prometheus"
+          },
+          "editorMode": "code",
+          "expr": "jvm_gc_pause_seconds_max * 1000",
+          "legendFormat": "Peak Maximum GC Pause (ms)"
         }
       ]
     },
@@ -579,38 +768,29 @@
         "type": "prometheus",
         "uid": "openautomate-prometheus"
       },
+      "description": "Comparison between the rate of young-generation memory allocation and the rate of memory promoted to Old Generation. High allocation with low promotion indicates healthy ephemeral object reclamation. Surges in promotion rate signal memory retention or potential leaks.",
       "fieldConfig": {
         "defaults": {
-          "color": {
-            "mode": "palette-classic"
-          },
           "custom": {
             "drawStyle": "line",
-            "fillOpacity": 30,
-            "gradientMode": "opacity",
-            "lineInterpolation": "smooth",
-            "lineWidth": 2,
-            "spanNulls": false,
-            "stacking": {
-              "group": "A",
-              "mode": "normal"
-            }
+            "lineWidth": 2
           },
-          "unit": "short"
+          "unit": "binBps"
         }
       },
       "gridPos": {
-        "h": 7,
+        "h": 8,
         "w": 12,
         "x": 12,
         "y": 17
       },
-      "id": 10,
+      "id": 22,
       "options": {
         "legend": {
           "calcs": [
-            "lastNotNull",
-            "max"
+            "mean",
+            "max",
+            "lastNotNull"
           ],
           "displayMode": "table",
           "placement": "bottom",
@@ -618,27 +798,29 @@
         },
         "tooltip": {
           "mode": "multi",
-          "sort": "desc"
+          "sort": "descending"
         }
       },
-      "title": "JVM Threads by Execution State (Stacked)",
+      "title": "Memory Allocation Velocity vs Old Gen Promotion Rate",
       "type": "timeseries",
       "targets": [
         {
-          "expr": "jvm_threads_states_threads{state=\"runnable\"}",
-          "legendFormat": "RUNNABLE"
+          "datasource": {
+            "type": "prometheus",
+            "uid": "openautomate-prometheus"
+          },
+          "editorMode": "code",
+          "expr": "rate(jvm_gc_memory_allocated_bytes_total[1m])",
+          "legendFormat": "Young Allocation Rate (bytes/s)"
         },
         {
-          "expr": "jvm_threads_states_threads{state=\"timed-waiting\"}",
-          "legendFormat": "TIMED_WAITING"
-        },
-        {
-          "expr": "jvm_threads_states_threads{state=\"waiting\"}",
-          "legendFormat": "WAITING"
-        },
-        {
-          "expr": "jvm_threads_states_threads{state=\"blocked\"}",
-          "legendFormat": "BLOCKED"
+          "datasource": {
+            "type": "prometheus",
+            "uid": "openautomate-prometheus"
+          },
+          "editorMode": "code",
+          "expr": "rate(jvm_gc_memory_promoted_bytes_total[1m])",
+          "legendFormat": "Old Gen Promotion Rate (bytes/s)"
         }
       ]
     },
@@ -648,9 +830,254 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 24
+        "y": 25
       },
       "id": 103,
+      "title": "Java 21 LTS Project Loom Virtual Threads & Concurrency Engine",
+      "type": "row"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "openautomate-prometheus"
+      },
+      "description": "Java 21 Project Loom virtual thread carrier ForkJoinPool executor status: Carrier Pool Size, Active Carrier Threads mounted on OS threads, Target Parallelism (2 cores), and Queued Virtual Tasks awaiting execution.",
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2
+          },
+          "unit": "none"
+        }
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 0,
+        "y": 26
+      },
+      "id": 31,
+      "options": {
+        "legend": {
+          "calcs": [
+            "mean",
+            "max",
+            "lastNotNull"
+          ],
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "descending"
+        }
+      },
+      "title": "Virtual Thread Carrier ForkJoinPool Dynamics",
+      "type": "timeseries",
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "openautomate-prometheus"
+          },
+          "editorMode": "code",
+          "expr": "jvm_threads_virtual_carrier_pool_size",
+          "legendFormat": "Carrier Pool Size"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "openautomate-prometheus"
+          },
+          "editorMode": "code",
+          "expr": "jvm_threads_virtual_carrier_active",
+          "legendFormat": "Active Carrier Threads"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "openautomate-prometheus"
+          },
+          "editorMode": "code",
+          "expr": "jvm_threads_virtual_carrier_parallelism",
+          "legendFormat": "Carrier Parallelism"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "openautomate-prometheus"
+          },
+          "editorMode": "code",
+          "expr": "jvm_threads_virtual_carrier_queued",
+          "legendFormat": "Queued Virtual Tasks"
+        }
+      ]
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "openautomate-prometheus"
+      },
+      "description": "Stacked breakdown of JVM platform thread states: RUNNABLE (actively executing on CPU), TIMED_WAITING (waiting with timeout, e.g. thread sleep/poll), WAITING (parked waiting for notification), and BLOCKED (waiting on a monitor lock). Zero BLOCKED threads confirms zero thread deadlock.",
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 25,
+            "lineWidth": 2,
+            "stacking": {
+              "group": "A",
+              "mode": "normal"
+            }
+          },
+          "unit": "none"
+        }
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 8,
+        "y": 26
+      },
+      "id": 32,
+      "options": {
+        "legend": {
+          "calcs": [
+            "mean",
+            "max",
+            "lastNotNull"
+          ],
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "descending"
+        }
+      },
+      "title": "JVM Platform Threads by Execution State (Stacked)",
+      "type": "timeseries",
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "openautomate-prometheus"
+          },
+          "editorMode": "code",
+          "expr": "jvm_threads_states_threads{state=\"runnable\"}",
+          "legendFormat": "RUNNABLE"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "openautomate-prometheus"
+          },
+          "editorMode": "code",
+          "expr": "jvm_threads_states_threads{state=\"timed-waiting\"}",
+          "legendFormat": "TIMED_WAITING"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "openautomate-prometheus"
+          },
+          "editorMode": "code",
+          "expr": "jvm_threads_states_threads{state=\"waiting\"}",
+          "legendFormat": "WAITING"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "openautomate-prometheus"
+          },
+          "editorMode": "code",
+          "expr": "jvm_threads_states_threads{state=\"blocked\"}",
+          "legendFormat": "BLOCKED"
+        }
+      ]
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "openautomate-prometheus"
+      },
+      "description": "Spring TaskExecutor concurrency metrics: Active executing worker threads, Pool size, and Task queue backlog. Queued tasks remaining at 0 confirms instantaneous async dispatch without task queueing delays.",
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2
+          },
+          "unit": "none"
+        }
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 16,
+        "y": 26
+      },
+      "id": 33,
+      "options": {
+        "legend": {
+          "calcs": [
+            "mean",
+            "max",
+            "lastNotNull"
+          ],
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "descending"
+        }
+      },
+      "title": "Spring TaskExecutor Thread Pool & Task Queue",
+      "type": "timeseries",
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "openautomate-prometheus"
+          },
+          "editorMode": "code",
+          "expr": "sum(executor_active_threads)",
+          "legendFormat": "Active Executor Threads"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "openautomate-prometheus"
+          },
+          "editorMode": "code",
+          "expr": "sum(executor_pool_size_threads)",
+          "legendFormat": "Executor Pool Size"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "openautomate-prometheus"
+          },
+          "editorMode": "code",
+          "expr": "sum(executor_queued_tasks)",
+          "legendFormat": "Queued Tasks in Backlog"
+        }
+      ]
+    },
+    {
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 34
+      },
+      "id": 104,
       "title": "Embedded Tomcat & REST API Ingress Performance",
       "type": "row"
     },
@@ -659,35 +1086,33 @@
         "type": "prometheus",
         "uid": "openautomate-prometheus"
       },
+      "description": "Inbound HTTP request throughput segmented by HTTP response status code (e.g. 200 OK, 400 Bad Request, 401 Unauthorized, 500 Internal Error). Visualizes request velocity and instantaneous error rate spikes.",
       "fieldConfig": {
         "defaults": {
-          "color": {
-            "mode": "palette-classic"
-          },
           "custom": {
             "drawStyle": "line",
-            "fillOpacity": 15,
-            "gradientMode": "opacity",
-            "lineInterpolation": "smooth",
             "lineWidth": 2,
-            "spanNulls": false
+            "stacking": {
+              "group": "A",
+              "mode": "normal"
+            }
           },
           "unit": "reqps"
         }
       },
       "gridPos": {
-        "h": 7,
-        "w": 12,
+        "h": 8,
+        "w": 10,
         "x": 0,
-        "y": 25
+        "y": 35
       },
-      "id": 11,
+      "id": 41,
       "options": {
         "legend": {
           "calcs": [
-            "lastNotNull",
+            "mean",
             "max",
-            "mean"
+            "lastNotNull"
           ],
           "displayMode": "table",
           "placement": "bottom",
@@ -695,13 +1120,18 @@
         },
         "tooltip": {
           "mode": "multi",
-          "sort": "desc"
+          "sort": "descending"
         }
       },
-      "title": "HTTP Request Throughput by Status Class",
+      "title": "HTTP Request Throughput by Status Class (Stacked)",
       "type": "timeseries",
       "targets": [
         {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "openautomate-prometheus"
+          },
+          "editorMode": "code",
           "expr": "sum by (status) (rate(http_server_requests_seconds_count[1m]))",
           "legendFormat": "HTTP {{status}}"
         }
@@ -712,34 +1142,29 @@
         "type": "prometheus",
         "uid": "openautomate-prometheus"
       },
+      "description": "End-to-end HTTP request processing latency percentiles: Median (p50), 95th percentile (p95), and 99th percentile (p99) response time in milliseconds. Highlights tail latency experienced by external API clients and UI frontend.",
       "fieldConfig": {
         "defaults": {
-          "color": {
-            "mode": "palette-classic"
-          },
           "custom": {
             "drawStyle": "line",
-            "fillOpacity": 15,
-            "gradientMode": "opacity",
-            "lineInterpolation": "smooth",
-            "lineWidth": 2,
-            "spanNulls": false
+            "lineWidth": 2
           },
-          "unit": "s"
+          "unit": "ms"
         }
       },
       "gridPos": {
-        "h": 7,
-        "w": 12,
-        "x": 12,
-        "y": 25
+        "h": 8,
+        "w": 8,
+        "x": 10,
+        "y": 35
       },
-      "id": 12,
+      "id": 42,
       "options": {
         "legend": {
           "calcs": [
-            "lastNotNull",
-            "max"
+            "mean",
+            "max",
+            "lastNotNull"
           ],
           "displayMode": "table",
           "placement": "bottom",
@@ -747,19 +1172,99 @@
         },
         "tooltip": {
           "mode": "multi",
-          "sort": "desc"
+          "sort": "descending"
         }
       },
-      "title": "HTTP Server Latency Percentiles (p95 & p99)",
+      "title": "HTTP Server Response Latency Percentiles (p50, p95, p99)",
       "type": "timeseries",
       "targets": [
         {
-          "expr": "histogram_quantile(0.95, sum by (le) (rate(http_server_requests_seconds_bucket[5m])))",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "openautomate-prometheus"
+          },
+          "editorMode": "code",
+          "expr": "(histogram_quantile(0.50, sum by (le) (rate(http_server_requests_seconds_bucket[5m]))) or vector(0)) * 1000",
+          "legendFormat": "p50 Latency (Median)"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "openautomate-prometheus"
+          },
+          "editorMode": "code",
+          "expr": "(histogram_quantile(0.95, sum by (le) (rate(http_server_requests_seconds_bucket[5m]))) or vector(0)) * 1000",
           "legendFormat": "p95 Latency"
         },
         {
-          "expr": "histogram_quantile(0.99, sum by (le) (rate(http_server_requests_seconds_bucket[5m])))",
-          "legendFormat": "p99 Latency"
+          "datasource": {
+            "type": "prometheus",
+            "uid": "openautomate-prometheus"
+          },
+          "editorMode": "code",
+          "expr": "(histogram_quantile(0.99, sum by (le) (rate(http_server_requests_seconds_bucket[5m]))) or vector(0)) * 1000",
+          "legendFormat": "p99 Latency (Tail)"
+        }
+      ]
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "openautomate-prometheus"
+      },
+      "description": "Active in-flight HTTP requests currently executing inside embedded Tomcat worker threads, alongside active user session counts. Sudden surges in active in-flight requests indicate slow downstream I/O or database contention.",
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2
+          },
+          "unit": "none"
+        }
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 6,
+        "x": 18,
+        "y": 35
+      },
+      "id": 43,
+      "options": {
+        "legend": {
+          "calcs": [
+            "mean",
+            "max",
+            "lastNotNull"
+          ],
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "descending"
+        }
+      },
+      "title": "Tomcat In-Flight Requests & Active Sessions",
+      "type": "timeseries",
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "openautomate-prometheus"
+          },
+          "editorMode": "code",
+          "expr": "sum(http_server_requests_active_seconds_count) or vector(0)",
+          "legendFormat": "In-Flight HTTP Requests"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "openautomate-prometheus"
+          },
+          "editorMode": "code",
+          "expr": "tomcat_sessions_active_current_sessions or vector(0)",
+          "legendFormat": "Active Tomcat Sessions"
         }
       ]
     }
@@ -768,15 +1273,17 @@
   "schemaVersion": 39,
   "tags": [
     "openautomate",
-    "control-plane",
     "jvm",
-    "java21"
+    "control-plane",
+    "java21",
+    "loom",
+    "g1gc"
   ],
   "time": {
-    "from": "now-1h",
+    "from": "now-24h",
     "to": "now"
   },
-  "timezone": "utc",
+  "timezone": "browser",
   "title": "Control Plane JVM & Application Runtime",
   "uid": "oam-ctrl-jvm",
   "version": 2
