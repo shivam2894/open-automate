@@ -867,7 +867,7 @@
             "uid": "openautomate-loki"
           },
           "editorMode": "code",
-          "expr": "{environment=~\"$environment\", container=~\"$container\", level=~\"(?i)($level)\"} |~ \"$search\" | json | line_format \"{{if .body}}{{.body}}{{else}}{{._entry}}{{end}}\" | json | line_format \"{{if .service}}[{{.service}}] {{end}}{{if .logger}}({{.logger}}) {{end}}{{.message}}{{if .exception}}  \ud83d\udca5 {{.exception}}{{end}}{{if .stackTrace}}\n\n\ud83d\udd25 FULL STACK TRACE:\n{{.stackTrace}}\n{{end}}\"",
+          "expr": "{environment=~\"$environment\", container=~\"$container\", level=~\"(?i)($level)\"} |~ \"$search\" | json | line_format \"{{if .body}}{{.body}}{{else}}{{._entry}}{{end}}\" | json | line_format \"{{if eq .level \\\"ERROR\\\"}}\ud83d\udd34 [ERROR]{{else if eq .level \\\"WARN\\\"}}\ud83d\udfe1 [WARN]{{else if eq .level \\\"DEBUG\\\"}}\u26aa [DEBUG]{{else if eq .level \\\"INFO\\\"}}\ud83d\udd35 [INFO]{{else if .level}}\u26aa [{{.level}}]{{else}}\u26aa [LOG]{{end}}  {{if .service}}[{{.service}}]{{else if .container}}[{{.container}}]{{end}}  {{if .logger}}({{.logger}}) {{end}}\u2500\u2500 {{if .message}}{{.message}}{{else}}{{._entry}}{{end}}{{if .exception}}\\n   \ud83d\udca5 EXCEPTION: {{.exception}}{{end}}{{if .stackTrace}}\\n\\n   \ud83d\udccb STACK TRACE:\\n{{.stackTrace}}\\n{{end}}\"",
           "legendFormat": "",
           "queryType": "range"
         }
@@ -881,7 +881,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 41
+        "y": 51
       },
       "id": 103,
       "title": "Dedicated Root-Cause Exception & Warning Explorer (Instant Diagnostics)",
@@ -918,7 +918,7 @@
             "uid": "openautomate-loki"
           },
           "editorMode": "code",
-          "expr": "{environment=~\"$environment\", container=~\"$container\", level=~\"(?i)(ERROR|FATAL|WARN.*)\"} |~ \"$search\" | json | line_format \"{{if .body}}{{.body}}{{else}}{{._entry}}{{end}}\" | json | line_format \"{{.level}} | {{if .service}}[{{.service}}] {{end}}{{if .logger}}({{.logger}}) {{end}}{{if .exception}}\ud83d\udca5 {{.exception}} - {{end}}{{.message}}{{if .stackTrace}}\n\n\ud83d\udd25 FULL ROOT-CAUSE STACK TRACE:\n{{.stackTrace}}\n{{end}}\"",
+          "expr": "{environment=~\"$environment\", container=~\"$container\", level=~\"(?i)(ERROR|FATAL|WARN.*)\"} |~ \"$search\" | json | line_format \"{{if .body}}{{.body}}{{else}}{{._entry}}{{end}}\" | json | line_format \"{{if eq .level \\\"ERROR\\\"}}\ud83d\udd34 [ERROR]{{else if eq .level \\\"WARN\\\"}}\ud83d\udfe1 [WARN]{{else}}\ud83d\udd25 [{{.level}}]{{end}}  {{if .service}}[{{.service}}]{{else if .container}}[{{.container}}]{{end}}  {{if .logger}}({{.logger}}) {{end}}\u2500\u2500 {{if .message}}{{.message}}{{else}}{{._entry}}{{end}}{{if .exception}}\\n   \ud83d\udca5 ROOT CAUSE EXCEPTION: {{.exception}}{{end}}{{if .stackTrace}}\\n\\n   \ud83d\udccb FULL MULTI-LINE TRACEBACK:\\n{{.stackTrace}}\\n{{end}}\"",
           "legendFormat": "",
           "queryType": "range"
         }
@@ -1097,7 +1097,7 @@
     ]
   },
   "time": {
-    "from": "now-6h",
+    "from": "now-24h",
     "to": "now"
   },
   "timezone": "browser",
