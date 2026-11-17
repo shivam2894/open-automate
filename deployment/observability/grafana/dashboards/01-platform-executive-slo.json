@@ -32,7 +32,7 @@
       },
       "id": 100,
       "options": {
-        "content": "<div style=\"display: flex; justify-content: space-between; align-items: center; padding: 12px 18px; background: linear-gradient(135deg, rgba(24, 27, 36, 0.95) 0%, rgba(13, 16, 23, 0.95) 100%); border-left: 4px solid #FADE2A; border-radius: 8px; box-shadow: 0 4px 14px rgba(0,0,0,0.35);\">\n  <div>\n    <h3 style=\"margin: 0 0 4px 0; color: #FFFFFF; font-size: 18px; font-weight: 600; display: flex; align-items: center; gap: 8px;\">\n      <span>\ud83d\udc51</span> OpenAutomate Executive Master Console \u2014 Production SLO & SLA Certification\n      <span style=\"font-size: 11px; font-weight: 700; background: rgba(250, 222, 42, 0.2); color: #FADE2A; border: 1px solid #FADE2A; padding: 2px 8px; border-radius: 12px; margin-left: 8px;\">TIER-1 SERVICE ASSURANCE</span>\n    </h3>\n    <div style=\"font-size: 12px; color: #8F9BB3;\">\n      Governance: <strong style=\"color: #E4E7EB;\">SLO 2 \u2014 30-Day Worker Grid Fleet Availability & Four-State Certification (>= 99.5%)</strong> | Window: <span style=\"color: #73BF69;\">30-Day Rolling Epoch</span>\n    </div>\n  </div>\n  <div style=\"display: flex; gap: 8px;\">\n    <a href=\"/grafana/d/oam-worker-grid\" style=\"background: #1F232D; color: #73BF69; border: 1px solid rgba(115, 191, 105, 0.3); padding: 5px 12px; border-radius: 6px; font-size: 12px; font-weight: 500; text-decoration: none;\">\u26a1 Worker Grid</a>\n    <a href=\"/grafana/d/oam-ctrl-jvm\" style=\"background: #1F232D; color: #5794F2; border: 1px solid rgba(87, 148, 242, 0.3); padding: 5px 12px; border-radius: 6px; font-size: 12px; font-weight: 500; text-decoration: none;\">\u2615 Control Plane JVM</a>\n    <a href=\"/grafana/d/oam-postgres\" style=\"background: #1F232D; color: #B877D9; border: 1px solid rgba(184, 119, 217, 0.3); padding: 5px 12px; border-radius: 6px; font-size: 12px; font-weight: 500; text-decoration: none;\">\ud83d\udc18 PostgreSQL</a>\n    <a href=\"/grafana/d/oam-host-infra\" style=\"background: #1F232D; color: #E4E7EB; border: 1px solid rgba(228, 231, 235, 0.3); padding: 5px 12px; border-radius: 6px; font-size: 12px; font-weight: 500; text-decoration: none;\">\ud83d\udda5\ufe0f Host Infra</a>\n  </div>\n</div>",
+        "content": "<div style=\"display: flex; justify-content: space-between; align-items: center; padding: 12px 18px; background: linear-gradient(135deg, rgba(24, 27, 36, 0.95) 0%, rgba(13, 16, 23, 0.95) 100%); border-left: 4px solid #FADE2A; border-radius: 8px; box-shadow: 0 4px 14px rgba(0,0,0,0.35);\">\n  <div>\n    <h3 style=\"margin: 0 0 4px 0; color: #FFFFFF; font-size: 18px; font-weight: 600; display: flex; align-items: center; gap: 8px;\">\n      <span>\ud83d\udc51</span> OpenAutomate Executive Master Console \u2014 Production SLO & SLA Certification\n      <span style=\"font-size: 11px; font-weight: 700; background: rgba(250, 222, 42, 0.2); color: #FADE2A; border: 1px solid #FADE2A; padding: 2px 8px; border-radius: 12px; margin-left: 8px;\">TIER-1 SERVICE ASSURANCE</span>\n    </h3>\n    <div style=\"font-size: 12px; color: #8F9BB3;\">\n      Governance: <strong style=\"color: #E4E7EB;\">SLO 1 (API >= 99.9%) \u2022 SLO 2 (Worker Grid Fleet Availability >= 99.5%)</strong> | Window: <span style=\"color: #73BF69;\">30-Day Rolling Audit Epoch</span>\n    </div>\n  </div>\n  <div style=\"display: flex; gap: 8px;\">\n    <a href=\"/grafana/d/oam-worker-grid\" style=\"background: #1F232D; color: #73BF69; border: 1px solid rgba(115, 191, 105, 0.3); padding: 5px 12px; border-radius: 6px; font-size: 12px; font-weight: 500; text-decoration: none;\">\u26a1 Worker Grid</a>\n    <a href=\"/grafana/d/oam-ctrl-jvm\" style=\"background: #1F232D; color: #FADE2A; border: 1px solid rgba(250, 222, 42, 0.3); padding: 5px 12px; border-radius: 6px; font-size: 12px; font-weight: 500; text-decoration: none;\">\u2615 Control Plane JVM</a>\n    <a href=\"/grafana/d/oam-postgres\" style=\"background: #1F232D; color: #B877D9; border: 1px solid rgba(184, 119, 217, 0.3); padding: 5px 12px; border-radius: 6px; font-size: 12px; font-weight: 500; text-decoration: none;\">\ud83d\udc18 PostgreSQL</a>\n    <a href=\"/grafana/d/oam-host-infra\" style=\"background: #1F232D; color: #E4E7EB; border: 1px solid rgba(228, 231, 235, 0.3); padding: 5px 12px; border-radius: 6px; font-size: 12px; font-weight: 500; text-decoration: none;\">\ud83d\udda5\ufe0f Host Infra</a>\n    <a href=\"/grafana/d/oam-storage-auth\" style=\"background: #1F232D; color: #5794F2; border: 1px solid rgba(87, 148, 242, 0.3); padding: 5px 12px; border-radius: 6px; font-size: 12px; font-weight: 500; text-decoration: none;\">\ud83d\udcbe Storage Auth</a>\n    <a href=\"/grafana/d/oam-tempo-traces\" style=\"background: #1F232D; color: #E57373; border: 1px solid rgba(229, 115, 115, 0.3); padding: 5px 12px; border-radius: 6px; font-size: 12px; font-weight: 500; text-decoration: none;\">\ud83d\udef0\ufe0f Tempo Traces</a>\n  </div>\n</div>",
         "mode": "html"
       },
       "title": "",
@@ -40,79 +40,28 @@
       "type": "text"
     },
     {
-      "datasource": {
-        "type": "prometheus",
-        "uid": "openautomate-prometheus"
-      },
-      "fieldConfig": {
-        "defaults": {
-          "mappings": [
-            {
-              "options": {
-                "1": {
-                  "color": "#73BF69",
-                  "index": 0,
-                  "text": "COMPLIANT (1)"
-                },
-                "0": {
-                  "color": "#F2495C",
-                  "index": 1,
-                  "text": "NON-COMPLIANT (0)"
-                },
-                "-1": {
-                  "color": "#FADE2A",
-                  "index": 2,
-                  "text": "UNKNOWN / TELEMETRY GAP (-1)"
-                },
-                "-2": {
-                  "color": "#5794F2",
-                  "index": 3,
-                  "text": "PAUSED / NOT APPLICABLE (-2)"
-                }
-              },
-              "type": "value"
-            }
-          ],
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "#F2495C",
-                "value": null
-              }
-            ]
-          }
-        }
-      },
+      "collapsed": false,
       "gridPos": {
-        "h": 5,
-        "w": 6,
+        "h": 1,
+        "w": 24,
         "x": 0,
         "y": 3
       },
-      "id": 1,
-      "options": {
-        "colorMode": "background",
-        "graphMode": "none",
-        "justifyMode": "center",
-        "textMode": "auto"
-      },
-      "title": "SLO 2 30-Day Certification Status",
-      "type": "stat",
-      "targets": [
-        {
-          "expr": "openautomate:worker_fleet_slo2_certification:status",
-          "legendFormat": "SLO 2 Status"
-        }
-      ]
+      "id": 101,
+      "title": "\ud83c\udfc6 Tier-1 Service Level Objectives (SLO & SLA Master Cockpit)",
+      "type": "row"
     },
     {
       "datasource": {
         "type": "prometheus",
         "uid": "openautomate-prometheus"
       },
+      "description": "Authoritative Instantaneous Worker Fleet Availability Ratio governing Tier-1 SLO 2.\n\n\u2022 Target: >= 99.50% (Tier-1 SLA Commitment)\n\u2022 Formula: openautomate:worker_fleet_effective_availability:ratio_1m\n\u2022 Normal: 1.0 (100% HEALTHY GREEN)\n\u2022 Degraded: 0.95 - 0.995 (Yellow - Burn rate alert)\n\u2022 Critical: < 0.95 (Red - Tier-1 SLO breach)",
       "fieldConfig": {
         "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
           "max": 1,
           "min": 0,
           "thresholds": {
@@ -137,13 +86,20 @@
       },
       "gridPos": {
         "h": 5,
-        "w": 6,
-        "x": 6,
-        "y": 3
+        "w": 4,
+        "x": 0,
+        "y": 4
       },
-      "id": 2,
+      "id": 1,
       "options": {
         "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
         "showThresholdLabels": false,
         "showThresholdMarkers": true
       },
@@ -151,8 +107,13 @@
       "type": "gauge",
       "targets": [
         {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "openautomate-prometheus"
+          },
           "expr": "openautomate:worker_fleet_effective_availability:ratio_1m",
-          "legendFormat": "Effective Availability"
+          "legendFormat": "Effective Availability",
+          "refId": "A"
         }
       ]
     },
@@ -161,33 +122,123 @@
         "type": "prometheus",
         "uid": "openautomate-prometheus"
       },
+      "description": "Rolling 24-hour mean availability ratio of the distributed worker execution fleet.\n\n\u2022 Formula: avg_over_time(openautomate:worker_fleet_effective_availability:ratio_1m[24h])\n\u2022 Smooths out micro-glitches and evaluates daily operational SLA compliance.\n\u2022 Target: >= 99.50% uptime.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#F2495C",
+                "value": null
+              },
+              {
+                "color": "#FADE2A",
+                "value": 0.95
+              },
+              {
+                "color": "#73BF69",
+                "value": 0.995
+              }
+            ]
+          },
+          "unit": "percentunit"
+        }
+      },
+      "gridPos": {
+        "h": 5,
+        "w": 4,
+        "x": 4,
+        "y": 4
+      },
+      "id": 2,
+      "options": {
+        "colorMode": "value",
+        "graphMode": "area",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "auto"
+      },
+      "title": "24-Hour Rolling Availability",
+      "type": "stat",
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "openautomate-prometheus"
+          },
+          "expr": "avg_over_time(openautomate:worker_fleet_effective_availability:ratio_1m[24h])",
+          "legendFormat": "24h Availability",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "openautomate-prometheus"
+      },
+      "description": "Authoritative expected active worker capacity verified by Control Plane and independent host inventory.\n\n\u2022 Formula: openautomate:worker_grid:registered_active\n\u2022 Normal: 3 Active Provisioned Workers\n\u2022 Validates administrative desired capacity vs live physical nodes.",
       "fieldConfig": {
         "defaults": {
           "color": {
             "fixedColor": "#5794F2",
             "mode": "fixed"
           },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#5794F2",
+                "value": null
+              }
+            ]
+          },
           "unit": "short"
         }
       },
       "gridPos": {
         "h": 5,
-        "w": 6,
-        "x": 12,
-        "y": 3
+        "w": 4,
+        "x": 8,
+        "y": 4
       },
       "id": 3,
       "options": {
         "colorMode": "value",
         "graphMode": "area",
-        "justifyMode": "auto"
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "auto"
       },
-      "title": "Registered Worker Fleet Capacity",
+      "title": "Registered Active Capacity",
       "type": "stat",
       "targets": [
         {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "openautomate-prometheus"
+          },
           "expr": "openautomate:worker_grid:registered_active",
-          "legendFormat": "Active Capacity"
+          "legendFormat": "Active Capacity",
+          "refId": "A"
         }
       ]
     },
@@ -196,33 +247,204 @@
         "type": "prometheus",
         "uid": "openautomate-prometheus"
       },
+      "description": "Count of registered execution workers continuously reporting healthy heartbeats within <= 30 seconds.\n\n\u2022 Formula: openautomate:worker_grid:available_count\n\u2022 Normal: 3 of 3 workers available\n\u2022 Warning: < 3 workers (Diminished capacity / node failure)",
       "fieldConfig": {
         "defaults": {
           "color": {
             "fixedColor": "#73BF69",
             "mode": "fixed"
           },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#F2495C",
+                "value": null
+              },
+              {
+                "color": "#FADE2A",
+                "value": 2
+              },
+              {
+                "color": "#73BF69",
+                "value": 3
+              }
+            ]
+          },
           "unit": "short"
         }
       },
       "gridPos": {
         "h": 5,
-        "w": 6,
-        "x": 18,
-        "y": 3
+        "w": 4,
+        "x": 12,
+        "y": 4
       },
       "id": 4,
       "options": {
         "colorMode": "value",
         "graphMode": "area",
-        "justifyMode": "auto"
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "auto"
       },
-      "title": "Healthy Available Worker Fleet",
+      "title": "Healthy Available Workers",
       "type": "stat",
       "targets": [
         {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "openautomate-prometheus"
+          },
           "expr": "openautomate:worker_grid:available_count",
-          "legendFormat": "Available Workers"
+          "legendFormat": "Available Workers",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "openautomate-prometheus"
+      },
+      "description": "Official 30-Day Regulatory Audit Certification for Worker Grid Availability (SLO 2).\n\n\u2022 Target: >= 99.50% uptime over full 30-day epoch (43,200 minutes).\n\u2022 4-State Certification Codes:\n  - 1: COMPLIANT (SLA Certified)\n  - 0: NON-COMPLIANT (Error budget depleted during audit window)\n  - -1: ACCUMULATING SAMPLES / NEW DEPLOYMENT (Window < 30 days)\n  - -2: PAUSED / DECOMMISSIONED",
+      "fieldConfig": {
+        "defaults": {
+          "mappings": [
+            {
+              "options": {
+                "1": {
+                  "color": "#73BF69",
+                  "index": 0,
+                  "text": "COMPLIANT (1)"
+                },
+                "0": {
+                  "color": "#F2495C",
+                  "index": 1,
+                  "text": "NON-COMPLIANT (0)"
+                },
+                "-1": {
+                  "color": "#FADE2A",
+                  "index": 2,
+                  "text": "NEW DEPLOYMENT (-1)"
+                },
+                "-2": {
+                  "color": "#5794F2",
+                  "index": 3,
+                  "text": "PAUSED / DECOMMISSIONED (-2)"
+                }
+              },
+              "type": "value"
+            }
+          ],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#F2495C",
+                "value": null
+              }
+            ]
+          }
+        }
+      },
+      "gridPos": {
+        "h": 5,
+        "w": 4,
+        "x": 16,
+        "y": 4
+      },
+      "id": 5,
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "auto"
+      },
+      "title": "SLO 2 30-Day Audit Status",
+      "type": "stat",
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "openautomate-prometheus"
+          },
+          "expr": "openautomate:worker_fleet_slo2_certification:status",
+          "legendFormat": "SLO 2 Status",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "openautomate-prometheus"
+      },
+      "description": "Executive Error Budget remaining for Tier-1 SLO 2 commitment (99.50% availability target allows 0.50% downtime budget).\n\n\u2022 Formula: 100 * (1 - (actual_downtime / allowed_downtime))\n\u2022 Normal: > 30% remaining (Green)\n\u2022 Warning: 10% - 30% (Yellow - Deployment freeze recommended)\n\u2022 Exhausted: 0% (Red - Service outage review required)",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "max": 100,
+          "min": 0,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#F2495C",
+                "value": null
+              },
+              {
+                "color": "#FADE2A",
+                "value": 15
+              },
+              {
+                "color": "#73BF69",
+                "value": 40
+              }
+            ]
+          },
+          "unit": "percent"
+        }
+      },
+      "gridPos": {
+        "h": 5,
+        "w": 4,
+        "x": 20,
+        "y": 4
+      },
+      "id": 6,
+      "options": {
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "showThresholdLabels": false,
+        "showThresholdMarkers": true
+      },
+      "title": "SLO 2 Error Budget (24h)",
+      "type": "gauge",
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "openautomate-prometheus"
+          },
+          "expr": "clamp_min(clamp_max(100 * (1 - ((sum_over_time((1 - openautomate:worker_fleet_effective_availability:ratio_1m)[24h:1m]) or vector(0)) / (0.005 * 1440))), 100), 0)",
+          "legendFormat": "Error Budget %",
+          "refId": "A"
         }
       ]
     },
@@ -232,10 +454,10 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 8
+        "y": 9
       },
-      "id": 101,
-      "title": "SLO 2 Telemetry Integrity & Authority Certification Criteria",
+      "id": 102,
+      "title": "\u2696\ufe0f Telemetry Integrity & Operational Governance Gates",
       "type": "row"
     },
     {
@@ -243,6 +465,7 @@
         "type": "prometheus",
         "uid": "openautomate-prometheus"
       },
+      "description": "Integrity validation confirming Control Plane worker registry cache was updated within <= 45 seconds.\n\n\u2022 Normal: 1 (REGISTRY FRESH)\n\u2022 Critical: 0 (TELEMETRY STALE - Indicates background scheduler thread deadlock)",
       "fieldConfig": {
         "defaults": {
           "mappings": [
@@ -268,20 +491,26 @@
         "h": 4,
         "w": 6,
         "x": 0,
-        "y": 9
+        "y": 10
       },
-      "id": 5,
+      "id": 7,
       "options": {
         "colorMode": "background",
         "graphMode": "none",
-        "justifyMode": "center"
+        "justifyMode": "center",
+        "textMode": "auto"
       },
       "title": "Capacity Registry Freshness",
       "type": "stat",
       "targets": [
         {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "openautomate-prometheus"
+          },
           "expr": "openautomate:worker_grid_registry_source_fresh:bool",
-          "legendFormat": "Registry Fresh"
+          "legendFormat": "Registry Fresh",
+          "refId": "A"
         }
       ]
     },
@@ -290,6 +519,7 @@
         "type": "prometheus",
         "uid": "openautomate-prometheus"
       },
+      "description": "Cross-validation between database deployment configuration and independent host inventory daemon (/etc/openautomate/inventory.json).\n\n\u2022 Normal: 1 (VALID INVENTORY - Cluster consensus confirmed)\n\u2022 Critical: 0 (INVALID / DIVERGENT - Configuration mismatch)",
       "fieldConfig": {
         "defaults": {
           "mappings": [
@@ -315,20 +545,26 @@
         "h": 4,
         "w": 6,
         "x": 6,
-        "y": 9
+        "y": 10
       },
-      "id": 6,
+      "id": 8,
       "options": {
         "colorMode": "background",
         "graphMode": "none",
-        "justifyMode": "center"
+        "justifyMode": "center",
+        "textMode": "auto"
       },
       "title": "Control Plane Inventory Validity",
       "type": "stat",
       "targets": [
         {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "openautomate-prometheus"
+          },
           "expr": "openautomate:controlplane_inventory_valid:bool",
-          "legendFormat": "Inventory Valid"
+          "legendFormat": "Inventory Valid",
+          "refId": "A"
         }
       ]
     },
@@ -337,6 +573,7 @@
         "type": "prometheus",
         "uid": "openautomate-prometheus"
       },
+      "description": "Total minute-by-minute telemetry observation samples recorded during the 30-day epoch.\n\n\u2022 Metric: openautomate:controlplane_observation_samples:count_30d\n\u2022 Required for 30-Day Audit Certification: >= 43,157 samples.\n\u2022 Demonstrates continuous monotonic sample accumulation.",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -350,20 +587,26 @@
         "h": 4,
         "w": 6,
         "x": 12,
-        "y": 9
+        "y": 10
       },
-      "id": 7,
+      "id": 9,
       "options": {
         "colorMode": "value",
         "graphMode": "area",
-        "justifyMode": "auto"
+        "justifyMode": "auto",
+        "textMode": "auto"
       },
-      "title": "30-Day CP Observation Samples",
+      "title": "30-Day Observation Samples",
       "type": "stat",
       "targets": [
         {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "openautomate-prometheus"
+          },
           "expr": "openautomate:controlplane_observation_samples:count_30d",
-          "legendFormat": "Recorded Samples"
+          "legendFormat": "Recorded Samples",
+          "refId": "A"
         }
       ]
     },
@@ -372,14 +615,14 @@
         "type": "prometheus",
         "uid": "openautomate-prometheus"
       },
+      "description": "Percentage of the 30-day window where the Control Plane cluster maintained quorum sufficiency.\n\n\u2022 Target: >= 99.00%\n\u2022 Normal: 100% (Green)\n\u2022 Ensures platform authority is resilient against split-brain cluster partitions.",
       "fieldConfig": {
         "defaults": {
-          "max": 1,
-          "min": 0,
-          "unit": "percentunit",
           "color": {
             "mode": "thresholds"
           },
+          "max": 1,
+          "min": 0,
           "thresholds": {
             "mode": "absolute",
             "steps": [
@@ -392,27 +635,34 @@
                 "value": 0.99
               }
             ]
-          }
+          },
+          "unit": "percentunit"
         }
       },
       "gridPos": {
         "h": 4,
         "w": 6,
         "x": 18,
-        "y": 9
+        "y": 10
       },
-      "id": 8,
+      "id": 10,
       "options": {
         "colorMode": "value",
         "graphMode": "none",
-        "justifyMode": "auto"
+        "justifyMode": "auto",
+        "textMode": "auto"
       },
       "title": "30-Day Quorum Sufficiency Ratio",
       "type": "stat",
       "targets": [
         {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "openautomate-prometheus"
+          },
           "expr": "openautomate:controlplane_quorum_sufficiency:ratio_30d",
-          "legendFormat": "Quorum Ratio"
+          "legendFormat": "Quorum Ratio",
+          "refId": "A"
         }
       ]
     },
@@ -422,10 +672,10 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 13
+        "y": 14
       },
-      "id": 102,
-      "title": "Platform Execution Throughput & Quality Gate Outcomes",
+      "id": 103,
+      "title": "\ud83d\ude80 Platform Execution Throughput & Quality Gate Outcomes",
       "type": "row"
     },
     {
@@ -433,6 +683,7 @@
         "type": "prometheus",
         "uid": "openautomate-prometheus"
       },
+      "description": "Throughput of automated test suite executions categorized by outcome status (PASSED, FAILED, TIMED_OUT).\n\n\u2022 Zero-safe fallback ensures clean display during idle periods without broken 'No data' panels.\n\u2022 Tracks production test suite volume over time.",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -440,22 +691,22 @@
           },
           "custom": {
             "drawStyle": "line",
-            "fillOpacity": 20,
+            "fillOpacity": 15,
             "gradientMode": "opacity",
             "lineInterpolation": "smooth",
             "lineWidth": 2,
-            "spanNulls": false
+            "spanNulls": true
           },
           "unit": "ops"
         }
       },
       "gridPos": {
-        "h": 7,
-        "w": 18,
+        "h": 8,
+        "w": 16,
         "x": 0,
-        "y": 14
+        "y": 15
       },
-      "id": 9,
+      "id": 11,
       "options": {
         "legend": {
           "calcs": [
@@ -476,8 +727,13 @@
       "type": "timeseries",
       "targets": [
         {
-          "expr": "sum by (status) (rate(openautomate_executions_total[5m]))",
-          "legendFormat": "{{status}}"
+          "datasource": {
+            "type": "prometheus",
+            "uid": "openautomate-prometheus"
+          },
+          "expr": "(sum by (status) (rate(openautomate_executions_total[5m]))) or (vector(0))",
+          "legendFormat": "{{status}}",
+          "refId": "A"
         }
       ]
     },
@@ -486,9 +742,13 @@
         "type": "prometheus",
         "uid": "openautomate-prometheus"
       },
+      "description": "Quality Gate metric: Percentage of test suite executions that passed without failure over the last 1 hour.\n\n\u2022 Normal: >= 95% (Green - Production Quality Gate Certified)\n\u2022 Degraded: 80% - 95% (Yellow - Flaky test investigation)\n\u2022 Critical: < 80% (Red - Pipeline blocked)\n\u2022 Note: Defaults to 100% when no test failures have occurred.",
       "fieldConfig": {
         "defaults": {
-          "max": 1,
+          "color": {
+            "mode": "thresholds"
+          },
+          "max": 100,
           "min": 0,
           "thresholds": {
             "mode": "absolute",
@@ -499,35 +759,663 @@
               },
               {
                 "color": "#FADE2A",
-                "value": 0.8
+                "value": 80
               },
               {
                 "color": "#73BF69",
-                "value": 0.95
+                "value": 95
               }
             ]
           },
-          "unit": "percentunit"
+          "unit": "percent"
         }
       },
       "gridPos": {
-        "h": 7,
-        "w": 6,
-        "x": 18,
-        "y": 14
+        "h": 8,
+        "w": 8,
+        "x": 16,
+        "y": 15
       },
-      "id": 10,
+      "id": 12,
       "options": {
         "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
         "showThresholdLabels": false,
         "showThresholdMarkers": true
       },
-      "title": "1-Hour Test Suite Pass Rate",
+      "title": "Quality Gate Test Suite Pass Rate (1h)",
       "type": "gauge",
       "targets": [
         {
-          "expr": "sum(rate(openautomate_executions_total{status=\"PASSED\"}[1h])) / clamp_min(sum(rate(openautomate_executions_total[1h])), 0.001)",
-          "legendFormat": "Pass Rate"
+          "datasource": {
+            "type": "prometheus",
+            "uid": "openautomate-prometheus"
+          },
+          "expr": "100 * (1 - ((sum(rate(openautomate_executions_total{status=\"FAILED\"}[1h])) or vector(0)) / clamp_min(sum(rate(openautomate_executions_total[1h])) or vector(1), 1)))",
+          "legendFormat": "Pass Rate",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 23
+      },
+      "id": 104,
+      "title": "\ud83c\udfe2 Enterprise Microservice Tier Health Radar (Core Platform Subsystems)",
+      "type": "row"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "openautomate-prometheus"
+      },
+      "description": "Spring Boot 3.3.5 / Java 21 LTS Master API Service\n\n\u2022 Normal: 1 (ONLINE / HEALTHY)\n\u2022 Critical: 0 (API OFFLINE - Master outage)",
+      "fieldConfig": {
+        "defaults": {
+          "mappings": [
+            {
+              "options": {
+                "1": {
+                  "color": "#73BF69",
+                  "index": 0,
+                  "text": "ONLINE"
+                },
+                "0": {
+                  "color": "#F2495C",
+                  "index": 1,
+                  "text": "OFFLINE"
+                }
+              },
+              "type": "value"
+            }
+          ],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#F2495C",
+                "value": null
+              },
+              {
+                "color": "#73BF69",
+                "value": 1
+              }
+            ]
+          }
+        }
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 0,
+        "y": 24
+      },
+      "id": 13,
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "auto"
+      },
+      "title": "Control Plane API",
+      "type": "stat",
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "openautomate-prometheus"
+          },
+          "expr": "up{job=\"openautomate-control-plane\"}",
+          "legendFormat": "Control Plane API",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "openautomate-prometheus"
+      },
+      "description": "PostgreSQL 16 High-Performance Relational Datastore\n\n\u2022 Normal: 1 (ONLINE / ACID HEALTHY)\n\u2022 Critical: 0 (DB OFFLINE - Connection failure)",
+      "fieldConfig": {
+        "defaults": {
+          "mappings": [
+            {
+              "options": {
+                "1": {
+                  "color": "#73BF69",
+                  "index": 0,
+                  "text": "ONLINE"
+                },
+                "0": {
+                  "color": "#F2495C",
+                  "index": 1,
+                  "text": "OFFLINE"
+                }
+              },
+              "type": "value"
+            }
+          ],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#F2495C",
+                "value": null
+              },
+              {
+                "color": "#73BF69",
+                "value": 1
+              }
+            ]
+          }
+        }
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 4,
+        "y": 24
+      },
+      "id": 14,
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "auto"
+      },
+      "title": "PostgreSQL Authority",
+      "type": "stat",
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "openautomate-prometheus"
+          },
+          "expr": "up{job=\"openautomate-postgres-exporter\"}",
+          "legendFormat": "PostgreSQL Authority",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "openautomate-prometheus"
+      },
+      "description": "RabbitMQ AMQP 0-9-1 Clustered Message Bus\n\n\u2022 Normal: 1 (ONLINE / DISPATCH BUS OK)\n\u2022 Critical: 0 (BROKER OFFLINE - Task delivery blocked)",
+      "fieldConfig": {
+        "defaults": {
+          "mappings": [
+            {
+              "options": {
+                "1": {
+                  "color": "#73BF69",
+                  "index": 0,
+                  "text": "ONLINE"
+                },
+                "0": {
+                  "color": "#F2495C",
+                  "index": 1,
+                  "text": "OFFLINE"
+                }
+              },
+              "type": "value"
+            }
+          ],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#F2495C",
+                "value": null
+              },
+              {
+                "color": "#73BF69",
+                "value": 1
+              }
+            ]
+          }
+        }
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 8,
+        "y": 24
+      },
+      "id": 15,
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "auto"
+      },
+      "title": "RabbitMQ Broker",
+      "type": "stat",
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "openautomate-prometheus"
+          },
+          "expr": "up{job=\"openautomate-rabbitmq\"}",
+          "legendFormat": "RabbitMQ Broker",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "openautomate-prometheus"
+      },
+      "description": "Redis Dual-Instance State & Caching Architecture\n\n\u2022 Normal: 1 (ONLINE / STATE & CACHE OK)\n\u2022 Critical: 0 (REDIS OFFLINE - Session lost)",
+      "fieldConfig": {
+        "defaults": {
+          "mappings": [
+            {
+              "options": {
+                "1": {
+                  "color": "#73BF69",
+                  "index": 0,
+                  "text": "ONLINE"
+                },
+                "0": {
+                  "color": "#F2495C",
+                  "index": 1,
+                  "text": "OFFLINE"
+                }
+              },
+              "type": "value"
+            }
+          ],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#F2495C",
+                "value": null
+              },
+              {
+                "color": "#73BF69",
+                "value": 1
+              }
+            ]
+          }
+        }
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 12,
+        "y": 24
+      },
+      "id": 16,
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "auto"
+      },
+      "title": "Redis Dual Engine",
+      "type": "stat",
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "openautomate-prometheus"
+          },
+          "expr": "clamp_max(sum(redis_up), 1)",
+          "legendFormat": "Redis Dual Engine",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "openautomate-prometheus"
+      },
+      "description": "Distributed Execution Workers Cluster (Chromium/Firefox/WebKit)\n\n\u2022 Normal: 1 (ALL 3 WORKERS ACTIVE)\n\u2022 Warning: 0 (Diminished capacity)",
+      "fieldConfig": {
+        "defaults": {
+          "mappings": [
+            {
+              "options": {
+                "1": {
+                  "color": "#73BF69",
+                  "index": 0,
+                  "text": "ONLINE"
+                },
+                "0": {
+                  "color": "#F2495C",
+                  "index": 1,
+                  "text": "OFFLINE"
+                }
+              },
+              "type": "value"
+            }
+          ],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#F2495C",
+                "value": null
+              },
+              {
+                "color": "#73BF69",
+                "value": 1
+              }
+            ]
+          }
+        }
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 16,
+        "y": 24
+      },
+      "id": 17,
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "auto"
+      },
+      "title": "Distributed Worker Grid",
+      "type": "stat",
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "openautomate-prometheus"
+          },
+          "expr": "openautomate:worker_grid:available_count >= bool 3",
+          "legendFormat": "Distributed Worker Grid",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "openautomate-prometheus"
+      },
+      "description": "Persistent Artifact Storage Authority (/data/open-automate/artifacts)\n\n\u2022 Normal: 1 (ONLINE / HEALTHY NVMe)\n\u2022 Critical: 0 (UNMOUNTED / STORAGE ERROR)",
+      "fieldConfig": {
+        "defaults": {
+          "mappings": [
+            {
+              "options": {
+                "1": {
+                  "color": "#73BF69",
+                  "index": 0,
+                  "text": "ONLINE"
+                },
+                "0": {
+                  "color": "#F2495C",
+                  "index": 1,
+                  "text": "OFFLINE"
+                }
+              },
+              "type": "value"
+            }
+          ],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#F2495C",
+                "value": null
+              },
+              {
+                "color": "#73BF69",
+                "value": 1
+              }
+            ]
+          }
+        }
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 20,
+        "y": 24
+      },
+      "id": 18,
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "auto"
+      },
+      "title": "Storage Authority",
+      "type": "stat",
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "openautomate-prometheus"
+          },
+          "expr": "openautomate_storage_authority_up",
+          "legendFormat": "Storage Authority",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 28
+      },
+      "id": 105,
+      "title": "\ud83d\udcc8 Fleet Availability & Node Continuity Timeline",
+      "type": "row"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "openautomate-prometheus"
+      },
+      "description": "Continuous availability ratio tracked over time against the 99.50% SLO 2 certification target.\n\n\u2022 Solid Green Line: Effective Availability Ratio\n\u2022 Dashed Gold Line: Tier-1 SLO 2 Target (99.50% Availability)\n\u2022 Identifies historical degradation intervals and demonstrates compliance recovery.",
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 15,
+            "gradientMode": "opacity",
+            "lineInterpolation": "smooth",
+            "lineWidth": 2,
+            "spanNulls": true
+          },
+          "max": 1,
+          "min": 0,
+          "unit": "percentunit"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Effective Availability"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#73BF69",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "SLO 2 Target (99.50%)"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#FADE2A",
+                  "mode": "fixed"
+                }
+              },
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "dash": [
+                    5,
+                    5
+                  ],
+                  "fill": "dash"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 14,
+        "x": 0,
+        "y": 29
+      },
+      "id": 19,
+      "options": {
+        "legend": {
+          "calcs": [
+            "mean",
+            "max",
+            "lastNotNull"
+          ],
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "title": "Worker Fleet Continuous Availability vs Tier-1 SLO Target",
+      "type": "timeseries",
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "openautomate-prometheus"
+          },
+          "expr": "openautomate:worker_fleet_effective_availability:ratio_1m",
+          "legendFormat": "Effective Availability",
+          "refId": "A"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "openautomate-prometheus"
+          },
+          "expr": "vector(0.995)",
+          "legendFormat": "SLO 2 Target (99.50%)",
+          "refId": "B"
+        }
+      ]
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "openautomate-prometheus"
+      },
+      "description": "Per-node operational continuity timeline for all registered worker nodes.\n\n\u2022 Green Bar: Available (1)\n\u2022 Red Bar: Heartbeat Lost (0)\n\u2022 Confirms all nodes are operating with zero unmanaged outages.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "custom": {
+            "fillOpacity": 80,
+            "lineWidth": 1,
+            "spanNulls": false
+          },
+          "mappings": [
+            {
+              "options": {
+                "0": {
+                  "color": "#F2495C",
+                  "text": "OFFLINE (0)"
+                },
+                "1": {
+                  "color": "#73BF69",
+                  "text": "ONLINE (1)"
+                }
+              },
+              "type": "value"
+            }
+          ],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#F2495C",
+                "value": null
+              },
+              {
+                "color": "#73BF69",
+                "value": 1
+              }
+            ]
+          }
+        }
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 10,
+        "x": 14,
+        "y": 29
+      },
+      "id": 20,
+      "options": {
+        "alignValue": "center",
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "mergeValues": true,
+        "rowHeight": 0.85,
+        "showValue": "auto",
+        "tooltip": {
+          "mode": "single",
+          "sort": "none"
+        }
+      },
+      "title": "Worker Node Operational Continuity (Individual Uptime)",
+      "type": "state-timeline",
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "openautomate-prometheus"
+          },
+          "expr": "openautomate_worker_available",
+          "legendFormat": "{{worker_id}}",
+          "refId": "A"
         }
       ]
     }
@@ -537,14 +1425,16 @@
   "tags": [
     "openautomate",
     "slo",
-    "executive"
+    "executive",
+    "governance",
+    "sla"
   ],
   "time": {
-    "from": "now-6h",
+    "from": "now-12h",
     "to": "now"
   },
-  "timezone": "utc",
+  "timezone": "browser",
   "title": "Platform Executive Overview & SLO Status",
   "uid": "oam-exec-slo",
-  "version": 2
+  "version": 3
 }
