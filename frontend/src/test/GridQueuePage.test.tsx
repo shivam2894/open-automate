@@ -181,4 +181,25 @@ describe('GridQueuePage', () => {
       expect(screen.getByText('Dispatch queue is empty')).toBeInTheDocument();
     });
   });
+
+  it('renders enterprise informational tooltips for metrics and execution ledger', async () => {
+    vi.mocked(gridAdminApi.fetchGridQueue).mockResolvedValueOnce(mockQueueItems);
+
+    render(
+      <MemoryRouter>
+        <GridQueuePage />
+      </MemoryRouter>
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText('exec-aaa-111')).toBeInTheDocument();
+    });
+
+    // Check metric tooltip titles & content
+    expect(screen.getByText('Persistent Queue Ledger Total')).toBeInTheDocument();
+    expect(screen.getByText('Active Distributed Concurrency')).toBeInTheDocument();
+    expect(screen.getByText('Pending Dispatch Backlog')).toBeInTheDocument();
+    expect(screen.getByText('Fault-Tolerant Exponential Backoff')).toBeInTheDocument();
+    expect(screen.getByText('Distributed Execution Ledger')).toBeInTheDocument();
+  });
 });

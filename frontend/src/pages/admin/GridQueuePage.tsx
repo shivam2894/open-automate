@@ -11,9 +11,61 @@ import {
   X,
   RotateCcw,
   Server,
+  Info,
 } from 'lucide-react';
 import { fetchGridQueue, cancelQueuedExecution } from '../../api/gridAdmin';
 import { GridQueueItem } from '../../types/grid';
+
+interface InfoTooltipProps {
+  title?: string;
+  description: string;
+  align?: 'left' | 'right' | 'center';
+  position?: 'top' | 'bottom';
+}
+
+export const InfoTooltip: React.FC<InfoTooltipProps> = ({
+  title,
+  description,
+  align = 'center',
+  position = 'top',
+}) => {
+  const alignClasses = {
+    left: 'left-0',
+    right: 'right-0',
+    center: 'left-1/2 -translate-x-1/2',
+  }[align];
+
+  const posClasses =
+    position === 'bottom'
+      ? 'top-full mt-2'
+      : 'bottom-full mb-2';
+
+  return (
+    <div className="relative group inline-flex items-center select-none ml-1.5">
+      <span
+        tabIndex={0}
+        role="button"
+        aria-label={title || 'Information'}
+        className="cursor-help text-slate-500 group-hover:text-purple-300 transition-colors p-0.5 rounded hover:bg-slate-800/80 focus:outline-none focus:ring-1 focus:ring-purple-500/40 inline-flex items-center"
+      >
+        <Info className="w-3.5 h-3.5" />
+      </span>
+
+      <div
+        role="tooltip"
+        className={`absolute ${posClasses} hidden group-hover:block group-focus-within:block z-50 w-72 p-3 rounded-xl bg-slate-950/95 border border-slate-700/80 text-xs text-slate-300 shadow-2xl backdrop-blur-md pointer-events-none transition-all duration-150 ${alignClasses}`}
+      >
+        {title && (
+          <div className="font-semibold text-white mb-1.5 flex items-center gap-1.5 text-xs border-b border-slate-800/90 pb-1">
+            <span className="w-1.5 h-1.5 rounded-full bg-purple-400" />
+            <span>{title}</span>
+          </div>
+        )}
+        <p className="leading-relaxed text-[11px] text-slate-300 font-normal">{description}</p>
+      </div>
+    </div>
+  );
+};
 
 export const GridQueuePage: React.FC = () => {
   const [queueItems, setQueueItems] = useState<GridQueueItem[]>([]);
@@ -251,7 +303,14 @@ export const GridQueuePage: React.FC = () => {
         {/* Card 1: Total Queue Items */}
         <div className="p-4 rounded-xl bg-slate-900/60 border border-slate-800 flex items-center justify-between">
           <div>
-            <p className="text-xs font-medium text-slate-400 uppercase tracking-wider">Queue Total</p>
+            <div className="flex items-center">
+              <p className="text-xs font-medium text-slate-400 uppercase tracking-wider">Queue Total</p>
+              <InfoTooltip
+                title="Persistent Queue Ledger Total"
+                description="The total number of execution tasks ever enqueued in the persistent dispatch queue ledger across all test projects. Represents the authoritative lifetime volume processed by the cluster."
+                align="left"
+              />
+            </div>
             <p className="mt-1 text-2xl font-bold text-white">{queueItems.length}</p>
           </div>
           <div className="p-3 rounded-lg bg-purple-500/10 border border-purple-500/20 text-purple-400">
@@ -262,7 +321,14 @@ export const GridQueuePage: React.FC = () => {
         {/* Card 2: In-Flight */}
         <div className="p-4 rounded-xl bg-slate-900/60 border border-slate-800 flex items-center justify-between">
           <div>
-            <p className="text-xs font-medium text-slate-400 uppercase tracking-wider">In-Flight / Executing</p>
+            <div className="flex items-center">
+              <p className="text-xs font-medium text-slate-400 uppercase tracking-wider">In-Flight / Executing</p>
+              <InfoTooltip
+                title="Active Distributed Concurrency"
+                description="Tasks actively executing across browser worker nodes (worker-node-01, worker-node-02, worker-node-03) in isolated Playwright browser contexts at this exact second."
+                align="center"
+              />
+            </div>
             <p className="mt-1 text-2xl font-bold text-amber-400">{inFlightCount}</p>
           </div>
           <div className="p-3 rounded-lg bg-amber-500/10 border border-amber-500/20 text-amber-400">
@@ -273,7 +339,14 @@ export const GridQueuePage: React.FC = () => {
         {/* Card 3: Queued (Waiting) */}
         <div className="p-4 rounded-xl bg-slate-900/60 border border-slate-800 flex items-center justify-between">
           <div>
-            <p className="text-xs font-medium text-slate-400 uppercase tracking-wider">Waiting in Queue</p>
+            <div className="flex items-center">
+              <p className="text-xs font-medium text-slate-400 uppercase tracking-wider">Waiting in Queue</p>
+              <InfoTooltip
+                title="Pending Dispatch Backlog"
+                description="Tasks queued by users waiting for an available worker thread under PostgreSQL atomic 'SELECT FOR UPDATE SKIP LOCKED' distributed locking."
+                align="center"
+              />
+            </div>
             <p className="mt-1 text-2xl font-bold text-sky-400">{queuedCount}</p>
           </div>
           <div className="p-3 rounded-lg bg-sky-500/10 border border-sky-500/20 text-sky-400">
@@ -284,7 +357,14 @@ export const GridQueuePage: React.FC = () => {
         {/* Card 4: Retry Pending */}
         <div className="p-4 rounded-xl bg-slate-900/60 border border-slate-800 flex items-center justify-between">
           <div>
-            <p className="text-xs font-medium text-slate-400 uppercase tracking-wider">Backoff / Retrying</p>
+            <div className="flex items-center">
+              <p className="text-xs font-medium text-slate-400 uppercase tracking-wider">Backoff / Retrying</p>
+              <InfoTooltip
+                title="Fault-Tolerant Exponential Backoff"
+                description="Tasks waiting under exponential backoff delay following a worker node failure or lease expiry before re-attempting automated grid execution."
+                align="right"
+              />
+            </div>
             <p className="mt-1 text-2xl font-bold text-orange-400">{retryPendingCount}</p>
           </div>
           <div className="p-3 rounded-lg bg-orange-500/10 border border-orange-500/20 text-orange-400">
@@ -320,6 +400,24 @@ export const GridQueuePage: React.FC = () => {
             <option value="CANCELLED">Cancelled</option>
           </select>
         </div>
+      </div>
+
+      {/* Execution Dispatches Ledger Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 px-1">
+        <div className="flex items-center gap-1.5">
+          <h2 className="text-sm font-semibold text-white tracking-wider uppercase flex items-center gap-1">
+            <span>Execution Dispatches Ledger</span>
+          </h2>
+          <InfoTooltip
+            title="Distributed Execution Ledger"
+            description="Each row represents an execution dispatched to the grid, displaying its UUID, browser engine (Chromium, Firefox, WebKit), cluster priority, lifecycle status (COMPLETED, CANCELLED, DEAD_LETTER, QUEUED, CLAIMED), attempt count (e.g. 1 / 3), queued dwell time, and which worker node ran it."
+            align="left"
+            position="bottom"
+          />
+        </div>
+        <span className="text-xs text-slate-500 font-mono">
+          Showing {filteredItems.length} of {queueItems.length} records
+        </span>
       </div>
 
       {/* Queue Table */}
