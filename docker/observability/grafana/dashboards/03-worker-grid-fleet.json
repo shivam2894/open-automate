@@ -32,7 +32,7 @@
       },
       "id": 100,
       "options": {
-        "content": "<div style=\"display: flex; justify-content: space-between; align-items: center; padding: 12px 18px; background: linear-gradient(135deg, rgba(24, 27, 36, 0.95) 0%, rgba(13, 16, 23, 0.95) 100%); border-left: 4px solid #73BF69; border-radius: 8px; box-shadow: 0 4px 14px rgba(0,0,0,0.35);\">\n  <div>\n    <h3 style=\"margin: 0 0 4px 0; color: #FFFFFF; font-size: 18px; font-weight: 600; display: flex; align-items: center; gap: 8px;\">\n      <span>\u26a1</span> OpenAutomate Distributed Execution Grid Fleet Overview\n      <span style=\"font-size: 11px; font-weight: 700; background: rgba(115, 191, 105, 0.2); color: #73BF69; border: 1px solid #73BF69; padding: 2px 8px; border-radius: 12px; margin-left: 8px;\">PRODUCTION OPERATIONAL</span>\n    </h3>\n    <div style=\"font-size: 12px; color: #8F9BB3;\">\n      Target Host: <strong style=\"color: #E4E7EB;\">egov-oam.pune.cdac.in</strong> | Engines: <span style=\"color: #5794F2;\">Chromium</span> \u2022 <span style=\"color: #FADE2A;\">Firefox</span> \u2022 <span style=\"color: #B877D9;\">WebKit</span> | Heartbeat Interval: <strong style=\"color: #73BF69;\">10s Active Sweep</strong>\n    </div>\n  </div>\n  <div style=\"display: flex; gap: 8px;\">\n    <a href=\"/grafana/d/oam-exec-slo\" style=\"background: #1F232D; color: #5794F2; border: 1px solid rgba(87, 148, 242, 0.3); padding: 5px 12px; border-radius: 6px; font-size: 12px; font-weight: 500; text-decoration: none;\">\ud83d\udcca Executive SLO</a>\n    <a href=\"/grafana/d/oam-ctrl-jvm\" style=\"background: #1F232D; color: #FADE2A; border: 1px solid rgba(250, 222, 42, 0.3); padding: 5px 12px; border-radius: 6px; font-size: 12px; font-weight: 500; text-decoration: none;\">\u2615 Control Plane JVM</a>\n    <a href=\"/grafana/d/oam-postgres\" style=\"background: #1F232D; color: #B877D9; border: 1px solid rgba(184, 119, 217, 0.3); padding: 5px 12px; border-radius: 6px; font-size: 12px; font-weight: 500; text-decoration: none;\">\ud83d\udc18 PostgreSQL</a>\n    <a href=\"/grafana/d/oam-host-infra\" style=\"background: #1F232D; color: #73BF69; border: 1px solid rgba(115, 191, 105, 0.3); padding: 5px 12px; border-radius: 6px; font-size: 12px; font-weight: 500; text-decoration: none;\">\ud83d\udda5\ufe0f Host Infra</a>\n  </div>\n</div>",
+        "content": "<div style=\"display: flex; justify-content: space-between; align-items: center; padding: 12px 18px; background: linear-gradient(135deg, rgba(24, 27, 36, 0.95) 0%, rgba(13, 16, 23, 0.95) 100%); border-left: 4px solid #73BF69; border-radius: 8px; box-shadow: 0 4px 14px rgba(0,0,0,0.35);\">\n  <div>\n    <h3 style=\"margin: 0 0 4px 0; color: #FFFFFF; font-size: 18px; font-weight: 600; display: flex; align-items: center; gap: 8px;\">\n      <span>\u26a1</span> OpenAutomate Distributed Execution Grid Fleet Overview\n      <span style=\"font-size: 11px; font-weight: 700; background: rgba(115, 191, 105, 0.2); color: #73BF69; border: 1px solid #73BF69; padding: 2px 8px; border-radius: 12px; margin-left: 8px;\">PRODUCTION OPERATIONAL</span>\n    </h3>\n    <div style=\"font-size: 12px; color: #8F9BB3;\">\n      Target Host: <strong style=\"color: #E4E7EB;\">egov-oam.pune.cdac.in</strong> | Engines: <span style=\"color: #5794F2;\">Chromium</span> \u2022 <span style=\"color: #FADE2A;\">Firefox</span> \u2022 <span style=\"color: #B877D9;\">WebKit</span> | Heartbeat Interval: <strong style=\"color: #73BF69;\">10s Active Sweep</strong>\n    </div>\n  </div>\n  <div style=\"display: flex; gap: 8px;\">\n    <a href=\"/grafana/d/oam-exec-slo\" style=\"background: #1F232D; color: #5794F2; border: 1px solid rgba(87, 148, 242, 0.3); padding: 5px 12px; border-radius: 6px; font-size: 12px; font-weight: 500; text-decoration: none;\">\ud83d\udcca Executive SLO</a>\n    <a href=\"/grafana/d/oam-ctrl-jvm\" style=\"background: #1F232D; color: #FADE2A; border: 1px solid rgba(250, 222, 42, 0.3); padding: 5px 12px; border-radius: 6px; font-size: 12px; font-weight: 500; text-decoration: none;\">\u2615 Control Plane JVM</a>\n    <a href=\"/grafana/d/oam-postgres\" style=\"background: #1F232D; color: #B877D9; border: 1px solid rgba(184, 119, 217, 0.3); padding: 5px 12px; border-radius: 6px; font-size: 12px; font-weight: 500; text-decoration: none;\">\ud83d\udc18 PostgreSQL</a>\n    <a href=\"/grafana/d/oam-host-infra\" style=\"background: #1F232D; color: #73BF69; border: 1px solid rgba(115, 191, 105, 0.3); padding: 5px 12px; border-radius: 6px; font-size: 12px; font-weight: 500; text-decoration: none;\">\ud83d\udda5\ufe0f Host Infra</a>\n    <a href=\"/grafana/d/oam-storage-auth\" style=\"background: #1F232D; color: #E4E7EB; border: 1px solid rgba(228, 231, 235, 0.3); padding: 5px 12px; border-radius: 6px; font-size: 12px; font-weight: 500; text-decoration: none;\">\ud83d\udcbe Storage Auth</a>\n  </div>\n</div>",
         "mode": "html"
       },
       "title": "",
@@ -40,10 +40,23 @@
       "type": "text"
     },
     {
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 3
+      },
+      "id": 101,
+      "title": "\u26a1 Distributed Worker Grid Executive Vital Signs & Fleet KPIs",
+      "type": "row"
+    },
+    {
       "datasource": {
         "type": "prometheus",
         "uid": "openautomate-prometheus"
       },
+      "description": "Authoritative Instantaneous Worker Fleet Availability Ratio governing Tier-1 SLO 2 (Target >= 99.50%).\n\n\u2022 Formula: openautomate:worker_fleet_effective_availability:ratio_1m\n\u2022 Normal: 1.0 (100% HEALTHY GREEN)\n\u2022 Degraded: 0.95 - 0.995 (Yellow - Budget burn alert)\n\u2022 Critical: < 0.95 (Red - Breach of Tier-1 SLA)\n\u2022 Action: If degraded, inspect individual worker heartbeat age and Control Plane quorum.",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -73,9 +86,9 @@
       },
       "gridPos": {
         "h": 5,
-        "w": 5,
+        "w": 4,
         "x": 0,
-        "y": 3
+        "y": 4
       },
       "id": 1,
       "options": {
@@ -84,6 +97,7 @@
           "calcs": [
             "lastNotNull"
           ],
+          "fields": "",
           "values": false
         },
         "showThresholdLabels": false,
@@ -93,8 +107,13 @@
       "type": "gauge",
       "targets": [
         {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "openautomate-prometheus"
+          },
           "expr": "openautomate:worker_fleet_effective_availability:ratio_1m",
-          "legendFormat": "Effective Availability"
+          "legendFormat": "Effective Availability",
+          "refId": "A"
         }
       ]
     },
@@ -103,6 +122,7 @@
         "type": "prometheus",
         "uid": "openautomate-prometheus"
       },
+      "description": "Count of registered execution workers continuously reporting healthy heartbeats within <= 30 seconds.\n\n\u2022 Source: openautomate:worker_grid:available_count\n\u2022 Normal: Matches provisioned desired capacity (3 of 3)\n\u2022 Warning: < 3 workers (Cluster capacity diminished)\n\u2022 Action: Restart dead worker container or investigate Docker daemon network.",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -117,8 +137,12 @@
                 "value": null
               },
               {
+                "color": "#FADE2A",
+                "value": 2
+              },
+              {
                 "color": "#73BF69",
-                "value": 1
+                "value": 3
               }
             ]
           },
@@ -127,19 +151,21 @@
       },
       "gridPos": {
         "h": 5,
-        "w": 5,
-        "x": 5,
-        "y": 3
+        "w": 4,
+        "x": 4,
+        "y": 4
       },
       "id": 2,
       "options": {
         "colorMode": "value",
         "graphMode": "area",
         "justifyMode": "auto",
+        "orientation": "auto",
         "reduceOptions": {
           "calcs": [
             "lastNotNull"
           ],
+          "fields": "",
           "values": false
         },
         "textMode": "auto"
@@ -148,8 +174,13 @@
       "type": "stat",
       "targets": [
         {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "openautomate-prometheus"
+          },
           "expr": "openautomate:worker_grid:available_count",
-          "legendFormat": "Available Workers (<= 30s Heartbeat)"
+          "legendFormat": "Available Workers (<= 30s Heartbeat)",
+          "refId": "A"
         }
       ]
     },
@@ -158,6 +189,7 @@
         "type": "prometheus",
         "uid": "openautomate-prometheus"
       },
+      "description": "Authoritative expected active worker capacity verified by Control Plane and independent host inventory.\n\n\u2022 Formula: openautomate:worker_grid:registered_active\n\u2022 Normal: 3 Active Provisioned Workers\n\u2022 Identifies intentional administrative commissioning / draining states.",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -178,19 +210,21 @@
       },
       "gridPos": {
         "h": 5,
-        "w": 5,
-        "x": 10,
-        "y": 3
+        "w": 4,
+        "x": 8,
+        "y": 4
       },
       "id": 3,
       "options": {
         "colorMode": "value",
         "graphMode": "area",
         "justifyMode": "auto",
+        "orientation": "auto",
         "reduceOptions": {
           "calcs": [
             "lastNotNull"
           ],
+          "fields": "",
           "values": false
         },
         "textMode": "auto"
@@ -199,8 +233,13 @@
       "type": "stat",
       "targets": [
         {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "openautomate-prometheus"
+          },
           "expr": "openautomate:worker_grid:registered_active",
-          "legendFormat": "Registered Active Workers"
+          "legendFormat": "Registered Active Workers",
+          "refId": "A"
         }
       ]
     },
@@ -209,6 +248,7 @@
         "type": "prometheus",
         "uid": "openautomate-prometheus"
       },
+      "description": "Total live automated test execution sessions currently running across all worker nodes.\n\n\u2022 Source: sum(openautomate_executions_active) or vector(0)\n\u2022 Normal: 0 (Cluster Idle) up to maximum concurrent slot capacity (6 slots).\n\u2022 Concurrency Model: 2 execution slots per worker node.",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -224,11 +264,11 @@
               },
               {
                 "color": "#FADE2A",
-                "value": 5
+                "value": 4
               },
               {
                 "color": "#F2495C",
-                "value": 15
+                "value": 6
               }
             ]
           },
@@ -237,19 +277,21 @@
       },
       "gridPos": {
         "h": 5,
-        "w": 5,
-        "x": 15,
-        "y": 3
+        "w": 4,
+        "x": 12,
+        "y": 4
       },
       "id": 4,
       "options": {
         "colorMode": "value",
         "graphMode": "area",
         "justifyMode": "auto",
+        "orientation": "auto",
         "reduceOptions": {
           "calcs": [
             "lastNotNull"
           ],
+          "fields": "",
           "values": false
         },
         "textMode": "auto"
@@ -258,8 +300,13 @@
       "type": "stat",
       "targets": [
         {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "openautomate-prometheus"
+          },
           "expr": "sum(openautomate_executions_active) or vector(0)",
-          "legendFormat": "Running Automations"
+          "legendFormat": "Running Automations",
+          "refId": "A"
         }
       ]
     },
@@ -268,6 +315,73 @@
         "type": "prometheus",
         "uid": "openautomate-prometheus"
       },
+      "description": "Grid cluster slot utilization percentage against maximum concurrent capacity.\n\n\u2022 Formula: 100 * (active_executions / (registered_workers * 2 slots))\n\u2022 Normal: 0% - 70% (Green)\n\u2022 High: 70% - 90% (Yellow)\n\u2022 Saturated: > 90% (Red - Incoming test runs will queue in RabbitMQ)",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "max": 100,
+          "min": 0,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#73BF69",
+                "value": null
+              },
+              {
+                "color": "#FADE2A",
+                "value": 70
+              },
+              {
+                "color": "#F2495C",
+                "value": 90
+              }
+            ]
+          },
+          "unit": "percent"
+        }
+      },
+      "gridPos": {
+        "h": 5,
+        "w": 4,
+        "x": 16,
+        "y": 4
+      },
+      "id": 5,
+      "options": {
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "showThresholdLabels": false,
+        "showThresholdMarkers": true
+      },
+      "title": "Fleet Concurrency Saturation %",
+      "type": "gauge",
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "openautomate-prometheus"
+          },
+          "expr": "100 * ((sum(openautomate_executions_active) or vector(0)) / clamp_min(openautomate:worker_grid:registered_active * 2, 1))",
+          "legendFormat": "Cluster Saturation %",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "openautomate-prometheus"
+      },
+      "description": "Frequency of background autonomous health reconciliation sweeps performed by the Control Plane.\n\n\u2022 Source: sum(rate(openautomate_grid_recovery_sweeps_total[5m])) or vector(0)\n\u2022 Normal: ~0.1 ops/sec (One active sweep every 10 seconds).\n\u2022 Ensures orphaned executions, abandoned leases, and dead workers are cleaned automatically.",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -290,17 +404,19 @@
         "h": 5,
         "w": 4,
         "x": 20,
-        "y": 3
+        "y": 4
       },
-      "id": 5,
+      "id": 6,
       "options": {
         "colorMode": "value",
         "graphMode": "area",
         "justifyMode": "auto",
+        "orientation": "auto",
         "reduceOptions": {
           "calcs": [
             "lastNotNull"
           ],
+          "fields": "",
           "values": false
         },
         "textMode": "auto"
@@ -309,8 +425,13 @@
       "type": "stat",
       "targets": [
         {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "openautomate-prometheus"
+          },
           "expr": "sum(rate(openautomate_grid_recovery_sweeps_total[5m])) or vector(0)",
-          "legendFormat": "Sweeps / sec"
+          "legendFormat": "Sweeps / sec",
+          "refId": "A"
         }
       ]
     },
@@ -320,10 +441,10 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 8
+        "y": 9
       },
-      "id": 101,
-      "title": "Worker Fleet Continuity & Health Timelines",
+      "id": 102,
+      "title": "\ud83d\udd52 Worker Fleet Continuity, Heartbeats & Node Health",
       "type": "row"
     },
     {
@@ -331,6 +452,7 @@
         "type": "prometheus",
         "uid": "openautomate-prometheus"
       },
+      "description": "Per-worker continuous health timeline (1.0 = Available, 0 = Heartbeat Lost).\n\n\u2022 Green Bar: Worker is actively polling and responding within the 30-second TTL window.\n\u2022 Red Bar: Heartbeat lost (Alert 1 triggers when heartbeat is missing > 30s).\n\u2022 Pinpoints intermittent network partition or host OOM killer events.",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -375,9 +497,9 @@
         "h": 7,
         "w": 14,
         "x": 0,
-        "y": 9
+        "y": 10
       },
-      "id": 6,
+      "id": 7,
       "options": {
         "alignValue": "center",
         "legend": {
@@ -396,8 +518,13 @@
       "type": "state-timeline",
       "targets": [
         {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "openautomate-prometheus"
+          },
           "expr": "openautomate_worker_available",
-          "legendFormat": "{{worker_id}}"
+          "legendFormat": "{{worker_id}}",
+          "refId": "A"
         }
       ]
     },
@@ -406,12 +533,15 @@
         "type": "prometheus",
         "uid": "openautomate-prometheus"
       },
+      "description": "Elapsed seconds since last successful heartbeat received by Control Plane from each worker node.\n\n\u2022 Heartbeat Interval: Workers send pulse every 10 seconds.\n\u2022 Normal: 0 - 15 seconds (Green)\n\u2022 Warning: 15 - 30 seconds (Yellow - Late heartbeat pulse)\n\u2022 Critical: > 30 seconds (Red - Alert 1 Trigger: Worker marked OFFLINE)",
       "fieldConfig": {
         "defaults": {
           "color": {
             "mode": "thresholds"
           },
           "custom": {},
+          "max": 45,
+          "min": 0,
           "thresholds": {
             "mode": "absolute",
             "steps": [
@@ -436,9 +566,9 @@
         "h": 7,
         "w": 10,
         "x": 14,
-        "y": 9
+        "y": 10
       },
-      "id": 7,
+      "id": 8,
       "options": {
         "displayMode": "gradient",
         "orientation": "horizontal",
@@ -446,6 +576,7 @@
           "calcs": [
             "lastNotNull"
           ],
+          "fields": "",
           "values": false
         },
         "showUnfilled": true,
@@ -455,8 +586,13 @@
       "type": "bargauge",
       "targets": [
         {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "openautomate-prometheus"
+          },
           "expr": "openautomate_worker_last_heartbeat_seconds{status=\"ACTIVE\"}",
-          "legendFormat": "{{worker_id}}"
+          "legendFormat": "{{worker_id}}",
+          "refId": "A"
         }
       ]
     },
@@ -466,10 +602,10 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 16
+        "y": 17
       },
-      "id": 102,
-      "title": "Browser Execution Dynamics & Concurrency",
+      "id": 103,
+      "title": "\ud83c\udf10 Browser Execution Dynamics & Grid Concurrency",
       "type": "row"
     },
     {
@@ -477,6 +613,7 @@
         "type": "prometheus",
         "uid": "openautomate-prometheus"
       },
+      "description": "Distribution of active worker node capacity across the execution cluster.\n\n\u2022 Each active worker node contributes equal capacity slice (33.3% in a 3-worker cluster).\n\u2022 Visualizes cluster balancing and highlights single-node failure impact.",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -493,12 +630,12 @@
         }
       },
       "gridPos": {
-        "h": 7,
-        "w": 7,
+        "h": 8,
+        "w": 8,
         "x": 0,
-        "y": 17
+        "y": 18
       },
-      "id": 8,
+      "id": 9,
       "options": {
         "displayLabels": [
           "name",
@@ -517,6 +654,7 @@
           "calcs": [
             "lastNotNull"
           ],
+          "fields": "",
           "values": false
         },
         "tooltip": {
@@ -524,12 +662,17 @@
           "sort": "none"
         }
       },
-      "title": "Browser Engine Capacity Share",
+      "title": "Worker Fleet Capacity Allocation (Active Nodes)",
       "type": "piechart",
       "targets": [
         {
-          "expr": "count by (browser) (openautomate_worker_registry_status == 1)",
-          "legendFormat": "{{browser}}"
+          "datasource": {
+            "type": "prometheus",
+            "uid": "openautomate-prometheus"
+          },
+          "expr": "count by (worker_id) (openautomate_worker_registry_status{status=\"ONLINE\"} == 1)",
+          "legendFormat": "{{worker_id}}",
+          "refId": "A"
         }
       ]
     },
@@ -538,76 +681,7 @@
         "type": "prometheus",
         "uid": "openautomate-prometheus"
       },
-      "fieldConfig": {
-        "defaults": {
-          "color": {
-            "mode": "palette-classic"
-          },
-          "custom": {
-            "drawStyle": "line",
-            "fillOpacity": 20,
-            "gradientMode": "opacity",
-            "lineInterpolation": "smooth",
-            "lineWidth": 2,
-            "pointSize": 5,
-            "showPoints": "auto",
-            "spanNulls": false,
-            "thresholdsStyle": {
-              "mode": "off"
-            }
-          },
-          "unit": "short"
-        }
-      },
-      "gridPos": {
-        "h": 7,
-        "w": 17,
-        "x": 7,
-        "y": 17
-      },
-      "id": 9,
-      "options": {
-        "legend": {
-          "calcs": [
-            "lastNotNull",
-            "max",
-            "mean"
-          ],
-          "displayMode": "table",
-          "placement": "bottom",
-          "showLegend": true
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "desc"
-        }
-      },
-      "title": "Active Browser Execution Sessions by Engine",
-      "type": "timeseries",
-      "targets": [
-        {
-          "expr": "sum by (browser) (openautomate_executions_active)",
-          "legendFormat": "{{browser}}"
-        }
-      ]
-    },
-    {
-      "collapsed": false,
-      "gridPos": {
-        "h": 1,
-        "w": 24,
-        "x": 0,
-        "y": 24
-      },
-      "id": 103,
-      "title": "Worker Resource Footprint & Recovery Operations",
-      "type": "row"
-    },
-    {
-      "datasource": {
-        "type": "prometheus",
-        "uid": "openautomate-prometheus"
-      },
+      "description": "Concurrency timeline tracking active browser automated test sessions against the cluster's maximum theoretical worker capacity limit.\n\n\u2022 Active Sessions: Running browser test executions.\n\u2022 Max Slot Capacity: Provisioned fleet concurrency (3 workers * 2 slots = 6 total slots).\n\u2022 Zero-safe fallback ensures zero 'No data' states during fleet idle periods.",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -619,16 +693,68 @@
             "gradientMode": "opacity",
             "lineInterpolation": "smooth",
             "lineWidth": 2,
-            "spanNulls": false
+            "pointSize": 5,
+            "showPoints": "auto",
+            "spanNulls": true
           },
-          "unit": "bytes"
-        }
+          "unit": "short"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Active Test Executions"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#FADE2A",
+                  "mode": "fixed"
+                }
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 25
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Max Fleet Slot Capacity (Slots)"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#5794F2",
+                  "mode": "fixed"
+                }
+              },
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "dash": [
+                    4,
+                    4
+                  ],
+                  "fill": "dash"
+                }
+              },
+              {
+                "id": "custom.drawStyle",
+                "value": "line"
+              }
+            ]
+          }
+        ]
       },
       "gridPos": {
-        "h": 7,
-        "w": 12,
-        "x": 0,
-        "y": 25
+        "h": 8,
+        "w": 16,
+        "x": 8,
+        "y": 18
       },
       "id": 10,
       "options": {
@@ -647,12 +773,193 @@
           "sort": "desc"
         }
       },
-      "title": "Worker Container Working Set Memory (cgroup)",
+      "title": "Active Browser Execution Sessions & Dispatch Concurrency",
       "type": "timeseries",
       "targets": [
         {
-          "expr": "container_memory_working_set_bytes{name=~\"openautomate-worker-.*\"}",
-          "legendFormat": "{{name}}"
+          "datasource": {
+            "type": "prometheus",
+            "uid": "openautomate-prometheus"
+          },
+          "expr": "(sum(openautomate_executions_active) or vector(0))",
+          "legendFormat": "Active Test Executions",
+          "refId": "A"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "openautomate-prometheus"
+          },
+          "expr": "openautomate:worker_grid:registered_active * 2",
+          "legendFormat": "Max Fleet Slot Capacity (Slots)",
+          "refId": "B"
+        }
+      ]
+    },
+    {
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 26
+      },
+      "id": 104,
+      "title": "\ud83d\udcbb Worker Container Resource Footprint & cgroup Telemetry",
+      "type": "row"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "openautomate-prometheus"
+      },
+      "description": "Authoritative native Linux cgroup v2 working set memory consumption for each worker container, alongside the 3 GiB container memory allocation limit.\n\n\u2022 Source: /sys/fs/cgroup/system.slice/docker-<id>.scope/memory.current\n\u2022 Normal: Baseline 180 - 250 MiB per worker container; scales up to 1.5 GiB during heavy multi-tab Chromium execution.\n\u2022 Memory Limit: 3 GiB hard limit per container.",
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 12,
+            "gradientMode": "opacity",
+            "lineInterpolation": "smooth",
+            "lineWidth": 2,
+            "spanNulls": true
+          },
+          "unit": "decbytes"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "worker-node-01 Memory"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#1dd1a1",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "worker-node-02 Memory"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#54a0ff",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "worker-node-03 Memory"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#feca57",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Worker Memory Limit (3 GiB)"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#ff6b6b",
+                  "mode": "fixed"
+                }
+              },
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "dash": [
+                    5,
+                    5
+                  ],
+                  "fill": "dash"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 14,
+        "x": 0,
+        "y": 27
+      },
+      "id": 11,
+      "options": {
+        "legend": {
+          "calcs": [
+            "mean",
+            "max",
+            "lastNotNull"
+          ],
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "title": "Worker Container Working Set Memory (cgroup v2)",
+      "type": "timeseries",
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "openautomate-prometheus"
+          },
+          "expr": "openautomate_worker_container_memory_bytes{worker=\"worker-node-01\"}",
+          "legendFormat": "worker-node-01 Memory",
+          "refId": "A"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "openautomate-prometheus"
+          },
+          "expr": "openautomate_worker_container_memory_bytes{worker=\"worker-node-02\"}",
+          "legendFormat": "worker-node-02 Memory",
+          "refId": "B"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "openautomate-prometheus"
+          },
+          "expr": "openautomate_worker_container_memory_bytes{worker=\"worker-node-03\"}",
+          "legendFormat": "worker-node-03 Memory",
+          "refId": "C"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "openautomate-prometheus"
+          },
+          "expr": "max(openautomate_worker_container_memory_limit_bytes)",
+          "legendFormat": "Worker Memory Limit (3 GiB)",
+          "refId": "D"
         }
       ]
     },
@@ -661,34 +968,199 @@
         "type": "prometheus",
         "uid": "openautomate-prometheus"
       },
+      "description": "Relative memory saturation percentage of each worker container relative to its 3 GiB cgroup memory ceiling.\n\n\u2022 Formula: 100 * (container_memory_used / container_memory_limit)\n\u2022 Normal: < 50% (Healthy Headroom)\n\u2022 Warning: 70% - 85% (Heavy browser footprint)\n\u2022 Critical: > 90% (Impending Linux kernel OOM killer termination)",
       "fieldConfig": {
         "defaults": {
           "color": {
-            "mode": "palette-classic"
+            "mode": "thresholds"
           },
-          "custom": {
-            "drawStyle": "line",
-            "fillOpacity": 15,
-            "gradientMode": "opacity",
-            "lineInterpolation": "smooth",
-            "lineWidth": 2,
-            "spanNulls": false
+          "max": 100,
+          "min": 0,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#73BF69",
+                "value": null
+              },
+              {
+                "color": "#FADE2A",
+                "value": 70
+              },
+              {
+                "color": "#F2495C",
+                "value": 85
+              }
+            ]
           },
-          "unit": "ops"
+          "unit": "percent"
         }
       },
       "gridPos": {
-        "h": 7,
-        "w": 12,
-        "x": 12,
-        "y": 25
+        "h": 8,
+        "w": 10,
+        "x": 14,
+        "y": 27
       },
-      "id": 11,
+      "id": 12,
+      "options": {
+        "displayMode": "gradient",
+        "orientation": "horizontal",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "showUnfilled": true,
+        "valueMode": "color"
+      },
+      "title": "Worker Memory Saturation % (Used vs 3 GiB Allocation)",
+      "type": "bargauge",
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "openautomate-prometheus"
+          },
+          "expr": "100 * (openautomate_worker_container_memory_bytes / openautomate_worker_container_memory_limit_bytes)",
+          "legendFormat": "{{worker}}",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 35
+      },
+      "id": 105,
+      "title": "\ud83d\udee1\ufe0f Grid Autonomous Recovery, Sweeper Actions & Task Evictions",
+      "type": "row"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "openautomate-prometheus"
+      },
+      "description": "Rate of autonomous self-healing recovery actions executed by Control Plane background sweepers.\n\n\u2022 Sweeps: Periodic inspection passes checking worker heartbeats and execution timeouts.\n\u2022 Requeued Tasks: Tasks safely returned to RabbitMQ when worker heartbeats lapsed.\n\u2022 Fenced Executions: Stalled tasks marked FENCED to prevent rogue writes.\n\u2022 Dead Lettered: Corrupted tasks permanently routed to Dead Letter Queue (DLQ).",
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 12,
+            "gradientMode": "opacity",
+            "lineInterpolation": "smooth",
+            "lineWidth": 2,
+            "spanNulls": true
+          },
+          "unit": "ops"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Sweeps (ops/sec)"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#B877D9",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Requeued Abandoned Tasks"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#FADE2A",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Fenced Executions"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#ff9f43",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Dead Lettered Tasks"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#ee5253",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Offline Worker Evictions"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#ff4757",
+                  "mode": "fixed"
+                }
+              },
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "dash": [
+                    4,
+                    4
+                  ],
+                  "fill": "dash"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 14,
+        "x": 0,
+        "y": 36
+      },
+      "id": 13,
       "options": {
         "legend": {
           "calcs": [
-            "lastNotNull",
-            "max"
+            "mean",
+            "max",
+            "lastNotNull"
           ],
           "displayMode": "table",
           "placement": "bottom",
@@ -703,20 +1175,238 @@
       "type": "timeseries",
       "targets": [
         {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "openautomate-prometheus"
+          },
           "expr": "rate(openautomate_grid_recovery_sweeps_total[5m])",
-          "legendFormat": "Sweeps (ops/sec)"
+          "legendFormat": "Sweeps (ops/sec)",
+          "refId": "A"
         },
         {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "openautomate-prometheus"
+          },
           "expr": "rate(openautomate_grid_recovery_requeued_total[5m])",
-          "legendFormat": "Requeued Tasks"
+          "legendFormat": "Requeued Abandoned Tasks",
+          "refId": "B"
         },
         {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "openautomate-prometheus"
+          },
           "expr": "rate(openautomate_grid_recovery_fenced_total[5m])",
-          "legendFormat": "Fenced Executions"
+          "legendFormat": "Fenced Executions",
+          "refId": "C"
         },
         {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "openautomate-prometheus"
+          },
           "expr": "rate(openautomate_grid_recovery_dead_lettered_total[5m])",
-          "legendFormat": "Dead Lettered"
+          "legendFormat": "Dead Lettered Tasks",
+          "refId": "D"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "openautomate-prometheus"
+          },
+          "expr": "rate(openautomate_grid_recovery_workers_offline_total[5m])",
+          "legendFormat": "Offline Worker Evictions",
+          "refId": "E"
+        }
+      ]
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "openautomate-prometheus"
+      },
+      "description": "Real-time authoritative directory of execution worker nodes registered with the OpenAutomate Control Plane.\n\n\u2022 Worker ID: Unique cluster identifier\n\u2022 Registry Status: ONLINE (1) / OFFLINE (0)\n\u2022 Heartbeat Age: Seconds since last registered ping\n\u2022 Memory Footprint: Current cgroup v2 RAM utilization",
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "displayMode": "auto"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Status"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "options": {
+                      "1": {
+                        "color": "green",
+                        "text": "ONLINE"
+                      },
+                      "0": {
+                        "color": "red",
+                        "text": "OFFLINE"
+                      }
+                    },
+                    "type": "value"
+                  }
+                ]
+              },
+              {
+                "id": "custom.displayMode",
+                "value": "color-background"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Heartbeat Age"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "s"
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "green",
+                      "value": null
+                    },
+                    {
+                      "color": "yellow",
+                      "value": 15
+                    },
+                    {
+                      "color": "red",
+                      "value": 30
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "custom.displayMode",
+                "value": "color-text"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Memory Used"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "decbytes"
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 10,
+        "x": 14,
+        "y": 36
+      },
+      "id": 14,
+      "options": {
+        "footer": {
+          "countRows": false,
+          "enablePagination": false,
+          "fields": "",
+          "reducer": [
+            "sum"
+          ],
+          "show": false
+        },
+        "showHeader": true,
+        "sortBy": [
+          {
+            "desc": false,
+            "displayName": "Worker Node"
+          }
+        ]
+      },
+      "title": "Worker Fleet Node Master Directory",
+      "transformations": [
+        {
+          "id": "labelsToFields",
+          "options": {
+            "valueLabel": "worker_id"
+          }
+        },
+        {
+          "id": "merge",
+          "options": {}
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true,
+              "__name__": true,
+              "container": true,
+              "instance": true,
+              "job": true,
+              "status": true,
+              "worker": true
+            },
+            "renameByName": {
+              "Value #Heartbeat": "Heartbeat Age",
+              "Value #Memory": "Memory Used",
+              "Value #Status": "Status",
+              "worker_id": "Worker Node"
+            }
+          }
+        }
+      ],
+      "type": "table",
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "openautomate-prometheus"
+          },
+          "expr": "openautomate_worker_registry_status{status=\"ONLINE\"}",
+          "format": "table",
+          "instant": true,
+          "legendFormat": "{{worker_id}} Status",
+          "refId": "Status"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "openautomate-prometheus"
+          },
+          "expr": "openautomate_worker_last_heartbeat_seconds{status=\"ACTIVE\"}",
+          "format": "table",
+          "instant": true,
+          "legendFormat": "{{worker_id}} Heartbeat",
+          "refId": "Heartbeat"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "openautomate-prometheus"
+          },
+          "expr": "openautomate_worker_container_memory_bytes",
+          "format": "table",
+          "instant": true,
+          "legendFormat": "{{worker}} Memory",
+          "refId": "Memory"
         }
       ]
     }
@@ -726,14 +1416,16 @@
   "tags": [
     "openautomate",
     "grid",
-    "workers"
+    "workers",
+    "playwright",
+    "concurrency"
   ],
   "time": {
-    "from": "now-1h",
+    "from": "now-6h",
     "to": "now"
   },
-  "timezone": "utc",
+  "timezone": "browser",
   "title": "Distributed Execution Grid Fleet Overview",
   "uid": "oam-worker-grid",
-  "version": 2
+  "version": 3
 }

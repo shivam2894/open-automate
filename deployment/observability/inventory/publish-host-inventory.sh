@@ -43,6 +43,24 @@ else
     DLQ_COUNT=0
 fi
 
+# Worker Container cgroup v2 Memory Metrics
+WORKER_METRICS=""
+for w_idx in 1 2 3; do
+    W_NAME="openautomate-worker-${w_idx}"
+    W_NODE="worker-node-0${w_idx}"
+    CID=$(docker inspect --format '{{.Id}}' "${W_NAME}" 2>/dev/null || echo "")
+    if [[ -n "${CID}" ]] && [[ -f "/sys/fs/cgroup/system.slice/docker-${CID}.scope/memory.current" ]]; then
+        W_MEM=$(cat "/sys/fs/cgroup/system.slice/docker-${CID}.scope/memory.current" 2>/dev/null || echo 0)
+        W_MAX=$(cat "/sys/fs/cgroup/system.slice/docker-${CID}.scope/memory.max" 2>/dev/null || echo 3221225472)
+        if [[ "${W_MAX}" == "max" ]] || [[ -z "${W_MAX}" ]]; then
+            W_MAX=3221225472
+        fi
+        WORKER_METRICS="${WORKER_METRICS}openautomate_worker_container_memory_bytes{worker=\"${W_NODE}\",container=\"${W_NAME}\"} ${W_MEM}
+openautomate_worker_container_memory_limit_bytes{worker=\"${W_NODE}\",container=\"${W_NAME}\"} ${W_MAX}
+"
+    fi
+done
+
 # Format Prometheus metrics
 cat <<EOF > "${TEMP_FILE}"
 # HELP openautomate_inventory_controlplane_expected_nodes Authoritative count of expected Control Plane instances configured for deployment topology
@@ -78,6 +96,11 @@ openautomate_artifact_tombstones_count ${TOMBSTONES_COUNT}
 # HELP openautomate_artifact_dlq_count Dead letter queue artifacts rejected during ingestion
 # TYPE openautomate_artifact_dlq_count gauge
 openautomate_artifact_dlq_count ${DLQ_COUNT}
+# HELP openautomate_worker_container_memory_bytes Working set memory used by worker container in bytes
+# TYPE openautomate_worker_container_memory_bytes gauge
+# HELP openautomate_worker_container_memory_limit_bytes Memory limit allocated to worker container in bytes
+# TYPE openautomate_worker_container_memory_limit_bytes gauge
+${WORKER_METRICS}
 EOF
 
 # Atomic rename to prevent partial reads by Node Exporter
