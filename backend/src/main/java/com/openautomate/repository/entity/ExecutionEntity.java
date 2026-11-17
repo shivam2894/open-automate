@@ -304,8 +304,8 @@ public class ExecutionEntity {
         if (this.stepResults != null) {
             Map<String, StepExecutionResultEntity> latestStepsByKey = new LinkedHashMap<>();
             for (StepExecutionResultEntity stepEntity : this.stepResults) {
-                int iter = stepEntity.getDataIterationIndex() != null ? stepEntity.getDataIterationIndex() : 1;
-                int stepIdx = stepEntity.getStepIndex() != null ? stepEntity.getStepIndex() : 0;
+                int iter = stepEntity.getDataIterationIndex();
+                int stepIdx = stepEntity.getStepIndex();
                 String key = iter + ":" + stepIdx;
                 StepExecutionResultEntity existing = latestStepsByKey.get(key);
                 if (existing == null || stepEntity.getClaimGeneration() > existing.getClaimGeneration()) {
@@ -313,7 +313,7 @@ public class ExecutionEntity {
                 }
             }
             List<StepExecutionResult> steps = latestStepsByKey.values().stream()
-                    .sorted(Comparator.comparing(s -> s.getStepIndex() != null ? s.getStepIndex() : 0))
+                    .sorted(Comparator.comparingInt(StepExecutionResultEntity::getStepIndex))
                     .map(StepExecutionResultEntity::toModel)
                     .collect(Collectors.toList());
             model.setStepResults(steps);

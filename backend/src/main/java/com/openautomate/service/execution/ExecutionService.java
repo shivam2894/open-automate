@@ -841,8 +841,8 @@ public class ExecutionService {
             if (entities != null && !entities.isEmpty()) {
                 Map<String, com.openautomate.repository.entity.StepExecutionResultEntity> latestStepsByKey = new LinkedHashMap<>();
                 for (com.openautomate.repository.entity.StepExecutionResultEntity se : entities) {
-                    int iter = se.getDataIterationIndex() != null ? se.getDataIterationIndex() : 1;
-                    int stepIdx = se.getStepIndex() != null ? se.getStepIndex() : 0;
+                    int iter = se.getDataIterationIndex();
+                    int stepIdx = se.getStepIndex();
                     String key = iter + ":" + stepIdx;
                     com.openautomate.repository.entity.StepExecutionResultEntity existing = latestStepsByKey.get(key);
                     if (existing == null || se.getClaimGeneration() > existing.getClaimGeneration()) {
@@ -850,7 +850,7 @@ public class ExecutionService {
                     }
                 }
                 allSteps = latestStepsByKey.values().stream()
-                        .sorted(Comparator.comparing(s -> s.getStepIndex() != null ? s.getStepIndex() : 0))
+                        .sorted(Comparator.comparingInt(com.openautomate.repository.entity.StepExecutionResultEntity::getStepIndex))
                         .map(com.openautomate.repository.entity.StepExecutionResultEntity::toModel)
                         .toList();
             }
