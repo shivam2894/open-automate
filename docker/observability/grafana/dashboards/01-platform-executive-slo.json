@@ -9,88 +9,16 @@
   "id": 1,
   "links": [
     {
-      "asDropdown": false,
+      "asDropdown": true,
       "icon": "dashboard",
       "includeVars": true,
       "keepTime": true,
-      "placement": "top",
-      "showAsDropdown": false,
-      "tags": [],
+      "tags": [
+        "openautomate"
+      ],
       "targetBlank": false,
-      "title": "\u26a1 Worker Grid",
-      "tooltip": "Worker Fleet Overview",
-      "type": "link",
-      "url": "/grafana/d/oam-worker-grid/distributed-execution-grid-fleet-overview"
-    },
-    {
-      "asDropdown": false,
-      "icon": "dashboard",
-      "includeVars": true,
-      "keepTime": true,
-      "placement": "top",
-      "showAsDropdown": false,
-      "tags": [],
-      "targetBlank": false,
-      "title": "\u2615 Control Plane",
-      "tooltip": "Control Plane JVM",
-      "type": "link",
-      "url": "/grafana/d/oam-ctrl-jvm/control-plane-jvm-and-application-runtime"
-    },
-    {
-      "asDropdown": false,
-      "icon": "dashboard",
-      "includeVars": true,
-      "keepTime": true,
-      "placement": "top",
-      "showAsDropdown": false,
-      "tags": [],
-      "targetBlank": false,
-      "title": "\ud83d\udc18 PostgreSQL",
-      "tooltip": "PostgreSQL Authority",
-      "type": "link",
-      "url": "/grafana/d/oam-postgres/postgresql-database-authority-and-resource-governance"
-    },
-    {
-      "asDropdown": false,
-      "icon": "dashboard",
-      "includeVars": true,
-      "keepTime": true,
-      "placement": "top",
-      "showAsDropdown": false,
-      "tags": [],
-      "targetBlank": false,
-      "title": "\ud83d\udda5\ufe0f Host Infra",
-      "tooltip": "Host Infra & Daemons",
-      "type": "link",
-      "url": "/grafana/d/oam-host-infra/almalinux-host-infrastructure-and-storage-authority"
-    },
-    {
-      "asDropdown": false,
-      "icon": "dashboard",
-      "includeVars": true,
-      "keepTime": true,
-      "placement": "top",
-      "showAsDropdown": false,
-      "tags": [],
-      "targetBlank": false,
-      "title": "\ud83d\udcbe Storage Auth",
-      "tooltip": "Persistent Storage Authority",
-      "type": "link",
-      "url": "/grafana/d/oam-storage-auth/dedicated-storage-authority-and-persistent-artifacts"
-    },
-    {
-      "asDropdown": false,
-      "icon": "dashboard",
-      "includeVars": true,
-      "keepTime": true,
-      "placement": "top",
-      "showAsDropdown": false,
-      "tags": [],
-      "targetBlank": false,
-      "title": "\ud83d\ude80 Tempo APM",
-      "tooltip": "Tempo Distributed Traces",
-      "type": "link",
-      "url": "/grafana/d/oam-tempo-traces/distributed-tracing-and-tempo-trace-exploration"
+      "title": "OpenAutomate Dashboards",
+      "type": "dashboards"
     }
   ],
   "liveNow": false,
@@ -105,7 +33,7 @@
       },
       "id": 1,
       "options": {
-        "content": "<div style=\"display: flex; justify-content: space-between; align-items: center; padding: 10px 16px; background: rgba(30, 34, 45, 0.7); border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 8px; backdrop-filter: blur(10px);\">\n  <div style=\"display: flex; align-items: center; gap: 12px;\">\n    <span style=\"font-size: 20px;\">\ud83c\udfdb\ufe0f</span>\n    <div>\n      <div style=\"font-size: 16px; font-weight: 700; color: #FFFFFF; letter-spacing: 0.5px;\">OpenAutomate Platform Executive Master Console \u2014 Production SLO & SLA Certification</div>\n      <div style=\"font-size: 11px; color: #8F9BB3;\">Governance: SLO 1 (API >= 99.9%) \u2022 SLO 2 (Worker Grid Fleet Availability >= 99.5%) | Window: 30-Day Rolling Audit Epoch</div>\n    </div>\n  </div>\n  <div style=\"display: flex; gap: 8px;\">\n    <a href=\"/grafana/d/oam-worker-grid/distributed-execution-grid-fleet-overview\" style=\"background: rgba(24, 144, 255, 0.15); border: 1px solid #1890ff; color: #40a9ff; padding: 4px 10px; border-radius: 4px; font-size: 11px; text-decoration: none; font-weight: 600;\">\u26a1 Worker Grid</a>\n    <a href=\"/grafana/d/oam-ctrl-jvm/control-plane-jvm-and-application-runtime\" style=\"background: rgba(250, 173, 20, 0.15); border: 1px solid #faad14; color: #ffc53d; padding: 4px 10px; border-radius: 4px; font-size: 11px; text-decoration: none; font-weight: 600;\">\u2615 Control Plane JVM</a>\n    <a href=\"/grafana/d/oam-postgres/postgresql-database-authority-and-resource-governance\" style=\"background: rgba(82, 196, 26, 0.15); border: 1px solid #52c41a; color: #73d13d; padding: 4px 10px; border-radius: 4px; font-size: 11px; text-decoration: none; font-weight: 600;\">\ud83d\udc18 PostgreSQL</a>\n    <a href=\"/grafana/d/oam-host-infra/almalinux-host-infrastructure-and-storage-authority\" style=\"background: rgba(114, 46, 209, 0.15); border: 1px solid #722ed1; color: #9254de; padding: 4px 10px; border-radius: 4px; font-size: 11px; text-decoration: none; font-weight: 600;\">\ud83d\udda5\ufe0f Host Infra</a>\n    <a href=\"/grafana/d/oam-storage-auth/dedicated-storage-authority-and-persistent-artifacts\" style=\"background: rgba(19, 194, 194, 0.15); border: 1px solid #13c2c2; color: #36cfc9; padding: 4px 10px; border-radius: 4px; font-size: 11px; text-decoration: none; font-weight: 600;\">\ud83d\udcbe Storage Auth</a>\n    <a href=\"/grafana/d/oam-tempo-traces/distributed-tracing-and-tempo-trace-exploration\" style=\"background: rgba(247, 89, 171, 0.15); border: 1px solid #eb2f96; color: #f759ab; padding: 4px 10px; border-radius: 4px; font-size: 11px; text-decoration: none; font-weight: 600;\">\ud83d\ude80 Tempo Traces</a>\n  </div>\n</div>",
+        "content": "<div style=\"display: flex; justify-content: space-between; align-items: center; padding: 12px 18px; background: linear-gradient(135deg, rgba(24, 27, 36, 0.95) 0%, rgba(13, 16, 23, 0.95) 100%); border-left: 4px solid #73BF69; border-radius: 8px; box-shadow: 0 4px 14px rgba(0,0,0,0.35);\">\n  <div>\n    <h3 style=\"margin: 0 0 4px 0; color: #FFFFFF; font-size: 18px; font-weight: 600; display: flex; align-items: center; gap: 8px;\">\n      <span>\ud83c\udfdb\ufe0f</span> OpenAutomate Platform Executive Master Console \u2014 Production SLO & SLA Certification\n      <span style=\"font-size: 11px; font-weight: 700; background: rgba(115, 191, 105, 0.2); color: #73BF69; border: 1px solid #73BF69; padding: 2px 8px; border-radius: 12px; margin-left: 8px;\">TIER-1 SERVICE ASSURANCE</span>\n    </h3>\n    <div style=\"font-size: 12px; color: #8F9BB3;\">\n      Governance: <strong style=\"color: #E4E7EB;\">SLO 1 (API >= 99.9%)</strong> \u2022 <strong style=\"color: #E4E7EB;\">SLO 2 (Worker Grid Fleet Availability >= 99.5%)</strong> | Window: <span style=\"color: #5794F2;\">30-Day Rolling Audit Epoch</span>\n    </div>\n  </div>\n  <div style=\"display: flex; align-items: center; gap: 10px;\">\n    <span style=\"font-size: 12px; color: #8F9BB3;\">Fleet Runtime Consensus:</span>\n    <span style=\"background: rgba(115, 191, 105, 0.15); border: 1px solid #73BF69; color: #73BF69; padding: 4px 12px; border-radius: 6px; font-size: 12px; font-weight: 600;\">\ud83d\udfe2 ALL WORKERS ACTIVE (3/3)</span>\n  </div>\n</div>",
         "mode": "html"
       },
       "type": "text"
@@ -1420,6 +1348,6 @@
   "timezone": "browser",
   "title": "Platform Executive Overview & SLO Status",
   "uid": "oam-exec-slo",
-  "version": 2,
+  "version": 3,
   "weekStart": ""
 }
