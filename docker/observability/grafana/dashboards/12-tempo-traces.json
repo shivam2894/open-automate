@@ -4,7 +4,7 @@
   },
   "editable": true,
   "fiscalYearStartMonth": 0,
-  "graphTooltip": 1,
+  "graphTooltip": 2,
   "id": null,
   "links": [
     {
@@ -25,33 +25,389 @@
     {
       "collapsed": false,
       "gridPos": {
-        "h": 1,
+        "h": 3,
         "w": 24,
         "x": 0,
         "y": 0
       },
       "id": 100,
-      "title": "Tempo Distributed Trace Explorer (W3C Span Links)",
+      "options": {
+        "content": "<div style=\"display: flex; justify-content: space-between; align-items: center; padding: 12px 18px; background: linear-gradient(135deg, rgba(24, 27, 36, 0.95) 0%, rgba(13, 16, 23, 0.95) 100%); border-left: 4px solid #E57373; border-radius: 8px; box-shadow: 0 4px 14px rgba(0,0,0,0.35);\">\n  <div>\n    <h3 style=\"margin: 0 0 4px 0; color: #FFFFFF; font-size: 18px; font-weight: 600; display: flex; align-items: center; gap: 8px;\">\n      <span>\ud83d\udef0\ufe0f</span> OpenAutomate Distributed Tracing & Tempo APM Console\n      <span style=\"font-size: 11px; font-weight: 700; background: rgba(229, 115, 115, 0.2); color: #E57373; border: 1px solid #E57373; padding: 2px 8px; border-radius: 12px; margin-left: 8px;\">W3C TRACECONTEXT LIVE</span>\n    </h3>\n    <div style=\"font-size: 12px; color: #8F9BB3;\">\n      Engine: <strong style=\"color: #E4E7EB;\">Grafana Tempo 2.6.0</strong> | Collector: <span style=\"color: #5794F2;\">OpenTelemetry 1.62.0</span> | Sampling: <strong style=\"color: #73BF69;\">Tail-Sampling Pipeline Active</strong>\n    </div>\n  </div>\n  <div style=\"display: flex; gap: 8px;\">\n    <a href=\"/grafana/d/oam-exec-slo\" style=\"background: #1F232D; color: #5794F2; border: 1px solid rgba(87, 148, 242, 0.3); padding: 5px 12px; border-radius: 6px; font-size: 12px; font-weight: 500; text-decoration: none;\">\ud83d\udcca Executive SLO</a>\n    <a href=\"/grafana/d/oam-worker-grid\" style=\"background: #1F232D; color: #73BF69; border: 1px solid rgba(115, 191, 105, 0.3); padding: 5px 12px; border-radius: 6px; font-size: 12px; font-weight: 500; text-decoration: none;\">\u26a1 Worker Grid</a>\n    <a href=\"/grafana/d/oam-ctrl-jvm\" style=\"background: #1F232D; color: #FADE2A; border: 1px solid rgba(250, 222, 42, 0.3); padding: 5px 12px; border-radius: 6px; font-size: 12px; font-weight: 500; text-decoration: none;\">\u2615 Control Plane JVM</a>\n    <a href=\"/grafana/d/oam-postgres\" style=\"background: #1F232D; color: #B877D9; border: 1px solid rgba(184, 119, 217, 0.3); padding: 5px 12px; border-radius: 6px; font-size: 12px; font-weight: 500; text-decoration: none;\">\ud83d\udc18 PostgreSQL</a>\n    <a href=\"/grafana/d/oam-loki-logs\" style=\"background: #1F232D; color: #FF9800; border: 1px solid rgba(255, 152, 0, 0.3); padding: 5px 12px; border-radius: 6px; font-size: 12px; font-weight: 500; text-decoration: none;\">\ud83d\udcdc Loki Logs</a>\n  </div>\n</div>",
+        "mode": "html"
+      },
+      "title": "",
+      "transparent": true,
+      "type": "text"
+    },
+    {
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 3
+      },
+      "id": 101,
+      "title": "\ud83d\udef0\ufe0f OpenTelemetry Pipeline & Trace Ingestion Vitals",
       "type": "row"
     },
     {
       "datasource": {
-        "type": "tempo",
-        "uid": "openautomate-tempo"
+        "type": "prometheus",
+        "uid": "openautomate-prometheus"
+      },
+      "description": "Total rate of W3C distributed spans received and accepted by the OpenTelemetry Collector.\n\n\u2022 Metric: sum(rate(otelcol_receiver_accepted_spans_total[5m]))\n\u2022 Normal: 3.0 - 50.0 spans/sec during active API and worker polling.\n\u2022 Indicates healthy OpenTelemetry instrumentation across Java control plane and worker agents.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "fixedColor": "#5794F2",
+            "mode": "fixed"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#5794F2",
+                "value": null
+              }
+            ]
+          },
+          "unit": "ops"
+        }
       },
       "gridPos": {
-        "h": 8,
-        "w": 24,
+        "h": 5,
+        "w": 4,
         "x": 0,
-        "y": 1
+        "y": 4
       },
       "id": 1,
-      "title": "Execution Trace Search (TraceQL)",
-      "type": "traces",
+      "options": {
+        "colorMode": "value",
+        "graphMode": "area",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "auto"
+      },
+      "title": "OTEL Ingestion Velocity",
+      "type": "stat",
       "targets": [
         {
-          "query": "{ .openautomate.execution_id = \"$execution_id\" }",
-          "queryType": "traceql"
+          "datasource": {
+            "type": "prometheus",
+            "uid": "openautomate-prometheus"
+          },
+          "expr": "sum(rate(otelcol_receiver_accepted_spans_total[5m]))",
+          "legendFormat": "Accepted Spans/s",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "openautomate-prometheus"
+      },
+      "description": "Rate of spans serialized and committed to Grafana Tempo storage by the OTLP exporter.\n\n\u2022 Metric: sum(rate(otelcol_exporter_sent_spans_total[5m]))\n\u2022 Normal: Exactly matches or mirrors ingestion velocity.\n\u2022 A persistent deficit between accepted and sent spans indicates buffer saturation or pipeline drop.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "fixedColor": "#73BF69",
+            "mode": "fixed"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#73BF69",
+                "value": null
+              }
+            ]
+          },
+          "unit": "ops"
+        }
+      },
+      "gridPos": {
+        "h": 5,
+        "w": 4,
+        "x": 4,
+        "y": 4
+      },
+      "id": 2,
+      "options": {
+        "colorMode": "value",
+        "graphMode": "area",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "auto"
+      },
+      "title": "Tempo Exported Spans",
+      "type": "stat",
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "openautomate-prometheus"
+          },
+          "expr": "sum(rate(otelcol_exporter_sent_spans_total[5m]))",
+          "legendFormat": "Sent Spans/s",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "openautomate-prometheus"
+      },
+      "description": "Frequency of logical span executions across all microservice operations generated by Tempo metrics-generator.\n\n\u2022 Metric: sum(rate(traces_spanmetrics_calls_total[5m]))\n\u2022 Tracks execution frequency of heartbeat, assignment poll, and HTTP API endpoints.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "fixedColor": "#E57373",
+            "mode": "fixed"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#E57373",
+                "value": null
+              }
+            ]
+          },
+          "unit": "ops"
+        }
+      },
+      "gridPos": {
+        "h": 5,
+        "w": 4,
+        "x": 8,
+        "y": 4
+      },
+      "id": 3,
+      "options": {
+        "colorMode": "value",
+        "graphMode": "area",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "auto"
+      },
+      "title": "Span Calls Velocity",
+      "type": "stat",
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "openautomate-prometheus"
+          },
+          "expr": "sum(rate(traces_spanmetrics_calls_total[5m]))",
+          "legendFormat": "Calls/s",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "openautomate-prometheus"
+      },
+      "description": "Inter-service request transaction throughput detected by the Tempo service graph generator.\n\n\u2022 Metric: sum(rate(traces_service_graph_request_total[5m]))\n\u2022 Represents caller-callee transactional edges across user, control-plane, and worker processes.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "fixedColor": "#B877D9",
+            "mode": "fixed"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#B877D9",
+                "value": null
+              }
+            ]
+          },
+          "unit": "ops"
+        }
+      },
+      "gridPos": {
+        "h": 5,
+        "w": 4,
+        "x": 12,
+        "y": 4
+      },
+      "id": 4,
+      "options": {
+        "colorMode": "value",
+        "graphMode": "area",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "auto"
+      },
+      "title": "Service Graph Request Rate",
+      "type": "stat",
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "openautomate-prometheus"
+          },
+          "expr": "sum(rate(traces_service_graph_request_total[5m]))",
+          "legendFormat": "Requests/s",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "openautomate-prometheus"
+      },
+      "description": "Failure rate detected on service graph transaction edges.\n\n\u2022 Normal: 0.0 ops/sec (Healthy)\n\u2022 Critical: > 0.0 ops/sec (Inter-service network, authorization, or internal 500 error)\n\u2022 Action: Drill down into Error Trace Explorer below to inspect failing span stack traces.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#73BF69",
+                "value": null
+              },
+              {
+                "color": "#F2495C",
+                "value": 0.001
+              }
+            ]
+          },
+          "unit": "ops"
+        }
+      },
+      "gridPos": {
+        "h": 5,
+        "w": 4,
+        "x": 16,
+        "y": 4
+      },
+      "id": 5,
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "auto"
+      },
+      "title": "Service Graph Failures",
+      "type": "stat",
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "openautomate-prometheus"
+          },
+          "expr": "sum(rate(traces_service_graph_request_failed_total[5m])) or vector(0)",
+          "legendFormat": "Failed Requests/s",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "openautomate-prometheus"
+      },
+      "description": "Spans dropped or refused by the OpenTelemetry Collector receiver due to invalid encoding or queue backpressure.\n\n\u2022 Normal: 0 ops/sec (Zero dropped spans)\n\u2022 Warning: > 0 ops/sec (Collector buffer full or malformed protobuf headers)",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#73BF69",
+                "value": null
+              },
+              {
+                "color": "#F2495C",
+                "value": 0.001
+              }
+            ]
+          },
+          "unit": "ops"
+        }
+      },
+      "gridPos": {
+        "h": 5,
+        "w": 4,
+        "x": 20,
+        "y": 4
+      },
+      "id": 6,
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "auto"
+      },
+      "title": "OTEL Receiver Drops",
+      "type": "stat",
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "openautomate-prometheus"
+          },
+          "expr": "sum(rate(otelcol_receiver_refused_spans_total[5m])) or vector(0)",
+          "legendFormat": "Refused Spans/s",
+          "refId": "A"
         }
       ]
     },
@@ -63,8 +419,132 @@
         "x": 0,
         "y": 9
       },
-      "id": 101,
-      "title": "Slow & Error Execution Traces",
+      "id": 102,
+      "title": "\u26a1 Service Graph & Span Execution Velocity",
+      "type": "row"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "openautomate-prometheus"
+      },
+      "description": "Throughput breakdown of active traced operations processed by the platform.\n\n\u2022 Distinguishes high-frequency worker heartbeats, task assignment polling, and user HTTP API invocations.\n\u2022 Sourced from Tempo spanmetrics generator.",
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 12,
+            "gradientMode": "opacity",
+            "lineInterpolation": "smooth",
+            "lineWidth": 2,
+            "spanNulls": true
+          },
+          "unit": "ops"
+        }
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 10
+      },
+      "id": 7,
+      "options": {
+        "legend": {
+          "calcs": [
+            "mean",
+            "max",
+            "lastNotNull"
+          ],
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "title": "Span Execution Velocity by Operation",
+      "type": "timeseries",
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "openautomate-prometheus"
+          },
+          "expr": "sum by (span_name) (rate(traces_spanmetrics_calls_total[5m]))",
+          "legendFormat": "{{span_name}}",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "openautomate-prometheus"
+      },
+      "description": "Transactional traffic rate flowing across service graph communication edges (Client -> Server).\n\n\u2022 Maps distributed microservice topology and identifies hot communication pathways.\n\u2022 Helps detect routing bottlenecks between user frontends and control plane backends.",
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 15,
+            "gradientMode": "opacity",
+            "lineInterpolation": "smooth",
+            "lineWidth": 2,
+            "spanNulls": true
+          },
+          "unit": "ops"
+        }
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 10
+      },
+      "id": 8,
+      "options": {
+        "legend": {
+          "calcs": [
+            "mean",
+            "max",
+            "lastNotNull"
+          ],
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "title": "Service Graph Cross-Service Transaction Velocity",
+      "type": "timeseries",
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "openautomate-prometheus"
+          },
+          "expr": "sum by (client, server) (rate(traces_service_graph_request_total[5m]))",
+          "legendFormat": "{{client}} \u2192 {{server}}",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 18
+      },
+      "id": 103,
+      "title": "\ud83d\udd0d Live Tempo Distributed Trace Stream (W3C Span Links)",
       "type": "row"
     },
     {
@@ -72,19 +552,212 @@
         "type": "tempo",
         "uid": "openautomate-tempo"
       },
+      "description": "Continuous live stream of distributed traces captured across all OpenAutomate microservices.\n\n\u2022 Click any Trace ID to open the interactive execution waterfall showing W3C traceparent links, child spans, and microsecond latencies.\n\u2022 Query: { resource.service.name =~ \".*\" }",
       "gridPos": {
         "h": 10,
         "w": 24,
         "x": 0,
-        "y": 10
+        "y": 19
       },
-      "id": 2,
-      "title": "Traces with Execution Errors (duration > 5s)",
+      "id": 9,
+      "title": "Live Distributed Trace Stream (Click Trace ID to Open Interactive Waterfall)",
       "type": "traces",
       "targets": [
         {
-          "query": "{ status = error && duration > 5s }",
+          "query": "{ resource.service.name =~ \".*\" }",
           "queryType": "traceql"
+        }
+      ]
+    },
+    {
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 29
+      },
+      "id": 104,
+      "title": "\u23f1\ufe0f Latency Outliers & Slow Operations (duration >= 5ms)",
+      "type": "row"
+    },
+    {
+      "datasource": {
+        "type": "tempo",
+        "uid": "openautomate-tempo"
+      },
+      "description": "Surfaces execution traces exceeding the 5ms baseline latency threshold.\n\n\u2022 Isolate operations undergoing database contention, lock waiting, or network round-trip delays.\n\u2022 Query: { duration >= 5ms }",
+      "gridPos": {
+        "h": 9,
+        "w": 24,
+        "x": 0,
+        "y": 30
+      },
+      "id": 10,
+      "title": "Latency Outliers & Slow Span Operations (duration >= 5ms)",
+      "type": "traces",
+      "targets": [
+        {
+          "query": "{ duration >= 5ms }",
+          "queryType": "traceql"
+        }
+      ]
+    },
+    {
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 39
+      },
+      "id": 105,
+      "title": "\ud83d\udee1\ufe0f OpenTelemetry Pipeline Buffer & Tail-Sampling Health",
+      "type": "row"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "openautomate-prometheus"
+      },
+      "description": "Real-time count of active distributed traces retained in the OpenTelemetry tail-sampling buffer awaiting completion.\n\n\u2022 Prevents premature trace flush before late-arriving asynchronous worker spans arrive.\n\u2022 Normal: Stable working buffer.",
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 15,
+            "gradientMode": "opacity",
+            "lineInterpolation": "smooth",
+            "lineWidth": 2,
+            "spanNulls": true
+          },
+          "unit": "short"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Traces in Tail-Sampling Buffer"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#48dbfb",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 7,
+        "w": 12,
+        "x": 0,
+        "y": 40
+      },
+      "id": 11,
+      "options": {
+        "legend": {
+          "calcs": [
+            "mean",
+            "max",
+            "lastNotNull"
+          ],
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "title": "Tail-Sampling Buffer Active Traces",
+      "type": "timeseries",
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "openautomate-prometheus"
+          },
+          "expr": "otelcol_processor_tail_sampling_sampling_traces_on_memory",
+          "legendFormat": "Traces in Tail-Sampling Buffer",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "openautomate-prometheus"
+      },
+      "description": "Volume of span metric telemetry generated by the Tempo metrics-generator.\n\n\u2022 Measures metrics generation throughput derived from ingested OpenTelemetry spans.\n\u2022 Confirms operational liveness of the metrics-generator background subsystem.",
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 15,
+            "gradientMode": "opacity",
+            "lineInterpolation": "smooth",
+            "lineWidth": 2,
+            "spanNulls": true
+          },
+          "unit": "Bps"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Spanmetrics Generation Rate"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#ff9f43",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 7,
+        "w": 12,
+        "x": 12,
+        "y": 40
+      },
+      "id": 12,
+      "options": {
+        "legend": {
+          "calcs": [
+            "mean",
+            "max",
+            "lastNotNull"
+          ],
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "title": "Tempo Spanmetrics Telemetry Data Rate",
+      "type": "timeseries",
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "openautomate-prometheus"
+          },
+          "expr": "rate(traces_spanmetrics_size_total[5m])",
+          "legendFormat": "Spanmetrics Generation Rate",
+          "refId": "A"
         }
       ]
     }
@@ -94,26 +767,16 @@
   "tags": [
     "openautomate",
     "tempo",
-    "traces"
+    "traces",
+    "opentelemetry",
+    "apm"
   ],
-  "templating": {
-    "list": [
-      {
-        "current": {
-          "text": "",
-          "value": ""
-        },
-        "name": "execution_id",
-        "type": "textbox"
-      }
-    ]
-  },
   "time": {
     "from": "now-1h",
     "to": "now"
   },
-  "timezone": "utc",
+  "timezone": "browser",
   "title": "Distributed Tracing & Tempo Trace Exploration",
   "uid": "oam-tempo-traces",
-  "version": 1
+  "version": 2
 }
