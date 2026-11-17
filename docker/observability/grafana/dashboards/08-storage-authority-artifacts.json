@@ -31,7 +31,7 @@
         "y": 0
       },
       "id": 100,
-      "title": "Daemon Liveness & Storage Throughput",
+      "title": "\ud83d\udcbe Dedicated Storage Authority Health & Executive Vital Signs",
       "type": "row"
     },
     {
@@ -39,42 +39,73 @@
         "type": "prometheus",
         "uid": "openautomate-prometheus"
       },
+      "description": "Monitors the operational health and accessibility of the Dedicated Artifact Storage Authority filesystem (/data/open-automate/artifacts).\n\n\u2022 Normal: 1 (HEALTHY / ONLINE)\n\u2022 Critical: 0 (ALERT 12: Filesystem unmounted, offline, or inaccessible by storage daemon).\n\u2022 Action: Verify host mountpoint integrity and storage daemon permissions.",
       "fieldConfig": {
         "defaults": {
           "mappings": [
             {
               "options": {
-                "1": {
-                  "color": "green",
-                  "text": "HEALTHY / ONLINE"
-                },
                 "0": {
                   "color": "red",
-                  "text": "UNRESPONSIVE (ALERT 12)"
+                  "index": 0,
+                  "text": "DOWN (ALERT 12)"
+                },
+                "1": {
+                  "color": "green",
+                  "index": 1,
+                  "text": "HEALTHY / ONLINE"
                 }
               },
               "type": "value"
             }
-          ]
+          ],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "green",
+                "value": 1
+              }
+            ]
+          }
         }
       },
       "gridPos": {
         "h": 5,
-        "w": 6,
+        "w": 4,
         "x": 0,
         "y": 1
       },
       "id": 1,
       "options": {
         "colorMode": "background",
-        "justifyMode": "center"
+        "graphMode": "none",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "auto"
       },
       "title": "Storage Authority Liveness",
       "type": "stat",
       "targets": [
         {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "openautomate-prometheus"
+          },
           "expr": "openautomate_storage_authority_up",
-          "legendFormat": "Daemon Liveness"
+          "legendFormat": "Storage Authority Liveness",
+          "refId": "A"
         }
       ]
     },
@@ -83,27 +114,61 @@
         "type": "prometheus",
         "uid": "openautomate-prometheus"
       },
+      "description": "Authoritative disk storage consumed by persistent test execution artifacts, traces, logs, and screenshots stored in /data/open-automate/artifacts.\n\n\u2022 Source: Periodic disk footprint calculation by inventory publisher.\n\u2022 Normal: Scales with active test suite retention policies.\n\u2022 Warning: Rapid uncontrolled accumulation indicative of orphan cleanup sweeper failure.",
       "fieldConfig": {
         "defaults": {
-          "custom": {
-            "drawStyle": "line"
+          "color": {
+            "mode": "palette-classic"
           },
-          "unit": "ops"
+          "custom": {},
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "blue",
+                "value": null
+              },
+              {
+                "color": "semi-dark-blue",
+                "value": 50000000000
+              }
+            ]
+          },
+          "unit": "decbytes"
         }
       },
       "gridPos": {
         "h": 5,
-        "w": 10,
-        "x": 6,
+        "w": 4,
+        "x": 4,
         "y": 1
       },
       "id": 2,
-      "title": "Storage Authority Operations (linkat, unlinkat, renameat2)",
-      "type": "timeseries",
+      "options": {
+        "colorMode": "value",
+        "graphMode": "area",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "auto"
+      },
+      "title": "Artifacts Storage Footprint",
+      "type": "stat",
       "targets": [
         {
-          "expr": "rate(openautomate_artifact_storage_operations_total[5m])",
-          "legendFormat": "{{operation}} ({{status}})"
+          "datasource": {
+            "type": "prometheus",
+            "uid": "openautomate-prometheus"
+          },
+          "expr": "openautomate_artifact_storage_disk_used_bytes",
+          "legendFormat": "Artifacts Disk Footprint",
+          "refId": "A"
         }
       ]
     },
@@ -112,28 +177,271 @@
         "type": "prometheus",
         "uid": "openautomate-prometheus"
       },
+      "description": "Primary NVMe storage pool utilization percentage for root partition hosting /data/open-automate.\n\n\u2022 Formula: 100 * (1 - (avail_bytes / size_bytes))\n\u2022 Normal: < 70% (Green)\n\u2022 Warning: 70% - 85% (Yellow)\n\u2022 Critical: > 85% (Red - Alert 15 Trigger)\n\u2022 Action: Execute artifact purge or extend physical volume.",
       "fieldConfig": {
         "defaults": {
-          "unit": "bytes"
+          "color": {
+            "mode": "thresholds"
+          },
+          "max": 100,
+          "min": 0,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 70
+              },
+              {
+                "color": "red",
+                "value": 85
+              }
+            ]
+          },
+          "unit": "percent"
         }
       },
       "gridPos": {
         "h": 5,
-        "w": 8,
-        "x": 16,
+        "w": 4,
+        "x": 8,
         "y": 1
       },
       "id": 3,
       "options": {
-        "colorMode": "value",
-        "graphMode": "area"
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "showThresholdLabels": false,
+        "showThresholdMarkers": true
       },
-      "title": "Artifacts Storage Disk Usage",
+      "title": "NVMe Storage Used %",
+      "type": "gauge",
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "openautomate-prometheus"
+          },
+          "expr": "100 * (1 - (node_filesystem_avail_bytes{mountpoint=\"/\"} / node_filesystem_size_bytes{mountpoint=\"/\"}))",
+          "legendFormat": "Root NVMe Saturation",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "openautomate-prometheus"
+      },
+      "description": "Available writable disk space reported by the Spring Boot Control Plane storage driver.\n\n\u2022 Source: Actuator disk_free_bytes\n\u2022 Normal: > 50 GB\n\u2022 Warning: < 20 GB (Impending storage throttling)\n\u2022 Critical: < 5 GB (Storage writes will be rejected)",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 21474836480
+              },
+              {
+                "color": "green",
+                "value": 53687091200
+              }
+            ]
+          },
+          "unit": "decbytes"
+        }
+      },
+      "gridPos": {
+        "h": 5,
+        "w": 4,
+        "x": 12,
+        "y": 1
+      },
+      "id": 4,
+      "options": {
+        "colorMode": "value",
+        "graphMode": "area",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "auto"
+      },
+      "title": "Free Disk Headroom",
       "type": "stat",
       "targets": [
         {
-          "expr": "openautomate_artifact_storage_disk_used_bytes",
-          "legendFormat": "Used Bytes"
+          "datasource": {
+            "type": "prometheus",
+            "uid": "openautomate-prometheus"
+          },
+          "expr": "disk_free_bytes",
+          "legendFormat": "Available Headroom",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "openautomate-prometheus"
+      },
+      "description": "Active in-flight staging upload leases currently streaming or waiting for validation in /data/open-automate/artifacts/staging.\n\n\u2022 Normal: 0 to concurrent test executions\n\u2022 Warning: > 100 sustained (possible worker upload lease abandonment)",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 50
+              },
+              {
+                "color": "red",
+                "value": 100
+              }
+            ]
+          },
+          "unit": "short"
+        }
+      },
+      "gridPos": {
+        "h": 5,
+        "w": 4,
+        "x": 16,
+        "y": 1
+      },
+      "id": 5,
+      "options": {
+        "colorMode": "value",
+        "graphMode": "area",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "auto"
+      },
+      "title": "Active Upload Leases",
+      "type": "stat",
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "openautomate-prometheus"
+          },
+          "expr": "openautomate_artifact_upload_lease_active_count",
+          "legendFormat": "Active Leases",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "openautomate-prometheus"
+      },
+      "description": "Artifacts staged for automated deletion (tombstones) and quarantine rejections (Dead Letter Queue - DLQ).\n\n\u2022 Tombstones: Soft-deleted artifacts pending background asynchronous purge.\n\u2022 DLQ: Artifacts failing checksum validation, corrupted during upload, or rejected.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 10
+              },
+              {
+                "color": "red",
+                "value": 50
+              }
+            ]
+          },
+          "unit": "short"
+        }
+      },
+      "gridPos": {
+        "h": 5,
+        "w": 4,
+        "x": 20,
+        "y": 1
+      },
+      "id": 6,
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "auto"
+      },
+      "title": "Tombstones & DLQ Count",
+      "type": "stat",
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "openautomate-prometheus"
+          },
+          "expr": "openautomate_artifact_tombstones_count",
+          "legendFormat": "Tombstones Pending Purge",
+          "refId": "A"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "openautomate-prometheus"
+          },
+          "expr": "openautomate_artifact_dlq_count",
+          "legendFormat": "DLQ Quarantined",
+          "refId": "B"
         }
       ]
     },
@@ -146,7 +454,7 @@
         "y": 6
       },
       "id": 101,
-      "title": "Upload Leases & Orphan Sweeper Lifecycles",
+      "title": "\u26a1 Physical Storage I/O Operations & Throughput",
       "type": "row"
     },
     {
@@ -154,57 +462,94 @@
         "type": "prometheus",
         "uid": "openautomate-prometheus"
       },
+      "description": "Continuous data throughput transfer rate (read and write) on physical storage device /dev/sda hosting the OpenAutomate data store.\n\n\u2022 Formula: rate(node_disk_read_bytes_total[5m]) and rate(node_disk_written_bytes_total[5m])\n\u2022 Normal: Baseline 0.5 - 10 MB/s; bursts up to 250 MB/s during test suite parallel artifact ingestion.",
       "fieldConfig": {
         "defaults": {
           "custom": {
-            "drawStyle": "line"
+            "drawStyle": "line",
+            "lineInterpolation": "smooth",
+            "lineWidth": 2,
+            "fillOpacity": 15,
+            "gradientMode": "opacity"
           },
-          "unit": "s"
-        }
+          "unit": "Bps"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Disk Read Throughput"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#3274D9",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Disk Write Throughput"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#56A64B",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          }
+        ]
       },
       "gridPos": {
-        "h": 6,
-        "w": 12,
+        "h": 8,
+        "w": 10,
         "x": 0,
         "y": 7
       },
-      "id": 4,
-      "title": "Storage Socket Call Duration (p95)",
+      "id": 7,
+      "options": {
+        "legend": {
+          "calcs": [
+            "mean",
+            "max",
+            "lastNotNull"
+          ],
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "title": "Storage Read & Write Throughput",
       "type": "timeseries",
       "targets": [
         {
-          "expr": "histogram_quantile(0.95, rate(openautomate_storage_authority_latency_seconds_bucket[5m]))",
-          "legendFormat": "p95 Latency"
-        }
-      ]
-    },
-    {
-      "datasource": {
-        "type": "prometheus",
-        "uid": "openautomate-prometheus"
-      },
-      "fieldConfig": {
-        "defaults": {
-          "unit": "short"
-        }
-      },
-      "gridPos": {
-        "h": 6,
-        "w": 6,
-        "x": 12,
-        "y": 7
-      },
-      "id": 5,
-      "options": {
-        "colorMode": "value",
-        "graphMode": "area"
-      },
-      "title": "Active Upload Leases",
-      "type": "stat",
-      "targets": [
+          "datasource": {
+            "type": "prometheus",
+            "uid": "openautomate-prometheus"
+          },
+          "expr": "rate(node_disk_read_bytes_total{device=\"sda\"}[5m])",
+          "legendFormat": "Disk Read Throughput",
+          "refId": "A"
+        },
         {
-          "expr": "openautomate_artifact_upload_lease_active_count",
-          "legendFormat": "Active Leases"
+          "datasource": {
+            "type": "prometheus",
+            "uid": "openautomate-prometheus"
+          },
+          "expr": "rate(node_disk_written_bytes_total{device=\"sda\"}[5m])",
+          "legendFormat": "Disk Write Throughput",
+          "refId": "B"
         }
       ]
     },
@@ -213,27 +558,1060 @@
         "type": "prometheus",
         "uid": "openautomate-prometheus"
       },
+      "description": "Storage controller Input/Output Operations Per Second (IOPS) for read and write requests on /dev/sda.\n\n\u2022 Formula: rate(node_disk_reads_completed_total[5m]) and rate(node_disk_writes_completed_total[5m])\n\u2022 Indicates raw transaction frequency of artifact creation, metadata indexing, and logging.",
       "fieldConfig": {
         "defaults": {
           "custom": {
-            "drawStyle": "line"
+            "drawStyle": "line",
+            "lineInterpolation": "smooth",
+            "lineWidth": 2,
+            "fillOpacity": 10,
+            "gradientMode": "opacity"
           },
-          "unit": "ops"
+          "unit": "iops"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Read IOPS"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#00d2d3",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Write IOPS"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#ff9f43",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 10,
+        "y": 7
+      },
+      "id": 8,
+      "options": {
+        "legend": {
+          "calcs": [
+            "mean",
+            "max",
+            "lastNotNull"
+          ],
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "title": "Storage Controller IOPS (Read vs Write)",
+      "type": "timeseries",
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "openautomate-prometheus"
+          },
+          "expr": "rate(node_disk_reads_completed_total{device=\"sda\"}[5m])",
+          "legendFormat": "Read IOPS",
+          "refId": "A"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "openautomate-prometheus"
+          },
+          "expr": "rate(node_disk_writes_completed_total{device=\"sda\"}[5m])",
+          "legendFormat": "Write IOPS",
+          "refId": "B"
+        }
+      ]
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "openautomate-prometheus"
+      },
+      "description": "Percentage of wall-clock time the storage subsystem was actively servicing I/O requests (%util).\n\n\u2022 Formula: rate(node_disk_io_time_seconds_total{device=\"sda\"}[5m]) * 100\n\u2022 Normal: < 30% (Optimal NVMe headroom)\n\u2022 Warning: 30% - 70% (Heavy concurrent batch processing)\n\u2022 Critical: > 80% (Storage bottleneck / I/O saturation)",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "max": 100,
+          "min": 0,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 30
+              },
+              {
+                "color": "red",
+                "value": 75
+              }
+            ]
+          },
+          "unit": "percent"
         }
       },
       "gridPos": {
-        "h": 6,
+        "h": 8,
         "w": 6,
         "x": 18,
         "y": 7
       },
-      "id": 6,
-      "title": "Orphan Reconciliation Purges",
+      "id": 9,
+      "options": {
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "showThresholdLabels": false,
+        "showThresholdMarkers": true
+      },
+      "title": "Storage Active Busy Utilization %",
+      "type": "gauge",
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "openautomate-prometheus"
+          },
+          "expr": "rate(node_disk_io_time_seconds_total{device=\"sda\"}[5m]) * 100",
+          "legendFormat": "sda %util",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 15
+      },
+      "id": 102,
+      "title": "\u23f1\ufe0f Storage I/O Latency & Disk Response Times",
+      "type": "row"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "openautomate-prometheus"
+      },
+      "description": "Average storage service time per read and write I/O operation in milliseconds.\n\n\u2022 Formula: (rate(read_time_seconds) / rate(reads_completed)) * 1000\n\u2022 Normal: < 2.0 ms on NVMe\n\u2022 Warning: 5.0 - 20.0 ms\n\u2022 Critical: > 20.0 ms (Disk controller queue delay / flash write exhaustion)",
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "smooth",
+            "lineWidth": 2,
+            "fillOpacity": 12,
+            "gradientMode": "opacity"
+          },
+          "unit": "ms"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Read Latency (ms)"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#10ac84",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Write Latency (ms)"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#ee5253",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 16
+      },
+      "id": 10,
+      "options": {
+        "legend": {
+          "calcs": [
+            "mean",
+            "max",
+            "lastNotNull"
+          ],
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "title": "Physical Storage Read & Write Latency",
       "type": "timeseries",
       "targets": [
         {
-          "expr": "rate(openautomate_artifact_reconciliation_orphans_purged_total[1h])",
-          "legendFormat": "{{status}}"
+          "datasource": {
+            "type": "prometheus",
+            "uid": "openautomate-prometheus"
+          },
+          "expr": "(rate(node_disk_read_time_seconds_total{device=\"sda\"}[5m]) / clamp_min(rate(node_disk_reads_completed_total{device=\"sda\"}[5m]), 0.001)) * 1000",
+          "legendFormat": "Read Latency (ms)",
+          "refId": "A"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "openautomate-prometheus"
+          },
+          "expr": "(rate(node_disk_write_time_seconds_total{device=\"sda\"}[5m]) / clamp_min(rate(node_disk_writes_completed_total{device=\"sda\"}[5m]), 0.001)) * 1000",
+          "legendFormat": "Write Latency (ms)",
+          "refId": "B"
+        }
+      ]
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "openautomate-prometheus"
+      },
+      "description": "Weighted I/O time measures both queue length and request duration on the storage driver.\n\n\u2022 Formula: rate(node_disk_io_time_weighted_seconds_total{device=\"sda\"}[5m])\n\u2022 Spikes indicate deep I/O queues and NVMe bus backpressure during large test artifact serialization.",
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "smooth",
+            "lineWidth": 2,
+            "fillOpacity": 15,
+            "gradientMode": "opacity"
+          },
+          "unit": "s"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Weighted I/O Queue Time"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#f368e0",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 16
+      },
+      "id": 11,
+      "options": {
+        "legend": {
+          "calcs": [
+            "mean",
+            "max",
+            "lastNotNull"
+          ],
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "title": "I/O Weighted Queue Duration & Backpressure",
+      "type": "timeseries",
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "openautomate-prometheus"
+          },
+          "expr": "rate(node_disk_io_time_weighted_seconds_total{device=\"sda\"}[5m])",
+          "legendFormat": "Weighted I/O Queue Time",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 24
+      },
+      "id": 103,
+      "title": "\ud83d\uddc4\ufe0f Filesystem Allocation & Mountpoint Space Authority",
+      "type": "row"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "openautomate-prometheus"
+      },
+      "description": "Authoritative capacity, available headroom, and inode saturation across all persistent host filesystems.\n\n\u2022 Identifies volume saturation and prevents inode exhaustion on high-density artifact partitions.",
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "displayMode": "auto"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Total Size"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "decbytes"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Available"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "decbytes"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Usage %"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "custom.displayMode",
+                "value": "gradient-gauge"
+              },
+              {
+                "id": "min",
+                "value": 0
+              },
+              {
+                "id": "max",
+                "value": 100
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "green",
+                      "value": null
+                    },
+                    {
+                      "color": "yellow",
+                      "value": 70
+                    },
+                    {
+                      "color": "red",
+                      "value": 85
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Free Inodes %"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "custom.displayMode",
+                "value": "color-text"
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "red",
+                      "value": null
+                    },
+                    {
+                      "color": "yellow",
+                      "value": 15
+                    },
+                    {
+                      "color": "green",
+                      "value": 30
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 7,
+        "w": 14,
+        "x": 0,
+        "y": 25
+      },
+      "id": 12,
+      "options": {
+        "footer": {
+          "countRows": false,
+          "enablePagination": false,
+          "fields": "",
+          "reducer": [
+            "sum"
+          ],
+          "show": false
+        },
+        "showHeader": true,
+        "sortBy": [
+          {
+            "desc": true,
+            "displayName": "Usage %"
+          }
+        ]
+      },
+      "title": "Authoritative Filesystem Capacity & Inodes Summary",
+      "transformations": [
+        {
+          "id": "labelsToFields",
+          "options": {
+            "valueLabel": "mountpoint"
+          }
+        },
+        {
+          "id": "merge",
+          "options": {}
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true,
+              "__name__": true,
+              "device": true,
+              "fstype": true,
+              "instance": true,
+              "job": true
+            },
+            "renameByName": {
+              "Value #Total": "Total Size",
+              "Value #Avail": "Available",
+              "Value #Usage": "Usage %",
+              "Value #Inodes": "Free Inodes %",
+              "mountpoint": "Mountpoint"
+            }
+          }
+        }
+      ],
+      "type": "table",
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "openautomate-prometheus"
+          },
+          "expr": "node_filesystem_size_bytes{fstype!~\"tmpfs|overlay|nsfs\"}",
+          "format": "table",
+          "instant": true,
+          "legendFormat": "{{mountpoint}} Total",
+          "refId": "Total"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "openautomate-prometheus"
+          },
+          "expr": "node_filesystem_avail_bytes{fstype!~\"tmpfs|overlay|nsfs\"}",
+          "format": "table",
+          "instant": true,
+          "legendFormat": "{{mountpoint}} Avail",
+          "refId": "Avail"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "openautomate-prometheus"
+          },
+          "expr": "100 * (1 - (node_filesystem_avail_bytes{fstype!~\"tmpfs|overlay|nsfs\"} / node_filesystem_size_bytes{fstype!~\"tmpfs|overlay|nsfs\"}))",
+          "format": "table",
+          "instant": true,
+          "legendFormat": "{{mountpoint}} Usage",
+          "refId": "Usage"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "openautomate-prometheus"
+          },
+          "expr": "100 * (node_filesystem_files_free{fstype!~\"tmpfs|overlay|nsfs\"} / node_filesystem_files{fstype!~\"tmpfs|overlay|nsfs\"})",
+          "format": "table",
+          "instant": true,
+          "legendFormat": "{{mountpoint}} Inodes",
+          "refId": "Inodes"
+        }
+      ]
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "openautomate-prometheus"
+      },
+      "description": "Comparative breakdown of disk allocation across OpenAutomate persistent tiers:\n\n\u2022 Test Artifacts Footprint (/data/open-automate/artifacts)\n\u2022 PostgreSQL Database Footprint (openautomate relational store)\n\u2022 RabbitMQ Available Storage Headroom\n\u2022 Total Host Primary Partition Usage",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 50000000000
+              },
+              {
+                "color": "red",
+                "value": 150000000000
+              }
+            ]
+          },
+          "unit": "decbytes"
+        }
+      },
+      "gridPos": {
+        "h": 7,
+        "w": 10,
+        "x": 14,
+        "y": 25
+      },
+      "id": 13,
+      "options": {
+        "displayMode": "gradient",
+        "orientation": "horizontal",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "showUnfilled": true
+      },
+      "title": "Persistent Storage Distribution Across Application Tiers",
+      "type": "bargauge",
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "openautomate-prometheus"
+          },
+          "expr": "openautomate_artifact_storage_disk_used_bytes",
+          "legendFormat": "Persistent Test Artifacts",
+          "refId": "A"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "openautomate-prometheus"
+          },
+          "expr": "pg_database_size_bytes{datname=\"openautomate\"}",
+          "legendFormat": "PostgreSQL Database Store",
+          "refId": "B"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "openautomate-prometheus"
+          },
+          "expr": "rabbitmq_disk_space_available_bytes",
+          "legendFormat": "RabbitMQ Available Disk Headroom",
+          "refId": "C"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "openautomate-prometheus"
+          },
+          "expr": "node_filesystem_size_bytes{mountpoint=\"/\"} - node_filesystem_avail_bytes{mountpoint=\"/\"}",
+          "legendFormat": "Total Host NVMe Used",
+          "refId": "D"
+        }
+      ]
+    },
+    {
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 32
+      },
+      "id": 104,
+      "title": "\ud83d\udd04 Artifact Lifecycle, Staging Queues & Database Storage",
+      "type": "row"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "openautomate-prometheus"
+      },
+      "description": "Real-time count of files in the authoritative storage authority subdirectories:\n\n\u2022 Executions (/data/open-automate/artifacts/executions): Published test run logs and evidence.\n\u2022 Staging (/data/open-automate/artifacts/staging): Active worker multipart uploads.\n\u2022 Tombstone (/data/open-automate/artifacts/tombstone): Artifacts pending background orphan sweep.\n\u2022 DLQ (/data/open-automate/artifacts/dlq): Quarantined rejects.",
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "smooth",
+            "lineWidth": 2,
+            "fillOpacity": 15,
+            "gradientMode": "opacity"
+          },
+          "unit": "short"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Published Executions"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#2ed573",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "In-Flight Staging Leases"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#1e90ff",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Tombstones Pending Purge"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#ffa502",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "DLQ Quarantined"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#ff4757",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 0,
+        "y": 33
+      },
+      "id": 14,
+      "options": {
+        "legend": {
+          "calcs": [
+            "lastNotNull",
+            "max"
+          ],
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "title": "Artifacts Directory Item Distribution",
+      "type": "timeseries",
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "openautomate-prometheus"
+          },
+          "expr": "openautomate_artifact_executions_count",
+          "legendFormat": "Published Executions",
+          "refId": "A"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "openautomate-prometheus"
+          },
+          "expr": "openautomate_artifact_upload_lease_active_count",
+          "legendFormat": "In-Flight Staging Leases",
+          "refId": "B"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "openautomate-prometheus"
+          },
+          "expr": "openautomate_artifact_tombstones_count",
+          "legendFormat": "Tombstones Pending Purge",
+          "refId": "C"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "openautomate-prometheus"
+          },
+          "expr": "openautomate_artifact_dlq_count",
+          "legendFormat": "DLQ Quarantined",
+          "refId": "D"
+        }
+      ]
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "openautomate-prometheus"
+      },
+      "description": "Relational storage growth and transaction commit/rollback velocity of the PostgreSQL openautomate database.\n\n\u2022 Normal: Consistent commit velocity matching API workload with zero or minimal rollbacks.\n\u2022 Monitors DB growth alongside filesystem artifact growth.",
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "smooth",
+            "lineWidth": 2,
+            "fillOpacity": 10,
+            "gradientMode": "opacity"
+          },
+          "unit": "decbytes"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Database Size"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#9b59b6",
+                  "mode": "fixed"
+                }
+              },
+              {
+                "id": "unit",
+                "value": "decbytes"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Commit Velocity (tx/s)"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#2ecc71",
+                  "mode": "fixed"
+                }
+              },
+              {
+                "id": "custom.axisPlacement",
+                "value": "right"
+              },
+              {
+                "id": "unit",
+                "value": "ops"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Rollback Velocity (tx/s)"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#e74c3c",
+                  "mode": "fixed"
+                }
+              },
+              {
+                "id": "custom.axisPlacement",
+                "value": "right"
+              },
+              {
+                "id": "unit",
+                "value": "ops"
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 10,
+        "x": 8,
+        "y": 33
+      },
+      "id": 15,
+      "options": {
+        "legend": {
+          "calcs": [
+            "mean",
+            "max",
+            "lastNotNull"
+          ],
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "title": "PostgreSQL Storage Growth & Transaction Velocity",
+      "type": "timeseries",
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "openautomate-prometheus"
+          },
+          "expr": "pg_database_size_bytes{datname=\"openautomate\"}",
+          "legendFormat": "Database Size",
+          "refId": "A"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "openautomate-prometheus"
+          },
+          "expr": "rate(pg_stat_database_xact_commit{datname=\"openautomate\"}[5m])",
+          "legendFormat": "Commit Velocity (tx/s)",
+          "refId": "B"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "openautomate-prometheus"
+          },
+          "expr": "rate(pg_stat_database_xact_rollback{datname=\"openautomate\"}[5m])",
+          "legendFormat": "Rollback Velocity (tx/s)",
+          "refId": "C"
+        }
+      ]
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "openautomate-prometheus"
+      },
+      "description": "Total open file handles and socket descriptors utilized by OpenAutomate microservices and host operating system.\n\n\u2022 App Open FDs: File descriptors held by control-plane and worker instances.\n\u2022 Kernel Allocated FDs: Total system-wide allocated file descriptors against kernel maximum.\n\u2022 Normal: Stable plateau. Linear upward drift indicates file handle leakage during file streaming.",
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "smooth",
+            "lineWidth": 2,
+            "fillOpacity": 12,
+            "gradientMode": "opacity"
+          },
+          "unit": "short"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "App Open File Handles"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#48dbfb",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Kernel Allocated FDs"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#ff6b6b",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 6,
+        "x": 18,
+        "y": 33
+      },
+      "id": 16,
+      "options": {
+        "legend": {
+          "calcs": [
+            "mean",
+            "max",
+            "lastNotNull"
+          ],
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "title": "Open File Descriptors & Storage Handles",
+      "type": "timeseries",
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "openautomate-prometheus"
+          },
+          "expr": "sum(process_files_open_files{job=~\"openautomate.*\"})",
+          "legendFormat": "App Open File Handles",
+          "refId": "A"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "openautomate-prometheus"
+          },
+          "expr": "node_filefd_allocated",
+          "legendFormat": "Kernel Allocated FDs",
+          "refId": "B"
         }
       ]
     }
@@ -243,14 +1621,15 @@
   "tags": [
     "openautomate",
     "storage",
-    "artifacts"
+    "artifacts",
+    "nvme"
   ],
   "time": {
     "from": "now-6h",
     "to": "now"
   },
-  "timezone": "utc",
+  "timezone": "browser",
   "title": "Dedicated Storage Authority & Persistent Artifacts",
   "uid": "oam-storage-auth",
-  "version": 1
+  "version": 2
 }

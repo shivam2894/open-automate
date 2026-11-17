@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # ==============================================================================
-# OpenAutomate Phase 07: Independent Host Inventory Publisher
-# Sourced from /etc/openautomate/inventory.json
+# OpenAutomate Phase 07: Independent Host Inventory & Storage Publisher
+# Sourced from /etc/openautomate/inventory.json & /data/open-automate/artifacts
 # Atomically generates /var/lib/node_exporter/textfile_collector/inventory.prom
 # ==============================================================================
 set -euo pipefail
@@ -25,6 +25,24 @@ CAPACITY_STATE=$(grep -o '"worker_grid_capacity_state"[[:space:]]*:[[:space:]]*[
 DESIRED_WORKERS=$(grep -o '"worker_grid_desired_workers"[[:space:]]*:[[:space:]]*[0-9]*' "${INVENTORY_FILE}" | cut -d: -f2 | tr -d ' ' || echo 0)
 LAST_REFRESH_EPOCH=$(date +%s)
 
+# Artifact Storage Authority Metrics
+ARTIFACTS_DIR="${OPENAUTOMATE_ARTIFACTS_DIR:-/data/open-automate/artifacts}"
+if [[ -d "${ARTIFACTS_DIR}" ]]; then
+    STORAGE_AUTH_UP=1
+    ARTIFACT_DISK_BYTES=$(du -s -B1 "${ARTIFACTS_DIR}" 2>/dev/null | awk '{print $1}' || echo 0)
+    ACTIVE_LEASES=$(find "${ARTIFACTS_DIR}/staging" -type f 2>/dev/null | wc -l || echo 0)
+    EXECUTIONS_COUNT=$(find "${ARTIFACTS_DIR}/executions" -type f 2>/dev/null | wc -l || echo 0)
+    TOMBSTONES_COUNT=$(find "${ARTIFACTS_DIR}/tombstone" -type f 2>/dev/null | wc -l || echo 0)
+    DLQ_COUNT=$(find "${ARTIFACTS_DIR}/dlq" -type f 2>/dev/null | wc -l || echo 0)
+else
+    STORAGE_AUTH_UP=0
+    ARTIFACT_DISK_BYTES=0
+    ACTIVE_LEASES=0
+    EXECUTIONS_COUNT=0
+    TOMBSTONES_COUNT=0
+    DLQ_COUNT=0
+fi
+
 # Format Prometheus metrics
 cat <<EOF > "${TEMP_FILE}"
 # HELP openautomate_inventory_controlplane_expected_nodes Authoritative count of expected Control Plane instances configured for deployment topology
@@ -42,9 +60,26 @@ openautomate_inventory_last_refresh_seconds 0
 # HELP openautomate_inventory_last_refresh_epoch Unix epoch timestamp of last successful inventory publication
 # TYPE openautomate_inventory_last_refresh_epoch gauge
 openautomate_inventory_last_refresh_epoch ${LAST_REFRESH_EPOCH}
+# HELP openautomate_storage_authority_up Liveness status of Dedicated Artifact Storage Authority filesystem (1=healthy, 0=unresponsive)
+# TYPE openautomate_storage_authority_up gauge
+openautomate_storage_authority_up ${STORAGE_AUTH_UP}
+# HELP openautomate_artifact_storage_disk_used_bytes Total disk space consumed by persistent test execution artifacts in bytes
+# TYPE openautomate_artifact_storage_disk_used_bytes gauge
+openautomate_artifact_storage_disk_used_bytes ${ARTIFACT_DISK_BYTES}
+# HELP openautomate_artifact_upload_lease_active_count Count of active in-flight staging upload leases
+# TYPE openautomate_artifact_upload_lease_active_count gauge
+openautomate_artifact_upload_lease_active_count ${ACTIVE_LEASES}
+# HELP openautomate_artifact_executions_count Published execution artifacts stored on authoritative storage
+# TYPE openautomate_artifact_executions_count gauge
+openautomate_artifact_executions_count ${EXECUTIONS_COUNT}
+# HELP openautomate_artifact_tombstones_count Tombstoned artifacts pending orphan reconciliation purge
+# TYPE openautomate_artifact_tombstones_count gauge
+openautomate_artifact_tombstones_count ${TOMBSTONES_COUNT}
+# HELP openautomate_artifact_dlq_count Dead letter queue artifacts rejected during ingestion
+# TYPE openautomate_artifact_dlq_count gauge
+openautomate_artifact_dlq_count ${DLQ_COUNT}
 EOF
 
 # Atomic rename to prevent partial reads by Node Exporter
 mv -f "${TEMP_FILE}" "${OUTPUT_FILE}"
-echo "Published independent host inventory to ${OUTPUT_FILE} (nodes=${EXPECTED_NODES}, mode=${TOPOLOGY_MODE}, capacity=${CAPACITY_STATE}, desired=${DESIRED_WORKERS})"
-
+echo "Published independent host inventory & storage metrics to ${OUTPUT_FILE} (nodes=${EXPECTED_NODES}, capacity=${CAPACITY_STATE}, storage_up=${STORAGE_AUTH_UP})"
