@@ -334,6 +334,7 @@ services:
     security_opt:
       - no-new-privileges:true
     read_only: true
+    ipc: host
     shm_size: '2gb'
     sysctls:
       net.ipv6.conf.all.disable_ipv6: 1
@@ -341,7 +342,7 @@ services:
     tmpfs:
       - /tmp:rw,nosuid,nodev,size=1024m
       - /opt/openautomate/worker/tmp:rw,nosuid,nodev,size=512m,uid=10001,gid=10001,mode=0755
-      - /home/workeruser/.cache:rw,nosuid,nodev,size=1024m,uid=10001,gid=10001,mode=0755
+      - /home/workeruser:rw,nosuid,nodev,size=1024m,uid=10001,gid=10001,mode=0755
     environment:
       OPENAUTOMATE_WORKER_ID: worker-node-01
       OPENAUTOMATE_WORKER_CONTROL_PLANE_URL: http://172.22.0.2:8080
@@ -398,6 +399,7 @@ services:
     security_opt:
       - no-new-privileges:true
     read_only: true
+    ipc: host
     shm_size: '2gb'
     sysctls:
       net.ipv6.conf.all.disable_ipv6: 1
@@ -405,7 +407,7 @@ services:
     tmpfs:
       - /tmp:rw,nosuid,nodev,size=1024m
       - /opt/openautomate/worker/tmp:rw,nosuid,nodev,size=512m,uid=10001,gid=10001,mode=0755
-      - /home/workeruser/.cache:rw,nosuid,nodev,size=1024m,uid=10001,gid=10001,mode=0755
+      - /home/workeruser:rw,nosuid,nodev,size=1024m,uid=10001,gid=10001,mode=0755
     environment:
       OPENAUTOMATE_WORKER_ID: worker-node-02
       OPENAUTOMATE_WORKER_CONTROL_PLANE_URL: http://172.22.0.2:8080
@@ -462,6 +464,7 @@ services:
     security_opt:
       - no-new-privileges:true
     read_only: true
+    ipc: host
     shm_size: '2gb'
     sysctls:
       net.ipv6.conf.all.disable_ipv6: 1
@@ -469,7 +472,7 @@ services:
     tmpfs:
       - /tmp:rw,nosuid,nodev,size=1024m
       - /opt/openautomate/worker/tmp:rw,nosuid,nodev,size=512m,uid=10001,gid=10001,mode=0755
-      - /home/workeruser/.cache:rw,nosuid,nodev,size=1024m,uid=10001,gid=10001,mode=0755
+      - /home/workeruser:rw,nosuid,nodev,size=1024m,uid=10001,gid=10001,mode=0755
     environment:
       OPENAUTOMATE_WORKER_ID: worker-node-03
       OPENAUTOMATE_WORKER_CONTROL_PLANE_URL: http://172.22.0.2:8080

@@ -3,6 +3,7 @@ import {
   Search,
   ShieldAlert,
   RefreshCw,
+  Info,
 } from 'lucide-react';
 import {
   fetchIncidents,
@@ -12,6 +13,57 @@ import {
   closeIncident,
   IncidentRecord,
 } from '../../api/adminIncidents';
+
+interface InfoTooltipProps {
+  title?: string;
+  description: string;
+  align?: 'left' | 'right' | 'center';
+  position?: 'top' | 'bottom';
+}
+
+export const InfoTooltip: React.FC<InfoTooltipProps> = ({
+  title,
+  description,
+  align = 'center',
+  position = 'bottom',
+}) => {
+  const alignClasses = {
+    left: 'left-0',
+    right: 'right-0',
+    center: 'left-1/2 -translate-x-1/2',
+  }[align];
+
+  const posClasses =
+    position === 'bottom'
+      ? 'top-full mt-2'
+      : 'bottom-full mb-2';
+
+  return (
+    <div className="relative group inline-flex items-center select-none ml-1.5 align-middle">
+      <span
+        tabIndex={0}
+        role="button"
+        aria-label={title || 'Information'}
+        className="cursor-help text-muted-foreground hover:text-amber-400 transition-colors p-0.5 rounded hover:bg-surface-raised focus:outline-none focus:ring-1 focus:ring-amber-500/40 inline-flex items-center"
+      >
+        <Info className="w-4 h-4" />
+      </span>
+
+      <div
+        role="tooltip"
+        className={`absolute ${posClasses} hidden group-hover:block group-focus-within:block z-50 w-80 sm:w-96 p-3.5 rounded-xl bg-slate-950/95 border border-slate-700/80 text-xs text-slate-300 shadow-2xl backdrop-blur-md pointer-events-none transition-all duration-150 ${alignClasses}`}
+      >
+        {title && (
+          <div className="font-semibold text-white mb-2 flex items-center gap-1.5 text-xs border-b border-slate-800/90 pb-1.5">
+            <span className="w-2 h-2 rounded-full bg-amber-400" />
+            <span>{title}</span>
+          </div>
+        )}
+        <p className="leading-relaxed text-[11px] text-slate-300 font-normal">{description}</p>
+      </div>
+    </div>
+  );
+};
 
 export const IncidentsPage: React.FC = () => {
   const [incidents, setIncidents] = useState<IncidentRecord[]>([]);
@@ -108,7 +160,13 @@ export const IncidentsPage: React.FC = () => {
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-foreground flex items-center gap-2">
             <ShieldAlert className="w-6 h-6 text-amber-500" />
-            Infrastructure Incident Center
+            <span>Infrastructure Incident Center</span>
+            <InfoTooltip
+              title="Infrastructure Incident Command & Alert Ledger"
+              description="Authoritative operational center bridging Prometheus Alertmanager alerts into durable PostgreSQL incident ledgers. Provides real-time cluster health anomaly ingestion, SHA-256 fingerprint deduplication, incident lifecycle triage (Ack, Investigate, Resolve, Close), SLA/SLO breach tracking, and audit-compliant post-mortem history across all platform services, databases, and browser worker nodes."
+              align="left"
+              position="bottom"
+            />
           </h1>
           <p className="text-sm text-muted-foreground mt-1">
             Authoritative durable incident management bridging Alertmanager alerts with PostgreSQL records.

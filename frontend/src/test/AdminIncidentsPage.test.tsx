@@ -54,6 +54,7 @@ describe('IncidentsPage (Phase 08 Incident Center)', () => {
   it('renders page header, incident list, and status badges', async () => {
     render(<IncidentsPage />);
     expect(screen.getByText('Infrastructure Incident Center')).toBeInTheDocument();
+    expect(screen.getByText('Infrastructure Incident Command & Alert Ledger')).toBeInTheDocument();
 
     await waitFor(() => {
       expect(screen.getByText('High CPU Spike on Worker Fleet')).toBeInTheDocument();
