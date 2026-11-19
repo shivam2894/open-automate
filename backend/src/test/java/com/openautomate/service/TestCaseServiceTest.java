@@ -170,11 +170,14 @@ class TestCaseServiceTest {
     void shouldValidateSavedTestCaseAgainstObjectRepository() {
         // Create an object in p1
         TestObject testObject = new TestObject(
-                "1.0",
+                "2.0",
                 "obj-btn",
                 "SubmitButton",
                 null,
                 "Checkout",
+                com.openautomate.model.TargetScope.ROOT_DOCUMENT,
+                false,
+                List.of(),
                 List.of(new TestObjectLocator("loc-1", LocatorStrategy.CSS, "button.submit", 1, true, false)),
                 Instant.now().toString(),
                 Instant.now().toString()

@@ -803,11 +803,14 @@ public class WebRecorderSessionWorker {
         String objectName = sessionService.generateObjectName(metadata, session.getCapturedObjects().size() + 1);
 
         TestObject testObject = new TestObject(
-                "1.0",
+                "2.0",
                 objectId,
                 objectName,
                 "Captured by Web Recorder: <" + metadata.getTagName() + ">",
                 "Recorded",
+                com.openautomate.model.TargetScope.ROOT_DOCUMENT,
+                false,
+                java.util.Collections.emptyList(),
                 locators,
                 Instant.now().toString(),
                 Instant.now().toString()

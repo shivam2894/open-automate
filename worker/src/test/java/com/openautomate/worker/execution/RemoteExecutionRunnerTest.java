@@ -2,6 +2,7 @@ package com.openautomate.worker.execution;
 
 import com.openautomate.dto.grid.*;
 import com.openautomate.model.ActionType;
+import com.openautomate.model.execution.DownloadArtifact;
 import com.openautomate.model.execution.StepExecutionResult;
 import com.openautomate.model.execution.StepExecutionStatus;
 import com.openautomate.service.data.VariableInterpolator;
@@ -204,9 +205,9 @@ class RemoteExecutionRunnerTest {
         r2.setStatus(StepExecutionStatus.PASSED);
         r2.setDurationMs(120);
 
-        when(stepExecutor.executeStep(any(), eq("proj-1"), argThat(s -> s.getId().equals("step-1")), eq(1), anyInt(), any()))
+        when(stepExecutor.executeStep(any(), eq("proj-1"), argThat(s -> s.getId().equals("step-1")), eq(1), anyInt(), any(), any()))
                 .thenReturn(r1);
-        when(stepExecutor.executeStep(any(), eq("proj-1"), argThat(s -> s.getId().equals("step-2")), eq(2), anyInt(), any()))
+        when(stepExecutor.executeStep(any(), eq("proj-1"), argThat(s -> s.getId().equals("step-2")), eq(2), anyInt(), any(), any()))
                 .thenReturn(r2);
 
         // Mock progress responses
@@ -280,7 +281,7 @@ class RemoteExecutionRunnerTest {
 
         StepExecutionResult r1 = new StepExecutionResult("step-1", 1, "Step 1", ActionType.OPEN_URL);
         r1.setStatus(StepExecutionStatus.PASSED);
-        when(stepExecutor.executeStep(any(), eq("proj-1"), any(), eq(1), anyInt(), any())).thenReturn(r1);
+        when(stepExecutor.executeStep(any(), eq("proj-1"), any(), eq(1), anyInt(), any(), any())).thenReturn(r1);
 
         // Control plane returns FENCED
         when(client.reportAssignmentProgress(eq("assign-fence-1"), any()))
@@ -292,7 +293,7 @@ class RemoteExecutionRunnerTest {
         assertThat(context.isFenced()).isTrue();
 
         // Step 2 should not have been executed
-        verify(stepExecutor, times(1)).executeStep(any(), any(), any(), anyInt(), anyInt(), any());
+        verify(stepExecutor, times(1)).executeStep(any(), any(), any(), anyInt(), anyInt(), any(), any());
 
         // Worker should NOT call completeAssignment when fenced
         verify(client, never()).completeAssignment(any(), any());
@@ -335,7 +336,7 @@ class RemoteExecutionRunnerTest {
 
         StepExecutionResult r1 = new StepExecutionResult("step-1", 1, "Step 1", ActionType.OPEN_URL);
         r1.setStatus(StepExecutionStatus.PASSED);
-        when(stepExecutor.executeStep(any(), eq("proj-1"), any(), eq(1), anyInt(), any())).thenReturn(r1);
+        when(stepExecutor.executeStep(any(), eq("proj-1"), any(), eq(1), anyInt(), any(), any())).thenReturn(r1);
 
         // Control plane returns cancellationRequested = true
         when(client.reportAssignmentProgress(eq("assign-cancel-1"), any()))
@@ -347,7 +348,7 @@ class RemoteExecutionRunnerTest {
         assertThat(context.isCancellationRequested()).isTrue();
 
         // Step 2 should not have been executed via StepExecutor (was skipped)
-        verify(stepExecutor, times(1)).executeStep(any(), any(), any(), anyInt(), anyInt(), any());
+        verify(stepExecutor, times(1)).executeStep(any(), any(), any(), anyInt(), anyInt(), any(), any());
 
         // Completion called with CANCELLED
         ArgumentCaptor<AssignmentCompleteRequestDto> captor = ArgumentCaptor.forClass(AssignmentCompleteRequestDto.class);
@@ -357,6 +358,145 @@ class RemoteExecutionRunnerTest {
         assertThat(compReq.getStatus()).isEqualTo("CANCELLED");
         assertThat(compReq.getStepResults()).hasSize(2);
         assertThat(compReq.getStepResults().get(1).getStatus()).isEqualTo(StepExecutionStatus.SKIPPED);
+    }
+
+    @Test
+    @DisplayName("executeAssignment: SELECT_CUSTOM_OPTION resolves trigger and option objects from assignment package")
+    void testExecute_CustomDropdownWithMappedObjectsResolvedOnWorker() throws Exception {
+        ExecutionAssignmentPackage pkg = new ExecutionAssignmentPackage();
+        pkg.setAssignmentId("assign-custom-1");
+        pkg.setExecutionId("exec-custom-1");
+        pkg.setProjectId("proj-1");
+        pkg.setClaimGeneration(2L);
+
+        ExecutionAssignmentPackage.ExecutionConfigurationDto cfg = new ExecutionAssignmentPackage.ExecutionConfigurationDto();
+        cfg.setBrowserEngine("CHROMIUM");
+        cfg.setHeadless(true);
+        pkg.setExecutionConfiguration(cfg);
+
+        ExecutionAssignmentPackage.TestStepPayloadDto step1 = new ExecutionAssignmentPackage.TestStepPayloadDto();
+        step1.setId("step-1");
+        step1.setName("Select Custom Option");
+        step1.setAction("SELECT_CUSTOM_OPTION");
+        step1.setParameters(Map.of(
+                "triggerObjectId", "obj-trig-1",
+                "optionObjectId", "obj-opt-1"
+        ));
+
+        ExecutionAssignmentPackage.TestCasePayloadDto tc = new ExecutionAssignmentPackage.TestCasePayloadDto();
+        tc.setId("tc-custom-1");
+        tc.setSteps(List.of(step1));
+        pkg.setTestCase(tc);
+
+        // Map both trigger and option objects in testObjects payload
+        ExecutionAssignmentPackage.TestObjectPayloadDto trigObj = new ExecutionAssignmentPackage.TestObjectPayloadDto();
+        trigObj.setId("obj-trig-1");
+        trigObj.setName("Trigger Element");
+        trigObj.setLocators(List.of(new ExecutionAssignmentPackage.LocatorPayloadDto("CSS", "#trigger", 1, true, null)));
+
+        ExecutionAssignmentPackage.TestObjectPayloadDto optObj = new ExecutionAssignmentPackage.TestObjectPayloadDto();
+        optObj.setId("obj-opt-1");
+        optObj.setName("Option Element");
+        optObj.setLocators(List.of(new ExecutionAssignmentPackage.LocatorPayloadDto("CSS", "#option-1", 1, true, null)));
+
+        pkg.setTestObjects(Map.of("obj-trig-1", trigObj, "obj-opt-1", optObj));
+
+        ActiveAssignmentContext context = new ActiveAssignmentContext(
+                "assign-custom-1", "exec-custom-1", "inc-1", 2L, pkg, Instant.now().plusSeconds(30)
+        );
+
+        StepExecutionResult r1 = new StepExecutionResult("step-1", 1, "Select Custom Option", ActionType.SELECT_CUSTOM_OPTION);
+        r1.setStatus(StepExecutionStatus.PASSED);
+
+        ArgumentCaptor<com.openautomate.service.execution.TestObjectResolver> resolverCaptor =
+                ArgumentCaptor.forClass(com.openautomate.service.execution.TestObjectResolver.class);
+
+        when(stepExecutor.executeStep(any(), eq("proj-1"), any(), eq(1), anyInt(), resolverCaptor.capture(), any()))
+                .thenReturn(r1);
+
+        when(client.reportAssignmentProgress(eq("assign-custom-1"), any()))
+                .thenReturn(new AssignmentProgressResponseDto(true, false));
+
+        when(client.completeAssignment(eq("assign-custom-1"), any()))
+                .thenReturn(new AssignmentCompleteResponseDto(true, "exec-custom-1", "COMPLETED"));
+
+        CompletableFuture<Void> future = runner.runExecutionAsync(pkg, context, null);
+        future.get(15, TimeUnit.SECONDS);
+
+        com.openautomate.service.execution.TestObjectResolver capturedResolver = resolverCaptor.getValue();
+        assertThat(capturedResolver).isNotNull();
+        assertThat(capturedResolver.resolveObject("obj-trig-1")).isNotNull();
+        assertThat(capturedResolver.resolveObject("obj-trig-1").getName()).isEqualTo("Trigger Element");
+        assertThat(capturedResolver.resolveObject("obj-opt-1")).isNotNull();
+        assertThat(capturedResolver.resolveObject("obj-opt-1").getName()).isEqualTo("Option Element");
+    }
+
+    @Test
+    @DisplayName("executeAssignment: Download upload failure marks step FAILED with category DOWNLOAD_UPLOAD_FAILED")
+    void testExecute_DownloadUploadFailure_MarksStepFailedWithCategory() throws Exception {
+        ExecutionAssignmentPackage pkg = new ExecutionAssignmentPackage();
+        pkg.setAssignmentId("assign-dl-fail");
+        pkg.setExecutionId("exec-dl-fail");
+        pkg.setProjectId("proj-1");
+        pkg.setArtifactUploadToken("dl-token-123");
+        ExecutionAssignmentPackage.ExecutionConfigurationDto cfg = new ExecutionAssignmentPackage.ExecutionConfigurationDto();
+        cfg.setBrowserEngine("CHROMIUM");
+        cfg.setHeadless(true);
+        pkg.setExecutionConfiguration(cfg);
+
+        ExecutionAssignmentPackage.TestStepPayloadDto step1 = new ExecutionAssignmentPackage.TestStepPayloadDto();
+        step1.setId("step-dl-1");
+        step1.setName("Download Report");
+        step1.setAction("DOWNLOAD_FILE");
+        step1.setParameters(Map.of());
+
+        ExecutionAssignmentPackage.TestCasePayloadDto tc = new ExecutionAssignmentPackage.TestCasePayloadDto();
+        tc.setId("tc-dl-1");
+        tc.setSteps(List.of(step1));
+        pkg.setTestCase(tc);
+
+        ActiveAssignmentContext context = new ActiveAssignmentContext(
+                "assign-dl-fail", "exec-dl-fail", "inc-1", 2L, pkg, Instant.now().plusSeconds(30)
+        );
+
+        java.nio.file.Path tmpFile = java.nio.file.Files.createTempFile("test-download-", ".pdf");
+        java.nio.file.Files.writeString(tmpFile, "dummy PDF content");
+
+        DownloadArtifact dlArtifact = new DownloadArtifact(
+                "art-dl-1", "exec-dl-fail", 1, "report.pdf", "report.pdf",
+                tmpFile.getFileName().toString(), 18L, "hash123", "application/pdf", "SUCCESS"
+        );
+
+        StepExecutionResult r1 = new StepExecutionResult("step-dl-1", 1, "Download Report", ActionType.DOWNLOAD_FILE);
+        r1.setStatus(StepExecutionStatus.PASSED);
+        r1.setDownloadArtifact(dlArtifact);
+
+        when(stepExecutor.executeStep(any(), eq("proj-1"), any(), eq(1), anyInt(), any(), any()))
+                .thenReturn(r1);
+
+        when(client.uploadArtifact(eq("assign-dl-fail"), eq("dl-token-123"), eq("DOWNLOAD"), any(), any(), any(), any(), any(), eq(1), anyInt(), any()))
+                .thenReturn(new ArtifactUploadResponseDto("art-dl-1", "exec-dl-fail", "assign-dl-fail", "DOWNLOAD", "report.pdf", 18L, "hash123", "FAILED", false));
+
+        when(client.reportAssignmentProgress(eq("assign-dl-fail"), any()))
+                .thenReturn(new AssignmentProgressResponseDto(true, false));
+
+        ArgumentCaptor<AssignmentCompleteRequestDto> completeCaptor = ArgumentCaptor.forClass(AssignmentCompleteRequestDto.class);
+        when(client.completeAssignment(eq("assign-dl-fail"), completeCaptor.capture()))
+                .thenReturn(new AssignmentCompleteResponseDto(true, "exec-dl-fail", "FAILED"));
+
+        CompletableFuture<Void> future = runner.runExecutionAsync(pkg, context, null);
+        future.get(15, TimeUnit.SECONDS);
+
+        AssignmentCompleteRequestDto completed = completeCaptor.getValue();
+        assertThat(completed).isNotNull();
+        assertThat(completed.getStatus()).isEqualTo("FAILED");
+        assertThat(completed.getStepResults()).hasSize(1);
+        StepExecutionResult reportedStep = completed.getStepResults().get(0);
+        assertThat(reportedStep.getStatus()).isEqualTo(StepExecutionStatus.FAILED);
+        assertThat(reportedStep.getFailureDetails()).isNotNull();
+        assertThat(reportedStep.getFailureDetails().getErrorCategory()).isEqualTo("DOWNLOAD_UPLOAD_FAILED");
+
+        java.nio.file.Files.deleteIfExists(tmpFile);
     }
 }
 

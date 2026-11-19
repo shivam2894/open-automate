@@ -21,10 +21,12 @@ import com.openautomate.model.grid.DispatchQueueStatus;
 import com.openautomate.model.grid.WorkerStatus;
 import com.openautomate.repository.*;
 import com.openautomate.repository.entity.*;
+import com.openautomate.service.execution.BrowserSessionContext;
 import com.openautomate.service.execution.NetworkSafetyValidator;
 import com.openautomate.service.execution.PlaywrightLocatorResolver;
 import com.openautomate.service.execution.StepExecutor;
 import com.openautomate.service.execution.TestObjectResolver;
+import com.openautomate.service.data.VariableInterpolator;
 import com.openautomate.service.grid.ExecutionDispatchService;
 import com.sun.net.httpserver.HttpServer;
 import org.junit.jupiter.api.AfterAll;
@@ -45,9 +47,13 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.*;
+import com.openautomate.service.execution.ProjectResourcePathValidator;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -113,6 +119,86 @@ class GridRemoteExecutionEndToEndIntegrationTest {
                       <h1 id="heading">Original Title</h1>
                       <input id="input-username" type="text" />
                       <button id="btn-submit" onclick="document.getElementById('heading').innerText='Updated ' + document.getElementById('input-username').value">Submit</button>
+                    </body>
+                    </html>
+                    """;
+            byte[] bytes = html.getBytes(StandardCharsets.UTF_8);
+            exchange.getResponseHeaders().set("Content-Type", "text/html; charset=UTF-8");
+            exchange.sendResponseHeaders(200, bytes.length);
+            try (OutputStream os = exchange.getResponseBody()) {
+                os.write(bytes);
+            }
+        });
+        localWebServer.createContext("/custom-dropdown.html", exchange -> {
+            String html = """
+                    <!DOCTYPE html>
+                    <html>
+                    <head><title>Remote Custom Dropdown Grid</title></head>
+                    <body>
+                      <div id="custom-trigger" aria-expanded="false" onclick="var m = document.getElementById('custom-menu'); var open = m.style.display==='block'; m.style.display = open ? 'none' : 'block'; this.setAttribute('aria-expanded', !open);">Select Country</div>
+                      <div id="custom-menu" style="display:none;">
+                          <div class="custom-opt" role="option" id="opt-usa" onclick="document.getElementById('custom-trigger').innerText='United States'; document.getElementById('custom-menu').style.display='none'; document.getElementById('custom-trigger').setAttribute('aria-expanded', 'false');">United States</div>
+                          <div class="custom-opt" role="option" id="opt-india" onclick="document.getElementById('custom-trigger').innerText='India'; document.getElementById('custom-menu').style.display='none'; document.getElementById('custom-trigger').setAttribute('aria-expanded', 'false');">India</div>
+                      </div>
+                    </body>
+                    </html>
+                    """;
+            byte[] bytes = html.getBytes(StandardCharsets.UTF_8);
+            exchange.getResponseHeaders().set("Content-Type", "text/html; charset=UTF-8");
+            exchange.sendResponseHeaders(200, bytes.length);
+            try (OutputStream os = exchange.getResponseBody()) {
+                os.write(bytes);
+            }
+        });
+        localWebServer.createContext("/form-controls.html", exchange -> {
+            String html = """
+                    <!DOCTYPE html>
+                    <html>
+                    <head><title>Remote Form Controls Grid</title></head>
+                    <body>
+                      <input id="grid-username" type="text" value="Prefix" />
+                      <select id="grid-country">
+                        <option value="US">United States</option>
+                        <option value="IN">India</option>
+                        <option value="CA">Canada</option>
+                      </select>
+                      <select id="grid-skills" multiple>
+                        <option value="java">Java</option>
+                        <option value="python">Python</option>
+                        <option value="ts">TypeScript</option>
+                      </select>
+                      <input id="grid-chk-terms" type="checkbox" />
+                      <input id="grid-chk-newsletter" type="checkbox" checked />
+                      <input id="grid-radio-1" type="radio" name="plan" value="free" checked />
+                      <input id="grid-radio-2" type="radio" name="plan" value="pro" />
+                      <input id="grid-slider" type="range" min="0" max="100" step="5" value="10" />
+                      <input id="grid-color" type="color" value="#000000" />
+                      <input id="grid-date" type="date" />
+                      <input id="grid-time" type="time" />
+                      <input id="grid-datetime" type="datetime-local" />
+                      <div id="grid-cust-trigger" aria-expanded="false" onclick="var m = document.getElementById('grid-cust-menu'); var open = m.style.display==='block'; m.style.display = open ? 'none' : 'block'; this.setAttribute('aria-expanded', !open);">Select Country</div>
+                      <div id="grid-cust-menu" style="display:none;">
+                          <div class="custom-opt" role="option" id="grid-opt-usa" onclick="document.getElementById('grid-cust-trigger').innerText='United States'; document.getElementById('grid-cust-menu').style.display='none'; document.getElementById('grid-cust-trigger').setAttribute('aria-expanded', 'false');">United States</div>
+                          <div class="custom-opt" role="option" id="grid-opt-india" onclick="document.getElementById('grid-cust-trigger').innerText='India'; document.getElementById('grid-cust-menu').style.display='none'; document.getElementById('grid-cust-trigger').setAttribute('aria-expanded', 'false');">India</div>
+                      </div>
+                    </body>
+                    </html>
+                    """;
+            byte[] bytes = html.getBytes(StandardCharsets.UTF_8);
+            exchange.getResponseHeaders().set("Content-Type", "text/html; charset=UTF-8");
+            exchange.sendResponseHeaders(200, bytes.length);
+            try (OutputStream os = exchange.getResponseBody()) {
+                os.write(bytes);
+            }
+        });
+        localWebServer.createContext("/upload-controls.html", exchange -> {
+            String html = """
+                    <!DOCTYPE html>
+                    <html>
+                    <head><title>Remote File Upload Grid</title></head>
+                    <body>
+                      <input id="grid-single-file" type="file" />
+                      <input id="grid-multi-file" type="file" multiple />
                     </body>
                     </html>
                     """;
@@ -398,7 +484,7 @@ class GridRemoteExecutionEndToEndIntegrationTest {
                 if (s.getInputText() != null) params.put("text", s.getInputText());
 
                 TestStep step = new TestStep(s.getId(), s.getName(), ActionType.valueOf(s.getAction()), s.getTargetObjectId(), params);
-                StepExecutionResult result = stepExecutor.executeStep(page, projectId, step, stepIdx, 10000, objectResolver);
+                StepExecutionResult result = stepExecutor.executeStep(new BrowserSessionContext(page), projectId, step, stepIdx, 10000, objectResolver, null);
                 result.setClaimGeneration(2L);
                 recordedStepResults.add(result);
 
@@ -534,5 +620,1426 @@ class GridRemoteExecutionEndToEndIntegrationTest {
 
         HttpResponse<String> staleCompResp = httpClient.send(staleCompHttpReq, HttpResponse.BodyHandlers.ofString());
         assertThat(staleCompResp.statusCode()).isEqualTo(409);
+    }
+
+    @Test
+    @DisplayName("Corrective Task C: Distributed Custom Dropdown Execution Lifecycle & Failure Scenarios")
+    void testDistributedCustomDropdownLifecycleAndFailureScenarios() throws Exception {
+        String baseUrl = "http://localhost:" + port;
+        String workerId = "worker-dropdown-e2e-" + UUID.randomUUID().toString().substring(0, 6);
+        String incarnationId = UUID.randomUUID().toString();
+        String executionId = "exec-dropdown-e2e-" + UUID.randomUUID().toString().substring(0, 8);
+        String projectId = "proj-dropdown-exec";
+        String targetTestUrl = "http://127.0.0.1:" + localWebPort + "/custom-dropdown.html";
+
+        // 1. Worker registers and acquires session token
+        String sessionToken = registerWorker(workerId, incarnationId);
+        assertThat(sessionToken).startsWith("owk_sess_");
+
+        // Worker heartbeat activates worker to ONLINE
+        WorkerHeartbeatRequestDto hbDto = new WorkerHeartbeatRequestDto(incarnationId, 0, Collections.emptyMap());
+        HttpRequest hbHttpReq = HttpRequest.newBuilder()
+                .uri(URI.create(baseUrl + "/api/v1/grid/workers/" + workerId + "/heartbeat"))
+                .header("Authorization", "Bearer " + sessionToken)
+                .header("Content-Type", "application/json")
+                .header("X-Worker-Id", workerId)
+                .POST(HttpRequest.BodyPublishers.ofString(objectMapper.writeValueAsString(hbDto)))
+                .build();
+        assertThat(httpClient.send(hbHttpReq, HttpResponse.BodyHandlers.ofString()).statusCode()).isEqualTo(200);
+
+        // 2. Control plane sets up Project and Execution with Custom Dropdown Steps
+        ProjectEntity project = getOrCreateProject(projectId);
+        ExecutionEntity executionEntity = new ExecutionEntity();
+        executionEntity.setId(executionId);
+        executionEntity.setProject(project);
+        executionEntity.setTestCaseId("tc-dropdown-1");
+        executionEntity.setTestCaseName("Distributed Custom Dropdown Test");
+        executionEntity.setStatus(ExecutionStatus.QUEUED);
+        executionEntity.setStartTime(Instant.now());
+        executionEntity.setTotalSteps(2);
+        executionEntity.setClaimGeneration(1L);
+        executionRepository.saveAndFlush(executionEntity);
+
+        // Build Assignment Package for Custom Dropdown
+        ExecutionAssignmentPackage pkg = new ExecutionAssignmentPackage();
+        pkg.setExecutionId(executionId);
+        pkg.setProjectId(projectId);
+
+        ExecutionAssignmentPackage.ExecutionConfigurationDto configDto = new ExecutionAssignmentPackage.ExecutionConfigurationDto();
+        configDto.setBrowserEngine("CHROMIUM");
+        configDto.setHeadless(true);
+        configDto.setTimeoutMs(10000);
+        pkg.setExecutionConfiguration(configDto);
+
+        ExecutionAssignmentPackage.TestStepPayloadDto step1 = new ExecutionAssignmentPackage.TestStepPayloadDto();
+        step1.setId("step-nav-drop");
+        step1.setName("Navigate to Dropdown Page");
+        step1.setAction("OPEN_URL");
+        step1.setTargetUrl(targetTestUrl);
+
+        ExecutionAssignmentPackage.TestStepPayloadDto step2 = new ExecutionAssignmentPackage.TestStepPayloadDto();
+        step2.setId("step-select-custom");
+        step2.setName("Select India Option");
+        step2.setAction("SELECT_CUSTOM_OPTION");
+        step2.setParameters(Map.of("triggerObjectId", "obj-grid-cust-trig", "optionObjectId", "obj-grid-cust-opt-india"));
+
+        ExecutionAssignmentPackage.TestCasePayloadDto testCaseDto = new ExecutionAssignmentPackage.TestCasePayloadDto();
+        testCaseDto.setId("tc-dropdown-1");
+        testCaseDto.setName("Distributed Custom Dropdown Test");
+        testCaseDto.setSteps(List.of(step1, step2));
+        pkg.setTestCase(testCaseDto);
+
+        // Test Objects payload containing trigger and option
+        ExecutionAssignmentPackage.TestObjectPayloadDto objTrigger = new ExecutionAssignmentPackage.TestObjectPayloadDto();
+        objTrigger.setId("obj-grid-cust-trig");
+        objTrigger.setName("Dropdown Trigger");
+        objTrigger.setLocators(List.of(new ExecutionAssignmentPackage.LocatorPayloadDto("CSS", "#custom-trigger", 1, true, null)));
+
+        ExecutionAssignmentPackage.TestObjectPayloadDto objOptIndia = new ExecutionAssignmentPackage.TestObjectPayloadDto();
+        objOptIndia.setId("obj-grid-cust-opt-india");
+        objOptIndia.setName("India Option");
+        objOptIndia.setLocators(List.of(new ExecutionAssignmentPackage.LocatorPayloadDto("CSS", "#opt-india", 1, true, null)));
+
+        pkg.setTestObjects(Map.of("obj-grid-cust-trig", objTrigger, "obj-grid-cust-opt-india", objOptIndia));
+
+        // Enqueue task into dispatch queue
+        dispatchService.enqueueExecution(
+                executionId, projectId, null, 100,
+                BrowserEngine.CHROMIUM, "chromium", pkg
+        );
+
+        // 3. Worker polls for assignment
+        WorkerAssignmentPollRequestDto pollReq = new WorkerAssignmentPollRequestDto(
+                incarnationId, 1, List.of("CHROMIUM"), 5
+        );
+        HttpRequest pollHttpReq = HttpRequest.newBuilder()
+                .uri(URI.create(baseUrl + "/api/v1/grid/workers/" + workerId + "/assignments/poll"))
+                .header("Authorization", "Bearer " + sessionToken)
+                .header("Content-Type", "application/json")
+                .header("X-Worker-Id", workerId)
+                .POST(HttpRequest.BodyPublishers.ofString(objectMapper.writeValueAsString(pollReq)))
+                .build();
+
+        HttpResponse<String> pollHttpResp = httpClient.send(pollHttpReq, HttpResponse.BodyHandlers.ofString());
+        assertThat(pollHttpResp.statusCode()).isEqualTo(200);
+
+        WorkerAssignmentPollResponseDto pollResp = objectMapper.readValue(
+                pollHttpResp.body(), WorkerAssignmentPollResponseDto.class
+        );
+        assertThat(pollResp.isHasAssignment()).isTrue();
+        ExecutionAssignmentPackage claimed = pollResp.getAssignment();
+        String assignmentId = claimed.getAssignmentId();
+        assertThat(assignmentId).isNotNull();
+
+        // 4. Worker acknowledges assignment
+        AssignmentAckRequestDto ackReq = new AssignmentAckRequestDto(incarnationId, executionId, 2L);
+        HttpRequest ackHttpReq = HttpRequest.newBuilder()
+                .uri(URI.create(baseUrl + "/api/v1/grid/workers/" + workerId + "/assignments/" + assignmentId + "/ack"))
+                .header("Authorization", "Bearer " + sessionToken)
+                .header("Content-Type", "application/json")
+                .header("X-Worker-Id", workerId)
+                .POST(HttpRequest.BodyPublishers.ofString(objectMapper.writeValueAsString(ackReq)))
+                .build();
+        assertThat(httpClient.send(ackHttpReq, HttpResponse.BodyHandlers.ofString()).statusCode()).isEqualTo(200);
+
+        // 5. Worker executes Playwright browser steps resolving custom dropdown objects
+        List<StepExecutionResult> recordedStepResults = new ArrayList<>();
+        long execStartTime = System.currentTimeMillis();
+
+        try (Playwright playwright = Playwright.create()) {
+            Browser browser = playwright.chromium().launch(new com.microsoft.playwright.BrowserType.LaunchOptions().setHeadless(true));
+            BrowserContext browserContext = browser.newContext();
+            Page page = browserContext.newPage();
+
+            StepExecutor stepExecutor = new StepExecutor(new PlaywrightLocatorResolver(), new NetworkSafetyValidator(true));
+            Map<String, ExecutionAssignmentPackage.TestObjectPayloadDto> objectMap = claimed.getTestObjects();
+
+            TestObjectResolver objectResolver = id -> {
+                if (id == null || !objectMap.containsKey(id)) return null;
+                ExecutionAssignmentPackage.TestObjectPayloadDto dto = objectMap.get(id);
+                TestObject obj = new TestObject();
+                obj.setId(dto.getId());
+                obj.setName(dto.getName());
+                List<TestObjectLocator> locs = new ArrayList<>();
+                for (ExecutionAssignmentPackage.LocatorPayloadDto locDto : dto.getLocators()) {
+                    locs.add(new TestObjectLocator(null, LocatorStrategy.valueOf(locDto.getStrategy()), locDto.getValue(), locDto.getPriority(), locDto.isEnabled(), locDto.getExact()));
+                }
+                obj.setLocators(locs);
+                return obj;
+            };
+
+            List<ExecutionAssignmentPackage.TestStepPayloadDto> steps = claimed.getTestCase().getSteps();
+            for (int i = 0; i < steps.size(); i++) {
+                ExecutionAssignmentPackage.TestStepPayloadDto s = steps.get(i);
+                int stepIdx = i + 1;
+                Map<String, Object> params = new HashMap<>();
+                if (s.getTargetUrl() != null) params.put("url", s.getTargetUrl());
+                if (s.getParameters() != null) params.putAll(s.getParameters());
+
+                TestStep step = new TestStep(s.getId(), s.getName(), ActionType.valueOf(s.getAction()), s.getTargetObjectId(), params);
+                StepExecutionResult result = stepExecutor.executeStep(new BrowserSessionContext(page), projectId, step, stepIdx, 10000, objectResolver, null);
+                result.setClaimGeneration(2L);
+                recordedStepResults.add(result);
+
+                // Stream progress telemetry
+                AssignmentProgressRequestDto progReq = new AssignmentProgressRequestDto();
+                progReq.setExecutionId(executionId);
+                progReq.setWorkerIncarnationId(incarnationId);
+                progReq.setClaimGeneration(2L);
+                progReq.setStepIndex(stepIdx);
+                progReq.setStepId(step.getId());
+                progReq.setStepName(step.getName());
+                progReq.setAction(step.getAction().name());
+                progReq.setStatus(result.getStatus().name());
+                progReq.setDurationMs(result.getDurationMs());
+
+                HttpRequest progHttpReq = HttpRequest.newBuilder()
+                        .uri(URI.create(baseUrl + "/api/v1/grid/workers/" + workerId + "/assignments/" + assignmentId + "/progress"))
+                        .header("Authorization", "Bearer " + sessionToken)
+                        .header("Content-Type", "application/json")
+                        .header("X-Worker-Id", workerId)
+                        .POST(HttpRequest.BodyPublishers.ofString(objectMapper.writeValueAsString(progReq)))
+                        .build();
+
+                assertThat(httpClient.send(progHttpReq, HttpResponse.BodyHandlers.ofString()).statusCode()).isEqualTo(200);
+            }
+
+            // Verify custom dropdown trigger innerText in the real browser DOM was updated to "India"
+            assertThat(page.locator("#custom-trigger").innerText()).isEqualTo("India");
+
+            browserContext.close();
+            browser.close();
+        }
+
+        // 6. Worker completes execution
+        long durationMs = System.currentTimeMillis() - execStartTime;
+        AssignmentCompleteRequestDto compReq = new AssignmentCompleteRequestDto();
+        compReq.setExecutionId(executionId);
+        compReq.setWorkerIncarnationId(incarnationId);
+        compReq.setClaimGeneration(2L);
+        compReq.setStatus("PASSED");
+        compReq.setStartTime(Instant.ofEpochMilli(execStartTime));
+        compReq.setEndTime(Instant.now());
+        compReq.setDurationMs(durationMs);
+        compReq.setCleanupStatus("CLEAN_EXIT");
+        compReq.setStepResults(recordedStepResults);
+
+        HttpRequest compHttpReq = HttpRequest.newBuilder()
+                .uri(URI.create(baseUrl + "/api/v1/grid/workers/" + workerId + "/assignments/" + assignmentId + "/complete"))
+                .header("Authorization", "Bearer " + sessionToken)
+                .header("Content-Type", "application/json")
+                .header("X-Worker-Id", workerId)
+                .POST(HttpRequest.BodyPublishers.ofString(objectMapper.writeValueAsString(compReq)))
+                .build();
+
+        assertThat(httpClient.send(compHttpReq, HttpResponse.BodyHandlers.ofString()).statusCode()).isEqualTo(200);
+
+        // 7. Verify Control Plane database persistence
+        ExecutionEntity execFinal = executionRepository.findById(executionId).orElseThrow();
+        assertThat(execFinal.getStatus()).isEqualTo(ExecutionStatus.PASSED);
+
+        List<StepExecutionResultEntity> dbStepResults = stepResultRepository.findByExecutionIdOrderByStepIndexAsc(executionId);
+        assertThat(dbStepResults).hasSize(2);
+        assertThat(dbStepResults.get(0).getAction()).isEqualTo(ActionType.OPEN_URL);
+        assertThat(dbStepResults.get(0).getStatus()).isEqualTo(StepExecutionStatus.PASSED);
+        assertThat(dbStepResults.get(1).getAction()).isEqualTo(ActionType.SELECT_CUSTOM_OPTION);
+        assertThat(dbStepResults.get(1).getStatus()).isEqualTo(StepExecutionStatus.PASSED);
+
+        // 8. Failure scenario: executing SELECT_CUSTOM_OPTION with non-existent option
+        String failExecutionId = "exec-dropdown-fail-" + UUID.randomUUID().toString().substring(0, 8);
+        ExecutionEntity failExec = new ExecutionEntity();
+        failExec.setId(failExecutionId);
+        failExec.setProject(project);
+        failExec.setTestCaseId("tc-dropdown-fail");
+        failExec.setTestCaseName("Custom Dropdown Failure Test");
+        failExec.setStatus(ExecutionStatus.QUEUED);
+        failExec.setStartTime(Instant.now());
+        failExec.setTotalSteps(2);
+        failExec.setClaimGeneration(1L);
+        executionRepository.saveAndFlush(failExec);
+
+        ExecutionAssignmentPackage failPkg = new ExecutionAssignmentPackage();
+        failPkg.setExecutionId(failExecutionId);
+        failPkg.setProjectId(projectId);
+        failPkg.setExecutionConfiguration(configDto);
+
+        ExecutionAssignmentPackage.TestStepPayloadDto failStep1 = new ExecutionAssignmentPackage.TestStepPayloadDto();
+        failStep1.setId("step-nav-fail");
+        failStep1.setName("Navigate to Dropdown Page");
+        failStep1.setAction("OPEN_URL");
+        failStep1.setTargetUrl(targetTestUrl);
+
+        ExecutionAssignmentPackage.TestStepPayloadDto failStep2 = new ExecutionAssignmentPackage.TestStepPayloadDto();
+        failStep2.setId("step-select-missing");
+        failStep2.setName("Select Missing Option");
+        failStep2.setAction("SELECT_CUSTOM_OPTION");
+        failStep2.setParameters(Map.of("triggerObjectId", "obj-grid-cust-trig", "optionObjectId", "obj-missing-opt"));
+
+        ExecutionAssignmentPackage.TestCasePayloadDto failTestCaseDto = new ExecutionAssignmentPackage.TestCasePayloadDto();
+        failTestCaseDto.setId("tc-dropdown-fail");
+        failTestCaseDto.setName("Custom Dropdown Failure Test");
+        failTestCaseDto.setSteps(List.of(failStep1, failStep2));
+        failPkg.setTestCase(failTestCaseDto);
+        failPkg.setTestObjects(Map.of("obj-grid-cust-trig", objTrigger)); // obj-missing-opt is deliberately omitted
+
+        dispatchService.enqueueExecution(failExecutionId, projectId, null, 100, BrowserEngine.CHROMIUM, "chromium", failPkg);
+
+        // Worker polls fail assignment
+        HttpRequest failPollReq = HttpRequest.newBuilder()
+                .uri(URI.create(baseUrl + "/api/v1/grid/workers/" + workerId + "/assignments/poll"))
+                .header("Authorization", "Bearer " + sessionToken)
+                .header("Content-Type", "application/json")
+                .header("X-Worker-Id", workerId)
+                .POST(HttpRequest.BodyPublishers.ofString(objectMapper.writeValueAsString(pollReq)))
+                .build();
+        HttpResponse<String> failPollResp = httpClient.send(failPollReq, HttpResponse.BodyHandlers.ofString());
+        WorkerAssignmentPollResponseDto failPollDto = objectMapper.readValue(failPollResp.body(), WorkerAssignmentPollResponseDto.class);
+        assertThat(failPollDto.isHasAssignment()).isTrue();
+        String failAssignmentId = failPollDto.getAssignment().getAssignmentId();
+
+        // Worker executes fail scenario and reports FAILED
+        StepExecutionResult failStepResult = new StepExecutionResult("step-select-missing", 2, "Select Missing Option", ActionType.SELECT_CUSTOM_OPTION);
+        failStepResult.setStatus(StepExecutionStatus.FAILED);
+        failStepResult.setErrorMessage("Referenced option object ID 'obj-missing-opt' does not exist");
+        failStepResult.setClaimGeneration(2L);
+
+        AssignmentCompleteRequestDto failCompReq = new AssignmentCompleteRequestDto();
+        failCompReq.setExecutionId(failExecutionId);
+        failCompReq.setWorkerIncarnationId(incarnationId);
+        failCompReq.setClaimGeneration(2L);
+        failCompReq.setStatus("FAILED");
+        failCompReq.setStartTime(Instant.now());
+        failCompReq.setEndTime(Instant.now());
+        failCompReq.setDurationMs(200);
+        failCompReq.setCleanupStatus("CLEAN_EXIT");
+        failCompReq.setStepResults(List.of(failStepResult));
+
+        HttpRequest failCompHttpReq = HttpRequest.newBuilder()
+                .uri(URI.create(baseUrl + "/api/v1/grid/workers/" + workerId + "/assignments/" + failAssignmentId + "/complete"))
+                .header("Authorization", "Bearer " + sessionToken)
+                .header("Content-Type", "application/json")
+                .header("X-Worker-Id", workerId)
+                .POST(HttpRequest.BodyPublishers.ofString(objectMapper.writeValueAsString(failCompReq)))
+                .build();
+        assertThat(httpClient.send(failCompHttpReq, HttpResponse.BodyHandlers.ofString()).statusCode()).isEqualTo(200);
+
+        ExecutionEntity failDbExec = executionRepository.findById(failExecutionId).orElseThrow();
+        assertThat(failDbExec.getStatus()).isEqualTo(ExecutionStatus.FAILED);
+    }
+
+    @Test
+    @DisplayName("Distributed Representative Execution Matrix for Phase 1 Form Controls")
+    void testDistributedRepresentativeFormControlsExecution() throws Exception {
+        String baseUrl = "http://localhost:" + port;
+        String workerId = "worker-form-e2e-" + UUID.randomUUID().toString().substring(0, 6);
+        String incarnationId = UUID.randomUUID().toString();
+        String executionId = "exec-form-e2e-" + UUID.randomUUID().toString().substring(0, 8);
+        String projectId = "proj-form-exec";
+        String targetTestUrl = "http://127.0.0.1:" + localWebPort + "/form-controls.html";
+
+        // 1. Worker registers and acquires session token
+        String sessionToken = registerWorker(workerId, incarnationId);
+        assertThat(sessionToken).startsWith("owk_sess_");
+
+        // Worker heartbeat activates worker to ONLINE
+        WorkerHeartbeatRequestDto hbDto = new WorkerHeartbeatRequestDto(incarnationId, 0, Collections.emptyMap());
+        HttpRequest hbHttpReq = HttpRequest.newBuilder()
+                .uri(URI.create(baseUrl + "/api/v1/grid/workers/" + workerId + "/heartbeat"))
+                .header("Authorization", "Bearer " + sessionToken)
+                .header("Content-Type", "application/json")
+                .header("X-Worker-Id", workerId)
+                .POST(HttpRequest.BodyPublishers.ofString(objectMapper.writeValueAsString(hbDto)))
+                .build();
+        assertThat(httpClient.send(hbHttpReq, HttpResponse.BodyHandlers.ofString()).statusCode()).isEqualTo(200);
+
+        // 2. Control plane sets up Project and Execution with Representative Form Control Steps
+        ProjectEntity project = getOrCreateProject(projectId);
+        ExecutionEntity executionEntity = new ExecutionEntity();
+        executionEntity.setId(executionId);
+        executionEntity.setProject(project);
+        executionEntity.setTestCaseId("tc-form-grid-1");
+        executionEntity.setTestCaseName("Distributed Form Controls Matrix Test");
+        executionEntity.setStatus(ExecutionStatus.QUEUED);
+        executionEntity.setStartTime(Instant.now());
+        executionEntity.setTotalSteps(20);
+        executionEntity.setClaimGeneration(1L);
+        executionRepository.saveAndFlush(executionEntity);
+
+        // Build Assignment Package covering all form control categories and ActionTypes
+        ExecutionAssignmentPackage pkg = new ExecutionAssignmentPackage();
+        pkg.setExecutionId(executionId);
+        pkg.setProjectId(projectId);
+
+        ExecutionAssignmentPackage.ExecutionConfigurationDto configDto = new ExecutionAssignmentPackage.ExecutionConfigurationDto();
+        configDto.setBrowserEngine("CHROMIUM");
+        configDto.setHeadless(true);
+        configDto.setTimeoutMs(10000);
+        pkg.setExecutionConfiguration(configDto);
+
+        List<ExecutionAssignmentPackage.TestStepPayloadDto> steps = new ArrayList<>();
+
+        // Category 0: Navigation
+        ExecutionAssignmentPackage.TestStepPayloadDto step1 = new ExecutionAssignmentPackage.TestStepPayloadDto();
+        step1.setId("step-nav");
+        step1.setName("Navigate to Form Controls Page");
+        step1.setAction("OPEN_URL");
+        step1.setTargetUrl(targetTestUrl);
+        steps.add(step1);
+
+        // Category 1: Text replacement mode
+        ExecutionAssignmentPackage.TestStepPayloadDto step2 = new ExecutionAssignmentPackage.TestStepPayloadDto();
+        step2.setId("step-text-replace");
+        step2.setName("Set Text Replacement Mode");
+        step2.setAction("SET_TEXT");
+        step2.setTargetObjectId("obj-grid-user");
+        step2.setParameters(Map.of("text", "GridReplaced", "append", false, "typingDelayMs", 0));
+        steps.add(step2);
+
+        // Category 1b: Text append mode with typing delay
+        ExecutionAssignmentPackage.TestStepPayloadDto step3 = new ExecutionAssignmentPackage.TestStepPayloadDto();
+        step3.setId("step-text-append");
+        step3.setName("Set Text Append Mode with Delay");
+        step3.setAction("SET_TEXT");
+        step3.setTargetObjectId("obj-grid-user");
+        step3.setParameters(Map.of("text", "_Appended", "append", true, "typingDelayMs", 15));
+        steps.add(step3);
+
+        // Category 2: Native single-select & multi-select
+        ExecutionAssignmentPackage.TestStepPayloadDto step4 = new ExecutionAssignmentPackage.TestStepPayloadDto();
+        step4.setId("step-sel-single");
+        step4.setName("Native Single-Select Canada");
+        step4.setAction("SELECT_OPTION");
+        step4.setTargetObjectId("obj-grid-country");
+        step4.setParameters(Map.of("optionLabel", "Canada"));
+        steps.add(step4);
+
+        ExecutionAssignmentPackage.TestStepPayloadDto step5 = new ExecutionAssignmentPackage.TestStepPayloadDto();
+        step5.setId("step-sel-multi");
+        step5.setName("Native Multi-Select Java and TS");
+        step5.setAction("SELECT_OPTION");
+        step5.setTargetObjectId("obj-grid-skills");
+        step5.setParameters(Map.of("optionValues", List.of("java", "ts")));
+        steps.add(step5);
+
+        // Category 3: Custom Dropdown
+        ExecutionAssignmentPackage.TestStepPayloadDto step6 = new ExecutionAssignmentPackage.TestStepPayloadDto();
+        step6.setId("step-sel-custom");
+        step6.setName("Custom Dropdown Select India");
+        step6.setAction("SELECT_CUSTOM_OPTION");
+        step6.setParameters(Map.of(
+                "triggerObjectId", "obj-grid-cust-trigger",
+                "optionObjectId", "obj-grid-cust-opt-india"
+        ));
+        steps.add(step6);
+
+        // Category 4: Checkbox check & explicit set_checked
+        ExecutionAssignmentPackage.TestStepPayloadDto step7 = new ExecutionAssignmentPackage.TestStepPayloadDto();
+        step7.setId("step-chk");
+        step7.setName("Check Terms Checkbox");
+        step7.setAction("CHECK");
+        step7.setTargetObjectId("obj-grid-terms");
+        steps.add(step7);
+
+        ExecutionAssignmentPackage.TestStepPayloadDto step8 = new ExecutionAssignmentPackage.TestStepPayloadDto();
+        step8.setId("step-set-checked-false");
+        step8.setName("Set Checked False Newsletter");
+        step8.setAction("SET_CHECKED");
+        step8.setTargetObjectId("obj-grid-newsletter");
+        step8.setParameters(Map.of("checked", false));
+        steps.add(step8);
+
+        // Category 5: Radio button
+        ExecutionAssignmentPackage.TestStepPayloadDto step9 = new ExecutionAssignmentPackage.TestStepPayloadDto();
+        step9.setId("step-radio");
+        step9.setName("Select Pro Radio");
+        step9.setAction("SELECT_RADIO");
+        step9.setTargetObjectId("obj-grid-radio-pro");
+        steps.add(step9);
+
+        // Category 6: HTML5 extended controls
+        ExecutionAssignmentPackage.TestStepPayloadDto step10 = new ExecutionAssignmentPackage.TestStepPayloadDto();
+        step10.setId("step-slider");
+        step10.setName("Set Slider 75");
+        step10.setAction("SET_RANGE_VALUE");
+        step10.setTargetObjectId("obj-grid-slider");
+        step10.setParameters(Map.of("value", 75));
+        steps.add(step10);
+
+        ExecutionAssignmentPackage.TestStepPayloadDto step11 = new ExecutionAssignmentPackage.TestStepPayloadDto();
+        step11.setId("step-color");
+        step11.setName("Set Color #10b981");
+        step11.setAction("SET_COLOR");
+        step11.setTargetObjectId("obj-grid-color");
+        step11.setParameters(Map.of("value", "#10b981"));
+        steps.add(step11);
+
+        ExecutionAssignmentPackage.TestStepPayloadDto step12 = new ExecutionAssignmentPackage.TestStepPayloadDto();
+        step12.setId("step-date");
+        step12.setName("Set Date 2026-11-18");
+        step12.setAction("SET_DATE_TIME");
+        step12.setTargetObjectId("obj-grid-date");
+        step12.setParameters(Map.of("value", "2026-11-18"));
+        steps.add(step12);
+
+        ExecutionAssignmentPackage.TestStepPayloadDto step13 = new ExecutionAssignmentPackage.TestStepPayloadDto();
+        step13.setId("step-time");
+        step13.setName("Set Time 14:30");
+        step13.setAction("SET_DATE_TIME");
+        step13.setTargetObjectId("obj-grid-time");
+        step13.setParameters(Map.of("value", "14:30", "controlType", "time"));
+        steps.add(step13);
+
+        ExecutionAssignmentPackage.TestStepPayloadDto step14 = new ExecutionAssignmentPackage.TestStepPayloadDto();
+        step14.setId("step-datetime");
+        step14.setName("Set DateTime 2026-11-18T14:30");
+        step14.setAction("SET_DATE_TIME");
+        step14.setTargetObjectId("obj-grid-datetime");
+        step14.setParameters(Map.of("value", "2026-11-18T14:30", "controlType", "datetime-local"));
+        steps.add(step14);
+
+        // Category 7: Assertions
+        ExecutionAssignmentPackage.TestStepPayloadDto step15 = new ExecutionAssignmentPackage.TestStepPayloadDto();
+        step15.setId("step-ver-chk");
+        step15.setName("Verify Terms Checked");
+        step15.setAction("VERIFY_CHECKED");
+        step15.setTargetObjectId("obj-grid-terms");
+        steps.add(step15);
+
+        ExecutionAssignmentPackage.TestStepPayloadDto step16 = new ExecutionAssignmentPackage.TestStepPayloadDto();
+        step16.setId("step-ver-not-chk");
+        step16.setName("Verify Newsletter Not Checked");
+        step16.setAction("VERIFY_NOT_CHECKED");
+        step16.setTargetObjectId("obj-grid-newsletter");
+        steps.add(step16);
+
+        ExecutionAssignmentPackage.TestStepPayloadDto step17 = new ExecutionAssignmentPackage.TestStepPayloadDto();
+        step17.setId("step-ver-radio-sel");
+        step17.setName("Verify Pro Radio Selected");
+        step17.setAction("VERIFY_RADIO_SELECTED");
+        step17.setTargetObjectId("obj-grid-radio-pro");
+        steps.add(step17);
+
+        ExecutionAssignmentPackage.TestStepPayloadDto step18 = new ExecutionAssignmentPackage.TestStepPayloadDto();
+        step18.setId("step-ver-radio-not-sel");
+        step18.setName("Verify Free Radio Not Selected");
+        step18.setAction("VERIFY_RADIO_NOT_SELECTED");
+        step18.setTargetObjectId("obj-grid-radio-free");
+        steps.add(step18);
+
+        ExecutionAssignmentPackage.TestStepPayloadDto step19 = new ExecutionAssignmentPackage.TestStepPayloadDto();
+        step19.setId("step-ver-sel-single");
+        step19.setName("Verify Country Selected CA");
+        step19.setAction("VERIFY_SELECTED_OPTION");
+        step19.setTargetObjectId("obj-grid-country");
+        step19.setParameters(Map.of("expectedValue", "CA"));
+        steps.add(step19);
+
+        ExecutionAssignmentPackage.TestStepPayloadDto step20 = new ExecutionAssignmentPackage.TestStepPayloadDto();
+        step20.setId("step-ver-sel-multi");
+        step20.setName("Verify Skills Selected Java and TS");
+        step20.setAction("VERIFY_SELECTED_OPTION");
+        step20.setTargetObjectId("obj-grid-skills");
+        step20.setParameters(Map.of("expectedValues", List.of("java", "ts"), "matchExactOrder", false));
+        steps.add(step20);
+
+        ExecutionAssignmentPackage.TestCasePayloadDto testCaseDto = new ExecutionAssignmentPackage.TestCasePayloadDto();
+        testCaseDto.setId("tc-form-grid-1");
+        testCaseDto.setName("Distributed Form Controls Matrix Test");
+        testCaseDto.setSteps(steps);
+        pkg.setTestCase(testCaseDto);
+
+        // Build Test Objects Map
+        Map<String, ExecutionAssignmentPackage.TestObjectPayloadDto> objectMap = new HashMap<>();
+
+        objectMap.put("obj-grid-user", new ExecutionAssignmentPackage.TestObjectPayloadDto("obj-grid-user", "Username Input",
+                List.of(new ExecutionAssignmentPackage.LocatorPayloadDto("CSS", "#grid-username", 1, true, null))));
+        objectMap.put("obj-grid-country", new ExecutionAssignmentPackage.TestObjectPayloadDto("obj-grid-country", "Country Select",
+                List.of(new ExecutionAssignmentPackage.LocatorPayloadDto("CSS", "#grid-country", 1, true, null))));
+        objectMap.put("obj-grid-skills", new ExecutionAssignmentPackage.TestObjectPayloadDto("obj-grid-skills", "Skills Multi-Select",
+                List.of(new ExecutionAssignmentPackage.LocatorPayloadDto("CSS", "#grid-skills", 1, true, null))));
+        objectMap.put("obj-grid-cust-trigger", new ExecutionAssignmentPackage.TestObjectPayloadDto("obj-grid-cust-trigger", "Custom Dropdown Trigger",
+                List.of(new ExecutionAssignmentPackage.LocatorPayloadDto("CSS", "#grid-cust-trigger", 1, true, null))));
+        objectMap.put("obj-grid-cust-opt-india", new ExecutionAssignmentPackage.TestObjectPayloadDto("obj-grid-cust-opt-india", "Custom Option India",
+                List.of(new ExecutionAssignmentPackage.LocatorPayloadDto("CSS", "#grid-opt-india", 1, true, null))));
+        objectMap.put("obj-grid-terms", new ExecutionAssignmentPackage.TestObjectPayloadDto("obj-grid-terms", "Terms Checkbox",
+                List.of(new ExecutionAssignmentPackage.LocatorPayloadDto("CSS", "#grid-chk-terms", 1, true, null))));
+        objectMap.put("obj-grid-newsletter", new ExecutionAssignmentPackage.TestObjectPayloadDto("obj-grid-newsletter", "Newsletter Checkbox",
+                List.of(new ExecutionAssignmentPackage.LocatorPayloadDto("CSS", "#grid-chk-newsletter", 1, true, null))));
+        objectMap.put("obj-grid-radio-free", new ExecutionAssignmentPackage.TestObjectPayloadDto("obj-grid-radio-free", "Free Radio",
+                List.of(new ExecutionAssignmentPackage.LocatorPayloadDto("CSS", "#grid-radio-1", 1, true, null))));
+        objectMap.put("obj-grid-radio-pro", new ExecutionAssignmentPackage.TestObjectPayloadDto("obj-grid-radio-pro", "Pro Radio",
+                List.of(new ExecutionAssignmentPackage.LocatorPayloadDto("CSS", "#grid-radio-2", 1, true, null))));
+        objectMap.put("obj-grid-slider", new ExecutionAssignmentPackage.TestObjectPayloadDto("obj-grid-slider", "Volume Slider",
+                List.of(new ExecutionAssignmentPackage.LocatorPayloadDto("CSS", "#grid-slider", 1, true, null))));
+        objectMap.put("obj-grid-color", new ExecutionAssignmentPackage.TestObjectPayloadDto("obj-grid-color", "Theme Color",
+                List.of(new ExecutionAssignmentPackage.LocatorPayloadDto("CSS", "#grid-color", 1, true, null))));
+        objectMap.put("obj-grid-date", new ExecutionAssignmentPackage.TestObjectPayloadDto("obj-grid-date", "Date Input",
+                List.of(new ExecutionAssignmentPackage.LocatorPayloadDto("CSS", "#grid-date", 1, true, null))));
+        objectMap.put("obj-grid-time", new ExecutionAssignmentPackage.TestObjectPayloadDto("obj-grid-time", "Time Input",
+                List.of(new ExecutionAssignmentPackage.LocatorPayloadDto("CSS", "#grid-time", 1, true, null))));
+        objectMap.put("obj-grid-datetime", new ExecutionAssignmentPackage.TestObjectPayloadDto("obj-grid-datetime", "DateTime Input",
+                List.of(new ExecutionAssignmentPackage.LocatorPayloadDto("CSS", "#grid-datetime", 1, true, null))));
+
+        pkg.setTestObjects(objectMap);
+
+        // Enqueue task into dispatch queue
+        dispatchService.enqueueExecution(
+                executionId, projectId, null, 100,
+                BrowserEngine.CHROMIUM, "chromium", pkg
+        );
+
+        // 3. Worker polls for assignment
+        WorkerAssignmentPollRequestDto pollReq = new WorkerAssignmentPollRequestDto(
+                incarnationId, 1, List.of("CHROMIUM"), 5
+        );
+        HttpRequest pollHttpReq = HttpRequest.newBuilder()
+                .uri(URI.create(baseUrl + "/api/v1/grid/workers/" + workerId + "/assignments/poll"))
+                .header("Authorization", "Bearer " + sessionToken)
+                .header("Content-Type", "application/json")
+                .header("X-Worker-Id", workerId)
+                .POST(HttpRequest.BodyPublishers.ofString(objectMapper.writeValueAsString(pollReq)))
+                .build();
+
+        HttpResponse<String> pollHttpResp = httpClient.send(pollHttpReq, HttpResponse.BodyHandlers.ofString());
+        assertThat(pollHttpResp.statusCode()).isEqualTo(200);
+
+        WorkerAssignmentPollResponseDto pollResp = objectMapper.readValue(
+                pollHttpResp.body(), WorkerAssignmentPollResponseDto.class
+        );
+        assertThat(pollResp.isHasAssignment()).isTrue();
+        ExecutionAssignmentPackage claimed = pollResp.getAssignment();
+        String assignmentId = claimed.getAssignmentId();
+        assertThat(assignmentId).isNotNull();
+
+        // 4. Worker acknowledges assignment
+        AssignmentAckRequestDto ackReq = new AssignmentAckRequestDto(incarnationId, executionId, 2L);
+        HttpRequest ackHttpReq = HttpRequest.newBuilder()
+                .uri(URI.create(baseUrl + "/api/v1/grid/workers/" + workerId + "/assignments/" + assignmentId + "/ack"))
+                .header("Authorization", "Bearer " + sessionToken)
+                .header("Content-Type", "application/json")
+                .header("X-Worker-Id", workerId)
+                .POST(HttpRequest.BodyPublishers.ofString(objectMapper.writeValueAsString(ackReq)))
+                .build();
+        assertThat(httpClient.send(ackHttpReq, HttpResponse.BodyHandlers.ofString()).statusCode()).isEqualTo(200);
+
+        // 5. Worker executes Playwright browser steps resolving form control objects
+        List<StepExecutionResult> recordedStepResults = new ArrayList<>();
+        long execStartTime = System.currentTimeMillis();
+
+        try (Playwright playwright = Playwright.create()) {
+            Browser browser = playwright.chromium().launch(new com.microsoft.playwright.BrowserType.LaunchOptions().setHeadless(true));
+            BrowserContext browserContext = browser.newContext();
+            Page page = browserContext.newPage();
+
+            StepExecutor stepExecutor = new StepExecutor(new PlaywrightLocatorResolver(), new NetworkSafetyValidator(true));
+            Map<String, ExecutionAssignmentPackage.TestObjectPayloadDto> workerObjMap = claimed.getTestObjects();
+
+            TestObjectResolver objectResolver = id -> {
+                if (id == null || !workerObjMap.containsKey(id)) return null;
+                ExecutionAssignmentPackage.TestObjectPayloadDto dto = workerObjMap.get(id);
+                TestObject obj = new TestObject();
+                obj.setId(dto.getId());
+                obj.setName(dto.getName());
+                List<TestObjectLocator> locs = new ArrayList<>();
+                for (ExecutionAssignmentPackage.LocatorPayloadDto locDto : dto.getLocators()) {
+                    locs.add(new TestObjectLocator(null, LocatorStrategy.valueOf(locDto.getStrategy()), locDto.getValue(), locDto.getPriority(), locDto.isEnabled(), locDto.getExact()));
+                }
+                obj.setLocators(locs);
+                return obj;
+            };
+
+            List<ExecutionAssignmentPackage.TestStepPayloadDto> claimedSteps = claimed.getTestCase().getSteps();
+            for (int i = 0; i < claimedSteps.size(); i++) {
+                ExecutionAssignmentPackage.TestStepPayloadDto s = claimedSteps.get(i);
+                int stepIdx = i + 1;
+                Map<String, Object> params = new HashMap<>();
+                if (s.getTargetUrl() != null) params.put("url", s.getTargetUrl());
+                if (s.getParameters() != null) params.putAll(s.getParameters());
+
+                TestStep step = new TestStep(s.getId(), s.getName(), ActionType.valueOf(s.getAction()), s.getTargetObjectId(), params);
+                StepExecutionResult result = stepExecutor.executeStep(new BrowserSessionContext(page), projectId, step, stepIdx, 10000, objectResolver, null);
+                result.setClaimGeneration(2L);
+                recordedStepResults.add(result);
+
+                // Stream progress telemetry to Control Plane
+                AssignmentProgressRequestDto progReq = new AssignmentProgressRequestDto();
+                progReq.setExecutionId(executionId);
+                progReq.setWorkerIncarnationId(incarnationId);
+                progReq.setClaimGeneration(2L);
+                progReq.setStepIndex(stepIdx);
+                progReq.setStepId(step.getId());
+                progReq.setStepName(step.getName());
+                progReq.setAction(step.getAction().name());
+                progReq.setStatus(result.getStatus().name());
+                progReq.setDurationMs(result.getDurationMs());
+
+                HttpRequest progHttpReq = HttpRequest.newBuilder()
+                        .uri(URI.create(baseUrl + "/api/v1/grid/workers/" + workerId + "/assignments/" + assignmentId + "/progress"))
+                        .header("Authorization", "Bearer " + sessionToken)
+                        .header("Content-Type", "application/json")
+                        .header("X-Worker-Id", workerId)
+                        .POST(HttpRequest.BodyPublishers.ofString(objectMapper.writeValueAsString(progReq)))
+                        .build();
+
+                assertThat(httpClient.send(progHttpReq, HttpResponse.BodyHandlers.ofString()).statusCode()).isEqualTo(200);
+            }
+
+            // Verify real browser DOM mutations
+            assertThat(page.locator("#grid-username").inputValue()).isEqualTo("GridReplaced_Appended");
+            assertThat(page.locator("#grid-country").inputValue()).isEqualTo("CA");
+            assertThat(page.locator("#grid-cust-trigger").innerText()).isEqualTo("India");
+            assertThat(page.locator("#grid-chk-terms").isChecked()).isTrue();
+            assertThat(page.locator("#grid-chk-newsletter").isChecked()).isFalse();
+            assertThat(page.locator("#grid-radio-1").isChecked()).isFalse();
+            assertThat(page.locator("#grid-radio-2").isChecked()).isTrue();
+            assertThat(page.locator("#grid-slider").inputValue()).isEqualTo("75");
+            assertThat(page.locator("#grid-color").inputValue()).isEqualTo("#10b981");
+            assertThat(page.locator("#grid-date").inputValue()).isEqualTo("2026-11-18");
+            assertThat(page.locator("#grid-time").inputValue()).isEqualTo("14:30");
+            assertThat(page.locator("#grid-datetime").inputValue()).isEqualTo("2026-11-18T14:30");
+
+            browserContext.close();
+            browser.close();
+        }
+
+        // 6. Worker completes execution
+        long durationMs = System.currentTimeMillis() - execStartTime;
+        AssignmentCompleteRequestDto compReq = new AssignmentCompleteRequestDto();
+        compReq.setExecutionId(executionId);
+        compReq.setWorkerIncarnationId(incarnationId);
+        compReq.setClaimGeneration(2L);
+        compReq.setStatus("PASSED");
+        compReq.setStartTime(Instant.ofEpochMilli(execStartTime));
+        compReq.setEndTime(Instant.now());
+        compReq.setDurationMs(durationMs);
+        compReq.setCleanupStatus("CLEAN_EXIT");
+        compReq.setStepResults(recordedStepResults);
+
+        HttpRequest compHttpReq = HttpRequest.newBuilder()
+                .uri(URI.create(baseUrl + "/api/v1/grid/workers/" + workerId + "/assignments/" + assignmentId + "/complete"))
+                .header("Authorization", "Bearer " + sessionToken)
+                .header("Content-Type", "application/json")
+                .header("X-Worker-Id", workerId)
+                .POST(HttpRequest.BodyPublishers.ofString(objectMapper.writeValueAsString(compReq)))
+                .build();
+
+        assertThat(httpClient.send(compHttpReq, HttpResponse.BodyHandlers.ofString()).statusCode()).isEqualTo(200);
+
+        // 7. Verify Control Plane database persistence
+        ExecutionEntity execFinal = executionRepository.findById(executionId).orElseThrow();
+        assertThat(execFinal.getStatus()).isEqualTo(ExecutionStatus.PASSED);
+
+        List<StepExecutionResultEntity> dbStepResults = stepResultRepository.findByExecutionIdOrderByStepIndexAsc(executionId);
+        assertThat(dbStepResults).hasSize(20);
+        for (StepExecutionResultEntity res : dbStepResults) {
+            assertThat(res.getStatus()).isEqualTo(StepExecutionStatus.PASSED);
+        }
+        assertThat(dbStepResults.get(1).getAction()).isEqualTo(ActionType.SET_TEXT);
+        assertThat(dbStepResults.get(2).getAction()).isEqualTo(ActionType.SET_TEXT);
+        assertThat(dbStepResults.get(3).getAction()).isEqualTo(ActionType.SELECT_OPTION);
+        assertThat(dbStepResults.get(4).getAction()).isEqualTo(ActionType.SELECT_OPTION);
+        assertThat(dbStepResults.get(5).getAction()).isEqualTo(ActionType.SELECT_CUSTOM_OPTION);
+        assertThat(dbStepResults.get(6).getAction()).isEqualTo(ActionType.CHECK);
+        assertThat(dbStepResults.get(7).getAction()).isEqualTo(ActionType.SET_CHECKED);
+        assertThat(dbStepResults.get(8).getAction()).isEqualTo(ActionType.SELECT_RADIO);
+        assertThat(dbStepResults.get(9).getAction()).isEqualTo(ActionType.SET_RANGE_VALUE);
+        assertThat(dbStepResults.get(10).getAction()).isEqualTo(ActionType.SET_COLOR);
+        assertThat(dbStepResults.get(11).getAction()).isEqualTo(ActionType.SET_DATE_TIME);
+        assertThat(dbStepResults.get(12).getAction()).isEqualTo(ActionType.SET_DATE_TIME);
+        assertThat(dbStepResults.get(13).getAction()).isEqualTo(ActionType.SET_DATE_TIME);
+        assertThat(dbStepResults.get(14).getAction()).isEqualTo(ActionType.VERIFY_CHECKED);
+        assertThat(dbStepResults.get(15).getAction()).isEqualTo(ActionType.VERIFY_NOT_CHECKED);
+        assertThat(dbStepResults.get(16).getAction()).isEqualTo(ActionType.VERIFY_RADIO_SELECTED);
+        assertThat(dbStepResults.get(17).getAction()).isEqualTo(ActionType.VERIFY_RADIO_NOT_SELECTED);
+        assertThat(dbStepResults.get(18).getAction()).isEqualTo(ActionType.VERIFY_SELECTED_OPTION);
+        assertThat(dbStepResults.get(19).getAction()).isEqualTo(ActionType.VERIFY_SELECTED_OPTION);
+
+        // 8. Failure scenario: executing assertion failure and reporting diagnostic back to Control Plane
+        String failExecutionId = "exec-form-fail-" + UUID.randomUUID().toString().substring(0, 8);
+        ExecutionEntity failExec = new ExecutionEntity();
+        failExec.setId(failExecutionId);
+        failExec.setProject(project);
+        failExec.setTestCaseId("tc-form-fail");
+        failExec.setTestCaseName("Assertion Failure Grid Test");
+        failExec.setStatus(ExecutionStatus.QUEUED);
+        failExec.setStartTime(Instant.now());
+        failExec.setTotalSteps(1);
+        failExec.setClaimGeneration(1L);
+        executionRepository.saveAndFlush(failExec);
+
+        ExecutionAssignmentPackage failPkg = new ExecutionAssignmentPackage();
+        failPkg.setExecutionId(failExecutionId);
+        failPkg.setProjectId(projectId);
+        failPkg.setExecutionConfiguration(configDto);
+
+        ExecutionAssignmentPackage.TestStepPayloadDto failStep = new ExecutionAssignmentPackage.TestStepPayloadDto();
+        failStep.setId("step-ver-fail");
+        failStep.setName("Verify Country Mismatch");
+        failStep.setAction("VERIFY_SELECTED_OPTION");
+        failStep.setTargetObjectId("obj-grid-country");
+        failStep.setParameters(Map.of("expectedValue", "FR")); // country is CA
+
+        ExecutionAssignmentPackage.TestCasePayloadDto failTestCaseDto = new ExecutionAssignmentPackage.TestCasePayloadDto();
+        failTestCaseDto.setId("tc-form-fail");
+        failTestCaseDto.setName("Assertion Failure Grid Test");
+        failTestCaseDto.setSteps(List.of(failStep));
+        failPkg.setTestCase(failTestCaseDto);
+        failPkg.setTestObjects(Map.of("obj-grid-country", objectMap.get("obj-grid-country")));
+
+        dispatchService.enqueueExecution(failExecutionId, projectId, null, 100, BrowserEngine.CHROMIUM, "chromium", failPkg);
+
+        HttpRequest failPollReq = HttpRequest.newBuilder()
+                .uri(URI.create(baseUrl + "/api/v1/grid/workers/" + workerId + "/assignments/poll"))
+                .header("Authorization", "Bearer " + sessionToken)
+                .header("Content-Type", "application/json")
+                .header("X-Worker-Id", workerId)
+                .POST(HttpRequest.BodyPublishers.ofString(objectMapper.writeValueAsString(pollReq)))
+                .build();
+        HttpResponse<String> failPollResp = httpClient.send(failPollReq, HttpResponse.BodyHandlers.ofString());
+        WorkerAssignmentPollResponseDto failPollDto = objectMapper.readValue(failPollResp.body(), WorkerAssignmentPollResponseDto.class);
+        assertThat(failPollDto.isHasAssignment()).isTrue();
+        String failAssignmentId = failPollDto.getAssignment().getAssignmentId();
+
+        StepExecutionResult failStepResult = new StepExecutionResult("step-ver-fail", 1, "Verify Country Mismatch", ActionType.VERIFY_SELECTED_OPTION);
+        failStepResult.setStatus(StepExecutionStatus.FAILED);
+        failStepResult.setErrorMessage("Selected option value mismatch. Expected: FR, Actual: CA");
+        com.openautomate.model.execution.StepFailureDetails details = new com.openautomate.model.execution.StepFailureDetails();
+        details.setErrorCategory("ASSERTION_FAILED");
+        details.setExpectedValue("FR");
+        details.setActualValue("CA");
+        failStepResult.setFailureDetails(details);
+        failStepResult.setClaimGeneration(2L);
+
+        AssignmentCompleteRequestDto failCompReq = new AssignmentCompleteRequestDto();
+        failCompReq.setExecutionId(failExecutionId);
+        failCompReq.setWorkerIncarnationId(incarnationId);
+        failCompReq.setClaimGeneration(2L);
+        failCompReq.setStatus("FAILED");
+        failCompReq.setStartTime(Instant.now());
+        failCompReq.setEndTime(Instant.now());
+        failCompReq.setDurationMs(150);
+        failCompReq.setCleanupStatus("CLEAN_EXIT");
+        failCompReq.setStepResults(List.of(failStepResult));
+
+        HttpRequest failCompHttpReq = HttpRequest.newBuilder()
+                .uri(URI.create(baseUrl + "/api/v1/grid/workers/" + workerId + "/assignments/" + failAssignmentId + "/complete"))
+                .header("Authorization", "Bearer " + sessionToken)
+                .header("Content-Type", "application/json")
+                .header("X-Worker-Id", workerId)
+                .POST(HttpRequest.BodyPublishers.ofString(objectMapper.writeValueAsString(failCompReq)))
+                .build();
+        assertThat(httpClient.send(failCompHttpReq, HttpResponse.BodyHandlers.ofString()).statusCode()).isEqualTo(200);
+
+        ExecutionEntity failDbExec = executionRepository.findById(failExecutionId).orElseThrow();
+        assertThat(failDbExec.getStatus()).isEqualTo(ExecutionStatus.FAILED);
+
+        List<StepExecutionResultEntity> failStepEntities = stepResultRepository.findByExecutionIdOrderByStepIndexAsc(failExecutionId);
+        assertThat(failStepEntities).hasSize(1);
+        assertThat(failStepEntities.get(0).getStatus()).isEqualTo(StepExecutionStatus.FAILED);
+        assertThat(failStepEntities.get(0).getErrorMessage()).contains("Selected option value mismatch");
+    }
+
+    @Test
+    @DisplayName("End-to-End Distributed File Upload Execution, Resource Staging, Telemetry, and DB Persistence")
+    void testDistributedFileUploadExecutionAndResourceStaging() throws Exception {
+        String baseUrl = "http://localhost:" + port;
+        String workerId = "worker-upload-e2e-" + UUID.randomUUID().toString().substring(0, 6);
+        String incarnationId = UUID.randomUUID().toString();
+        String executionId = "exec-upload-e2e-" + UUID.randomUUID().toString().substring(0, 8);
+        String projectId = "proj-upload-exec-" + UUID.randomUUID().toString().substring(0, 6);
+        String targetTestUrl = "http://127.0.0.1:" + localWebPort + "/upload-controls.html";
+
+        // 1. Worker registers and acquires session token
+        String sessionToken = registerWorker(workerId, incarnationId);
+        assertThat(sessionToken).startsWith("owk_sess_");
+
+        // Worker heartbeat activates worker to ONLINE
+        WorkerHeartbeatRequestDto hbDto = new WorkerHeartbeatRequestDto(incarnationId, 0, Collections.emptyMap());
+        HttpRequest hbHttpReq = HttpRequest.newBuilder()
+                .uri(URI.create(baseUrl + "/api/v1/grid/workers/" + workerId + "/heartbeat"))
+                .header("Authorization", "Bearer " + sessionToken)
+                .header("Content-Type", "application/json")
+                .header("X-Worker-Id", workerId)
+                .POST(HttpRequest.BodyPublishers.ofString(objectMapper.writeValueAsString(hbDto)))
+                .build();
+        assertThat(httpClient.send(hbHttpReq, HttpResponse.BodyHandlers.ofString()).statusCode()).isEqualTo(200);
+
+        // 2. Control plane sets up Project and resources on disk
+        ProjectEntity project = getOrCreateProject(projectId);
+        Path projectDir = Paths.get("/tmp/remote-exec-" + projectId);
+        Path projectResourceDir = projectDir.resolve("resources/documents");
+        Files.createDirectories(projectResourceDir);
+        Path file1 = projectResourceDir.resolve("sample-report.pdf");
+        Files.writeString(file1, "PDF Report Content 12345");
+        Path file2 = projectResourceDir.resolve("sample-image.png");
+        Files.writeString(file2, "PNG Image Content 67890");
+
+        // Create Execution Entity in DB
+        ExecutionEntity executionEntity = new ExecutionEntity();
+        executionEntity.setId(executionId);
+        executionEntity.setProject(project);
+        executionEntity.setTestCaseId("tc-upload-grid-1");
+        executionEntity.setTestCaseName("Distributed File Upload Test");
+        executionEntity.setStatus(ExecutionStatus.QUEUED);
+        executionEntity.setStartTime(Instant.now());
+        executionEntity.setTotalSteps(4);
+        executionEntity.setClaimGeneration(1L);
+        executionRepository.saveAndFlush(executionEntity);
+
+        // Build Assignment Package
+        ExecutionAssignmentPackage pkg = new ExecutionAssignmentPackage();
+        pkg.setExecutionId(executionId);
+        pkg.setProjectId(projectId);
+
+        ExecutionAssignmentPackage.ExecutionConfigurationDto configDto = new ExecutionAssignmentPackage.ExecutionConfigurationDto();
+        configDto.setBrowserEngine("CHROMIUM");
+        configDto.setHeadless(true);
+        configDto.setTimeoutMs(15000);
+        pkg.setExecutionConfiguration(configDto);
+
+        List<ExecutionAssignmentPackage.TestStepPayloadDto> steps = new ArrayList<>();
+
+        ExecutionAssignmentPackage.TestStepPayloadDto step1 = new ExecutionAssignmentPackage.TestStepPayloadDto();
+        step1.setId("s-nav");
+        step1.setName("Open Upload Page");
+        step1.setAction("OPEN_URL");
+        step1.setTargetUrl(targetTestUrl);
+        steps.add(step1);
+
+        ExecutionAssignmentPackage.TestStepPayloadDto step2 = new ExecutionAssignmentPackage.TestStepPayloadDto();
+        step2.setId("s-up1");
+        step2.setName("Single File Upload");
+        step2.setAction("UPLOAD_FILE");
+        step2.setTargetObjectId("obj-single-file");
+        step2.setParameters(Map.of("filePath", "documents/sample-report.pdf"));
+        steps.add(step2);
+
+        ExecutionAssignmentPackage.TestStepPayloadDto step3 = new ExecutionAssignmentPackage.TestStepPayloadDto();
+        step3.setId("s-up2");
+        step3.setName("Clear Selection");
+        step3.setAction("UPLOAD_FILE");
+        step3.setTargetObjectId("obj-single-file");
+        step3.setParameters(Map.of("clear", true));
+        steps.add(step3);
+
+        ExecutionAssignmentPackage.TestStepPayloadDto step4 = new ExecutionAssignmentPackage.TestStepPayloadDto();
+        step4.setId("s-up3");
+        step4.setName("Multi File Upload");
+        step4.setAction("UPLOAD_FILE");
+        step4.setTargetObjectId("obj-multi-file");
+        step4.setParameters(Map.of("filePaths", List.of("documents/sample-report.pdf", "documents/sample-image.png")));
+        steps.add(step4);
+
+        ExecutionAssignmentPackage.TestCasePayloadDto testCaseDto = new ExecutionAssignmentPackage.TestCasePayloadDto();
+        testCaseDto.setId("tc-upload-grid-1");
+        testCaseDto.setName("Distributed File Upload Test");
+        testCaseDto.setSteps(steps);
+        pkg.setTestCase(testCaseDto);
+
+        Map<String, ExecutionAssignmentPackage.TestObjectPayloadDto> objectMap = new HashMap<>();
+        objectMap.put("obj-single-file", new ExecutionAssignmentPackage.TestObjectPayloadDto("obj-single-file", "Single File Input",
+                List.of(new ExecutionAssignmentPackage.LocatorPayloadDto("CSS", "#grid-single-file", 1, true, null))));
+        objectMap.put("obj-multi-file", new ExecutionAssignmentPackage.TestObjectPayloadDto("obj-multi-file", "Multi File Input",
+                List.of(new ExecutionAssignmentPackage.LocatorPayloadDto("CSS", "#grid-multi-file", 1, true, null))));
+        pkg.setTestObjects(objectMap);
+
+        // Enqueue execution for Grid dispatch
+        dispatchService.enqueueExecution(
+                executionId, projectId, null, 100,
+                BrowserEngine.CHROMIUM, "chromium", pkg
+        );
+
+        // 3. Worker polls and claims assignment
+        WorkerAssignmentPollRequestDto pollReq = new WorkerAssignmentPollRequestDto(
+                incarnationId, 1, List.of("CHROMIUM"), 5
+        );
+        HttpRequest pollHttpReq = HttpRequest.newBuilder()
+                .uri(URI.create(baseUrl + "/api/v1/grid/workers/" + workerId + "/assignments/poll"))
+                .header("Authorization", "Bearer " + sessionToken)
+                .header("Content-Type", "application/json")
+                .header("X-Worker-Id", workerId)
+                .POST(HttpRequest.BodyPublishers.ofString(objectMapper.writeValueAsString(pollReq)))
+                .build();
+
+        HttpResponse<String> pollHttpResp = httpClient.send(pollHttpReq, HttpResponse.BodyHandlers.ofString());
+        assertThat(pollHttpResp.statusCode()).isEqualTo(200);
+        WorkerAssignmentPollResponseDto pollResp = objectMapper.readValue(
+                pollHttpResp.body(), WorkerAssignmentPollResponseDto.class
+        );
+        assertThat(pollResp.isHasAssignment()).isTrue();
+
+        ExecutionAssignmentPackage claimed = pollResp.getAssignment();
+        String assignmentId = claimed.getAssignmentId();
+        assertThat(assignmentId).isNotNull();
+
+        // 4. Worker acknowledges assignment
+        AssignmentAckRequestDto ackReq = new AssignmentAckRequestDto(incarnationId, executionId, 2L);
+        HttpRequest ackHttpReq = HttpRequest.newBuilder()
+                .uri(URI.create(baseUrl + "/api/v1/grid/workers/" + workerId + "/assignments/" + assignmentId + "/ack"))
+                .header("Authorization", "Bearer " + sessionToken)
+                .header("Content-Type", "application/json")
+                .header("X-Worker-Id", workerId)
+                .POST(HttpRequest.BodyPublishers.ofString(objectMapper.writeValueAsString(ackReq)))
+                .build();
+        assertThat(httpClient.send(ackHttpReq, HttpResponse.BodyHandlers.ofString()).statusCode()).isEqualTo(200);
+
+        // 5. Test Control Plane Resource Download Endpoint Security
+        // 5a. Valid downloads
+        HttpRequest res1Req = HttpRequest.newBuilder()
+                .uri(URI.create(baseUrl + "/api/v1/grid/workers/" + workerId + "/assignments/" + assignmentId + "/resources?path=documents/sample-report.pdf"))
+                .header("Authorization", "Bearer " + sessionToken)
+                .header("X-Worker-Id", workerId)
+                .GET()
+                .build();
+        HttpResponse<String> res1Resp = httpClient.send(res1Req, HttpResponse.BodyHandlers.ofString());
+        assertThat(res1Resp.statusCode()).isEqualTo(200);
+        assertThat(res1Resp.body()).isEqualTo("PDF Report Content 12345");
+
+        HttpRequest res2Req = HttpRequest.newBuilder()
+                .uri(URI.create(baseUrl + "/api/v1/grid/workers/" + workerId + "/assignments/" + assignmentId + "/resources?path=documents/sample-image.png"))
+                .header("Authorization", "Bearer " + sessionToken)
+                .header("X-Worker-Id", workerId)
+                .GET()
+                .build();
+        HttpResponse<String> res2Resp = httpClient.send(res2Req, HttpResponse.BodyHandlers.ofString());
+        assertThat(res2Resp.statusCode()).isEqualTo(200);
+        assertThat(res2Resp.body()).isEqualTo("PNG Image Content 67890");
+
+        // 5b. Security Traversal Attack rejection
+        HttpRequest traversalReq = HttpRequest.newBuilder()
+                .uri(URI.create(baseUrl + "/api/v1/grid/workers/" + workerId + "/assignments/" + assignmentId + "/resources?path=../../etc/passwd"))
+                .header("Authorization", "Bearer " + sessionToken)
+                .header("X-Worker-Id", workerId)
+                .GET()
+                .build();
+        HttpResponse<String> traversalResp = httpClient.send(traversalReq, HttpResponse.BodyHandlers.ofString());
+        assertThat(traversalResp.statusCode()).isEqualTo(403);
+
+        // 5c. Missing Resource rejection
+        HttpRequest missingReq = HttpRequest.newBuilder()
+                .uri(URI.create(baseUrl + "/api/v1/grid/workers/" + workerId + "/assignments/" + assignmentId + "/resources?path=documents/ghost.pdf"))
+                .header("Authorization", "Bearer " + sessionToken)
+                .header("X-Worker-Id", workerId)
+                .GET()
+                .build();
+        HttpResponse<String> missingResp = httpClient.send(missingReq, HttpResponse.BodyHandlers.ofString());
+        assertThat(missingResp.statusCode()).isEqualTo(404);
+
+        // 5d. Double Encoded Traversal rejection
+        HttpRequest doubleEncReq = HttpRequest.newBuilder()
+                .uri(URI.create(baseUrl + "/api/v1/grid/workers/" + workerId + "/assignments/" + assignmentId + "/resources?path=%252e%252e%252fetc%2fpasswd"))
+                .header("Authorization", "Bearer " + sessionToken)
+                .header("X-Worker-Id", workerId)
+                .GET()
+                .build();
+        HttpResponse<String> doubleEncResp = httpClient.send(doubleEncReq, HttpResponse.BodyHandlers.ofString());
+        assertThat(doubleEncResp.statusCode()).isEqualTo(403);
+
+        // 5e. Wrong worker ID rejection
+        HttpRequest wrongWorkerReq = HttpRequest.newBuilder()
+                .uri(URI.create(baseUrl + "/api/v1/grid/workers/worker-imposter/assignments/" + assignmentId + "/resources?path=documents/sample-report.pdf"))
+                .header("Authorization", "Bearer " + sessionToken)
+                .header("X-Worker-Id", "worker-imposter")
+                .GET()
+                .build();
+        HttpResponse<String> wrongWorkerResp = httpClient.send(wrongWorkerReq, HttpResponse.BodyHandlers.ofString());
+        assertThat(wrongWorkerResp.statusCode()).isEqualTo(401);
+
+        // 6. Worker stages resources locally and executes steps
+        Path workerStageDir = Paths.get("/tmp/worker-stage-" + assignmentId + "/resources");
+        Path workerDocsDir = workerStageDir.resolve("documents");
+        Files.createDirectories(workerDocsDir);
+        Files.writeString(workerDocsDir.resolve("sample-report.pdf"), "PDF Report Content 12345");
+        Files.writeString(workerDocsDir.resolve("sample-image.png"), "PNG Image Content 67890");
+
+        long execStartTime = System.currentTimeMillis();
+        List<StepExecutionResult> recordedStepResults = new ArrayList<>();
+
+        NetworkSafetyValidator validator = new NetworkSafetyValidator(true);
+        PlaywrightLocatorResolver locatorResolver = new PlaywrightLocatorResolver();
+        ProjectResourcePathValidator nodeValidator = new ProjectResourcePathValidator();
+        StepExecutor stepExecutor = new StepExecutor(locatorResolver, validator, nodeValidator, null);
+
+        try (Playwright playwright = Playwright.create()) {
+            Browser browser = playwright.chromium().launch(new com.microsoft.playwright.BrowserType.LaunchOptions().setHeadless(true));
+            BrowserContext browserContext = browser.newContext();
+            Page page = browserContext.newPage();
+
+            Map<String, ExecutionAssignmentPackage.TestObjectPayloadDto> objMap = claimed.getTestObjects();
+            TestObjectResolver objectResolver = (objId) -> {
+                ExecutionAssignmentPackage.TestObjectPayloadDto dto = objMap.get(objId);
+                if (dto == null) return null;
+                TestObject obj = new TestObject(dto.getId(), dto.getName(), null);
+                List<TestObjectLocator> locs = new ArrayList<>();
+                for (ExecutionAssignmentPackage.LocatorPayloadDto locDto : dto.getLocators()) {
+                    locs.add(new TestObjectLocator(null, LocatorStrategy.valueOf(locDto.getStrategy()), locDto.getValue(), locDto.getPriority(), locDto.isEnabled(), locDto.getExact()));
+                }
+                obj.setLocators(locs);
+                return obj;
+            };
+
+            List<ExecutionAssignmentPackage.TestStepPayloadDto> claimedSteps = claimed.getTestCase().getSteps();
+            for (int i = 0; i < claimedSteps.size(); i++) {
+                ExecutionAssignmentPackage.TestStepPayloadDto s = claimedSteps.get(i);
+                int stepIdx = i + 1;
+                Map<String, Object> params = new HashMap<>();
+                if (s.getTargetUrl() != null) params.put("url", s.getTargetUrl());
+                if (s.getParameters() != null) params.putAll(s.getParameters());
+
+                TestStep step = new TestStep(s.getId(), s.getName(), ActionType.valueOf(s.getAction()), s.getTargetObjectId(), params);
+                StepExecutionResult result = stepExecutor.executeStep(new BrowserSessionContext(page), projectId, step, stepIdx, 10000, objectResolver, workerStageDir);
+                result.setClaimGeneration(2L);
+                recordedStepResults.add(result);
+
+                // Stream progress telemetry to Control Plane
+                AssignmentProgressRequestDto progReq = new AssignmentProgressRequestDto();
+                progReq.setExecutionId(executionId);
+                progReq.setWorkerIncarnationId(incarnationId);
+                progReq.setClaimGeneration(2L);
+                progReq.setStepIndex(stepIdx);
+                progReq.setStepId(step.getId());
+                progReq.setStepName(step.getName());
+                progReq.setAction(step.getAction().name());
+                progReq.setStatus(result.getStatus().name());
+                progReq.setDurationMs(result.getDurationMs());
+
+                HttpRequest progHttpReq = HttpRequest.newBuilder()
+                        .uri(URI.create(baseUrl + "/api/v1/grid/workers/" + workerId + "/assignments/" + assignmentId + "/progress"))
+                        .header("Authorization", "Bearer " + sessionToken)
+                        .header("Content-Type", "application/json")
+                        .header("X-Worker-Id", workerId)
+                        .POST(HttpRequest.BodyPublishers.ofString(objectMapper.writeValueAsString(progReq)))
+                        .build();
+
+                assertThat(httpClient.send(progHttpReq, HttpResponse.BodyHandlers.ofString()).statusCode()).isEqualTo(200);
+            }
+
+            // Verify real browser DOM mutations
+            // Step 2 uploaded sample-report.pdf, then Step 3 cleared it -> single-file input is 0 files
+            assertThat((Integer) page.locator("#grid-single-file").evaluate("el => el.files.length")).isEqualTo(0);
+            // Step 4 uploaded 2 files to multi-file input
+            assertThat((Integer) page.locator("#grid-multi-file").evaluate("el => el.files.length")).isEqualTo(2);
+            assertThat((String) page.locator("#grid-multi-file").evaluate("el => el.files[0].name")).isEqualTo("sample-report.pdf");
+            assertThat((String) page.locator("#grid-multi-file").evaluate("el => el.files[0].text()")).isEqualTo("PDF Report Content 12345");
+            assertThat((String) page.locator("#grid-multi-file").evaluate("el => el.files[1].name")).isEqualTo("sample-image.png");
+            assertThat((String) page.locator("#grid-multi-file").evaluate("el => el.files[1].text()")).isEqualTo("PNG Image Content 67890");
+
+            browserContext.close();
+            browser.close();
+        }
+
+        // 7. Worker completes execution
+        long durationMs = System.currentTimeMillis() - execStartTime;
+        AssignmentCompleteRequestDto compReq = new AssignmentCompleteRequestDto();
+        compReq.setExecutionId(executionId);
+        compReq.setWorkerIncarnationId(incarnationId);
+        compReq.setClaimGeneration(2L);
+        compReq.setStatus("PASSED");
+        compReq.setStartTime(Instant.ofEpochMilli(execStartTime));
+        compReq.setEndTime(Instant.now());
+        compReq.setDurationMs(durationMs);
+        compReq.setCleanupStatus("CLEAN_EXIT");
+        compReq.setStepResults(recordedStepResults);
+
+        HttpRequest compHttpReq = HttpRequest.newBuilder()
+                .uri(URI.create(baseUrl + "/api/v1/grid/workers/" + workerId + "/assignments/" + assignmentId + "/complete"))
+                .header("Authorization", "Bearer " + sessionToken)
+                .header("Content-Type", "application/json")
+                .header("X-Worker-Id", workerId)
+                .POST(HttpRequest.BodyPublishers.ofString(objectMapper.writeValueAsString(compReq)))
+                .build();
+
+        assertThat(httpClient.send(compHttpReq, HttpResponse.BodyHandlers.ofString()).statusCode()).isEqualTo(200);
+
+        // 8. Verify Control Plane database persistence
+        ExecutionEntity execFinal = executionRepository.findById(executionId).orElseThrow();
+        assertThat(execFinal.getStatus()).isEqualTo(ExecutionStatus.PASSED);
+
+        List<StepExecutionResultEntity> dbStepResults = stepResultRepository.findByExecutionIdOrderByStepIndexAsc(executionId);
+        assertThat(dbStepResults).hasSize(4);
+        for (StepExecutionResultEntity res : dbStepResults) {
+            assertThat(res.getStatus()).isEqualTo(StepExecutionStatus.PASSED);
+        }
+        assertThat(dbStepResults.get(1).getAction()).isEqualTo(ActionType.UPLOAD_FILE);
+        assertThat(dbStepResults.get(2).getAction()).isEqualTo(ActionType.UPLOAD_FILE);
+        assertThat(dbStepResults.get(3).getAction()).isEqualTo(ActionType.UPLOAD_FILE);
+
+        // 8b. Post-completion download attempt must be rejected with HTTP 409 Conflict
+        HttpRequest postCompReq = HttpRequest.newBuilder()
+                .uri(URI.create(baseUrl + "/api/v1/grid/workers/" + workerId + "/assignments/" + assignmentId + "/resources?path=documents/sample-report.pdf"))
+                .header("Authorization", "Bearer " + sessionToken)
+                .header("X-Worker-Id", workerId)
+                .GET()
+                .build();
+        HttpResponse<String> postCompResp = httpClient.send(postCompReq, HttpResponse.BodyHandlers.ofString());
+        assertThat(postCompResp.statusCode()).isEqualTo(409);
+
+        // Clean up temporary worker staging directory
+        try (var s = Files.walk(workerStageDir.getParent())) {
+            s.sorted(Comparator.reverseOrder()).forEach(p -> {
+                try { Files.deleteIfExists(p); } catch (Exception ignored) {}
+            });
+        } catch (Exception ignored) {}
+    }
+
+    @Test
+    @DisplayName("End-to-End Distributed Data Provider File Upload Execution with Dynamic Path Resolution")
+    void testDistributedDynamicDataProviderFileUploadExecution() throws Exception {
+        String baseUrl = "http://localhost:" + port;
+        String workerId = "worker-dp-" + UUID.randomUUID().toString().substring(0, 6);
+        String incarnationId = UUID.randomUUID().toString();
+        String projectId = "proj-dp-" + UUID.randomUUID().toString().substring(0, 6);
+        String targetTestUrl = "http://127.0.0.1:" + localWebPort + "/upload-controls.html";
+
+        // Register worker
+        String sessionToken = registerWorker(workerId, incarnationId);
+        WorkerHeartbeatRequestDto hbDto = new WorkerHeartbeatRequestDto(incarnationId, 0, Collections.emptyMap());
+        HttpRequest hbHttpReq = HttpRequest.newBuilder()
+                .uri(URI.create(baseUrl + "/api/v1/grid/workers/" + workerId + "/heartbeat"))
+                .header("Authorization", "Bearer " + sessionToken)
+                .header("Content-Type", "application/json")
+                .header("X-Worker-Id", workerId)
+                .POST(HttpRequest.BodyPublishers.ofString(objectMapper.writeValueAsString(hbDto)))
+                .build();
+        assertThat(httpClient.send(hbHttpReq, HttpResponse.BodyHandlers.ofString()).statusCode()).isEqualTo(200);
+
+        // Control plane sets up project files
+        ProjectEntity project = getOrCreateProject(projectId);
+        Path projectDir = Paths.get("/tmp/remote-exec-" + projectId);
+        Path projectResourceDir = projectDir.resolve("resources/documents");
+        Files.createDirectories(projectResourceDir);
+        Files.writeString(projectResourceDir.resolve("alpha.txt"), "Dynamic Content Alpha");
+        Files.writeString(projectResourceDir.resolve("beta.txt"), "Dynamic Content Beta");
+
+        VariableInterpolator interpolator = new VariableInterpolator();
+        NetworkSafetyValidator validator = new NetworkSafetyValidator(true);
+        PlaywrightLocatorResolver locatorResolver = new PlaywrightLocatorResolver();
+        ProjectResourcePathValidator nodeValidator = new ProjectResourcePathValidator();
+        StepExecutor stepExecutor = new StepExecutor(locatorResolver, validator, nodeValidator, null);
+
+        // --- Iteration 1 ---
+        String execId1 = "exec-dp-1-" + UUID.randomUUID().toString().substring(0, 8);
+        ExecutionEntity exec1 = new ExecutionEntity();
+        exec1.setId(execId1);
+        exec1.setProject(project);
+        exec1.setTestCaseId("tc-dp-1");
+        exec1.setTestCaseName("DP File Upload Iteration 1");
+        exec1.setStatus(ExecutionStatus.QUEUED);
+        exec1.setStartTime(Instant.now());
+        exec1.setTotalSteps(2);
+        exec1.setClaimGeneration(1L);
+        executionRepository.saveAndFlush(exec1);
+
+        ExecutionAssignmentPackage pkg1 = new ExecutionAssignmentPackage();
+        pkg1.setExecutionId(execId1);
+        pkg1.setProjectId(projectId);
+        pkg1.setDataIterationIndex(1);
+        pkg1.setIterationVariables(Map.of("docPath", "documents/alpha.txt"));
+
+        ExecutionAssignmentPackage.ExecutionConfigurationDto cfg = new ExecutionAssignmentPackage.ExecutionConfigurationDto();
+        cfg.setBrowserEngine("CHROMIUM");
+        cfg.setHeadless(true);
+        cfg.setTimeoutMs(15000);
+        pkg1.setExecutionConfiguration(cfg);
+
+        List<ExecutionAssignmentPackage.TestStepPayloadDto> steps1 = new ArrayList<>();
+        ExecutionAssignmentPackage.TestStepPayloadDto s1 = new ExecutionAssignmentPackage.TestStepPayloadDto();
+        s1.setId("s-nav");
+        s1.setName("Open Upload Page");
+        s1.setAction("OPEN_URL");
+        s1.setTargetUrl(targetTestUrl);
+        steps1.add(s1);
+
+        ExecutionAssignmentPackage.TestStepPayloadDto s2 = new ExecutionAssignmentPackage.TestStepPayloadDto();
+        s2.setId("s-up");
+        s2.setName("Dynamic Upload");
+        s2.setAction("UPLOAD_FILE");
+        s2.setTargetObjectId("obj-single-file");
+        s2.setParameters(Map.of("filePath", "${docPath}"));
+        steps1.add(s2);
+
+        pkg1.setTestCase(new ExecutionAssignmentPackage.TestCasePayloadDto("tc-dp-1", "DP Test", steps1));
+        pkg1.setTestObjects(Map.of("obj-single-file", new ExecutionAssignmentPackage.TestObjectPayloadDto("obj-single-file", "Single File Input",
+                List.of(new ExecutionAssignmentPackage.LocatorPayloadDto("CSS", "#grid-single-file", 1, true, null)))));
+
+        dispatchService.enqueueExecution(execId1, projectId, null, 100, BrowserEngine.CHROMIUM, "chromium", pkg1);
+
+        // Poll & claim
+        WorkerAssignmentPollResponseDto pollResp1 = objectMapper.readValue(
+                httpClient.send(HttpRequest.newBuilder()
+                        .uri(URI.create(baseUrl + "/api/v1/grid/workers/" + workerId + "/assignments/poll"))
+                        .header("Authorization", "Bearer " + sessionToken)
+                        .header("Content-Type", "application/json")
+                        .header("X-Worker-Id", workerId)
+                        .POST(HttpRequest.BodyPublishers.ofString(objectMapper.writeValueAsString(new WorkerAssignmentPollRequestDto(incarnationId, 1, List.of("CHROMIUM"), 5))))
+                        .build(), HttpResponse.BodyHandlers.ofString()).body(), WorkerAssignmentPollResponseDto.class);
+
+        assertThat(pollResp1.isHasAssignment()).isTrue();
+        String assignId1 = pollResp1.getAssignment().getAssignmentId();
+        assertThat(httpClient.send(HttpRequest.newBuilder()
+                .uri(URI.create(baseUrl + "/api/v1/grid/workers/" + workerId + "/assignments/" + assignId1 + "/ack"))
+                .header("Authorization", "Bearer " + sessionToken)
+                .header("Content-Type", "application/json")
+                .header("X-Worker-Id", workerId)
+                .POST(HttpRequest.BodyPublishers.ofString(objectMapper.writeValueAsString(new AssignmentAckRequestDto(incarnationId, execId1, 2L))))
+                .build(), HttpResponse.BodyHandlers.ofString()).statusCode()).isEqualTo(200);
+
+        // Dynamic interpolation on worker: resolve ${docPath} -> "documents/alpha.txt"
+        Map<String, String> rowVars1 = pollResp1.getAssignment().getIterationVariables();
+        String resolvedPath1 = interpolator.interpolate("${docPath}", rowVars1, null);
+        assertThat(resolvedPath1).isEqualTo("documents/alpha.txt");
+
+        // Validate reference & download over HTTP
+        nodeValidator.validateRelativeReference(resolvedPath1);
+        HttpResponse<String> dlResp1 = httpClient.send(HttpRequest.newBuilder()
+                .uri(URI.create(baseUrl + "/api/v1/grid/workers/" + workerId + "/assignments/" + assignId1 + "/resources?path=" + resolvedPath1))
+                .header("Authorization", "Bearer " + sessionToken)
+                .header("X-Worker-Id", workerId)
+                .GET().build(), HttpResponse.BodyHandlers.ofString());
+        assertThat(dlResp1.statusCode()).isEqualTo(200);
+        assertThat(dlResp1.body()).isEqualTo("Dynamic Content Alpha");
+
+        Path stageDir1 = Paths.get("/tmp/worker-dp-stage-" + assignId1 + "/resources");
+        Path stagedFile1 = stageDir1.resolve(resolvedPath1);
+        Files.createDirectories(stagedFile1.getParent());
+        Files.writeString(stagedFile1, dlResp1.body());
+
+        // Execute step in Playwright and assert actual browser file name and content
+        try (Playwright playwright = Playwright.create()) {
+            Browser browser = playwright.chromium().launch(new com.microsoft.playwright.BrowserType.LaunchOptions().setHeadless(true));
+            Page page = browser.newPage();
+            page.navigate(targetTestUrl);
+
+            TestObjectResolver objResolver = (id) -> new TestObject("obj-single-file", "Single File Input",
+                    List.of(new TestObjectLocator(null, LocatorStrategy.CSS, "#grid-single-file", 1, true, null)));
+            TestStep step1 = new TestStep("s-up", "Dynamic Upload", ActionType.UPLOAD_FILE, "obj-single-file", Map.of("filePath", resolvedPath1));
+            StepExecutionResult stepRes1 = stepExecutor.executeStep(new BrowserSessionContext(page), projectId, step1, 2, 10000, objResolver, stageDir1);
+            assertThat(stepRes1.getStatus()).isEqualTo(StepExecutionStatus.PASSED);
+
+            // Browser-observable verification
+            assertThat((String) page.locator("#grid-single-file").evaluate("el => el.files[0].name")).isEqualTo("alpha.txt");
+            assertThat((String) page.locator("#grid-single-file").evaluate("el => el.files[0].text()")).isEqualTo("Dynamic Content Alpha");
+
+            browser.close();
+        }
+
+        // Complete assignment 1
+        AssignmentCompleteRequestDto comp1 = new AssignmentCompleteRequestDto();
+        comp1.setExecutionId(execId1);
+        comp1.setWorkerIncarnationId(incarnationId);
+        comp1.setClaimGeneration(2L);
+        comp1.setStatus("PASSED");
+        comp1.setStartTime(Instant.now());
+        comp1.setEndTime(Instant.now());
+        comp1.setDurationMs(500L);
+        comp1.setCleanupStatus("CLEAN_EXIT");
+        httpClient.send(HttpRequest.newBuilder()
+                .uri(URI.create(baseUrl + "/api/v1/grid/workers/" + workerId + "/assignments/" + assignId1 + "/complete"))
+                .header("Authorization", "Bearer " + sessionToken)
+                .header("Content-Type", "application/json")
+                .header("X-Worker-Id", workerId)
+                .POST(HttpRequest.BodyPublishers.ofString(objectMapper.writeValueAsString(comp1)))
+                .build(), HttpResponse.BodyHandlers.ofString());
+
+        // --- Iteration 2 ---
+        String execId2 = "exec-dp-2-" + UUID.randomUUID().toString().substring(0, 8);
+        ExecutionEntity exec2 = new ExecutionEntity();
+        exec2.setId(execId2);
+        exec2.setProject(project);
+        exec2.setTestCaseId("tc-dp-2");
+        exec2.setTestCaseName("DP File Upload Iteration 2");
+        exec2.setStatus(ExecutionStatus.QUEUED);
+        exec2.setStartTime(Instant.now());
+        exec2.setTotalSteps(2);
+        exec2.setClaimGeneration(1L);
+        executionRepository.saveAndFlush(exec2);
+
+        ExecutionAssignmentPackage pkg2 = new ExecutionAssignmentPackage();
+        pkg2.setExecutionId(execId2);
+        pkg2.setProjectId(projectId);
+        pkg2.setDataIterationIndex(2);
+        pkg2.setIterationVariables(Map.of("docPath", "documents/beta.txt"));
+        pkg2.setExecutionConfiguration(cfg);
+        pkg2.setTestCase(new ExecutionAssignmentPackage.TestCasePayloadDto("tc-dp-2", "DP Test", steps1));
+        pkg2.setTestObjects(pkg1.getTestObjects());
+
+        dispatchService.enqueueExecution(execId2, projectId, null, 100, BrowserEngine.CHROMIUM, "chromium", pkg2);
+
+        WorkerAssignmentPollResponseDto pollResp2 = objectMapper.readValue(
+                httpClient.send(HttpRequest.newBuilder()
+                        .uri(URI.create(baseUrl + "/api/v1/grid/workers/" + workerId + "/assignments/poll"))
+                        .header("Authorization", "Bearer " + sessionToken)
+                        .header("Content-Type", "application/json")
+                        .header("X-Worker-Id", workerId)
+                        .POST(HttpRequest.BodyPublishers.ofString(objectMapper.writeValueAsString(new WorkerAssignmentPollRequestDto(incarnationId, 1, List.of("CHROMIUM"), 5))))
+                        .build(), HttpResponse.BodyHandlers.ofString()).body(), WorkerAssignmentPollResponseDto.class);
+
+        assertThat(pollResp2.isHasAssignment()).isTrue();
+        String assignId2 = pollResp2.getAssignment().getAssignmentId();
+        assertThat(httpClient.send(HttpRequest.newBuilder()
+                .uri(URI.create(baseUrl + "/api/v1/grid/workers/" + workerId + "/assignments/" + assignId2 + "/ack"))
+                .header("Authorization", "Bearer " + sessionToken)
+                .header("Content-Type", "application/json")
+                .header("X-Worker-Id", workerId)
+                .POST(HttpRequest.BodyPublishers.ofString(objectMapper.writeValueAsString(new AssignmentAckRequestDto(incarnationId, execId2, 2L))))
+                .build(), HttpResponse.BodyHandlers.ofString()).statusCode()).isEqualTo(200);
+
+        Map<String, String> rowVars2 = pollResp2.getAssignment().getIterationVariables();
+        String resolvedPath2 = interpolator.interpolate("${docPath}", rowVars2, null);
+        assertThat(resolvedPath2).isEqualTo("documents/beta.txt");
+
+        nodeValidator.validateRelativeReference(resolvedPath2);
+        HttpResponse<String> dlResp2 = httpClient.send(HttpRequest.newBuilder()
+                .uri(URI.create(baseUrl + "/api/v1/grid/workers/" + workerId + "/assignments/" + assignId2 + "/resources?path=" + resolvedPath2))
+                .header("Authorization", "Bearer " + sessionToken)
+                .header("X-Worker-Id", workerId)
+                .GET().build(), HttpResponse.BodyHandlers.ofString());
+        assertThat(dlResp2.statusCode()).isEqualTo(200);
+        assertThat(dlResp2.body()).isEqualTo("Dynamic Content Beta");
+
+        Path stageDir2 = Paths.get("/tmp/worker-dp-stage-" + assignId2 + "/resources");
+        Path stagedFile2 = stageDir2.resolve(resolvedPath2);
+        Files.createDirectories(stagedFile2.getParent());
+        Files.writeString(stagedFile2, dlResp2.body());
+
+        try (Playwright playwright = Playwright.create()) {
+            Browser browser = playwright.chromium().launch(new com.microsoft.playwright.BrowserType.LaunchOptions().setHeadless(true));
+            Page page = browser.newPage();
+            page.navigate(targetTestUrl);
+
+            TestObjectResolver objResolver = (id) -> new TestObject("obj-single-file", "Single File Input",
+                    List.of(new TestObjectLocator(null, LocatorStrategy.CSS, "#grid-single-file", 1, true, null)));
+            TestStep step2 = new TestStep("s-up", "Dynamic Upload", ActionType.UPLOAD_FILE, "obj-single-file", Map.of("filePath", resolvedPath2));
+            StepExecutionResult stepRes2 = stepExecutor.executeStep(new BrowserSessionContext(page), projectId, step2, 2, 10000, objResolver, stageDir2);
+            assertThat(stepRes2.getStatus()).isEqualTo(StepExecutionStatus.PASSED);
+
+            // Browser-observable verification
+            assertThat((String) page.locator("#grid-single-file").evaluate("el => el.files[0].name")).isEqualTo("beta.txt");
+            assertThat((String) page.locator("#grid-single-file").evaluate("el => el.files[0].text()")).isEqualTo("Dynamic Content Beta");
+
+            browser.close();
+        }
+
+        // Complete assignment 2
+        AssignmentCompleteRequestDto comp2 = new AssignmentCompleteRequestDto();
+        comp2.setExecutionId(execId2);
+        comp2.setWorkerIncarnationId(incarnationId);
+        comp2.setClaimGeneration(2L);
+        comp2.setStatus("PASSED");
+        comp2.setStartTime(Instant.now());
+        comp2.setEndTime(Instant.now());
+        comp2.setDurationMs(500L);
+        comp2.setCleanupStatus("CLEAN_EXIT");
+        httpClient.send(HttpRequest.newBuilder()
+                .uri(URI.create(baseUrl + "/api/v1/grid/workers/" + workerId + "/assignments/" + assignId2 + "/complete"))
+                .header("Authorization", "Bearer " + sessionToken)
+                .header("Content-Type", "application/json")
+                .header("X-Worker-Id", workerId)
+                .POST(HttpRequest.BodyPublishers.ofString(objectMapper.writeValueAsString(comp2)))
+                .build(), HttpResponse.BodyHandlers.ofString());
+
+        // Cleanup
+        try (var s = Files.walk(stageDir1.getParent())) { s.sorted(Comparator.reverseOrder()).forEach(p -> { try { Files.deleteIfExists(p); } catch (Exception ignored) {} }); } catch (Exception ignored) {}
+        try (var s = Files.walk(stageDir2.getParent())) { s.sorted(Comparator.reverseOrder()).forEach(p -> { try { Files.deleteIfExists(p); } catch (Exception ignored) {} }); } catch (Exception ignored) {}
     }
 }

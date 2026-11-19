@@ -17,6 +17,10 @@ public class StepFailureDetails {
     private String expectedValue;
     private String actualValue;
     private String technicalDetails;
+    private boolean uncertain = false;
+    private Integer frameLevel;
+    private String framePath;
+    private String diagnosticCode;
 
     public StepFailureDetails() {
     }
@@ -91,5 +95,37 @@ public class StepFailureDetails {
 
     public void setTechnicalDetails(String technicalDetails) {
         this.technicalDetails = technicalDetails;
+    }
+
+    public boolean isUncertain() {
+        return uncertain;
+    }
+
+    public void setUncertain(boolean uncertain) {
+        this.uncertain = uncertain;
+    }
+
+    public Integer getFrameLevel() {
+        return frameLevel;
+    }
+
+    public void setFrameLevel(Integer frameLevel) {
+        this.frameLevel = frameLevel;
+    }
+
+    public String getFramePath() {
+        return framePath;
+    }
+
+    public void setFramePath(String framePath) {
+        this.framePath = framePath;
+    }
+
+    public String getDiagnosticCode() {
+        return diagnosticCode;
+    }
+
+    public void setDiagnosticCode(String diagnosticCode) {
+        this.diagnosticCode = diagnosticCode;
     }
 }

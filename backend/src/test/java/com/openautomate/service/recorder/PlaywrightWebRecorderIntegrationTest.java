@@ -1281,11 +1281,14 @@ class PlaywrightWebRecorderIntegrationTest {
         for (int i = 1; i <= 100; i++) {
             String tempObjId = "temp-obj-" + i;
             TestObject obj = new TestObject(
-                    "1.0",
+                    "2.0",
                     tempObjId,
                     "btn_item_" + i,
                     "Recorded item " + i,
                     "Recorded",
+                    com.openautomate.model.TargetScope.ROOT_DOCUMENT,
+                    false,
+                    List.of(),
                     List.of(
                             new TestObjectLocator("loc-" + i, LocatorStrategy.TEST_ID, "item-btn-" + i, 1, true, false),
                             new TestObjectLocator("loc-css-" + i, LocatorStrategy.CSS, "#item-" + i, 2, true, false)

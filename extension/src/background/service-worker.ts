@@ -1318,8 +1318,31 @@ export async function handleServiceWorkerMessage(
         }
 
         // Track interaction for subsequent navigation attribution
-        if (['CLICK', 'SUBMIT', 'PRESS_KEY'].includes(rawStep.action)) {
+        if (['CLICK', 'DOUBLE_CLICK', 'RIGHT_CLICK', 'HOVER', 'DRAG_TO', 'SUBMIT', 'PRESS_KEY'].includes(rawStep.action)) {
           buffer.lastInteractionTimestamp = now;
+        }
+
+        // In-place double-click deduplication: prune preceding redundant CLICK steps on same target
+        if (rawStep.action === 'DOUBLE_CLICK' && buffer.steps.length > 0) {
+          let pruned = 0;
+          while (
+            buffer.steps.length > 0 &&
+            pruned < 2 &&
+            buffer.steps[buffer.steps.length - 1].action === 'CLICK'
+          ) {
+            const lastStep = buffer.steps[buffer.steps.length - 1];
+            const sameSig = Boolean(rawStep.elementSignature && lastStep.elementSignature === rawStep.elementSignature);
+            const sameLoc = Boolean(rawStep.locators && lastStep.locators && rawStep.locators.some((l1) =>
+              lastStep.locators.some((l2) => l1.strategy === l2.strategy && l1.value === l2.value)
+            ));
+            if (sameSig || sameLoc) {
+              console.info(`[OpenAutomate Extension] Deduplicating generic CLICK step preceding DOUBLE_CLICK on same target.`);
+              buffer.steps.pop();
+              pruned++;
+            } else {
+              break;
+            }
+          }
         }
 
         // In-place text coalescing
@@ -2099,7 +2122,7 @@ export async function handleServiceWorkerMessage(
           if (existingPending.origin === originToPair && (existingPending.projectId || undefined) === (projectId || undefined)) {
             // Idempotent pending challenge: set indicator & attempt popup opening
             await setPendingPairingIndicator(originToPair);
-            await tryOpenExtensionPopup(sender.tab?.windowId);
+            await tryOpenExtensionPopup(sender?.tab?.windowId);
             sendResponse({
               source: 'OPENAUTOMATE_EXTENSION',
               type: 'PAIR_PENDING_APPROVAL',
@@ -2150,7 +2173,7 @@ export async function handleServiceWorkerMessage(
 
         await savePendingChallenge(pendingChallenge);
         await setPendingPairingIndicator(originToPair);
-        await tryOpenExtensionPopup(sender.tab?.windowId);
+        await tryOpenExtensionPopup(sender?.tab?.windowId);
 
         console.info(`[OpenAutomate Extension] Created pending pairing challenge for: ${originToPair} (expires in 60s)`);
 

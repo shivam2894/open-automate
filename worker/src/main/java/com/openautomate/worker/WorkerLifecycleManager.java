@@ -65,6 +65,7 @@ public class WorkerLifecycleManager implements CommandLineRunner {
     private final WorkerControlPlaneClient client;
     private final WorkerCapabilityDetector capabilityDetector;
     private final com.openautomate.worker.execution.RemoteExecutionRunner executionRunner;
+    private final com.openautomate.worker.staging.WorkerStagingManager stagingManager;
 
     private final String workerIncarnationId = UUID.randomUUID().toString();
     private final CountDownLatch shutdownLatch = new CountDownLatch(1);
@@ -86,18 +87,31 @@ public class WorkerLifecycleManager implements CommandLineRunner {
     public WorkerLifecycleManager(WorkerProperties properties,
             WorkerControlPlaneClient client,
             WorkerCapabilityDetector capabilityDetector) {
-        this(properties, client, capabilityDetector, null);
+        this(properties, client, capabilityDetector, null, null);
+    }
+
+    public WorkerLifecycleManager(WorkerProperties properties,
+            WorkerControlPlaneClient client,
+            WorkerCapabilityDetector capabilityDetector,
+            com.openautomate.worker.execution.RemoteExecutionRunner executionRunner) {
+        this(properties, client, capabilityDetector, executionRunner, null);
     }
 
     @org.springframework.beans.factory.annotation.Autowired
     public WorkerLifecycleManager(WorkerProperties properties,
             WorkerControlPlaneClient client,
             WorkerCapabilityDetector capabilityDetector,
-            @org.springframework.beans.factory.annotation.Autowired(required = false) com.openautomate.worker.execution.RemoteExecutionRunner executionRunner) {
+            @org.springframework.beans.factory.annotation.Autowired(required = false) com.openautomate.worker.execution.RemoteExecutionRunner executionRunner,
+            @org.springframework.beans.factory.annotation.Autowired(required = false) com.openautomate.worker.staging.WorkerStagingManager stagingManager) {
         this.properties = properties;
         this.client = client;
         this.capabilityDetector = capabilityDetector;
         this.executionRunner = executionRunner;
+        this.stagingManager = stagingManager != null ? stagingManager : new com.openautomate.worker.staging.WorkerStagingManager(properties);
+    }
+
+    public com.openautomate.worker.staging.WorkerStagingManager getStagingManager() {
+        return stagingManager;
     }
 
     @Override
@@ -110,6 +124,12 @@ public class WorkerLifecycleManager implements CommandLineRunner {
         log.info("Control Plane URL: {}", properties.getControlPlaneUrl());
         log.info("Bootstrap Token: {}", properties.getMaskedBootstrapToken());
         log.info("Max Concurrency: {}", properties.getMaxConcurrency());
+
+        // Startup crash recovery: Purge any stale assignment staging directories left behind by previous crashed runs
+        int recovered = stagingManager.cleanStaleStagingDirectories(activeAssignments.keySet());
+        if (recovered > 0) {
+            log.info("Startup crash-recovery: Purged {} stale assignment staging directories", recovered);
+        }
 
         // 1. Handshake Phase
         HandshakeResult result = client.validateBootstrap();
@@ -363,6 +383,9 @@ public class WorkerLifecycleManager implements CommandLineRunner {
             if (client.hasActiveSession()) {
                 client.deregister(workerIncarnationId);
             }
+
+            // Cleanup staging directories on shutdown
+            stagingManager.cleanStaleStagingDirectories(activeAssignments.keySet());
 
             shutdownLatch.countDown();
             log.info("OpenAutomate Grid Worker [{}] stopped cleanly.", properties.getWorkerId());

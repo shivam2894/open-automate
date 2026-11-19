@@ -16,6 +16,7 @@ import com.openautomate.exception.GitOperationException;
 import com.openautomate.exception.ProjectNotFoundException;
 import com.openautomate.exception.StaleWorkerFencedException;
 import com.openautomate.exception.TestCaseValidationException;
+import com.openautomate.model.ActionType;
 import com.openautomate.model.Project;
 import com.openautomate.model.TestCase;
 import com.openautomate.model.TestCaseValidationResult;
@@ -1327,93 +1328,117 @@ public class ExecutionService {
         java.util.Map<String, String> rowVariables = request.getIterationVariables();
         int currentIteration = request.getDataIterationIndex() != null ? request.getDataIterationIndex() : 1;
 
-        for (int i = 0; i < steps.size(); i++) {
-            TestStep rawStep = steps.get(i);
-            int stepIndex = i + 1;
+        Path executionArtifactDir = projectPath.resolve("artifacts").resolve(result.getExecutionId());
+        try (BrowserSessionContext sessionContext = new BrowserSessionContext(page.context(), page, executionArtifactDir, result.getExecutionId())) {
+            long testCaseDeadlineNano = System.nanoTime() + ((long) timeoutMs * 1_000_000L);
+            sessionContext.setTestCaseDeadlineNano(testCaseDeadlineNano);
+            for (int i = 0; i < steps.size(); i++) {
+                TestStep rawStep = steps.get(i);
+                int stepIndex = i + 1;
 
-            TestStep step = (rowVariables != null && !rowVariables.isEmpty() && variableInterpolator != null)
-                    ? variableInterpolator.interpolateStep(rawStep, rowVariables, null)
-                    : rawStep;
+                TestStep step = (rowVariables != null && !rowVariables.isEmpty() && variableInterpolator != null)
+                        ? variableInterpolator.interpolateStep(rawStep, rowVariables, null)
+                        : rawStep;
 
-            if (hadFailure) {
-                StepExecutionResult skipped = new StepExecutionResult(step.getId(), stepIndex, step.getName(), step.getAction());
-                skipped.setStatus(StepExecutionStatus.SKIPPED);
-                skipped.setDurationMs(0);
-                skipped.setClaimGeneration(activeContext != null ? activeContext.getClaimGeneration() : 1L);
-                skipped.setDataIterationIndex(currentIteration);
-                result.getStepResults().add(skipped);
-                continue;
-            }
-
-            // Fencing check before starting step
-            if (activeContext != null && (activeContext.isFenced() || (heartbeatService != null && heartbeatService.isFenced(result.getExecutionId())))) {
-                log.warn("Execution {} worker is fenced out. Halting before step {} ('{}')",
-                        result.getExecutionId(), stepIndex, step.getName());
-                throw new StaleWorkerFencedException(result.getExecutionId(), activeContext.getClaimGeneration(), null);
-            }
-
-            // Cooperative cancellation check before starting the step
-            if (activeContext != null && activeContext.isCancellationRequested()) {
-                log.info("Execution {} was cancelled. Halting before step {} ('{}')",
-                        result.getExecutionId(), stepIndex, step.getName());
-                for (int j = i; j < steps.size(); j++) {
-                    TestStep remStep = steps.get(j);
-                    StepExecutionResult skipped = new StepExecutionResult(remStep.getId(), j + 1, remStep.getName(), remStep.getAction());
+                if (hadFailure) {
+                    StepExecutionResult skipped = new StepExecutionResult(step.getId(), stepIndex, step.getName(), step.getAction());
                     skipped.setStatus(StepExecutionStatus.SKIPPED);
                     skipped.setDurationMs(0);
                     skipped.setClaimGeneration(activeContext != null ? activeContext.getClaimGeneration() : 1L);
                     skipped.setDataIterationIndex(currentIteration);
                     result.getStepResults().add(skipped);
+                    continue;
                 }
-                result.setStatus(ExecutionStatus.CANCEL_PENDING);
-                break;
+
+                // Fencing check before starting step
+                if (activeContext != null && (activeContext.isFenced() || (heartbeatService != null && heartbeatService.isFenced(result.getExecutionId())))) {
+                    log.warn("Execution {} worker is fenced out. Halting before step {} ('{}')",
+                            result.getExecutionId(), stepIndex, step.getName());
+                    throw new StaleWorkerFencedException(result.getExecutionId(), activeContext.getClaimGeneration(), null);
+                }
+
+                // Cooperative cancellation check before starting the step
+                if (activeContext != null && activeContext.isCancellationRequested()) {
+                    sessionContext.setCancelled(true);
+                    log.info("Execution {} was cancelled. Halting before step {} ('{}')",
+                            result.getExecutionId(), stepIndex, step.getName());
+                    for (int j = i; j < steps.size(); j++) {
+                        TestStep remStep = steps.get(j);
+                        StepExecutionResult skipped = new StepExecutionResult(remStep.getId(), j + 1, remStep.getName(), remStep.getAction());
+                        skipped.setStatus(StepExecutionStatus.SKIPPED);
+                        skipped.setDurationMs(0);
+                        skipped.setClaimGeneration(activeContext != null ? activeContext.getClaimGeneration() : 1L);
+                        skipped.setDataIterationIndex(currentIteration);
+                        result.getStepResults().add(skipped);
+                    }
+                    result.setStatus(ExecutionStatus.CANCEL_PENDING);
+                    break;
+                }
+
+                // Pre-step screenshot if requested
+                if (request.getScreenshotBeforeStep()) {
+                    Page activePage = sessionContext.getActivePage();
+                    captureStepScreenshot(activePage, projectPath, result, stepIndex, ScreenshotPhase.BEFORE_STEP, request.getFullPageScreenshot());
+                }
+
+                Path resourceBaseDir = projectPath.resolve("resources");
+                StepExecutionResult stepResult = stepExecutor.executeStep(
+                        sessionContext,
+                        result.getProjectId(),
+                        step,
+                        stepIndex,
+                        timeoutMs,
+                        objectResolver,
+                        resourceBaseDir
+                );
+                stepResult.setClaimGeneration(activeContext != null ? activeContext.getClaimGeneration() : 1L);
+                stepResult.setDataIterationIndex(currentIteration);
+                result.getStepResults().add(stepResult);
+
+                if (stepResult.getDownloadArtifact() != null) {
+                    DownloadArtifact dl = stepResult.getDownloadArtifact();
+                    result.getDownloads().add(dl);
+                }
+
+                if (stepResult.getStatus() == StepExecutionStatus.FAILED) {
+                    hadFailure = true;
+                    result.setStatus(ExecutionStatus.FAILED);
+                    result.setFailedStepIndex(stepIndex);
+                    result.setErrorMessage(String.format("Step %d ('%s') failed: %s",
+                            stepIndex, step.getName(), stepResult.getErrorMessage()));
+                    result.setFailureDetails(stepResult.getFailureDetails());
+
+                    if (request.getScreenshotOnFailure()) {
+                        Page activePage = sessionContext.getActivePage();
+                        captureStepScreenshot(activePage, projectPath, result, stepIndex, ScreenshotPhase.FAILURE, request.getFullPageScreenshot());
+                    }
+                } else if (stepResult.getStatus() == StepExecutionStatus.ERROR) {
+                    hadFailure = true;
+                    result.setStatus(ExecutionStatus.ERROR);
+                    result.setFailedStepIndex(stepIndex);
+                    result.setErrorMessage(String.format("Step %d ('%s') encountered error: %s",
+                            stepIndex, step.getName(), stepResult.getErrorMessage()));
+                    result.setFailureDetails(stepResult.getFailureDetails());
+
+                    if (request.getScreenshotOnFailure()) {
+                        Page activePage = sessionContext.getActivePage();
+                        captureStepScreenshot(activePage, projectPath, result, stepIndex, ScreenshotPhase.FAILURE, request.getFullPageScreenshot());
+                    }
+                } else {
+                    // Post-step screenshot if requested
+                    if (request.getScreenshotAfterStep()) {
+                        Page activePage = sessionContext.getActivePage();
+                        captureStepScreenshot(activePage, projectPath, result, stepIndex, ScreenshotPhase.AFTER_STEP, request.getFullPageScreenshot());
+                    }
+                }
             }
 
-            // Pre-step screenshot if requested
-            if (request.getScreenshotBeforeStep()) {
-                captureStepScreenshot(page, projectPath, result, stepIndex, ScreenshotPhase.BEFORE_STEP, request.getFullPageScreenshot());
-            }
-
-            StepExecutionResult stepResult = stepExecutor.executeStep(page, result.getProjectId(), step, stepIndex, timeoutMs, objectResolver);
-            stepResult.setClaimGeneration(activeContext != null ? activeContext.getClaimGeneration() : 1L);
-            stepResult.setDataIterationIndex(currentIteration);
-            result.getStepResults().add(stepResult);
-
-            if (stepResult.getStatus() == StepExecutionStatus.FAILED) {
-                hadFailure = true;
-                result.setStatus(ExecutionStatus.FAILED);
-                result.setFailedStepIndex(stepIndex);
-                result.setErrorMessage(String.format("Step %d ('%s') failed: %s",
-                        stepIndex, step.getName(), stepResult.getErrorMessage()));
-                result.setFailureDetails(stepResult.getFailureDetails());
-
-                if (request.getScreenshotOnFailure()) {
-                    captureStepScreenshot(page, projectPath, result, stepIndex, ScreenshotPhase.FAILURE, request.getFullPageScreenshot());
+            if (!hadFailure) {
+                if (activeContext != null && activeContext.isCancellationRequested()) {
+                    result.setStatus(ExecutionStatus.CANCEL_PENDING);
+                } else {
+                    result.setStatus(ExecutionStatus.PASSED);
                 }
-            } else if (stepResult.getStatus() == StepExecutionStatus.ERROR) {
-                hadFailure = true;
-                result.setStatus(ExecutionStatus.ERROR);
-                result.setFailedStepIndex(stepIndex);
-                result.setErrorMessage(String.format("Step %d ('%s') encountered error: %s",
-                        stepIndex, step.getName(), stepResult.getErrorMessage()));
-                result.setFailureDetails(stepResult.getFailureDetails());
-
-                if (request.getScreenshotOnFailure()) {
-                    captureStepScreenshot(page, projectPath, result, stepIndex, ScreenshotPhase.FAILURE, request.getFullPageScreenshot());
-                }
-            } else {
-                // Post-step screenshot if requested
-                if (request.getScreenshotAfterStep()) {
-                    captureStepScreenshot(page, projectPath, result, stepIndex, ScreenshotPhase.AFTER_STEP, request.getFullPageScreenshot());
-                }
-            }
-        }
-
-        if (!hadFailure) {
-            if (activeContext != null && activeContext.isCancellationRequested()) {
-                result.setStatus(ExecutionStatus.CANCEL_PENDING);
-            } else {
-                result.setStatus(ExecutionStatus.PASSED);
             }
         }
     }
@@ -1547,29 +1572,70 @@ public class ExecutionService {
         if (tc.getSteps() != null && resolver != null) {
             for (TestStep s : tc.getSteps()) {
                 if (s.getObjectId() != null && !s.getObjectId().isBlank()) {
-                    String objId = s.getObjectId();
-                    if (!map.containsKey(objId)) {
-                        TestObject obj = resolver.resolveObject(objId);
-                        if (obj != null) {
-                            List<com.openautomate.dto.grid.ExecutionAssignmentPackage.LocatorPayloadDto> locDtos = new ArrayList<>();
-                            if (obj.getLocators() != null) {
-                                for (com.openautomate.model.TestObjectLocator l : obj.getLocators()) {
-                                    locDtos.add(new com.openautomate.dto.grid.ExecutionAssignmentPackage.LocatorPayloadDto(
-                                            l.getStrategy() != null ? l.getStrategy().name() : null,
-                                            l.getValue(),
-                                            l.getPriority(),
-                                            l.isEnabled(),
-                                            l.getExact()
-                                    ));
-                                }
-                            }
-                            map.put(objId, new com.openautomate.dto.grid.ExecutionAssignmentPackage.TestObjectPayloadDto(obj.getId(), obj.getName(), locDtos));
-                        }
+                    collectObjectPayload(s.getObjectId(), resolver, map);
+                }
+                if (s.getParameters() != null) {
+                    Object triggerObj = s.getParameters().get("triggerObjectId");
+                    if (triggerObj != null && !triggerObj.toString().isBlank()) {
+                        collectObjectPayload(triggerObj.toString().trim(), resolver, map);
+                    }
+                    Object optionObj = s.getParameters().get("optionObjectId");
+                    if (optionObj != null && !optionObj.toString().isBlank()) {
+                        collectObjectPayload(optionObj.toString().trim(), resolver, map);
                     }
                 }
             }
         }
         return map;
+    }
+
+    private void collectObjectPayload(String objId, TestObjectResolver resolver, java.util.Map<String, com.openautomate.dto.grid.ExecutionAssignmentPackage.TestObjectPayloadDto> map) {
+        if (objId == null || objId.isBlank() || map.containsKey(objId)) {
+            return;
+        }
+        TestObject obj = resolver.resolveObject(objId);
+        if (obj != null) {
+            List<com.openautomate.dto.grid.ExecutionAssignmentPackage.LocatorPayloadDto> locDtos = new ArrayList<>();
+            if (obj.getLocators() != null) {
+                for (com.openautomate.model.TestObjectLocator l : obj.getLocators()) {
+                    locDtos.add(new com.openautomate.dto.grid.ExecutionAssignmentPackage.LocatorPayloadDto(
+                            l.getStrategy() != null ? l.getStrategy().name() : null,
+                            l.getValue(),
+                            l.getPriority(),
+                            l.isEnabled(),
+                            l.getExact()
+                    ));
+                }
+            }
+            List<com.openautomate.dto.grid.ExecutionAssignmentPackage.FrameAncestryPayloadDto> ancDtos = new ArrayList<>();
+            if (obj.getFrameAncestry() != null) {
+                for (com.openautomate.model.FrameAncestryEntry fa : obj.getFrameAncestry()) {
+                    List<com.openautomate.dto.grid.ExecutionAssignmentPackage.LocatorPayloadDto> faLocs = new ArrayList<>();
+                    if (fa.getLocators() != null) {
+                        for (com.openautomate.model.TestObjectLocator l : fa.getLocators()) {
+                            faLocs.add(new com.openautomate.dto.grid.ExecutionAssignmentPackage.LocatorPayloadDto(
+                                    l.getStrategy() != null ? l.getStrategy().name() : null,
+                                    l.getValue(),
+                                    l.getPriority(),
+                                    l.isEnabled(),
+                                    l.getExact()
+                            ));
+                        }
+                    }
+                    ancDtos.add(new com.openautomate.dto.grid.ExecutionAssignmentPackage.FrameAncestryPayloadDto(
+                            fa.getLevel(), fa.getFrameName(), fa.getExpectedUrlPattern(), faLocs));
+                }
+            }
+            map.put(objId, new com.openautomate.dto.grid.ExecutionAssignmentPackage.TestObjectPayloadDto(
+                    obj.getId(),
+                    obj.getName(),
+                    obj.getSchemaVersion() != null ? obj.getSchemaVersion() : "2.0",
+                    obj.getTargetScope() != null ? obj.getTargetScope().name() : "ROOT_DOCUMENT",
+                    obj.isIframeContainer(),
+                    ancDtos,
+                    locDtos
+            ));
+        }
     }
 
     @PreDestroy

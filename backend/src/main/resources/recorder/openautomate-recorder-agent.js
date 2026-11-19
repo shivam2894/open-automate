@@ -401,6 +401,13 @@
     }
   }
 
+  function resolveInteractiveElement(target) {
+    const interactive = target.closest(
+      'button, a, input[type="submit"], input[type="button"], input[type="checkbox"], input[type="radio"], select, [role="button"], [role="link"], [role="switch"], [role="checkbox"], [role="radio"], [role="treeitem"], [role="option"], [role="tab"], [role="menuitem"]'
+    );
+    return interactive || target;
+  }
+
   // Intercept clicks on interactive elements
   document.addEventListener('click', (e) => {
     if (!isRecording) return;
@@ -437,7 +444,7 @@
       }
     }
 
-    const interactiveEl = target.closest('button, a, input[type="submit"], input[type="button"], input[type="checkbox"], input[type="radio"], select, [role="button"], [role="link"]') || target;
+    const interactiveEl = resolveInteractiveElement(target);
     
     // If target or interactiveEl is a text input/textarea, don't generate CLICK step; let input/focus handle it
     const iTag = interactiveEl.tagName.toLowerCase();
@@ -449,6 +456,26 @@
       return;
     }
     if (target.isContentEditable) {
+      return;
+    }
+
+    // Suppress generic CLICK for select, checkbox, radio, range, color, date, time (handled semantically)
+    if (iTag === 'select' || (iTag === 'input' && ['checkbox', 'radio', 'range', 'color', 'date', 'time', 'datetime-local'].includes(iType))) {
+      return;
+    }
+
+    // Handle role="switch" and role="checkbox" toggle control
+    const roleAttr = (interactiveEl.getAttribute('role') || '').toLowerCase();
+    if (roleAttr === 'switch' || roleAttr === 'checkbox') {
+      const isChecked = interactiveEl.getAttribute('aria-checked') === 'true';
+      const action = isChecked ? 'UNCHECK' : 'CHECK';
+      const metadata = extractMetadata(interactiveEl);
+      sendEventToBackend({
+        type: action,
+        metadata: metadata
+      });
+      stepCount++;
+      updateBanner();
       return;
     }
 
@@ -509,8 +536,144 @@
   document.addEventListener('change', (e) => {
     if (!isRecording) return;
     const target = e.target;
+    if (!target || !target.tagName) return;
+
     if (activeField && activeField.element === target) {
       flushActiveField(false);
+    }
+
+    const tag = target.tagName.toLowerCase();
+    const type = (target.getAttribute('type') || '').toLowerCase();
+
+    // Native <select>
+    if (tag === 'select') {
+      const metadata = extractMetadata(target);
+      if (target.multiple) {
+        const selected = Array.from(target.selectedOptions || []);
+        const vals = selected.map(o => o.value);
+        const lbls = selected.map(o => (o.text || o.innerText || '').trim());
+        sendEventToBackend({
+          type: 'SELECT_OPTION',
+          metadata: metadata,
+          parameters: {
+            optionValues: vals,
+            optionLabels: lbls
+          }
+        });
+      } else {
+        const selectedOpt = target.options && target.selectedIndex >= 0 ? target.options[target.selectedIndex] : null;
+        const optVal = selectedOpt ? selectedOpt.value : '';
+        const optLbl = selectedOpt ? (selectedOpt.text || selectedOpt.innerText || '').trim() : '';
+        sendEventToBackend({
+          type: 'SELECT_OPTION',
+          metadata: metadata,
+          parameters: {
+            optionValue: optVal,
+            optionLabel: optLbl
+          }
+        });
+      }
+      stepCount++;
+      updateBanner();
+      return;
+    }
+
+    // Checkbox input
+    if (tag === 'input' && type === 'checkbox') {
+      const isChecked = target.checked;
+      const action = isChecked ? 'CHECK' : 'UNCHECK';
+      const metadata = extractMetadata(target);
+      sendEventToBackend({
+        type: action,
+        metadata: metadata
+      });
+      stepCount++;
+      updateBanner();
+      return;
+    }
+
+    // Radio input
+    if (tag === 'input' && type === 'radio') {
+      const metadata = extractMetadata(target);
+      sendEventToBackend({
+        type: 'SELECT_RADIO',
+        metadata: metadata
+      });
+      stepCount++;
+      updateBanner();
+      return;
+    }
+
+    // Range slider
+    if (tag === 'input' && type === 'range') {
+      const metadata = extractMetadata(target);
+      sendEventToBackend({
+        type: 'SET_RANGE_VALUE',
+        metadata: metadata,
+        parameters: {
+          value: parseFloat(target.value) || 0
+        }
+      });
+      stepCount++;
+      updateBanner();
+      return;
+    }
+
+    // Color input
+    if (tag === 'input' && type === 'color') {
+      const metadata = extractMetadata(target);
+      sendEventToBackend({
+        type: 'SET_COLOR',
+        metadata: metadata,
+        parameters: {
+          value: target.value
+        }
+      });
+      stepCount++;
+      updateBanner();
+      return;
+    }
+
+    // Date / Time / Datetime-local inputs
+    if (tag === 'input' && (type === 'date' || type === 'time' || type === 'datetime-local')) {
+      const metadata = extractMetadata(target);
+      sendEventToBackend({
+        type: 'SET_DATE_TIME',
+        metadata: metadata,
+        parameters: {
+          value: target.value
+        }
+      });
+      stepCount++;
+      updateBanner();
+      return;
+    }
+
+    // File inputs (Phase 2 Direct DOM File Input)
+    if (tag === 'input' && type === 'file') {
+      const files = target.files;
+      let params = {};
+      if (!files || files.length === 0) {
+        params = { clear: true };
+      } else if (files.length === 1) {
+        // Do not fabricate project-relative paths; mark as unassociated with recorded file hint
+        params = { filePath: "", recordedFileName: files[0].name, unassociated: true };
+      } else {
+        const names = [];
+        for (let i = 0; i < files.length; i++) {
+          names.push(files[i].name);
+        }
+        params = { filePaths: [], recordedFileNames: names, unassociated: true };
+      }
+      const metadata = extractMetadata(target);
+      sendEventToBackend({
+        type: 'UPLOAD_FILE',
+        metadata: metadata,
+        parameters: params
+      });
+      stepCount++;
+      updateBanner();
+      return;
     }
   }, true);
 
@@ -520,6 +683,185 @@
     if (activeField && activeField.element === target) {
       flushActiveField(true);
     }
+  }, true);
+
+  const NON_PRINTABLE_COMMAND_KEYS = new Set([
+    'Enter', 'Tab', 'Escape', 'Backspace', 'Delete', 'Insert',
+    'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight',
+    'Home', 'End', 'PageUp', 'PageDown',
+    'F1', 'F2', 'F3', 'F4', 'F5', 'F6', 'F7', 'F8', 'F9', 'F10', 'F11', 'F12'
+  ]);
+
+  // Keydown & modifier shortcut capture
+  document.addEventListener('keydown', (e) => {
+    if (!isRecording) return;
+    const target = e.target || document.body;
+    if (target.closest && target.closest('#__openautomate_recorder_banner')) return;
+
+    const isModifierKeyOnly = ['Control', 'Shift', 'Alt', 'Meta'].includes(e.key);
+    if (isModifierKeyOnly) return;
+
+    const hasModifier = e.ctrlKey || e.metaKey || (e.altKey && e.key.length > 1) || (e.shiftKey && e.key === 'Tab');
+
+    if (hasModifier) {
+      const mods = [];
+      if (e.ctrlKey) mods.push('Control');
+      if (e.altKey) mods.push('Alt');
+      if (e.shiftKey) mods.push('Shift');
+      if (e.metaKey) mods.push('Meta');
+
+      let baseKey = e.key;
+      if (baseKey.length === 1 && baseKey >= 'a' && baseKey <= 'z') {
+        baseKey = baseKey.toUpperCase();
+      }
+      const canonicalCombo = [...mods, baseKey].join('+');
+
+      flushActiveField(true);
+      const metadata = target !== document.body ? extractMetadata(target) : null;
+      sendEventToBackend({
+        type: 'PRESS_KEY',
+        metadata: metadata,
+        parameters: { key: canonicalCombo }
+      });
+      stepCount++;
+      updateBanner();
+      return;
+    }
+
+    if (NON_PRINTABLE_COMMAND_KEYS.has(e.key)) {
+      const tag = target.tagName ? target.tagName.toLowerCase() : '';
+      const isTextInput = tag === 'input' || tag === 'textarea' || target.isContentEditable;
+
+      if ((e.key === 'Backspace' || e.key === 'Delete') && isTextInput) {
+        return;
+      }
+
+      flushActiveField(true);
+      const metadata = target !== document.body ? extractMetadata(target) : null;
+      sendEventToBackend({
+        type: 'PRESS_KEY',
+        metadata: metadata,
+        parameters: { key: e.key }
+      });
+      stepCount++;
+      updateBanner();
+    }
+  }, true);
+
+  // Double click
+  document.addEventListener('dblclick', (e) => {
+    if (!isRecording) return;
+    const target = e.target;
+    if (!target || !target.closest || target.closest('#__openautomate_recorder_banner')) return;
+    flushActiveField(true);
+
+    const interactiveEl = resolveInteractiveElement(target);
+    const metadata = extractMetadata(interactiveEl);
+    sendEventToBackend({
+      type: 'DOUBLE_CLICK',
+      metadata: metadata
+    });
+    stepCount++;
+    updateBanner();
+  }, true);
+
+  // Right click (context menu)
+  document.addEventListener('contextmenu', (e) => {
+    if (!isRecording) return;
+    const target = e.target;
+    if (!target || !target.closest || target.closest('#__openautomate_recorder_banner')) return;
+    flushActiveField(true);
+
+    const interactiveEl = resolveInteractiveElement(target);
+    const metadata = extractMetadata(interactiveEl);
+    sendEventToBackend({
+      type: 'RIGHT_CLICK',
+      metadata: metadata
+    });
+    stepCount++;
+    updateBanner();
+  }, true);
+
+  // Drag and drop
+  let activeDragSourceElement = null;
+  document.addEventListener('dragstart', (e) => {
+    if (!isRecording) return;
+    const target = e.target;
+    if (!target || !target.closest || target.closest('#__openautomate_recorder_banner')) return;
+    activeDragSourceElement = target;
+  }, true);
+
+  document.addEventListener('drop', (e) => {
+    if (!isRecording) return;
+    const destTarget = e.target;
+    if (!destTarget || !destTarget.closest || destTarget.closest('#__openautomate_recorder_banner')) {
+      activeDragSourceElement = null;
+      return;
+    }
+    if (activeDragSourceElement && activeDragSourceElement !== destTarget) {
+      flushActiveField(true);
+      const sourceMeta = extractMetadata(activeDragSourceElement);
+      const destMeta = extractMetadata(destTarget);
+      sendEventToBackend({
+        type: 'DRAG_TO',
+        metadata: sourceMeta,
+        parameters: {
+          destinationMetadata: destMeta,
+          destinationLocators: destMeta.locators
+        }
+      });
+      stepCount++;
+      updateBanner();
+    }
+    activeDragSourceElement = null;
+  }, true);
+
+  // Meaningful Hover Detection
+  let hoverTimeout = null;
+  let hoveredCandidateEl = null;
+
+  document.addEventListener('mouseover', (e) => {
+    if (!isRecording) return;
+    const target = e.target;
+    if (!target || !target.closest || target.closest('#__openautomate_recorder_banner')) return;
+
+    const hoverTriggerEl = target.closest(
+      '[aria-haspopup], [data-hover-menu], [role="menuitem"], .dropdown-toggle, .has-dropdown, nav li'
+    );
+
+    if (!hoverTriggerEl) {
+      if (hoverTimeout) {
+        clearTimeout(hoverTimeout);
+        hoverTimeout = null;
+      }
+      hoveredCandidateEl = null;
+      return;
+    }
+
+    if (hoveredCandidateEl === hoverTriggerEl) return;
+    if (hoverTimeout) {
+      clearTimeout(hoverTimeout);
+    }
+    hoveredCandidateEl = hoverTriggerEl;
+    hoverTimeout = setTimeout(() => {
+      if (isRecording && hoveredCandidateEl === hoverTriggerEl) {
+        const metadata = extractMetadata(hoverTriggerEl);
+        sendEventToBackend({
+          type: 'HOVER',
+          metadata: metadata
+        });
+        stepCount++;
+        updateBanner();
+      }
+    }, 600);
+  }, true);
+
+  document.addEventListener('mouseout', () => {
+    if (hoverTimeout) {
+      clearTimeout(hoverTimeout);
+      hoverTimeout = null;
+    }
+    hoveredCandidateEl = null;
   }, true);
 
   // Global control interface for backend interaction

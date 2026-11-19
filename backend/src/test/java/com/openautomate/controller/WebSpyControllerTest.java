@@ -142,7 +142,8 @@ class WebSpyControllerTest {
         );
 
         TestObjectResponse mockObj = new TestObjectResponse(
-                "1.0", "obj-999", "Submit_Button", "Captured from spy", "Checkout",
+                "2.0", "obj-999", "Submit_Button", "Captured from spy", "Checkout",
+                com.openautomate.model.TargetScope.ROOT_DOCUMENT, false, List.of(),
                 List.of(new TestObjectLocatorDto("loc-1", LocatorStrategy.TEST_ID, "submit-btn", 1, true, false)),
                 "2026-10-20T00:00:00Z", "2026-10-20T00:00:00Z"
         );

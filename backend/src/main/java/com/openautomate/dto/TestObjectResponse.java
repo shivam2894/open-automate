@@ -12,6 +12,9 @@ public class TestObjectResponse {
     private String name;
     private String description;
     private String category;
+    private com.openautomate.model.TargetScope targetScope = com.openautomate.model.TargetScope.ROOT_DOCUMENT;
+    private boolean isIframeContainer = false;
+    private List<FrameAncestryDto> frameAncestry = new java.util.ArrayList<>();
     private List<TestObjectLocatorDto> locators;
     private String createdAt;
     private String updatedAt;
@@ -20,12 +23,17 @@ public class TestObjectResponse {
     }
 
     public TestObjectResponse(String schemaVersion, String id, String name, String description, String category,
+                              com.openautomate.model.TargetScope targetScope, boolean isIframeContainer,
+                              List<FrameAncestryDto> frameAncestry,
                               List<TestObjectLocatorDto> locators, String createdAt, String updatedAt) {
         this.schemaVersion = schemaVersion;
         this.id = id;
         this.name = name;
         this.description = description;
         this.category = category;
+        this.targetScope = targetScope != null ? targetScope : com.openautomate.model.TargetScope.ROOT_DOCUMENT;
+        this.isIframeContainer = isIframeContainer;
+        this.frameAncestry = frameAncestry != null ? frameAncestry : new java.util.ArrayList<>();
         this.locators = locators;
         this.createdAt = createdAt;
         this.updatedAt = updatedAt;
@@ -36,12 +44,19 @@ public class TestObjectResponse {
                 .map(TestObjectLocatorDto::from)
                 .collect(Collectors.toList());
 
+        List<FrameAncestryDto> ancestryDtos = obj.getFrameAncestry() != null
+                ? obj.getFrameAncestry().stream().map(FrameAncestryDto::from).collect(Collectors.toList())
+                : new java.util.ArrayList<>();
+
         return new TestObjectResponse(
                 obj.getSchemaVersion(),
                 obj.getId(),
                 obj.getName(),
                 obj.getDescription(),
                 obj.getCategory(),
+                obj.getTargetScope(),
+                obj.isIframeContainer(),
+                ancestryDtos,
                 locatorDtos,
                 obj.getCreatedAt(),
                 obj.getUpdatedAt()
@@ -86,6 +101,30 @@ public class TestObjectResponse {
 
     public void setCategory(String category) {
         this.category = category;
+    }
+
+    public com.openautomate.model.TargetScope getTargetScope() {
+        return targetScope;
+    }
+
+    public void setTargetScope(com.openautomate.model.TargetScope targetScope) {
+        this.targetScope = targetScope;
+    }
+
+    public boolean isIframeContainer() {
+        return isIframeContainer;
+    }
+
+    public void setIframeContainer(boolean iframeContainer) {
+        isIframeContainer = iframeContainer;
+    }
+
+    public List<FrameAncestryDto> getFrameAncestry() {
+        return frameAncestry;
+    }
+
+    public void setFrameAncestry(List<FrameAncestryDto> frameAncestry) {
+        this.frameAncestry = frameAncestry != null ? frameAncestry : new java.util.ArrayList<>();
     }
 
     public List<TestObjectLocatorDto> getLocators() {

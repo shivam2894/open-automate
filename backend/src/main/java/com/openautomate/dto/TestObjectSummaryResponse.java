@@ -12,6 +12,8 @@ public class TestObjectSummaryResponse {
     private String name;
     private String description;
     private String category;
+    private com.openautomate.model.TargetScope targetScope = com.openautomate.model.TargetScope.ROOT_DOCUMENT;
+    private boolean isIframeContainer = false;
     private int locatorsCount;
     private LocatorStrategy primaryStrategy;
     private String primaryValue;
@@ -21,12 +23,16 @@ public class TestObjectSummaryResponse {
     public TestObjectSummaryResponse() {
     }
 
-    public TestObjectSummaryResponse(String id, String name, String description, String category, int locatorsCount,
+    public TestObjectSummaryResponse(String id, String name, String description, String category,
+                                     com.openautomate.model.TargetScope targetScope, boolean isIframeContainer,
+                                     int locatorsCount,
                                      LocatorStrategy primaryStrategy, String primaryValue, String createdAt, String updatedAt) {
         this.id = id;
         this.name = name;
         this.description = description;
         this.category = category;
+        this.targetScope = targetScope != null ? targetScope : com.openautomate.model.TargetScope.ROOT_DOCUMENT;
+        this.isIframeContainer = isIframeContainer;
         this.locatorsCount = locatorsCount;
         this.primaryStrategy = primaryStrategy;
         this.primaryValue = primaryValue;
@@ -45,6 +51,8 @@ public class TestObjectSummaryResponse {
                 obj.getName(),
                 obj.getDescription(),
                 obj.getCategory(),
+                obj.getTargetScope(),
+                obj.isIframeContainer(),
                 obj.getLocators().size(),
                 primary != null ? primary.getStrategy() : null,
                 primary != null ? primary.getValue() : null,
@@ -83,6 +91,22 @@ public class TestObjectSummaryResponse {
 
     public void setCategory(String category) {
         this.category = category;
+    }
+
+    public com.openautomate.model.TargetScope getTargetScope() {
+        return targetScope;
+    }
+
+    public void setTargetScope(com.openautomate.model.TargetScope targetScope) {
+        this.targetScope = targetScope;
+    }
+
+    public boolean isIframeContainer() {
+        return isIframeContainer;
+    }
+
+    public void setIframeContainer(boolean iframeContainer) {
+        isIframeContainer = iframeContainer;
     }
 
     public int getLocatorsCount() {

@@ -30,7 +30,7 @@ public class VariableInterpolator {
     /**
      * Checks if a variable or column name corresponds to sensitive credentials.
      */
-    public boolean isSensitiveKey(String key) {
+    public static boolean isSensitiveKey(String key) {
         if (key == null) return false;
         return SENSITIVE_KEY_PATTERN.matcher(key).matches();
     }
@@ -135,19 +135,32 @@ public class VariableInterpolator {
         Map<String, Object> interpolatedParams = new LinkedHashMap<>();
         if (originalStep.getParameters() != null) {
             for (Map.Entry<String, Object> entry : originalStep.getParameters().entrySet()) {
-                String key = entry.getKey();
-                Object val = entry.getValue();
-
-                if (val instanceof String) {
-                    interpolatedParams.put(key, interpolate((String) val, rowVariables, columnMapping));
-                } else {
-                    interpolatedParams.put(key, val);
-                }
+                interpolatedParams.put(entry.getKey(), interpolateValue(entry.getValue(), rowVariables, columnMapping));
             }
         }
         cloned.setParameters(interpolatedParams);
 
         return cloned;
+    }
+
+    @SuppressWarnings("unchecked")
+    private Object interpolateValue(Object val, Map<String, String> rowVariables, Map<String, String> columnMapping) {
+        if (val instanceof String) {
+            return interpolate((String) val, rowVariables, columnMapping);
+        } else if (val instanceof List<?>) {
+            List<Object> interpolatedList = new ArrayList<>();
+            for (Object item : (List<?>) val) {
+                interpolatedList.add(interpolateValue(item, rowVariables, columnMapping));
+            }
+            return interpolatedList;
+        } else if (val instanceof Map<?, ?>) {
+            Map<String, Object> interpolatedMap = new LinkedHashMap<>();
+            for (Map.Entry<?, ?> entry : ((Map<?, ?>) val).entrySet()) {
+                interpolatedMap.put(String.valueOf(entry.getKey()), interpolateValue(entry.getValue(), rowVariables, columnMapping));
+            }
+            return interpolatedMap;
+        }
+        return val;
     }
 
     /**
@@ -213,13 +226,25 @@ public class VariableInterpolator {
         for (TestStep step : steps) {
             if (step.getParameters() != null) {
                 for (Object val : step.getParameters().values()) {
-                    if (val instanceof String) {
-                        extractVariablesFromString((String) val, variables);
-                    }
+                    extractVariablesFromObject(val, variables);
                 }
             }
         }
         return variables;
+    }
+
+    private static void extractVariablesFromObject(Object val, Set<String> variables) {
+        if (val instanceof String) {
+            extractVariablesFromString((String) val, variables);
+        } else if (val instanceof List<?>) {
+            for (Object item : (List<?>) val) {
+                extractVariablesFromObject(item, variables);
+            }
+        } else if (val instanceof Map<?, ?>) {
+            for (Object item : ((Map<?, ?>) val).values()) {
+                extractVariablesFromObject(item, variables);
+            }
+        }
     }
 
     private static void extractVariablesFromString(String str, Set<String> variables) {

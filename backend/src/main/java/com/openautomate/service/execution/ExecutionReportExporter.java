@@ -24,7 +24,7 @@ public class ExecutionReportExporter {
     private static final DateTimeFormatter TIME_FORMATTER = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss z")
             .withZone(ZoneId.systemDefault());
 
-    private static final Pattern PASSWORD_PATTERN = Pattern.compile("(?i)(['\"]?(?:password|passwd|pwd|secret|token)['\"]?\\s*[:=]?\\s*['\"])([^'\"]+)(['\"])");
+    private static final Pattern PASSWORD_PATTERN = Pattern.compile("(?i)(['\"]?(?:password|passwd|pwd|secret|token|promptText)['\"]?\\s*[:=]?\\s*['\"])([^'\"]+)(['\"])");
 
     public ExecutionReportExporter() {
         this.jsonMapper = JsonMapper.builder()

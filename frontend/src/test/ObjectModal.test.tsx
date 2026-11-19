@@ -129,11 +129,14 @@ describe('ObjectModal', () => {
 
   it('submits valid new object payload successfully', async () => {
     const createdObject: TestObject = {
-      schemaVersion: '1.0',
+      schemaVersion: '2.0',
       id: 'checkout-btn',
       name: 'CheckoutButton',
       description: 'Proceed to checkout',
       category: 'Cart',
+      targetScope: 'ROOT_DOCUMENT',
+      isIframeContainer: false,
+      frameAncestry: [],
       locators: [
         {
           id: 'loc-1',
@@ -181,10 +184,13 @@ describe('ObjectModal', () => {
     fireEvent.click(saveBtn);
 
     await waitFor(() => {
-      expect(api.createObject).toHaveBeenCalledWith(projectId, {
+      expect(api.createObject).toHaveBeenCalledWith(projectId, expect.objectContaining({
         name: 'CheckoutButton',
         category: 'Cart',
         description: 'Proceed to checkout',
+        targetScope: 'ROOT_DOCUMENT',
+        isIframeContainer: false,
+        frameAncestry: [],
         locators: [
           expect.objectContaining({
             strategy: 'TEST_ID',
@@ -193,7 +199,7 @@ describe('ObjectModal', () => {
             enabled: true,
           }),
         ],
-      });
+      }));
       expect(onSavedMock).toHaveBeenCalled();
       expect(onCloseMock).toHaveBeenCalled();
     });
@@ -201,11 +207,14 @@ describe('ObjectModal', () => {
 
   it('populates fields and calls updateObject when editing', async () => {
     const existingObject: TestObject = {
-      schemaVersion: '1.0',
+      schemaVersion: '2.0',
       id: 'existing-obj-1',
       name: 'SearchField',
       description: 'Main product search bar',
       category: 'Header',
+      targetScope: 'ROOT_DOCUMENT',
+      isIframeContainer: false,
+      frameAncestry: [],
       locators: [
         {
           id: 'l-1',
@@ -250,10 +259,13 @@ describe('ObjectModal', () => {
     fireEvent.click(saveBtn);
 
     await waitFor(() => {
-      expect(api.updateObject).toHaveBeenCalledWith(projectId, 'existing-obj-1', {
+      expect(api.updateObject).toHaveBeenCalledWith(projectId, 'existing-obj-1', expect.objectContaining({
         name: 'GlobalSearchField',
         category: 'Header',
         description: 'Main product search bar',
+        targetScope: 'ROOT_DOCUMENT',
+        isIframeContainer: false,
+        frameAncestry: [],
         locators: [
           expect.objectContaining({
             strategy: 'ROLE',
@@ -263,7 +275,7 @@ describe('ObjectModal', () => {
             exact: true,
           }),
         ],
-      });
+      }));
       expect(onSavedMock).toHaveBeenCalled();
     });
   });

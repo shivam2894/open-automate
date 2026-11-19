@@ -15,6 +15,9 @@ public class ImportRecordedTestStepDto {
     private String suggestedObjectName;
     private Map<String, Object> parameters = new LinkedHashMap<>();
     private List<ImportLocatorCandidateDto> locators = new ArrayList<>();
+    private List<ImportLocatorCandidateDto> destinationLocators = new ArrayList<>();
+    private String destinationTargetDescription;
+    private String destinationSuggestedObjectName;
     private boolean isSensitive = false;
     private ImportSubmitterMetadataDto submitter;
 
@@ -90,6 +93,30 @@ public class ImportRecordedTestStepDto {
 
     public void setSensitive(boolean sensitive) {
         isSensitive = sensitive;
+    }
+
+    public List<ImportLocatorCandidateDto> getDestinationLocators() {
+        return destinationLocators;
+    }
+
+    public void setDestinationLocators(List<ImportLocatorCandidateDto> destinationLocators) {
+        this.destinationLocators = destinationLocators != null ? destinationLocators : new ArrayList<>();
+    }
+
+    public String getDestinationTargetDescription() {
+        return destinationTargetDescription;
+    }
+
+    public void setDestinationTargetDescription(String destinationTargetDescription) {
+        this.destinationTargetDescription = destinationTargetDescription;
+    }
+
+    public String getDestinationSuggestedObjectName() {
+        return destinationSuggestedObjectName;
+    }
+
+    public void setDestinationSuggestedObjectName(String destinationSuggestedObjectName) {
+        this.destinationSuggestedObjectName = destinationSuggestedObjectName;
     }
 
     public ImportSubmitterMetadataDto getSubmitter() {

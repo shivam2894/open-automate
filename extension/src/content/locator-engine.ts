@@ -46,7 +46,8 @@ export function getImplicitAriaRole(el: Element): string {
   if (tag === 'button') return 'button';
   if (tag === 'a' && el.hasAttribute('href')) return 'link';
   if (tag === 'textarea') return 'textbox';
-  if (tag === 'select') return 'combobox';
+  if (tag === 'select') return el.hasAttribute('multiple') ? 'listbox' : 'combobox';
+  if (tag === 'option') return 'option';
   if (tag === 'img') return 'img';
   if (/^h[1-6]$/.test(tag)) return 'heading';
   if (tag === 'nav') return 'navigation';
@@ -59,6 +60,7 @@ export function getImplicitAriaRole(el: Element): string {
     if (type === 'button' || type === 'submit' || type === 'reset' || type === 'image') return 'button';
     if (type === 'checkbox') return 'checkbox';
     if (type === 'radio') return 'radio';
+    if (type === 'range') return 'slider';
     return 'textbox';
   }
 

@@ -318,7 +318,17 @@ import { RecorderHud } from './recorder-hud';
     extra?: {
       optionValue?: string;
       optionLabel?: string;
+      optionValues?: string[];
+      optionLabels?: string[];
+      value?: any;
       key?: string;
+      destinationLocators?: LocatorCandidate[];
+      destinationTargetDescription?: string;
+      destinationSuggestedObjectName?: string;
+      direction?: string;
+      amount?: number;
+      deltaX?: number;
+      deltaY?: number;
       submitter?: RecordedStepItem['submitter'];
     }
   ): void {
@@ -347,7 +357,17 @@ import { RecorderHud } from './recorder-hud';
         textValue: safeText,
         optionValue: extra?.optionValue,
         optionLabel: extra?.optionLabel,
+        optionValues: extra?.optionValues,
+        optionLabels: extra?.optionLabels,
+        value: extra?.value,
         key: extra?.key,
+        destinationLocators: extra?.destinationLocators,
+        destinationTargetDescription: extra?.destinationTargetDescription,
+        destinationSuggestedObjectName: extra?.destinationSuggestedObjectName,
+        direction: extra?.direction,
+        amount: extra?.amount,
+        deltaX: extra?.deltaX,
+        deltaY: extra?.deltaY,
         submitter: extra?.submitter,
         isSensitive,
         timestamp: Date.now(),
@@ -410,6 +430,13 @@ import { RecorderHud } from './recorder-hud';
     }
   }
 
+  function resolveInteractiveElement(target: HTMLElement): HTMLElement {
+    const interactive = target.closest(
+      'button, a, input[type="submit"], input[type="button"], input[type="checkbox"], input[type="radio"], select, [role="button"], [role="link"], [role="checkbox"], [role="radio"], [role="switch"], [role="treeitem"], [role="option"], [role="tab"], [role="menuitem"]'
+    ) as HTMLElement | null;
+    return interactive || target;
+  }
+
   // 6. User Interaction Event Listeners
 
   // Click Interception
@@ -456,10 +483,7 @@ import { RecorderHud } from './recorder-hud';
       }
 
       // Interactive element resolution
-      const interactiveEl =
-        (target.closest(
-          'button, a, input[type="submit"], input[type="button"], input[type="checkbox"], input[type="radio"], select, [role="button"], [role="link"], [role="checkbox"], [role="radio"]'
-        ) as HTMLElement) || target;
+      const interactiveEl = resolveInteractiveElement(target);
 
       const iTag = interactiveEl.tagName.toLowerCase();
       if (iTag === 'html' || iTag === 'body' || interactiveEl.isContentEditable) {
@@ -467,6 +491,20 @@ import { RecorderHud } from './recorder-hud';
       }
 
       const iType = (interactiveEl.getAttribute('type') || '').toLowerCase();
+
+      // Suppress generic CLICK for select, checkbox, radio, range, color, date, time (handled semantically)
+      if (iTag === 'select' || (iTag === 'input' && ['checkbox', 'radio', 'range', 'color', 'date', 'time', 'datetime-local'].includes(iType))) {
+        return;
+      }
+
+      // Handle role="switch" and role="checkbox" toggle control
+      const roleAttr = (interactiveEl.getAttribute('role') || '').toLowerCase();
+      if (roleAttr === 'switch' || roleAttr === 'checkbox') {
+        const isChecked = interactiveEl.getAttribute('aria-checked') === 'true';
+        dispatchRecordedAction(isChecked ? 'UNCHECK' : 'CHECK', interactiveEl);
+        return;
+      }
+
       if (iTag === 'button' || iType === 'submit' || interactiveEl.closest('form')) {
         lastSubmitButtonClickTime = Date.now();
         lastSubmitButtonElement = interactiveEl;
@@ -535,7 +573,7 @@ import { RecorderHud } from './recorder-hud';
     true
   );
 
-  // Dropdown / Select Option Selection & Checkbox/Radio Changes
+  // Dropdown / Select Option Selection & Form Control Changes
   document.addEventListener(
     'change',
     (e: Event) => {
@@ -547,37 +585,273 @@ import { RecorderHud } from './recorder-hud';
       const tag = target.tagName.toLowerCase();
       if (tag === 'select') {
         const selectEl = target as HTMLSelectElement;
-        const selectedOption = selectEl.options[selectEl.selectedIndex];
-        const optVal = selectedOption ? selectedOption.value : '';
-        const optLbl = selectedOption ? (selectedOption.text || '').trim() : '';
-        dispatchRecordedAction('SELECT_OPTION', selectEl, undefined, false, {
-          optionValue: optVal,
-          optionLabel: optLbl,
+        if (selectEl.multiple) {
+          const selected = Array.from(selectEl.selectedOptions || []);
+          const vals = selected.map((o) => o.value);
+          const lbls = selected.map((o) => (o.text || '').trim());
+          dispatchRecordedAction('SELECT_OPTION', selectEl, undefined, false, {
+            optionValues: vals,
+            optionLabels: lbls,
+          });
+        } else {
+          const selectedOption = selectEl.options[selectEl.selectedIndex];
+          const optVal = selectedOption ? selectedOption.value : '';
+          const optLbl = selectedOption ? (selectedOption.text || '').trim() : '';
+          dispatchRecordedAction('SELECT_OPTION', selectEl, undefined, false, {
+            optionValue: optVal,
+            optionLabel: optLbl,
+          });
+        }
+        return;
+      }
+
+      const input = target as HTMLInputElement;
+      const type = (input.getAttribute('type') || '').toLowerCase();
+
+      // Checkbox
+      if (tag === 'input' && type === 'checkbox') {
+        dispatchRecordedAction(input.checked ? 'CHECK' : 'UNCHECK', input);
+        return;
+      }
+
+      // Radio
+      if (tag === 'input' && type === 'radio') {
+        dispatchRecordedAction('SELECT_RADIO', input);
+        return;
+      }
+
+      // Range slider
+      if (tag === 'input' && type === 'range') {
+        dispatchRecordedAction('SET_RANGE_VALUE', input, undefined, false, {
+          value: parseFloat(input.value) || 0,
         });
-      } else if (activeField && activeField.element === target) {
+        return;
+      }
+
+      // Color input
+      if (tag === 'input' && type === 'color') {
+        dispatchRecordedAction('SET_COLOR', input, undefined, false, {
+          value: input.value,
+        });
+        return;
+      }
+
+      // Date / Time
+      if (tag === 'input' && ['date', 'time', 'datetime-local'].includes(type)) {
+        dispatchRecordedAction('SET_DATE_TIME', input, undefined, false, {
+          value: input.value,
+        });
+        return;
+      }
+
+      // File Input (Phase 2 Direct DOM File Input)
+      if (tag === 'input' && type === 'file') {
+        const files = input.files;
+        if (!files || files.length === 0) {
+          dispatchRecordedAction('UPLOAD_FILE', input, undefined, false, { clear: true });
+        } else if (files.length === 1) {
+          // Do not fabricate project-relative paths or assume the local file exists in resources/
+          dispatchRecordedAction('UPLOAD_FILE', input, undefined, false, {
+            filePath: '',
+            recordedFileName: files[0].name,
+            unassociated: true,
+          });
+        } else {
+          const names: string[] = [];
+          for (let i = 0; i < files.length; i++) {
+            names.push(files[i].name);
+          }
+          dispatchRecordedAction('UPLOAD_FILE', input, undefined, false, {
+            filePaths: [],
+            recordedFileNames: names,
+            unassociated: true,
+          });
+        }
+        return;
+      }
+
+      if (activeField && activeField.element === target) {
         flushActiveField(false);
       }
     },
     true
   );
 
-  // Enter Keydown Listener on Inputs & Textareas
+  // Canonical Key & Command Key Detection
+  const NON_PRINTABLE_COMMAND_KEYS = new Set([
+    'Enter', 'Tab', 'Escape', 'Backspace', 'Delete', 'Insert',
+    'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight',
+    'Home', 'End', 'PageUp', 'PageDown',
+    'F1', 'F2', 'F3', 'F4', 'F5', 'F6', 'F7', 'F8', 'F9', 'F10', 'F11', 'F12',
+  ]);
+
+  // Generalized Keydown & Keyboard Shortcut Listener
   document.addEventListener(
     'keydown',
     (e: KeyboardEvent) => {
       if (currentStatus !== 'RECORDING') return;
-      if (e.key !== 'Enter') return;
+      const target = (e.target as HTMLElement | null) || document.body;
+      if (target.closest && target.closest('#openautomate-recorder-hud-host')) return;
+
+      const isModifierKeyOnly = ['Control', 'Shift', 'Alt', 'Meta'].includes(e.key);
+      if (isModifierKeyOnly) return;
+
+      const hasModifier = e.ctrlKey || e.metaKey || (e.altKey && e.key.length > 1) || (e.shiftKey && e.key === 'Tab');
+
+      if (hasModifier) {
+        // Construct canonical modifier combination (e.g. Control+A, Shift+Tab)
+        const mods: string[] = [];
+        if (e.ctrlKey) mods.push('Control');
+        if (e.altKey) mods.push('Alt');
+        if (e.shiftKey) mods.push('Shift');
+        if (e.metaKey) mods.push('Meta');
+
+        let baseKey = e.key;
+        if (baseKey.length === 1 && baseKey >= 'a' && baseKey <= 'z') {
+          baseKey = baseKey.toUpperCase();
+        }
+        const canonicalCombo = [...mods, baseKey].join('+');
+
+        flushActiveField(true);
+        dispatchRecordedAction('PRESS_KEY', target !== document.body ? target : null, undefined, false, { key: canonicalCombo });
+        return;
+      }
+
+      if (NON_PRINTABLE_COMMAND_KEYS.has(e.key)) {
+        const tag = target.tagName ? target.tagName.toLowerCase() : '';
+        const isTextInput = tag === 'input' || tag === 'textarea' || target.isContentEditable;
+
+        // If Backspace/Delete occurs during active editing in an input, let input event coalesce the text
+        if ((e.key === 'Backspace' || e.key === 'Delete') && isTextInput) {
+          return;
+        }
+
+        // Flush pending typing before recording command key
+        flushActiveField(true);
+        dispatchRecordedAction('PRESS_KEY', target !== document.body ? target : null, undefined, false, { key: e.key });
+      }
+    },
+    true
+  );
+
+  // Double Click Interception
+  document.addEventListener(
+    'dblclick',
+    (e: MouseEvent) => {
+      if (currentStatus !== 'RECORDING') return;
       const target = e.target as HTMLElement | null;
-      if (!target || !target.tagName) return;
-      if (target.closest('#openautomate-recorder-hud-host')) return;
+      if (!target || !target.closest || target.closest('#openautomate-recorder-hud-host')) return;
 
-      const tag = target.tagName.toLowerCase();
-      if (tag !== 'input' && tag !== 'textarea') return;
-
-      // Flush any pending debounced text first so input value is committed before keypress
       flushActiveField(true);
+      const interactiveEl = resolveInteractiveElement(target);
 
-      dispatchRecordedAction('PRESS_KEY', target, undefined, false, { key: 'Enter' });
+      dispatchRecordedAction('DOUBLE_CLICK', interactiveEl);
+    },
+    true
+  );
+
+  // Right Click (Context Menu) Interception
+  document.addEventListener(
+    'contextmenu',
+    (e: MouseEvent) => {
+      if (currentStatus !== 'RECORDING') return;
+      const target = e.target as HTMLElement | null;
+      if (!target || !target.closest || target.closest('#openautomate-recorder-hud-host')) return;
+
+      flushActiveField(true);
+      const interactiveEl = resolveInteractiveElement(target);
+
+      dispatchRecordedAction('RIGHT_CLICK', interactiveEl);
+    },
+    true
+  );
+
+  // Drag and Drop (DRAG_TO) Capture
+  let activeDragSourceElement: HTMLElement | null = null;
+
+  document.addEventListener(
+    'dragstart',
+    (e: DragEvent) => {
+      if (currentStatus !== 'RECORDING') return;
+      const target = e.target as HTMLElement | null;
+      if (!target || !target.closest || target.closest('#openautomate-recorder-hud-host')) return;
+      activeDragSourceElement = target;
+    },
+    true
+  );
+
+  document.addEventListener(
+    'drop',
+    (e: DragEvent) => {
+      if (currentStatus !== 'RECORDING') return;
+      const destTarget = e.target as HTMLElement | null;
+      if (!destTarget || !destTarget.closest || destTarget.closest('#openautomate-recorder-hud-host')) {
+        activeDragSourceElement = null;
+        return;
+      }
+      if (activeDragSourceElement && activeDragSourceElement !== destTarget) {
+        flushActiveField(true);
+        const destLocators = generateLocatorCandidates(destTarget);
+        const destDesc = getTargetDescription(destTarget);
+        const destObjName = 'dest_' + (destTarget.id || destTarget.tagName.toLowerCase());
+
+        dispatchRecordedAction('DRAG_TO', activeDragSourceElement, undefined, false, {
+          destinationLocators: destLocators,
+          destinationTargetDescription: destDesc,
+          destinationSuggestedObjectName: destObjName,
+        });
+      }
+      activeDragSourceElement = null;
+    },
+    true
+  );
+
+  // Meaningful Hover Detection (Debounced on menu/navigation trigger elements)
+  let hoverTimeout: number | null = null;
+  let hoveredCandidateEl: HTMLElement | null = null;
+
+  document.addEventListener(
+    'mouseover',
+    (e: MouseEvent) => {
+      if (currentStatus !== 'RECORDING') return;
+      const target = e.target as HTMLElement | null;
+      if (!target || !target.closest || target.closest('#openautomate-recorder-hud-host')) return;
+
+      const hoverTriggerEl = target.closest(
+        '[aria-haspopup], [data-hover-menu], [role="menuitem"], .dropdown-toggle, .has-dropdown, nav li'
+      ) as HTMLElement | null;
+
+      if (!hoverTriggerEl) {
+        if (hoverTimeout) {
+          clearTimeout(hoverTimeout);
+          hoverTimeout = null;
+        }
+        hoveredCandidateEl = null;
+        return;
+      }
+
+      if (hoveredCandidateEl === hoverTriggerEl) return;
+      if (hoverTimeout) {
+        clearTimeout(hoverTimeout);
+      }
+      hoveredCandidateEl = hoverTriggerEl;
+      hoverTimeout = window.setTimeout(() => {
+        if (currentStatus === 'RECORDING' && hoveredCandidateEl === hoverTriggerEl) {
+          dispatchRecordedAction('HOVER', hoverTriggerEl);
+        }
+      }, 600);
+    },
+    true
+  );
+
+  document.addEventListener(
+    'mouseout',
+    () => {
+      if (hoverTimeout) {
+        clearTimeout(hoverTimeout);
+        hoverTimeout = null;
+      }
+      hoveredCandidateEl = null;
     },
     true
   );

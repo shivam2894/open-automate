@@ -176,7 +176,8 @@ class OpenAutomateConcurrencyGatekeeperTest {
 
         // Wait for background quarantine monitor to sweep and release permit
         long deadline = System.currentTimeMillis() + 3000;
-        while (gatekeeper.getQuarantinedPermitsCount() > 0 && System.currentTimeMillis() < deadline) {
+        while ((gatekeeper.getQuarantinedPermitsCount() > 0 || gatekeeper.getActiveProjectWorkers("proj-1") > 0)
+                && System.currentTimeMillis() < deadline) {
             Thread.sleep(50);
         }
 

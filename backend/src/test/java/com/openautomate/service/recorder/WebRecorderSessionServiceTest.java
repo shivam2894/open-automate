@@ -301,11 +301,14 @@ class WebRecorderSessionServiceTest {
 
         // Mock repository persistence
         TestObjectResponse persistedObj = new TestObjectResponse(
-                "1.0",
+                "2.0",
                 "persisted-real-id-99",
                 "btn_submit_btn",
                 "Recorded web element",
                 "Recorded",
+                com.openautomate.model.TargetScope.ROOT_DOCUMENT,
+                false,
+                Collections.emptyList(),
                 Collections.emptyList(),
                 Instant.now().toString(),
                 Instant.now().toString()
@@ -345,11 +348,14 @@ class WebRecorderSessionServiceTest {
 
         // Existing repository object
         TestObject repoObject = new TestObject(
-                "1.0",
+                "2.0",
                 "repo-existing-btn-id",
                 "btn_login",
                 "Login button in repository",
                 "Auth",
+                com.openautomate.model.TargetScope.ROOT_DOCUMENT,
+                false,
+                Collections.emptyList(),
                 List.of(new TestObjectLocator("loc-1", LocatorStrategy.TEST_ID, "login-submit-btn", 1, true, false)),
                 Instant.now().toString(),
                 Instant.now().toString()
@@ -969,11 +975,14 @@ class WebRecorderSessionServiceTest {
 
         // Existing object with TEXT locator in Object Repository
         TestObject existingBackpack = new TestObject(
-                "1.0",
+                "2.0",
                 "obj-backpack-123",
                 "link_item_4_title_link",
                 "Existing backpack object",
                 "Recorded",
+                com.openautomate.model.TargetScope.ROOT_DOCUMENT,
+                false,
+                Collections.emptyList(),
                 List.of(new TestObjectLocator("loc-1", LocatorStrategy.TEXT, "Sauce Labs Backpack", 1, true, true)),
                 Instant.now().toString(),
                 Instant.now().toString()
@@ -1002,11 +1011,14 @@ class WebRecorderSessionServiceTest {
 
         // Existing object: btn_add_to_cart for Backpack
         TestObject existingBackpackBtn = new TestObject(
-                "1.0",
+                "2.0",
                 "obj-btn-backpack",
                 "btn_add_to_cart",
                 "Add to cart for backpack",
                 "Recorded",
+                com.openautomate.model.TargetScope.ROOT_DOCUMENT,
+                false,
+                Collections.emptyList(),
                 List.of(
                         new TestObjectLocator("loc-1", LocatorStrategy.TEST_ID, "add-to-cart-sauce-labs-backpack", 1, true, false),
                         new TestObjectLocator("loc-2", LocatorStrategy.ROLE, "button[name='Add to cart']", 2, true, false),
@@ -1043,11 +1055,14 @@ class WebRecorderSessionServiceTest {
 
         // Existing object with CSS #btn-1
         TestObject existingObj1 = new TestObject(
-                "1.0",
+                "2.0",
                 "obj-btn-1",
                 "btn_submit_1",
                 "Submit 1",
                 "Recorded",
+                com.openautomate.model.TargetScope.ROOT_DOCUMENT,
+                false,
+                Collections.emptyList(),
                 List.of(
                         new TestObjectLocator("loc-1", LocatorStrategy.CSS, "#btn-1", 1, true, false),
                         new TestObjectLocator("loc-2", LocatorStrategy.ROLE, "button[name='Submit']", 2, true, false)
@@ -1078,11 +1093,14 @@ class WebRecorderSessionServiceTest {
         WebRecorderSession session = createAndRegisterMockSession();
 
         TestObject existingFleeceJacket = new TestObject(
-                "1.0",
+                "2.0",
                 "obj-fleece-jacket-btn",
                 "btn_add_to_cart_sauce_labs_fleece_jacket",
                 "Fleece jacket add to cart",
                 "Recorded",
+                com.openautomate.model.TargetScope.ROOT_DOCUMENT,
+                false,
+                Collections.emptyList(),
                 List.of(
                         new TestObjectLocator("loc-1", LocatorStrategy.TEST_ID, "add-to-cart-sauce-labs-fleece-jacket", 1, true, false),
                         new TestObjectLocator("loc-2", LocatorStrategy.CSS, "#add-to-cart-sauce-labs-fleece-jacket", 2, true, false)
@@ -1106,5 +1124,28 @@ class WebRecorderSessionServiceTest {
         assertThat(resolved).isNotNull();
         assertThat(resolved.getId()).isEqualTo("obj-fleece-jacket-btn");
         assertThat(resolved.getName()).isEqualTo("btn_add_to_cart_sauce_labs_fleece_jacket");
+    }
+
+    @Test
+    void testAddWaitActionStepsToRecording() throws Exception {
+        createAndRegisterMockSession();
+
+        // Add WAIT_FOR_ELEMENT_VISIBLE
+        AddRecorderAssertionRequest waitReq1 = new AddRecorderAssertionRequest(
+                ActionType.WAIT_FOR_ELEMENT_VISIBLE, "obj-login-btn", null
+        );
+        WebRecorderSessionResponse resp1 = sessionService.addAssertion(projectId, sessionId, waitReq1);
+        assertThat(resp1.getSteps()).hasSize(1);
+        assertThat(resp1.getSteps().get(0).getActionType()).isEqualTo(ActionType.WAIT_FOR_ELEMENT_VISIBLE);
+        assertThat(resp1.getSteps().get(0).getName()).contains("Wait for");
+
+        // Add WAIT_FOR_TEXT
+        AddRecorderAssertionRequest waitReq2 = new AddRecorderAssertionRequest(
+                ActionType.WAIT_FOR_TEXT, "obj-greeting", "Welcome"
+        );
+        WebRecorderSessionResponse resp2 = sessionService.addAssertion(projectId, sessionId, waitReq2);
+        assertThat(resp2.getSteps()).hasSize(2);
+        assertThat(resp2.getSteps().get(1).getActionType()).isEqualTo(ActionType.WAIT_FOR_TEXT);
+        assertThat(resp2.getSteps().get(1).getParameters().get("expectedText")).isEqualTo("Welcome");
     }
 }

@@ -294,63 +294,51 @@ public class RecordedTestCaseImportService {
             String targetObjectId = null;
 
             if (action.requiresObject()) {
-                // Construct transient candidate TestObject for matching
-                TestObject candidate = buildCandidateObject(stepDto);
+                targetObjectId = resolveOrCreateTestObject(stepDto, projectPath, repo, headTree, objectsDir,
+                        request.getImportOperationId(), existingObjects, usedNames, createdObjectIds, reusedObjectIds,
+                        createdSummaries, reusedSummaries);
+            } else if (action == ActionType.SELECT_CUSTOM_OPTION) {
+                // For SELECT_CUSTOM_OPTION, trigger locators are in stepDto
+                if (stepDto.getLocators() != null && !stepDto.getLocators().isEmpty()) {
+                    String triggerId = resolveOrCreateTestObject(stepDto, projectPath, repo, headTree, objectsDir,
+                            request.getImportOperationId(), existingObjects, usedNames, createdObjectIds, reusedObjectIds,
+                            createdSummaries, reusedSummaries);
+                    Map<String, Object> modifiableParams = stepDto.getParameters() != null
+                            ? new LinkedHashMap<>(stepDto.getParameters())
+                            : new LinkedHashMap<>();
+                    modifiableParams.put("triggerObjectId", triggerId);
+                    stepDto.setParameters(modifiableParams);
+                }
+            } else if (action == ActionType.PRESS_KEY || action == ActionType.SCROLL_PAGE || action == ActionType.HANDLE_DIALOG) {
+                if (stepDto.getLocators() != null && !stepDto.getLocators().isEmpty()) {
+                    targetObjectId = resolveOrCreateTestObject(stepDto, projectPath, repo, headTree, objectsDir,
+                            request.getImportOperationId(), existingObjects, usedNames, createdObjectIds, reusedObjectIds,
+                            createdSummaries, reusedSummaries);
+                }
+            }
 
-                // Match against existing objects
-                Optional<TestObject> matching = existingObjects.stream()
-                        .filter(existing -> hasMatchingLocators(existing, candidate))
-                        .findFirst();
+            if (action == ActionType.DRAG_TO) {
+                if (stepDto.getDestinationLocators() != null && !stepDto.getDestinationLocators().isEmpty()) {
+                    ImportRecordedTestStepDto destStep = new ImportRecordedTestStepDto();
+                    destStep.setLocators(stepDto.getDestinationLocators());
+                    destStep.setSuggestedObjectName(stepDto.getDestinationSuggestedObjectName() != null
+                            ? stepDto.getDestinationSuggestedObjectName()
+                            : (stepDto.getDestinationTargetDescription() != null
+                                    ? sanitizeObjectName(stepDto.getDestinationTargetDescription())
+                                    : "destination_target"));
+                    destStep.setTargetDescription(stepDto.getDestinationTargetDescription() != null
+                            ? stepDto.getDestinationTargetDescription()
+                            : "Recorded drag destination");
+                    destStep.setAction("DRAG_TO");
 
-                if (matching.isPresent()) {
-                    TestObject reused = matching.get();
-                    targetObjectId = reused.getId();
-                    if (!reusedObjectIds.contains(targetObjectId)) {
-                        reusedObjectIds.add(targetObjectId);
-                        reusedSummaries.add(TestObjectSummaryResponse.from(reused));
-                    }
-
-                    // Untracked-Reused-Object Staging Rule: If reused object is untracked in Git
-                    // HEAD, stage it!
-                    if (repo != null && headTree != null) {
-                        try (TreeWalk tw = TreeWalk.forPath(repo, "objects/" + targetObjectId + ".yaml", headTree)) {
-                            if (tw == null) {
-                                log.info("Reused object '{}' is untracked in Git HEAD; registering for staging.",
-                                        targetObjectId);
-                                gitRepositoryService.executeGuardedMutation(
-                                        projectPath,
-                                        "objects/" + targetObjectId + ".yaml",
-                                        "Stage uncommitted reused object: " + reused.getName(),
-                                        null,
-                                        () -> null);
-                            }
-                        } catch (Exception ex) {
-                            log.warn("Failed to check Git status for reused object {}: {}", targetObjectId,
-                                    ex.getMessage());
-                        }
-                    }
-
-                } else {
-                    // Plan and create new TestObject
-                    String uniqueName = generateUniqueObjectName(candidate.getName(), usedNames);
-                    usedNames.add(uniqueName.toLowerCase());
-                    candidate.setName(uniqueName);
-                    candidate.setOriginOperationId(request.getImportOperationId());
-
-                    gitRepositoryService.executeGuardedMutation(
-                            projectPath,
-                            "objects/" + candidate.getId() + ".yaml",
-                            "Create object: " + candidate.getName(),
-                            null,
-                            () -> {
-                                objectRepositoryFilesystemService.saveObject(objectsDir, candidate);
-                                return null;
-                            });
-
-                    targetObjectId = candidate.getId();
-                    createdObjectIds.add(targetObjectId);
-                    createdSummaries.add(TestObjectSummaryResponse.from(candidate));
-                    existingObjects.add(candidate);
+                    String destId = resolveOrCreateTestObject(destStep, projectPath, repo, headTree, objectsDir,
+                            request.getImportOperationId(), existingObjects, usedNames, createdObjectIds, reusedObjectIds,
+                            createdSummaries, reusedSummaries);
+                    Map<String, Object> modifiableParams = stepDto.getParameters() != null
+                            ? new LinkedHashMap<>(stepDto.getParameters())
+                            : new LinkedHashMap<>();
+                    modifiableParams.put("destinationObjectId", destId);
+                    stepDto.setParameters(modifiableParams);
                 }
             }
 
@@ -525,10 +513,131 @@ public class RecordedTestCaseImportService {
                 }
             }
 
+            // Deduplicate redundant generic CLICK steps generated during a physical double-click (up to 2 clicks on same target)
+            if ("DOUBLE_CLICK".equals(action) && !normalized.isEmpty()) {
+                int removed = 0;
+                while (!normalized.isEmpty() && removed < 2
+                        && "CLICK".equalsIgnoreCase(normalized.get(normalized.size() - 1).getAction())
+                        && isSameStepTarget(normalized.get(normalized.size() - 1), curr)) {
+                    log.info("Removing redundant generic CLICK step preceding DOUBLE_CLICK on same target.");
+                    normalized.remove(normalized.size() - 1);
+                    removed++;
+                }
+            }
+
+            // Deduplicate redundant CLICK when semantic action exists (CHECK, UNCHECK, SELECT_RADIO, SELECT_OPTION, SET_RANGE_VALUE, SET_COLOR, SET_DATE_TIME)
+            boolean isSemanticFormAction = "CHECK".equals(action) || "UNCHECK".equals(action) ||
+                    "SELECT_RADIO".equals(action) || "SELECT_OPTION".equals(action) ||
+                    "SET_RANGE_VALUE".equals(action) || "SET_COLOR".equals(action) || "SET_DATE_TIME".equals(action);
+
+            if (isSemanticFormAction && !normalized.isEmpty()) {
+                ImportRecordedTestStepDto prev = normalized.get(normalized.size() - 1);
+                if ("CLICK".equalsIgnoreCase(prev.getAction()) && isSameStepTarget(prev, curr)) {
+                    log.info("Removing redundant generic CLICK step preceding semantic {} on same target.", action);
+                    normalized.remove(normalized.size() - 1);
+                }
+            } else if ("CLICK".equals(action) && !normalized.isEmpty()) {
+                ImportRecordedTestStepDto prev = normalized.get(normalized.size() - 1);
+                String prevAct = prev.getAction() != null ? prev.getAction().toUpperCase().trim() : "";
+                boolean prevIsSemantic = "CHECK".equals(prevAct) || "UNCHECK".equals(prevAct) ||
+                        "SELECT_RADIO".equals(prevAct) || "SELECT_OPTION".equals(prevAct) ||
+                        "SET_RANGE_VALUE".equals(prevAct) || "SET_COLOR".equals(prevAct) || "SET_DATE_TIME".equals(prevAct);
+                if (prevIsSemantic && isSameStepTarget(prev, curr)) {
+                    log.info("Discarding redundant generic CLICK step following semantic {} on same target.", prevAct);
+                    continue;
+                }
+
+                // Coalesce custom dropdown trigger click + option selection click
+                if ("CLICK".equalsIgnoreCase(prev.getAction()) && isDropdownTrigger(prev) && isDropdownOption(curr)) {
+                    log.info("Coalescing custom dropdown trigger CLICK and option CLICK into SELECT_CUSTOM_OPTION");
+                    normalized.remove(normalized.size() - 1); // remove trigger click
+                    ImportRecordedTestStepDto customStep = new ImportRecordedTestStepDto();
+                    customStep.setClientSequence(prev.getClientSequence());
+                    customStep.setAction("SELECT_CUSTOM_OPTION");
+                    customStep.setTargetDescription("Custom Dropdown: " + (curr.getTargetDescription() != null ? curr.getTargetDescription() : "option"));
+                    customStep.setSuggestedObjectName(prev.getSuggestedObjectName() != null ? prev.getSuggestedObjectName() : "dropdown_trigger");
+                    customStep.setLocators(prev.getLocators());
+                    Map<String, Object> customParams = new LinkedHashMap<>();
+                    String optText = extractOptionText(curr);
+                    if (optText != null && !optText.isBlank()) {
+                        customParams.put("optionText", optText);
+                    }
+                    customStep.setParameters(customParams);
+                    normalized.add(customStep);
+                    continue;
+                }
+            }
+
             normalized.add(curr);
         }
 
         return normalized;
+    }
+
+    private boolean isSameStepTarget(ImportRecordedTestStepDto s1, ImportRecordedTestStepDto s2) {
+        if (s1 == null || s2 == null) return false;
+        if (s1.getLocators() == null || s2.getLocators() == null) return false;
+        for (ImportLocatorCandidateDto l1 : s1.getLocators()) {
+            for (ImportLocatorCandidateDto l2 : s2.getLocators()) {
+                if (l1.getStrategy() != null && l1.getStrategy().equalsIgnoreCase(l2.getStrategy())) {
+                    if (l1.getValue() != null && l1.getValue().equalsIgnoreCase(l2.getValue())) {
+                        return true;
+                    }
+                }
+            }
+        }
+        return false;
+    }
+
+    private boolean isDropdownTrigger(ImportRecordedTestStepDto step) {
+        if (step == null) return false;
+        String desc = step.getTargetDescription() != null ? step.getTargetDescription().toLowerCase() : "";
+        String objName = step.getSuggestedObjectName() != null ? step.getSuggestedObjectName().toLowerCase() : "";
+        if (desc.contains("combobox") || desc.contains("dropdown") || desc.contains("select") ||
+                objName.contains("dropdown") || objName.contains("select") || objName.contains("combobox")) {
+            return true;
+        }
+        if (step.getLocators() != null) {
+            for (ImportLocatorCandidateDto loc : step.getLocators()) {
+                String val = loc.getValue() != null ? loc.getValue().toLowerCase() : "";
+                if (val.contains("ant-select") || val.contains("mui-select") || val.contains("dropdown") ||
+                        val.contains("select-selection") || val.contains("combobox")) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    private boolean isDropdownOption(ImportRecordedTestStepDto step) {
+        if (step == null) return false;
+        String desc = step.getTargetDescription() != null ? step.getTargetDescription().toLowerCase() : "";
+        if (desc.contains("option") || desc.contains("listbox")) {
+            return true;
+        }
+        if (step.getLocators() != null) {
+            for (ImportLocatorCandidateDto loc : step.getLocators()) {
+                String val = loc.getValue() != null ? loc.getValue().toLowerCase() : "";
+                if (val.contains("role='option'") || val.contains("role=\"option\"") ||
+                        val.contains("ant-select-item-option") || val.contains("muiautocomplete-option") ||
+                        val.contains("option")) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    private String extractOptionText(ImportRecordedTestStepDto step) {
+        if (step == null) return null;
+        if (step.getParameters() != null && step.getParameters().get("text") != null) {
+            return String.valueOf(step.getParameters().get("text")).trim();
+        }
+        String desc = step.getTargetDescription();
+        if (desc != null && !desc.isBlank()) {
+            return desc.replace("Option: ", "").replace("Click ", "").trim();
+        }
+        return null;
     }
 
     private boolean isSameTarget(ImportRecordedTestStepDto clickStep, ImportSubmitterMetadataDto submitter) {
@@ -548,6 +657,72 @@ public class RecordedTestCaseImportService {
             }
         }
         return false;
+    }
+
+    private String resolveOrCreateTestObject(
+            ImportRecordedTestStepDto candidateDto,
+            Path projectPath,
+            Repository repo,
+            RevTree headTree,
+            Path objectsDir,
+            String importOperationId,
+            List<TestObject> existingObjects,
+            Set<String> usedNames,
+            List<String> createdObjectIds,
+            List<String> reusedObjectIds,
+            List<TestObjectSummaryResponse> createdSummaries,
+            List<TestObjectSummaryResponse> reusedSummaries) {
+
+        TestObject candidate = buildCandidateObject(candidateDto);
+        Optional<TestObject> matching = existingObjects.stream()
+                .filter(existing -> hasMatchingLocators(existing, candidate))
+                .findFirst();
+
+        if (matching.isPresent()) {
+            TestObject reused = matching.get();
+            String objId = reused.getId();
+            if (!reusedObjectIds.contains(objId)) {
+                reusedObjectIds.add(objId);
+                reusedSummaries.add(TestObjectSummaryResponse.from(reused));
+            }
+            if (repo != null && headTree != null) {
+                try (TreeWalk tw = TreeWalk.forPath(repo, "objects/" + objId + ".yaml", headTree)) {
+                    if (tw == null) {
+                        log.info("Reused object '{}' is untracked in Git HEAD; registering for staging.", objId);
+                        gitRepositoryService.executeGuardedMutation(
+                                projectPath,
+                                "objects/" + objId + ".yaml",
+                                "Stage uncommitted reused object: " + reused.getName(),
+                                null,
+                                () -> null);
+                    }
+                } catch (Exception ex) {
+                    log.warn("Failed to check Git status for reused object {}: {}", objId, ex.getMessage());
+                }
+            }
+            return objId;
+        } else {
+            String uniqueName = generateUniqueObjectName(candidate.getName(), usedNames);
+            usedNames.add(uniqueName.toLowerCase());
+            candidate.setName(uniqueName);
+            candidate.setOriginOperationId(importOperationId);
+
+            gitRepositoryService.executeGuardedMutation(
+                    projectPath,
+                    "objects/" + candidate.getId() + ".yaml",
+                    "Create object: " + candidate.getName(),
+                    null,
+                    () -> {
+                        objectRepositoryFilesystemService.saveObject(objectsDir, candidate);
+                        return null;
+                    });
+
+            String objId = candidate.getId();
+            createdObjectIds.add(objId);
+            createdSummaries.add(TestObjectSummaryResponse.from(candidate));
+            existingObjects.add(candidate);
+            return objId;
+        }
     }
 
     private TestObject buildCandidateObject(ImportRecordedTestStepDto stepDto) {
@@ -608,8 +783,90 @@ public class RecordedTestCaseImportService {
                         : (stepDto.getParameters() != null ? String.valueOf(stepDto.getParameters().get("optionLabel"))
                                 : "option");
                 return "Select option '" + val + "' in " + objName;
+            case SELECT_CUSTOM_OPTION:
+                String custVal = stepDto.getParameters() != null && stepDto.getParameters().get("optionText") != null
+                        ? String.valueOf(stepDto.getParameters().get("optionText"))
+                        : "custom option";
+                return "Select custom option '" + custVal + "' in " + objName;
+            case CHECK:
+                return "Check " + objName;
+            case UNCHECK:
+                return "Uncheck " + objName;
+            case SET_CHECKED:
+                boolean chk = stepDto.getParameters() != null && Boolean.parseBoolean(String.valueOf(stepDto.getParameters().get("checked")));
+                return (chk ? "Check " : "Uncheck ") + objName;
+            case SELECT_RADIO:
+                return "Select radio " + objName;
+            case SET_RANGE_VALUE:
+                Object rVal = stepDto.getParameters() != null ? stepDto.getParameters().get("value") : "";
+                return "Set range value to " + rVal + " on " + objName;
+            case SET_COLOR:
+                Object cVal = stepDto.getParameters() != null ? stepDto.getParameters().get("value") : "";
+                return "Set color to " + cVal + " on " + objName;
+            case SET_DATE_TIME:
+                Object dtVal = stepDto.getParameters() != null ? stepDto.getParameters().get("value") : "";
+                return "Set date/time to " + dtVal + " on " + objName;
+            case VERIFY_CHECKED:
+                return "Verify " + objName + " is checked";
+            case VERIFY_NOT_CHECKED:
+                return "Verify " + objName + " is not checked";
+            case VERIFY_RADIO_SELECTED:
+                return "Verify radio " + objName + " is selected";
+            case VERIFY_RADIO_NOT_SELECTED:
+                return "Verify radio " + objName + " is not selected";
+            case VERIFY_SELECTED_OPTION:
+                return "Verify selected option on " + objName;
             case PRESS_KEY:
-                return "Press Enter on " + objName;
+                String pKey = stepDto.getParameters() != null && stepDto.getParameters().get("key") != null
+                        ? String.valueOf(stepDto.getParameters().get("key"))
+                        : "key";
+                return targetObjectId != null ? "Press " + pKey + " on " + objName : "Press " + pKey;
+            case DOUBLE_CLICK:
+                return "Double click " + objName;
+            case RIGHT_CLICK:
+                return "Right click " + objName;
+            case HOVER:
+                return "Hover over " + objName;
+            case DRAG_TO:
+                String destObjId = stepDto.getParameters() != null ? (String) stepDto.getParameters().get("destinationObjectId") : null;
+                String destName = "destination";
+                if (destObjId != null) {
+                    destName = objects.stream().filter(o -> o.getId().equals(destObjId)).map(TestObject::getName).findFirst().orElse(destObjId);
+                }
+                return "Drag " + objName + " to " + destName;
+            case SCROLL_PAGE:
+                String dir = stepDto.getParameters() != null && stepDto.getParameters().get("direction") != null
+                        ? String.valueOf(stepDto.getParameters().get("direction"))
+                        : "down";
+                return targetObjectId != null ? "Scroll container " + objName : "Scroll page " + dir;
+            case UPLOAD_FILE:
+                Map<String, Object> uParams = stepDto.getParameters() != null ? stepDto.getParameters() : Collections.emptyMap();
+                if (Boolean.TRUE.equals(uParams.get("clear")) || "true".equalsIgnoreCase(String.valueOf(uParams.get("clear")))) {
+                    return "Clear file selection on " + objName;
+                }
+                String recName = (String) uParams.get("recordedFileName");
+                if (recName != null && !recName.isBlank()) {
+                    return "Upload file (" + recName + ") to " + objName;
+                }
+                return "Upload file to " + objName;
+            case HANDLE_DIALOG:
+                String dOp = stepDto.getParameters() != null && stepDto.getParameters().get("operation") != null
+                        ? String.valueOf(stepDto.getParameters().get("operation"))
+                        : "accept";
+                return "Handle dialog (" + dOp + ")";
+            case SELECT_FILE_CHOOSER:
+                return "Select file via chooser on " + objName;
+            case SWITCH_TAB:
+                String sTitle = stepDto.getParameters() != null && stepDto.getParameters().get("title") != null
+                        ? String.valueOf(stepDto.getParameters().get("title"))
+                        : null;
+                return sTitle != null ? "Switch to tab '" + sTitle + "'" : "Switch tab";
+            case CLOSE_TAB:
+                return "Close tab";
+            case SWITCH_TO_MAIN_TAB:
+                return "Switch to main tab";
+            case DOWNLOAD_FILE:
+                return "Download file via " + objName;
             default:
                 return action.name() + " on " + objName;
         }
@@ -637,6 +894,14 @@ public class RecordedTestCaseImportService {
                 } else {
                     params.put("text", "");
                 }
+                if (source.containsKey("append")) {
+                    params.put("append", Boolean.parseBoolean(String.valueOf(source.get("append"))));
+                }
+                if (source.containsKey("typingDelayMs")) {
+                    try {
+                        params.put("typingDelayMs", Integer.parseInt(String.valueOf(source.get("typingDelayMs"))));
+                    } catch (NumberFormatException ignored) {}
+                }
                 break;
 
             case SELECT_OPTION:
@@ -646,10 +911,89 @@ public class RecordedTestCaseImportService {
                 if (source.containsKey("optionLabel")) {
                     params.put("optionLabel", String.valueOf(source.get("optionLabel")).trim());
                 }
+                if (source.containsKey("optionIndex")) {
+                    params.put("optionIndex", source.get("optionIndex"));
+                }
+                if (source.containsKey("optionValues")) {
+                    params.put("optionValues", source.get("optionValues"));
+                }
+                if (source.containsKey("optionLabels")) {
+                    params.put("optionLabels", source.get("optionLabels"));
+                }
+                if (source.containsKey("optionIndexes")) {
+                    params.put("optionIndexes", source.get("optionIndexes"));
+                }
+                break;
+
+            case SELECT_CUSTOM_OPTION:
+                params.putAll(source);
+                break;
+
+            case SET_CHECKED:
+                if (source.containsKey("checked")) {
+                    params.put("checked", Boolean.parseBoolean(String.valueOf(source.get("checked"))));
+                }
+                break;
+
+            case SET_RANGE_VALUE:
+            case SET_COLOR:
+            case SET_DATE_TIME:
+                if (source.containsKey("value")) {
+                    params.put("value", source.get("value"));
+                }
+                break;
+
+            case VERIFY_SELECTED_OPTION:
+                params.putAll(source);
                 break;
 
             case PRESS_KEY:
-                params.put("key", "Enter");
+                params.put("key", source.getOrDefault("key", "Enter"));
+                break;
+
+            case DRAG_TO:
+                if (source.containsKey("destinationObjectId")) {
+                    params.put("destinationObjectId", String.valueOf(source.get("destinationObjectId")));
+                }
+                if (source.containsKey("force")) {
+                    params.put("force", Boolean.parseBoolean(String.valueOf(source.get("force"))));
+                }
+                break;
+
+            case SCROLL_PAGE:
+                if (source.containsKey("direction")) {
+                    params.put("direction", String.valueOf(source.get("direction")).toUpperCase(Locale.ROOT));
+                }
+                if (source.containsKey("amount")) {
+                    params.put("amount", source.get("amount"));
+                }
+                if (source.containsKey("deltaX")) {
+                    params.put("deltaX", source.get("deltaX"));
+                }
+                if (source.containsKey("deltaY")) {
+                    params.put("deltaY", source.get("deltaY"));
+                }
+                break;
+
+            case UPLOAD_FILE:
+                if (source.containsKey("clear")) {
+                    params.put("clear", Boolean.parseBoolean(String.valueOf(source.get("clear"))));
+                }
+                if (source.containsKey("filePath")) {
+                    params.put("filePath", String.valueOf(source.get("filePath")));
+                }
+                if (source.containsKey("filePaths")) {
+                    params.put("filePaths", source.get("filePaths"));
+                }
+                if (source.containsKey("recordedFileName")) {
+                    params.put("recordedFileName", String.valueOf(source.get("recordedFileName")));
+                }
+                if (source.containsKey("recordedFileNames")) {
+                    params.put("recordedFileNames", source.get("recordedFileNames"));
+                }
+                if (source.containsKey("unassociated")) {
+                    params.put("unassociated", Boolean.parseBoolean(String.valueOf(source.get("unassociated"))));
+                }
                 break;
 
             default:

@@ -57,9 +57,9 @@ class ExecutionReportFilesystemServiceTest {
     void setUp() {
         executionRepository.deleteAll();
         registryService.clear();
-        userRepository.deleteAll();
         filesystemService.clearCache();
 
+        userRepository.findByEmailIgnoreCase("exec-report@test.local").ifPresent(userRepository::delete);
         testUser = new com.openautomate.repository.entity.UserEntity("exec-report@test.local", "hash", "Exec Report User");
         testUser = userRepository.saveAndFlush(testUser);
 
@@ -74,7 +74,9 @@ class ExecutionReportFilesystemServiceTest {
         org.springframework.security.core.context.SecurityContextHolder.clearContext();
         executionRepository.deleteAll();
         registryService.clear();
-        userRepository.deleteAll();
+        if (testUser != null && testUser.getId() != null) {
+            userRepository.delete(testUser);
+        }
     }
 
     @Test

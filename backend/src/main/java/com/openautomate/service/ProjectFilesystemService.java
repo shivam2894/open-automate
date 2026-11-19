@@ -35,6 +35,7 @@ public class ProjectFilesystemService {
             "data",
             "keywords",
             "reports",
+            "resources",
             ".automate"
     );
 
@@ -43,6 +44,13 @@ public class ProjectFilesystemService {
     private final OpenAutomateProperties properties;
     private final YAMLMapper yamlMapper;
     private final com.openautomate.service.git.GitRepositoryService gitRepositoryService;
+
+    public Path resolveProjectResourceRoot(Path projectDir) {
+        if (projectDir == null) {
+            throw new IllegalArgumentException("Project directory cannot be null");
+        }
+        return projectDir.resolve("resources").normalize();
+    }
 
     public ProjectFilesystemService(OpenAutomateProperties properties) {
         this(properties, null);

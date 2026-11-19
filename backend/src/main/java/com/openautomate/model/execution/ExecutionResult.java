@@ -22,6 +22,7 @@ public class ExecutionResult {
     private Integer failedStepIndex;
     private StepFailureDetails failureDetails;
     private List<StepExecutionResult> stepResults = new ArrayList<>();
+    private List<DownloadArtifact> downloads = new ArrayList<>();
 
     public ExecutionResult() {
     }
@@ -137,6 +138,14 @@ public class ExecutionResult {
 
     public void setStepResults(List<StepExecutionResult> stepResults) {
         this.stepResults = stepResults != null ? stepResults : new ArrayList<>();
+    }
+
+    public List<DownloadArtifact> getDownloads() {
+        return downloads;
+    }
+
+    public void setDownloads(List<DownloadArtifact> downloads) {
+        this.downloads = downloads != null ? downloads : new ArrayList<>();
     }
 
     private TraceArtifact traceArtifact;

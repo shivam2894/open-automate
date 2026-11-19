@@ -371,7 +371,9 @@ class Stage8E6ControllerRbacSecurityTest {
                     List.of(new TestObjectLocatorDto(LocatorStrategy.XPATH, "//button", 1))
             );
             TestObjectResponse response = new TestObjectResponse(
-                    "1.0", objectId, "LoginBtn", "Button", "auth", Collections.emptyList(), "now", "now"
+                    "2.0", objectId, "LoginBtn", "Button", "auth",
+                    com.openautomate.model.TargetScope.ROOT_DOCUMENT, false, Collections.emptyList(),
+                    Collections.emptyList(), "now", "now"
             );
             when(objectRepositoryService.createObject(eq(projectId), any())).thenReturn(response);
 

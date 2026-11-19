@@ -113,7 +113,7 @@ class Phase06ExecutionStartHandshakeTest {
 
         StepExecutionResult mockResult = new StepExecutionResult("step-1", 1, "Open Target WebApp", ActionType.OPEN_URL);
         mockResult.setStatus(StepExecutionStatus.PASSED);
-        when(stepExecutor.executeStep(any(), eq("proj-handshake"), any(), eq(1), anyInt(), any())).thenReturn(mockResult);
+        when(stepExecutor.executeStep(any(), eq("proj-handshake"), any(), eq(1), anyInt(), any(), any())).thenReturn(mockResult);
 
         CountDownLatch done = new CountDownLatch(1);
         CompletableFuture<Void> future = runner.runExecutionAsync(pkg, ctx, done::countDown);
@@ -123,7 +123,7 @@ class Phase06ExecutionStartHandshakeTest {
 
         // Verify start confirmation was requested before step execution
         verify(client).confirmStart(eq("asgn-1"), any(AssignmentStartRequest.class));
-        verify(stepExecutor, times(1)).executeStep(any(), eq("proj-handshake"), any(), eq(1), anyInt(), any());
+        verify(stepExecutor, times(1)).executeStep(any(), eq("proj-handshake"), any(), eq(1), anyInt(), any(), any());
     }
 
     @Test
@@ -172,7 +172,7 @@ class Phase06ExecutionStartHandshakeTest {
 
         StepExecutionResult mockResult = new StepExecutionResult("step-1", 1, "Open Target WebApp", ActionType.OPEN_URL);
         mockResult.setStatus(StepExecutionStatus.PASSED);
-        when(stepExecutor.executeStep(any(), eq("proj-handshake"), any(), eq(1), anyInt(), any())).thenReturn(mockResult);
+        when(stepExecutor.executeStep(any(), eq("proj-handshake"), any(), eq(1), anyInt(), any(), any())).thenReturn(mockResult);
 
         CountDownLatch done = new CountDownLatch(1);
         CompletableFuture<Void> future = runner.runExecutionAsync(pkg, ctx, done::countDown);
@@ -181,7 +181,7 @@ class Phase06ExecutionStartHandshakeTest {
         assertThat(done.await(15, TimeUnit.SECONDS)).isTrue();
 
         assertThat(callCount.get()).isEqualTo(2);
-        verify(stepExecutor, times(1)).executeStep(any(), anyString(), any(), eq(1), anyInt(), any());
+        verify(stepExecutor, times(1)).executeStep(any(), anyString(), any(), eq(1), anyInt(), any(), any());
     }
 
     @Test
@@ -311,7 +311,7 @@ class Phase06ExecutionStartHandshakeTest {
 
         StepExecutionResult mockResult = new StepExecutionResult("step-1", 1, "Open Target WebApp", ActionType.OPEN_URL);
         mockResult.setStatus(StepExecutionStatus.PASSED);
-        when(stepExecutor.executeStep(any(), eq("proj-handshake"), any(), eq(1), anyInt(), any())).thenReturn(mockResult);
+        when(stepExecutor.executeStep(any(), eq("proj-handshake"), any(), eq(1), anyInt(), any(), any())).thenReturn(mockResult);
 
         CountDownLatch done = new CountDownLatch(1);
         CompletableFuture<Void> future = runner.runExecutionAsync(pkg, ctx, done::countDown);
@@ -320,7 +320,7 @@ class Phase06ExecutionStartHandshakeTest {
         assertThat(done.await(15, TimeUnit.SECONDS)).isTrue();
 
         // Step 1 executed exactly ONCE
-        verify(stepExecutor, times(1)).executeStep(any(), anyString(), any(), eq(1), anyInt(), any());
+        verify(stepExecutor, times(1)).executeStep(any(), anyString(), any(), eq(1), anyInt(), any(), any());
     }
 
     @Test
@@ -408,7 +408,7 @@ class Phase06ExecutionStartHandshakeTest {
 
         StepExecutionResult mockResult = new StepExecutionResult("step-1", 1, "Open Target WebApp", ActionType.OPEN_URL);
         mockResult.setStatus(StepExecutionStatus.PASSED);
-        when(stepExecutor.executeStep(any(), anyString(), any(), eq(1), anyInt(), any())).thenReturn(mockResult);
+        when(stepExecutor.executeStep(any(), anyString(), any(), eq(1), anyInt(), any(), any())).thenReturn(mockResult);
 
         CountDownLatch done = new CountDownLatch(1);
         CompletableFuture<Void> future = runner.runExecutionAsync(pkg, ctx, done::countDown);

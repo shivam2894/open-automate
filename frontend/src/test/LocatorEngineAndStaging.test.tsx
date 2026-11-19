@@ -266,6 +266,82 @@ describe('Phase E4-R1 Locator Engine Regression Suite', () => {
       expect(result.isValid).toBe(true);
       expect(result.isUnique).toBe(true);
     });
+
+    it('recognizes Phase 1 form controls implicit ARIA roles correctly', () => {
+      document.body.innerHTML = `
+        <input id="chk" type="checkbox" />
+        <input id="rad" type="radio" />
+        <input id="rng" type="range" min="0" max="100" />
+        <select id="single-sel"><option id="opt1">Opt 1</option></select>
+        <select id="multi-sel" multiple><option id="opt2">Opt 2</option></select>
+      `;
+      const chk = document.getElementById('chk') as HTMLElement;
+      const rad = document.getElementById('rad') as HTMLElement;
+      const rng = document.getElementById('rng') as HTMLElement;
+      const singleSel = document.getElementById('single-sel') as HTMLElement;
+      const multiSel = document.getElementById('multi-sel') as HTMLElement;
+      const opt1 = document.getElementById('opt1') as HTMLElement;
+
+      expect(getImplicitAriaRole(chk)).toBe('checkbox');
+      expect(getImplicitAriaRole(rad)).toBe('radio');
+      expect(getImplicitAriaRole(rng)).toBe('slider');
+      expect(getImplicitAriaRole(singleSel)).toBe('combobox');
+      expect(getImplicitAriaRole(multiSel)).toBe('listbox');
+      expect(getImplicitAriaRole(opt1)).toBe('option');
+    });
+  });
+
+  describe('LOC-06: Phase 1 Web Spy Candidate Generation Across Form Controls', () => {
+    it('generates valid candidates for all 11+ Phase 1 form controls', () => {
+      document.body.innerHTML = `
+        <form id="test-form">
+          <input id="chk-terms" type="checkbox" aria-label="Accept Terms" />
+          <input id="rad-card" type="radio" name="pay" aria-label="Credit Card" />
+          <div id="sw-dark" role="switch" aria-label="Dark Mode" aria-checked="false"></div>
+          <div id="aria-chk" role="checkbox" aria-label="Newsletter" aria-checked="false"></div>
+          <select id="sel-country" aria-label="Country"><option value="US">USA</option></select>
+          <select id="sel-skills" multiple aria-label="Skills"><option value="ts">TypeScript</option></select>
+          <input id="rng-vol" type="range" aria-label="Volume" min="0" max="100" />
+          <input id="clr-theme" type="color" aria-label="Theme Color" value="#3b82f6" />
+          <input id="dt-start" type="date" aria-label="Start Date" />
+          <input id="tm-alarm" type="time" aria-label="Alarm Time" />
+          <input id="dt-meeting" type="datetime-local" aria-label="Meeting Time" />
+          <div id="custom-dropdown-trigger" role="combobox" aria-label="Custom Select" aria-expanded="false">Select Option</div>
+          <div id="custom-opt-1" role="option" aria-label="Custom Option 1">Option 1</div>
+        </form>
+      `;
+
+      const controls = [
+        'chk-terms',
+        'rad-card',
+        'sw-dark',
+        'aria-chk',
+        'sel-country',
+        'sel-skills',
+        'rng-vol',
+        'clr-theme',
+        'dt-start',
+        'tm-alarm',
+        'dt-meeting',
+        'custom-dropdown-trigger',
+        'custom-opt-1',
+      ];
+
+      for (const id of controls) {
+        const el = document.getElementById(id) as HTMLElement;
+        expect(el).not.toBeNull();
+        const meta = extractMetadata(el);
+        const candidates = generateLocatorCandidates(el, meta);
+        expect(candidates.length).toBeGreaterThan(0);
+        // Best candidate should have high score and match the element
+        const best = candidates[0];
+        expect(best.strategy).toBeDefined();
+        expect(best.value).toBeDefined();
+        const evalResult = evaluateSelectorMatch(best.strategy, best.value, el);
+        expect(evalResult.isValid).toBe(true);
+        expect(evalResult.isUnique).toBe(true);
+      }
+    });
   });
 
   describe('LOC-05: CSS Hierarchy & Fallback Correctness', () => {

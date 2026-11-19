@@ -14,6 +14,8 @@ import {
   TestObject,
   TestObjectLocator,
   LocatorStrategy,
+  TargetScope,
+  FrameAncestryEntry,
   CreateTestObjectPayload,
   UpdateTestObjectPayload,
 } from '../../types';
@@ -50,6 +52,9 @@ export const ObjectModal: React.FC<ObjectModalProps> = ({
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
   const [category, setCategory] = useState('');
+  const [targetScope, setTargetScope] = useState<TargetScope>('ROOT_DOCUMENT');
+  const [isIframeContainer, setIsIframeContainer] = useState(false);
+  const [frameAncestry, setFrameAncestry] = useState<FrameAncestryEntry[]>([]);
   const [locators, setLocators] = useState<TestObjectLocator[]>([]);
 
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -65,6 +70,21 @@ export const ObjectModal: React.FC<ObjectModalProps> = ({
         setName(initialObject.name);
         setDescription(initialObject.description || '');
         setCategory(initialObject.category || '');
+        setTargetScope(initialObject.targetScope || 'ROOT_DOCUMENT');
+        setIsIframeContainer(initialObject.isIframeContainer || false);
+        setFrameAncestry(
+          initialObject.frameAncestry
+            ? initialObject.frameAncestry.map((fa, fIdx) => ({
+                ...fa,
+                level: fa.level || fIdx + 1,
+                locators: (fa.locators || []).map((l, lIdx) => ({
+                  ...l,
+                  priority: l.priority || lIdx + 1,
+                  enabled: l.enabled !== false,
+                })),
+              }))
+            : []
+        );
         setLocators(
           initialObject.locators.map((l, idx) => ({
             ...l,
@@ -76,6 +96,9 @@ export const ObjectModal: React.FC<ObjectModalProps> = ({
         setName('');
         setDescription('');
         setCategory('');
+        setTargetScope('ROOT_DOCUMENT');
+        setIsIframeContainer(false);
+        setFrameAncestry([]);
         setLocators([
           {
             id: 'temp-1',
@@ -142,6 +165,85 @@ export const ObjectModal: React.FC<ObjectModalProps> = ({
     });
   };
 
+  const handleAddFrameLevel = () => {
+    const nextLevel = frameAncestry.length + 1;
+    setFrameAncestry((prev) => [
+      ...prev,
+      {
+        level: nextLevel,
+        frameName: '',
+        expectedUrlPattern: '',
+        locators: [
+          {
+            id: `frame-temp-${Date.now()}`,
+            strategy: 'CSS',
+            value: '',
+            priority: 1,
+            enabled: true,
+            exact: false,
+          },
+        ],
+      },
+    ]);
+  };
+
+  const handleRemoveFrameLevel = (levelIndex: number) => {
+    const filtered = frameAncestry.filter((_, idx) => idx !== levelIndex);
+    const reindexed = filtered.map((fa, idx) => ({ ...fa, level: idx + 1 }));
+    setFrameAncestry(reindexed);
+  };
+
+  const handleUpdateFrameField = (levelIndex: number, field: 'frameName' | 'expectedUrlPattern', val: string) => {
+    setFrameAncestry((prev) => {
+      const copy = [...prev];
+      copy[levelIndex] = { ...copy[levelIndex], [field]: val };
+      return copy;
+    });
+  };
+
+  const handleAddFrameLocator = (levelIndex: number) => {
+    setFrameAncestry((prev) => {
+      const copy = [...prev];
+      const target = copy[levelIndex];
+      const nextPriority = target.locators.length + 1;
+      target.locators = [
+        ...target.locators,
+        {
+          id: `frame-loc-${Date.now()}`,
+          strategy: 'CSS',
+          value: '',
+          priority: nextPriority,
+          enabled: true,
+          exact: false,
+        },
+      ];
+      return copy;
+    });
+  };
+
+  const handleRemoveFrameLocator = (levelIndex: number, locatorIndex: number) => {
+    setFrameAncestry((prev) => {
+      const copy = [...prev];
+      const target = copy[levelIndex];
+      if (target.locators.length <= 1) return prev;
+      target.locators = target.locators
+        .filter((_, idx) => idx !== locatorIndex)
+        .map((l, idx) => ({ ...l, priority: idx + 1 }));
+      return copy;
+    });
+  };
+
+  const handleUpdateFrameLocator = (levelIndex: number, locatorIndex: number, updates: Partial<TestObjectLocator>) => {
+    setFrameAncestry((prev) => {
+      const copy = [...prev];
+      const target = copy[levelIndex];
+      const locs = [...target.locators];
+      locs[locatorIndex] = { ...locs[locatorIndex], ...updates };
+      target.locators = locs;
+      return copy;
+    });
+  };
+
   const validate = (): boolean => {
     const errors: Record<string, string> = {};
     const trimmed = name.trim();
@@ -164,6 +266,31 @@ export const ObjectModal: React.FC<ObjectModalProps> = ({
       });
     }
 
+    if (targetScope === 'EXPLICIT_FRAME_ANCESTRY') {
+      if (frameAncestry.length === 0) {
+        errors.frameAncestry = 'At least one frame level is required when targeting an iframe ancestry';
+      } else {
+        frameAncestry.forEach((fa, fIdx) => {
+          if (!fa.locators || fa.locators.length === 0) {
+            errors[`frame_${fIdx}_locators`] = `Frame Level ${fIdx + 1} requires at least one locator`;
+          } else {
+            fa.locators.forEach((fl, lIdx) => {
+              if (!fl.value || !fl.value.trim()) {
+                errors[`frame_${fIdx}_loc_${lIdx}`] = `Frame Level ${fIdx + 1} Locator #${lIdx + 1} value cannot be blank`;
+              }
+            });
+          }
+          if (fa.expectedUrlPattern && fa.expectedUrlPattern.trim()) {
+            try {
+              new RegExp(fa.expectedUrlPattern.trim());
+            } catch (err: any) {
+              errors[`frame_${fIdx}_url`] = `Invalid regex pattern: ${err.message}`;
+            }
+          }
+        });
+      }
+    }
+
     setFieldErrors(errors);
     return Object.keys(errors).length === 0;
   };
@@ -182,6 +309,21 @@ export const ObjectModal: React.FC<ObjectModalProps> = ({
         name: name.trim(),
         description: description.trim() ? description.trim() : undefined,
         category: category.trim() ? category.trim() : undefined,
+        targetScope,
+        isIframeContainer,
+        frameAncestry: targetScope === 'EXPLICIT_FRAME_ANCESTRY' ? frameAncestry.map((fa, fIdx) => ({
+          level: fIdx + 1,
+          frameName: fa.frameName?.trim() || undefined,
+          expectedUrlPattern: fa.expectedUrlPattern?.trim() || undefined,
+          locators: fa.locators.map((l, lIdx) => ({
+            id: l.id && !l.id.startsWith('temp-') && !l.id.startsWith('frame-') ? l.id : undefined,
+            strategy: l.strategy,
+            value: l.value.trim(),
+            priority: lIdx + 1,
+            enabled: l.enabled,
+            exact: l.exact,
+          })),
+        })) : [],
         locators: locators.map((l, idx) => ({
           id: l.id && !l.id.startsWith('temp-') ? l.id : undefined,
           strategy: l.strategy,
@@ -309,6 +451,167 @@ export const ObjectModal: React.FC<ObjectModalProps> = ({
               disabled={isSubmitting}
               className={ds.input.base}
             />
+          </div>
+
+          {/* Target Scope & Frame Context */}
+          <div className="p-3 bg-muted/40 rounded-xl border border-border/60 space-y-3">
+            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2">
+              <div>
+                <label className="block text-xs font-mono font-semibold uppercase tracking-wider text-foreground">
+                  Target Scope
+                </label>
+                <p className="text-[11px] text-muted-foreground">
+                  Target root document or an element nested inside an iframe
+                </p>
+              </div>
+              <div className="flex items-center gap-2">
+                <select
+                  value={targetScope}
+                  onChange={(e) => setTargetScope(e.target.value as TargetScope)}
+                  className="px-2.5 py-1 bg-background border border-border rounded-lg text-xs font-medium text-foreground focus:outline-none focus:border-primary"
+                >
+                  <option value="ROOT_DOCUMENT">Root Document</option>
+                  <option value="EXPLICIT_FRAME_ANCESTRY">Explicit Frame Ancestry (Inside Iframe)</option>
+                </select>
+              </div>
+            </div>
+
+            <div className="flex items-center justify-between pt-1 border-t border-border/40">
+              <label className="flex items-center gap-2 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={isIframeContainer}
+                  onChange={(e) => setIsIframeContainer(e.target.checked)}
+                  className="rounded border-border bg-background text-primary focus:ring-0 w-3.5 h-3.5"
+                />
+                <span className="text-xs font-medium text-foreground">Mark as Iframe Container</span>
+              </label>
+              <span className="text-[10px] text-muted-foreground">
+                Allows targeting this element as an iframe container in SWITCH_FRAME
+              </span>
+            </div>
+
+            {targetScope === 'EXPLICIT_FRAME_ANCESTRY' && (
+              <div className="pt-2 border-t border-border/40 space-y-3">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <h4 className="text-xs font-mono font-bold uppercase tracking-wider text-primary">
+                      Frame Ancestry Hierarchy
+                    </h4>
+                    <p className="text-[11px] text-muted-foreground">
+                      Ordered parent-to-child frames enclosing the target element
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleAddFrameLevel}
+                    className="px-2 py-1 rounded text-xs bg-primary/10 text-primary border border-primary/20 hover:bg-primary/20 flex items-center gap-1"
+                  >
+                    <Plus className="w-3 h-3" />
+                    <span>Add Frame Level</span>
+                  </button>
+                </div>
+
+                {fieldErrors.frameAncestry && (
+                  <p className="text-xs text-destructive">{fieldErrors.frameAncestry}</p>
+                )}
+
+                {frameAncestry.map((fa, fIdx) => (
+                  <div key={fIdx} className="p-3 bg-background rounded-lg border border-border/80 space-y-2">
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-bold text-foreground">Level {fa.level} Frame</span>
+                      <button
+                        type="button"
+                        onClick={() => handleRemoveFrameLevel(fIdx)}
+                        className="text-muted-foreground hover:text-destructive p-1 rounded hover:bg-destructive/10"
+                        title="Remove frame level"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      <div>
+                        <label className="block text-[10px] font-semibold text-muted-foreground uppercase mb-0.5">
+                          Frame Name / ID (Optional)
+                        </label>
+                        <input
+                          type="text"
+                          value={fa.frameName || ''}
+                          onChange={(e) => handleUpdateFrameField(fIdx, 'frameName', e.target.value)}
+                          placeholder="e.g. login-frame"
+                          className="w-full px-2 py-1 bg-muted/40 border border-border rounded text-xs text-foreground placeholder-muted-foreground/60"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[10px] font-semibold text-muted-foreground uppercase mb-0.5">
+                          Expected URL Pattern (Regex, Optional)
+                        </label>
+                        <input
+                          type="text"
+                          value={fa.expectedUrlPattern || ''}
+                          onChange={(e) => handleUpdateFrameField(fIdx, 'expectedUrlPattern', e.target.value)}
+                          placeholder="e.g. .*auth.*"
+                          className="w-full px-2 py-1 bg-muted/40 border border-border rounded text-xs text-foreground placeholder-muted-foreground/60"
+                        />
+                        {fieldErrors[`frame_${fIdx}_url`] && (
+                          <p className="text-[10px] text-destructive mt-0.5">{fieldErrors[`frame_${fIdx}_url`]}</p>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="space-y-1.5 pt-1">
+                      <div className="flex items-center justify-between">
+                        <label className="text-[10px] font-semibold text-muted-foreground uppercase">
+                          Frame Locators
+                        </label>
+                        <button
+                          type="button"
+                          onClick={() => handleAddFrameLocator(fIdx)}
+                          className="text-[10px] text-primary hover:underline flex items-center gap-0.5"
+                        >
+                          <Plus className="w-2.5 h-2.5" /> Add Locator
+                        </button>
+                      </div>
+
+                      {fa.locators.map((fl, lIdx) => (
+                        <div key={lIdx} className="flex items-center gap-1.5">
+                          <select
+                            value={fl.strategy}
+                            onChange={(e) =>
+                              handleUpdateFrameLocator(fIdx, lIdx, { strategy: e.target.value as LocatorStrategy })
+                            }
+                            className="px-2 py-1 bg-muted/40 border border-border rounded text-xs text-foreground font-mono"
+                          >
+                            <option value="CSS">CSS</option>
+                            <option value="XPATH">XPath</option>
+                            <option value="TEST_ID">Test ID</option>
+                          </select>
+                          <input
+                            type="text"
+                            value={fl.value}
+                            onChange={(e) =>
+                              handleUpdateFrameLocator(fIdx, lIdx, { value: e.target.value })
+                            }
+                            placeholder="Selector value (e.g. iframe#main)"
+                            className="flex-1 px-2 py-1 bg-muted/40 border border-border rounded text-xs text-foreground placeholder-muted-foreground/60"
+                          />
+                          {fa.locators.length > 1 && (
+                            <button
+                              type="button"
+                              onClick={() => handleRemoveFrameLocator(fIdx, lIdx)}
+                              className="text-muted-foreground hover:text-destructive p-1 rounded"
+                            >
+                              <Trash2 className="w-3 h-3" />
+                            </button>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
 
           {/* Locators Section */}

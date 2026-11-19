@@ -31,6 +31,9 @@ class AdminBootstrapServiceTest {
     private com.openautomate.service.ProjectRegistryService projectRegistryService;
 
     @Autowired
+    private org.springframework.jdbc.core.JdbcTemplate jdbcTemplate;
+
+    @Autowired
     private PasswordEncoder passwordEncoder;
 
     @Autowired
@@ -40,6 +43,10 @@ class AdminBootstrapServiceTest {
     void setUp() {
         ReflectionTestUtils.setField(bootstrapService, "initialAdminEmail", null);
         ReflectionTestUtils.setField(bootstrapService, "initialAdminPassword", null);
+        if (jdbcTemplate != null) {
+            jdbcTemplate.execute("UPDATE public.platform_bootstrap_state SET is_bootstrapped = FALSE, dev_admin_user_id = NULL, token_status = 'UNPROVISIONED'");
+            jdbcTemplate.execute("TRUNCATE public.dev_admin_transfer_history CASCADE");
+        }
         projectRegistryService.clear();
         userRepository.deleteAll();
     }
@@ -48,6 +55,10 @@ class AdminBootstrapServiceTest {
     void tearDown() {
         ReflectionTestUtils.setField(bootstrapService, "initialAdminEmail", null);
         ReflectionTestUtils.setField(bootstrapService, "initialAdminPassword", null);
+        if (jdbcTemplate != null) {
+            jdbcTemplate.execute("UPDATE public.platform_bootstrap_state SET is_bootstrapped = FALSE, dev_admin_user_id = NULL, token_status = 'UNPROVISIONED'");
+            jdbcTemplate.execute("TRUNCATE public.dev_admin_transfer_history CASCADE");
+        }
         projectRegistryService.clear();
         userRepository.deleteAll();
     }

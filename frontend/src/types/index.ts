@@ -84,6 +84,15 @@ export type LocatorStrategy =
   | 'CSS'
   | 'XPATH';
 
+export type TargetScope = 'ROOT_DOCUMENT' | 'EXPLICIT_FRAME_ANCESTRY' | 'ACTIVE_FRAME_SCOPE';
+
+export interface FrameAncestryEntry {
+  level: number;
+  frameName?: string;
+  expectedUrlPattern?: string;
+  locators: TestObjectLocator[];
+}
+
 export interface TestObjectLocator {
   id?: string;
   strategy: LocatorStrategy;
@@ -98,6 +107,8 @@ export interface TestObjectSummary {
   name: string;
   description: string | null;
   category: string | null;
+  targetScope?: TargetScope;
+  isIframeContainer?: boolean;
   locatorsCount: number;
   primaryStrategy: LocatorStrategy | null;
   primaryValue: string | null;
@@ -111,6 +122,9 @@ export interface TestObject {
   name: string;
   description: string | null;
   category: string | null;
+  targetScope?: TargetScope;
+  isIframeContainer?: boolean;
+  frameAncestry?: FrameAncestryEntry[];
   locators: TestObjectLocator[];
   createdAt: string;
   updatedAt: string;
@@ -120,6 +134,9 @@ export interface CreateTestObjectPayload {
   name: string;
   description?: string;
   category?: string;
+  targetScope?: TargetScope;
+  isIframeContainer?: boolean;
+  frameAncestry?: FrameAncestryEntry[];
   locators: TestObjectLocator[];
 }
 
@@ -127,6 +144,9 @@ export interface UpdateTestObjectPayload {
   name: string;
   description?: string;
   category?: string;
+  targetScope?: TargetScope;
+  isIframeContainer?: boolean;
+  frameAncestry?: FrameAncestryEntry[];
   locators: TestObjectLocator[];
 }
 
@@ -135,13 +155,53 @@ export interface UpdateTestObjectPayload {
 export type ActionType =
   | 'OPEN_URL'
   | 'CLICK'
+  | 'DOUBLE_CLICK'
+  | 'RIGHT_CLICK'
+  | 'HOVER'
+  | 'DRAG_TO'
+  | 'SCROLL_PAGE'
   | 'SET_TEXT'
   | 'CLEAR_TEXT'
   | 'SELECT_OPTION'
+  | 'SELECT_CUSTOM_OPTION'
   | 'PRESS_KEY'
+  | 'CHECK'
+  | 'UNCHECK'
+  | 'SET_CHECKED'
+  | 'SELECT_RADIO'
+  | 'SET_RANGE_VALUE'
+  | 'SET_COLOR'
+  | 'SET_DATE_TIME'
+  | 'UPLOAD_FILE'
+  | 'HANDLE_DIALOG'
+  | 'SELECT_FILE_CHOOSER'
+  | 'SWITCH_TAB'
+  | 'CLOSE_TAB'
+  | 'SWITCH_TO_MAIN_TAB'
+  | 'SWITCH_FRAME'
+  | 'SWITCH_TO_PARENT_FRAME'
+  | 'DOWNLOAD_FILE'
+  | 'WAIT_FOR_ELEMENT_VISIBLE'
+  | 'WAIT_FOR_ELEMENT_HIDDEN'
+  | 'WAIT_FOR_ELEMENT_PRESENT'
+  | 'WAIT_FOR_ELEMENT_ABSENT'
+  | 'WAIT_FOR_ELEMENT_ENABLED'
+  | 'WAIT_FOR_ELEMENT_DISABLED'
+  | 'WAIT_FOR_ELEMENT_STABLE'
+  | 'WAIT_FOR_TEXT'
+  | 'WAIT_FOR_ATTRIBUTE'
+  | 'WAIT_FOR_URL'
+  | 'WAIT_FOR_PAGE_READINESS'
+  | 'WAIT_FOR_FUNCTION'
+  | 'WAIT_FOR_NETWORK_RESPONSE'
   | 'VERIFY_ELEMENT_VISIBLE'
   | 'VERIFY_TEXT'
-  | 'VERIFY_TEXT_EQUALS';
+  | 'VERIFY_TEXT_EQUALS'
+  | 'VERIFY_CHECKED'
+  | 'VERIFY_NOT_CHECKED'
+  | 'VERIFY_RADIO_SELECTED'
+  | 'VERIFY_RADIO_NOT_SELECTED'
+  | 'VERIFY_SELECTED_OPTION';
 
 export interface TestStep {
   id: string;
@@ -214,6 +274,8 @@ export interface LocatorAttempt {
   locatorValue: string;
   status: string;
   message?: string;
+  frameLevel?: number;
+  framePath?: string;
 }
 
 export interface StepFailureDetails {
@@ -226,6 +288,10 @@ export interface StepFailureDetails {
   expectedValue?: string;
   actualValue?: string;
   technicalDetails?: string;
+  frameLevel?: number;
+  framePath?: string;
+  diagnosticCode?: string;
+  uncertain?: boolean;
 }
 
 export interface StepExecutionResult {
@@ -241,6 +307,9 @@ export interface StepExecutionResult {
   durationMs: number;
   errorMessage?: string;
   diagnostic?: string;
+  frameLevel?: number;
+  framePath?: string;
+  uncertain?: boolean;
   failureDetails?: StepFailureDetails;
   screenshotFilename?: string;
   claimGeneration?: number;

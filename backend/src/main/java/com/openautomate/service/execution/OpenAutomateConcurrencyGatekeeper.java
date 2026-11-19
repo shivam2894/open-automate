@@ -144,9 +144,9 @@ public class OpenAutomateConcurrencyGatekeeper {
         while (it.hasNext()) {
             QuarantinedPermit qp = it.next();
             if (qp.workerThread == null || !qp.workerThread.isAlive()) {
-                it.remove();
                 globalSemaphore.release();
                 qp.projectCounter.updateAndGet(val -> Math.max(0, val - 1));
+                it.remove();
                 log.info("Quarantined worker thread confirmed dead; released permit back to pool. Remaining quarantined: {}",
                         quarantinedPermits.size());
             }

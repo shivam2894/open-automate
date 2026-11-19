@@ -309,6 +309,8 @@ public class GridArtifactService {
             case "CONSOLE_LOG" -> "console-log";
             case "SCREENSHOT" -> "screenshot-iter-" + iteration + "-step-" + (stepIndex != null ? stepIndex : 0) +
                     (phase != null && !phase.isBlank() ? "-" + phase.trim().toLowerCase() : "");
+            case "DOWNLOAD" -> "download-iter-" + iteration + "-step-" + (stepIndex != null ? stepIndex : 0) + "-" +
+                    (originalFilename != null ? sanitizeFilename(originalFilename, "file") : "default");
             default -> artifactType.toLowerCase() + "-" + (originalFilename != null ? sanitizeFilename(originalFilename, "artifact") : "default");
         };
     }
@@ -335,6 +337,7 @@ public class GridArtifactService {
                         ("STEP_FAILURE".equalsIgnoreCase(artifactType) ? "failure" : "step");
                 yield "screenshots/iter_" + iteration + "_step_" + (stepIndex != null ? stepIndex : 0) + "_" + safePhase + "_" + uuidSuffix + ".png";
             }
+            case "DOWNLOAD" -> "downloads/iter_" + iteration + "_step_" + (stepIndex != null ? stepIndex : 0) + "_" + uuidSuffix + "/" + sanitizeFilename(originalFilename, "download.bin");
             default -> "artifacts/" + uuidSuffix + "_" + sanitizeFilename(originalFilename, "artifact.bin");
         };
     }

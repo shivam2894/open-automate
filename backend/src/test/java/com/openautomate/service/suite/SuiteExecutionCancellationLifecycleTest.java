@@ -82,6 +82,13 @@ class SuiteExecutionCancellationLifecycleTest {
         lenient().when(projectRegistryService.findById(projectId)).thenReturn(Optional.of(project));
     }
 
+    @org.junit.jupiter.api.AfterEach
+    void tearDown() {
+        if (suiteExecutionService != null) {
+            suiteExecutionService.shutdown();
+        }
+    }
+
     @Test
     @DisplayName("Active suite cancellation transitions to CANCEL_PENDING")
     void activeSuiteCancellationTransitionsToCancelPending() {

@@ -58,9 +58,11 @@ class MultiNodeSchedulerLeaderElectionTest {
         nodeB = ClusterTestHarness.startNode("sched-lead-node-B", leaderProps);
 
         // Node B must remain FOLLOWER because Node A holds the lock
-        Thread.sleep(600); // Allow several poll cycles on Node B
-        assertThat(nodeB.getLeaderService().isLeader()).isFalse();
-        assertThat(nodeB.getLeaderService().getState()).isEqualTo(ClusterSchedulerLeaderService.LeaderState.FOLLOWER);
+        ClusterTestHarness.awaitCondition(
+                () -> !nodeB.getLeaderService().isLeader() && nodeB.getLeaderService().getState() == ClusterSchedulerLeaderService.LeaderState.FOLLOWER,
+                Duration.ofSeconds(5),
+                "Node B must remain FOLLOWER because Node A holds the lock"
+        );
 
         // 3. Gracefully stop leader Node A
         nodeA.stopGracefully();

@@ -654,6 +654,81 @@ public class WorkerControlPlaneClient {
     }
 
     /**
+     * Downloads an authorized project resource for an assignment from the Control Plane into destinationFile.
+     * Streams the response directly to disk without intermediate buffering in memory.
+     */
+    public boolean downloadAssignmentResource(String assignmentId, String relativePath, java.nio.file.Path destinationFile) {
+        if (sessionToken == null || sessionToken.isBlank()) {
+            throw new IllegalStateException("No active session token to download assignment resource");
+        }
+
+        String baseUrl = properties.getControlPlaneUrl();
+        String encodedPath = java.net.URLEncoder.encode(relativePath, java.nio.charset.StandardCharsets.UTF_8);
+        URI resourceUri = URI.create(baseUrl + "/api/v1/grid/workers/" + properties.getWorkerId()
+                + "/assignments/" + assignmentId + "/resources?path=" + encodedPath);
+
+        try {
+            HttpRequest request = HttpRequest.newBuilder()
+                    .uri(resourceUri)
+                    .timeout(Duration.ofSeconds(properties.getHttp().getReadTimeoutSeconds()))
+                    .header("Authorization", "Bearer " + sessionToken)
+                    .header("User-Agent", USER_AGENT)
+                    .header("X-Worker-Id", properties.getWorkerId())
+                    .GET()
+                    .build();
+
+            if (destinationFile.getParent() != null) {
+                java.nio.file.Files.createDirectories(destinationFile.getParent());
+            }
+
+            // Stream into a unique .part file first to prevent partial/truncated downloads from being consumed
+            java.nio.file.Path partFile = destinationFile.resolveSibling(destinationFile.getFileName().toString() + ".part." + java.util.UUID.randomUUID());
+
+            try {
+                HttpResponse<java.nio.file.Path> response = httpClient.send(
+                        request,
+                        HttpResponse.BodyHandlers.ofFile(partFile,
+                                java.nio.file.StandardOpenOption.CREATE_NEW,
+                                java.nio.file.StandardOpenOption.WRITE)
+                );
+
+                if (response.statusCode() == 200) {
+                    try {
+                        java.nio.file.Files.move(partFile, destinationFile,
+                                java.nio.file.StandardCopyOption.ATOMIC_MOVE,
+                                java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+                    } catch (java.io.IOException moveEx) {
+                        // Fallback to non-atomic replace if atomic move is not supported across filesystem boundaries
+                        java.nio.file.Files.move(partFile, destinationFile,
+                                java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+                    }
+                    log.info("Downloaded assignment resource '{}' to '{}'", relativePath, destinationFile);
+                    return true;
+                } else {
+                    log.warn("Failed to download assignment resource '{}', HTTP status: {}", relativePath, response.statusCode());
+                    try {
+                        java.nio.file.Files.deleteIfExists(partFile);
+                        java.nio.file.Files.deleteIfExists(destinationFile);
+                    } catch (Exception ignored) {}
+                    return false;
+                }
+            } catch (Exception streamEx) {
+                try {
+                    java.nio.file.Files.deleteIfExists(partFile);
+                    java.nio.file.Files.deleteIfExists(destinationFile);
+                } catch (Exception ignored) {}
+                throw streamEx;
+            }
+        } catch (Exception e) {
+            log.error("Error downloading assignment resource '{}': {}", relativePath, e.getMessage(), e);
+            try {
+                java.nio.file.Files.deleteIfExists(destinationFile);
+            } catch (Exception ignored) {}
+            return false;
+        }
+    }
+
+    /**
      * Finalizes execution completion from a worker, reporting final status and step outcomes.
      */
     public AssignmentCompleteResponseDto completeAssignment(String assignmentId, AssignmentCompleteRequestDto req) {

@@ -392,4 +392,153 @@ describe('TestCaseEditor', () => {
 
     expect(mockBack).toHaveBeenCalled();
   });
+
+  it('renders all Phase 1 Form Controls actions in Action dropdown and displays dedicated parameter editors', async () => {
+    render(
+      <TestCaseEditor
+        projectId="proj-123"
+        testCaseId={null}
+        onSaved={vi.fn()}
+        onBack={vi.fn()}
+      />
+    );
+
+    await waitFor(() => {
+      expect(screen.getByRole('heading', { level: 2, name: 'New Test Case' })).toBeInTheDocument();
+    });
+
+    const actionSelect = screen.getByRole('combobox');
+    expect(actionSelect).toBeInTheDocument();
+
+    // Verify presence of Phase 1 options in optgroups
+    const options = Array.from(actionSelect.querySelectorAll('option')).map((o) => (o as HTMLOptionElement).value);
+    expect(options).toContain('SELECT_OPTION');
+    expect(options).toContain('SELECT_CUSTOM_OPTION');
+    expect(options).toContain('CHECK');
+    expect(options).toContain('UNCHECK');
+    expect(options).toContain('SET_CHECKED');
+    expect(options).toContain('SELECT_RADIO');
+    expect(options).toContain('SET_RANGE_VALUE');
+    expect(options).toContain('SET_COLOR');
+    expect(options).toContain('SET_DATE_TIME');
+    expect(options).toContain('VERIFY_CHECKED');
+    expect(options).toContain('VERIFY_NOT_CHECKED');
+    expect(options).toContain('VERIFY_RADIO_SELECTED');
+    expect(options).toContain('VERIFY_RADIO_NOT_SELECTED');
+    expect(options).toContain('VERIFY_SELECTED_OPTION');
+
+    // Test SET_TEXT append and typingDelayMs parameters
+    fireEvent.change(actionSelect, { target: { value: 'SET_TEXT' } });
+    expect(screen.getByText('Append')).toBeInTheDocument();
+    expect(screen.getByText('Delay:')).toBeInTheDocument();
+
+    // Test SELECT_OPTION parameter fields
+    fireEvent.change(actionSelect, { target: { value: 'SELECT_OPTION' } });
+    expect(screen.getByPlaceholderText('e.g. US')).toBeInTheDocument();
+    expect(screen.getByPlaceholderText('e.g. United States')).toBeInTheDocument();
+
+    // Test SELECT_CUSTOM_OPTION trigger and target selection
+    fireEvent.change(actionSelect, { target: { value: 'SELECT_CUSTOM_OPTION' } });
+    expect(screen.getByText('-- Select Dropdown Trigger --')).toBeInTheDocument();
+    expect(screen.getByPlaceholderText('e.g. India')).toBeInTheDocument();
+
+    // Test SET_CHECKED toggle
+    fireEvent.change(actionSelect, { target: { value: 'SET_CHECKED' } });
+    expect(screen.getByText('Checked (True)')).toBeInTheDocument();
+    expect(screen.getByText('Unchecked (False)')).toBeInTheDocument();
+
+    // Test SET_COLOR picker
+    fireEvent.change(actionSelect, { target: { value: 'SET_COLOR' } });
+    expect(screen.getByPlaceholderText('#3b82f6')).toBeInTheDocument();
+
+    // Test VERIFY_SELECTED_OPTION parameters
+    fireEvent.change(actionSelect, { target: { value: 'VERIFY_SELECTED_OPTION' } });
+    expect(screen.getByText('Match Exact Order (for multi-select)')).toBeInTheDocument();
+  });
+
+  it('renders Synchronization & Waits category and all 13 Phase 6 wait actions in action selector', async () => {
+    render(
+      <TestCaseEditor
+        projectId="proj-123"
+        testCaseId={null}
+        onSaved={vi.fn()}
+        onBack={vi.fn()}
+      />
+    );
+
+    await waitFor(() => {
+      expect(screen.getByRole('heading', { level: 2, name: 'New Test Case' })).toBeInTheDocument();
+    });
+
+    const actionSelect = screen.getByRole('combobox');
+    const options = Array.from(actionSelect.querySelectorAll('option')).map((o) => (o as HTMLOptionElement).value);
+
+    // Verify all 13 Phase 6 actions are present in the dropdown
+    expect(options).toContain('WAIT_FOR_ELEMENT_VISIBLE');
+    expect(options).toContain('WAIT_FOR_ELEMENT_HIDDEN');
+    expect(options).toContain('WAIT_FOR_ELEMENT_PRESENT');
+    expect(options).toContain('WAIT_FOR_ELEMENT_ABSENT');
+    expect(options).toContain('WAIT_FOR_ELEMENT_ENABLED');
+    expect(options).toContain('WAIT_FOR_ELEMENT_DISABLED');
+    expect(options).toContain('WAIT_FOR_ELEMENT_STABLE');
+    expect(options).toContain('WAIT_FOR_TEXT');
+    expect(options).toContain('WAIT_FOR_ATTRIBUTE');
+    expect(options).toContain('WAIT_FOR_URL');
+    expect(options).toContain('WAIT_FOR_PAGE_READINESS');
+    expect(options).toContain('WAIT_FOR_FUNCTION');
+    expect(options).toContain('WAIT_FOR_NETWORK_RESPONSE');
+  });
+
+  it('renders tailored dynamic form fields for wait actions', async () => {
+    render(
+      <TestCaseEditor
+        projectId="proj-123"
+        testCaseId={null}
+        onSaved={vi.fn()}
+        onBack={vi.fn()}
+      />
+    );
+
+    await waitFor(() => {
+      expect(screen.getByRole('heading', { level: 2, name: 'New Test Case' })).toBeInTheDocument();
+    });
+
+    const getActionSelect = () => screen.getAllByRole('combobox')[0];
+
+    // 1. WAIT_FOR_ELEMENT_VISIBLE: renders timeout input and object selector
+    fireEvent.change(getActionSelect(), { target: { value: 'WAIT_FOR_ELEMENT_VISIBLE' } });
+    expect(screen.getByText(/Target Web Object/)).toBeInTheDocument();
+    expect(screen.getByPlaceholderText('10000')).toBeInTheDocument();
+
+    // 2. WAIT_FOR_TEXT: renders Expected Text, Match Type, Case Sensitive
+    fireEvent.change(getActionSelect(), { target: { value: 'WAIT_FOR_TEXT' } });
+    expect(screen.getByPlaceholderText('e.g. Completed or Order #1234')).toBeInTheDocument();
+    expect(screen.getByText('Case Sensitive')).toBeInTheDocument();
+
+    // 3. WAIT_FOR_ATTRIBUTE: renders Attribute Name, Expected Value, Match Type
+    fireEvent.change(getActionSelect(), { target: { value: 'WAIT_FOR_ATTRIBUTE' } });
+    expect(screen.getByPlaceholderText('e.g. class, data-status, aria-expanded')).toBeInTheDocument();
+
+    // 4. WAIT_FOR_ELEMENT_STABLE: renders Stability Window input
+    fireEvent.change(getActionSelect(), { target: { value: 'WAIT_FOR_ELEMENT_STABLE' } });
+    expect(screen.getByPlaceholderText('200')).toBeInTheDocument();
+
+    // 5. WAIT_FOR_URL: renders URL input and hides object selector
+    fireEvent.change(getActionSelect(), { target: { value: 'WAIT_FOR_URL' } });
+    expect(screen.getByPlaceholderText('e.g. /dashboard or https://example.com/checkout')).toBeInTheDocument();
+    expect(screen.queryByText(/Target Web Object/)).not.toBeInTheDocument();
+
+    // 6. WAIT_FOR_PAGE_READINESS: renders readiness state selector
+    fireEvent.change(getActionSelect(), { target: { value: 'WAIT_FOR_PAGE_READINESS' } });
+    expect(screen.getByText('DOMContentLoaded (DOM parsed)')).toBeInTheDocument();
+
+    // 7. WAIT_FOR_FUNCTION: renders JS predicate textarea and polling interval
+    fireEvent.change(getActionSelect(), { target: { value: 'WAIT_FOR_FUNCTION' } });
+    expect(screen.getByPlaceholderText('() => window.__APP_READY__ === true')).toBeInTheDocument();
+
+    // 8. WAIT_FOR_NETWORK_RESPONSE: renders URL pattern, method, status
+    fireEvent.change(getActionSelect(), { target: { value: 'WAIT_FOR_NETWORK_RESPONSE' } });
+    expect(screen.getByPlaceholderText('e.g. /api/orders* or **/graphql')).toBeInTheDocument();
+    expect(screen.getByPlaceholderText('e.g. 200')).toBeInTheDocument();
+  });
 });

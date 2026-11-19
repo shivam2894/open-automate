@@ -19,6 +19,8 @@ public class StepExecutionResult {
     private long durationMs;
     private String errorMessage;
     private String diagnostic;
+    private int frameLevel = 0;
+    private String framePath = "root";
 
     public StepExecutionResult() {
     }
@@ -127,7 +129,24 @@ public class StepExecutionResult {
         this.diagnostic = diagnostic;
     }
 
+    public int getFrameLevel() {
+        return frameLevel;
+    }
+
+    public void setFrameLevel(int frameLevel) {
+        this.frameLevel = frameLevel;
+    }
+
+    public String getFramePath() {
+        return framePath;
+    }
+
+    public void setFramePath(String framePath) {
+        this.framePath = framePath;
+    }
+
     private StepFailureDetails failureDetails;
+    private boolean uncertain = false;
 
     public StepFailureDetails getFailureDetails() {
         return failureDetails;
@@ -135,6 +154,14 @@ public class StepExecutionResult {
 
     public void setFailureDetails(StepFailureDetails failureDetails) {
         this.failureDetails = failureDetails;
+    }
+
+    public boolean isUncertain() {
+        return uncertain;
+    }
+
+    public void setUncertain(boolean uncertain) {
+        this.uncertain = uncertain;
     }
 
     private String screenshotFilename;
@@ -165,5 +192,15 @@ public class StepExecutionResult {
 
     public void setDataIterationIndex(int dataIterationIndex) {
         this.dataIterationIndex = dataIterationIndex;
+    }
+
+    private DownloadArtifact downloadArtifact;
+
+    public DownloadArtifact getDownloadArtifact() {
+        return downloadArtifact;
+    }
+
+    public void setDownloadArtifact(DownloadArtifact downloadArtifact) {
+        this.downloadArtifact = downloadArtifact;
     }
 }

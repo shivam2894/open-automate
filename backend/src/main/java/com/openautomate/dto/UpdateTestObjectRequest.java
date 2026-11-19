@@ -25,6 +25,13 @@ public class UpdateTestObjectRequest {
     @Size(max = 64, message = "Category cannot exceed 64 characters")
     private String category;
 
+    private com.openautomate.model.TargetScope targetScope = com.openautomate.model.TargetScope.ROOT_DOCUMENT;
+
+    private boolean isIframeContainer = false;
+
+    @Valid
+    private List<FrameAncestryDto> frameAncestry = new ArrayList<>();
+
     @NotEmpty(message = "At least one locator strategy is required")
     @Valid
     private List<TestObjectLocatorDto> locators = new ArrayList<>();
@@ -69,5 +76,29 @@ public class UpdateTestObjectRequest {
 
     public void setLocators(List<TestObjectLocatorDto> locators) {
         this.locators = locators;
+    }
+
+    public com.openautomate.model.TargetScope getTargetScope() {
+        return targetScope;
+    }
+
+    public void setTargetScope(com.openautomate.model.TargetScope targetScope) {
+        this.targetScope = targetScope;
+    }
+
+    public boolean isIframeContainer() {
+        return isIframeContainer;
+    }
+
+    public void setIframeContainer(boolean iframeContainer) {
+        isIframeContainer = iframeContainer;
+    }
+
+    public List<FrameAncestryDto> getFrameAncestry() {
+        return frameAncestry;
+    }
+
+    public void setFrameAncestry(List<FrameAncestryDto> frameAncestry) {
+        this.frameAncestry = frameAncestry != null ? frameAncestry : new ArrayList<>();
     }
 }

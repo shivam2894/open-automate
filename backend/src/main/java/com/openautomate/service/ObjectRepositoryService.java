@@ -5,7 +5,9 @@ import com.openautomate.exception.ProjectNotFoundException;
 import com.openautomate.exception.TestObjectConflictException;
 import com.openautomate.exception.TestObjectNotFoundException;
 import com.openautomate.exception.TestObjectValidationException;
+import com.openautomate.model.FrameAncestryEntry;
 import com.openautomate.model.Project;
+import com.openautomate.model.TargetScope;
 import com.openautomate.model.TestObject;
 import com.openautomate.model.TestObjectLocator;
 import org.slf4j.Logger;
@@ -19,6 +21,8 @@ import java.time.format.DateTimeFormatter;
 import java.util.Comparator;
 import java.util.List;
 import java.util.UUID;
+import java.util.regex.Pattern;
+import java.util.regex.PatternSyntaxException;
 import java.util.stream.Collectors;
 
 @Service
@@ -61,6 +65,14 @@ public class ObjectRepositoryService {
         // Validate and normalize locators
         validateLocators(request.getLocators());
 
+        TargetScope scope = request.getTargetScope() != null ? request.getTargetScope() : TargetScope.ROOT_DOCUMENT;
+        boolean isContainer = request.isIframeContainer();
+        List<FrameAncestryEntry> frameAncestry = request.getFrameAncestry() != null
+                ? request.getFrameAncestry().stream().map(FrameAncestryDto::toModel).collect(Collectors.toList())
+                : new java.util.ArrayList<>();
+
+        validateSchema2Contract(scope, isContainer, frameAncestry);
+
         List<TestObjectLocator> locators = request.getLocators().stream()
                 .map(TestObjectLocatorDto::toModel)
                 .sorted(Comparator.comparingInt(TestObjectLocator::getPriority))
@@ -70,11 +82,14 @@ public class ObjectRepositoryService {
         String objectId = UUID.randomUUID().toString();
 
         TestObject testObject = new TestObject(
-                "1.0",
+                "2.0",
                 objectId,
                 trimmedName,
                 request.getDescription() != null ? request.getDescription().trim() : null,
                 request.getCategory() != null ? request.getCategory().trim() : null,
+                scope,
+                isContainer,
+                frameAncestry,
                 locators,
                 nowIso,
                 nowIso
@@ -166,14 +181,26 @@ public class ObjectRepositoryService {
 
         validateLocators(request.getLocators());
 
+        TargetScope scope = request.getTargetScope() != null ? request.getTargetScope() : TargetScope.ROOT_DOCUMENT;
+        boolean isContainer = request.isIframeContainer();
+        List<FrameAncestryEntry> frameAncestry = request.getFrameAncestry() != null
+                ? request.getFrameAncestry().stream().map(FrameAncestryDto::toModel).collect(Collectors.toList())
+                : new java.util.ArrayList<>();
+
+        validateSchema2Contract(scope, isContainer, frameAncestry);
+
         List<TestObjectLocator> locators = request.getLocators().stream()
                 .map(TestObjectLocatorDto::toModel)
                 .sorted(Comparator.comparingInt(TestObjectLocator::getPriority))
                 .collect(Collectors.toList());
 
+        existing.setSchemaVersion("2.0");
         existing.setName(trimmedName);
         existing.setDescription(request.getDescription() != null ? request.getDescription().trim() : null);
         existing.setCategory(request.getCategory() != null ? request.getCategory().trim() : null);
+        existing.setTargetScope(scope);
+        existing.setIframeContainer(isContainer);
+        existing.setFrameAncestry(frameAncestry);
         existing.setLocators(locators);
         existing.setUpdatedAt(DateTimeFormatter.ISO_INSTANT.format(Instant.now()));
 
@@ -248,6 +275,41 @@ public class ObjectRepositoryService {
             }
             if (loc.getPriority() < 1) {
                 throw new TestObjectValidationException("Locator priority must be positive (>= 1)");
+            }
+        }
+    }
+
+    private void validateSchema2Contract(TargetScope scope, boolean isContainer, List<FrameAncestryEntry> frameAncestry) {
+        if (scope == null) {
+            throw new TestObjectValidationException("targetScope cannot be null");
+        }
+        if (scope == TargetScope.ROOT_DOCUMENT) {
+            if (frameAncestry != null && !frameAncestry.isEmpty()) {
+                throw new TestObjectValidationException("frameAncestry must be empty when targetScope is ROOT_DOCUMENT");
+            }
+        } else if (scope == TargetScope.EXPLICIT_FRAME_ANCESTRY) {
+            if (frameAncestry == null || frameAncestry.isEmpty()) {
+                throw new TestObjectValidationException("frameAncestry cannot be empty when targetScope is EXPLICIT_FRAME_ANCESTRY");
+            }
+            if (frameAncestry.size() > 10) {
+                throw new TestObjectValidationException("frameAncestry depth " + frameAncestry.size() + " exceeds maximum depth of 10");
+            }
+            for (int i = 0; i < frameAncestry.size(); i++) {
+                FrameAncestryEntry entry = frameAncestry.get(i);
+                int expectedLevel = i + 1;
+                if (entry.getLevel() != expectedLevel) {
+                    throw new TestObjectValidationException("frameAncestry levels must be consecutive integers starting at 1; expected " + expectedLevel + " but found " + entry.getLevel());
+                }
+                if (entry.getLocators() == null || entry.getLocators().isEmpty()) {
+                    throw new TestObjectValidationException("At least one locator must be defined for frame at level " + entry.getLevel());
+                }
+                if (entry.getExpectedUrlPattern() != null && !entry.getExpectedUrlPattern().isBlank()) {
+                    try {
+                        Pattern.compile(entry.getExpectedUrlPattern());
+                    } catch (PatternSyntaxException pse) {
+                        throw new TestObjectValidationException("Invalid regex pattern in expectedUrlPattern: " + pse.getMessage());
+                    }
+                }
             }
         }
     }

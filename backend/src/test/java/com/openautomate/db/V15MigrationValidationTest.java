@@ -261,61 +261,68 @@ class V15MigrationValidationTest {
             flyway.migrate();
 
             try (Connection conn = dataSource.getConnection()) {
-                conn.setAutoCommit(false);
-                try (Statement stmt = conn.createStatement()) {
-                    stmt.execute("SET search_path TO " + testSchema);
-                    stmt.execute("SET session_replication_role = 'replica'");
-                }
+                try {
+                    conn.setAutoCommit(false);
+                    try (Statement stmt = conn.createStatement()) {
+                        stmt.execute("SET search_path TO " + testSchema);
+                        stmt.execute("SET session_replication_role = 'replica'");
+                    }
 
-                String execId = "exec-" + UUID.randomUUID().toString().substring(0, 8);
-                String artId1 = "art-1-" + UUID.randomUUID().toString().substring(0, 8);
-                String artId2 = "art-2-" + UUID.randomUUID().toString().substring(0, 8);
-                long claimGen = 3L;
-                String idempotencyKey = "trace-" + execId;
+                    String execId = "exec-" + UUID.randomUUID().toString().substring(0, 8);
+                    String artId1 = "art-1-" + UUID.randomUUID().toString().substring(0, 8);
+                    String artId2 = "art-2-" + UUID.randomUUID().toString().substring(0, 8);
+                    long claimGen = 3L;
+                    String idempotencyKey = "trace-" + execId;
 
-                // Create dummy project and execution to satisfy foreign keys
-                try (PreparedStatement ps = conn.prepareStatement(
-                        "INSERT INTO projects (id, name, project_type, filesystem_path, created_at, updated_at, owner_id) " +
-                                "VALUES ('p1', 'P1', 'WEB', '/tmp/p1', NOW(), NOW(), '00000000-0000-0000-0000-000000000001')")) {
-                    ps.executeUpdate();
-                }
-                try (PreparedStatement ps = conn.prepareStatement(
-                        "INSERT INTO executions (id, project_id, test_case_id, test_case_name, status, claim_generation, start_time) " +
-                                "VALUES (?, 'p1', 'tc1', 'TC 1', 'RUNNING', ?, NOW())")) {
-                    ps.setString(1, execId);
-                    ps.setLong(2, claimGen);
-                    ps.executeUpdate();
-                }
+                    // Create dummy project and execution to satisfy foreign keys
+                    try (PreparedStatement ps = conn.prepareStatement(
+                            "INSERT INTO projects (id, name, project_type, filesystem_path, created_at, updated_at, owner_id) " +
+                                    "VALUES ('p1', 'P1', 'WEB', '/tmp/p1', NOW(), NOW(), '00000000-0000-0000-0000-000000000001')")) {
+                        ps.executeUpdate();
+                    }
+                    try (PreparedStatement ps = conn.prepareStatement(
+                            "INSERT INTO executions (id, project_id, test_case_id, test_case_name, status, claim_generation, start_time) " +
+                                    "VALUES (?, 'p1', 'tc1', 'TC 1', 'RUNNING', ?, NOW())")) {
+                        ps.setString(1, execId);
+                        ps.setLong(2, claimGen);
+                        ps.executeUpdate();
+                    }
 
-                // First artifact insert must succeed
-                String insertSql = "INSERT INTO execution_artifacts " +
-                        "(id, execution_id, claim_generation, idempotency_key, artifact_type, filename, storage_key, " +
-                        "file_size_bytes, sha256_hash, upload_status, uploaded_at, captured_at) " +
-                        "VALUES (?, ?, ?, ?, 'TRACE', 'trace.zip', 'traces/trace.zip', 1024, 'abc123hash', 'COMPLETED', NOW(), NOW())";
+                    // First artifact insert must succeed
+                    String insertSql = "INSERT INTO execution_artifacts " +
+                            "(id, execution_id, claim_generation, idempotency_key, artifact_type, filename, storage_key, " +
+                            "file_size_bytes, sha256_hash, upload_status, uploaded_at, captured_at) " +
+                            "VALUES (?, ?, ?, ?, 'TRACE', 'trace.zip', 'traces/trace.zip', 1024, 'abc123hash', 'COMPLETED', NOW(), NOW())";
 
-                try (PreparedStatement ps = conn.prepareStatement(insertSql)) {
-                    ps.setString(1, artId1);
-                    ps.setString(2, execId);
-                    ps.setLong(3, claimGen);
-                    ps.setString(4, idempotencyKey);
-                    int inserted = ps.executeUpdate();
-                    assertThat(inserted).isEqualTo(1);
-                }
-
-                // Second insert with exact same (execution_id, claim_generation, idempotency_key) must fail with unique constraint violation
-                SQLException ex = assertThrows(SQLException.class, () -> {
                     try (PreparedStatement ps = conn.prepareStatement(insertSql)) {
-                        ps.setString(1, artId2);
+                        ps.setString(1, artId1);
                         ps.setString(2, execId);
                         ps.setLong(3, claimGen);
                         ps.setString(4, idempotencyKey);
-                        ps.executeUpdate();
+                        int inserted = ps.executeUpdate();
+                        assertThat(inserted).isEqualTo(1);
                     }
-                });
 
-                assertThat(ex.getSQLState()).isEqualTo("23505"); // unique_violation
-                assertThat(ex.getMessage()).contains("uq_artifacts_idempotency");
-                conn.rollback();
+                    // Second insert with exact same (execution_id, claim_generation, idempotency_key) must fail with unique constraint violation
+                    SQLException ex = assertThrows(SQLException.class, () -> {
+                        try (PreparedStatement ps = conn.prepareStatement(insertSql)) {
+                            ps.setString(1, artId2);
+                            ps.setString(2, execId);
+                            ps.setLong(3, claimGen);
+                            ps.setString(4, idempotencyKey);
+                            ps.executeUpdate();
+                        }
+                    });
+
+                    assertThat(ex.getSQLState()).isEqualTo("23505"); // unique_violation
+                    assertThat(ex.getMessage()).contains("uq_artifacts_idempotency");
+                    conn.rollback();
+                } finally {
+                    try (Statement stmt = conn.createStatement()) {
+                        stmt.execute("SET search_path TO public");
+                        stmt.execute("SET session_replication_role = 'origin'");
+                    }
+                }
             }
         } finally {
             try (Connection conn = dataSource.getConnection(); Statement stmt = conn.createStatement()) {
@@ -342,62 +349,69 @@ class V15MigrationValidationTest {
             flyway.migrate();
 
             try (Connection conn = dataSource.getConnection()) {
-                conn.setAutoCommit(false);
-                try (Statement stmt = conn.createStatement()) {
-                    stmt.execute("SET search_path TO " + testSchema);
-                    stmt.execute("SET session_replication_role = 'replica'");
+                try {
+                    conn.setAutoCommit(false);
+                    try (Statement stmt = conn.createStatement()) {
+                        stmt.execute("SET search_path TO " + testSchema);
+                        stmt.execute("SET session_replication_role = 'replica'");
+                    }
+
+                    String execId = "exec-" + UUID.randomUUID().toString().substring(0, 8);
+                    String artId1 = "art-1-" + UUID.randomUUID().toString().substring(0, 8);
+                    String artId2 = "art-2-" + UUID.randomUUID().toString().substring(0, 8);
+                    String artId3 = "art-3-" + UUID.randomUUID().toString().substring(0, 8);
+
+                    try (PreparedStatement ps = conn.prepareStatement(
+                            "INSERT INTO projects (id, name, project_type, filesystem_path, created_at, updated_at, owner_id) " +
+                                    "VALUES ('p1', 'P1', 'WEB', '/tmp/p1', NOW(), NOW(), '00000000-0000-0000-0000-000000000001')")) {
+                        ps.executeUpdate();
+                    }
+                    try (PreparedStatement ps = conn.prepareStatement(
+                            "INSERT INTO executions (id, project_id, test_case_id, test_case_name, status, claim_generation, start_time) " +
+                                    "VALUES (?, 'p1', 'tc1', 'TC 1', 'RUNNING', 1, NOW())")) {
+                        ps.setString(1, execId);
+                        ps.executeUpdate();
+                    }
+
+                    String insertSql = "INSERT INTO execution_artifacts " +
+                            "(id, execution_id, claim_generation, idempotency_key, artifact_type, filename, storage_key, " +
+                            "file_size_bytes, sha256_hash, upload_status, uploaded_at, captured_at) " +
+                            "VALUES (?, ?, ?, ?, 'TRACE', 'trace.zip', 'traces/trace.zip', 1024, 'abc123hash', 'COMPLETED', NOW(), NOW())";
+
+                    // Claim generation 1
+                    try (PreparedStatement ps = conn.prepareStatement(insertSql)) {
+                        ps.setString(1, artId1);
+                        ps.setString(2, execId);
+                        ps.setLong(3, 1L);
+                        ps.setString(4, "trace-key");
+                        assertThat(ps.executeUpdate()).isEqualTo(1);
+                    }
+
+                    // Claim generation 2 with same idempotency key (different fence incarnation)
+                    try (PreparedStatement ps = conn.prepareStatement(insertSql)) {
+                        ps.setString(1, artId2);
+                        ps.setString(2, execId);
+                        ps.setLong(3, 2L);
+                        ps.setString(4, "trace-key");
+                        assertThat(ps.executeUpdate()).isEqualTo(1);
+                    }
+
+                    // Claim generation 2 with different idempotency key
+                    try (PreparedStatement ps = conn.prepareStatement(insertSql)) {
+                        ps.setString(1, artId3);
+                        ps.setString(2, execId);
+                        ps.setLong(3, 2L);
+                        ps.setString(4, "screenshot-step-1");
+                        assertThat(ps.executeUpdate()).isEqualTo(1);
+                    }
+
+                    conn.commit();
+                } finally {
+                    try (Statement stmt = conn.createStatement()) {
+                        stmt.execute("SET search_path TO public");
+                        stmt.execute("SET session_replication_role = 'origin'");
+                    }
                 }
-
-                String execId = "exec-" + UUID.randomUUID().toString().substring(0, 8);
-                String artId1 = "art-1-" + UUID.randomUUID().toString().substring(0, 8);
-                String artId2 = "art-2-" + UUID.randomUUID().toString().substring(0, 8);
-                String artId3 = "art-3-" + UUID.randomUUID().toString().substring(0, 8);
-
-                try (PreparedStatement ps = conn.prepareStatement(
-                        "INSERT INTO projects (id, name, project_type, filesystem_path, created_at, updated_at, owner_id) " +
-                                "VALUES ('p1', 'P1', 'WEB', '/tmp/p1', NOW(), NOW(), '00000000-0000-0000-0000-000000000001')")) {
-                    ps.executeUpdate();
-                }
-                try (PreparedStatement ps = conn.prepareStatement(
-                        "INSERT INTO executions (id, project_id, test_case_id, test_case_name, status, claim_generation, start_time) " +
-                                "VALUES (?, 'p1', 'tc1', 'TC 1', 'RUNNING', 1, NOW())")) {
-                    ps.setString(1, execId);
-                    ps.executeUpdate();
-                }
-
-                String insertSql = "INSERT INTO execution_artifacts " +
-                        "(id, execution_id, claim_generation, idempotency_key, artifact_type, filename, storage_key, " +
-                        "file_size_bytes, sha256_hash, upload_status, uploaded_at, captured_at) " +
-                        "VALUES (?, ?, ?, ?, 'TRACE', 'trace.zip', 'traces/trace.zip', 1024, 'abc123hash', 'COMPLETED', NOW(), NOW())";
-
-                // Claim generation 1
-                try (PreparedStatement ps = conn.prepareStatement(insertSql)) {
-                    ps.setString(1, artId1);
-                    ps.setString(2, execId);
-                    ps.setLong(3, 1L);
-                    ps.setString(4, "trace-key");
-                    assertThat(ps.executeUpdate()).isEqualTo(1);
-                }
-
-                // Claim generation 2 with same idempotency key (different fence incarnation)
-                try (PreparedStatement ps = conn.prepareStatement(insertSql)) {
-                    ps.setString(1, artId2);
-                    ps.setString(2, execId);
-                    ps.setLong(3, 2L);
-                    ps.setString(4, "trace-key");
-                    assertThat(ps.executeUpdate()).isEqualTo(1);
-                }
-
-                // Claim generation 2 with different idempotency key
-                try (PreparedStatement ps = conn.prepareStatement(insertSql)) {
-                    ps.setString(1, artId3);
-                    ps.setString(2, execId);
-                    ps.setLong(3, 2L);
-                    ps.setString(4, "screenshot-step-1");
-                    assertThat(ps.executeUpdate()).isEqualTo(1);
-                }
-
-                conn.commit();
             }
         } finally {
             try (Connection conn = dataSource.getConnection(); Statement stmt = conn.createStatement()) {

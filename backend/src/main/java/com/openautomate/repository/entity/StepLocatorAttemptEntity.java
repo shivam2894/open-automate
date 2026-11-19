@@ -34,6 +34,12 @@ public class StepLocatorAttemptEntity {
     @Column(name = "message", columnDefinition = "TEXT")
     private String message;
 
+    @Column(name = "frame_level", nullable = false)
+    private int frameLevel = 0;
+
+    @Column(name = "frame_path", columnDefinition = "TEXT")
+    private String framePath;
+
     public StepLocatorAttemptEntity() {
     }
 
@@ -47,6 +53,8 @@ public class StepLocatorAttemptEntity {
         entity.setLocatorValue(model.getLocatorValue());
         entity.setStatus(model.getStatus());
         entity.setMessage(model.getMessage());
+        entity.setFrameLevel(model.getFrameLevel());
+        entity.setFramePath(model.getFramePath());
         return entity;
     }
 
@@ -56,7 +64,9 @@ public class StepLocatorAttemptEntity {
                 this.strategy,
                 this.locatorValue,
                 this.status,
-                this.message
+                this.message,
+                this.frameLevel,
+                this.framePath
         );
     }
 
@@ -114,6 +124,22 @@ public class StepLocatorAttemptEntity {
 
     public void setMessage(String message) {
         this.message = message;
+    }
+
+    public int getFrameLevel() {
+        return frameLevel;
+    }
+
+    public void setFrameLevel(int frameLevel) {
+        this.frameLevel = frameLevel;
+    }
+
+    public String getFramePath() {
+        return framePath;
+    }
+
+    public void setFramePath(String framePath) {
+        this.framePath = framePath;
     }
 
     @Override

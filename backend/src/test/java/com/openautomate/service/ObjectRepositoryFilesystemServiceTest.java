@@ -33,11 +33,14 @@ class ObjectRepositoryFilesystemServiceTest {
     void saveAndReadObject_atomicYamlSerialization() {
         Path objectsDir = filesystemService.getObjectsDirectory(tempDir);
         TestObject testObject = new TestObject(
-                "1.0",
+                "2.0",
                 "obj-1",
                 "SubmitBtn",
                 "Form submit button",
                 "Auth",
+                com.openautomate.model.TargetScope.ROOT_DOCUMENT,
+                false,
+                List.of(),
                 List.of(
                         new TestObjectLocator("loc-1", LocatorStrategy.TEST_ID, "submit-btn", 1, true, null),
                         new TestObjectLocator("loc-2", LocatorStrategy.CSS, "button[type='submit']", 2, true, null)
@@ -72,7 +75,8 @@ class ObjectRepositoryFilesystemServiceTest {
 
         // Valid file
         TestObject valid = new TestObject(
-                "1.0", "obj-valid", "ValidObj", "desc", "Cat",
+                "2.0", "obj-valid", "ValidObj", "desc", "Cat",
+                com.openautomate.model.TargetScope.ROOT_DOCUMENT, false, List.of(),
                 List.of(new TestObjectLocator("l1", LocatorStrategy.TEXT, "Click Me", 1, true, true)),
                 "2026-10-19T10:00:00Z", "2026-10-19T10:00:00Z"
         );
@@ -90,7 +94,8 @@ class ObjectRepositoryFilesystemServiceTest {
     void deleteObject_deletesFile() {
         Path objectsDir = filesystemService.getObjectsDirectory(tempDir);
         TestObject testObject = new TestObject(
-                "1.0", "to-del", "DeleteMe", "desc", "Cat",
+                "2.0", "to-del", "DeleteMe", "desc", "Cat",
+                com.openautomate.model.TargetScope.ROOT_DOCUMENT, false, List.of(),
                 List.of(new TestObjectLocator("l1", LocatorStrategy.CSS, ".del", 1, true, null)),
                 "2026-10-19T10:00:00Z", "2026-10-19T10:00:00Z"
         );

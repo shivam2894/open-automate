@@ -133,6 +133,9 @@ class TestCaseValidationServiceTest {
         ));
 
         TestCaseValidationResult validResult = validationService.validate(validCase, knownObjects);
+        if (!validResult.isValid()) {
+            System.out.println("VALIDATION ISSUES: " + validResult.getIssues());
+        }
         assertThat(validResult.isValid()).isTrue();
 
         TestCase invalidCase = new TestCase();
@@ -153,7 +156,10 @@ class TestCaseValidationServiceTest {
         validCase.setSchemaVersion("1.0");
         validCase.setName("Press Key Valid");
         validCase.setSteps(List.of(
-                new TestStep("s-1", "Press Enter", ActionType.PRESS_KEY, "obj-user-input", Map.of("key", "Enter"))
+                new TestStep("s-1", "Press Enter on element", ActionType.PRESS_KEY, "obj-user-input", Map.of("key", "Enter")),
+                new TestStep("s-2", "Press Escape on page", ActionType.PRESS_KEY, null, Map.of("key", "Escape")),
+                new TestStep("s-3", "Press Shortcut", ActionType.PRESS_KEY, null, Map.of("key", "Control+A")),
+                new TestStep("s-4", "Press Shift Tab", ActionType.PRESS_KEY, "obj-user-input", Map.of("key", "Shift+Tab"))
         ));
 
         TestCaseValidationResult validResult = validationService.validate(validCase, knownObjects);
@@ -163,13 +169,258 @@ class TestCaseValidationServiceTest {
         invalidCase.setSchemaVersion("1.0");
         invalidCase.setName("Press Key Invalid");
         invalidCase.setSteps(List.of(
-                new TestStep("s-2", "Missing key", ActionType.PRESS_KEY, "obj-user-input", Map.of()),
-                new TestStep("s-3", "Unsupported key", ActionType.PRESS_KEY, "obj-user-input", Map.of("key", "Escape"))
+                new TestStep("s-5", "Missing key", ActionType.PRESS_KEY, "obj-user-input", Map.of()),
+                new TestStep("s-6", "Unsupported key", ActionType.PRESS_KEY, "obj-user-input", Map.of("key", "NotAValidKey")),
+                new TestStep("s-7", "Unsupported modifier syntax", ActionType.PRESS_KEY, null, Map.of("key", "Foo+Z"))
         ));
 
         TestCaseValidationResult invalidResult = validationService.validate(invalidCase, knownObjects);
         assertThat(invalidResult.isValid()).isFalse();
         assertThat(invalidResult.getIssues()).anyMatch(i -> i.getMessage().contains("Parameter 'key' is required"));
-        assertThat(invalidResult.getIssues()).anyMatch(i -> i.getMessage().contains("Only 'Enter' is supported"));
+        assertThat(invalidResult.getIssues()).anyMatch(i -> i.getMessage().contains("Unsupported key name 'NotAValidKey'"));
+        assertThat(invalidResult.getIssues()).anyMatch(i -> i.getMessage().contains("Unsupported modifier 'Foo'"));
+    }
+
+    @Test
+    void shouldValidatePhase3MouseAndKeyboardActions() {
+        TestCase validCase = new TestCase();
+        validCase.setSchemaVersion("1.0");
+        validCase.setName("Phase 3 Mouse and Keyboard Valid");
+        validCase.setSteps(List.of(
+                new TestStep("s-1", "Double Click", ActionType.DOUBLE_CLICK, "obj-login-btn", Map.of()),
+                new TestStep("s-2", "Right Click", ActionType.RIGHT_CLICK, "obj-login-btn", Map.of()),
+                new TestStep("s-3", "Hover", ActionType.HOVER, "obj-greeting", Map.of()),
+                new TestStep("s-4", "Drag To", ActionType.DRAG_TO, "obj-user-input", Map.of("destinationObjectId", "obj-greeting", "force", true)),
+                new TestStep("s-5", "Scroll Page Viewport Direction", ActionType.SCROLL_PAGE, null, Map.of("direction", "DOWN", "amount", 500)),
+                new TestStep("s-6", "Scroll Page Container Delta", ActionType.SCROLL_PAGE, "obj-greeting", Map.of("deltaX", 0, "deltaY", 250))
+        ));
+
+        TestCaseValidationResult validResult = validationService.validate(validCase, knownObjects);
+        assertThat(validResult.isValid()).isTrue();
+
+        TestCase invalidCase = new TestCase();
+        invalidCase.setSchemaVersion("1.0");
+        invalidCase.setName("Phase 3 Mouse and Keyboard Invalid");
+        invalidCase.setSteps(List.of(
+                // DOUBLE_CLICK missing object
+                new TestStep("inv-1", "Double click no object", ActionType.DOUBLE_CLICK, null, Map.of()),
+                // RIGHT_CLICK missing object
+                new TestStep("inv-2", "Right click no object", ActionType.RIGHT_CLICK, null, Map.of()),
+                // HOVER missing object
+                new TestStep("inv-3", "Hover no object", ActionType.HOVER, null, Map.of()),
+                // DRAG_TO missing destination
+                new TestStep("inv-4", "Drag missing dest", ActionType.DRAG_TO, "obj-user-input", Map.of()),
+                // DRAG_TO destination equals source
+                new TestStep("inv-5", "Drag dest equals source", ActionType.DRAG_TO, "obj-user-input", Map.of("destinationObjectId", "obj-user-input")),
+                // DRAG_TO destination not found in repository
+                new TestStep("inv-6", "Drag dest not found", ActionType.DRAG_TO, "obj-user-input", Map.of("destinationObjectId", "non-existent-obj")),
+                // SCROLL_PAGE missing direction/deltas
+                new TestStep("inv-7", "Scroll missing params", ActionType.SCROLL_PAGE, null, Map.of()),
+                // SCROLL_PAGE invalid direction
+                new TestStep("inv-8", "Scroll invalid direction", ActionType.SCROLL_PAGE, null, Map.of("direction", "DIAGONAL")),
+                // SCROLL_PAGE non-positive amount
+                new TestStep("inv-9", "Scroll negative amount", ActionType.SCROLL_PAGE, null, Map.of("direction", "DOWN", "amount", -50))
+        ));
+
+        TestCaseValidationResult invalidResult = validationService.validate(invalidCase, knownObjects);
+        assertThat(invalidResult.isValid()).isFalse();
+        assertThat(invalidResult.getIssues()).anyMatch(i -> i.getMessage().contains("Action 'DOUBLE_CLICK' requires a valid Object Repository reference"));
+        assertThat(invalidResult.getIssues()).anyMatch(i -> i.getMessage().contains("Action 'RIGHT_CLICK' requires a valid Object Repository reference"));
+        assertThat(invalidResult.getIssues()).anyMatch(i -> i.getMessage().contains("Action 'HOVER' requires a valid Object Repository reference"));
+        assertThat(invalidResult.getIssues()).anyMatch(i -> i.getMessage().contains("Parameter 'destinationObjectId' is required for DRAG_TO"));
+        assertThat(invalidResult.getIssues()).anyMatch(i -> i.getMessage().contains("cannot specify the same element as both source and destination"));
+        assertThat(invalidResult.getIssues()).anyMatch(i -> i.getMessage().contains("does not exist in the Object Repository"));
+        assertThat(invalidResult.getIssues()).anyMatch(i -> i.getMessage().contains("requires either 'direction' or 'deltaX'/'deltaY'"));
+        assertThat(invalidResult.getIssues()).anyMatch(i -> i.getMessage().contains("Invalid scroll direction 'DIAGONAL'"));
+        assertThat(invalidResult.getIssues()).anyMatch(i -> i.getMessage().contains("Parameter 'amount' cannot be negative"));
+    }
+
+    @Test
+    void shouldValidatePhase1FormControls() {
+        TestCase validCase = new TestCase();
+        validCase.setSchemaVersion("1.0");
+        validCase.setName("Phase 1 Valid");
+        validCase.setSteps(List.of(
+                new TestStep("s-1", "Set text with delay", ActionType.SET_TEXT, "obj-user-input", Map.of("text", "hello", "typingDelayMs", 50, "append", true)),
+                new TestStep("s-2", "Set checked", ActionType.SET_CHECKED, "obj-user-input", Map.of("checked", true)),
+                new TestStep("s-3", "Select custom option", ActionType.SELECT_CUSTOM_OPTION, null, Map.of("triggerObjectId", "obj-user-input", "optionText", "India")),
+                new TestStep("s-4", "Set range value", ActionType.SET_RANGE_VALUE, "obj-user-input", Map.of("value", 75.5)),
+                new TestStep("s-5", "Set color", ActionType.SET_COLOR, "obj-user-input", Map.of("color", "#ff00aa")),
+                new TestStep("s-6", "Set date time", ActionType.SET_DATE_TIME, "obj-user-input", Map.of("value", "2026-11-18")),
+                new TestStep("s-7", "Verify selected option", ActionType.VERIFY_SELECTED_OPTION, "obj-user-input", Map.of("expectedLabel", "India")),
+                new TestStep("s-7b", "Verify selected option multi", ActionType.VERIFY_SELECTED_OPTION, "obj-user-input", Map.of("expectedValues", List.of("US", "IN")))
+        ));
+
+        TestCaseValidationResult validResult = validationService.validate(validCase, knownObjects);
+        if (!validResult.isValid()) {
+            System.out.println("VALIDATION ISSUES: " + validResult.getIssues());
+        }
+        assertThat(validResult.isValid()).isTrue();
+
+        TestCase invalidCase = new TestCase();
+        invalidCase.setSchemaVersion("1.0");
+        invalidCase.setName("Phase 1 Invalid");
+        invalidCase.setSteps(List.of(
+                new TestStep("s-8", "Negative delay", ActionType.SET_TEXT, "obj-user-input", Map.of("text", "a", "typingDelayMs", -10)),
+                new TestStep("s-9", "Custom dropdown missing trigger", ActionType.SELECT_CUSTOM_OPTION, null, Map.of("optionText", "opt")),
+                new TestStep("s-10", "Custom dropdown both options", ActionType.SELECT_CUSTOM_OPTION, null, Map.of("triggerObjectId", "obj-user-input", "optionObjectId", "obj-user-input", "optionText", "opt")),
+                new TestStep("s-11", "Set checked missing param", ActionType.SET_CHECKED, "obj-user-input", Map.of()),
+                new TestStep("s-12", "Set range non-numeric", ActionType.SET_RANGE_VALUE, "obj-user-input", Map.of("value", "not-a-number")),
+                new TestStep("s-13", "Set color invalid hex", ActionType.SET_COLOR, "obj-user-input", Map.of("color", "blue")),
+                new TestStep("s-14", "Set date invalid format", ActionType.SET_DATE_TIME, "obj-user-input", Map.of("value", "tomorrow")),
+                new TestStep("s-15", "Verify option missing params", ActionType.VERIFY_SELECTED_OPTION, "obj-user-input", Map.of()),
+                new TestStep("s-16", "Verify option multiple modes", ActionType.VERIFY_SELECTED_OPTION, "obj-user-input", Map.of("expectedValue", "US", "expectedLabel", "United States")),
+                new TestStep("s-17", "Verify option duplicate items", ActionType.VERIFY_SELECTED_OPTION, "obj-user-input", Map.of("expectedValues", List.of("US", "US")))
+        ));
+
+        TestCaseValidationResult invalidResult = validationService.validate(invalidCase, knownObjects);
+        assertThat(invalidResult.isValid()).isFalse();
+        assertThat(invalidResult.getIssues()).anyMatch(i -> i.getMessage().contains("Parameter 'typingDelayMs' cannot be negative"));
+        assertThat(invalidResult.getIssues()).anyMatch(i -> i.getMessage().contains("triggerObjectId"));
+        assertThat(invalidResult.getIssues()).anyMatch(i -> i.getMessage().contains("Choose exactly one"));
+        assertThat(invalidResult.getIssues()).anyMatch(i -> i.getMessage().contains("Parameter 'checked' is required"));
+        assertThat(invalidResult.getIssues()).anyMatch(i -> i.getMessage().contains("Parameter 'value' for SET_RANGE_VALUE must be numeric"));
+        assertThat(invalidResult.getIssues()).anyMatch(i -> i.getMessage().contains("#rrggbb"));
+        assertThat(invalidResult.getIssues()).anyMatch(i -> i.getMessage().contains("ISO-8601"));
+        assertThat(invalidResult.getIssues()).anyMatch(i -> i.getMessage().contains("is required for VERIFY_SELECTED_OPTION"));
+        assertThat(invalidResult.getIssues()).anyMatch(i -> i.getMessage().contains("Choose exactly one of"));
+        assertThat(invalidResult.getIssues()).anyMatch(i -> i.getMessage().contains("cannot contain duplicate entries"));
+    }
+
+    @Test
+    void shouldValidateStrictCalendarDateAndTime() {
+        // Valid calendar dates & times
+        TestCase validCase = new TestCase();
+        validCase.setSchemaVersion("1.0");
+        validCase.setName("Strict Date Time Valid");
+        validCase.setSteps(List.of(
+                new TestStep("v-1", "Leap year day", ActionType.SET_DATE_TIME, "obj-user-input", Map.of("value", "2024-02-29")),
+                new TestStep("v-2", "Valid midnight", ActionType.SET_DATE_TIME, "obj-user-input", Map.of("value", "00:00")),
+                new TestStep("v-3", "Valid end of day", ActionType.SET_DATE_TIME, "obj-user-input", Map.of("value", "23:59")),
+                new TestStep("v-4", "Valid with seconds", ActionType.SET_DATE_TIME, "obj-user-input", Map.of("value", "23:59:59")),
+                new TestStep("v-5", "Valid leap datetime", ActionType.SET_DATE_TIME, "obj-user-input", Map.of("value", "2024-02-29T23:59"))
+        ));
+        TestCaseValidationResult validResult = validationService.validate(validCase, knownObjects);
+        if (!validResult.isValid()) {
+            System.out.println("VALIDATION ISSUES: " + validResult.getIssues());
+        }
+        assertThat(validResult.isValid()).isTrue();
+
+        // Impossible calendar dates & times
+        TestCase invalidCase = new TestCase();
+        invalidCase.setSchemaVersion("1.0");
+        invalidCase.setName("Strict Date Time Invalid");
+        invalidCase.setSteps(List.of(
+                new TestStep("i-1", "Non leap Feb 29", ActionType.SET_DATE_TIME, "obj-user-input", Map.of("value", "2023-02-29")),
+                new TestStep("i-2", "April 31", ActionType.SET_DATE_TIME, "obj-user-input", Map.of("value", "2026-04-31")),
+                new TestStep("i-3", "Month 13", ActionType.SET_DATE_TIME, "obj-user-input", Map.of("value", "2026-13-01")),
+                new TestStep("i-4", "Hour 25", ActionType.SET_DATE_TIME, "obj-user-input", Map.of("value", "25:00")),
+                new TestStep("i-5", "Minute 65", ActionType.SET_DATE_TIME, "obj-user-input", Map.of("value", "12:65")),
+                new TestStep("i-6", "Invalid datetime non leap", ActionType.SET_DATE_TIME, "obj-user-input", Map.of("value", "2023-02-29T12:00"))
+        ));
+        TestCaseValidationResult invalidResult = validationService.validate(invalidCase, knownObjects);
+        assertThat(invalidResult.isValid()).isFalse();
+        assertThat(invalidResult.getErrorCount()).isEqualTo(6);
+    }
+
+    @Test
+    void shouldValidateUploadFileParameters() {
+        // 1. Valid cases
+        TestCase validCase = new TestCase();
+        validCase.setSchemaVersion("1.0");
+        validCase.setName("Valid Upload Case");
+        validCase.setSteps(List.of(
+                new TestStep("u-1", "Single Upload", ActionType.UPLOAD_FILE, "obj-user-input", Map.of("filePath", "documents/resume.pdf")),
+                new TestStep("u-2", "Multi Upload", ActionType.UPLOAD_FILE, "obj-user-input", Map.of("filePaths", List.of("documents/a.pdf", "documents/b.pdf"))),
+                new TestStep("u-3", "Clear Upload", ActionType.UPLOAD_FILE, "obj-user-input", Map.of("clear", true)),
+                new TestStep("u-4", "Interpolated Upload", ActionType.UPLOAD_FILE, "obj-user-input", Map.of("filePath", "${dynamicPath}")),
+                new TestStep("u-5", "Recorded Unassociated Upload", ActionType.UPLOAD_FILE, "obj-user-input",
+                        Map.of("filePath", "", "recordedFileName", "local-resume.pdf", "unassociated", true))
+        ));
+        TestCaseValidationResult validResult = validationService.validate(validCase, knownObjects);
+        if (!validResult.isValid()) {
+            System.out.println("VALIDATION ISSUES: " + validResult.getIssues());
+        }
+        assertThat(validResult.isValid()).isTrue();
+        assertThat(validResult.getErrorCount()).isEqualTo(0);
+        assertThat(validResult.getWarningCount()).isGreaterThanOrEqualTo(1);
+        assertThat(validResult.getIssues().stream().anyMatch(i -> i.getMessage().contains("explicit project resource association"))).isTrue();
+
+        // 2. Invalid cases
+        TestCase invalidCase = new TestCase();
+        invalidCase.setSchemaVersion("1.0");
+        invalidCase.setName("Invalid Upload Case");
+        invalidCase.setSteps(List.of(
+                new TestStep("e-1", "No params", ActionType.UPLOAD_FILE, "obj-user-input", Map.of()),
+                new TestStep("e-2", "Conflicting params", ActionType.UPLOAD_FILE, "obj-user-input", Map.of("filePath", "doc.pdf", "clear", true)),
+                new TestStep("e-3", "Empty list", ActionType.UPLOAD_FILE, "obj-user-input", Map.of("filePaths", List.of())),
+                new TestStep("e-4", "Duplicates", ActionType.UPLOAD_FILE, "obj-user-input", Map.of("filePaths", List.of("doc.pdf", "doc.pdf"))),
+                new TestStep("e-5", "Traversal", ActionType.UPLOAD_FILE, "obj-user-input", Map.of("filePath", "../secret.txt")),
+                new TestStep("e-6", "Absolute Unix", ActionType.UPLOAD_FILE, "obj-user-input", Map.of("filePath", "/etc/passwd")),
+                new TestStep("e-7", "Null byte", ActionType.UPLOAD_FILE, "obj-user-input", Map.of("filePath", "doc.pdf\0.png")),
+                new TestStep("e-8", "Encoded Traversal", ActionType.UPLOAD_FILE, "obj-user-input", Map.of("filePath", "%2e%2e/secret.txt")),
+                new TestStep("e-9", "Double Encoded Traversal", ActionType.UPLOAD_FILE, "obj-user-input", Map.of("filePath", "%252e%252e%252fetc/passwd"))
+        ));
+        TestCaseValidationResult invalidResult = validationService.validate(invalidCase, knownObjects);
+        assertThat(invalidResult.isValid()).isFalse();
+        assertThat(invalidResult.getErrorCount()).isGreaterThanOrEqualTo(9);
+    }
+
+    @Test
+    void shouldValidateWaitActionsSuccessfully() {
+        TestCase testCase = new TestCase();
+        testCase.setSchemaVersion("1.0");
+        testCase.setName("Valid Wait Actions Test");
+        testCase.setSteps(List.of(
+                new TestStep("w-1", "Wait Visible", ActionType.WAIT_FOR_ELEMENT_VISIBLE, "obj-login-btn", Map.of("timeoutMs", 5000)),
+                new TestStep("w-2", "Wait Hidden", ActionType.WAIT_FOR_ELEMENT_HIDDEN, "obj-greeting", Map.of()),
+                new TestStep("w-3", "Wait Present", ActionType.WAIT_FOR_ELEMENT_PRESENT, "obj-user-input", Map.of()),
+                new TestStep("w-4", "Wait Absent", ActionType.WAIT_FOR_ELEMENT_ABSENT, "obj-greeting", Map.of()),
+                new TestStep("w-5", "Wait Enabled", ActionType.WAIT_FOR_ELEMENT_ENABLED, "obj-login-btn", Map.of()),
+                new TestStep("w-6", "Wait Disabled", ActionType.WAIT_FOR_ELEMENT_DISABLED, "obj-login-btn", Map.of()),
+                new TestStep("w-7", "Wait Stable", ActionType.WAIT_FOR_ELEMENT_STABLE, "obj-login-btn", Map.of("stabilityWindowMs", 300)),
+                new TestStep("w-8", "Wait Text", ActionType.WAIT_FOR_TEXT, "obj-greeting", Map.of("expectedText", "Welcome", "matchType", "CONTAINS")),
+                new TestStep("w-9", "Wait Attribute", ActionType.WAIT_FOR_ATTRIBUTE, "obj-greeting", Map.of("attributeName", "aria-expanded", "expectedValue", "true")),
+                new TestStep("w-10", "Wait URL", ActionType.WAIT_FOR_URL, null, Map.of("url", "https://example.com/dashboard", "matchType", "EQUALS")),
+                new TestStep("w-11", "Wait Page Readiness", ActionType.WAIT_FOR_PAGE_READINESS, null, Map.of("state", "NETWORKIDLE")),
+                new TestStep("w-12", "Wait Function", ActionType.WAIT_FOR_FUNCTION, null, Map.of("predicate", "() => window.appReady === true")),
+                new TestStep("w-13", "Wait Network Response", ActionType.WAIT_FOR_NETWORK_RESPONSE, null, Map.of("urlPattern", "/api/v1/auth", "expectedStatus", 200))
+        ));
+
+        TestCaseValidationResult result = validationService.validate(testCase, knownObjects);
+        assertThat(result.isValid()).isTrue();
+        assertThat(result.getErrorCount()).isEqualTo(0);
+        assertThat(result.getIssues()).isEmpty();
+    }
+
+    @Test
+    void shouldRejectInvalidWaitActionParameters() {
+        TestCase testCase = new TestCase();
+        testCase.setSchemaVersion("1.0");
+        testCase.setName("Invalid Wait Actions Test");
+        testCase.setSteps(List.of(
+                // Element wait without objectId
+                new TestStep("e-1", "Wait Visible No Object", ActionType.WAIT_FOR_ELEMENT_VISIBLE, null, Map.of()),
+                // Element wait with non-existent objectId
+                new TestStep("e-2", "Wait Visible Unknown Object", ActionType.WAIT_FOR_ELEMENT_VISIBLE, "non-existent-obj", Map.of()),
+                // WAIT_FOR_TEXT missing expectedText
+                new TestStep("e-3", "Wait Text Missing", ActionType.WAIT_FOR_TEXT, "obj-greeting", Map.of()),
+                // WAIT_FOR_ATTRIBUTE missing attributeName
+                new TestStep("e-4", "Wait Attribute Missing", ActionType.WAIT_FOR_ATTRIBUTE, "obj-greeting", Map.of()),
+                // WAIT_FOR_URL missing url
+                new TestStep("e-5", "Wait URL Missing", ActionType.WAIT_FOR_URL, null, Map.of()),
+                // WAIT_FOR_PAGE_READINESS invalid state
+                new TestStep("e-6", "Wait Readiness Invalid State", ActionType.WAIT_FOR_PAGE_READINESS, null, Map.of("state", "INVALID_STATE")),
+                // WAIT_FOR_FUNCTION missing predicate
+                new TestStep("e-7", "Wait Function Missing Predicate", ActionType.WAIT_FOR_FUNCTION, null, Map.of()),
+                // WAIT_FOR_NETWORK_RESPONSE missing urlPattern
+                new TestStep("e-8", "Wait Network Missing Pattern", ActionType.WAIT_FOR_NETWORK_RESPONSE, null, Map.of()),
+                // Negative timeout
+                new TestStep("e-9", "Negative Timeout", ActionType.WAIT_FOR_ELEMENT_VISIBLE, "obj-login-btn", Map.of("timeoutMs", -10))
+        ));
+
+        TestCaseValidationResult result = validationService.validate(testCase, knownObjects);
+        assertThat(result.isValid()).isFalse();
+        assertThat(result.getErrorCount()).isGreaterThanOrEqualTo(9);
     }
 }

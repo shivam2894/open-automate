@@ -239,14 +239,28 @@ public class ExecutionAssignmentPackage {
     public static class TestObjectPayloadDto {
         private String id;
         private String name;
+        private String schemaVersion = "2.0";
+        private String targetScope = "ROOT_DOCUMENT";
+        private boolean isIframeContainer = false;
+        private List<FrameAncestryPayloadDto> frameAncestry = new java.util.ArrayList<>();
         private List<LocatorPayloadDto> locators;
 
         public TestObjectPayloadDto() {
         }
 
         public TestObjectPayloadDto(String id, String name, List<LocatorPayloadDto> locators) {
+            this(id, name, "2.0", "ROOT_DOCUMENT", false, java.util.Collections.emptyList(), locators);
+        }
+
+        public TestObjectPayloadDto(String id, String name, String schemaVersion, String targetScope,
+                                   boolean isIframeContainer, List<FrameAncestryPayloadDto> frameAncestry,
+                                   List<LocatorPayloadDto> locators) {
             this.id = id;
             this.name = name;
+            this.schemaVersion = schemaVersion != null ? schemaVersion : "2.0";
+            this.targetScope = targetScope != null ? targetScope : "ROOT_DOCUMENT";
+            this.isIframeContainer = isIframeContainer;
+            this.frameAncestry = frameAncestry != null ? frameAncestry : new java.util.ArrayList<>();
             this.locators = locators;
         }
 
@@ -255,6 +269,51 @@ public class ExecutionAssignmentPackage {
 
         public String getName() { return name; }
         public void setName(String name) { this.name = name; }
+
+        public String getSchemaVersion() { return schemaVersion; }
+        public void setSchemaVersion(String schemaVersion) { this.schemaVersion = schemaVersion; }
+
+        public String getTargetScope() { return targetScope; }
+        public void setTargetScope(String targetScope) { this.targetScope = targetScope; }
+
+        public boolean isIframeContainer() { return isIframeContainer; }
+        public void setIframeContainer(boolean iframeContainer) { isIframeContainer = iframeContainer; }
+
+        public List<FrameAncestryPayloadDto> getFrameAncestry() {
+            return frameAncestry != null ? frameAncestry : Collections.emptyList();
+        }
+        public void setFrameAncestry(List<FrameAncestryPayloadDto> frameAncestry) {
+            this.frameAncestry = frameAncestry != null ? frameAncestry : new java.util.ArrayList<>();
+        }
+
+        public List<LocatorPayloadDto> getLocators() { return locators != null ? locators : Collections.emptyList(); }
+        public void setLocators(List<LocatorPayloadDto> locators) { this.locators = locators; }
+    }
+
+    public static class FrameAncestryPayloadDto {
+        private int level;
+        private String frameName;
+        private String expectedUrlPattern;
+        private List<LocatorPayloadDto> locators = new java.util.ArrayList<>();
+
+        public FrameAncestryPayloadDto() {
+        }
+
+        public FrameAncestryPayloadDto(int level, String frameName, String expectedUrlPattern, List<LocatorPayloadDto> locators) {
+            this.level = level;
+            this.frameName = frameName;
+            this.expectedUrlPattern = expectedUrlPattern;
+            this.locators = locators != null ? locators : new java.util.ArrayList<>();
+        }
+
+        public int getLevel() { return level; }
+        public void setLevel(int level) { this.level = level; }
+
+        public String getFrameName() { return frameName; }
+        public void setFrameName(String frameName) { this.frameName = frameName; }
+
+        public String getExpectedUrlPattern() { return expectedUrlPattern; }
+        public void setExpectedUrlPattern(String expectedUrlPattern) { this.expectedUrlPattern = expectedUrlPattern; }
 
         public List<LocatorPayloadDto> getLocators() { return locators != null ? locators : Collections.emptyList(); }
         public void setLocators(List<LocatorPayloadDto> locators) { this.locators = locators; }

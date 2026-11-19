@@ -1650,7 +1650,13 @@ public class SuiteExecutionService {
     @PreDestroy
     public void shutdown() {
         log.info("Shutting down SuiteExecutionService thread pools...");
-        suiteExecutor.shutdown();
-        suiteCleanupWatchdogExecutor.shutdown();
+        suiteExecutor.shutdownNow();
+        suiteCleanupWatchdogExecutor.shutdownNow();
+        try {
+            suiteCleanupWatchdogExecutor.awaitTermination(1, TimeUnit.SECONDS);
+            suiteExecutor.awaitTermination(1, TimeUnit.SECONDS);
+        } catch (InterruptedException ignored) {
+            Thread.currentThread().interrupt();
+        }
     }
 }

@@ -30,6 +30,20 @@ class ExecutionCoreParityTest {
     private static StepExecutor stepExecutor;
     private static VariableInterpolator variableInterpolator;
 
+    private StepExecutionResult executeStep(Page page, String projectId, TestStep step, int stepIndex, int timeoutMs) {
+        return stepExecutor.executeStep(new BrowserSessionContext(page), projectId, step, stepIndex, timeoutMs, null, null);
+    }
+
+    private StepExecutionResult executeStep(Page page, String projectId, TestStep step, int stepIndex, int timeoutMs,
+            TestObjectResolver objectResolver) {
+        return stepExecutor.executeStep(new BrowserSessionContext(page), projectId, step, stepIndex, timeoutMs, objectResolver, null);
+    }
+
+    private StepExecutionResult executeStep(Page page, String projectId, TestStep step, int stepIndex, int timeoutMs,
+            TestObjectResolver objectResolver, java.nio.file.Path resourceBaseDir) {
+        return stepExecutor.executeStep(new BrowserSessionContext(page), projectId, step, stepIndex, timeoutMs, objectResolver, resourceBaseDir);
+    }
+
     @BeforeAll
     static void setUpAll() throws Exception {
         localServer = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
@@ -100,51 +114,51 @@ class ExecutionCoreParityTest {
             TestObjectResolver resolver = repo::get;
 
             // 1. OPEN_URL
-            StepExecutionResult r1 = stepExecutor.executeStep(page, "p1",
+            StepExecutionResult r1 = executeStep(page, "p1",
                     new TestStep("s1", "Open Page", ActionType.OPEN_URL, null, Map.of("url", testUrl)), 1, 5000, resolver);
             assertThat(r1.getStatus()).isEqualTo(StepExecutionStatus.PASSED);
 
             // 2. SET_TEXT
-            StepExecutionResult r2 = stepExecutor.executeStep(page, "p1",
+            StepExecutionResult r2 = executeStep(page, "p1",
                     new TestStep("s2", "Set Text", ActionType.SET_TEXT, "obj-input", Map.of("text", "Automated Input")), 2, 5000, resolver);
             assertThat(r2.getStatus()).isEqualTo(StepExecutionStatus.PASSED);
             assertThat(page.inputValue("#text-input")).isEqualTo("Automated Input");
 
             // 3. CLEAR_TEXT
-            StepExecutionResult r3 = stepExecutor.executeStep(page, "p1",
+            StepExecutionResult r3 = executeStep(page, "p1",
                     new TestStep("s3", "Clear Input", ActionType.CLEAR_TEXT, "obj-input", Collections.emptyMap()), 3, 5000, resolver);
             assertThat(r3.getStatus()).isEqualTo(StepExecutionStatus.PASSED);
             assertThat(page.inputValue("#text-input")).isEmpty();
 
             // 4. SELECT_OPTION by value
-            StepExecutionResult r4 = stepExecutor.executeStep(page, "p1",
+            StepExecutionResult r4 = executeStep(page, "p1",
                     new TestStep("s4", "Select India", ActionType.SELECT_OPTION, "obj-select", Map.of("optionValue", "in")), 4, 5000, resolver);
             assertThat(r4.getStatus()).isEqualTo(StepExecutionStatus.PASSED);
             assertThat(page.inputValue("#country-select")).isEqualTo("in");
 
             // 5. CLICK
-            StepExecutionResult r5 = stepExecutor.executeStep(page, "p1",
+            StepExecutionResult r5 = executeStep(page, "p1",
                     new TestStep("s5", "Click Action Button", ActionType.CLICK, "obj-btn", Collections.emptyMap()), 5, 5000, resolver);
             assertThat(r5.getStatus()).isEqualTo(StepExecutionStatus.PASSED);
             assertThat(page.textContent("#title")).isEqualTo("Button Clicked");
 
             // 6. PRESS_KEY (Enter)
-            StepExecutionResult r6 = stepExecutor.executeStep(page, "p1",
+            StepExecutionResult r6 = executeStep(page, "p1",
                     new TestStep("s6", "Press Enter on Button", ActionType.PRESS_KEY, "obj-btn", Map.of("key", "Enter")), 6, 5000, resolver);
             assertThat(r6.getStatus()).isEqualTo(StepExecutionStatus.PASSED);
 
             // 7. VERIFY_ELEMENT_VISIBLE
-            StepExecutionResult r7 = stepExecutor.executeStep(page, "p1",
+            StepExecutionResult r7 = executeStep(page, "p1",
                     new TestStep("s7", "Verify Box Visible", ActionType.VERIFY_ELEMENT_VISIBLE, "obj-box", Collections.emptyMap()), 7, 5000, resolver);
             assertThat(r7.getStatus()).isEqualTo(StepExecutionStatus.PASSED);
 
             // 8. VERIFY_TEXT (substring match)
-            StepExecutionResult r8 = stepExecutor.executeStep(page, "p1",
+            StepExecutionResult r8 = executeStep(page, "p1",
                     new TestStep("s8", "Verify Substring", ActionType.VERIFY_TEXT, "obj-title", Map.of("expectedText", "Clicked")), 8, 5000, resolver);
             assertThat(r8.getStatus()).isEqualTo(StepExecutionStatus.PASSED);
 
             // 9. VERIFY_TEXT_EQUALS (exact match)
-            StepExecutionResult r9 = stepExecutor.executeStep(page, "p1",
+            StepExecutionResult r9 = executeStep(page, "p1",
                     new TestStep("s9", "Verify Exact Text", ActionType.VERIFY_TEXT_EQUALS, "obj-title", Map.of("expectedText", "Button Clicked")), 9, 5000, resolver);
             assertThat(r9.getStatus()).isEqualTo(StepExecutionStatus.PASSED);
 
@@ -167,7 +181,7 @@ class ExecutionCoreParityTest {
 
             TestObjectResolver resolver = id -> "obj-fallback".equals(id) ? objWithFallback : null;
 
-            StepExecutionResult result = stepExecutor.executeStep(page, "p1",
+            StepExecutionResult result = executeStep(page, "p1",
                     new TestStep("s-fb", "Fallback Step", ActionType.VERIFY_ELEMENT_VISIBLE, "obj-fallback", Collections.emptyMap()),
                     1, 2000, resolver);
 
@@ -189,7 +203,7 @@ class ExecutionCoreParityTest {
             TestObjectResolver resolver = id -> null; // Nothing resolved
 
             // 1. Missing Object in Repository
-            StepExecutionResult missingObjResult = stepExecutor.executeStep(page, "p1",
+            StepExecutionResult missingObjResult = executeStep(page, "p1",
                     new TestStep("s-err1", "Missing Obj", ActionType.CLICK, "unknown-id", Collections.emptyMap()),
                     1, 1000, resolver);
             assertThat(missingObjResult.getStatus()).isEqualTo(StepExecutionStatus.FAILED);
@@ -201,7 +215,7 @@ class ExecutionCoreParityTest {
                     new TestObjectLocator("loc-1", LocatorStrategy.CSS, "#title", 1, true, null)));
             TestObjectResolver titleResolver = id -> "obj-title".equals(id) ? titleObj : null;
 
-            StepExecutionResult assertionResult = stepExecutor.executeStep(page, "p1",
+            StepExecutionResult assertionResult = executeStep(page, "p1",
                     new TestStep("s-err2", "Failing Assertion", ActionType.VERIFY_TEXT_EQUALS, "obj-title", Map.of("expectedText", "Wrong Value")),
                     2, 1000, titleResolver);
             assertThat(assertionResult.getStatus()).isEqualTo(StepExecutionStatus.FAILED);

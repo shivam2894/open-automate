@@ -139,6 +139,25 @@ public class ExecutionArtifactEntity {
         return entity;
     }
 
+    public static ExecutionArtifactEntity fromDownload(com.openautomate.model.execution.DownloadArtifact download, ExecutionEntity parent) {
+        if (download == null) return null;
+        ExecutionArtifactEntity entity = new ExecutionArtifactEntity();
+        entity.setId(download.getId() != null ? download.getId() : UUID.randomUUID().toString());
+        entity.setExecution(parent);
+        entity.setArtifactType("DOWNLOAD");
+        entity.setFilename(download.getSanitizedFilename());
+        entity.setStorageKey(download.getStorageKey());
+        entity.setContentType(download.getContentType());
+        entity.setFileSizeBytes(download.getFileSizeBytes());
+        entity.setSha256Hash(download.getSha256Hash());
+        entity.setStepIndex(download.getStepIndex());
+        entity.setCapturedAt(download.getCapturedAt() != null ? download.getCapturedAt() : Instant.now());
+        entity.setClaimGeneration(parent != null ? parent.getClaimGeneration() : 1L);
+        entity.setUploadStatus("COMPLETED");
+        entity.setUploadedAt(Instant.now());
+        return entity;
+    }
+
     public ScreenshotArtifact toScreenshotModel() {
         ScreenshotPhase phase = this.screenshotPhase;
         if (phase == null && "STEP_FAILURE".equalsIgnoreCase(this.artifactType)) {
@@ -169,6 +188,22 @@ public class ExecutionArtifactEntity {
         );
         model.setErrorMessage(this.errorMessage);
         return model;
+    }
+
+    public com.openautomate.model.execution.DownloadArtifact toDownloadModel() {
+        return new com.openautomate.model.execution.DownloadArtifact(
+                this.id,
+                this.execution != null ? this.execution.getId() : null,
+                this.stepIndex != null ? this.stepIndex : 0,
+                this.filename,
+                this.filename,
+                this.storageKey,
+                this.fileSizeBytes,
+                this.sha256Hash,
+                this.contentType,
+                "COMPLETED",
+                this.capturedAt != null ? this.capturedAt : Instant.now()
+        );
     }
 
     public String getId() {

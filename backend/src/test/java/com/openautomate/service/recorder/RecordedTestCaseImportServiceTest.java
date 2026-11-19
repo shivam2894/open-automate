@@ -930,4 +930,469 @@ class RecordedTestCaseImportServiceTest {
                                 .hasMessageContaining(
                                                 "A test case with name 'duplicate flow name' already exists in project");
         }
+
+        @Test
+        @DisplayName("Importing Phase 1 form controls deduplicates click events and binds custom dropdown trigger object")
+        void testPhase1FormControlsImportAndDeduplication() throws Exception {
+                // Checkbox: click event followed by CHECK change event should deduplicate the click
+                var chkClick = createStep(1, "CLICK", "Click Terms Checkbox", Map.of(),
+                                List.of(createLocator("ID", "chk-terms", 1, 1)));
+                var chkCheck = createStep(2, "CHECK", "Check Terms Checkbox", Map.of(),
+                                List.of(createLocator("ID", "chk-terms", 1, 1)));
+
+                // Native Select: SELECT_OPTION
+                var selectStep = createStep(3, "SELECT_OPTION", "Select Country",
+                                Map.of("optionValue", "IN", "optionLabel", "India"),
+                                List.of(createLocator("ID", "country-select", 1, 1)));
+
+                // Radio Button: SELECT_RADIO
+                var radioStep = createStep(4, "SELECT_RADIO", "Select Payment Method", Map.of(),
+                                List.of(createLocator("ID", "radio-upi", 1, 1)));
+
+                // Range slider: SET_RANGE_VALUE
+                var rangeStep = createStep(5, "SET_RANGE_VALUE", "Set Volume", Map.of("value", 80),
+                                List.of(createLocator("ID", "volume-slider", 1, 1)));
+
+                // Color input: SET_COLOR
+                var colorStep = createStep(6, "SET_COLOR", "Choose Theme Color", Map.of("value", "#ff5500"),
+                                List.of(createLocator("ID", "color-picker", 1, 1)));
+
+                // Date input: SET_DATE_TIME
+                var dateStep = createStep(7, "SET_DATE_TIME", "Choose Appointment Date", Map.of("value", "2026-11-20"),
+                                List.of(createLocator("ID", "date-input", 1, 1)));
+
+                // Custom dropdown: SELECT_CUSTOM_OPTION with trigger locators
+                var customDropdownStep = createStep(8, "SELECT_CUSTOM_OPTION", "Select Custom Language",
+                                Map.of("optionText", "Hindi"),
+                                List.of(createLocator("CSS", ".custom-select-trigger", 1, 1)));
+
+                var req = new ImportRecordedTestCaseRequest();
+                req.setRecordingSessionId("session-phase1");
+                req.setImportOperationId("op-phase1-import");
+                req.setName("Phase 1 Recorded Flow");
+                req.setSteps(List.of(chkClick, chkCheck, selectStep, radioStep, rangeStep, colorStep, dateStep, customDropdownStep));
+
+                var outcome = importService.importRecording(projectId, req);
+
+                assertThat(outcome).isNotNull();
+                var testCase = outcome.response().getTestCase();
+                assertThat(testCase.getName()).isEqualTo("Phase 1 Recorded Flow");
+                // The chkClick step should be deduplicated away, so 7 steps remain instead of 8
+                assertThat(testCase.getSteps()).hasSize(7);
+                assertThat(testCase.getSteps().get(0).getAction()).isEqualTo(ActionType.CHECK);
+                assertThat(testCase.getSteps().get(1).getAction()).isEqualTo(ActionType.SELECT_OPTION);
+                assertThat(testCase.getSteps().get(2).getAction()).isEqualTo(ActionType.SELECT_RADIO);
+                assertThat(testCase.getSteps().get(3).getAction()).isEqualTo(ActionType.SET_RANGE_VALUE);
+                assertThat(testCase.getSteps().get(4).getAction()).isEqualTo(ActionType.SET_COLOR);
+                assertThat(testCase.getSteps().get(5).getAction()).isEqualTo(ActionType.SET_DATE_TIME);
+                assertThat(testCase.getSteps().get(6).getAction()).isEqualTo(ActionType.SELECT_CUSTOM_OPTION);
+
+                // Verify custom dropdown trigger object was registered and bound
+                var customStep = testCase.getSteps().get(6);
+                assertThat(customStep.getParameters()).containsKey("triggerObjectId");
+                String triggerObjId = (String) customStep.getParameters().get("triggerObjectId");
+                assertThat(triggerObjId).isNotBlank();
+
+                // Verify YAML file exists on disk
+                Path yamlPath = tempDir.resolve("tests/" + testCase.getId() + ".yaml");
+                assertThat(yamlPath).exists();
+                String yamlContent = Files.readString(yamlPath);
+                assertThat(yamlContent).contains("SELECT_OPTION");
+                assertThat(yamlContent).contains("SELECT_CUSTOM_OPTION");
+                assertThat(yamlContent).contains(triggerObjId);
+        }
+
+        @Test
+        @DisplayName("Phase 2: Recorded file upload events safely import without path fabrication and persist to YAML")
+        void testPhase2FileUploadImportAndRecordedResourceHandling() throws Exception {
+                // 1. Clear file input
+                var clearStep = createStep(1, "UPLOAD_FILE", "Clear Upload", Map.of("clear", true),
+                                List.of(createLocator("ID", "file-upload-input", 1, 1)));
+
+                // 2. Unassociated single file upload with recorded filename hint
+                var singleUpload = createStep(2, "UPLOAD_FILE", "Upload Resume",
+                                Map.of("filePath", "", "recordedFileName", "candidate-resume.pdf", "unassociated", true),
+                                List.of(createLocator("ID", "file-upload-input", 1, 1)));
+
+                // 3. Unassociated multi file upload with recorded filenames hint
+                var multiUpload = createStep(3, "UPLOAD_FILE", "Upload Credentials",
+                                Map.of("filePaths", List.of(), "recordedFileNames", List.of("id.png", "tax.pdf"), "unassociated", true),
+                                List.of(createLocator("ID", "multi-upload-input", 1, 1)));
+
+                var req = new ImportRecordedTestCaseRequest();
+                req.setRecordingSessionId("session-phase2-upload");
+                req.setImportOperationId("op-phase2-import");
+                req.setName("Phase 2 Recorded Upload Flow");
+                req.setSteps(List.of(clearStep, singleUpload, multiUpload));
+
+                var outcome = importService.importRecording(projectId, req);
+                assertThat(outcome).isNotNull();
+
+                var testCase = outcome.response().getTestCase();
+                assertThat(testCase.getName()).isEqualTo("Phase 2 Recorded Upload Flow");
+                assertThat(testCase.getSteps()).hasSize(3);
+
+                // Verify Step 1: Clear
+                var s1 = testCase.getSteps().get(0);
+                assertThat(s1.getAction()).isEqualTo(ActionType.UPLOAD_FILE);
+                assertThat(s1.getName()).isEqualTo("Clear file selection on Clear_Upload");
+                assertThat(s1.getParameters().get("clear")).isEqualTo(true);
+
+                // Verify Step 2: Unassociated single upload with recorded filename preserved
+                var s2 = testCase.getSteps().get(1);
+                assertThat(s2.getAction()).isEqualTo(ActionType.UPLOAD_FILE);
+                assertThat(s2.getName()).isEqualTo("Upload file (candidate-resume.pdf) to Clear_Upload");
+                assertThat(s2.getParameters().get("filePath")).isEqualTo("");
+                assertThat(s2.getParameters().get("recordedFileName")).isEqualTo("candidate-resume.pdf");
+                assertThat(s2.getParameters().get("unassociated")).isEqualTo(true);
+
+                // Verify Step 3: Unassociated multi upload
+                var s3 = testCase.getSteps().get(2);
+                assertThat(s3.getAction()).isEqualTo(ActionType.UPLOAD_FILE);
+                assertThat(s3.getParameters().get("recordedFileNames")).isNotNull();
+
+                // Verify YAML persistence
+                Path yamlPath = tempDir.resolve("tests/" + testCase.getId() + ".yaml");
+                assertThat(yamlPath).exists();
+                String yamlContent = Files.readString(yamlPath);
+                assertThat(yamlContent).contains("action: UPLOAD_FILE");
+                assertThat(yamlContent).contains("candidate-resume.pdf");
+                assertThat(yamlContent).contains("unassociated: true");
+        }
+
+        @Test
+        @DisplayName("Corrective Task G: Full 16-Scenario Recorder Event-to-YAML Roundtrip & Deduplication")
+        void testAllPhase1RecorderEventSequencesToYaml() throws Exception {
+                // 1. Text input without delay (append=false, typingDelayMs=0)
+                var s1 = createStep(1, "SET_TEXT", "Enter Username", Map.of("text", "admin", "append", false, "typingDelayMs", 0),
+                                List.of(createLocator("ID", "username", 1, 1)));
+
+                // 2. Text input with append (append=true)
+                var s2 = createStep(2, "SET_TEXT", "Append Username", Map.of("text", "_ext", "append", true, "typingDelayMs", 0),
+                                List.of(createLocator("ID", "username", 1, 1)));
+
+                // 3. Text input with typing delay (typingDelayMs=50)
+                var s3 = createStep(3, "SET_TEXT", "Slow Username", Map.of("text", "slow", "append", false, "typingDelayMs", 50),
+                                List.of(createLocator("ID", "username", 1, 1)));
+
+                // 4. Sensitive password input (isSensitive=true)
+                var s4 = createStep(4, "SET_TEXT", "Enter Password", Map.of("text", "super_secret_123"),
+                                List.of(createLocator("ID", "password", 1, 1)));
+                s4.setSensitive(true);
+
+                // 5. Native select by value
+                var s5 = createStep(5, "SELECT_OPTION", "Select US by Value", Map.of("optionValue", "US"),
+                                List.of(createLocator("ID", "country-select", 1, 1)));
+
+                // 6. Native select by label
+                var s6 = createStep(6, "SELECT_OPTION", "Select India by Label", Map.of("optionLabel", "India"),
+                                List.of(createLocator("ID", "country-select", 1, 1)));
+
+                // 7. Native multi-select by values
+                var s7 = createStep(7, "SELECT_OPTION", "Select Skills Multi", Map.of("optionValues", List.of("java", "ts")),
+                                List.of(createLocator("ID", "skills-multi", 1, 1)));
+
+                // 8. Custom dropdown selection by optionText
+                var s8 = createStep(8, "SELECT_CUSTOM_OPTION", "Custom Dropdown Option A",
+                                Map.of("optionText", "Option A"),
+                                List.of(createLocator("CSS", "#custom-trigger", 1, 1)));
+
+                // 9. Custom dropdown by optionText with search query
+                var s9 = createStep(9, "SELECT_CUSTOM_OPTION", "Custom Dropdown Option B",
+                                Map.of("optionText", "Option B", "searchQuery", "Opt"),
+                                List.of(createLocator("CSS", "#custom-trigger", 1, 1)));
+
+                // 10. Checkbox check event with redundant click deduplication
+                var s10Click = createStep(10, "CLICK", "Click Terms", Map.of(),
+                                List.of(createLocator("ID", "chk-terms", 1, 1)));
+                var s10Check = createStep(11, "CHECK", "Check Terms", Map.of(),
+                                List.of(createLocator("ID", "chk-terms", 1, 1)));
+
+                // 11. Checkbox uncheck event with redundant click deduplication
+                var s11Click = createStep(12, "CLICK", "Click Newsletter", Map.of(),
+                                List.of(createLocator("ID", "chk-news", 1, 1)));
+                var s11Uncheck = createStep(13, "UNCHECK", "Uncheck Newsletter", Map.of(),
+                                List.of(createLocator("ID", "chk-news", 1, 1)));
+
+                // 12. ARIA switch toggle
+                var s12 = createStep(14, "SET_CHECKED", "Toggle Dark Mode", Map.of("checked", true),
+                                List.of(createLocator("ID", "aria-switch", 1, 1)));
+
+                // 13. Radio button selection
+                var s13 = createStep(15, "SELECT_RADIO", "Select Radio UPI", Map.of(),
+                                List.of(createLocator("ID", "radio-upi", 1, 1)));
+
+                // 14. Range slider value
+                var s14 = createStep(16, "SET_RANGE_VALUE", "Set Volume Slider", Map.of("value", 85.5),
+                                List.of(createLocator("ID", "range-vol", 1, 1)));
+
+                // 15. Color picker
+                var s15 = createStep(17, "SET_COLOR", "Choose Theme Color", Map.of("value", "#3b82f6"),
+                                List.of(createLocator("ID", "color-theme", 1, 1)));
+
+                // 16. Date/Time input
+                var s16 = createStep(18, "SET_DATE_TIME", "Choose Appointment", Map.of("value", "2026-11-18T14:30"),
+                                List.of(createLocator("ID", "datetime-app", 1, 1)));
+
+                var req = new ImportRecordedTestCaseRequest();
+                req.setRecordingSessionId("session-16-scenarios");
+                req.setImportOperationId("op-16-scenarios-roundtrip");
+                req.setName("All 16 Phase 1 Scenarios Flow");
+                req.setSteps(List.of(s1, s2, s3, s4, s5, s6, s7, s8, s9, s10Click, s10Check, s11Click, s11Uncheck, s12, s13, s14, s15, s16));
+
+                var outcome = importService.importRecording(projectId, req);
+                assertThat(outcome).isNotNull();
+                var testCase = outcome.response().getTestCase();
+
+                // Exactly 16 meaningful steps should survive (the 2 clicks before check/uncheck are deduplicated)
+                assertThat(testCase.getSteps()).hasSize(16);
+
+                List<ActionType> actions = testCase.getSteps().stream().map(s -> s.getAction()).toList();
+                assertThat(actions).containsExactly(
+                                ActionType.SET_TEXT,
+                                ActionType.SET_TEXT,
+                                ActionType.SET_TEXT,
+                                ActionType.SET_TEXT,
+                                ActionType.SELECT_OPTION,
+                                ActionType.SELECT_OPTION,
+                                ActionType.SELECT_OPTION,
+                                ActionType.SELECT_CUSTOM_OPTION,
+                                ActionType.SELECT_CUSTOM_OPTION,
+                                ActionType.CHECK,
+                                ActionType.UNCHECK,
+                                ActionType.SET_CHECKED,
+                                ActionType.SELECT_RADIO,
+                                ActionType.SET_RANGE_VALUE,
+                                ActionType.SET_COLOR,
+                                ActionType.SET_DATE_TIME
+                );
+
+                // Sensitive password value must be redacted to empty string
+                assertThat(testCase.getSteps().get(3).getParameters().get("text")).isEqualTo("");
+
+                // Custom dropdown trigger objects must be registered and bound
+                assertThat(testCase.getSteps().get(7).getParameters()).containsKey("triggerObjectId");
+                assertThat(testCase.getSteps().get(8).getParameters()).containsKey("triggerObjectId");
+
+                // Verify YAML file exists on disk and is readable via TestCaseFilesystemService
+                Path yamlPath = tempDir.resolve("tests/" + testCase.getId() + ".yaml");
+                assertThat(yamlPath).exists();
+                String rawYaml = Files.readString(yamlPath);
+                assertThat(rawYaml).doesNotContain("super_secret_123");
+
+                Optional<TestCase> reloadedOpt = testCaseFilesystemService.readTestCase(tempDir, testCase.getId());
+                assertThat(reloadedOpt).isPresent();
+                TestCase reloaded = reloadedOpt.get();
+                assertThat(reloaded.getName()).isEqualTo("All 16 Phase 1 Scenarios Flow");
+                assertThat(reloaded.getSteps()).hasSize(16);
+                List<ActionType> reloadedActions = reloaded.getSteps().stream().map(TestStep::getAction).toList();
+                assertThat(reloadedActions).isEqualTo(actions);
+        }
+
+        @Test
+        @DisplayName("Phase 3: Physical browser double-click sequence (CLICK, CLICK, DOUBLE_CLICK) deduplicates both clicks while preserving unrelated clicks")
+        void testPhase3PhysicalDoubleClickDeduplicationScenario() {
+                var unrelatedLocators = List.of(createLocator("ID", "unrelated-btn", 1, 1));
+                var targetLocators = List.of(createLocator("CSS", "#item-card-edit", 1, 1));
+                var followUpLocators = List.of(createLocator("CSS", "#save-btn", 1, 1));
+
+                // 1. User clicks an unrelated button
+                var s1 = createStep(1, "CLICK", "Click unrelated button", Map.of(), unrelatedLocators);
+                // 2. Physical double click generates 1st click event on target
+                var s2 = createStep(2, "CLICK", "First click of double-click", Map.of(), targetLocators);
+                // 3. Physical double click generates 2nd click event on target
+                var s3 = createStep(3, "CLICK", "Second click of double-click", Map.of(), targetLocators);
+                // 4. Browser emits dblclick event on target
+                var s4 = createStep(4, "DOUBLE_CLICK", "Double click item card", Map.of(), targetLocators);
+                // 5. User subsequently clicks a follow-up button
+                var s5 = createStep(5, "CLICK", "Click save button", Map.of(), followUpLocators);
+
+                var req = new ImportRecordedTestCaseRequest();
+                req.setRecordingSessionId("session-p3-physical-dblclick");
+                req.setImportOperationId("op-p3-physical-dblclick");
+                req.setName("Physical Double Click Scenario Test");
+                req.setDescription("Verify physical double-click sequence deduplication");
+                req.setSteps(List.of(s1, s2, s3, s4, s5));
+
+                var outcome = importService.importRecording(projectId, req);
+
+                assertThat(outcome).isNotNull();
+                var testCase = outcome.response().getTestCase();
+
+                // Assert exactly 3 steps remain (s1, s4, s5)
+                assertThat(testCase.getSteps()).hasSize(3);
+
+                // Step 0: unrelated click preserved
+                var importedS1 = testCase.getSteps().get(0);
+                assertThat(importedS1.getAction()).isEqualTo(ActionType.CLICK);
+                assertThat(importedS1.getName()).contains("unrelated");
+
+                // Step 1: exactly ONE DOUBLE_CLICK exists
+                var importedDblClick = testCase.getSteps().get(1);
+                assertThat(importedDblClick.getAction()).isEqualTo(ActionType.DOUBLE_CLICK);
+                assertThat(importedDblClick.getName()).containsIgnoringCase("item_card");
+
+                // Step 2: follow-up click preserved
+                var importedS5 = testCase.getSteps().get(2);
+                assertThat(importedS5.getAction()).isEqualTo(ActionType.CLICK);
+                assertThat(importedS5.getName()).contains("save");
+
+                // Assert no unintended CLICK remains on target element
+                long targetClicks = testCase.getSteps().stream()
+                        .filter(s -> s.getAction() == ActionType.CLICK && s.getObjectId().equals(importedDblClick.getObjectId()))
+                        .count();
+                assertThat(targetClicks).isEqualTo(0L);
+
+                // Verify target object is preserved correctly
+                Optional<TestObject> targetObj = objectRepositoryFilesystemService.readObject(
+                        tempDir.resolve("objects"), importedDblClick.getObjectId());
+                assertThat(targetObj).isPresent();
+                assertThat(targetObj.get().getLocators().get(0).getValue()).isEqualTo("#item-card-edit");
+
+                // Action ordering relative to surrounding steps is preserved
+                assertThat(testCase.getSteps().stream().map(s -> s.getAction()).toList())
+                        .containsExactly(ActionType.CLICK, ActionType.DOUBLE_CLICK, ActionType.CLICK);
+        }
+
+        @Test
+        @DisplayName("Phase 3: Ordinary single-click behavior is completely unaffected by deduplication")
+        void testPhase3OrdinarySingleClickUnaffected() {
+                var locators = List.of(createLocator("ID", "single-action-btn", 1, 1));
+                var s1 = createStep(1, "CLICK", "Click single action button", Map.of(), locators);
+
+                var req = new ImportRecordedTestCaseRequest();
+                req.setRecordingSessionId("session-p3-single-click");
+                req.setImportOperationId("op-p3-single-click");
+                req.setName("Single Click Preservation Test");
+                req.setDescription("Verify ordinary single-click is retained untouched");
+                req.setSteps(List.of(s1));
+
+                var outcome = importService.importRecording(projectId, req);
+
+                assertThat(outcome).isNotNull();
+                var testCase = outcome.response().getTestCase();
+                assertThat(testCase.getSteps()).hasSize(1);
+                assertThat(testCase.getSteps().get(0).getAction()).isEqualTo(ActionType.CLICK);
+        }
+
+        @Test
+        @DisplayName("Phase 3: DOUBLE_CLICK deduplication removes preceding single CLICK on the same element")
+        void testPhase3DoubleClickDeduplication() {
+                var locators = List.of(createLocator("ID", "edit-card-btn", 1, 1));
+                var step1 = createStep(1, "CLICK", "Click edit card", Map.of(), locators);
+                var step2 = createStep(2, "DOUBLE_CLICK", "Double click edit card", Map.of(), locators);
+
+                var req = new ImportRecordedTestCaseRequest();
+                req.setRecordingSessionId("session-p3-dblclick");
+                req.setImportOperationId("op-p3-dblclick");
+                req.setName("Double Click Deduplication Test");
+                req.setDescription("Verify single click is pruned before double click");
+                req.setSteps(List.of(step1, step2));
+
+                var outcome = importService.importRecording(projectId, req);
+
+                assertThat(outcome).isNotNull();
+                var testCase = outcome.response().getTestCase();
+                assertThat(testCase.getSteps()).hasSize(1);
+                var step = testCase.getSteps().get(0);
+                assertThat(step.getAction()).isEqualTo(ActionType.DOUBLE_CLICK);
+                assertThat(step.getObjectId()).isNotNull();
+
+                // Object was created once
+                assertThat(outcome.response().getCreatedObjects()).hasSize(1);
+        }
+
+        @Test
+        @DisplayName("Phase 3: DRAG_TO resolves both source and destination TestObjects and binds destinationObjectId")
+        void testPhase3DragToDualObjectResolution() {
+                var sourceLocators = List.of(createLocator("CSS", "#item-card-1", 1, 1));
+                var destLocators = List.of(createLocator("CSS", "#kanban-column-done", 1, 1));
+
+                var dragStep = createStep(1, "DRAG_TO", "Drag Card 1 to Done Column",
+                                new LinkedHashMap<>(Map.of("force", true)), sourceLocators);
+                dragStep.setDestinationLocators(destLocators);
+                dragStep.setDestinationTargetDescription("Done Column");
+                dragStep.setDestinationSuggestedObjectName("kanban-done-column");
+
+                var req = new ImportRecordedTestCaseRequest();
+                req.setRecordingSessionId("session-p3-drag");
+                req.setImportOperationId("op-p3-drag");
+                req.setName("Drag and Drop Test");
+                req.setDescription("Verify dual object creation for drag to");
+                req.setSteps(List.of(dragStep));
+
+                var outcome = importService.importRecording(projectId, req);
+
+                assertThat(outcome).isNotNull();
+                var testCase = outcome.response().getTestCase();
+                assertThat(testCase.getSteps()).hasSize(1);
+                var step = testCase.getSteps().get(0);
+                assertThat(step.getAction()).isEqualTo(ActionType.DRAG_TO);
+                assertThat(step.getObjectId()).isNotNull();
+                assertThat(step.getParameters()).containsKey("destinationObjectId");
+
+                String destObjectId = (String) step.getParameters().get("destinationObjectId");
+                assertThat(destObjectId).isNotNull().isNotBlank();
+                assertThat(destObjectId).isNotEqualTo(step.getObjectId());
+
+                // Two objects created in Object Repository
+                assertThat(outcome.response().getCreatedObjects()).hasSize(2);
+
+                // Both objects persisted to disk
+                Path sourceObjPath = tempDir.resolve("objects/" + step.getObjectId() + ".yaml");
+                Path destObjPath = tempDir.resolve("objects/" + destObjectId + ".yaml");
+                assertThat(sourceObjPath).exists();
+                assertThat(destObjPath).exists();
+
+                // Reload test case from disk to ensure persistence and validation
+                Optional<TestCase> reloadedOpt = testCaseFilesystemService.readTestCase(tempDir, testCase.getId());
+                assertThat(reloadedOpt).isPresent();
+                TestCase reloaded = reloadedOpt.get();
+                assertThat(reloaded.getSteps().get(0).getParameters().get("destinationObjectId")).isEqualTo(destObjectId);
+                assertThat(reloaded.getSteps().get(0).getParameters().get("force")).isEqualTo(true);
+        }
+
+        @Test
+        @DisplayName("Phase 3: Full suite of mouse and keyboard recorded actions import and validate cleanly")
+        void testPhase3FullMouseAndKeyboardSuiteImport() {
+                var btnLocators = List.of(createLocator("ID", "context-target", 1, 1));
+                var menuLocators = List.of(createLocator("CSS", ".nav-dropdown-trigger", 1, 1));
+
+                var step1 = createStep(1, "RIGHT_CLICK", "Context Click Target", Map.of(), btnLocators);
+                var step2 = createStep(2, "HOVER", "Hover Nav Dropdown", Map.of(), menuLocators);
+                var step3 = createStep(3, "PRESS_KEY", "Select All Shortcut", Map.of("key", "Control+A"), null);
+                var step4 = createStep(4, "SCROLL_PAGE", "Scroll Down Page",
+                                Map.of("direction", "DOWN", "amount", 400), null);
+
+                var req = new ImportRecordedTestCaseRequest();
+                req.setRecordingSessionId("session-p3-suite");
+                req.setImportOperationId("op-p3-suite");
+                req.setName("Phase 3 Mouse and Keyboard Suite");
+                req.setDescription("Verify right click, hover, press key, and scroll page");
+                req.setSteps(List.of(step1, step2, step3, step4));
+
+                var outcome = importService.importRecording(projectId, req);
+
+                assertThat(outcome).isNotNull();
+                var testCase = outcome.response().getTestCase();
+                assertThat(testCase.getSteps()).hasSize(4);
+
+                assertThat(testCase.getSteps().get(0).getAction()).isEqualTo(ActionType.RIGHT_CLICK);
+                assertThat(testCase.getSteps().get(0).getObjectId()).isNotNull();
+
+                assertThat(testCase.getSteps().get(1).getAction()).isEqualTo(ActionType.HOVER);
+                assertThat(testCase.getSteps().get(1).getObjectId()).isNotNull();
+
+                assertThat(testCase.getSteps().get(2).getAction()).isEqualTo(ActionType.PRESS_KEY);
+                assertThat(testCase.getSteps().get(2).getParameters().get("key")).isEqualTo("Control+A");
+
+                assertThat(testCase.getSteps().get(3).getAction()).isEqualTo(ActionType.SCROLL_PAGE);
+                assertThat(testCase.getSteps().get(3).getParameters().get("direction")).isEqualTo("DOWN");
+                assertThat(testCase.getSteps().get(3).getParameters().get("amount")).isEqualTo(400);
+
+                // Reload and verify
+                Optional<TestCase> reloadedOpt = testCaseFilesystemService.readTestCase(tempDir, testCase.getId());
+                assertThat(reloadedOpt).isPresent();
+                assertThat(reloadedOpt.get().getSteps()).hasSize(4);
+        }
 }

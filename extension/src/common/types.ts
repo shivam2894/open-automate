@@ -113,11 +113,39 @@ export interface SpySessionState {
   interruptedReason?: string;
 }
 
+export type TargetScope = 'ROOT_DOCUMENT' | 'EXPLICIT_FRAME_ANCESTRY' | 'ACTIVE_FRAME_SCOPE';
+
+export interface FrameAncestryEntry {
+  level: number;
+  frameName?: string;
+  expectedUrlPattern?: string;
+  locators: LocatorCandidate[];
+}
+
+export type FrameInspectionDisposition =
+  | 'FRAME_DISCOVERY_SUCCESS'
+  | 'CONTAINER_ONLY_CAPTURE'
+  | 'UNINSPECTABLE_FRAME';
+
+export interface FrameDiscoveryMessage<T = unknown> {
+  protocol: 'OPENAUTOMATE_FRAME_DISCOVERY_V1';
+  messageId: string;
+  nonce: string;
+  epoch: number;
+  senderOrigin: string;
+  action: 'DISCOVER_REQUEST' | 'DISCOVER_RESPONSE' | 'INSPECT_REQUEST' | 'INSPECT_RESPONSE';
+  payload?: T;
+}
+
 export interface StagedTestObject {
+  schemaVersion?: string;
   id: string;
   name: string;
   description?: string;
   category?: string;
+  targetScope?: TargetScope;
+  isIframeContainer?: boolean;
+  frameAncestry?: FrameAncestryEntry[];
   preferredLocator?: LocatorCandidate;
   locators: LocatorCandidate[];
   metadata?: InspectedElementMetadata;
@@ -128,8 +156,14 @@ export interface StagedTestObject {
 export interface RecordedStepItem {
   id?: string;
   sequence: number;
-  action: string; // 'OPEN_URL' | 'CLICK' | 'SET_TEXT' | 'CLEAR_TEXT' | 'SELECT_OPTION' | 'PRESS_KEY' | 'SUBMIT'
+  action: string; // 'OPEN_URL' | 'CLICK' | 'SET_TEXT' | 'CLEAR_TEXT' | 'SELECT_OPTION' | 'PRESS_KEY' | 'SUBMIT' | 'SWITCH_FRAME' | 'SWITCH_TO_PARENT_FRAME'
+  frameLevel?: number;
+  framePath?: string;
+  frameAncestry?: FrameAncestryEntry[];
   locators?: LocatorCandidate[];
+  destinationLocators?: LocatorCandidate[];
+  destinationTargetDescription?: string;
+  destinationSuggestedObjectName?: string;
   targetDescription?: string;
   targetObjectId?: string;
   targetUrl?: string;
@@ -138,7 +172,14 @@ export interface RecordedStepItem {
   textValue?: string;
   optionValue?: string;
   optionLabel?: string;
+  optionValues?: string[];
+  optionLabels?: string[];
+  value?: any;
   key?: string;
+  direction?: string;
+  amount?: number;
+  deltaX?: number;
+  deltaY?: number;
   submitter?: {
     tagName: string;
     id?: string;
