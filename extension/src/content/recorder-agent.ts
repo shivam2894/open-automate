@@ -11,12 +11,18 @@ import {
   INPUT_DEBOUNCE_DELAY_MS,
   MAX_INPUT_TEXT_LENGTH,
   SENSITIVE_FIELD_REGEX,
+  type ElementArchetype,
 } from '../common/constants';
 import type {
   LocatorCandidate,
   RecordedStepItem,
   RecordingStatus,
 } from '../common/types';
+import {
+  extractMetadata,
+  generateLocatorCandidates as generateCanonicalLocatorCandidates,
+  suggestObjectName,
+} from './locator-engine';
 import { RecorderHud } from './recorder-hud';
 
 (() => {
@@ -315,30 +321,25 @@ import { RecorderHud } from './recorder-hud';
     el: HTMLElement | null,
     textValue?: string,
     isSensitive: boolean = false,
-    extra?: {
-      optionValue?: string;
-      optionLabel?: string;
-      optionValues?: string[];
-      optionLabels?: string[];
-      value?: any;
-      key?: string;
-      destinationLocators?: LocatorCandidate[];
-      destinationTargetDescription?: string;
-      destinationSuggestedObjectName?: string;
-      direction?: string;
-      amount?: number;
-      deltaX?: number;
-      deltaY?: number;
-      submitter?: RecordedStepItem['submitter'];
-    }
+    extra?: Partial<RecordedStepItem>
   ): void {
     if (currentStatus !== 'RECORDING') {
       return;
     }
 
     try {
-      const locators = el ? generateLocatorCandidates(el) : [];
-      const description = el ? getTargetDescription(el) : undefined;
+      let locators: LocatorCandidate[] = [];
+      let suggestedObjectName: string | undefined = undefined;
+      let archetype: ElementArchetype | undefined = undefined;
+      let description: string | undefined = undefined;
+
+      if (el) {
+        const meta = extractMetadata(el);
+        locators = generateCanonicalLocatorCandidates(el, meta);
+        suggestedObjectName = suggestObjectName(meta);
+        archetype = meta.archetype;
+        description = getTargetDescription(el);
+      }
 
       // Strict privacy scrub: sensitive fields MUST NEVER have textValue in payload
       const safeText = isSensitive ? '' : (textValue ? textValue.slice(0, MAX_INPUT_TEXT_LENGTH) : undefined);
@@ -351,24 +352,13 @@ import { RecorderHud } from './recorder-hud';
         id: eventId,
         action: safeAction,
         locators,
+        suggestedObjectName,
+        archetype: extra?.archetype || archetype,
         targetDescription: description,
         targetUrl: window.location.href,
         elementSignature,
         textValue: safeText,
-        optionValue: extra?.optionValue,
-        optionLabel: extra?.optionLabel,
-        optionValues: extra?.optionValues,
-        optionLabels: extra?.optionLabels,
-        value: extra?.value,
-        key: extra?.key,
-        destinationLocators: extra?.destinationLocators,
-        destinationTargetDescription: extra?.destinationTargetDescription,
-        destinationSuggestedObjectName: extra?.destinationSuggestedObjectName,
-        direction: extra?.direction,
-        amount: extra?.amount,
-        deltaX: extra?.deltaX,
-        deltaY: extra?.deltaY,
-        submitter: extra?.submitter,
+        ...extra,
         isSensitive,
         timestamp: Date.now(),
       };
@@ -505,6 +495,128 @@ import { RecorderHud } from './recorder-hud';
         return;
       }
 
+      // Phase 9 Stage B5: Calendar Date Cell Click
+      const calCell = target.closest(
+        '[data-date], [data-day], .calendar-day, .ant-picker-cell, .react-calendar__tile, .flatpickr-day, [role="gridcell"]'
+      ) as HTMLElement | null;
+      if (
+        calCell &&
+        (calCell.hasAttribute('data-date') ||
+          calCell.hasAttribute('data-day') ||
+          calCell.closest('.ant-picker-panel, .react-datepicker, .flatpickr-calendar, [data-datepicker], [role="grid"][aria-label*="calendar" i], [role="grid"][aria-label*="date" i]'))
+      ) {
+        const dateVal = calCell.getAttribute('data-date') || calCell.getAttribute('data-day') || (calCell.innerText || calCell.textContent || '').trim();
+        if (dateVal) {
+          dispatchRecordedAction('SELECT_CALENDAR_DATE', calCell, undefined, false, {
+            date: dateVal,
+            parameters: { date: dateVal },
+          });
+          return;
+        }
+      }
+
+      // Phase 9 Stage B5: Combobox Option Click
+      const optionEl = target.closest(
+        '[role="option"], .ant-select-item-option, .MuiAutocomplete-option, .react-select__option'
+      ) as HTMLElement | null;
+      if (optionEl) {
+        const optionText = (optionEl.innerText || optionEl.textContent || '').trim();
+        const optionVal = optionEl.getAttribute('data-value') || optionText;
+        const comboboxTrigger = document.querySelector(
+          '[role="combobox"][aria-expanded="true"], .ant-select-open, .Mui-focused[role="combobox"]'
+        ) as HTMLElement | null;
+        const actionEl = comboboxTrigger || optionEl;
+        dispatchRecordedAction('SELECT_COMBOBOX_OPTION', actionEl, undefined, false, {
+          searchQuery: optionText,
+          targetText: optionText,
+          optionValue: optionVal,
+          exactMatch: true,
+          closeAfterSelect: true,
+          parameters: {
+            searchQuery: optionText,
+            exactMatch: true,
+            closeAfterSelect: true,
+          },
+        });
+        return;
+      }
+
+      // Phase 9 Stage B5: Tree Item Interaction (Expand / Select)
+      const treeItem = target.closest('[role="treeitem"], .tree-node, .ant-tree-treenode') as HTMLElement | null;
+      if (treeItem) {
+        const isSwitcher = target.closest('.ant-tree-switcher, [aria-expanded], .tree-node-toggle, .caret, svg, button');
+        const isExpanded = treeItem.getAttribute('aria-expanded') === 'true' || treeItem.classList.contains('ant-tree-treenode-open') || treeItem.classList.contains('open');
+
+        const pathSegments: string[] = [];
+        let curr: HTMLElement | null = treeItem;
+        while (curr && curr !== document.body) {
+          if (curr.getAttribute('role') === 'treeitem' || curr.classList.contains('tree-node') || curr.classList.contains('ant-tree-treenode')) {
+            const t = (curr.getAttribute('aria-label') || curr.innerText || curr.textContent || '').trim().split('\n')[0].trim();
+            if (t) pathSegments.unshift(t);
+          }
+          curr = curr.parentElement ? (curr.parentElement.closest('[role="treeitem"], .tree-node, .ant-tree-treenode') as HTMLElement | null) : null;
+        }
+
+        if (isSwitcher && (target === isSwitcher || isSwitcher.contains(target))) {
+          dispatchRecordedAction('EXPAND_TREE_NODE', treeItem, undefined, false, {
+            nodePath: pathSegments,
+            desiredState: isExpanded ? 'COLLAPSED' : 'EXPANDED',
+            parameters: {
+              nodePath: pathSegments,
+              desiredState: isExpanded ? 'COLLAPSED' : 'EXPANDED',
+            },
+          });
+          return;
+        } else {
+          dispatchRecordedAction('SELECT_TREE_NODE', treeItem, undefined, false, {
+            nodePath: pathSegments,
+            selectionMode: 'SINGLE',
+            parameters: {
+              nodePath: pathSegments,
+              selectionMode: 'SINGLE',
+            },
+          });
+          return;
+        }
+      }
+
+      // Phase 9 Stage B5: Table Cell Interaction
+      const cellEl = target.closest('td, th, [role="gridcell"], [role="cell"]') as HTMLElement | null;
+      if (cellEl && !target.closest('button, input, select, a')) {
+        const rowEl = cellEl.closest('tr, [role="row"]');
+        let rIdx = -1;
+        let cIdx = -1;
+        let colHdr = '';
+        if (rowEl) {
+          const tbl = rowEl.closest('table, [role="grid"], [role="table"]');
+          if (tbl) {
+            const rows = Array.from(tbl.querySelectorAll('tr, [role="row"]'));
+            rIdx = rows.indexOf(rowEl);
+            const hdrs = Array.from(tbl.querySelectorAll('th, [role="columnheader"]'));
+            const cells = Array.from(rowEl.querySelectorAll('td, th, [role="gridcell"], [role="cell"]'));
+            cIdx = cells.indexOf(cellEl);
+            if (cIdx >= 0 && hdrs.length > cIdx) {
+              colHdr = (hdrs[cIdx].textContent || '').trim();
+            }
+          }
+        }
+        if (rIdx >= 0 && cIdx >= 0) {
+          dispatchRecordedAction('INTERACT_TABLE_CELL', cellEl, undefined, false, {
+            rowIndex: rIdx,
+            columnIndex: cIdx,
+            columnHeader: colHdr || undefined,
+            operation: 'CLICK',
+            parameters: {
+              rowIndex: rIdx,
+              columnIndex: cIdx,
+              columnHeader: colHdr || undefined,
+              operation: 'CLICK',
+            },
+          });
+          return;
+        }
+      }
+
       if (iTag === 'button' || iType === 'submit' || interactiveEl.closest('form')) {
         lastSubmitButtonClickTime = Date.now();
         lastSubmitButtonElement = interactiveEl;
@@ -538,6 +650,27 @@ import { RecorderHud } from './recorder-hud';
 
       // Ignore HUD inputs
       if (target.closest('#openautomate-recorder-hud-host')) return;
+
+      // Phase 9 Stage B5: Rich Text / Contenteditable Input
+      const isEditable = target.isContentEditable || target.getAttribute('contenteditable') === 'true' || Boolean(target.closest?.('[contenteditable="true"], .ProseMirror, .ql-editor, .monaco-editor'));
+      if (isEditable) {
+        const editorEl = (target.isContentEditable ? target : target.closest?.('[contenteditable="true"], .ProseMirror, .ql-editor, .monaco-editor') || target) as HTMLElement;
+        const currentVal = (editorEl.innerText || editorEl.textContent || '').trim();
+        if (debounceTimeout) {
+          clearTimeout(debounceTimeout);
+        }
+        debounceTimeout = window.setTimeout(() => {
+          dispatchRecordedAction('SET_CONTENTEDITABLE_TEXT', editorEl, currentVal, false, {
+            textValue: currentVal,
+            clearFirst: true,
+            parameters: {
+              text: currentVal,
+              clearFirst: true,
+            },
+          });
+        }, INPUT_DEBOUNCE_DELAY_MS);
+        return;
+      }
 
       const tag = target.tagName.toLowerCase();
       const type = (target.getAttribute('type') || 'text').toLowerCase();
@@ -620,10 +753,14 @@ import { RecorderHud } from './recorder-hud';
         return;
       }
 
-      // Range slider
-      if (tag === 'input' && type === 'range') {
-        dispatchRecordedAction('SET_RANGE_VALUE', input, undefined, false, {
-          value: parseFloat(input.value) || 0,
+      // Range slider / ARIA slider
+      if ((tag === 'input' && type === 'range') || (target.getAttribute('role') || '').toLowerCase() === 'slider') {
+        const numVal = parseFloat(input.value || target.getAttribute('aria-valuenow') || '0') || 0;
+        dispatchRecordedAction('SET_SLIDER_VALUE', target, undefined, false, {
+          targetValue: numVal,
+          parameters: {
+            targetValue: numVal,
+          },
         });
         return;
       }
@@ -699,6 +836,22 @@ import { RecorderHud } from './recorder-hud';
       const hasModifier = e.ctrlKey || e.metaKey || (e.altKey && e.key.length > 1) || (e.shiftKey && e.key === 'Tab');
 
       if (hasModifier) {
+        // Phase 9 Stage B5: Capture Rich Text Formatting shortcuts (Ctrl+B, Ctrl+I, Ctrl+U)
+        if ((e.ctrlKey || e.metaKey) && ['b', 'i', 'u', 'B', 'I', 'U'].includes(e.key)) {
+          const cmdMap: Record<string, string> = { b: 'bold', B: 'bold', i: 'italic', I: 'italic', u: 'underline', U: 'underline' };
+          const cmd = cmdMap[e.key];
+          const targetEl = (e.target as HTMLElement | null) || document.body;
+          const isTargetEditable = targetEl.isContentEditable || Boolean(targetEl.closest?.('[contenteditable="true"], .ProseMirror, .ql-editor, .monaco-editor'));
+          if (isTargetEditable && cmd) {
+            flushActiveField(true);
+            dispatchRecordedAction('FORMAT_RICH_TEXT', targetEl !== document.body ? targetEl : null, undefined, false, {
+              command: cmd,
+              parameters: { command: cmd },
+            });
+            return;
+          }
+        }
+
         // Construct canonical modifier combination (e.g. Control+A, Shift+Tab)
         const mods: string[] = [];
         if (e.ctrlKey) mods.push('Control');
@@ -743,9 +896,72 @@ import { RecorderHud } from './recorder-hud';
       if (!target || !target.closest || target.closest('#openautomate-recorder-hud-host')) return;
 
       flushActiveField(true);
-      const interactiveEl = resolveInteractiveElement(target);
 
+      // Phase 9 Stage B5: Table Cell Double Click
+      const cellEl = target.closest('td, th, [role="gridcell"], [role="cell"]') as HTMLElement | null;
+      if (cellEl && !target.closest('button, input, select, a')) {
+        const rowEl = cellEl.closest('tr, [role="row"]');
+        let rIdx = -1;
+        let cIdx = -1;
+        let colHdr = '';
+        if (rowEl) {
+          const tbl = rowEl.closest('table, [role="grid"], [role="table"]');
+          if (tbl) {
+            const rows = Array.from(tbl.querySelectorAll('tr, [role="row"]'));
+            rIdx = rows.indexOf(rowEl);
+            const hdrs = Array.from(tbl.querySelectorAll('th, [role="columnheader"]'));
+            const cells = Array.from(rowEl.querySelectorAll('td, th, [role="gridcell"], [role="cell"]'));
+            cIdx = cells.indexOf(cellEl);
+            if (cIdx >= 0 && hdrs.length > cIdx) {
+              colHdr = (hdrs[cIdx].textContent || '').trim();
+            }
+          }
+        }
+        if (rIdx >= 0 && cIdx >= 0) {
+          dispatchRecordedAction('INTERACT_TABLE_CELL', cellEl, undefined, false, {
+            rowIndex: rIdx,
+            columnIndex: cIdx,
+            columnHeader: colHdr || undefined,
+            operation: 'DOUBLE_CLICK',
+            parameters: {
+              rowIndex: rIdx,
+              columnIndex: cIdx,
+              columnHeader: colHdr || undefined,
+              operation: 'DOUBLE_CLICK',
+            },
+          });
+          return;
+        }
+      }
+
+      const interactiveEl = resolveInteractiveElement(target);
       dispatchRecordedAction('DOUBLE_CLICK', interactiveEl);
+    },
+    true
+  );
+
+  // Virtual list scroll listener
+  let virtualScrollTimeout: number | null = null;
+  window.addEventListener(
+    'scroll',
+    (e: Event) => {
+      if (currentStatus !== 'RECORDING') return;
+      const target = e.target as HTMLElement | null;
+      if (!target || target === (document as any) || target === document.documentElement) return;
+      const isVirtual =
+        target.getAttribute('role') === 'feed' ||
+        target.hasAttribute('data-virtual-list') ||
+        target.hasAttribute('data-viewport') ||
+        (target.className && typeof target.className === 'string' && (target.className.includes('virtual') || target.className.includes('react-window')));
+      if (isVirtual) {
+        if (virtualScrollTimeout) clearTimeout(virtualScrollTimeout);
+        virtualScrollTimeout = window.setTimeout(() => {
+          dispatchRecordedAction('SCROLL_TO_VIRTUAL_ITEM', target, undefined, false, {
+            maxScrollIterations: 10,
+            parameters: { maxScrollIterations: 10 },
+          });
+        }, 500);
+      }
     },
     true
   );

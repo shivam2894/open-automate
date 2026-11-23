@@ -253,7 +253,16 @@ class StepExecutorTest {
 
                 NetworkSafetyValidator validator = new NetworkSafetyValidator(true);
                 PlaywrightLocatorResolver locatorResolver = new PlaywrightLocatorResolver();
-                stepExecutor = new StepExecutor(locatorResolver, validator);
+                stepExecutor = new StepExecutor(
+                                locatorResolver,
+                                validator,
+                                new ProjectResourcePathValidator(),
+                                null,
+                                new com.openautomate.service.execution.wait.WaitActionHandler(new com.openautomate.service.execution.wait.WaitConditionEvaluator(), locatorResolver),
+                                new com.openautomate.service.execution.assertion.AssertionActionHandler(locatorResolver),
+                                new com.openautomate.service.execution.advanced.AdvancedElementDispatcher(locatorResolver),
+                                new com.openautomate.service.execution.advanced.NetworkRouteStrategyHandler(validator),
+                                new com.openautomate.service.execution.advanced.BrowserPermissionStrategyHandler(new com.openautomate.service.data.VariableInterpolator()));
         }
 
         @AfterAll
@@ -641,8 +650,8 @@ class StepExecutorTest {
                         StepExecutionResult rMismatch = executeStep(page, "p1", verValMismatch, 4, 5000, resolver);
                         assertThat(rMismatch.getStatus()).isEqualTo(StepExecutionStatus.FAILED);
                         assertThat(rMismatch.getFailureDetails().getErrorCategory()).isEqualTo("ASSERTION_FAILED");
-                        assertThat(rMismatch.getFailureDetails().getExpectedValue()).isEqualTo("US");
-                        assertThat(rMismatch.getFailureDetails().getActualValue()).isEqualTo("IN");
+                        assertThat(rMismatch.getFailureDetails().getExpectedValue()).isEqualTo("\"US\"");
+                        assertThat(rMismatch.getFailureDetails().getActualValue()).isEqualTo("\"IN\"");
 
                         // 4. SELECT_OPTION by visible label
                         TestStep selLbl = new TestStep("s5", "Select Canada by label", ActionType.SELECT_OPTION,
@@ -2936,7 +2945,7 @@ class StepExecutorTest {
                 "CLICK", "DOUBLE_CLICK", "RIGHT_CLICK", "DRAG_TO", "PRESS_KEY",
                 "UPLOAD_FILE", "SELECT_FILE_CHOOSER", "DOWNLOAD_FILE", "CLOSE_TAB",
                 "SWITCH_FRAME", "SWITCH_TO_PARENT_FRAME", "SELECT_CUSTOM_OPTION",
-                "HANDLE_DIALOG", "SCROLL_PAGE"
+                "HANDLE_DIALOG", "SCROLL_PAGE", "FORMAT_RICH_TEXT", "INTERACT_TABLE_CELL"
         })
         void testActionRegistry_nonIdempotentActionsAreMarkedNonIdempotent(ActionType action) {
                 boolean nonIdempotent = stepExecutor.isNonIdempotent(action);
@@ -2950,9 +2959,17 @@ class StepExecutorTest {
                 "OPEN_URL", "HOVER", "SET_TEXT", "CLEAR_TEXT", "SELECT_OPTION",
                 "CHECK", "UNCHECK", "SET_CHECKED", "SELECT_RADIO", "SET_RANGE_VALUE",
                 "SET_COLOR", "SET_DATE_TIME", "SWITCH_TAB", "SWITCH_TO_MAIN_TAB",
-                "VERIFY_ELEMENT_VISIBLE", "VERIFY_TEXT", "VERIFY_TEXT_EQUALS",
-                "VERIFY_CHECKED", "VERIFY_NOT_CHECKED", "VERIFY_RADIO_SELECTED",
-                "VERIFY_RADIO_NOT_SELECTED", "VERIFY_SELECTED_OPTION"
+                "VERIFY_ELEMENT_PRESENT", "VERIFY_ELEMENT_NOT_PRESENT",
+                "VERIFY_ELEMENT_VISIBLE", "VERIFY_ELEMENT_NOT_VISIBLE",
+                "VERIFY_ELEMENT_ENABLED", "VERIFY_ELEMENT_DISABLED",
+                "VERIFY_CHECKED", "VERIFY_NOT_CHECKED",
+                "VERIFY_RADIO_SELECTED", "VERIFY_RADIO_NOT_SELECTED",
+                "VERIFY_SELECTED_OPTION", "VERIFY_TEXT", "VERIFY_ATTRIBUTE",
+                "VERIFY_INPUT_VALUE", "VERIFY_ELEMENT_COUNT",
+                "VERIFY_PAGE_TITLE", "VERIFY_URL",
+                "SET_CONTENTEDITABLE_TEXT", "SELECT_COMBOBOX_OPTION", "SELECT_CALENDAR_DATE",
+                "SET_SLIDER_VALUE", "EXPAND_TREE_NODE", "SELECT_TREE_NODE", "SCROLL_TO_VIRTUAL_ITEM",
+                "MOCK_NETWORK_RESPONSE", "CLEAR_NETWORK_MOCKS", "GRANT_PERMISSIONS", "CLEAR_PERMISSIONS"
         })
         void testActionRegistry_idempotentActionsAreNotMarkedNonIdempotent(ActionType action) {
                 boolean nonIdempotent = stepExecutor.isNonIdempotent(action);
@@ -2963,8 +2980,8 @@ class StepExecutorTest {
 
         @Test
         void testActionRegistry_allActionTypesCoveredDeterministically() {
-                // Verify that every single declared ActionType in the system is accounted for (36 base + 13 Phase 6 wait actions)
-                assertThat(ActionType.values()).hasSize(49);
+                // Verify that every single declared ActionType in the system is accounted for (28 base + 13 wait + 17 assertion + 9 advanced element + 4 advanced browser capabilities = 71)
+                assertThat(ActionType.values()).hasSize(71);
                 for (ActionType action : ActionType.values()) {
                         TestStep step = new TestStep("s", "step", action, null, Collections.emptyMap());
                         boolean stepClassification = stepExecutor.isNonIdempotent(step);
@@ -3003,5 +3020,56 @@ class StepExecutorTest {
                 // 3. typingDelayMs > 0 (sequential keystrokes) -> non-idempotent (event emission)
                 TestStep typingText = new TestStep("s3", "Type Sequentially", ActionType.SET_TEXT, "obj-btn", Map.of("text", "admin", "typingDelayMs", 50));
                 assertThat(stepExecutor.isNonIdempotent(typingText)).isTrue();
+        }
+
+        @Test
+        void testAdvancedElements_parameterSpecificIdempotency() {
+                // 1. Contenteditable: REPLACE/CLEAR without delay -> idempotent
+                TestStep ceReplace = new TestStep("ce1", "CE Replace", ActionType.SET_CONTENTEDITABLE_TEXT, "obj-1", Map.of("mode", "REPLACE", "text", "new"));
+                assertThat(stepExecutor.isNonIdempotent(ceReplace)).isFalse();
+
+                TestStep ceClear = new TestStep("ce2", "CE Clear", ActionType.SET_CONTENTEDITABLE_TEXT, "obj-1", Map.of("mode", "CLEAR"));
+                assertThat(stepExecutor.isNonIdempotent(ceClear)).isFalse();
+
+                // Contenteditable: APPEND, PREPEND, INSERT_HTML, or typingDelay -> non-idempotent
+                TestStep ceAppend = new TestStep("ce3", "CE Append", ActionType.SET_CONTENTEDITABLE_TEXT, "obj-1", Map.of("mode", "APPEND", "text", "more"));
+                assertThat(stepExecutor.isNonIdempotent(ceAppend)).isTrue();
+
+                TestStep cePrepend = new TestStep("ce4", "CE Prepend", ActionType.SET_CONTENTEDITABLE_TEXT, "obj-1", Map.of("mode", "PREPEND", "text", "prefix"));
+                assertThat(stepExecutor.isNonIdempotent(cePrepend)).isTrue();
+
+                TestStep ceInsertHtml = new TestStep("ce5", "CE Insert HTML", ActionType.SET_CONTENTEDITABLE_TEXT, "obj-1", Map.of("mode", "INSERT_HTML", "html", "<b>tag</b>"));
+                assertThat(stepExecutor.isNonIdempotent(ceInsertHtml)).isTrue();
+
+                TestStep ceTyping = new TestStep("ce6", "CE Typing", ActionType.SET_CONTENTEDITABLE_TEXT, "obj-1", Map.of("mode", "REPLACE", "text", "new", "typingDelayMs", 50));
+                assertThat(stepExecutor.isNonIdempotent(ceTyping)).isTrue();
+
+                // 2. Combobox: SINGLE / CLEAR_ALL / MULTI without preserveExisting -> idempotent
+                TestStep cbSingle = new TestStep("cb1", "CB Single", ActionType.SELECT_COMBOBOX_OPTION, "obj-1", Map.of("selectionMode", "SINGLE", "optionText", "Option A"));
+                assertThat(stepExecutor.isNonIdempotent(cbSingle)).isFalse();
+
+                TestStep cbMultiClean = new TestStep("cb2", "CB Multi Fresh", ActionType.SELECT_COMBOBOX_OPTION, "obj-1", Map.of("selectionMode", "MULTI", "optionValues", List.of("A", "B"), "preserveExisting", false));
+                assertThat(stepExecutor.isNonIdempotent(cbMultiClean)).isFalse();
+
+                TestStep cbClear = new TestStep("cb3", "CB Clear", ActionType.SELECT_COMBOBOX_OPTION, "obj-1", Map.of("selectionMode", "CLEAR_ALL"));
+                assertThat(stepExecutor.isNonIdempotent(cbClear)).isFalse();
+
+                // Combobox: MULTI with preserveExisting: true -> non-idempotent
+                TestStep cbMultiPreserve = new TestStep("cb4", "CB Multi Append", ActionType.SELECT_COMBOBOX_OPTION, "obj-1", Map.of("selectionMode", "MULTI", "optionValues", List.of("C"), "preserveExisting", true));
+                assertThat(stepExecutor.isNonIdempotent(cbMultiPreserve)).isTrue();
+
+                // 3. Slider: absolute -> idempotent; relative -> non-idempotent
+                TestStep sliderAbs = new TestStep("sl1", "Slider Absolute", ActionType.SET_SLIDER_VALUE, "obj-1", Map.of("value", 45.0));
+                assertThat(stepExecutor.isNonIdempotent(sliderAbs)).isFalse();
+
+                TestStep sliderRel = new TestStep("sl2", "Slider Relative", ActionType.SET_SLIDER_VALUE, "obj-1", Map.of("value", 10.0, "relative", true));
+                assertThat(stepExecutor.isNonIdempotent(sliderRel)).isTrue();
+
+                // 4. Table cell: SET_VALUE -> idempotent; CLICK/DOUBLE_CLICK -> non-idempotent
+                TestStep tableSet = new TestStep("tc1", "Table Set", ActionType.INTERACT_TABLE_CELL, "obj-1", Map.of("operation", "SET_VALUE", "rowIndex", 1, "columnIndex", 2, "cellValue", "Hello"));
+                assertThat(stepExecutor.isNonIdempotent(tableSet)).isFalse();
+
+                TestStep tableClick = new TestStep("tc2", "Table Click", ActionType.INTERACT_TABLE_CELL, "obj-1", Map.of("operation", "CLICK", "rowIndex", 1, "columnIndex", 2));
+                assertThat(stepExecutor.isNonIdempotent(tableClick)).isTrue();
         }
 }

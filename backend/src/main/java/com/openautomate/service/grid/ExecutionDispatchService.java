@@ -102,12 +102,13 @@ public class ExecutionDispatchService {
         if (workerRepository == null) {
             return false;
         }
+        java.time.Instant cutoff = java.time.Instant.now().minusSeconds(30);
         List<ExecutionWorkerEntity> online = workerRepository.findAllByStatus(WorkerStatus.ONLINE);
-        if (online != null && !online.isEmpty()) {
+        if (online != null && online.stream().anyMatch(w -> !w.isFenced() && (w.getLastHeartbeatAt() != null && w.getLastHeartbeatAt().isAfter(cutoff)))) {
             return true;
         }
         List<ExecutionWorkerEntity> busy = workerRepository.findAllByStatus(WorkerStatus.BUSY);
-        return busy != null && !busy.isEmpty();
+        return busy != null && busy.stream().anyMatch(w -> !w.isFenced() && (w.getLastHeartbeatAt() != null && w.getLastHeartbeatAt().isAfter(cutoff)));
     }
 
     void setEntityManager(jakarta.persistence.EntityManager entityManager) {

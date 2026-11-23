@@ -28,6 +28,8 @@ describe('ExecutionSettings', () => {
       expect(settings.captureScreenshotsAfterStep).toBe(false);
       expect(settings.captureFullPageScreenshots).toBe(false);
       expect(settings.traceRecordingMode).toBe('ON_FAILURE');
+      expect(settings.recordVideo).toBe(false);
+      expect(settings.captureConsoleLogs).toBe(false);
     });
 
     it('persists and loads customized settings', () => {
@@ -39,6 +41,8 @@ describe('ExecutionSettings', () => {
         traceRecordingMode: 'ALL',
         browserEngine: 'FIREFOX',
         distributed: false,
+        recordVideo: true,
+        captureConsoleLogs: true,
       };
       saveExecutionSettings(custom);
       const loaded = loadExecutionSettings();
@@ -164,6 +168,30 @@ describe('ExecutionSettings', () => {
 
       expect(onSettingsChangeSpy).toHaveBeenCalledWith(
         expect.objectContaining({ traceRecordingMode: 'ALL' })
+      );
+    });
+
+    it('allows toggling video recording and console telemetry options', () => {
+      const onSettingsChangeSpy = vi.fn();
+
+      render(<ControlledModalWrapper onSettingsChangeSpy={onSettingsChangeSpy} />);
+
+      const videoCheckbox = screen.getByLabelText(/Record Execution Video/i);
+      expect(videoCheckbox).not.toBeChecked();
+      fireEvent.click(videoCheckbox);
+      expect(videoCheckbox).toBeChecked();
+
+      expect(onSettingsChangeSpy).toHaveBeenCalledWith(
+        expect.objectContaining({ recordVideo: true })
+      );
+
+      const consoleCheckbox = screen.getByLabelText(/Capture Browser Console/i);
+      expect(consoleCheckbox).not.toBeChecked();
+      fireEvent.click(consoleCheckbox);
+      expect(consoleCheckbox).toBeChecked();
+
+      expect(onSettingsChangeSpy).toHaveBeenCalledWith(
+        expect.objectContaining({ captureConsoleLogs: true })
       );
     });
 

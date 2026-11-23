@@ -150,8 +150,26 @@ public class ExecutionResult {
 
     private TraceArtifact traceArtifact;
     private List<ScreenshotArtifact> screenshots = new ArrayList<>();
+    private List<VideoArtifact> videoArtifacts = new ArrayList<>();
+    private Boolean recordVideo = false;
     private String jsonReportPath;
     private String htmlReportPath;
+
+    public List<VideoArtifact> getVideoArtifacts() {
+        return videoArtifacts;
+    }
+
+    public void setVideoArtifacts(List<VideoArtifact> videoArtifacts) {
+        this.videoArtifacts = videoArtifacts != null ? videoArtifacts : new ArrayList<>();
+    }
+
+    public Boolean getRecordVideo() {
+        return recordVideo != null ? recordVideo : false;
+    }
+
+    public void setRecordVideo(Boolean recordVideo) {
+        this.recordVideo = recordVideo;
+    }
 
     public TraceArtifact getTraceArtifact() {
         return traceArtifact;
@@ -389,5 +407,15 @@ public class ExecutionResult {
 
     public void setSuiteExecutionId(String suiteExecutionId) {
         this.suiteExecutionId = suiteExecutionId;
+    }
+
+    private String parentExecutionId;
+
+    public String getParentExecutionId() {
+        return parentExecutionId;
+    }
+
+    public void setParentExecutionId(String parentExecutionId) {
+        this.parentExecutionId = parentExecutionId;
     }
 }

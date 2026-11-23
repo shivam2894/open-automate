@@ -194,14 +194,36 @@ export type ActionType =
   | 'WAIT_FOR_PAGE_READINESS'
   | 'WAIT_FOR_FUNCTION'
   | 'WAIT_FOR_NETWORK_RESPONSE'
+  | 'VERIFY_ELEMENT_PRESENT'
+  | 'VERIFY_ELEMENT_NOT_PRESENT'
   | 'VERIFY_ELEMENT_VISIBLE'
-  | 'VERIFY_TEXT'
-  | 'VERIFY_TEXT_EQUALS'
+  | 'VERIFY_ELEMENT_NOT_VISIBLE'
+  | 'VERIFY_ELEMENT_ENABLED'
+  | 'VERIFY_ELEMENT_DISABLED'
   | 'VERIFY_CHECKED'
   | 'VERIFY_NOT_CHECKED'
   | 'VERIFY_RADIO_SELECTED'
   | 'VERIFY_RADIO_NOT_SELECTED'
-  | 'VERIFY_SELECTED_OPTION';
+  | 'VERIFY_SELECTED_OPTION'
+  | 'VERIFY_TEXT'
+  | 'VERIFY_ATTRIBUTE'
+  | 'VERIFY_INPUT_VALUE'
+  | 'VERIFY_ELEMENT_COUNT'
+  | 'VERIFY_PAGE_TITLE'
+  | 'VERIFY_URL'
+  | 'SET_CONTENTEDITABLE_TEXT'
+  | 'FORMAT_RICH_TEXT'
+  | 'SELECT_COMBOBOX_OPTION'
+  | 'SELECT_CALENDAR_DATE'
+  | 'SET_SLIDER_VALUE'
+  | 'INTERACT_TABLE_CELL'
+  | 'EXPAND_TREE_NODE'
+  | 'SELECT_TREE_NODE'
+  | 'SCROLL_TO_VIRTUAL_ITEM'
+  | 'MOCK_NETWORK_RESPONSE'
+  | 'CLEAR_NETWORK_MOCKS'
+  | 'GRANT_PERMISSIONS'
+  | 'CLEAR_PERMISSIONS';
 
 export interface TestStep {
   id: string;
@@ -221,6 +243,9 @@ export interface TestCase {
   createdAt: string;
   updatedAt: string;
   importReceipt?: ImportReceipt;
+  dataProvider?: DataProviderConfig;
+  recordVideo?: boolean;
+  captureConsoleLogs?: boolean;
 }
 
 export interface TestCaseSummary {
@@ -239,6 +264,9 @@ export interface CreateTestCasePayload {
   description?: string;
   tags?: string[];
   steps?: TestStep[];
+  dataProvider?: DataProviderConfig;
+  recordVideo?: boolean;
+  captureConsoleLogs?: boolean;
 }
 
 export interface UpdateTestCasePayload {
@@ -246,6 +274,9 @@ export interface UpdateTestCasePayload {
   description?: string;
   tags?: string[];
   steps?: TestStep[];
+  dataProvider?: DataProviderConfig;
+  recordVideo?: boolean;
+  captureConsoleLogs?: boolean;
 }
 
 export type ValidationSeverity = 'ERROR' | 'WARNING';
@@ -291,6 +322,7 @@ export interface StepFailureDetails {
   frameLevel?: number;
   framePath?: string;
   diagnosticCode?: string;
+  comparisonMode?: string;
   uncertain?: boolean;
 }
 
@@ -333,6 +365,44 @@ export interface TraceArtifact {
   capturedAt?: string;
   fileSizeBytes?: number;
   errorMessage?: string;
+}
+
+export interface VideoArtifact {
+  id?: string;
+  executionId?: string;
+  pageId?: string;
+  popupIndex?: number;
+  filename: string;
+  storageKey: string;
+  contentType?: string;
+  fileSizeBytes?: number;
+  sha256Hash?: string;
+  capturedAt?: string;
+}
+
+export interface ConsoleMessageDto {
+  timestamp?: string;
+  level: 'DEBUG' | 'INFO' | 'WARN' | 'ERROR';
+  text: string;
+  location?: string;
+  stepIndex?: number;
+}
+
+export interface ExecutionArtifactResponse {
+  id: string;
+  executionId: string;
+  artifactType: string;
+  filename: string;
+  storageKey: string;
+  contentType: string;
+  fileSizeBytes?: number;
+  sha256Hash?: string;
+  stepIndex?: number;
+  screenshotPhase?: string;
+  traceCaptureStatus?: string;
+  capturedAt?: string;
+  existsOnDisk?: boolean;
+  integrityValid?: boolean;
 }
 
 export interface ImportedTrace {
@@ -388,6 +458,9 @@ export interface ExecutionResult {
   screenshotAfterStep?: boolean;
   fullPageScreenshot?: boolean;
   traceMode?: 'OFF' | 'ON_FAILURE' | 'ALL';
+  recordVideo?: boolean;
+  captureConsoleLogs?: boolean;
+  videoArtifacts?: VideoArtifact[];
   gitCommitSha?: string;
   cancellationReason?: string;
   cancellationRequestedAt?: string;
@@ -402,11 +475,13 @@ export interface ExecutionResult {
   datasetPath?: string;
   datasetSha256?: string;
   iterationVariables?: Record<string, string>;
+  parentExecutionId?: string;
 }
 
 export interface ExecutionSummary {
   executionId: string;
   projectId: string;
+  parentExecutionId?: string;
   testCaseId: string;
   testCaseName: string;
   status: ExecutionStatus;
@@ -443,6 +518,8 @@ export interface DataProviderConfig {
   datasetId?: string;
   mappingId?: string;
   mappingOverrides?: Record<string, string>;
+  iterationFailurePolicy?: 'CONTINUE_ON_FAILURE' | 'STOP_ON_FAILURE';
+  maxIterations?: number;
   type?: string;
   file?: string;
   mapping?: Record<string, string>;
@@ -485,6 +562,8 @@ export interface ExecutionRequest {
   datasetSha256?: string;
   iterationVariables?: Record<string, string>;
   dataProvider?: DataProviderConfig;
+  recordVideo?: boolean;
+  captureConsoleLogs?: boolean;
 }
 
 // Stage 5: Web Spy / Object Spy Types
@@ -742,6 +821,8 @@ export interface TestSuiteTestCaseLink {
   order: number;
   exists?: boolean;
   dataProvider?: DataProviderConfig;
+  recordVideo?: boolean;
+  captureConsoleLogs?: boolean;
 }
 
 export interface TestSuite {
@@ -805,6 +886,8 @@ export interface StartSuiteExecutionPayload {
   captureFullPageScreenshots?: boolean;
   traceRecordingMode?: TraceRecordingMode;
   gitRevision?: string;
+  recordVideo?: boolean;
+  captureConsoleLogs?: boolean;
 }
 
 export type SuiteExecutionStatus = 'QUEUED' | 'RUNNING' | 'PASSED' | 'FAILED' | 'CANCEL_PENDING' | 'CANCELLED' | 'ERROR';

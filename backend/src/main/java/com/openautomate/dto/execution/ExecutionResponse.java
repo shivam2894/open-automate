@@ -69,6 +69,12 @@ public class ExecutionResponse {
         resp.setLastHeartbeatAt(result.getLastHeartbeatAt() != null ? result.getLastHeartbeatAt().toString() : null);
         resp.setBrowser(result.getBrowser());
         resp.setDistributed(result.isDistributed());
+        resp.setParentExecutionId(result.getParentExecutionId());
+        resp.setDataIterationIndex(result.getDataIterationIndex());
+        resp.setTotalIterations(result.getTotalIterations());
+        resp.setIterationDataSummary(result.getIterationDataSummary());
+        resp.setDatasetPath(result.getDatasetPath());
+        resp.setDatasetSha256(result.getDatasetSha256());
         return resp;
     }
 
@@ -351,5 +357,61 @@ public class ExecutionResponse {
 
     public void setDistributed(Boolean distributed) {
         this.distributed = distributed;
+    }
+
+    private String parentExecutionId;
+
+    public String getParentExecutionId() {
+        return parentExecutionId;
+    }
+
+    public void setParentExecutionId(String parentExecutionId) {
+        this.parentExecutionId = parentExecutionId;
+    }
+
+    private Integer dataIterationIndex;
+    private Integer totalIterations;
+    private String iterationDataSummary;
+    private String datasetPath;
+    private String datasetSha256;
+
+    public Integer getDataIterationIndex() {
+        return dataIterationIndex;
+    }
+
+    public void setDataIterationIndex(Integer dataIterationIndex) {
+        this.dataIterationIndex = dataIterationIndex;
+    }
+
+    public Integer getTotalIterations() {
+        return totalIterations;
+    }
+
+    public void setTotalIterations(Integer totalIterations) {
+        this.totalIterations = totalIterations;
+    }
+
+    public String getIterationDataSummary() {
+        return iterationDataSummary;
+    }
+
+    public void setIterationDataSummary(String iterationDataSummary) {
+        this.iterationDataSummary = iterationDataSummary;
+    }
+
+    public String getDatasetPath() {
+        return datasetPath;
+    }
+
+    public void setDatasetPath(String datasetPath) {
+        this.datasetPath = datasetPath;
+    }
+
+    public String getDatasetSha256() {
+        return datasetSha256;
+    }
+
+    public void setDatasetSha256(String datasetSha256) {
+        this.datasetSha256 = datasetSha256;
     }
 }

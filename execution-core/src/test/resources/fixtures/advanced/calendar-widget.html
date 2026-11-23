@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>OpenAutomate Phase 9: Calendar & Date Controls Fixture</title>
+    <style>
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; padding: 20px; }
+        .control-group { margin-bottom: 24px; padding: 16px; border: 1px solid #e2e8f0; border-radius: 8px; }
+        .calendar-popover { display: none; width: 280px; padding: 12px; border: 1px solid #94a3b8; border-radius: 8px; background: #fff; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1); margin-top: 6px; }
+        .calendar-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; font-weight: 600; }
+        .calendar-header button { padding: 4px 8px; cursor: pointer; border: 1px solid #cbd5e1; border-radius: 4px; background: #f8fafc; }
+        .calendar-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; text-align: center; }
+        .calendar-grid .dow { font-size: 11px; font-weight: 600; color: #64748b; padding: 4px 0; }
+        .day-cell { padding: 6px 0; font-size: 13px; border-radius: 4px; cursor: pointer; border: 1px solid transparent; }
+        .day-cell:hover { background: #e0f2fe; }
+        .day-cell.selected { background: #3b82f6; color: #fff; font-weight: 700; }
+        .day-cell.other-month { color: #94a3b8; background: #f8fafc; }
+        .day-cell.disabled { color: #cbd5e1; cursor: not-allowed; background: #f1f5f9; pointer-events: none; }
+        .is-invalid { border-color: #ef4444 !important; outline: 1px solid #ef4444; }
+    </style>
+</head>
+<body>
+    <h1>OpenAutomate Phase 9: Calendar & Date Controls</h1>
+
+    <!-- 1. Native HTML5 Date Input -->
+    <div class="control-group">
+        <h3>1. Native Date Input</h3>
+        <label for="native-date">Birthdate:</label>
+        <input type="date" id="native-date" value="2026-11-20">
+    </div>
+
+    <!-- 2. Native HTML5 DateTime-Local Input -->
+    <div class="control-group">
+        <h3>2. Native DateTime-Local Input</h3>
+        <label for="native-datetime">Appointment:</label>
+        <input type="datetime-local" id="native-datetime" value="2026-11-20T14:30">
+    </div>
+
+    <!-- 3. Framework-Controlled Native Date Input -->
+    <div class="control-group">
+        <h3>3. Framework-Controlled Native Date Input</h3>
+        <label for="framework-date">Framework Date:</label>
+        <input type="date" id="framework-date" value="2026-11-20" data-app-committed="2026-11-20">
+        <span id="framework-state-display">Committed: 2026-11-20</span>
+    </div>
+
+    <!-- 4. Native Date Input that Rejects Validation -->
+    <div class="control-group">
+        <h3>4. Validating Date Input</h3>
+        <label for="validating-date">Restricted Date (Max 2026-12-01):</label>
+        <input type="date" id="validating-date" max="2026-12-01" value="2026-11-20">
+    </div>
+
+    <!-- 5. Custom Date Picker with Popover -->
+    <div class="control-group">
+        <h3>5. Custom Date Picker with Popover</h3>
+        <label for="custom-date-input">Select Inspection Date:</label>
+        <div style="position: relative;">
+            <input type="text" id="custom-date-input" placeholder="YYYY-MM-DD" autocomplete="off">
+            <button type="button" id="btn-toggle-calendar" aria-label="Open Calendar">📅</button>
+
+            <div id="custom-calendar-popover" class="calendar-popover" role="dialog" aria-modal="true" aria-label="Choose Date">
+                <div class="calendar-header">
+                    <button type="button" id="btn-prev-month" aria-label="Previous Month">&lt;</button>
+                    <span id="calendar-header-title" aria-live="polite">November 2026</span>
+                    <button type="button" id="btn-next-month" aria-label="Next Month">&gt;</button>
+                </div>
+                <div class="calendar-grid" role="grid">
+                    <div class="dow">Su</div><div class="dow">Mo</div><div class="dow">Tu</div>
+                    <div class="dow">We</div><div class="dow">Th</div><div class="dow">Fr</div><div class="dow">Sa</div>
+                    <div id="calendar-days-container" style="display: contents;"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 6. Date Range Picker -->
+    <div class="control-group">
+        <h3>6. Date Range Picker</h3>
+        <label for="range-date-input">Stay Dates:</label>
+        <div style="position: relative;">
+            <input type="text" id="range-date-input" placeholder="Start to End Date" style="width: 250px;">
+            <button type="button" id="btn-toggle-range" aria-label="Open Date Range Calendar">📅</button>
+
+            <div id="range-calendar-popover" class="calendar-popover" role="dialog" aria-modal="true" aria-label="Choose Date Range">
+                <div class="calendar-header">
+                    <button type="button" id="btn-range-prev" aria-label="Previous Month">&lt;</button>
+                    <span id="range-header-title" aria-live="polite">November 2026</span>
+                    <button type="button" id="btn-range-next" aria-label="Next Month">&gt;</button>
+                </div>
+                <div class="calendar-grid" role="grid">
+                    <div class="dow">Su</div><div class="dow">Mo</div><div class="dow">Tu</div>
+                    <div class="dow">We</div><div class="dow">Th</div><div class="dow">Fr</div><div class="dow">Sa</div>
+                    <div id="range-days-container" style="display: contents;"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 7. Broken Calendar Widget (Fails State Commit) -->
+    <div class="control-group">
+        <h3>7. Broken Calendar (Failed State Commit)</h3>
+        <div style="position: relative;">
+            <input type="text" id="broken-calendar-input" placeholder="Value never updates">
+            <button type="button" id="btn-broken-calendar" aria-label="Open Broken Calendar">📅</button>
+
+            <div id="broken-calendar-popover" class="calendar-popover" role="dialog" aria-modal="true" aria-label="Broken Calendar">
+                <div class="calendar-header">
+                    <span>November 2026</span>
+                </div>
+                <div class="calendar-grid" role="grid">
+                    <div class="day-cell" role="gridcell" data-date="2026-11-25" id="broken-cell">25</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const MONTH_NAMES = [
+            "January", "February", "March", "April", "May", "June",
+            "July", "August", "September", "October", "November", "December"
+        ];
+
+        // --- 3. Framework Date Input Sync ---
+        const fwInput = document.getElementById('framework-date');
+        const fwDisplay = document.getElementById('framework-state-display');
+        fwInput.addEventListener('change', () => {
+            fwInput.setAttribute('data-app-committed', fwInput.value);
+            fwDisplay.textContent = 'Committed: ' + fwInput.value;
+        });
+
+        // --- 4. Validating Date Input Sync ---
+        const valInput = document.getElementById('validating-date');
+        valInput.addEventListener('change', () => {
+            if (valInput.value > valInput.max) {
+                valInput.classList.add('is-invalid');
+                valInput.setAttribute('aria-invalid', 'true');
+            } else {
+                valInput.classList.remove('is-invalid');
+                valInput.removeAttribute('aria-invalid');
+            }
+        });
+
+        // --- 5. Custom Single Calendar ---
+        let viewYear = 2026;
+        let viewMonth = 10; // 0-indexed: 10 = November
+
+        const dateInput = document.getElementById('custom-date-input');
+        const popover = document.getElementById('custom-calendar-popover');
+        const toggleBtn = document.getElementById('btn-toggle-calendar');
+        const headerTitle = document.getElementById('calendar-header-title');
+        const daysContainer = document.getElementById('calendar-days-container');
+
+        function togglePopover(show) {
+            popover.style.display = show ? 'block' : 'none';
+        }
+
+        dateInput.addEventListener('click', () => togglePopover(true));
+        toggleBtn.addEventListener('click', () => togglePopover(popover.style.display !== 'block'));
+
+        function renderCalendar(year, month) {
+            headerTitle.textContent = `${MONTH_NAMES[month]} ${year}`;
+            daysContainer.innerHTML = '';
+
+            const firstDayIndex = new Date(year, month, 1).getDay();
+            const daysInMonth = new Date(year, month + 1, 0).getDate();
+            const prevMonthDays = new Date(year, month, 0).getDate();
+
+            // Previous month spillover days
+            for (let i = firstDayIndex - 1; i >= 0; i--) {
+                const dayNum = prevMonthDays - i;
+                const prevM = month === 0 ? 11 : month - 1;
+                const prevY = month === 0 ? year - 1 : year;
+                const dateStr = `${prevY}-${String(prevM + 1).padStart(2, '0')}-${String(dayNum).padStart(2, '0')}`;
+                
+                const cell = document.createElement('div');
+                cell.className = 'day-cell other-month';
+                cell.setAttribute('role', 'gridcell');
+                cell.setAttribute('data-date', dateStr);
+                cell.setAttribute('aria-label', `${MONTH_NAMES[prevM]} ${dayNum}, ${prevY}`);
+                cell.textContent = dayNum;
+                cell.addEventListener('click', () => selectDate(dateStr));
+                daysContainer.appendChild(cell);
+            }
+
+            // Current month days
+            for (let day = 1; day <= daysInMonth; day++) {
+                const dateStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+                const cell = document.createElement('div');
+                cell.className = 'day-cell';
+                cell.setAttribute('role', 'gridcell');
+                cell.setAttribute('data-date', dateStr);
+                cell.setAttribute('aria-label', `${MONTH_NAMES[month]} ${day}, ${year}`);
+                cell.textContent = day;
+
+                // Disable 2026-11-15 for testing disabled dates
+                if (dateStr === '2026-11-15') {
+                    cell.className += ' disabled';
+                    cell.setAttribute('aria-disabled', 'true');
+                } else {
+                    cell.addEventListener('click', () => selectDate(dateStr));
+                }
+
+                if (dateInput.value === dateStr) {
+                    cell.className += ' selected';
+                    cell.setAttribute('aria-selected', 'true');
+                }
+
+                daysContainer.appendChild(cell);
+            }
+
+            // Next month spillover days to complete grid
+            const totalCells = firstDayIndex + daysInMonth;
+            const remainingCells = (7 - (totalCells % 7)) % 7;
+            for (let day = 1; day <= remainingCells; day++) {
+                const nextM = month === 11 ? 0 : month + 1;
+                const nextY = month === 11 ? year + 1 : year;
+                const dateStr = `${nextY}-${String(nextM + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+
+                const cell = document.createElement('div');
+                cell.className = 'day-cell other-month';
+                cell.setAttribute('role', 'gridcell');
+                cell.setAttribute('data-date', dateStr);
+                cell.setAttribute('aria-label', `${MONTH_NAMES[nextM]} ${day}, ${nextY}`);
+                cell.textContent = day;
+                cell.addEventListener('click', () => selectDate(dateStr));
+                daysContainer.appendChild(cell);
+            }
+        }
+
+        function selectDate(dateStr) {
+            dateInput.value = dateStr;
+            dateInput.dispatchEvent(new Event('input', { bubbles: true }));
+            dateInput.dispatchEvent(new Event('change', { bubbles: true }));
+            togglePopover(false);
+            renderCalendar(viewYear, viewMonth);
+        }
+
+        document.getElementById('btn-prev-month').addEventListener('click', () => {
+            viewMonth--;
+            if (viewMonth < 0) {
+                viewMonth = 11;
+                viewYear--;
+            }
+            renderCalendar(viewYear, viewMonth);
+        });
+
+        document.getElementById('btn-next-month').addEventListener('click', () => {
+            viewMonth++;
+            if (viewMonth > 11) {
+                viewMonth = 0;
+                viewYear++;
+            }
+            renderCalendar(viewYear, viewMonth);
+        });
+
+        renderCalendar(viewYear, viewMonth);
+
+        // --- 6. Custom Range Calendar ---
+        let rangeYear = 2026;
+        let rangeMonth = 10;
+        let rangeStartDate = null;
+        let rangeEndDate = null;
+
+        const rangeInput = document.getElementById('range-date-input');
+        const rangePopover = document.getElementById('range-calendar-popover');
+        const rangeToggleBtn = document.getElementById('btn-toggle-range');
+        const rangeHeaderTitle = document.getElementById('range-header-title');
+        const rangeDaysContainer = document.getElementById('range-days-container');
+
+        rangeInput.addEventListener('click', () => { rangePopover.style.display = 'block'; });
+        rangeToggleBtn.addEventListener('click', () => {
+            rangePopover.style.display = rangePopover.style.display === 'block' ? 'none' : 'block';
+        });
+
+        function renderRangeCalendar(year, month) {
+            rangeHeaderTitle.textContent = `${MONTH_NAMES[month]} ${year}`;
+            rangeDaysContainer.innerHTML = '';
+
+            const firstDayIndex = new Date(year, month, 1).getDay();
+            const daysInMonth = new Date(year, month + 1, 0).getDate();
+
+            for (let day = 1; day <= daysInMonth; day++) {
+                const dateStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+                const cell = document.createElement('div');
+                cell.className = 'day-cell';
+                cell.setAttribute('role', 'gridcell');
+                cell.setAttribute('data-date', dateStr);
+                cell.setAttribute('aria-label', `${MONTH_NAMES[month]} ${day}, ${year}`);
+                cell.textContent = day;
+
+                if (rangeStartDate === dateStr || rangeEndDate === dateStr) {
+                    cell.className += ' selected';
+                    cell.setAttribute('aria-selected', 'true');
+                }
+
+                cell.addEventListener('click', () => selectRangeDate(dateStr));
+                rangeDaysContainer.appendChild(cell);
+            }
+        }
+
+        function selectRangeDate(dateStr) {
+            if (!rangeStartDate || (rangeStartDate && rangeEndDate)) {
+                rangeStartDate = dateStr;
+                rangeEndDate = null;
+                rangeInput.value = dateStr;
+            } else {
+                if (dateStr < rangeStartDate) {
+                    rangeStartDate = dateStr;
+                    rangeEndDate = null;
+                    rangeInput.value = dateStr;
+                } else {
+                    rangeEndDate = dateStr;
+                    rangeInput.value = `${rangeStartDate} to ${rangeEndDate}`;
+                    rangePopover.style.display = 'none';
+                }
+            }
+            rangeInput.dispatchEvent(new Event('input', { bubbles: true }));
+            rangeInput.dispatchEvent(new Event('change', { bubbles: true }));
+            renderRangeCalendar(rangeYear, rangeMonth);
+        }
+
+        document.getElementById('btn-range-prev').addEventListener('click', () => {
+            rangeMonth--;
+            if (rangeMonth < 0) { rangeMonth = 11; rangeYear--; }
+            renderRangeCalendar(rangeYear, rangeMonth);
+        });
+
+        document.getElementById('btn-range-next').addEventListener('click', () => {
+            rangeMonth++;
+            if (rangeMonth > 11) { rangeMonth = 0; rangeYear++; }
+            renderRangeCalendar(rangeYear, rangeMonth);
+        });
+
+        renderRangeCalendar(rangeYear, rangeMonth);
+
+        // --- 7. Broken Calendar (Fails State Commit) ---
+        const brokenInput = document.getElementById('broken-calendar-input');
+        const brokenPopover = document.getElementById('broken-calendar-popover');
+        const brokenToggle = document.getElementById('btn-broken-calendar');
+        brokenInput.addEventListener('click', () => { brokenPopover.style.display = 'block'; });
+        brokenToggle.addEventListener('click', () => { brokenPopover.style.display = 'block'; });
+        document.getElementById('broken-cell').addEventListener('click', () => {
+            // Closes popover but does NOT commit value to input
+            brokenPopover.style.display = 'none';
+        });
+    </script>
+</body>
+</html>

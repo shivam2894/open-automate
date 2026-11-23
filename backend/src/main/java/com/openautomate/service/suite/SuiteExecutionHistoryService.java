@@ -26,8 +26,10 @@ import java.util.stream.Collectors;
 
 /**
  * Service managing persistence and memory retrieval of suite execution results.
- * In Stage 8B, persists operational records and test case run summaries directly to PostgreSQL
- * in an atomic transaction, while exporting standalone report.json / report.html exports.
+ * In Stage 8B, persists operational records and test case run summaries
+ * directly to PostgreSQL
+ * in an atomic transaction, while exporting standalone report.json /
+ * report.html exports.
  */
 @Service
 public class SuiteExecutionHistoryService {
@@ -57,8 +59,8 @@ public class SuiteExecutionHistoryService {
 
     @org.springframework.beans.factory.annotation.Autowired
     public SuiteExecutionHistoryService(ExecutionReportExporter reportExporter,
-                                        SuiteExecutionJpaRepository suiteExecutionRepository,
-                                        ProjectJpaRepository projectRepository) {
+            SuiteExecutionJpaRepository suiteExecutionRepository,
+            ProjectJpaRepository projectRepository) {
         this.reportExporter = reportExporter != null ? reportExporter : new ExecutionReportExporter();
         this.suiteExecutionRepository = suiteExecutionRepository;
         this.projectRepository = projectRepository;
@@ -102,7 +104,8 @@ public class SuiteExecutionHistoryService {
     }
 
     /**
-     * Persists a terminal execution result to PostgreSQL atomically, and exports JSON / HTML files.
+     * Persists a terminal execution result to PostgreSQL atomically, and exports
+     * JSON / HTML files.
      */
     @Transactional
     public void saveExecutionReport(Path projectPath, SuiteExecutionResult result) {
@@ -131,7 +134,8 @@ public class SuiteExecutionHistoryService {
             Path htmlTarget = resolveExecutionReportPath(projectPath, result.getSuiteExecutionId(), "html");
             Files.writeString(htmlTarget, htmlContent, StandardCharsets.UTF_8);
         } catch (IOException ex) {
-            log.error("Failed to export suite yaml/json/html reports for {}: {}", result.getSuiteExecutionId(), ex.getMessage(), ex);
+            log.error("Failed to export suite yaml/json/html reports for {}: {}", result.getSuiteExecutionId(),
+                    ex.getMessage(), ex);
         }
 
         // Persist to PostgreSQL if repository is available
@@ -139,15 +143,16 @@ public class SuiteExecutionHistoryService {
             ProjectEntity project = projectRepository.findById(projectId)
                     .orElseThrow(() -> new ProjectNotFoundException("Project not found in PostgreSQL: " + projectId));
 
-            Optional<SuiteExecutionEntity> existingOpt = suiteExecutionRepository.findById(result.getSuiteExecutionId());
+            Optional<SuiteExecutionEntity> existingOpt = suiteExecutionRepository
+                    .findById(result.getSuiteExecutionId());
             SuiteExecutionEntity entity;
             if (existingOpt.isPresent()) {
                 entity = existingOpt.get();
                 if (result.getClaimGeneration() > 0 && entity.getClaimGeneration() > result.getClaimGeneration()) {
                     throw new com.openautomate.exception.StaleWorkerFencedException(
                             "Suite coordinator with generation " + result.getClaimGeneration() +
-                            " is fenced out by generation " + entity.getClaimGeneration() + " for suite '" + result.getSuiteExecutionId() + "'"
-                    );
+                                    " is fenced out by generation " + entity.getClaimGeneration() + " for suite '"
+                                    + result.getSuiteExecutionId() + "'");
                 }
                 entity.updateFromModel(result);
                 entity.getTestCaseResults().clear();
@@ -188,7 +193,8 @@ public class SuiteExecutionHistoryService {
     }
 
     /**
-     * Lists suite execution results for a project and specific suite ID, sorted newest first.
+     * Lists suite execution results for a project and specific suite ID, sorted
+     * newest first.
      */
     @Transactional(readOnly = true)
     public List<SuiteExecutionResult> listSuiteExecutions(Path projectPath, String projectId, String suiteId) {
@@ -206,13 +212,15 @@ public class SuiteExecutionHistoryService {
 
         // 2. Merge active in-memory runs
         for (SuiteExecutionResult inMem : inMemoryExecutions.values()) {
-            if (projectId.equals(inMem.getProjectId()) && (suiteId == null || suiteId.isBlank() || suiteId.equals(inMem.getSuiteId()))) {
+            if (projectId.equals(inMem.getProjectId())
+                    && (suiteId == null || suiteId.isBlank() || suiteId.equals(inMem.getSuiteId()))) {
                 all.put(inMem.getSuiteExecutionId(), inMem);
             }
         }
 
         return all.values().stream()
-                .sorted(Comparator.comparing(SuiteExecutionResult::getStartTime, Comparator.nullsLast(Comparator.reverseOrder())))
+                .sorted(Comparator.comparing(SuiteExecutionResult::getStartTime,
+                        Comparator.nullsLast(Comparator.reverseOrder())))
                 .limit(MAX_HISTORY_PER_PROJECT)
                 .collect(Collectors.toList());
     }
@@ -226,7 +234,8 @@ public class SuiteExecutionHistoryService {
     }
 
     /**
-     * Lists all suite execution results for a project across all suites, sorted newest first.
+     * Lists all suite execution results for a project across all suites, sorted
+     * newest first.
      */
     @Transactional(readOnly = true)
     public List<SuiteExecutionResult> listAllProjectSuiteExecutions(Path projectPath, String projectId) {

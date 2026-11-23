@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Classification Test Page</title>
+</head>
+<body>
+    <h1>OpenAutomate Advanced Element Classification Test</h1>
+
+    <!-- Native Inputs -->
+    <input id="input-text" type="text" placeholder="Enter text" value="Initial text">
+    <input id="input-password" type="password" value="secret123">
+    <input id="input-range" type="range" min="10" max="200" step="5" value="50">
+    <input id="input-date" type="date" value="2026-11-20">
+    <input id="input-checkbox" type="checkbox" checked>
+    <input id="input-radio" type="radio" name="opt" value="1" checked>
+    <button id="btn-submit" type="submit">Submit Button</button>
+    <textarea id="textarea-notes">Some multi-line notes</textarea>
+
+    <!-- Native Select -->
+    <select id="select-single">
+        <option value="opt1">Option 1</option>
+        <option value="opt2" selected>Option 2</option>
+    </select>
+    <select id="select-multiple" multiple>
+        <option value="m1">Multi 1</option>
+        <option value="m2">Multi 2</option>
+    </select>
+
+    <!-- Table Structure -->
+    <table id="test-table">
+        <thead>
+            <tr>
+                <th id="th-name">Name</th>
+                <th id="th-status">Status</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr id="tr-row-1">
+                <td id="td-user">Alice</td>
+                <td id="td-status">Active</td>
+            </tr>
+        </tbody>
+    </table>
+
+    <!-- Contenteditable Editor -->
+    <div id="rich-editor" contenteditable="true" style="border: 1px solid #ccc; min-height: 100px;">
+        <p>Paragraph 1: Welcome to the editor.</p>
+    </div>
+
+    <!-- ARIA Combobox -->
+    <div id="aria-combobox-trigger" role="combobox" aria-expanded="false" aria-haspopup="listbox" aria-controls="aria-options-list"
+         onclick="this.setAttribute('aria-expanded', 'true'); document.getElementById('aria-options-list').style.display = 'block';">
+        Select Country
+    </div>
+    <div id="aria-options-list" role="listbox" style="display: none;">
+        <div id="opt-usa" role="option" aria-selected="false" onclick="this.setAttribute('aria-selected', 'true');">United States</div>
+        <div id="opt-canada" role="option" aria-selected="false" onclick="this.setAttribute('aria-selected', 'true');">Canada</div>
+    </div>
+
+    <!-- ARIA Slider -->
+    <div id="aria-slider" role="slider" tabindex="0"
+         aria-valuemin="0" aria-valuemax="100" aria-valuenow="65"
+         aria-orientation="horizontal" aria-label="Volume">
+        Slider Handle
+    </div>
+
+    <!-- ARIA Tree -->
+    <div id="aria-tree" role="tree">
+        <div id="tree-node-1" role="treeitem" aria-expanded="true">
+            Folder A
+            <div role="group">
+                <div id="tree-node-1-1" role="treeitem" aria-selected="true">File A1</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ARIA Grid -->
+    <div id="aria-grid" role="grid">
+        <div id="aria-grid-row-1" role="row">
+            <div id="aria-grid-cell-1" role="gridcell">Cell 1</div>
+            <div id="aria-grid-cell-2" role="gridcell">Cell 2</div>
+        </div>
+    </div>
+
+    <!-- Virtual Container -->
+    <div id="virtual-container" style="overflow-y: scroll; height: 100px; max-height: 100px;">
+        <div style="height: 500px; padding: 10px;">
+            <div id="virt-item-1">Item 1</div>
+            <div id="virt-item-2">Submit Button</div>
+        </div>
+    </div>
+
+    <!-- Disabled and Readonly -->
+    <input id="input-disabled" type="text" disabled value="Cannot edit">
+    <div id="aria-disabled" role="button" aria-disabled="true">Disabled Button</div>
+    <input id="input-readonly" type="text" readonly value="Readonly text">
+    <div id="aria-readonly" role="textbox" aria-readonly="true">Readonly ARIA Box</div>
+
+</body>
+</html>

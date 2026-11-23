@@ -81,7 +81,16 @@ class ExecutionCoreParityTest {
 
         NetworkSafetyValidator validator = new NetworkSafetyValidator(true);
         PlaywrightLocatorResolver locatorResolver = new PlaywrightLocatorResolver();
-        stepExecutor = new StepExecutor(locatorResolver, validator);
+        stepExecutor = new StepExecutor(
+                locatorResolver,
+                validator,
+                new ProjectResourcePathValidator(),
+                null,
+                new com.openautomate.service.execution.wait.WaitActionHandler(new com.openautomate.service.execution.wait.WaitConditionEvaluator(), locatorResolver),
+                new com.openautomate.service.execution.assertion.AssertionActionHandler(locatorResolver),
+                new com.openautomate.service.execution.advanced.AdvancedElementDispatcher(locatorResolver),
+                new com.openautomate.service.execution.advanced.NetworkRouteStrategyHandler(validator),
+                new com.openautomate.service.execution.advanced.BrowserPermissionStrategyHandler(new com.openautomate.service.data.VariableInterpolator()));
         variableInterpolator = new VariableInterpolator();
     }
 
@@ -93,7 +102,7 @@ class ExecutionCoreParityTest {
     }
 
     @Test
-    @DisplayName("Parity: Complete interaction suite (OPEN_URL, SET_TEXT, CLICK, CLEAR_TEXT, SELECT_OPTION, PRESS_KEY, VERIFY_ELEMENT_VISIBLE, VERIFY_TEXT, VERIFY_TEXT_EQUALS)")
+    @DisplayName("Parity: Complete interaction suite (OPEN_URL, SET_TEXT, CLICK, CLEAR_TEXT, SELECT_OPTION, PRESS_KEY, VERIFY_ELEMENT_VISIBLE, VERIFY_TEXT)")
     void testParityInteractions() {
         Page page = browser.newPage();
         try {
@@ -157,9 +166,9 @@ class ExecutionCoreParityTest {
                     new TestStep("s8", "Verify Substring", ActionType.VERIFY_TEXT, "obj-title", Map.of("expectedText", "Clicked")), 8, 5000, resolver);
             assertThat(r8.getStatus()).isEqualTo(StepExecutionStatus.PASSED);
 
-            // 9. VERIFY_TEXT_EQUALS (exact match)
+            // 9. VERIFY_TEXT (exact match)
             StepExecutionResult r9 = executeStep(page, "p1",
-                    new TestStep("s9", "Verify Exact Text", ActionType.VERIFY_TEXT_EQUALS, "obj-title", Map.of("expectedText", "Button Clicked")), 9, 5000, resolver);
+                    new TestStep("s9", "Verify Exact Text", ActionType.VERIFY_TEXT, "obj-title", Map.of("expectedText", "Button Clicked", "comparisonMode", "EQUALS")), 9, 5000, resolver);
             assertThat(r9.getStatus()).isEqualTo(StepExecutionStatus.PASSED);
 
         } finally {
@@ -216,7 +225,7 @@ class ExecutionCoreParityTest {
             TestObjectResolver titleResolver = id -> "obj-title".equals(id) ? titleObj : null;
 
             StepExecutionResult assertionResult = executeStep(page, "p1",
-                    new TestStep("s-err2", "Failing Assertion", ActionType.VERIFY_TEXT_EQUALS, "obj-title", Map.of("expectedText", "Wrong Value")),
+                    new TestStep("s-err2", "Failing Assertion", ActionType.VERIFY_TEXT, "obj-title", Map.of("expectedText", "Wrong Value", "comparisonMode", "EQUALS")),
                     2, 1000, titleResolver);
             assertThat(assertionResult.getStatus()).isEqualTo(StepExecutionStatus.FAILED);
             assertThat(assertionResult.getFailureDetails()).isNotNull();

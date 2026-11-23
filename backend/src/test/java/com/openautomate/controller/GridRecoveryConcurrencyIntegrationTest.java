@@ -139,7 +139,7 @@ class GridRecoveryConcurrencyIntegrationTest {
                         artifactRepository.deleteAll();
                         assignmentRepository.deleteAll();
                         queueRepository.deleteAll();
-                        executionRepository.deleteAll();
+                        executionRepository.deleteAllInBatch();
                         workerRepository.deleteAll();
 
                         if (!userRepository.existsByEmailIgnoreCase("recovery-test-admin@openautomate.local")) {
@@ -178,7 +178,7 @@ class GridRecoveryConcurrencyIntegrationTest {
                         artifactRepository.deleteAll();
                         assignmentRepository.deleteAll();
                         queueRepository.deleteAll();
-                        executionRepository.deleteAll();
+                        executionRepository.deleteAllInBatch();
                         workerRepository.deleteAll();
                         if (testProject != null) {
                                 membershipRepository

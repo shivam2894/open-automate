@@ -102,13 +102,13 @@ class WebRecorderSessionServiceTest {
         assertThat(res1.getSteps().get(0).getActionType()).isEqualTo(ActionType.VERIFY_ELEMENT_VISIBLE);
 
         AddRecorderAssertionRequest req2 = new AddRecorderAssertionRequest(
-                ActionType.VERIFY_TEXT_EQUALS,
+                ActionType.VERIFY_TEXT,
                 "obj-header",
                 "Welcome Back"
         );
         WebRecorderSessionResponse res2 = sessionService.addAssertion(projectId, sessionId, req2);
         assertThat(res2.getSteps()).hasSize(2);
-        assertThat(res2.getSteps().get(1).getActionType()).isEqualTo(ActionType.VERIFY_TEXT_EQUALS);
+        assertThat(res2.getSteps().get(1).getActionType()).isEqualTo(ActionType.VERIFY_TEXT);
         assertThat(res2.getSteps().get(1).getParameters().get("expectedText")).isEqualTo("Welcome Back");
     }
 

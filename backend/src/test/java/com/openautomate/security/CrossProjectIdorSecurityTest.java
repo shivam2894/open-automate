@@ -104,7 +104,7 @@ public class CrossProjectIdorSecurityTest {
                 redisStateTemplate.delete(keys);
             }
         }
-        executionRepository.deleteAll();
+        executionRepository.deleteAllInBatch();
         projectRepository.deleteAll();
         membershipRepository.deleteAll();
         userRepository.deleteAll();
@@ -119,7 +119,8 @@ public class CrossProjectIdorSecurityTest {
         userB.addRole(PlatformRole.ROLE_USER);
         userB = userRepository.saveAndFlush(userB);
 
-        platformAdminUser = new UserEntity("admin@idor.local", passwordEncoder.encode("Password123!"), "Platform Admin");
+        platformAdminUser = new UserEntity("admin@idor.local", passwordEncoder.encode("Password123!"),
+                "Platform Admin");
         platformAdminUser.addRole(PlatformRole.ROLE_ADMIN);
         platformAdminUser.addRole(PlatformRole.ROLE_USER);
         platformAdminUser = userRepository.saveAndFlush(platformAdminUser);
@@ -129,15 +130,13 @@ public class CrossProjectIdorSecurityTest {
         File dirA = Files.createTempDirectory("oa-idor-a-").toFile();
         dirA.deleteOnExit();
         projectA = new ProjectEntity(
-                "proj-a", "Project A", "Desc A", ProjectType.WEB, dirA.getAbsolutePath(), now, now, userA.getId()
-        );
+                "proj-a", "Project A", "Desc A", ProjectType.WEB, dirA.getAbsolutePath(), now, now, userA.getId());
 
         // 3. Project B (Owned by User B)
         File dirB = Files.createTempDirectory("oa-idor-b-").toFile();
         dirB.deleteOnExit();
         projectB = new ProjectEntity(
-                "proj-b", "Project B", "Desc B", ProjectType.WEB, dirB.getAbsolutePath(), now, now, userB.getId()
-        );
+                "proj-b", "Project B", "Desc B", ProjectType.WEB, dirB.getAbsolutePath(), now, now, userB.getId());
 
         TransactionTemplate tx = new TransactionTemplate(transactionManager);
         tx.executeWithoutResult(status -> {
@@ -164,9 +163,9 @@ public class CrossProjectIdorSecurityTest {
     private MockHttpSession loginAs(String email, String password) throws Exception {
         LoginRequestDto req = new LoginRequestDto(email, password);
         MvcResult res = mockMvc.perform(post("/api/v1/auth/login")
-                        .with(csrf())
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(req)))
+                .with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(req)))
                 .andExpect(status().isOk())
                 .andReturn();
         return (MockHttpSession) res.getRequest().getSession(false);
@@ -200,7 +199,7 @@ public class CrossProjectIdorSecurityTest {
         // Attempting to access Project B's execution using Project A's URL path:
         // /api/v1/projects/proj-a/executions/exec-b-1
         mockMvc.perform(get("/api/v1/projects/" + projectA.getId() + "/executions/" + executionOfProjectB.getId())
-                        .session(sessionA))
+                .session(sessionA))
                 .andExpect(status().isForbidden());
     }
 
@@ -224,10 +223,10 @@ public class CrossProjectIdorSecurityTest {
 
         // User A attempts to add a member to Project B
         mockMvc.perform(post("/api/v1/projects/" + projectB.getId() + "/members")
-                        .with(csrf())
-                        .session(sessionA)
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"email\":\"usera@idor.local\",\"role\":\"VIEWER\"}"))
+                .with(csrf())
+                .session(sessionA)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"email\":\"usera@idor.local\",\"role\":\"VIEWER\"}"))
                 .andExpect(status().isForbidden());
 
         // Verify no membership was added
@@ -236,7 +235,7 @@ public class CrossProjectIdorSecurityTest {
 
     @AfterEach
     void tearDown() {
-        executionRepository.deleteAll();
+        executionRepository.deleteAllInBatch();
         projectRepository.deleteAll();
         membershipRepository.deleteAll();
         userRepository.deleteAll();

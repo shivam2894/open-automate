@@ -103,6 +103,19 @@ public class ExecutionController {
     }
 
     /**
+     * Retrieves child iterations belonging to a parent execution.
+     */
+    @GetMapping("/executions/{executionId}/iterations")
+    public ResponseEntity<List<ExecutionResponse>> getExecutionIterations(
+            @PathVariable String projectId,
+            @PathVariable String executionId) {
+        securityService.requirePermission(projectId, com.openautomate.model.auth.ProjectPermission.EXECUTION_READ);
+        verifyExecutionBelongsToProject(projectId, executionId);
+        List<ExecutionResponse> response = executionService.getExecutionIterations(projectId, executionId);
+        return ResponseEntity.ok(response);
+    }
+
+    /**
      * Bounded step revalidation and gap reconciliation endpoint (Phase 05 Domain 3 §3).
      * Enforces page_size between 1 and 200 (default 100).
      */
@@ -227,6 +240,10 @@ public class ExecutionController {
     @GetMapping({
             "/executions/{executionId}/artifacts/screenshots/{filename:.+}",
             "/executions/{executionId}/screenshots/{filename:.+}",
+            "/executions/{executionId}/artifacts/videos/{filename:.+}",
+            "/executions/{executionId}/videos/{filename:.+}",
+            "/executions/{executionId}/artifacts/logs/{filename:.+}",
+            "/executions/{executionId}/logs/{filename:.+}",
             "/executions/{executionId}/artifacts/{filename:.+}"
     })
     public ResponseEntity<Resource> getScreenshotArtifact(
@@ -240,6 +257,10 @@ public class ExecutionController {
                 cleanFilename = cleanFilename.substring("screenshots/".length());
             } else if (cleanFilename.startsWith("artifacts/")) {
                 cleanFilename = cleanFilename.substring("artifacts/".length());
+            } else if (cleanFilename.startsWith("videos/")) {
+                cleanFilename = cleanFilename.substring("videos/".length());
+            } else if (cleanFilename.startsWith("logs/")) {
+                cleanFilename = cleanFilename.substring("logs/".length());
             }
         }
         validateFilename(cleanFilename);
@@ -274,6 +295,12 @@ public class ExecutionController {
             resource = storageService.loadExecutionArtifact(projectPath, projectId, executionId, "screenshots/" + cleanFilename);
         }
         if (resource == null || !resource.exists()) {
+            resource = storageService.loadExecutionArtifact(projectPath, projectId, executionId, "videos/" + cleanFilename);
+        }
+        if (resource == null || !resource.exists()) {
+            resource = storageService.loadExecutionArtifact(projectPath, projectId, executionId, "logs/" + cleanFilename);
+        }
+        if (resource == null || !resource.exists()) {
             resource = storageService.loadExecutionArtifact(projectPath, projectId, executionId, "artifacts/" + cleanFilename);
         }
         if (resource == null || !resource.exists()) {
@@ -293,6 +320,10 @@ public class ExecutionController {
             mediaType = MediaType.IMAGE_JPEG;
         } else if (cleanFilename.toLowerCase().endsWith(".webp")) {
             mediaType = MediaType.parseMediaType("image/webp");
+        } else if (cleanFilename.toLowerCase().endsWith(".webm")) {
+            mediaType = MediaType.parseMediaType("video/webm");
+        } else if (cleanFilename.toLowerCase().endsWith(".mp4")) {
+            mediaType = MediaType.parseMediaType("video/mp4");
         } else if (cleanFilename.toLowerCase().endsWith(".log") || cleanFilename.toLowerCase().endsWith(".txt")) {
             mediaType = MediaType.TEXT_PLAIN;
         } else if (cleanFilename.toLowerCase().endsWith(".json")) {

@@ -50,8 +50,10 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 
 /**
- * Handles outbound HTTP/HTTPS communication between the standalone Worker and the Control Plane.
- * Manages authentication headers, TLS verification, retry loops with backoff, and response parsing.
+ * Handles outbound HTTP/HTTPS communication between the standalone Worker and
+ * the Control Plane.
+ * Manages authentication headers, TLS verification, retry loops with backoff,
+ * and response parsing.
  */
 public class WorkerControlPlaneClient {
 
@@ -68,15 +70,18 @@ public class WorkerControlPlaneClient {
     public WorkerControlPlaneClient(WorkerProperties properties) {
         this(properties, JsonMapper.builder()
                 .configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false)
+                .configure(DeserializationFeature.FAIL_ON_NULL_FOR_PRIMITIVES, false)
                 .build());
     }
 
     public WorkerControlPlaneClient(WorkerProperties properties, ObjectMapper objectMapper) {
         this.properties = properties;
         this.retryPolicy = new RetryPolicy(properties.getRetry());
-        this.objectMapper = objectMapper != null ? objectMapper : JsonMapper.builder()
-                .configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false)
-                .build();
+        this.objectMapper = objectMapper != null ? objectMapper
+                : JsonMapper.builder()
+                        .configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false)
+                        .configure(DeserializationFeature.FAIL_ON_NULL_FOR_PRIMITIVES, false)
+                        .build();
         this.httpClient = buildHttpClient(properties);
     }
 
@@ -150,14 +155,17 @@ public class WorkerControlPlaneClient {
                 long latencyMs = System.currentTimeMillis() - startTime;
                 int statusCode = response.statusCode();
 
-                log.debug("Handshake attempt {}/{} returned HTTP {} in {} ms", attempt, maxAttempts, statusCode, latencyMs);
+                log.debug("Handshake attempt {}/{} returned HTTP {} in {} ms", attempt, maxAttempts, statusCode,
+                        latencyMs);
 
                 if (statusCode == 200) {
-                    Map<String, Object> body = objectMapper.readValue(response.body(), new TypeReference<>() {});
+                    Map<String, Object> body = objectMapper.readValue(response.body(), new TypeReference<>() {
+                    });
                     String version = String.valueOf(body.getOrDefault("controlPlaneVersion", "unknown"));
                     String remoteWorkerId = String.valueOf(body.getOrDefault("workerId", properties.getWorkerId()));
 
-                    log.info("Handshake verified successfully with Control Plane (version: {}, remoteWorkerId: {}, latency: {} ms)",
+                    log.info(
+                            "Handshake verified successfully with Control Plane (version: {}, remoteWorkerId: {}, latency: {} ms)",
                             version, remoteWorkerId, latencyMs);
                     return HandshakeResult.success(version, remoteWorkerId, latencyMs, body);
                 }
@@ -227,12 +235,15 @@ public class WorkerControlPlaneClient {
 
         log.error("Handshake exhausted all {} retry attempts. Final status: {}", maxAttempts,
                 lastResult != null ? lastResult.getStatus() : "UNKNOWN");
-        return lastResult != null ? lastResult : HandshakeResult.failure(HandshakeStatus.CONNECTION_FAILED, 0, "All handshake retry attempts failed");
+        return lastResult != null ? lastResult
+                : HandshakeResult.failure(HandshakeStatus.CONNECTION_FAILED, 0, "All handshake retry attempts failed");
     }
 
     /**
-     * Registers the worker process incarnation and hardware/browser capabilities with the Control Plane.
-     * Uses bootstrap credentials. On 201 Created, stores the issued dynamic session token.
+     * Registers the worker process incarnation and hardware/browser capabilities
+     * with the Control Plane.
+     * Uses bootstrap credentials. On 201 Created, stores the issued dynamic session
+     * token.
      */
     public WorkerRegistrationResponse register(WorkerRegistrationRequest registrationRequest) {
         String baseUrl = properties.getControlPlaneUrl();
@@ -362,7 +373,8 @@ public class WorkerControlPlaneClient {
     }
 
     /**
-     * Polls the Control Plane for next eligible execution assignment matching worker capabilities.
+     * Polls the Control Plane for next eligible execution assignment matching
+     * worker capabilities.
      */
     public WorkerAssignmentPollResponse pollAssignment(WorkerAssignmentPollRequest req) {
         if (sessionToken == null || sessionToken.isBlank()) {
@@ -410,7 +422,8 @@ public class WorkerControlPlaneClient {
         }
 
         String baseUrl = properties.getControlPlaneUrl();
-        URI ackUri = URI.create(baseUrl + "/api/v1/grid/workers/" + properties.getWorkerId() + "/assignments/" + assignmentId + "/ack");
+        URI ackUri = URI.create(
+                baseUrl + "/api/v1/grid/workers/" + properties.getWorkerId() + "/assignments/" + assignmentId + "/ack");
 
         try {
             String jsonPayload = objectMapper.writeValueAsString(req != null ? req : new AssignmentAckRequest());
@@ -446,10 +459,12 @@ public class WorkerControlPlaneClient {
     }
 
     /**
-     * Confirms execution start with the Control Plane immediately prior to Step 1 (§4.2, §4.3).
+     * Confirms execution start with the Control Plane immediately prior to Step 1
+     * (§4.2, §4.3).
      *
      * @param assignmentId assignment identity
-     * @param req start request containing correlationId, executionId, incarnationId, claimGeneration
+     * @param req          start request containing correlationId, executionId,
+     *                     incarnationId, claimGeneration
      * @return AssignmentStartResponse indicating whether start is confirmed
      */
     public AssignmentStartResponse confirmStart(String assignmentId, AssignmentStartRequest req) {
@@ -457,7 +472,8 @@ public class WorkerControlPlaneClient {
     }
 
     /**
-     * Correlated execution-start confirmation request with dynamic remaining-deadline timeout.
+     * Correlated execution-start confirmation request with dynamic
+     * remaining-deadline timeout.
      * Enforces that pending HTTP requests are cancelled if the deadline expires.
      */
     public AssignmentStartResponse confirmStart(String assignmentId, AssignmentStartRequest req, Duration timeout) {
@@ -470,8 +486,10 @@ public class WorkerControlPlaneClient {
         }
 
         String baseUrl = properties.getControlPlaneUrl();
-        URI startUri = URI.create(baseUrl + "/api/v1/grid/workers/" + properties.getWorkerId() + "/assignments/" + assignmentId + "/start");
-        Duration requestTimeout = (timeout != null && !timeout.isNegative() && !timeout.isZero()) ? timeout : Duration.ofSeconds(10);
+        URI startUri = URI.create(baseUrl + "/api/v1/grid/workers/" + properties.getWorkerId() + "/assignments/"
+                + assignmentId + "/start");
+        Duration requestTimeout = (timeout != null && !timeout.isNegative() && !timeout.isZero()) ? timeout
+                : Duration.ofSeconds(10);
 
         try {
             String jsonPayload = objectMapper.writeValueAsString(req != null ? req : new AssignmentStartRequest());
@@ -486,13 +504,15 @@ public class WorkerControlPlaneClient {
                     .POST(HttpRequest.BodyPublishers.ofString(jsonPayload))
                     .build();
 
-            CompletableFuture<HttpResponse<String>> future = httpClient.sendAsync(request, HttpResponse.BodyHandlers.ofString());
+            CompletableFuture<HttpResponse<String>> future = httpClient.sendAsync(request,
+                    HttpResponse.BodyHandlers.ofString());
             HttpResponse<String> response;
             try {
                 response = future.get(requestTimeout.toMillis(), TimeUnit.MILLISECONDS);
             } catch (TimeoutException te) {
                 future.cancel(true);
-                log.warn("Execution start confirmation HTTP request timed out after {}ms for assignment [{}]; request cancelled",
+                log.warn(
+                        "Execution start confirmation HTTP request timed out after {}ms for assignment [{}]; request cancelled",
                         requestTimeout.toMillis(), assignmentId);
                 AssignmentStartResponse r = new AssignmentStartResponse();
                 r.setAssignmentId(assignmentId);
@@ -507,7 +527,8 @@ public class WorkerControlPlaneClient {
             if (response.statusCode() == 200) {
                 return objectMapper.readValue(response.body(), AssignmentStartResponse.class);
             } else if (response.statusCode() == 409 || response.statusCode() == 403) {
-                log.warn("Execution start confirmation rejected with HTTP {}: {}", response.statusCode(), response.body());
+                log.warn("Execution start confirmation rejected with HTTP {}: {}", response.statusCode(),
+                        response.body());
                 AssignmentStartResponse r = new AssignmentStartResponse();
                 r.setAssignmentId(assignmentId);
                 r.setConfirmed(false);
@@ -543,7 +564,8 @@ public class WorkerControlPlaneClient {
         }
 
         String baseUrl = properties.getControlPlaneUrl();
-        URI hbUri = URI.create(baseUrl + "/api/v1/grid/workers/" + properties.getWorkerId() + "/assignments/" + assignmentId + "/heartbeat");
+        URI hbUri = URI.create(baseUrl + "/api/v1/grid/workers/" + properties.getWorkerId() + "/assignments/"
+                + assignmentId + "/heartbeat");
 
         try {
             String jsonPayload = objectMapper.writeValueAsString(req != null ? req : new AssignmentHeartbeatRequest());
@@ -586,7 +608,8 @@ public class WorkerControlPlaneClient {
         }
 
         String baseUrl = properties.getControlPlaneUrl();
-        URI rejectUri = URI.create(baseUrl + "/api/v1/grid/workers/" + properties.getWorkerId() + "/assignments/" + assignmentId + "/reject");
+        URI rejectUri = URI.create(baseUrl + "/api/v1/grid/workers/" + properties.getWorkerId() + "/assignments/"
+                + assignmentId + "/reject");
 
         try {
             String jsonPayload = objectMapper.writeValueAsString(req != null ? req : new AssignmentRejectRequest());
@@ -616,16 +639,19 @@ public class WorkerControlPlaneClient {
     /**
      * Reports step-level progress telemetry from an executing worker.
      */
-    public AssignmentProgressResponseDto reportAssignmentProgress(String assignmentId, AssignmentProgressRequestDto req) {
+    public AssignmentProgressResponseDto reportAssignmentProgress(String assignmentId,
+            AssignmentProgressRequestDto req) {
         if (sessionToken == null || sessionToken.isBlank()) {
             return new AssignmentProgressResponseDto(false, false, "No active session");
         }
 
         String baseUrl = properties.getControlPlaneUrl();
-        URI progressUri = URI.create(baseUrl + "/api/v1/grid/workers/" + properties.getWorkerId() + "/assignments/" + assignmentId + "/progress");
+        URI progressUri = URI.create(baseUrl + "/api/v1/grid/workers/" + properties.getWorkerId() + "/assignments/"
+                + assignmentId + "/progress");
 
         try {
-            String jsonPayload = objectMapper.writeValueAsString(req != null ? req : new AssignmentProgressRequestDto());
+            String jsonPayload = objectMapper
+                    .writeValueAsString(req != null ? req : new AssignmentProgressRequestDto());
             HttpRequest request = HttpRequest.newBuilder()
                     .uri(progressUri)
                     .timeout(Duration.ofSeconds(properties.getHttp().getReadTimeoutSeconds()))
@@ -654,10 +680,13 @@ public class WorkerControlPlaneClient {
     }
 
     /**
-     * Downloads an authorized project resource for an assignment from the Control Plane into destinationFile.
-     * Streams the response directly to disk without intermediate buffering in memory.
+     * Downloads an authorized project resource for an assignment from the Control
+     * Plane into destinationFile.
+     * Streams the response directly to disk without intermediate buffering in
+     * memory.
      */
-    public boolean downloadAssignmentResource(String assignmentId, String relativePath, java.nio.file.Path destinationFile) {
+    public boolean downloadAssignmentResource(String assignmentId, String relativePath,
+            java.nio.file.Path destinationFile) {
         if (sessionToken == null || sessionToken.isBlank()) {
             throw new IllegalStateException("No active session token to download assignment resource");
         }
@@ -681,16 +710,17 @@ public class WorkerControlPlaneClient {
                 java.nio.file.Files.createDirectories(destinationFile.getParent());
             }
 
-            // Stream into a unique .part file first to prevent partial/truncated downloads from being consumed
-            java.nio.file.Path partFile = destinationFile.resolveSibling(destinationFile.getFileName().toString() + ".part." + java.util.UUID.randomUUID());
+            // Stream into a unique .part file first to prevent partial/truncated downloads
+            // from being consumed
+            java.nio.file.Path partFile = destinationFile
+                    .resolveSibling(destinationFile.getFileName().toString() + ".part." + java.util.UUID.randomUUID());
 
             try {
                 HttpResponse<java.nio.file.Path> response = httpClient.send(
                         request,
                         HttpResponse.BodyHandlers.ofFile(partFile,
                                 java.nio.file.StandardOpenOption.CREATE_NEW,
-                                java.nio.file.StandardOpenOption.WRITE)
-                );
+                                java.nio.file.StandardOpenOption.WRITE));
 
                 if (response.statusCode() == 200) {
                     try {
@@ -698,49 +728,58 @@ public class WorkerControlPlaneClient {
                                 java.nio.file.StandardCopyOption.ATOMIC_MOVE,
                                 java.nio.file.StandardCopyOption.REPLACE_EXISTING);
                     } catch (java.io.IOException moveEx) {
-                        // Fallback to non-atomic replace if atomic move is not supported across filesystem boundaries
+                        // Fallback to non-atomic replace if atomic move is not supported across
+                        // filesystem boundaries
                         java.nio.file.Files.move(partFile, destinationFile,
                                 java.nio.file.StandardCopyOption.REPLACE_EXISTING);
                     }
                     log.info("Downloaded assignment resource '{}' to '{}'", relativePath, destinationFile);
                     return true;
                 } else {
-                    log.warn("Failed to download assignment resource '{}', HTTP status: {}", relativePath, response.statusCode());
+                    log.warn("Failed to download assignment resource '{}', HTTP status: {}", relativePath,
+                            response.statusCode());
                     try {
                         java.nio.file.Files.deleteIfExists(partFile);
                         java.nio.file.Files.deleteIfExists(destinationFile);
-                    } catch (Exception ignored) {}
+                    } catch (Exception ignored) {
+                    }
                     return false;
                 }
             } catch (Exception streamEx) {
                 try {
                     java.nio.file.Files.deleteIfExists(partFile);
                     java.nio.file.Files.deleteIfExists(destinationFile);
-                } catch (Exception ignored) {}
+                } catch (Exception ignored) {
+                }
                 throw streamEx;
             }
         } catch (Exception e) {
             log.error("Error downloading assignment resource '{}': {}", relativePath, e.getMessage(), e);
             try {
                 java.nio.file.Files.deleteIfExists(destinationFile);
-            } catch (Exception ignored) {}
+            } catch (Exception ignored) {
+            }
             return false;
         }
     }
 
     /**
-     * Finalizes execution completion from a worker, reporting final status and step outcomes.
+     * Finalizes execution completion from a worker, reporting final status and step
+     * outcomes.
      */
     public AssignmentCompleteResponseDto completeAssignment(String assignmentId, AssignmentCompleteRequestDto req) {
         if (sessionToken == null || sessionToken.isBlank()) {
-            return new AssignmentCompleteResponseDto(false, req != null ? req.getExecutionId() : null, "ERROR", "No active session");
+            return new AssignmentCompleteResponseDto(false, req != null ? req.getExecutionId() : null, "ERROR",
+                    "No active session");
         }
 
         String baseUrl = properties.getControlPlaneUrl();
-        URI completeUri = URI.create(baseUrl + "/api/v1/grid/workers/" + properties.getWorkerId() + "/assignments/" + assignmentId + "/complete");
+        URI completeUri = URI.create(baseUrl + "/api/v1/grid/workers/" + properties.getWorkerId() + "/assignments/"
+                + assignmentId + "/complete");
 
         try {
-            String jsonPayload = objectMapper.writeValueAsString(req != null ? req : new AssignmentCompleteRequestDto());
+            String jsonPayload = objectMapper
+                    .writeValueAsString(req != null ? req : new AssignmentCompleteRequestDto());
             HttpRequest request = HttpRequest.newBuilder()
                     .uri(completeUri)
                     .timeout(Duration.ofSeconds(properties.getHttp().getReadTimeoutSeconds()))
@@ -757,32 +796,36 @@ public class WorkerControlPlaneClient {
                 return objectMapper.readValue(response.body(), AssignmentCompleteResponseDto.class);
             } else if (response.statusCode() == 409) {
                 log.warn("Assignment complete submission fenced with HTTP 409: {}", response.body());
-                return new AssignmentCompleteResponseDto(false, req != null ? req.getExecutionId() : null, "FENCED", "Execution claim is fenced");
+                return new AssignmentCompleteResponseDto(false, req != null ? req.getExecutionId() : null, "FENCED",
+                        "Execution claim is fenced");
             } else {
                 log.warn("Assignment complete returned HTTP {}: {}", response.statusCode(), response.body());
-                return new AssignmentCompleteResponseDto(false, req != null ? req.getExecutionId() : null, "ERROR", "HTTP " + response.statusCode());
+                return new AssignmentCompleteResponseDto(false, req != null ? req.getExecutionId() : null, "ERROR",
+                        "HTTP " + response.statusCode());
             }
         } catch (Exception e) {
             log.warn("Error submitting assignment completion: {}", e.getMessage());
-            return new AssignmentCompleteResponseDto(false, req != null ? req.getExecutionId() : null, "ERROR", e.getMessage());
+            return new AssignmentCompleteResponseDto(false, req != null ? req.getExecutionId() : null, "ERROR",
+                    e.getMessage());
         }
     }
 
     /**
      * Streams an execution artifact to the Control Plane using multipart form-data.
-     * The file payload is streamed via NIO channels without buffering into heap memory.
+     * The file payload is streamed via NIO channels without buffering into heap
+     * memory.
      */
     public ArtifactUploadResponseDto uploadArtifact(String assignmentId,
-                                                   String uploadToken,
-                                                   String artifactType,
-                                                   String idempotencyKey,
-                                                   String filename,
-                                                   String contentType,
-                                                   java.nio.file.Path file,
-                                                   String expectedSha256,
-                                                   Integer stepIndex,
-                                                   Integer dataIterationIndex,
-                                                   String phase) {
+            String uploadToken,
+            String artifactType,
+            String idempotencyKey,
+            String filename,
+            String contentType,
+            java.nio.file.Path file,
+            String expectedSha256,
+            Integer stepIndex,
+            Integer dataIterationIndex,
+            String phase) {
         if (uploadToken == null || uploadToken.isBlank()) {
             log.warn("Cannot upload artifact for assignment [{}]: upload token is missing", assignmentId);
             ArtifactUploadResponseDto res = new ArtifactUploadResponseDto();
@@ -810,13 +853,16 @@ public class WorkerControlPlaneClient {
                 .append("/assignments/")
                 .append(assignmentId)
                 .append("/artifacts?artifactType=")
-                .append(java.net.URLEncoder.encode(artifactType != null ? artifactType : "OTHER", java.nio.charset.StandardCharsets.UTF_8));
+                .append(java.net.URLEncoder.encode(artifactType != null ? artifactType : "OTHER",
+                        java.nio.charset.StandardCharsets.UTF_8));
 
         if (idempotencyKey != null && !idempotencyKey.isBlank()) {
-            uriBuilder.append("&idempotencyKey=").append(java.net.URLEncoder.encode(idempotencyKey, java.nio.charset.StandardCharsets.UTF_8));
+            uriBuilder.append("&idempotencyKey=")
+                    .append(java.net.URLEncoder.encode(idempotencyKey, java.nio.charset.StandardCharsets.UTF_8));
         }
         if (expectedSha256 != null && !expectedSha256.isBlank()) {
-            uriBuilder.append("&sha256=").append(java.net.URLEncoder.encode(expectedSha256, java.nio.charset.StandardCharsets.UTF_8));
+            uriBuilder.append("&sha256=")
+                    .append(java.net.URLEncoder.encode(expectedSha256, java.nio.charset.StandardCharsets.UTF_8));
         }
         if (stepIndex != null) {
             uriBuilder.append("&stepIndex=").append(stepIndex);
@@ -825,63 +871,145 @@ public class WorkerControlPlaneClient {
             uriBuilder.append("&dataIterationIndex=").append(dataIterationIndex);
         }
         if (phase != null && !phase.isBlank()) {
-            uriBuilder.append("&phase=").append(java.net.URLEncoder.encode(phase, java.nio.charset.StandardCharsets.UTF_8));
+            uriBuilder.append("&phase=")
+                    .append(java.net.URLEncoder.encode(phase, java.nio.charset.StandardCharsets.UTF_8));
         }
 
         URI uploadUri = URI.create(uriBuilder.toString());
-        String boundary = "----OpenAutomateBoundary" + java.util.UUID.randomUUID().toString().replace("-", "");
         String safeFilename = (filename != null && !filename.isBlank()) ? filename : file.getFileName().toString();
-        String safeContentType = (contentType != null && !contentType.isBlank()) ? contentType : "application/octet-stream";
+        String safeContentType = (contentType != null && !contentType.isBlank()) ? contentType
+                : "application/octet-stream";
 
-        String prefix = "--" + boundary + "\r\n"
-                + "Content-Disposition: form-data; name=\"file\"; filename=\"" + safeFilename + "\"\r\n"
-                + "Content-Type: " + safeContentType + "\r\n\r\n";
-        String suffix = "\r\n--" + boundary + "--\r\n";
+        int maxRetries = 3;
+        long initialIntervalMs = properties.getRetry() != null ? properties.getRetry().getInitialIntervalMs() : 1000L;
+        ArtifactUploadResponseDto lastFailure = null;
 
-        try {
-            HttpRequest.BodyPublisher bodyPublisher = HttpRequest.BodyPublishers.concat(
-                    HttpRequest.BodyPublishers.ofByteArray(prefix.getBytes(java.nio.charset.StandardCharsets.UTF_8)),
-                    HttpRequest.BodyPublishers.ofFile(file),
-                    HttpRequest.BodyPublishers.ofByteArray(suffix.getBytes(java.nio.charset.StandardCharsets.UTF_8))
-            );
+        for (int attempt = 1; attempt <= 1 + maxRetries; attempt++) {
+            String boundary = "----OpenAutomateBoundary" + java.util.UUID.randomUUID().toString().replace("-", "");
+            String prefix = "--" + boundary + "\r\n"
+                    + "Content-Disposition: form-data; name=\"file\"; filename=\"" + safeFilename + "\"\r\n"
+                    + "Content-Type: " + safeContentType + "\r\n\r\n";
+            String suffix = "\r\n--" + boundary + "--\r\n";
 
-            HttpRequest.Builder reqBuilder = HttpRequest.newBuilder()
-                    .uri(uploadUri)
-                    .timeout(Duration.ofSeconds(properties.getHttp().getReadTimeoutSeconds()))
-                    .header("X-Artifact-Upload-Token", uploadToken)
-                    .header("X-Worker-Id", properties.getWorkerId())
-                    .header("User-Agent", USER_AGENT)
-                    .header("Accept", "application/json")
-                    .header("Content-Type", "multipart/form-data; boundary=" + boundary)
-                    .POST(bodyPublisher);
+            try {
+                HttpRequest.BodyPublisher bodyPublisher = HttpRequest.BodyPublishers.concat(
+                        HttpRequest.BodyPublishers
+                                .ofByteArray(prefix.getBytes(java.nio.charset.StandardCharsets.UTF_8)),
+                        HttpRequest.BodyPublishers.ofFile(file),
+                        HttpRequest.BodyPublishers
+                                .ofByteArray(suffix.getBytes(java.nio.charset.StandardCharsets.UTF_8)));
 
-            if (sessionToken != null && !sessionToken.isBlank()) {
-                reqBuilder.header("Authorization", "Bearer " + sessionToken);
-            }
+                HttpRequest.Builder reqBuilder = HttpRequest.newBuilder()
+                        .uri(uploadUri)
+                        .timeout(Duration.ofSeconds(properties.getHttp().getReadTimeoutSeconds()))
+                        .header("X-Artifact-Upload-Token", uploadToken)
+                        .header("X-Worker-Id", properties.getWorkerId())
+                        .header("User-Agent", USER_AGENT)
+                        .header("Accept", "application/json")
+                        .header("Content-Type", "multipart/form-data; boundary=" + boundary)
+                        .POST(bodyPublisher);
 
-            HttpResponse<String> response = httpClient.send(reqBuilder.build(), HttpResponse.BodyHandlers.ofString());
-            int sc = response.statusCode();
+                if (sessionToken != null && !sessionToken.isBlank()) {
+                    reqBuilder.header("Authorization", "Bearer " + sessionToken);
+                }
 
-            if (sc == 200 || sc == 201) {
-                return objectMapper.readValue(response.body(), ArtifactUploadResponseDto.class);
-            } else {
-                log.warn("Artifact upload returned HTTP {}: {}", sc, response.body());
+                HttpResponse<String> response = httpClient.send(reqBuilder.build(),
+                        HttpResponse.BodyHandlers.ofString());
+                int sc = response.statusCode();
+
+                if (sc == 200 || sc == 201) {
+                    return objectMapper.readValue(response.body(), ArtifactUploadResponseDto.class);
+                }
+
+                if (sc == 409) {
+                    log.warn("Artifact upload returned HTTP 409 (Conflict/Fenced) for assignment [{}]: {}",
+                            assignmentId, response.body());
+                    ArtifactUploadResponseDto res = new ArtifactUploadResponseDto();
+                    res.setAssignmentId(assignmentId);
+                    res.setArtifactType(artifactType);
+                    res.setUploadStatus("FAILED");
+                    res.setMessage("HTTP 409: " + response.body());
+                    return res;
+                }
+
+                if (sc == 401 || sc == 403 || sc == 404 || sc == 413 || sc == 422) {
+                    log.warn("Artifact upload non-retryable client error HTTP {} for assignment [{}]: {}", sc,
+                            assignmentId, response.body());
+                    ArtifactUploadResponseDto res = new ArtifactUploadResponseDto();
+                    res.setAssignmentId(assignmentId);
+                    res.setArtifactType(artifactType);
+                    res.setUploadStatus("FAILED");
+                    res.setMessage("HTTP " + sc + ": " + response.body());
+                    return res;
+                }
+
+                if (sc >= 500) {
+                    String msg = "HTTP " + sc + ": " + response.body();
+                    log.warn("Transient artifact upload failure (attempt {}/{}) for assignment [{}]: {}",
+                            attempt, 1 + maxRetries, assignmentId, msg);
+                    ArtifactUploadResponseDto res = new ArtifactUploadResponseDto();
+                    res.setAssignmentId(assignmentId);
+                    res.setArtifactType(artifactType);
+                    res.setUploadStatus("FAILED");
+                    res.setMessage(msg);
+                    lastFailure = res;
+                } else {
+                    String msg = "Unexpected HTTP " + sc + ": " + response.body();
+                    log.warn("Unexpected artifact upload response HTTP {} for assignment [{}]: {}", sc, assignmentId,
+                            response.body());
+                    ArtifactUploadResponseDto res = new ArtifactUploadResponseDto();
+                    res.setAssignmentId(assignmentId);
+                    res.setArtifactType(artifactType);
+                    res.setUploadStatus("FAILED");
+                    res.setMessage(msg);
+                    return res;
+                }
+            } catch (InterruptedException ie) {
+                Thread.currentThread().interrupt();
+                log.warn("Artifact upload interrupted for assignment [{}]", assignmentId);
                 ArtifactUploadResponseDto res = new ArtifactUploadResponseDto();
                 res.setAssignmentId(assignmentId);
                 res.setArtifactType(artifactType);
                 res.setUploadStatus("FAILED");
-                res.setMessage("HTTP " + sc + ": " + response.body());
+                res.setMessage("Upload interrupted");
                 return res;
+            } catch (Exception e) {
+                log.warn("Transient artifact upload exception (attempt {}/{}) for assignment [{}]: {}",
+                        attempt, 1 + maxRetries, assignmentId, e.getMessage());
+                ArtifactUploadResponseDto res = new ArtifactUploadResponseDto();
+                res.setAssignmentId(assignmentId);
+                res.setArtifactType(artifactType);
+                res.setUploadStatus("FAILED");
+                res.setMessage(e.getMessage());
+                lastFailure = res;
             }
-        } catch (Exception e) {
-            log.error("Failed to stream artifact [{}] for assignment [{}]: {}", safeFilename, assignmentId, e.getMessage(), e);
-            ArtifactUploadResponseDto res = new ArtifactUploadResponseDto();
-            res.setAssignmentId(assignmentId);
-            res.setArtifactType(artifactType);
-            res.setUploadStatus("FAILED");
-            res.setMessage(e.getMessage());
-            return res;
+
+            if (attempt <= maxRetries) {
+                long delayMs = initialIntervalMs > 0 ? (initialIntervalMs * (1L << (attempt - 1))) : 0L;
+                if (delayMs > 0) {
+                    log.info("Backing off for {} ms before artifact upload retry attempt {}/{}", delayMs, attempt + 1,
+                            1 + maxRetries);
+                    try {
+                        Thread.sleep(delayMs);
+                    } catch (InterruptedException ie) {
+                        Thread.currentThread().interrupt();
+                        log.warn("Artifact upload retry backoff interrupted for assignment [{}]", assignmentId);
+                        ArtifactUploadResponseDto res = new ArtifactUploadResponseDto();
+                        res.setAssignmentId(assignmentId);
+                        res.setArtifactType(artifactType);
+                        res.setUploadStatus("FAILED");
+                        res.setMessage("Retry backoff interrupted");
+                        return res;
+                    }
+                }
+            }
         }
+
+        log.error("Artifact upload exhausted all {} attempts for assignment [{}]: {}",
+                1 + maxRetries, assignmentId, lastFailure != null ? lastFailure.getMessage() : "unknown");
+        return lastFailure != null ? lastFailure
+                : new ArtifactUploadResponseDto(null, null, assignmentId, artifactType, safeFilename, 0, null, "FAILED",
+                        false);
     }
 
     private static HttpClient buildHttpClient(WorkerProperties properties) {
@@ -909,11 +1037,17 @@ public class WorkerControlPlaneClient {
             log.warn("All SSL/TLS certificates will be trusted without verification. INSECURE FOR PRODUCTION!");
             log.warn("*******************************************************************************");
             try {
-                TrustManager[] trustAll = new TrustManager[]{
+                TrustManager[] trustAll = new TrustManager[] {
                         new X509TrustManager() {
-                            public X509Certificate[] getAcceptedIssuers() { return new X509Certificate[0]; }
-                            public void checkClientTrusted(X509Certificate[] certs, String authType) {}
-                            public void checkServerTrusted(X509Certificate[] certs, String authType) {}
+                            public X509Certificate[] getAcceptedIssuers() {
+                                return new X509Certificate[0];
+                            }
+
+                            public void checkClientTrusted(X509Certificate[] certs, String authType) {
+                            }
+
+                            public void checkServerTrusted(X509Certificate[] certs, String authType) {
+                            }
                         }
                 };
                 SSLContext sc = SSLContext.getInstance("TLS");
@@ -929,7 +1063,8 @@ public class WorkerControlPlaneClient {
             log.info("Configuring custom TLS TrustStore from path: {}", tls.getTrustStorePath());
             try {
                 KeyStore keyStore = KeyStore.getInstance(KeyStore.getDefaultType());
-                char[] password = tls.getTrustStorePassword() != null ? tls.getTrustStorePassword().toCharArray() : null;
+                char[] password = tls.getTrustStorePassword() != null ? tls.getTrustStorePassword().toCharArray()
+                        : null;
                 try (InputStream is = new FileInputStream(tls.getTrustStorePath())) {
                     keyStore.load(is, password);
                 }

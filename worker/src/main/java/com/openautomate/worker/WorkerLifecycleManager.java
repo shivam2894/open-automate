@@ -691,12 +691,21 @@ public class WorkerLifecycleManager implements CommandLineRunner {
         private final ExecutionAssignmentPackage assignmentPackage;
         private volatile boolean cancelled = false;
         private volatile boolean fenced = false;
+        private volatile Thread executionThread;
         private volatile java.time.Instant leaseExpiresAt;
         private final List<Runnable> cancellationListeners = new java.util.concurrent.CopyOnWriteArrayList<>();
         private final AtomicBoolean capacityReleased = new AtomicBoolean(false);
 
         public boolean releaseCapacityOnce() {
             return capacityReleased.compareAndSet(false, true);
+        }
+
+        public Thread getExecutionThread() {
+            return executionThread;
+        }
+
+        public void setExecutionThread(Thread executionThread) {
+            this.executionThread = executionThread;
         }
 
         public ActiveAssignmentContext(String assignmentId, String executionId, long claimGeneration,
@@ -752,6 +761,11 @@ public class WorkerLifecycleManager implements CommandLineRunner {
             for (Runnable listener : cancellationListeners) {
                 try {
                     listener.run();
+                } catch (Exception ignored) {}
+            }
+            if (executionThread != null && executionThread.isAlive() && executionThread != Thread.currentThread()) {
+                try {
+                    executionThread.interrupt();
                 } catch (Exception ignored) {}
             }
         }

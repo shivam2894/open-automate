@@ -5,7 +5,9 @@ import com.openautomate.model.ActionType;
 import com.openautomate.model.execution.DownloadArtifact;
 import com.openautomate.model.execution.StepExecutionResult;
 import com.openautomate.model.execution.StepExecutionStatus;
+import com.openautomate.model.execution.StepFailureDetails;
 import com.openautomate.service.data.VariableInterpolator;
+import com.openautomate.service.execution.BrowserSessionContext;
 import com.openautomate.service.execution.StepExecutor;
 import com.openautomate.worker.WorkerLifecycleManager.ActiveAssignmentContext;
 import com.openautomate.worker.config.WorkerProperties;
@@ -497,6 +499,287 @@ class RemoteExecutionRunnerTest {
         assertThat(reportedStep.getFailureDetails().getErrorCategory()).isEqualTo("DOWNLOAD_UPLOAD_FAILED");
 
         java.nio.file.Files.deleteIfExists(tmpFile);
+    }
+
+    @Test
+    @DisplayName("executeAssignment: Video recording and console logs captured, finalized, and streamed to Control Plane")
+    void testExecute_VideoRecordingAndConsoleLogs_StreamedSuccessfully() throws Exception {
+        ExecutionAssignmentPackage pkg = new ExecutionAssignmentPackage();
+        pkg.setAssignmentId("assign-vid-1");
+        pkg.setExecutionId("exec-vid-1");
+        pkg.setProjectId("proj-vid-1");
+        pkg.setArtifactUploadToken("vid-token-123");
+        ExecutionAssignmentPackage.ExecutionConfigurationDto cfg = new ExecutionAssignmentPackage.ExecutionConfigurationDto();
+        cfg.setBrowserEngine("CHROMIUM");
+        cfg.setHeadless(true);
+        cfg.setRecordVideo(true);
+        cfg.setCaptureConsoleLogs(true);
+        pkg.setExecutionConfiguration(cfg);
+
+        ExecutionAssignmentPackage.TestStepPayloadDto step1 = new ExecutionAssignmentPackage.TestStepPayloadDto();
+        step1.setId("step-vid-1");
+        step1.setName("Open Target Page");
+        step1.setAction("OPEN_URL");
+        step1.setParameters(Map.of("url", "about:blank"));
+
+        ExecutionAssignmentPackage.TestCasePayloadDto tc = new ExecutionAssignmentPackage.TestCasePayloadDto();
+        tc.setId("tc-vid-1");
+        tc.setSteps(List.of(step1));
+        pkg.setTestCase(tc);
+
+        ActiveAssignmentContext context = new ActiveAssignmentContext(
+                "assign-vid-1", "exec-vid-1", "inc-1", 2L, pkg, Instant.now().plusSeconds(30)
+        );
+
+        StepExecutionResult r1 = new StepExecutionResult("step-vid-1", 1, "Open Target Page", ActionType.OPEN_URL);
+        r1.setStatus(StepExecutionStatus.PASSED);
+
+        when(stepExecutor.executeStep(any(), eq("proj-vid-1"), any(), eq(1), anyInt(), any(), any()))
+                .thenAnswer(inv -> {
+                    BrowserSessionContext sc = inv.getArgument(0);
+                    if (sc != null && sc.getActivePage() != null) {
+                        sc.getActivePage().setContent("<html><body><h1>Testing video</h1></body></html>");
+                        sc.getActivePage().waitForTimeout(500);
+                    }
+                    return r1;
+                });
+
+        when(client.reportAssignmentProgress(eq("assign-vid-1"), any()))
+                .thenReturn(new AssignmentProgressResponseDto(true, false));
+
+        when(client.uploadArtifact(eq("assign-vid-1"), eq("vid-token-123"), anyString(), any(), any(), any(), any(), any(), any(), anyInt(), any()))
+                .thenReturn(new ArtifactUploadResponseDto("art-vid-1", "exec-vid-1", "assign-vid-1", "VIDEO", "video.webm", 100L, "vidhash", "COMPLETED", false));
+
+        ArgumentCaptor<AssignmentCompleteRequestDto> completeCaptor = ArgumentCaptor.forClass(AssignmentCompleteRequestDto.class);
+        when(client.completeAssignment(eq("assign-vid-1"), completeCaptor.capture()))
+                .thenReturn(new AssignmentCompleteResponseDto(true, "exec-vid-1", "PASSED"));
+
+        CompletableFuture<Void> future = runner.runExecutionAsync(pkg, context, null);
+        future.get(15, TimeUnit.SECONDS);
+
+        AssignmentCompleteRequestDto completed = completeCaptor.getValue();
+        assertThat(completed).isNotNull();
+        assertThat(completed.getStatus()).isEqualTo("PASSED");
+
+        // Verify video artifact upload was attempted
+        verify(client, atLeastOnce()).uploadArtifact(
+                eq("assign-vid-1"),
+                eq("vid-token-123"),
+                eq("VIDEO"),
+                anyString(),
+                eq("video.webm"),
+                anyString(),
+                any(),
+                any(),
+                isNull(),
+                eq(1),
+                isNull()
+        );
+
+        // Verify console logs upload was attempted
+        verify(client, atLeastOnce()).uploadArtifact(
+                eq("assign-vid-1"),
+                eq("vid-token-123"),
+                eq("CONSOLE_LOG"),
+                anyString(),
+                eq("console-logs.json"),
+                eq("application/json"),
+                any(),
+                any(),
+                isNull(),
+                eq(1),
+                isNull()
+        );
+    }
+
+    @Test
+    @DisplayName("executeAssignment: Rule 2 - Video upload failure transitions passing steps to FAILED with ARTIFACT_FINALIZATION_FAILURE")
+    void testExecute_VideoUploadFailure_Rule2_TransitionsToFailed() throws Exception {
+        ExecutionAssignmentPackage pkg = new ExecutionAssignmentPackage();
+        pkg.setAssignmentId("assign-vid-fail");
+        pkg.setExecutionId("exec-vid-fail");
+        pkg.setProjectId("proj-vid-2");
+        pkg.setArtifactUploadToken("vid-token-fail");
+        ExecutionAssignmentPackage.ExecutionConfigurationDto cfg = new ExecutionAssignmentPackage.ExecutionConfigurationDto();
+        cfg.setBrowserEngine("CHROMIUM");
+        cfg.setHeadless(true);
+        cfg.setRecordVideo(true);
+        pkg.setExecutionConfiguration(cfg);
+
+        ExecutionAssignmentPackage.TestStepPayloadDto step1 = new ExecutionAssignmentPackage.TestStepPayloadDto();
+        step1.setId("step-vid-1");
+        step1.setName("Passing Step");
+        step1.setAction("CLICK");
+        step1.setParameters(Map.of());
+
+        ExecutionAssignmentPackage.TestCasePayloadDto tc = new ExecutionAssignmentPackage.TestCasePayloadDto();
+        tc.setId("tc-vid-2");
+        tc.setSteps(List.of(step1));
+        pkg.setTestCase(tc);
+
+        ActiveAssignmentContext context = new ActiveAssignmentContext(
+                "assign-vid-fail", "exec-vid-fail", "inc-1", 2L, pkg, Instant.now().plusSeconds(30)
+        );
+
+        StepExecutionResult r1 = new StepExecutionResult("step-vid-1", 1, "Passing Step", ActionType.CLICK);
+        r1.setStatus(StepExecutionStatus.PASSED);
+
+        when(stepExecutor.executeStep(any(), eq("proj-vid-2"), any(), eq(1), anyInt(), any(), any()))
+                .thenReturn(r1);
+
+        when(client.reportAssignmentProgress(eq("assign-vid-fail"), any()))
+                .thenReturn(new AssignmentProgressResponseDto(true, false));
+
+        // Video upload fails
+        ArtifactUploadResponseDto failResp = new ArtifactUploadResponseDto();
+        failResp.setUploadStatus("FAILED");
+        failResp.setMessage("Control Plane rejected video upload");
+        when(client.uploadArtifact(eq("assign-vid-fail"), eq("vid-token-fail"), eq("VIDEO"), any(), any(), any(), any(), any(), any(), anyInt(), any()))
+                .thenReturn(failResp);
+
+        ArgumentCaptor<AssignmentCompleteRequestDto> completeCaptor = ArgumentCaptor.forClass(AssignmentCompleteRequestDto.class);
+        when(client.completeAssignment(eq("assign-vid-fail"), completeCaptor.capture()))
+                .thenReturn(new AssignmentCompleteResponseDto(true, "exec-vid-fail", "FAILED"));
+
+        CompletableFuture<Void> future = runner.runExecutionAsync(pkg, context, null);
+        future.get(15, TimeUnit.SECONDS);
+
+        AssignmentCompleteRequestDto completed = completeCaptor.getValue();
+        assertThat(completed).isNotNull();
+        assertThat(completed.getStatus()).isEqualTo("FAILED");
+        assertThat(completed.getErrorMessage()).contains("Video");
+
+        StepExecutionResult reportedStep = completed.getStepResults().get(0);
+        assertThat(reportedStep.getStatus()).isEqualTo(StepExecutionStatus.FAILED);
+        assertThat(reportedStep.getFailureDetails()).isNotNull();
+        assertThat(reportedStep.getFailureDetails().getErrorCategory()).isEqualTo("ARTIFACT_FINALIZATION_FAILURE");
+    }
+
+    @Test
+    @DisplayName("executeAssignment: Rule 1 - Step failure takes precedence over video failure")
+    void testExecute_VideoUploadFailure_Rule1_StepFailurePreserved() throws Exception {
+        ExecutionAssignmentPackage pkg = new ExecutionAssignmentPackage();
+        pkg.setAssignmentId("assign-vid-rule1");
+        pkg.setExecutionId("exec-vid-rule1");
+        pkg.setProjectId("proj-vid-3");
+        pkg.setArtifactUploadToken("vid-token-rule1");
+        ExecutionAssignmentPackage.ExecutionConfigurationDto cfg = new ExecutionAssignmentPackage.ExecutionConfigurationDto();
+        cfg.setBrowserEngine("CHROMIUM");
+        cfg.setHeadless(true);
+        cfg.setRecordVideo(true);
+        pkg.setExecutionConfiguration(cfg);
+
+        ExecutionAssignmentPackage.TestStepPayloadDto step1 = new ExecutionAssignmentPackage.TestStepPayloadDto();
+        step1.setId("step-vid-1");
+        step1.setName("Failing Step");
+        step1.setAction("CLICK");
+        step1.setParameters(Map.of());
+
+        ExecutionAssignmentPackage.TestCasePayloadDto tc = new ExecutionAssignmentPackage.TestCasePayloadDto();
+        tc.setId("tc-vid-3");
+        tc.setSteps(List.of(step1));
+        pkg.setTestCase(tc);
+
+        ActiveAssignmentContext context = new ActiveAssignmentContext(
+                "assign-vid-rule1", "exec-vid-rule1", "inc-1", 2L, pkg, Instant.now().plusSeconds(30)
+        );
+
+        StepExecutionResult r1 = new StepExecutionResult("step-vid-1", 1, "Failing Step", ActionType.CLICK);
+        r1.setStatus(StepExecutionStatus.FAILED);
+        r1.setErrorMessage("Element not found: #missing-btn");
+        StepFailureDetails sfd = new StepFailureDetails();
+        sfd.setErrorCategory("ELEMENT_NOT_FOUND");
+        sfd.setMessage("Element not found: #missing-btn");
+        r1.setFailureDetails(sfd);
+
+        when(stepExecutor.executeStep(any(), eq("proj-vid-3"), any(), eq(1), anyInt(), any(), any()))
+                .thenReturn(r1);
+
+        when(client.reportAssignmentProgress(eq("assign-vid-rule1"), any()))
+                .thenReturn(new AssignmentProgressResponseDto(true, false));
+
+        // Video upload fails
+        ArtifactUploadResponseDto failResp = new ArtifactUploadResponseDto();
+        failResp.setUploadStatus("FAILED");
+        failResp.setMessage("Video upload failed on disk");
+        when(client.uploadArtifact(eq("assign-vid-rule1"), eq("vid-token-rule1"), eq("VIDEO"), any(), any(), any(), any(), any(), any(), anyInt(), any()))
+                .thenReturn(failResp);
+
+        ArgumentCaptor<AssignmentCompleteRequestDto> completeCaptor = ArgumentCaptor.forClass(AssignmentCompleteRequestDto.class);
+        when(client.completeAssignment(eq("assign-vid-rule1"), completeCaptor.capture()))
+                .thenReturn(new AssignmentCompleteResponseDto(true, "exec-vid-rule1", "FAILED"));
+
+        CompletableFuture<Void> future = runner.runExecutionAsync(pkg, context, null);
+        future.get(15, TimeUnit.SECONDS);
+
+        AssignmentCompleteRequestDto completed = completeCaptor.getValue();
+        assertThat(completed).isNotNull();
+        assertThat(completed.getStatus()).isEqualTo("FAILED");
+        // Rule 1: Step failure preserved!
+        assertThat(completed.getErrorMessage()).contains("Element not found: #missing-btn");
+
+        StepExecutionResult reportedStep = completed.getStepResults().get(0);
+        assertThat(reportedStep.getFailureDetails().getErrorCategory()).isEqualTo("ELEMENT_NOT_FOUND");
+    }
+
+    @Test
+    @DisplayName("executeAssignment: Fenced during artifact upload halts completion submission")
+    void testExecute_FencedDuringArtifactUpload_AbortsCompletion() throws Exception {
+        ExecutionAssignmentPackage pkg = new ExecutionAssignmentPackage();
+        pkg.setAssignmentId("assign-fence-art");
+        pkg.setExecutionId("exec-fence-art");
+        pkg.setProjectId("proj-fence-1");
+        pkg.setArtifactUploadToken("token-fence");
+        ExecutionAssignmentPackage.ExecutionConfigurationDto cfg = new ExecutionAssignmentPackage.ExecutionConfigurationDto();
+        cfg.setBrowserEngine("CHROMIUM");
+        cfg.setHeadless(true);
+        cfg.setRecordVideo(true);
+        pkg.setExecutionConfiguration(cfg);
+
+        ExecutionAssignmentPackage.TestStepPayloadDto step1 = new ExecutionAssignmentPackage.TestStepPayloadDto();
+        step1.setId("step-1");
+        step1.setName("Step 1");
+        step1.setAction("OPEN_URL");
+        step1.setParameters(Map.of("url", "about:blank"));
+
+        ExecutionAssignmentPackage.TestCasePayloadDto tc = new ExecutionAssignmentPackage.TestCasePayloadDto();
+        tc.setId("tc-fence");
+        tc.setSteps(List.of(step1));
+        pkg.setTestCase(tc);
+
+        ActiveAssignmentContext context = new ActiveAssignmentContext(
+                "assign-fence-art", "exec-fence-art", "inc-1", 2L, pkg, Instant.now().plusSeconds(30)
+        );
+
+        StepExecutionResult r1 = new StepExecutionResult("step-1", 1, "Step 1", ActionType.OPEN_URL);
+        r1.setStatus(StepExecutionStatus.PASSED);
+
+        when(stepExecutor.executeStep(any(), eq("proj-fence-1"), any(), eq(1), anyInt(), any(), any()))
+                .thenAnswer(inv -> {
+                    BrowserSessionContext sc = inv.getArgument(0);
+                    if (sc != null && sc.getActivePage() != null) {
+                        sc.getActivePage().setContent("<html><body><h1>Testing fenced video</h1></body></html>");
+                        sc.getActivePage().waitForTimeout(500);
+                    }
+                    return r1;
+                });
+
+        when(client.reportAssignmentProgress(eq("assign-fence-art"), any()))
+                .thenReturn(new AssignmentProgressResponseDto(true, false));
+
+        // Artifact upload returns HTTP 409 fenced
+        ArtifactUploadResponseDto fencedResp = new ArtifactUploadResponseDto();
+        fencedResp.setUploadStatus("FAILED");
+        fencedResp.setMessage("HTTP 409: Worker claim generation 2 is fenced by current generation 3");
+        when(client.uploadArtifact(eq("assign-fence-art"), eq("token-fence"), eq("VIDEO"), any(), any(), any(), any(), any(), any(), anyInt(), any()))
+                .thenReturn(fencedResp);
+
+        CompletableFuture<Void> future = runner.runExecutionAsync(pkg, context, null);
+        future.get(15, TimeUnit.SECONDS);
+
+        assertThat(context.isFenced()).isTrue();
+        // Completion must NOT be submitted when fenced!
+        verify(client, never()).completeAssignment(eq("assign-fence-art"), any());
     }
 }
 

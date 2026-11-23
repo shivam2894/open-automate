@@ -92,6 +92,8 @@ class PlaywrightBrowserExecutionIntegrationTest {
                 jdbcTemplate.update("DELETE FROM execution_artifacts WHERE execution_id IN (SELECT id FROM executions WHERE project_id = ?)", id);
                 jdbcTemplate.update("DELETE FROM step_execution_results WHERE execution_id IN (SELECT id FROM executions WHERE project_id = ?)", id);
                 jdbcTemplate.update("DELETE FROM executions WHERE project_id = ?", id);
+                jdbcTemplate.update("DELETE FROM project_memberships WHERE project_id = ?::uuid", id);
+                jdbcTemplate.update("DELETE FROM projects WHERE id = ?::uuid", id);
                 projectService.unregisterProject(id);
             } catch (Exception ignored) {
             }
@@ -235,7 +237,7 @@ class PlaywrightBrowserExecutionIntegrationTest {
                         new TestStepDto("s-5", "Enter final username", ActionType.SET_TEXT, inputObj.getId(), Map.of("text", "OpenAutomate_Tester")),
                         new TestStepDto("s-6", "Click submit button", ActionType.CLICK, buttonObj.getId(), Map.of()),
                         new TestStepDto("s-7", "Verify status text contains", ActionType.VERIFY_TEXT, statusObj.getId(), Map.of("expectedText", "Submitted")),
-                        new TestStepDto("s-8", "Verify status exact match", ActionType.VERIFY_TEXT_EQUALS, statusObj.getId(), Map.of("expectedText", "Submitted: OpenAutomate_Tester"))
+                        new TestStepDto("s-8", "Verify status exact match", ActionType.VERIFY_TEXT, statusObj.getId(), Map.of("expectedText", "Submitted: OpenAutomate_Tester", "comparisonMode", "EQUALS"))
                 )
         ));
 
@@ -293,7 +295,7 @@ class PlaywrightBrowserExecutionIntegrationTest {
                 List.of("negative"),
                 List.of(
                         new TestStepDto("s-1", "Navigate to page", ActionType.OPEN_URL, null, Map.of("url", targetUrl)),
-                        new TestStepDto("s-2", "Assert non-matching text", ActionType.VERIFY_TEXT_EQUALS, statusObj.getId(), Map.of("expectedText", "NonExistentValue")),
+                        new TestStepDto("s-2", "Assert non-matching text", ActionType.VERIFY_TEXT, statusObj.getId(), Map.of("expectedText", "NonExistentValue", "comparisonMode", "EQUALS")),
                         new TestStepDto("s-3", "Follow-up step should be skipped", ActionType.OPEN_URL, null, Map.of("url", targetUrl))
                 )
         ));
@@ -353,7 +355,7 @@ class PlaywrightBrowserExecutionIntegrationTest {
                 List.of(
                         new TestStepDto("s-1", "Navigate to fixture", ActionType.OPEN_URL, null, Map.of("url", fixtureUrl)),
                         new TestStepDto("s-2", "Click backpack link", ActionType.CLICK, backpackObj.getId(), Map.of()),
-                        new TestStepDto("s-3", "Verify clicked product indicator", ActionType.VERIFY_TEXT_EQUALS, clickedObj.getId(), Map.of("expectedText", "backpack"))
+                        new TestStepDto("s-3", "Verify clicked product indicator", ActionType.VERIFY_TEXT, clickedObj.getId(), Map.of("expectedText", "backpack", "comparisonMode", "EQUALS"))
                 )
         ));
 
@@ -455,7 +457,7 @@ class PlaywrightBrowserExecutionIntegrationTest {
                 List.of(
                         new TestStepDto("s-1", "Navigate to fixture", ActionType.OPEN_URL, null, Map.of("url", fixtureUrl)),
                         new TestStepDto("s-2", "Click bike light", ActionType.CLICK, bikeLightObj.getId(), Map.of()),
-                        new TestStepDto("s-3", "Verify bikelight clicked", ActionType.VERIFY_TEXT_EQUALS, clickedObj.getId(), Map.of("expectedText", "bikelight"))
+                        new TestStepDto("s-3", "Verify bikelight clicked", ActionType.VERIFY_TEXT, clickedObj.getId(), Map.of("expectedText", "bikelight", "comparisonMode", "EQUALS"))
                 )
         ));
 
@@ -513,12 +515,12 @@ class PlaywrightBrowserExecutionIntegrationTest {
                 List.of(
                         new TestStepDto("s-1", "Navigate to sandbox", ActionType.OPEN_URL, null, Map.of("url", targetUrl)),
                         new TestStepDto("s-2", "Select Canada by Value", ActionType.SELECT_OPTION, countryObj.getId(), Map.of("optionValue", "ca")),
-                        new TestStepDto("s-3", "Verify status Selected:ca", ActionType.VERIFY_TEXT_EQUALS, statusObj.getId(), Map.of("expectedText", "Selected:ca")),
+                        new TestStepDto("s-3", "Verify status Selected:ca", ActionType.VERIFY_TEXT, statusObj.getId(), Map.of("expectedText", "Selected:ca", "comparisonMode", "EQUALS")),
                         new TestStepDto("s-4", "Select Mexico by Label", ActionType.SELECT_OPTION, countryObj.getId(), Map.of("optionLabel", "Mexico")),
-                        new TestStepDto("s-5", "Verify status Selected:mx", ActionType.VERIFY_TEXT_EQUALS, statusObj.getId(), Map.of("expectedText", "Selected:mx")),
+                        new TestStepDto("s-5", "Verify status Selected:mx", ActionType.VERIFY_TEXT, statusObj.getId(), Map.of("expectedText", "Selected:mx", "comparisonMode", "EQUALS")),
                         new TestStepDto("s-6", "Type in search box", ActionType.SET_TEXT, searchObj.getId(), Map.of("text", "MyQuery")),
                         new TestStepDto("s-7", "Press Enter key", ActionType.PRESS_KEY, searchObj.getId(), Map.of("key", "Enter")),
-                        new TestStepDto("s-8", "Verify status Key:Enter:MyQuery", ActionType.VERIFY_TEXT_EQUALS, statusObj.getId(), Map.of("expectedText", "Key:Enter:MyQuery"))
+                        new TestStepDto("s-8", "Verify status Key:Enter:MyQuery", ActionType.VERIFY_TEXT, statusObj.getId(), Map.of("expectedText", "Key:Enter:MyQuery", "comparisonMode", "EQUALS"))
                 )
         ));
 

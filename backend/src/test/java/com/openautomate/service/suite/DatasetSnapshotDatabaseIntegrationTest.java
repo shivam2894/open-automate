@@ -97,12 +97,10 @@ class DatasetSnapshotDatabaseIntegrationTest {
             testUser = userRepository.findByEmailIgnoreCase("snapshot-test@openautomate.local").get();
         }
 
-        UsernamePasswordAuthenticationToken auth =
-                new UsernamePasswordAuthenticationToken(
-                        testUser.getEmail(),
-                        null,
-                        List.of(new SimpleGrantedAuthority("ROLE_USER"))
-                );
+        UsernamePasswordAuthenticationToken auth = new UsernamePasswordAuthenticationToken(
+                testUser.getEmail(),
+                null,
+                List.of(new SimpleGrantedAuthority("ROLE_USER")));
         SecurityContextHolder.getContext().setAuthentication(auth);
     }
 
@@ -110,8 +108,12 @@ class DatasetSnapshotDatabaseIntegrationTest {
     void tearDown() {
         for (String id : createdProjectIds) {
             try {
-                jdbcTemplate.update("DELETE FROM execution_artifacts WHERE execution_id IN (SELECT id FROM executions WHERE project_id = ?)", id);
-                jdbcTemplate.update("DELETE FROM step_execution_results WHERE execution_id IN (SELECT id FROM executions WHERE project_id = ?)", id);
+                jdbcTemplate.update(
+                        "DELETE FROM execution_artifacts WHERE execution_id IN (SELECT id FROM executions WHERE project_id = ?)",
+                        id);
+                jdbcTemplate.update(
+                        "DELETE FROM step_execution_results WHERE execution_id IN (SELECT id FROM executions WHERE project_id = ?)",
+                        id);
                 jdbcTemplate.update("DELETE FROM suite_test_case_executions WHERE project_id = ?", id);
                 jdbcTemplate.update("DELETE FROM dataset_execution_snapshots WHERE project_id = ?", id);
                 jdbcTemplate.update("DELETE FROM executions WHERE project_id = ?", id);
@@ -132,8 +134,7 @@ class DatasetSnapshotDatabaseIntegrationTest {
                 projectName,
                 "Project for testing database foreign key snapshot capture",
                 ProjectType.WEB,
-                null
-        ));
+                null));
         String projectId = projDto.getId();
         createdProjectIds.add(projectId);
         Path projectPath = Path.of(projectRegistryService.findById(projectId).orElseThrow().getPath());
@@ -144,9 +145,8 @@ class DatasetSnapshotDatabaseIntegrationTest {
                 "Iterates over data",
                 List.of("data"),
                 List.of(
-                        new TestStepDto("s1", "Open page", ActionType.OPEN_URL, null, Map.of("url", "data:text/html,<h1>Hello ${user}</h1>"))
-                )
-        ));
+                        new TestStepDto("s1", "Open page", ActionType.OPEN_URL, null,
+                                Map.of("url", "data:text/html,<h1>Hello ${user}</h1>")))));
         String testCaseId = tcDto.getId();
 
         // 2. Create a CSV dataset file on disk and save metadata in datasets table
@@ -192,8 +192,7 @@ class DatasetSnapshotDatabaseIntegrationTest {
                 "Verifies snapshot foreign key persistence",
                 List.of("smoke"),
                 FailurePolicy.CONTINUE_ON_FAILURE,
-                List.of(testCaseId)
-        ));
+                List.of(testCaseId)));
         String suiteId = suiteDto.getId();
 
         // Update suite with data provider link
@@ -204,21 +203,21 @@ class DatasetSnapshotDatabaseIntegrationTest {
                 FailurePolicy.CONTINUE_ON_FAILURE,
                 SuiteBrowserMode.ISOLATED,
                 1,
-                List.of(new TestSuiteTestCaseLinkDto(UUID.randomUUID().toString(), testCaseId, 1, new DataProviderConfig(dataset.getId())))
-        ));
+                List.of(new TestSuiteTestCaseLinkDto(UUID.randomUUID().toString(), testCaseId, 1,
+                        new DataProviderConfig(dataset.getId())))));
 
         // 4. Start Suite Execution
         SuiteExecutionResponse response = suiteExecutionService.startSuiteExecution(
                 projectId,
                 suiteId,
-                new StartSuiteExecutionRequest()
-        );
+                new StartSuiteExecutionRequest());
 
         assertThat(response).isNotNull();
         assertThat(response.getSuiteExecutionId()).isNotBlank();
         String execId = response.getSuiteExecutionId();
 
-        // 5. Verify that suite_executions was pre-persisted and foreign key constraint was satisfied
+        // 5. Verify that suite_executions was pre-persisted and foreign key constraint
+        // was satisfied
         SuiteExecutionEntity suiteEntity = suiteExecutionRepository.findById(execId).orElse(null);
         assertThat(suiteEntity).isNotNull();
         assertThat(suiteEntity.getId()).isEqualTo(execId);

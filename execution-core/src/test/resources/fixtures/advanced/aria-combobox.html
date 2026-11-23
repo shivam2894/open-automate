@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>ARIA Combobox & Custom Dropdown Fixture</title>
+    <style>
+        body { font-family: sans-serif; padding: 20px; }
+        .combobox-container { position: relative; width: 300px; margin-bottom: 24px; }
+        .combobox-input { width: 100%; padding: 8px; box-sizing: border-box; }
+        .options-list { display: none; position: absolute; top: 100%; left: 0; right: 0; background: #fff; border: 1px solid #ccc; list-style: none; margin: 0; padding: 0; z-index: 100; max-height: 200px; overflow-y: auto; }
+        .options-list.open { display: block; }
+        .option-item { padding: 8px 12px; cursor: pointer; }
+        .option-item:hover, .option-item.focused { background: #e6f7ff; }
+        .option-item[aria-selected="true"] { background: #1890ff; color: white; font-weight: bold; }
+        .option-item[aria-disabled="true"] { color: #aaa; cursor: not-allowed; background: #f5f5f5; }
+        .token-container { display: flex; flex-wrap: wrap; gap: 4px; border: 1px solid #ccc; padding: 4px; min-height: 38px; }
+        .token-chip { display: inline-flex; align-items: center; background: #e0e0e0; padding: 2px 8px; border-radius: 4px; font-size: 13px; }
+        .token-remove { margin-left: 6px; cursor: pointer; font-weight: bold; }
+        .portal-wrapper { position: fixed; bottom: 20px; right: 20px; width: 250px; }
+    </style>
+</head>
+<body>
+    <h1>OpenAutomate Phase 9: Combobox & Dropdown Test Fixture</h1>
+
+    <!-- 1. Standard W3C ARIA 1.2 Combobox with popup listbox -->
+    <div class="combobox-container" id="w3c-combobox-wrapper">
+        <label for="w3c-cb-input">Country Select:</label>
+        <input id="w3c-cb-input" role="combobox" class="combobox-input" aria-expanded="false" aria-controls="w3c-listbox" aria-haspopup="listbox" autocomplete="off" placeholder="Choose country..." />
+        <ul id="w3c-listbox" role="listbox" class="options-list">
+            <li id="opt-us" role="option" class="option-item" aria-selected="false">United States</li>
+            <li id="opt-ca" role="option" class="option-item" aria-selected="false">Canada</li>
+            <li id="opt-uk" role="option" class="option-item" aria-selected="false">United Kingdom</li>
+            <li id="opt-de" role="option" class="option-item" aria-selected="false">Germany</li>
+            <li id="opt-in" role="option" class="option-item" aria-selected="false">India</li>
+            <li id="opt-disabled" role="option" class="option-item" aria-disabled="true" aria-selected="false">North Korea (Disabled)</li>
+        </ul>
+    </div>
+
+    <!-- 2. Searchable Autocomplete Combobox -->
+    <div class="combobox-container" id="search-combobox-wrapper">
+        <label for="search-input">Searchable Fruits:</label>
+        <input id="search-input" role="combobox" class="combobox-input" aria-expanded="false" aria-controls="search-listbox" aria-haspopup="listbox" placeholder="Type fruit name..." />
+        <ul id="search-listbox" role="listbox" class="options-list">
+            <li id="fruit-apple" role="option" class="option-item" aria-selected="false">Apple</li>
+            <li id="fruit-apricot" role="option" class="option-item" aria-selected="false">Apricot</li>
+            <li id="fruit-banana" role="option" class="option-item" aria-selected="false">Banana</li>
+            <li id="fruit-blueberry" role="option" class="option-item" aria-selected="false">Blueberry</li>
+            <li id="fruit-cherry" role="option" class="option-item" aria-selected="false">Cherry</li>
+        </ul>
+    </div>
+
+    <!-- 3. Multi-Select Token Dropdown -->
+    <div class="combobox-container" id="multi-combobox-wrapper">
+        <label>Multi-select Skills:</label>
+        <div id="multi-trigger" role="combobox" aria-expanded="false" aria-controls="multi-listbox" aria-haspopup="listbox" tabindex="0">
+            <div id="multi-tokens" class="token-container"></div>
+            <button id="clear-skills-btn" type="button" aria-label="Clear all">Clear</button>
+        </div>
+        <ul id="multi-listbox" role="listbox" class="options-list" aria-multiselectable="true">
+            <li id="skill-java" role="option" class="option-item" aria-selected="false">Java</li>
+            <li id="skill-python" role="option" class="option-item" aria-selected="false">Python</li>
+            <li id="skill-typescript" role="option" class="option-item" aria-selected="false">TypeScript</li>
+            <li id="skill-playwright" role="option" class="option-item" aria-selected="false">Playwright</li>
+            <li id="skill-rust" role="option" class="option-item" aria-selected="false">Rust</li>
+        </ul>
+    </div>
+
+    <!-- 4. Portal-Rendered Dropdown (options list in detached body portal) -->
+    <div class="combobox-container" id="portal-combobox-wrapper">
+        <button id="portal-trigger" type="button" role="combobox" aria-expanded="false" aria-controls="portal-listbox-overlay" aria-haspopup="listbox">
+            Select Organization
+        </button>
+    </div>
+    <div id="portal-container" class="portal-wrapper">
+        <ul id="portal-listbox-overlay" role="listbox" class="options-list">
+            <li id="org-acme" role="option" class="option-item" aria-selected="false">Acme Corp</li>
+            <li id="org-globex" role="option" class="option-item" aria-selected="false">Globex International</li>
+            <li id="org-stark" role="option" class="option-item" aria-selected="false">Stark Industries</li>
+        </ul>
+    </div>
+
+    <!-- 5. Ambiguous Options Combobox (Identical labels to test ambiguity detection) -->
+    <div class="combobox-container" id="ambiguous-combobox-wrapper">
+        <input id="ambiguous-input" role="combobox" class="combobox-input" aria-expanded="false" aria-controls="ambiguous-listbox" aria-haspopup="listbox" placeholder="Select duplicate..." />
+        <ul id="ambiguous-listbox" role="listbox" class="options-list">
+            <li id="ambig-1" role="option" class="option-item" aria-selected="false">Duplicate Label</li>
+            <li id="ambig-2" role="option" class="option-item" aria-selected="false">Duplicate Label</li>
+            <li id="ambig-3" role="option" class="option-item" aria-selected="false">Unique Label</li>
+        </ul>
+    </div>
+
+    <!-- 6. Native HTML Select Element -->
+    <div class="combobox-container">
+        <label for="native-select">Native Single Select:</label>
+        <select id="native-select">
+            <option value="volvo">Volvo</option>
+            <option value="saab">Saab</option>
+            <option value="mercedes">Mercedes</option>
+            <option value="audi">Audi</option>
+        </select>
+    </div>
+
+    <script>
+        // 1. Setup W3C Combobox
+        const w3cInput = document.getElementById('w3c-cb-input');
+        const w3cList = document.getElementById('w3c-listbox');
+        w3cInput.addEventListener('click', () => {
+            const open = w3cList.classList.toggle('open');
+            w3cInput.setAttribute('aria-expanded', String(open));
+        });
+        w3cList.querySelectorAll('[role="option"]').forEach(opt => {
+            opt.addEventListener('click', () => {
+                if (opt.getAttribute('aria-disabled') === 'true') return;
+                w3cList.querySelectorAll('[role="option"]').forEach(o => o.setAttribute('aria-selected', 'false'));
+                opt.setAttribute('aria-selected', 'true');
+                w3cInput.value = opt.innerText;
+                w3cList.classList.remove('open');
+                w3cInput.setAttribute('aria-expanded', 'false');
+            });
+        });
+
+        // 2. Setup Searchable Combobox
+        const searchInput = document.getElementById('search-input');
+        const searchList = document.getElementById('search-listbox');
+        searchInput.addEventListener('click', () => {
+            searchList.classList.add('open');
+            searchInput.setAttribute('aria-expanded', 'true');
+        });
+        searchInput.addEventListener('input', () => {
+            const q = searchInput.value.toLowerCase();
+            searchList.querySelectorAll('.option-item').forEach(opt => {
+                const match = opt.innerText.toLowerCase().includes(q);
+                opt.style.display = match ? 'block' : 'none';
+            });
+        });
+        searchList.querySelectorAll('.option-item').forEach(opt => {
+            opt.addEventListener('click', () => {
+                searchList.querySelectorAll('.option-item').forEach(o => o.setAttribute('aria-selected', 'false'));
+                opt.setAttribute('aria-selected', 'true');
+                searchInput.value = opt.innerText;
+                searchList.classList.remove('open');
+                searchInput.setAttribute('aria-expanded', 'false');
+            });
+        });
+
+        // 3. Setup Multi-Select Combobox
+        const multiTrigger = document.getElementById('multi-trigger');
+        const multiList = document.getElementById('multi-listbox');
+        const multiTokens = document.getElementById('multi-tokens');
+        const clearBtn = document.getElementById('clear-skills-btn');
+
+        multiTrigger.addEventListener('click', (e) => {
+            if (e.target === clearBtn || e.target.classList.contains('token-remove')) return;
+            const open = multiList.classList.toggle('open');
+            multiTrigger.setAttribute('aria-expanded', String(open));
+        });
+
+        function renderTokens() {
+            multiTokens.innerHTML = '';
+            multiList.querySelectorAll('.option-item[aria-selected="true"]').forEach(opt => {
+                const chip = document.createElement('span');
+                chip.className = 'token-chip';
+                chip.textContent = opt.innerText;
+                const rem = document.createElement('span');
+                rem.className = 'token-remove';
+                rem.textContent = '×';
+                rem.setAttribute('aria-label', 'Remove ' + opt.innerText);
+                rem.addEventListener('click', (ev) => {
+                    ev.stopPropagation();
+                    opt.setAttribute('aria-selected', 'false');
+                    renderTokens();
+                });
+                chip.appendChild(rem);
+                multiTokens.appendChild(chip);
+            });
+        }
+
+        multiList.querySelectorAll('.option-item').forEach(opt => {
+            opt.addEventListener('click', () => {
+                const cur = opt.getAttribute('aria-selected') === 'true';
+                opt.setAttribute('aria-selected', String(!cur));
+                renderTokens();
+            });
+        });
+
+        clearBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            multiList.querySelectorAll('.option-item').forEach(o => o.setAttribute('aria-selected', 'false'));
+            renderTokens();
+        });
+
+        // 4. Setup Portal Combobox
+        const portalTrigger = document.getElementById('portal-trigger');
+        const portalList = document.getElementById('portal-listbox-overlay');
+        portalTrigger.addEventListener('click', () => {
+            const open = portalList.classList.toggle('open');
+            portalTrigger.setAttribute('aria-expanded', String(open));
+        });
+        portalList.querySelectorAll('.option-item').forEach(opt => {
+            opt.addEventListener('click', () => {
+                portalList.querySelectorAll('.option-item').forEach(o => o.setAttribute('aria-selected', 'false'));
+                opt.setAttribute('aria-selected', 'true');
+                portalTrigger.innerText = opt.innerText;
+                portalList.classList.remove('open');
+                portalTrigger.setAttribute('aria-expanded', 'false');
+            });
+        });
+
+        // 5. Setup Ambiguous Combobox
+        const ambigInput = document.getElementById('ambiguous-input');
+        const ambigList = document.getElementById('ambiguous-listbox');
+        ambigInput.addEventListener('click', () => {
+            const open = ambigList.classList.toggle('open');
+            ambigInput.setAttribute('aria-expanded', String(open));
+        });
+        ambigList.querySelectorAll('.option-item').forEach(opt => {
+            opt.addEventListener('click', () => {
+                ambigList.querySelectorAll('.option-item').forEach(o => o.setAttribute('aria-selected', 'false'));
+                opt.setAttribute('aria-selected', 'true');
+                ambigInput.value = opt.innerText;
+                ambigList.classList.remove('open');
+                ambigInput.setAttribute('aria-expanded', 'false');
+            });
+        });
+    </script>
+</body>
+</html>

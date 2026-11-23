@@ -87,6 +87,7 @@ public class TestCaseService {
         testCase.setDescription(request.getDescription() != null ? request.getDescription().trim() : null);
         testCase.setTags(request.getTags() != null ? cleanTags(request.getTags()) : new ArrayList<>());
         testCase.setSteps(steps);
+        testCase.setDataProvider(request.getDataProvider());
         testCase.setCreatedAt(now);
         testCase.setUpdatedAt(now);
 
@@ -191,6 +192,7 @@ public class TestCaseService {
         existing.setDescription(request.getDescription() != null ? request.getDescription().trim() : null);
         existing.setTags(request.getTags() != null ? cleanTags(request.getTags()) : new ArrayList<>());
         existing.setSteps(updatedSteps);
+        existing.setDataProvider(request.getDataProvider());
         existing.setUpdatedAt(Instant.now().toString());
 
         if (gitRepositoryService != null) {
@@ -443,6 +445,7 @@ public class TestCaseService {
                 tc.getUpdatedAt()
         );
         res.setImportReceipt(tc.getImportReceipt());
+        res.setDataProvider(tc.getDataProvider());
         return res;
     }
 }

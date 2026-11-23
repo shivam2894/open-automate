@@ -13,6 +13,8 @@ public class ExecutionRequest {
     private Boolean screenshotBeforeStep = false;
     private Boolean screenshotAfterStep = false;
     private Boolean fullPageScreenshot = false;
+    private Boolean recordVideo = false;
+    private Boolean captureConsoleLogs = false;
     private com.openautomate.model.execution.TraceRecordingMode traceMode = com.openautomate.model.execution.TraceRecordingMode.ON_FAILURE;
     private String executionId;
     private String suiteExecutionId;
@@ -249,5 +251,31 @@ public class ExecutionRequest {
 
     public void setBrowserEngine(com.openautomate.model.execution.BrowserEngine browserEngine) {
         setBrowser(browserEngine);
+    }
+
+    private String parentExecutionId;
+
+    public String getParentExecutionId() {
+        return parentExecutionId;
+    }
+
+    public void setParentExecutionId(String parentExecutionId) {
+        this.parentExecutionId = parentExecutionId;
+    }
+
+    public Boolean getRecordVideo() {
+        return recordVideo != null ? recordVideo : false;
+    }
+
+    public void setRecordVideo(Boolean recordVideo) {
+        this.recordVideo = recordVideo;
+    }
+
+    public Boolean getCaptureConsoleLogs() {
+        return captureConsoleLogs != null ? captureConsoleLogs : false;
+    }
+
+    public void setCaptureConsoleLogs(Boolean captureConsoleLogs) {
+        this.captureConsoleLogs = captureConsoleLogs;
     }
 }

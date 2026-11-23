@@ -23,6 +23,7 @@ public class TestObject {
     private String category;
     private TargetScope targetScope = TargetScope.ROOT_DOCUMENT;
     private boolean isIframeContainer = false;
+    private Boolean isSensitive = false;
     private List<FrameAncestryEntry> frameAncestry = new ArrayList<>();
     private List<TestObjectLocator> locators = new ArrayList<>();
     private String createdAt;
@@ -119,6 +120,14 @@ public class TestObject {
 
     public void setIframeContainer(boolean iframeContainer) {
         this.isIframeContainer = iframeContainer;
+    }
+
+    public Boolean getIsSensitive() {
+        return isSensitive != null && isSensitive;
+    }
+
+    public void setIsSensitive(Boolean isSensitive) {
+        this.isSensitive = isSensitive != null ? isSensitive : false;
     }
 
     public List<FrameAncestryEntry> getFrameAncestry() {

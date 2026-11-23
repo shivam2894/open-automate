@@ -301,7 +301,8 @@ public class RecordedTestCaseImportService {
                 // For SELECT_CUSTOM_OPTION, trigger locators are in stepDto
                 if (stepDto.getLocators() != null && !stepDto.getLocators().isEmpty()) {
                     String triggerId = resolveOrCreateTestObject(stepDto, projectPath, repo, headTree, objectsDir,
-                            request.getImportOperationId(), existingObjects, usedNames, createdObjectIds, reusedObjectIds,
+                            request.getImportOperationId(), existingObjects, usedNames, createdObjectIds,
+                            reusedObjectIds,
                             createdSummaries, reusedSummaries);
                     Map<String, Object> modifiableParams = stepDto.getParameters() != null
                             ? new LinkedHashMap<>(stepDto.getParameters())
@@ -309,10 +310,12 @@ public class RecordedTestCaseImportService {
                     modifiableParams.put("triggerObjectId", triggerId);
                     stepDto.setParameters(modifiableParams);
                 }
-            } else if (action == ActionType.PRESS_KEY || action == ActionType.SCROLL_PAGE || action == ActionType.HANDLE_DIALOG) {
+            } else if (action == ActionType.PRESS_KEY || action == ActionType.SCROLL_PAGE
+                    || action == ActionType.HANDLE_DIALOG) {
                 if (stepDto.getLocators() != null && !stepDto.getLocators().isEmpty()) {
                     targetObjectId = resolveOrCreateTestObject(stepDto, projectPath, repo, headTree, objectsDir,
-                            request.getImportOperationId(), existingObjects, usedNames, createdObjectIds, reusedObjectIds,
+                            request.getImportOperationId(), existingObjects, usedNames, createdObjectIds,
+                            reusedObjectIds,
                             createdSummaries, reusedSummaries);
                 }
             }
@@ -332,7 +335,8 @@ public class RecordedTestCaseImportService {
                     destStep.setAction("DRAG_TO");
 
                     String destId = resolveOrCreateTestObject(destStep, projectPath, repo, headTree, objectsDir,
-                            request.getImportOperationId(), existingObjects, usedNames, createdObjectIds, reusedObjectIds,
+                            request.getImportOperationId(), existingObjects, usedNames, createdObjectIds,
+                            reusedObjectIds,
                             createdSummaries, reusedSummaries);
                     Map<String, Object> modifiableParams = stepDto.getParameters() != null
                             ? new LinkedHashMap<>(stepDto.getParameters())
@@ -513,7 +517,8 @@ public class RecordedTestCaseImportService {
                 }
             }
 
-            // Deduplicate redundant generic CLICK steps generated during a physical double-click (up to 2 clicks on same target)
+            // Deduplicate redundant generic CLICK steps generated during a physical
+            // double-click (up to 2 clicks on same target)
             if ("DOUBLE_CLICK".equals(action) && !normalized.isEmpty()) {
                 int removed = 0;
                 while (!normalized.isEmpty() && removed < 2
@@ -525,10 +530,15 @@ public class RecordedTestCaseImportService {
                 }
             }
 
-            // Deduplicate redundant CLICK when semantic action exists (CHECK, UNCHECK, SELECT_RADIO, SELECT_OPTION, SET_RANGE_VALUE, SET_COLOR, SET_DATE_TIME)
+            // Deduplicate redundant CLICK when semantic action exists (CHECK, UNCHECK,
+            // SELECT_RADIO, SELECT_OPTION, SET_RANGE_VALUE, SET_COLOR, SET_DATE_TIME, Phase
+            // 9 actions)
             boolean isSemanticFormAction = "CHECK".equals(action) || "UNCHECK".equals(action) ||
                     "SELECT_RADIO".equals(action) || "SELECT_OPTION".equals(action) ||
-                    "SET_RANGE_VALUE".equals(action) || "SET_COLOR".equals(action) || "SET_DATE_TIME".equals(action);
+                    "SET_RANGE_VALUE".equals(action) || "SET_COLOR".equals(action) || "SET_DATE_TIME".equals(action) ||
+                    "SELECT_COMBOBOX_OPTION".equals(action) || "SELECT_CALENDAR_DATE".equals(action) ||
+                    "SET_SLIDER_VALUE".equals(action) || "INTERACT_TABLE_CELL".equals(action) ||
+                    "EXPAND_TREE_NODE".equals(action) || "SELECT_TREE_NODE".equals(action);
 
             if (isSemanticFormAction && !normalized.isEmpty()) {
                 ImportRecordedTestStepDto prev = normalized.get(normalized.size() - 1);
@@ -541,7 +551,11 @@ public class RecordedTestCaseImportService {
                 String prevAct = prev.getAction() != null ? prev.getAction().toUpperCase().trim() : "";
                 boolean prevIsSemantic = "CHECK".equals(prevAct) || "UNCHECK".equals(prevAct) ||
                         "SELECT_RADIO".equals(prevAct) || "SELECT_OPTION".equals(prevAct) ||
-                        "SET_RANGE_VALUE".equals(prevAct) || "SET_COLOR".equals(prevAct) || "SET_DATE_TIME".equals(prevAct);
+                        "SET_RANGE_VALUE".equals(prevAct) || "SET_COLOR".equals(prevAct)
+                        || "SET_DATE_TIME".equals(prevAct) ||
+                        "SELECT_COMBOBOX_OPTION".equals(prevAct) || "SELECT_CALENDAR_DATE".equals(prevAct) ||
+                        "SET_SLIDER_VALUE".equals(prevAct) || "INTERACT_TABLE_CELL".equals(prevAct) ||
+                        "EXPAND_TREE_NODE".equals(prevAct) || "SELECT_TREE_NODE".equals(prevAct);
                 if (prevIsSemantic && isSameStepTarget(prev, curr)) {
                     log.info("Discarding redundant generic CLICK step following semantic {} on same target.", prevAct);
                     continue;
@@ -554,8 +568,10 @@ public class RecordedTestCaseImportService {
                     ImportRecordedTestStepDto customStep = new ImportRecordedTestStepDto();
                     customStep.setClientSequence(prev.getClientSequence());
                     customStep.setAction("SELECT_CUSTOM_OPTION");
-                    customStep.setTargetDescription("Custom Dropdown: " + (curr.getTargetDescription() != null ? curr.getTargetDescription() : "option"));
-                    customStep.setSuggestedObjectName(prev.getSuggestedObjectName() != null ? prev.getSuggestedObjectName() : "dropdown_trigger");
+                    customStep.setTargetDescription("Custom Dropdown: "
+                            + (curr.getTargetDescription() != null ? curr.getTargetDescription() : "option"));
+                    customStep.setSuggestedObjectName(
+                            prev.getSuggestedObjectName() != null ? prev.getSuggestedObjectName() : "dropdown_trigger");
                     customStep.setLocators(prev.getLocators());
                     Map<String, Object> customParams = new LinkedHashMap<>();
                     String optText = extractOptionText(curr);
@@ -575,8 +591,10 @@ public class RecordedTestCaseImportService {
     }
 
     private boolean isSameStepTarget(ImportRecordedTestStepDto s1, ImportRecordedTestStepDto s2) {
-        if (s1 == null || s2 == null) return false;
-        if (s1.getLocators() == null || s2.getLocators() == null) return false;
+        if (s1 == null || s2 == null)
+            return false;
+        if (s1.getLocators() == null || s2.getLocators() == null)
+            return false;
         for (ImportLocatorCandidateDto l1 : s1.getLocators()) {
             for (ImportLocatorCandidateDto l2 : s2.getLocators()) {
                 if (l1.getStrategy() != null && l1.getStrategy().equalsIgnoreCase(l2.getStrategy())) {
@@ -590,7 +608,8 @@ public class RecordedTestCaseImportService {
     }
 
     private boolean isDropdownTrigger(ImportRecordedTestStepDto step) {
-        if (step == null) return false;
+        if (step == null)
+            return false;
         String desc = step.getTargetDescription() != null ? step.getTargetDescription().toLowerCase() : "";
         String objName = step.getSuggestedObjectName() != null ? step.getSuggestedObjectName().toLowerCase() : "";
         if (desc.contains("combobox") || desc.contains("dropdown") || desc.contains("select") ||
@@ -610,7 +629,8 @@ public class RecordedTestCaseImportService {
     }
 
     private boolean isDropdownOption(ImportRecordedTestStepDto step) {
-        if (step == null) return false;
+        if (step == null)
+            return false;
         String desc = step.getTargetDescription() != null ? step.getTargetDescription().toLowerCase() : "";
         if (desc.contains("option") || desc.contains("listbox")) {
             return true;
@@ -629,7 +649,8 @@ public class RecordedTestCaseImportService {
     }
 
     private String extractOptionText(ImportRecordedTestStepDto step) {
-        if (step == null) return null;
+        if (step == null)
+            return null;
         if (step.getParameters() != null && step.getParameters().get("text") != null) {
             return String.valueOf(step.getParameters().get("text")).trim();
         }
@@ -793,7 +814,8 @@ public class RecordedTestCaseImportService {
             case UNCHECK:
                 return "Uncheck " + objName;
             case SET_CHECKED:
-                boolean chk = stepDto.getParameters() != null && Boolean.parseBoolean(String.valueOf(stepDto.getParameters().get("checked")));
+                boolean chk = stepDto.getParameters() != null
+                        && Boolean.parseBoolean(String.valueOf(stepDto.getParameters().get("checked")));
                 return (chk ? "Check " : "Uncheck ") + objName;
             case SELECT_RADIO:
                 return "Select radio " + objName;
@@ -828,10 +850,13 @@ public class RecordedTestCaseImportService {
             case HOVER:
                 return "Hover over " + objName;
             case DRAG_TO:
-                String destObjId = stepDto.getParameters() != null ? (String) stepDto.getParameters().get("destinationObjectId") : null;
+                String destObjId = stepDto.getParameters() != null
+                        ? (String) stepDto.getParameters().get("destinationObjectId")
+                        : null;
                 String destName = "destination";
                 if (destObjId != null) {
-                    destName = objects.stream().filter(o -> o.getId().equals(destObjId)).map(TestObject::getName).findFirst().orElse(destObjId);
+                    destName = objects.stream().filter(o -> o.getId().equals(destObjId)).map(TestObject::getName)
+                            .findFirst().orElse(destObjId);
                 }
                 return "Drag " + objName + " to " + destName;
             case SCROLL_PAGE:
@@ -840,8 +865,10 @@ public class RecordedTestCaseImportService {
                         : "down";
                 return targetObjectId != null ? "Scroll container " + objName : "Scroll page " + dir;
             case UPLOAD_FILE:
-                Map<String, Object> uParams = stepDto.getParameters() != null ? stepDto.getParameters() : Collections.emptyMap();
-                if (Boolean.TRUE.equals(uParams.get("clear")) || "true".equalsIgnoreCase(String.valueOf(uParams.get("clear")))) {
+                Map<String, Object> uParams = stepDto.getParameters() != null ? stepDto.getParameters()
+                        : Collections.emptyMap();
+                if (Boolean.TRUE.equals(uParams.get("clear"))
+                        || "true".equalsIgnoreCase(String.valueOf(uParams.get("clear")))) {
                     return "Clear file selection on " + objName;
                 }
                 String recName = (String) uParams.get("recordedFileName");
@@ -867,6 +894,40 @@ public class RecordedTestCaseImportService {
                 return "Switch to main tab";
             case DOWNLOAD_FILE:
                 return "Download file via " + objName;
+            case SET_CONTENTEDITABLE_TEXT:
+                return "Set rich text on " + objName;
+            case FORMAT_RICH_TEXT:
+                String fCmd = stepDto.getParameters() != null && stepDto.getParameters().get("command") != null
+                        ? String.valueOf(stepDto.getParameters().get("command"))
+                        : "format";
+                return "Format rich text (" + fCmd + ") on " + objName;
+            case SELECT_COMBOBOX_OPTION:
+                String cboQuery = stepDto.getParameters() != null && stepDto.getParameters().get("searchQuery") != null
+                        ? String.valueOf(stepDto.getParameters().get("searchQuery"))
+                        : (stepDto.getParameters() != null && stepDto.getParameters().get("optionText") != null
+                                ? String.valueOf(stepDto.getParameters().get("optionText"))
+                                : "");
+                return !cboQuery.isBlank() ? "Select combobox option '" + cboQuery + "' on " + objName
+                        : "Select combobox option on " + objName;
+            case SELECT_CALENDAR_DATE:
+                String calDate = stepDto.getParameters() != null && stepDto.getParameters().get("date") != null
+                        ? String.valueOf(stepDto.getParameters().get("date"))
+                        : "date";
+                return "Select calendar date (" + calDate + ") on " + objName;
+            case SET_SLIDER_VALUE:
+                Object sVal = stepDto.getParameters() != null ? stepDto.getParameters().get("targetValue") : "";
+                return "Set slider value to " + sVal + " on " + objName;
+            case INTERACT_TABLE_CELL:
+                String cellOp = stepDto.getParameters() != null && stepDto.getParameters().get("operation") != null
+                        ? String.valueOf(stepDto.getParameters().get("operation"))
+                        : "CLICK";
+                return "Interact with table cell (" + cellOp + ") on " + objName;
+            case EXPAND_TREE_NODE:
+                return "Expand tree node on " + objName;
+            case SELECT_TREE_NODE:
+                return "Select tree node on " + objName;
+            case SCROLL_TO_VIRTUAL_ITEM:
+                return "Scroll to virtual item on " + objName;
             default:
                 return action.name() + " on " + objName;
         }
@@ -900,7 +961,8 @@ public class RecordedTestCaseImportService {
                 if (source.containsKey("typingDelayMs")) {
                     try {
                         params.put("typingDelayMs", Integer.parseInt(String.valueOf(source.get("typingDelayMs"))));
-                    } catch (NumberFormatException ignored) {}
+                    } catch (NumberFormatException ignored) {
+                    }
                 }
                 break;
 
@@ -993,6 +1055,35 @@ public class RecordedTestCaseImportService {
                 }
                 if (source.containsKey("unassociated")) {
                     params.put("unassociated", Boolean.parseBoolean(String.valueOf(source.get("unassociated"))));
+                }
+                break;
+
+            case SELECT_COMBOBOX_OPTION:
+                params.putAll(source);
+                if (!params.containsKey("optionText") && params.containsKey("searchQuery")) {
+                    params.put("optionText", params.get("searchQuery"));
+                }
+                if (!params.containsKey("optionText") && params.containsKey("targetText")) {
+                    params.put("optionText", params.get("targetText"));
+                }
+                break;
+
+            case SET_SLIDER_VALUE:
+                params.putAll(source);
+                if (!params.containsKey("value") && params.containsKey("targetValue")) {
+                    params.put("value", params.get("targetValue"));
+                }
+                break;
+
+            case EXPAND_TREE_NODE:
+                params.putAll(source);
+                if (params.containsKey("desiredState") && params.get("desiredState") != null) {
+                    String ds = String.valueOf(params.get("desiredState")).trim().toUpperCase(Locale.ROOT);
+                    if ("EXPANDED".equals(ds))
+                        ds = "EXPAND";
+                    if ("COLLAPSED".equals(ds))
+                        ds = "COLLAPSE";
+                    params.put("desiredState", ds);
                 }
                 break;
 

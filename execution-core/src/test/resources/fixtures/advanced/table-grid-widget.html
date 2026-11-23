@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Table and Grid Test Fixtures</title>
+  <style>
+    body { font-family: sans-serif; padding: 20px; }
+    table, [role="grid"] { border-collapse: collapse; width: 100%; margin-bottom: 30px; }
+    th, td, [role="columnheader"], [role="gridcell"] { border: 1px solid #ccc; padding: 8px 12px; text-align: left; }
+    th, [role="columnheader"] { background: #f4f4f4; }
+    tr.selected, [role="row"].selected { background: #e0f2fe; }
+    .cell-editor { width: 100%; padding: 4px; box-sizing: border-box; }
+  </style>
+</head>
+<body>
+  <h1>Table and Data Grid Widget Fixtures</h1>
+
+  <!-- 1. Standard HTML Table with Editable Cells and Duplicate Text -->
+  <section id="section-html-table">
+    <h2>1. HTML Table</h2>
+    <table id="users-table">
+      <thead>
+        <tr>
+          <th>Select</th>
+          <th>ID</th>
+          <th>User</th>
+          <th>Role</th>
+          <th>Status</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr data-row-key="user-1" id="row-user-1">
+          <td><input type="checkbox" class="row-select" aria-label="Select Alice"></td>
+          <td class="col-id">101</td>
+          <td class="col-user">Alice Smith</td>
+          <td class="col-role" data-editable="true">Admin</td>
+          <td class="col-status">Active</td>
+          <td><button class="edit-btn">Edit</button> <button class="delete-btn">Delete</button></td>
+        </tr>
+        <tr data-row-key="user-2" id="row-user-2">
+          <td><input type="checkbox" class="row-select" aria-label="Select Bob"></td>
+          <td class="col-id">102</td>
+          <td class="col-user">Bob Jones</td>
+          <td class="col-role" data-editable="true">Developer</td>
+          <td class="col-status">Pending</td>
+          <td><button class="edit-btn">Edit</button> <button class="delete-btn">Delete</button></td>
+        </tr>
+        <tr data-row-key="user-3" id="row-user-3">
+          <td><input type="checkbox" class="row-select" aria-label="Select Charlie"></td>
+          <td class="col-id">103</td>
+          <td class="col-user">Charlie Brown</td>
+          <td class="col-role" data-editable="true">Viewer</td>
+          <td class="col-status">Active</td>
+          <td><button class="edit-btn">Edit</button> <button class="delete-btn">Delete</button></td>
+        </tr>
+        <tr data-row-key="user-4" id="row-user-4">
+          <td><input type="checkbox" class="row-select" aria-label="Select Charlie Duplicate"></td>
+          <td class="col-id">104</td>
+          <td class="col-user">Charlie Brown</td>
+          <td class="col-role" data-editable="true">Editor</td>
+          <td class="col-status">Disabled</td>
+          <td><button class="edit-btn">Edit</button> <button class="delete-btn">Delete</button></td>
+        </tr>
+      </tbody>
+    </table>
+  </section>
+
+  <!-- 2. W3C ARIA Data Grid -->
+  <section id="section-aria-grid">
+    <h2>2. W3C ARIA Data Grid</h2>
+    <div id="aria-grid" role="grid" aria-label="Projects Grid">
+      <div role="rowgroup">
+        <div role="row">
+          <div role="columnheader">Project ID</div>
+          <div role="columnheader">Project Name</div>
+          <div role="columnheader">Budget</div>
+          <div role="columnheader">Lead</div>
+        </div>
+      </div>
+      <div role="rowgroup">
+        <div role="row" data-row-key="proj-alpha">
+          <div role="gridcell">PRJ-01</div>
+          <div role="gridcell" class="editable-gridcell">Alpha Core</div>
+          <div role="gridcell">$50,000</div>
+          <div role="gridcell">Alice</div>
+        </div>
+        <div role="row" data-row-key="proj-beta">
+          <div role="gridcell">PRJ-02</div>
+          <div role="gridcell" class="editable-gridcell">Beta Portal</div>
+          <div role="gridcell">$75,000</div>
+          <div role="gridcell">Bob</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. Broken Table for Negative Commit Testing -->
+  <section id="section-broken-table">
+    <h2>3. Broken Table (Rejects Commits)</h2>
+    <table id="broken-table">
+      <thead>
+        <tr>
+          <th>Key</th>
+          <th>Value</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>SettingA</td>
+          <td id="broken-cell" data-broken="true">InitialValue</td>
+        </tr>
+      </tbody>
+    </table>
+  </section>
+
+  <!-- 4. Framework-Controlled Grid Fixture (e.g. React/AG Grid mock) -->
+  <section id="section-framework-grid">
+    <h2>4. Framework-Controlled Grid</h2>
+    <div id="framework-grid" role="grid" aria-label="Framework Grid">
+      <div role="rowgroup">
+        <div role="row">
+          <div role="columnheader">Product</div>
+          <div role="columnheader">Price</div>
+          <div role="columnheader">Stock</div>
+        </div>
+      </div>
+      <div role="rowgroup">
+        <div role="row" data-row-key="prod-1">
+          <div role="gridcell" class="fw-cell">Widget A</div>
+          <div role="gridcell" class="fw-editable" id="fw-cell-price">$19.99</div>
+          <div role="gridcell" class="fw-cell">100</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5. Reverting Cell Table (Optimistic update that subsequently reverts) -->
+  <section id="section-reverting-table">
+    <h2>5. Reverting Table (Simulated Asynchronous Rollback)</h2>
+    <table id="reverting-table">
+      <thead>
+        <tr>
+          <th>Metric</th>
+          <th>Score</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Reliability</td>
+          <td id="reverting-cell" data-editable-reverting="true">95</td>
+        </tr>
+      </tbody>
+    </table>
+  </section>
+
+  <!-- 6. Validation Failure Table (Rejects invalid value and keeps active editor open) -->
+  <section id="section-validation-table">
+    <h2>6. Validation Failure Table</h2>
+    <table id="validation-table">
+      <thead>
+        <tr>
+          <th>Field</th>
+          <th>Quantity</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Stock</td>
+          <td id="validation-cell" data-editable-validation="true">10</td>
+        </tr>
+      </tbody>
+    </table>
+  </section>
+
+  <script>
+    // Validation failure cell: rejects non-positive numbers, sets aria-invalid and keeps editor open
+    const valCell = document.getElementById('validation-cell');
+    if (valCell) {
+      valCell.addEventListener('dblclick', function() {
+        if (valCell.querySelector('input')) return;
+        const origVal = valCell.innerText.trim();
+        const inp = document.createElement('input');
+        inp.type = 'text';
+        inp.className = 'cell-editor';
+        inp.value = origVal;
+        valCell.innerText = '';
+        valCell.appendChild(inp);
+        inp.focus();
+
+        const validateAndCommit = () => {
+          const num = parseInt(inp.value.trim(), 10);
+          if (isNaN(num) || num <= 0) {
+            inp.setAttribute('aria-invalid', 'true');
+            inp.classList.add('is-invalid');
+            // Editor remains open and active without committing to cell.innerText
+            return;
+          }
+          valCell.innerText = inp.value.trim();
+        };
+
+        inp.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') validateAndCommit();
+          else if (e.key === 'Escape') valCell.innerText = origVal;
+        });
+        inp.addEventListener('blur', () => {
+          if (valCell.contains(inp)) validateAndCommit();
+        });
+      });
+    }
+    // Framework-controlled grid editing
+    const fwCell = document.getElementById('fw-cell-price');
+    if (fwCell) {
+      fwCell.addEventListener('dblclick', function() {
+        if (fwCell.querySelector('input')) return;
+        const current = fwCell.innerText.trim();
+        const inp = document.createElement('input');
+        inp.type = 'text';
+        inp.className = 'cell-editor';
+        inp.value = current;
+        fwCell.innerText = '';
+        fwCell.appendChild(inp);
+        inp.focus();
+        inp.select();
+
+        inp.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') {
+            fwCell.innerText = inp.value.trim();
+          } else if (e.key === 'Escape') {
+            fwCell.innerText = current;
+          }
+        });
+        inp.addEventListener('blur', () => {
+          if (fwCell.contains(inp)) {
+            fwCell.innerText = inp.value.trim();
+          }
+        });
+      });
+    }
+
+    // Reverting cell: accepts input, but reverts after 80ms
+    const revCell = document.getElementById('reverting-cell');
+    if (revCell) {
+      revCell.addEventListener('dblclick', function() {
+        if (revCell.querySelector('input')) return;
+        const originalVal = revCell.innerText.trim();
+        const inp = document.createElement('input');
+        inp.type = 'text';
+        inp.className = 'cell-editor';
+        inp.value = originalVal;
+        revCell.innerText = '';
+        revCell.appendChild(inp);
+        inp.focus();
+
+        const commit = () => {
+          const typed = inp.value.trim();
+          revCell.innerText = typed; // Initially displays new value
+          setTimeout(() => {
+            revCell.innerText = originalVal; // Reverts back!
+          }, 80);
+        };
+
+        inp.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') commit();
+          else if (e.key === 'Escape') revCell.innerText = originalVal;
+        });
+        inp.addEventListener('blur', () => {
+          if (revCell.contains(inp)) commit();
+        });
+      });
+    }
+
+    // Inline editing behavior on double click for users-table
+    document.querySelectorAll('#users-table td[data-editable="true"]').forEach(cell => {
+      cell.addEventListener('dblclick', function() {
+        if (cell.querySelector('input')) return;
+        const currentVal = cell.innerText.trim();
+        const input = document.createElement('input');
+        input.type = 'text';
+        input.className = 'cell-editor';
+        input.value = currentVal;
+        cell.innerText = '';
+        cell.appendChild(input);
+        input.focus();
+        input.select();
+
+        const commit = () => {
+          const newVal = input.value.trim();
+          cell.innerText = newVal;
+          cell.dispatchEvent(new Event('cell-committed', { bubbles: true }));
+        };
+
+        input.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') {
+            commit();
+          } else if (e.key === 'Escape') {
+            input.dataset.cancelled = 'true';
+            cell.innerText = currentVal;
+          }
+        });
+
+        input.addEventListener('blur', () => {
+          if (input.dataset.cancelled !== 'true' && cell.contains(input)) {
+            commit();
+          }
+        });
+      });
+    });
+
+    // ARIA Grid editable cell
+    document.querySelectorAll('#aria-grid .editable-gridcell').forEach(cell => {
+      cell.addEventListener('dblclick', function() {
+        if (cell.querySelector('input')) return;
+        const currentVal = cell.innerText.trim();
+        const input = document.createElement('input');
+        input.type = 'text';
+        input.value = currentVal;
+        cell.innerText = '';
+        cell.appendChild(input);
+        input.focus();
+
+        input.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') {
+            cell.innerText = input.value.trim();
+          }
+        });
+      });
+    });
+
+    // Broken table: mounts input but discards value on Enter
+    const brokenCell = document.getElementById('broken-cell');
+    if (brokenCell) {
+      brokenCell.addEventListener('dblclick', function() {
+        if (brokenCell.querySelector('input')) return;
+        const input = document.createElement('input');
+        input.type = 'text';
+        input.value = 'InitialValue';
+        brokenCell.innerText = '';
+        brokenCell.appendChild(input);
+        input.focus();
+        input.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') {
+            // Refuses to commit: reverts to InitialValue
+            brokenCell.innerText = 'InitialValue';
+          }
+        });
+      });
+    }
+  </script>
+</body>
+</html>

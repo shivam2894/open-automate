@@ -110,7 +110,17 @@ class PlaywrightFrameResolutionTest {
         }
 
         locatorResolver = new PlaywrightLocatorResolver();
-        stepExecutor = new StepExecutor(locatorResolver, new NetworkSafetyValidator(true));
+        NetworkSafetyValidator validator = new NetworkSafetyValidator(true);
+        stepExecutor = new StepExecutor(
+                locatorResolver,
+                validator,
+                new ProjectResourcePathValidator(),
+                null,
+                new com.openautomate.service.execution.wait.WaitActionHandler(new com.openautomate.service.execution.wait.WaitConditionEvaluator(), locatorResolver),
+                new com.openautomate.service.execution.assertion.AssertionActionHandler(locatorResolver),
+                new com.openautomate.service.execution.advanced.AdvancedElementDispatcher(locatorResolver),
+                new com.openautomate.service.execution.advanced.NetworkRouteStrategyHandler(validator),
+                new com.openautomate.service.execution.advanced.BrowserPermissionStrategyHandler(new com.openautomate.service.data.VariableInterpolator()));
     }
 
     @AfterAll

@@ -9,6 +9,7 @@ import {
   Info,
   Globe,
   Cpu,
+  Video,
 } from 'lucide-react';
 import { BrowserEngine } from '../../types';
 import {
@@ -378,6 +379,51 @@ export const ExecutionSettingsModal: React.FC<ExecutionSettingsModalProps> = ({
             </label>
           </div>
 
+          {/* Section 5: Video Recording & Diagnostics (Phase 10) */}
+          <div className="space-y-3 pt-2 border-t border-slate-800">
+            <div className="flex items-center justify-between">
+              <label className="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
+                <Video className="w-4 h-4 text-purple-400" />
+                <span>Video Recording &amp; Diagnostics</span>
+              </label>
+              <span className="text-[11px] font-mono px-2 py-0.5 rounded bg-purple-950/60 text-purple-300 border border-purple-700/40">
+                PHASE 10
+              </span>
+            </div>
+
+            {/* recordVideo */}
+            <label className="flex items-start justify-between gap-3 p-3 rounded-xl bg-slate-800/50 border border-slate-700/70 hover:bg-slate-800 cursor-pointer transition-colors">
+              <div className="space-y-0.5">
+                <div className="text-xs font-semibold text-white">Record Execution Video (1280x720 WebM)</div>
+                <p className="text-[11px] text-slate-400 leading-snug">
+                  Captures deterministic 1280x720 WebM video recordings of browser execution, including primary tab and popups.
+                </p>
+              </div>
+              <input
+                type="checkbox"
+                checked={Boolean(settings.recordVideo)}
+                onChange={() => handleToggle('recordVideo' as any)}
+                className="mt-0.5 w-4 h-4 rounded border-slate-600 bg-slate-700 text-brand-600 focus:ring-brand-500"
+              />
+            </label>
+
+            {/* captureConsoleLogs */}
+            <label className="flex items-start justify-between gap-3 p-3 rounded-xl bg-slate-800/50 border border-slate-700/70 hover:bg-slate-800 cursor-pointer transition-colors">
+              <div className="space-y-0.5">
+                <div className="text-xs font-semibold text-white">Capture Browser Console &amp; JS Errors</div>
+                <p className="text-[11px] text-slate-400 leading-snug">
+                  Streams and correlates browser console logs and uncaught runtime JavaScript exceptions to test steps.
+                </p>
+              </div>
+              <input
+                type="checkbox"
+                checked={Boolean(settings.captureConsoleLogs)}
+                onChange={() => handleToggle('captureConsoleLogs' as any)}
+                className="mt-0.5 w-4 h-4 rounded border-slate-600 bg-slate-700 text-brand-600 focus:ring-brand-500"
+              />
+            </label>
+          </div>
+
           {/* Effective Configuration Summary Preview */}
           <div className="p-3 rounded-xl bg-slate-950/60 border border-slate-800 space-y-1.5">
             <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-300">
@@ -428,6 +474,24 @@ export const ExecutionSettingsModal: React.FC<ExecutionSettingsModalProps> = ({
                   Full Page
                 </span>
               )}
+              <span
+                className={`px-2 py-0.5 rounded border font-mono ${
+                  settings.recordVideo
+                    ? 'bg-purple-950/60 text-purple-300 border-purple-800/60'
+                    : 'bg-slate-800 text-slate-400 border-slate-700'
+                }`}
+              >
+                Video: {settings.recordVideo ? 'ON' : 'OFF'}
+              </span>
+              <span
+                className={`px-2 py-0.5 rounded border font-mono ${
+                  settings.captureConsoleLogs
+                    ? 'bg-cyan-950/60 text-cyan-300 border-cyan-800/60'
+                    : 'bg-slate-800 text-slate-400 border-slate-700'
+                }`}
+              >
+                Console: {settings.captureConsoleLogs ? 'ON' : 'OFF'}
+              </span>
             </div>
           </div>
         </div>

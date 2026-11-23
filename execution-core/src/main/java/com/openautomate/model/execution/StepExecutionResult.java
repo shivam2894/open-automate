@@ -203,4 +203,33 @@ public class StepExecutionResult {
     public void setDownloadArtifact(DownloadArtifact downloadArtifact) {
         this.downloadArtifact = downloadArtifact;
     }
+
+    private boolean sensitive = false;
+    private java.util.Set<String> sensitiveParameterKeys = new java.util.LinkedHashSet<>();
+
+    public boolean isSensitive() {
+        return sensitive;
+    }
+
+    public void setSensitive(boolean sensitive) {
+        this.sensitive = sensitive;
+    }
+
+    public java.util.Set<String> getSensitiveParameterKeys() {
+        return sensitiveParameterKeys != null ? sensitiveParameterKeys : java.util.Collections.emptySet();
+    }
+
+    public void setSensitiveParameterKeys(java.util.Set<String> sensitiveParameterKeys) {
+        this.sensitiveParameterKeys = sensitiveParameterKeys != null ? new java.util.LinkedHashSet<>(sensitiveParameterKeys) : new java.util.LinkedHashSet<>();
+    }
+
+    private java.util.List<String> consoleErrors = new java.util.ArrayList<>();
+
+    public java.util.List<String> getConsoleErrors() {
+        return consoleErrors != null ? consoleErrors : java.util.Collections.emptyList();
+    }
+
+    public void setConsoleErrors(java.util.List<String> consoleErrors) {
+        this.consoleErrors = consoleErrors != null ? new java.util.ArrayList<>(consoleErrors) : new java.util.ArrayList<>();
+    }
 }

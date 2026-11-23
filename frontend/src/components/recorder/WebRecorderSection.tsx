@@ -312,13 +312,33 @@ export const WebRecorderSection: React.FC<WebRecorderSectionProps> = ({
 
     const mappedSteps: ImportRecordedTestStep[] = extensionBridge.recorderSteps.map((s, idx) => {
       const actionType = s.action || 'CLICK';
-      const params: Record<string, any> = {};
+      const params: Record<string, any> = { ...(s.parameters || {}) };
       if (s.targetUrl) params.url = s.targetUrl;
       if (s.textValue !== undefined) params.text = s.textValue;
       if (s.optionValue !== undefined) params.optionValue = s.optionValue;
       if (s.optionLabel !== undefined) params.optionLabel = s.optionLabel;
       if (s.key !== undefined) params.key = s.key;
       if (s.navigatedTo) params.navigatedTo = s.navigatedTo;
+
+      // Phase 9 Stage B5 parameters
+      if (s.command !== undefined) params.command = s.command;
+      if (s.searchQuery !== undefined) params.searchQuery = s.searchQuery;
+      if (s.exactMatch !== undefined) params.exactMatch = s.exactMatch;
+      if (s.closeAfterSelect !== undefined) params.closeAfterSelect = s.closeAfterSelect;
+      if (s.date !== undefined) params.date = s.date;
+      if (s.endDate !== undefined) params.endDate = s.endDate;
+      if (s.targetValue !== undefined) params.targetValue = s.targetValue;
+      if (s.rowIndex !== undefined) params.rowIndex = s.rowIndex;
+      if (s.columnIndex !== undefined) params.columnIndex = s.columnIndex;
+      if (s.columnHeader !== undefined) params.columnHeader = s.columnHeader;
+      if (s.operation !== undefined) params.operation = s.operation;
+      if (s.nodePath !== undefined) params.nodePath = s.nodePath;
+      if (s.desiredState !== undefined) params.desiredState = s.desiredState;
+      if (s.selectionMode !== undefined) params.selectionMode = s.selectionMode;
+      if (s.maxScrollIterations !== undefined) params.maxScrollIterations = s.maxScrollIterations;
+      if (s.targetText !== undefined) params.targetText = s.targetText;
+      if (s.itemKey !== undefined) params.itemKey = s.itemKey;
+      if (s.clearFirst !== undefined) params.clearFirst = s.clearFirst;
 
       const locators = Array.isArray(s.locators)
         ? s.locators.map((loc: any, pIdx: number) => ({
@@ -629,12 +649,45 @@ export const WebRecorderSection: React.FC<WebRecorderSectionProps> = ({
       case 'CLEAR_TEXT':
         return 'bg-purple-500/10 text-purple-400 border-purple-500/20';
       case 'SELECT_OPTION':
+      case 'SELECT_CUSTOM_OPTION':
+        return 'bg-blue-500/10 text-blue-400 border-blue-500/20';
+      case 'SELECT_COMBOBOX_OPTION':
         return 'bg-indigo-500/10 text-indigo-400 border-indigo-500/20';
+      case 'SET_CONTENTEDITABLE_TEXT':
+      case 'FORMAT_RICH_TEXT':
+        return 'bg-violet-500/10 text-violet-400 border-violet-500/20';
+      case 'SELECT_CALENDAR_DATE':
+        return 'bg-orange-500/10 text-orange-400 border-orange-500/20';
+      case 'SET_RANGE_VALUE':
+        return 'bg-slate-500/10 text-slate-400 border-slate-500/20';
+      case 'SET_SLIDER_VALUE':
+        return 'bg-teal-500/10 text-teal-400 border-teal-500/20';
+      case 'INTERACT_TABLE_CELL':
+        return 'bg-cyan-500/10 text-cyan-400 border-cyan-500/20';
+      case 'EXPAND_TREE_NODE':
+      case 'SELECT_TREE_NODE':
+        return 'bg-lime-500/10 text-lime-400 border-lime-500/20';
+      case 'SCROLL_TO_VIRTUAL_ITEM':
+        return 'bg-fuchsia-500/10 text-fuchsia-400 border-fuchsia-500/20';
       case 'PRESS_KEY':
         return 'bg-pink-500/10 text-pink-400 border-pink-500/20';
+      case 'VERIFY_ELEMENT_PRESENT':
+      case 'VERIFY_ELEMENT_NOT_PRESENT':
       case 'VERIFY_ELEMENT_VISIBLE':
+      case 'VERIFY_ELEMENT_NOT_VISIBLE':
+      case 'VERIFY_ELEMENT_ENABLED':
+      case 'VERIFY_ELEMENT_DISABLED':
+      case 'VERIFY_CHECKED':
+      case 'VERIFY_NOT_CHECKED':
+      case 'VERIFY_RADIO_SELECTED':
+      case 'VERIFY_RADIO_NOT_SELECTED':
+      case 'VERIFY_SELECTED_OPTION':
       case 'VERIFY_TEXT':
-      case 'VERIFY_TEXT_EQUALS':
+      case 'VERIFY_ATTRIBUTE':
+      case 'VERIFY_INPUT_VALUE':
+      case 'VERIFY_ELEMENT_COUNT':
+      case 'VERIFY_PAGE_TITLE':
+      case 'VERIFY_URL':
         return 'bg-amber-500/10 text-amber-400 border-amber-500/20';
       default:
         return 'bg-slate-700 text-slate-300 border-slate-600';
@@ -1136,6 +1189,36 @@ export const WebRecorderSection: React.FC<WebRecorderSectionProps> = ({
                                     value: "{step.optionValue}"
                                   </span>
                                 )}
+                                {step.command && (
+                                  <span className="font-mono text-violet-300">
+                                    cmd: {step.command}
+                                  </span>
+                                )}
+                                {step.searchQuery && (
+                                  <span className="font-mono text-blue-300">
+                                    query: "{step.searchQuery}"
+                                  </span>
+                                )}
+                                {step.date && (
+                                  <span className="font-mono text-orange-300">
+                                    date: {step.date}
+                                  </span>
+                                )}
+                                {step.targetValue !== undefined && (
+                                  <span className="font-mono text-teal-300">
+                                    value: {step.targetValue}
+                                  </span>
+                                )}
+                                {step.rowIndex !== undefined && step.columnIndex !== undefined && (
+                                  <span className="font-mono text-cyan-300">
+                                    [{step.rowIndex}, {step.columnIndex}]
+                                  </span>
+                                )}
+                                {step.nodePath && (
+                                  <span className="font-mono text-lime-300">
+                                    path: {Array.isArray(step.nodePath) ? step.nodePath.join(' > ') : step.nodePath}
+                                  </span>
+                                )}
                                 {step.key && (
                                   <span className="font-mono text-pink-300">
                                     key: {step.key}
@@ -1568,8 +1651,7 @@ export const WebRecorderSection: React.FC<WebRecorderSectionProps> = ({
                   className="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-lg text-slate-200 focus:outline-none focus:border-amber-500"
                 >
                   <option value="VERIFY_ELEMENT_VISIBLE">Verify Element Visible</option>
-                  <option value="VERIFY_TEXT">Verify Text (Contains)</option>
-                  <option value="VERIFY_TEXT_EQUALS">Verify Text Equals (Exact)</option>
+                  <option value="VERIFY_TEXT">Verify Text</option>
                 </select>
               </div>
 
@@ -1592,7 +1674,7 @@ export const WebRecorderSection: React.FC<WebRecorderSectionProps> = ({
                 </select>
               </div>
 
-              {(assertionAction === 'VERIFY_TEXT' || assertionAction === 'VERIFY_TEXT_EQUALS') && (
+              {assertionAction === 'VERIFY_TEXT' && (
                 <div>
                   <label className="block text-slate-300 font-semibold mb-1">Expected Text</label>
                   <input

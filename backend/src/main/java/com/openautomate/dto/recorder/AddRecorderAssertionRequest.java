@@ -9,7 +9,7 @@ import jakarta.validation.constraints.NotNull;
 public class AddRecorderAssertionRequest {
 
     @NotNull(message = "Action type is required")
-    private ActionType actionType; // VERIFY_ELEMENT_VISIBLE, VERIFY_TEXT, VERIFY_TEXT_EQUALS
+    private ActionType actionType; // VERIFY_ELEMENT_VISIBLE, VERIFY_TEXT, etc.
 
     private String targetObjectId;
     private String expectedText;

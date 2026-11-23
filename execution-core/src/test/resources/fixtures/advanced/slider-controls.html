@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Slider & Range Controls Fixture</title>
+    <style>
+        body { font-family: sans-serif; padding: 20px; }
+        .control-group { margin-bottom: 30px; }
+        .slider-track { position: relative; width: 300px; height: 10px; background: #ddd; border-radius: 5px; cursor: pointer; }
+        .slider-handle { position: absolute; top: -5px; width: 20px; height: 20px; background: #007bff; border-radius: 50%; cursor: pointer; outline: none; }
+        .slider-handle:focus { box-shadow: 0 0 0 3px rgba(0,123,255,0.4); }
+        .vertical-track { position: relative; width: 10px; height: 200px; background: #ddd; border-radius: 5px; cursor: pointer; margin-left: 20px; }
+        .vertical-handle { position: absolute; left: -5px; width: 20px; height: 20px; background: #28a745; border-radius: 50%; cursor: pointer; outline: none; }
+    </style>
+</head>
+<body>
+    <h1>OpenAutomate Phase 9: Slider & Range Controls Fixture</h1>
+
+    <!-- 1. Native HTML5 Range Input -->
+    <div class="control-group">
+        <label for="native-range">Native Range Input (min=0, max=100, step=5):</label>
+        <input type="range" id="native-range" min="0" max="100" value="25" step="5" />
+        <span id="native-val">25</span>
+    </div>
+
+    <!-- 2. Custom Horizontal ARIA Slider -->
+    <div class="control-group">
+        <label>Custom Horizontal Slider (min=0, max=200):</label>
+        <div id="custom-h-slider" class="slider-track" style="margin-top: 10px;">
+            <div id="custom-h-handle" class="slider-handle" role="slider" tabindex="0"
+                 aria-valuemin="0" aria-valuemax="200" aria-valuenow="50" aria-orientation="horizontal"
+                 aria-label="Volume Control" style="left: 65px;"></div>
+        </div>
+        <div style="margin-top: 8px;">Value: <span id="custom-h-val">50</span></div>
+    </div>
+
+    <!-- 3. Custom Vertical ARIA Slider -->
+    <div class="control-group">
+        <label>Custom Vertical Slider (min=0, max=100):</label>
+        <div id="custom-v-slider" class="vertical-track" style="margin-top: 10px;">
+            <div id="custom-v-handle" class="vertical-handle" role="slider" tabindex="0"
+                 aria-valuemin="0" aria-valuemax="100" aria-valuenow="40" aria-orientation="vertical"
+                 aria-label="Brightness Control" style="top: 110px;"></div>
+        </div>
+        <div style="margin-top: 8px;">Value: <span id="custom-v-val">40</span></div>
+    </div>
+
+    <!-- 4. Dual-Handle Range Slider -->
+    <div class="control-group">
+        <label>Dual-Handle Price Range (min=0, max=100):</label>
+        <div id="dual-range-container" class="slider-track" role="group" aria-label="Price Filter" style="margin-top: 10px;">
+            <div id="dual-thumb-min" class="slider-handle" role="slider" tabindex="0"
+                 aria-valuemin="0" aria-valuemax="100" aria-valuenow="20" aria-label="Minimum Price"
+                 style="left: 50px; background: #e83e8c;"></div>
+            <div id="dual-thumb-max" class="slider-handle" role="slider" tabindex="0"
+                 aria-valuemin="0" aria-valuemax="100" aria-valuenow="80" aria-label="Maximum Price"
+                 style="left: 230px; background: #fd7e14;"></div>
+        </div>
+        <div style="margin-top: 8px;">
+            Min: <span id="dual-min-val">20</span> | Max: <span id="dual-max-val">80</span>
+        </div>
+    </div>
+
+    <script>
+        // 1. Native Range setup
+        const nativeInput = document.getElementById('native-range');
+        const nativeVal = document.getElementById('native-val');
+        nativeInput.addEventListener('input', () => {
+            nativeVal.textContent = nativeInput.value;
+        });
+
+        // 2. Custom Horizontal Slider setup
+        const hTrack = document.getElementById('custom-h-slider');
+        const hHandle = document.getElementById('custom-h-handle');
+        const hVal = document.getElementById('custom-h-val');
+
+        function setHValue(val) {
+            val = Math.max(0, Math.min(200, val));
+            hHandle.setAttribute('aria-valuenow', String(val));
+            hVal.textContent = String(val);
+            const ratio = val / 200;
+            hHandle.style.left = (ratio * 280) + 'px';
+        }
+
+        hHandle.addEventListener('keydown', (e) => {
+            let cur = parseFloat(hHandle.getAttribute('aria-valuenow'));
+            if (e.key === 'ArrowRight' || e.key === 'ArrowUp') {
+                setHValue(cur + 1);
+                e.preventDefault();
+            } else if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') {
+                setHValue(cur - 1);
+                e.preventDefault();
+            }
+        });
+
+        // 3. Custom Vertical Slider setup
+        const vTrack = document.getElementById('custom-v-slider');
+        const vHandle = document.getElementById('custom-v-handle');
+        const vVal = document.getElementById('custom-v-val');
+
+        function setVValue(val) {
+            val = Math.max(0, Math.min(100, val));
+            vHandle.setAttribute('aria-valuenow', String(val));
+            vVal.textContent = String(val);
+            const ratio = (100 - val) / 100;
+            vHandle.style.top = (ratio * 180) + 'px';
+        }
+
+        vHandle.addEventListener('keydown', (e) => {
+            let cur = parseFloat(vHandle.getAttribute('aria-valuenow'));
+            if (e.key === 'ArrowUp' || e.key === 'ArrowRight') {
+                setVValue(cur + 1);
+                e.preventDefault();
+            } else if (e.key === 'ArrowDown' || e.key === 'ArrowLeft') {
+                setVValue(cur - 1);
+                e.preventDefault();
+            }
+        });
+
+        // 4. Dual Handle Slider setup
+        const minThumb = document.getElementById('dual-thumb-min');
+        const maxThumb = document.getElementById('dual-thumb-max');
+        const minVal = document.getElementById('dual-min-val');
+        const maxVal = document.getElementById('dual-max-val');
+
+        function updateMin(val) {
+            const max = parseFloat(maxThumb.getAttribute('aria-valuenow'));
+            val = Math.max(0, Math.min(max, val));
+            minThumb.setAttribute('aria-valuenow', String(val));
+            minVal.textContent = String(val);
+            minThumb.style.left = (val / 100 * 280) + 'px';
+        }
+
+        function updateMax(val) {
+            const min = parseFloat(minThumb.getAttribute('aria-valuenow'));
+            val = Math.max(min, Math.min(100, val));
+            maxThumb.setAttribute('aria-valuenow', String(val));
+            maxVal.textContent = String(val);
+            maxThumb.style.left = (val / 100 * 280) + 'px';
+        }
+
+        minThumb.addEventListener('keydown', (e) => {
+            let cur = parseFloat(minThumb.getAttribute('aria-valuenow'));
+            if (e.key === 'ArrowRight') updateMin(cur + 1);
+            if (e.key === 'ArrowLeft') updateMin(cur - 1);
+        });
+
+        maxThumb.addEventListener('keydown', (e) => {
+            let cur = parseFloat(maxThumb.getAttribute('aria-valuenow'));
+            if (e.key === 'ArrowRight') updateMax(cur + 1);
+            if (e.key === 'ArrowLeft') updateMax(cur - 1);
+        });
+    </script>
+</body>
+</html>

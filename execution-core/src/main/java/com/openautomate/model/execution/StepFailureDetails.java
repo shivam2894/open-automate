@@ -21,6 +21,7 @@ public class StepFailureDetails {
     private Integer frameLevel;
     private String framePath;
     private String diagnosticCode;
+    private String comparisonMode;
 
     public StepFailureDetails() {
     }
@@ -127,5 +128,13 @@ public class StepFailureDetails {
 
     public void setDiagnosticCode(String diagnosticCode) {
         this.diagnosticCode = diagnosticCode;
+    }
+
+    public String getComparisonMode() {
+        return comparisonMode;
+    }
+
+    public void setComparisonMode(String comparisonMode) {
+        this.comparisonMode = comparisonMode;
     }
 }

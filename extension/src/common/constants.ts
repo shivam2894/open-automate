@@ -60,16 +60,66 @@ export const MAX_RECORDED_STEPS = 500;
 export const MAX_INPUT_TEXT_LENGTH = 1000;
 export const INPUT_DEBOUNCE_DELAY_MS = 300;
 
+/**
+ * Phase E3 / Phase 9 Stage B5: Canonical Recording Action Types
+ */
 export const SUPPORTED_RECORDER_ACTIONS = [
+  // Navigation & Core Interaction
   'OPEN_URL',
   'CLICK',
+  'DOUBLE_CLICK',
+  'RIGHT_CLICK',
+  'HOVER',
+  'DRAG_TO',
+  'SCROLL_PAGE',
   'SET_TEXT',
   'CLEAR_TEXT',
   'SELECT_OPTION',
+  'SELECT_CUSTOM_OPTION',
+  'PRESS_KEY',
   'SUBMIT',
+
+  // Form Controls & Toggles
+  'CHECK',
+  'UNCHECK',
+  'SET_CHECKED',
+  'SELECT_RADIO',
+  'SET_RANGE_VALUE',
+  'SET_COLOR',
+  'SET_DATE_TIME',
+  'UPLOAD_FILE',
+
+  // Phase 9 Advanced Element Actions
+  'SET_CONTENTEDITABLE_TEXT',
+  'FORMAT_RICH_TEXT',
+  'SELECT_COMBOBOX_OPTION',
+  'SELECT_CALENDAR_DATE',
+  'SET_SLIDER_VALUE',
+  'INTERACT_TABLE_CELL',
+  'EXPAND_TREE_NODE',
+  'SELECT_TREE_NODE',
+  'SCROLL_TO_VIRTUAL_ITEM',
 ] as const;
 
 export type SupportedRecorderAction = typeof SUPPORTED_RECORDER_ACTIONS[number];
+
+/**
+ * Phase 9 Stage B5: Composite Element Archetypes
+ */
+export const ELEMENT_ARCHETYPES = [
+  'STANDARD',
+  'COMBOBOX',
+  'RICH_TEXT',
+  'CALENDAR',
+  'SLIDER',
+  'TABLE',
+  'TABLE_CELL',
+  'TREE',
+  'TREE_NODE',
+  'VIRTUAL_LIST',
+] as const;
+
+export type ElementArchetype = typeof ELEMENT_ARCHETYPES[number];
 
 /**
  * Sensitive field regex heuristics (passwords, tokens, pins, cards, secrets, national/tax IDs)

@@ -67,7 +67,7 @@ class PostgreSqlOperationalPersistenceIntegrationTest {
     void setUp() {
         // Clean test database tables before each test
         executionArtifactRepository.deleteAll();
-        executionRepository.deleteAll();
+        executionRepository.deleteAllInBatch();
         suiteExecutionRepository.deleteAll();
         projectRepository.deleteAll();
         userRepository.deleteAll();
@@ -98,7 +98,7 @@ class PostgreSqlOperationalPersistenceIntegrationTest {
     void tearDown() {
         org.springframework.security.core.context.SecurityContextHolder.clearContext();
         executionArtifactRepository.deleteAll();
-        executionRepository.deleteAll();
+        executionRepository.deleteAllInBatch();
         suiteExecutionRepository.deleteAll();
         projectRepository.deleteAll();
         userRepository.deleteAll();

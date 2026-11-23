@@ -104,6 +104,8 @@ import {
   QuarantineResult,
   QuarantinedPageResponse,
   PurgeQuarantinePayload,
+  ExecutionArtifactResponse,
+  ConsoleMessageDto,
 } from '../types';
 
 export class ApiClientError extends Error {
@@ -515,6 +517,17 @@ export const api = {
     return handleResponse<ExecutionResult>(res);
   },
 
+  async getExecutionIterations(projectId: string, executionId: string): Promise<ExecutionResult[]> {
+    const res = await fetch(
+      `${BASE_URL}/projects/${encodeURIComponent(projectId)}/executions/${encodeURIComponent(executionId)}/iterations`,
+      {
+        method: 'GET',
+        headers: { Accept: 'application/json' },
+      }
+    );
+    return handleResponse<ExecutionResult[]>(res);
+  },
+
   async syncExecutionSteps(
     projectId: string,
     executionId: string,
@@ -577,6 +590,33 @@ export const api = {
   getExecutionTraceUrl(projectId: string, executionId: string, filename: string = 'trace.zip'): string {
     const cleanFilename = (filename || 'trace.zip').replace(/^traces\//, '');
     return `${BASE_URL}/projects/${encodeURIComponent(projectId)}/executions/${encodeURIComponent(executionId)}/artifacts/traces/${encodeURIComponent(cleanFilename)}`;
+  },
+
+  getExecutionVideoUrl(projectId: string, executionId: string, filename: string = 'video.webm'): string {
+    const cleanFilename = (filename || 'video.webm').replace(/^videos\//, '');
+    return `${BASE_URL}/projects/${encodeURIComponent(projectId)}/executions/${encodeURIComponent(executionId)}/artifacts/videos/${encodeURIComponent(cleanFilename)}`;
+  },
+
+  async listExecutionArtifacts(projectId: string, executionId: string): Promise<ExecutionArtifactResponse[]> {
+    const res = await authFetch(
+      `${BASE_URL}/projects/${encodeURIComponent(projectId)}/executions/${encodeURIComponent(executionId)}/artifacts`,
+      {
+        method: 'GET',
+        headers: { Accept: 'application/json' },
+      }
+    );
+    return handleResponse<ExecutionArtifactResponse[]>(res);
+  },
+
+  async getExecutionConsoleLogs(projectId: string, executionId: string): Promise<ConsoleMessageDto[]> {
+    const res = await authFetch(
+      `${BASE_URL}/projects/${encodeURIComponent(projectId)}/executions/${encodeURIComponent(executionId)}/artifacts/console-logs.json`,
+      {
+        method: 'GET',
+        headers: { Accept: 'application/json' },
+      }
+    );
+    return handleResponse<ConsoleMessageDto[]>(res);
   },
 
   getEmbeddedTraceViewerUrl(projectId: string, executionId: string, filename: string = 'trace.zip'): string {

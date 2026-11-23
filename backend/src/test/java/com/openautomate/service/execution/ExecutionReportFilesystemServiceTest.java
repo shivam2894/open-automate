@@ -55,7 +55,7 @@ class ExecutionReportFilesystemServiceTest {
 
     @BeforeEach
     void setUp() {
-        executionRepository.deleteAll();
+        executionRepository.deleteAllInBatch();
         registryService.clear();
         filesystemService.clearCache();
 
@@ -72,7 +72,7 @@ class ExecutionReportFilesystemServiceTest {
     @org.junit.jupiter.api.AfterEach
     void tearDown() {
         org.springframework.security.core.context.SecurityContextHolder.clearContext();
-        executionRepository.deleteAll();
+        executionRepository.deleteAllInBatch();
         registryService.clear();
         if (testUser != null && testUser.getId() != null) {
             userRepository.delete(testUser);

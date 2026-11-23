@@ -17,6 +17,10 @@ vi.mock('../api/client', () => ({
     startExecution: vi.fn(),
     getExecution: vi.fn(),
     listExecutions: vi.fn(),
+    listDatasets: vi.fn().mockResolvedValue([]),
+    listDatasetMappings: vi.fn().mockResolvedValue([]),
+    autoMatchDatasetColumns: vi.fn().mockResolvedValue({}),
+    getDatasetGrid: vi.fn().mockResolvedValue(null),
     getExecutionJsonReportUrl: vi.fn((p, e) => `/api/v1/projects/${p}/executions/${e}/report.json`),
     getExecutionHtmlReportUrl: vi.fn((p, e) => `/api/v1/projects/${p}/executions/${e}/report.html`),
     getExecutionScreenshotUrl: vi.fn((p, e, f) => `/api/v1/projects/${p}/executions/${e}/artifacts/screenshots/${f}`),
@@ -220,7 +224,7 @@ describe('TestCaseEditor', () => {
 
     await waitFor(() => {
       expect(screen.getByText('Validation Issues Detected')).toBeInTheDocument();
-      expect(screen.getByText('OPEN_URL requires a non-empty valid URL parameter.')).toBeInTheDocument();
+      expect(screen.getAllByText('OPEN_URL requires a non-empty valid URL parameter.').length).toBeGreaterThanOrEqual(1);
     });
   });
 

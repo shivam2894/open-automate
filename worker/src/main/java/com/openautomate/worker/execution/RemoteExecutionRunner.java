@@ -11,8 +11,10 @@ import com.openautomate.model.execution.DownloadArtifact;
 import com.openautomate.model.execution.StepExecutionResult;
 import com.openautomate.model.execution.StepExecutionStatus;
 import com.openautomate.model.execution.StepFailureDetails;
+import com.openautomate.model.execution.VideoArtifact;
 import com.openautomate.service.data.VariableInterpolator;
 import com.openautomate.service.execution.BrowserSessionContext;
+import com.openautomate.service.execution.BrowserVideoManager;
 import com.openautomate.service.execution.ProjectResourcePathValidator;
 import com.openautomate.service.execution.ResourceSecurityException;
 import com.openautomate.service.execution.StepExecutor;
@@ -27,9 +29,12 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
+import java.io.IOException;
+import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.security.MessageDigest;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.*;
@@ -153,6 +158,19 @@ public class RemoteExecutionRunner {
     }
 
     private void executeAssignment(ExecutionAssignmentPackage pkg, ActiveAssignmentContext context) {
+        if (context != null) {
+            context.setExecutionThread(Thread.currentThread());
+        }
+        try {
+            executeAssignmentInternal(pkg, context);
+        } finally {
+            if (context != null) {
+                context.setExecutionThread(null);
+            }
+        }
+    }
+
+    private void executeAssignmentInternal(ExecutionAssignmentPackage pkg, ActiveAssignmentContext context) {
         long startTime = System.currentTimeMillis();
         Instant startInstant = Instant.now();
         String executionId = pkg.getExecutionId();
@@ -208,7 +226,9 @@ public class RemoteExecutionRunner {
             obj.setName(dto.getName());
             obj.setSchemaVersion(dto.getSchemaVersion() != null ? dto.getSchemaVersion() : "2.0");
             try {
-                obj.setTargetScope(dto.getTargetScope() != null ? com.openautomate.model.TargetScope.valueOf(dto.getTargetScope()) : com.openautomate.model.TargetScope.ROOT_DOCUMENT);
+                obj.setTargetScope(
+                        dto.getTargetScope() != null ? com.openautomate.model.TargetScope.valueOf(dto.getTargetScope())
+                                : com.openautomate.model.TargetScope.ROOT_DOCUMENT);
             } catch (Exception e) {
                 obj.setTargetScope(com.openautomate.model.TargetScope.ROOT_DOCUMENT);
             }
@@ -221,8 +241,10 @@ public class RemoteExecutionRunner {
                         for (ExecutionAssignmentPackage.LocatorPayloadDto locDto : ancDto.getLocators()) {
                             try {
                                 LocatorStrategy strat = LocatorStrategy.valueOf(locDto.getStrategy());
-                                ancLocators.add(new TestObjectLocator(null, strat, locDto.getValue(), locDto.getPriority(), locDto.isEnabled(), locDto.getExact()));
-                            } catch (Exception ignored) {}
+                                ancLocators.add(new TestObjectLocator(null, strat, locDto.getValue(),
+                                        locDto.getPriority(), locDto.isEnabled(), locDto.getExact()));
+                            } catch (Exception ignored) {
+                            }
                         }
                     }
                     ancestryList.add(new com.openautomate.model.FrameAncestryEntry(
@@ -271,11 +293,29 @@ public class RemoteExecutionRunner {
         Path failureScreenshotPath = null;
         Path tracePath = null;
         Path consoleLogPath = null;
+        Path consoleLogsJsonPath = null;
+        List<VideoArtifact> finalizedVideos = Collections.emptyList();
+        Exception videoFinalizationEx = null;
+        final java.util.concurrent.atomic.AtomicReference<BrowserSessionContext> activeSessionContextRef = new java.util.concurrent.atomic.AtomicReference<>();
         Path assignmentResourcesDir = stagingManager.resolveAssignmentResourcesDir(assignmentId);
         boolean tracingActive = false;
         List<String> consoleLogs = properties.getArtifacts().isConsoleLogsEnabled()
                 ? Collections.synchronizedList(new ArrayList<>())
                 : null;
+
+        boolean recordVideo = pkg.getExecutionConfiguration() != null && pkg.getExecutionConfiguration().isRecordVideo();
+        Path videoStagingDir = null;
+        Path videoDestDir = null;
+        if (recordVideo) {
+            videoStagingDir = stagingManager.resolveAssignmentStagingDir(assignmentId).resolve("video-staging");
+            videoDestDir = stagingManager.resolveAssignmentStagingDir(assignmentId).resolve("videos");
+            try {
+                Files.createDirectories(videoStagingDir);
+                Files.createDirectories(videoDestDir);
+            } catch (Exception ex) {
+                log.warn("Failed to create video staging directories for assignment [{}]: {}", assignmentId, ex.getMessage());
+            }
+        }
 
         try {
             playwright = Playwright.create();
@@ -284,10 +324,21 @@ public class RemoteExecutionRunner {
                     .setHeadless(pkg.getExecutionConfiguration().isHeadless())
                     .setSlowMo(pkg.getExecutionConfiguration().getSlowMoMs());
             browser = browserType.launch(launchOptions);
-            browserContext = browser.newContext();
+
+            Browser.NewContextOptions contextOptions = new Browser.NewContextOptions();
+            if (recordVideo && videoStagingDir != null) {
+                contextOptions.setRecordVideoDir(videoStagingDir)
+                        .setRecordVideoSize(BrowserVideoManager.CANONICAL_WIDTH, BrowserVideoManager.CANONICAL_HEIGHT);
+            }
+            browserContext = browser.newContext(contextOptions);
             browserContext.setDefaultTimeout(timeoutMs);
 
             String traceMode = pkg.getExecutionConfiguration().getTraceMode();
+            if (isSensitiveIteration(pkg)) {
+                log.info("Sensitive parameters detected in assignment [{}]; suppressing Playwright trace recording",
+                        assignmentId);
+                traceMode = "OFF";
+            }
             if (properties.getArtifacts().isTraceEnabled() && !"OFF".equalsIgnoreCase(traceMode)) {
                 try {
                     browserContext.tracing().start(new com.microsoft.playwright.Tracing.StartOptions()
@@ -311,7 +362,7 @@ public class RemoteExecutionRunner {
             }
 
             final Page activePage = page;
-            final java.util.concurrent.atomic.AtomicReference<BrowserSessionContext> activeSessionContextRef = new java.util.concurrent.atomic.AtomicReference<>();
+            final Thread execThread = Thread.currentThread();
             cancelHook = () -> {
                 try {
                     log.info("Interrupting in-flight browser execution for cancelled assignment [{}]", assignmentId);
@@ -319,9 +370,8 @@ public class RemoteExecutionRunner {
                     if (sc != null) {
                         sc.setCancelled(true);
                     }
-                    if (activePage != null) {
-                        activePage.close();
-                    }
+                    // Thread-safe interrupt: unblock execution thread without touching Playwright objects from foreign thread
+                    execThread.interrupt();
                 } catch (Exception ignored) {
                 }
             };
@@ -480,273 +530,296 @@ public class RemoteExecutionRunner {
                 log.warn("Could not create downloads directory for assignment [{}]: {}", assignmentId, ex.getMessage());
             }
 
-            try (BrowserSessionContext sessionContext = new BrowserSessionContext(browserContext, page, assignmentDownloadsDir, executionId)) {
+            try (BrowserSessionContext sessionContext = new BrowserSessionContext(browserContext, page,
+                    assignmentDownloadsDir, executionId, recordVideo)) {
                 activeSessionContextRef.set(sessionContext);
                 long testCaseDeadlineNano = System.nanoTime() + ((long) timeoutMs * 1_000_000L);
                 sessionContext.setTestCaseDeadlineNano(testCaseDeadlineNano);
-            for (int i = 0; i < stepDtos.size(); i++) {
-                ExecutionAssignmentPackage.TestStepPayloadDto stepDto = stepDtos.get(i);
-                int stepIndex = i + 1;
+                for (int i = 0; i < stepDtos.size(); i++) {
+                    ExecutionAssignmentPackage.TestStepPayloadDto stepDto = stepDtos.get(i);
+                    int stepIndex = i + 1;
 
-                // Fencing & Cancellation checks before step
-                if (context.isFenced()) {
-                    log.warn("Assignment [{}] execution fenced out before step {}. Aborting.", assignmentId, stepIndex);
-                    break;
-                }
+                    // Fencing & Cancellation checks before step
+                    if (context.isFenced()) {
+                        log.warn("Assignment [{}] execution fenced out before step {}. Aborting.", assignmentId,
+                                stepIndex);
+                        break;
+                    }
 
-                if (context.isCancellationRequested()) {
-                    log.info("Assignment [{}] execution cancelled before step {}. Marking remaining skipped.",
-                            assignmentId, stepIndex);
-                    for (int j = i; j < stepDtos.size(); j++) {
-                        ExecutionAssignmentPackage.TestStepPayloadDto rem = stepDtos.get(j);
-                        ActionType remAction = rem.getAction() != null ? ActionType.valueOf(rem.getAction())
+                    if (context.isCancellationRequested()) {
+                        log.info("Assignment [{}] execution cancelled before step {}. Marking remaining skipped.",
+                                assignmentId, stepIndex);
+                        for (int j = i; j < stepDtos.size(); j++) {
+                            ExecutionAssignmentPackage.TestStepPayloadDto rem = stepDtos.get(j);
+                            ActionType remAction = rem.getAction() != null ? ActionType.valueOf(rem.getAction())
+                                    : ActionType.CLICK;
+                            StepExecutionResult skipped = new StepExecutionResult(rem.getId(), j + 1, rem.getName(),
+                                    remAction);
+                            skipped.setStatus(StepExecutionStatus.SKIPPED);
+                            skipped.setDurationMs(0);
+                            skipped.setClaimGeneration(claimGeneration);
+                            stepResults.add(skipped);
+                        }
+                        break;
+                    }
+
+                    if (hadFailure) {
+                        ActionType stepAction = stepDto.getAction() != null ? ActionType.valueOf(stepDto.getAction())
                                 : ActionType.CLICK;
-                        StepExecutionResult skipped = new StepExecutionResult(rem.getId(), j + 1, rem.getName(),
-                                remAction);
+                        StepExecutionResult skipped = new StepExecutionResult(stepDto.getId(), stepIndex,
+                                stepDto.getName(),
+                                stepAction);
                         skipped.setStatus(StepExecutionStatus.SKIPPED);
                         skipped.setDurationMs(0);
                         skipped.setClaimGeneration(claimGeneration);
                         stepResults.add(skipped);
+                        continue;
                     }
-                    break;
-                }
 
-                if (hadFailure) {
-                    ActionType stepAction = stepDto.getAction() != null ? ActionType.valueOf(stepDto.getAction())
+                    // Build model TestStep
+                    ActionType action = stepDto.getAction() != null ? ActionType.valueOf(stepDto.getAction())
                             : ActionType.CLICK;
-                    StepExecutionResult skipped = new StepExecutionResult(stepDto.getId(), stepIndex, stepDto.getName(),
-                            stepAction);
-                    skipped.setStatus(StepExecutionStatus.SKIPPED);
-                    skipped.setDurationMs(0);
-                    skipped.setClaimGeneration(claimGeneration);
-                    stepResults.add(skipped);
-                    continue;
-                }
+                    Map<String, Object> params = new LinkedHashMap<>();
+                    if (stepDto.getParameters() != null && !stepDto.getParameters().isEmpty()) {
+                        params.putAll(stepDto.getParameters());
+                    }
+                    if (stepDto.getTargetUrl() != null && !params.containsKey("url")) {
+                        params.put("url", stepDto.getTargetUrl());
+                    }
+                    if (stepDto.getInputText() != null && !params.containsKey("text")) {
+                        params.put("text", stepDto.getInputText());
+                    }
 
-                // Build model TestStep
-                ActionType action = stepDto.getAction() != null ? ActionType.valueOf(stepDto.getAction())
-                        : ActionType.CLICK;
-                Map<String, Object> params = new LinkedHashMap<>();
-                if (stepDto.getParameters() != null && !stepDto.getParameters().isEmpty()) {
-                    params.putAll(stepDto.getParameters());
-                }
-                if (stepDto.getTargetUrl() != null && !params.containsKey("url")) {
-                    params.put("url", stepDto.getTargetUrl());
-                }
-                if (stepDto.getInputText() != null && !params.containsKey("text")) {
-                    params.put("text", stepDto.getInputText());
-                }
+                    TestStep rawStep = new TestStep(stepDto.getId(), stepDto.getName(), action,
+                            stepDto.getTargetObjectId(),
+                            params);
+                    if (stepDto.getSensitiveParameterKeys() != null) {
+                        rawStep.setSensitiveParameterKeys(stepDto.getSensitiveParameterKeys());
+                    }
+                    if (stepDto.getNonSensitiveParameterKeys() != null) {
+                        rawStep.setNonSensitiveParameterKeys(stepDto.getNonSensitiveParameterKeys());
+                    }
+                    TestStep step = (rowVariables != null && !rowVariables.isEmpty() && variableInterpolator != null)
+                            ? variableInterpolator.interpolateStep(rawStep, rowVariables, null)
+                            : rawStep;
 
-                TestStep rawStep = new TestStep(stepDto.getId(), stepDto.getName(), action, stepDto.getTargetObjectId(),
-                        params);
-                TestStep step = (rowVariables != null && !rowVariables.isEmpty() && variableInterpolator != null)
-                        ? variableInterpolator.interpolateStep(rawStep, rowVariables, null)
-                        : rawStep;
+                    if ((step.getAction() == ActionType.UPLOAD_FILE
+                            || step.getAction() == ActionType.SELECT_FILE_CHOOSER)
+                            && step.getParameters() != null) {
+                        boolean isClear = Boolean.TRUE.equals(step.getParameters().get("clear"))
+                                || "true".equalsIgnoreCase(String.valueOf(step.getParameters().get("clear")));
+                        if (!isClear) {
+                            Object fp = step.getParameters().get("filePath");
+                            Object fps = step.getParameters().get("filePaths");
+                            List<String> pathsToStage = new ArrayList<>();
 
-                if ((step.getAction() == ActionType.UPLOAD_FILE || step.getAction() == ActionType.SELECT_FILE_CHOOSER)
-                        && step.getParameters() != null) {
-                    boolean isClear = Boolean.TRUE.equals(step.getParameters().get("clear"))
-                            || "true".equalsIgnoreCase(String.valueOf(step.getParameters().get("clear")));
-                    if (!isClear) {
-                        Object fp = step.getParameters().get("filePath");
-                        Object fps = step.getParameters().get("filePaths");
-                        List<String> pathsToStage = new ArrayList<>();
-
-                        if (fp != null && !String.valueOf(fp).isBlank()) {
-                            pathsToStage.add(String.valueOf(fp).trim());
-                        } else if (fps instanceof List<?> list) {
-                            for (Object item : list) {
-                                if (item != null && !String.valueOf(item).isBlank()) {
-                                    pathsToStage.add(String.valueOf(item).trim());
+                            if (fp != null && !String.valueOf(fp).isBlank()) {
+                                pathsToStage.add(String.valueOf(fp).trim());
+                            } else if (fps instanceof List<?> list) {
+                                for (Object item : list) {
+                                    if (item != null && !String.valueOf(item).isBlank()) {
+                                        pathsToStage.add(String.valueOf(item).trim());
+                                    }
                                 }
                             }
-                        }
 
-                        boolean stagingFailed = false;
-                        String stagingErrorCategory = null;
-                        String stagingErrorMessage = null;
+                            boolean stagingFailed = false;
+                            String stagingErrorCategory = null;
+                            String stagingErrorMessage = null;
 
-                        // Check for duplicate paths in multi-file upload
-                        Set<String> uniquePaths = new HashSet<>();
-                        for (String p : pathsToStage) {
-                            if (!uniquePaths.add(p)) {
-                                stagingFailed = true;
-                                stagingErrorCategory = "INVALID_ARGUMENT";
-                                stagingErrorMessage = "Duplicate file path specified in upload: " + p;
-                                break;
-                            }
-                        }
-
-                        if (!stagingFailed) {
-                            for (String candidatePath : pathsToStage) {
-                                String validatedRelPath;
-                                try {
-                                    // Step 3: Validate resolved project-relative resource reference
-                                    validatedRelPath = pathValidator.validateRelativeReference(candidatePath);
-                                } catch (ResourceSecurityException rse) {
+                            // Check for duplicate paths in multi-file upload
+                            Set<String> uniquePaths = new HashSet<>();
+                            for (String p : pathsToStage) {
+                                if (!uniquePaths.add(p)) {
                                     stagingFailed = true;
-                                    String reason = rse.getSecurityReason();
-                                    if ("UNRESOLVED_VARIABLE".equals(reason) || "BLANK_PATH".equals(reason)) {
-                                        stagingErrorCategory = "INVALID_ARGUMENT";
-                                    } else {
-                                        stagingErrorCategory = "SECURITY_VIOLATION";
-                                    }
-                                    stagingErrorMessage = rse.getMessage();
+                                    stagingErrorCategory = "INVALID_ARGUMENT";
+                                    stagingErrorMessage = "Duplicate file path specified in upload: " + p;
                                     break;
                                 }
+                            }
 
-                                // Step 4 & 5: Request corresponding resource from Control Plane and stage in worker directory
-                                Path targetFile = assignmentResourcesDir.resolve(validatedRelPath).normalize();
-                                if (!Files.exists(targetFile)) {
+                            if (!stagingFailed) {
+                                for (String candidatePath : pathsToStage) {
+                                    String validatedRelPath;
                                     try {
-                                        boolean ok = client.downloadAssignmentResource(assignmentId, validatedRelPath, targetFile);
-                                        if (!ok) {
+                                        // Step 3: Validate resolved project-relative resource reference
+                                        validatedRelPath = pathValidator.validateRelativeReference(candidatePath);
+                                    } catch (ResourceSecurityException rse) {
+                                        stagingFailed = true;
+                                        String reason = rse.getSecurityReason();
+                                        if ("UNRESOLVED_VARIABLE".equals(reason) || "BLANK_PATH".equals(reason)) {
+                                            stagingErrorCategory = "INVALID_ARGUMENT";
+                                        } else {
+                                            stagingErrorCategory = "SECURITY_VIOLATION";
+                                        }
+                                        stagingErrorMessage = rse.getMessage();
+                                        break;
+                                    }
+
+                                    // Step 4 & 5: Request corresponding resource from Control Plane and stage in
+                                    // worker directory
+                                    Path targetFile = assignmentResourcesDir.resolve(validatedRelPath).normalize();
+                                    if (!Files.exists(targetFile)) {
+                                        try {
+                                            boolean ok = client.downloadAssignmentResource(assignmentId,
+                                                    validatedRelPath, targetFile);
+                                            if (!ok) {
+                                                stagingFailed = true;
+                                                stagingErrorCategory = "RESOURCE_NOT_FOUND";
+                                                stagingErrorMessage = "Project resource does not exist on Control Plane: "
+                                                        + validatedRelPath;
+                                                break;
+                                            }
+                                        } catch (Exception ex) {
                                             stagingFailed = true;
-                                            stagingErrorCategory = "RESOURCE_NOT_FOUND";
-                                            stagingErrorMessage = "Project resource does not exist on Control Plane: " + validatedRelPath;
+                                            stagingErrorCategory = "RESOURCE_UNAVAILABLE";
+                                            stagingErrorMessage = "Failed to download resource from Control Plane: "
+                                                    + ex.getMessage();
                                             break;
                                         }
-                                    } catch (Exception ex) {
-                                        stagingFailed = true;
-                                        stagingErrorCategory = "RESOURCE_UNAVAILABLE";
-                                        stagingErrorMessage = "Failed to download resource from Control Plane: " + ex.getMessage();
-                                        break;
                                     }
                                 }
                             }
+
+                            if (stagingFailed) {
+                                StepExecutionResult failedResult = new StepExecutionResult(step.getId(), stepIndex,
+                                        step.getName(), step.getAction());
+                                failedResult.setStatus(
+                                        "INVALID_ARGUMENT".equals(stagingErrorCategory) ? StepExecutionStatus.ERROR
+                                                : StepExecutionStatus.FAILED);
+                                failedResult.setDurationMs(0);
+                                failedResult.setClaimGeneration(claimGeneration);
+                                failedResult.setDataIterationIndex(
+                                        pkg.getDataIterationIndex() > 0 ? pkg.getDataIterationIndex() : 1);
+                                failedResult.setErrorMessage(stagingErrorMessage);
+                                failedResult.setDiagnostic(stagingErrorMessage);
+
+                                StepFailureDetails failure = new StepFailureDetails();
+                                failure.setErrorCategory(stagingErrorCategory);
+                                failure.setMessage(stagingErrorMessage);
+                                failedResult.setFailureDetails(failure);
+
+                                stepResults.add(failedResult);
+                                hadFailure = true;
+                                failedStepIndex = stepIndex;
+                                errorMessage = stagingErrorMessage;
+
+                                streamStepProgress(assignmentId, executionId, incarnationId, claimGeneration,
+                                        stepIndex, pkg.getDataIterationIndex(), step, failedResult, context);
+                                continue;
+                            }
+                        }
+                    }
+
+                    // Execute step via shared StepExecutor
+                    StepExecutionResult stepResult = stepExecutor.executeStep(sessionContext, pkg.getProjectId(), step,
+                            stepIndex, timeoutMs, objectResolver, assignmentResourcesDir);
+                    stepResult.setClaimGeneration(claimGeneration);
+
+                    // Handle worker download artifact upload
+                    if (stepResult.getStatus() == StepExecutionStatus.PASSED
+                            && stepResult.getDownloadArtifact() != null) {
+                        DownloadArtifact dl = stepResult.getDownloadArtifact();
+                        Path downloadedFilePath = assignmentDownloadsDir.resolve(dl.getStorageKey()).normalize();
+                        if (!Files.isRegularFile(downloadedFilePath)) {
+                            downloadedFilePath = sessionContext.getArtifactBaseDir().resolve(dl.getStorageKey())
+                                    .normalize();
                         }
 
-                        if (stagingFailed) {
-                            StepExecutionResult failedResult = new StepExecutionResult(step.getId(), stepIndex, step.getName(), step.getAction());
-                            failedResult.setStatus("INVALID_ARGUMENT".equals(stagingErrorCategory) ? StepExecutionStatus.ERROR : StepExecutionStatus.FAILED);
-                            failedResult.setDurationMs(0);
-                            failedResult.setClaimGeneration(claimGeneration);
-                            failedResult.setDataIterationIndex(pkg.getDataIterationIndex() > 0 ? pkg.getDataIterationIndex() : 1);
-                            failedResult.setErrorMessage(stagingErrorMessage);
-                            failedResult.setDiagnostic(stagingErrorMessage);
+                        String dlUploadToken = pkg.getArtifactUploadToken();
+                        boolean uploadSuccess = false;
+                        String uploadErr = null;
+                        try {
+                            com.openautomate.dto.grid.ArtifactUploadResponseDto uploadResp = client.uploadArtifact(
+                                    assignmentId,
+                                    dlUploadToken,
+                                    "DOWNLOAD",
+                                    null,
+                                    dl.getSanitizedFilename(),
+                                    dl.getContentType(),
+                                    downloadedFilePath,
+                                    dl.getSha256Hash(),
+                                    stepIndex,
+                                    pkg.getDataIterationIndex(),
+                                    null);
+
+                            if (uploadResp != null && !"FAILED".equalsIgnoreCase(uploadResp.getUploadStatus())
+                                    && uploadResp.getArtifactId() != null && !uploadResp.getArtifactId().isBlank()) {
+                                uploadSuccess = true;
+                                log.info(
+                                        "Successfully uploaded download artifact for step {} in assignment [{}]: artifactId={}",
+                                        stepIndex, assignmentId, uploadResp.getArtifactId());
+                            } else {
+                                uploadErr = (uploadResp != null && uploadResp.getMessage() != null)
+                                        ? uploadResp.getMessage()
+                                        : "Control Plane rejected download artifact upload or returned incomplete metadata";
+                            }
+                        } catch (Exception ex) {
+                            uploadErr = "Upload request failed with exception: " + ex.getMessage();
+                        }
+
+                        if (!uploadSuccess) {
+                            log.error("Failed uploading download artifact for step {} in assignment [{}]: {}",
+                                    stepIndex, assignmentId, uploadErr);
+                            stepResult.setStatus(StepExecutionStatus.FAILED);
+                            String errMsg = "DOWNLOAD_UPLOAD_FAILED: "
+                                    + (uploadErr != null ? uploadErr : "Download artifact upload failed");
+                            stepResult.setErrorMessage(errMsg);
+                            stepResult.setDiagnostic(errMsg);
 
                             StepFailureDetails failure = new StepFailureDetails();
-                            failure.setErrorCategory(stagingErrorCategory);
-                            failure.setMessage(stagingErrorMessage);
-                            failedResult.setFailureDetails(failure);
-
-                            stepResults.add(failedResult);
-                            hadFailure = true;
-                            failedStepIndex = stepIndex;
-                            errorMessage = stagingErrorMessage;
-
-                            streamStepProgress(assignmentId, executionId, incarnationId, claimGeneration,
-                                    stepIndex, pkg.getDataIterationIndex(), step, failedResult, context);
-                            continue;
+                            failure.setErrorCategory("DOWNLOAD_UPLOAD_FAILED");
+                            failure.setMessage(errMsg);
+                            failure.setTechnicalDetails(uploadErr);
+                            stepResult.setFailureDetails(failure);
                         }
                     }
-                }
 
-                // Execute step via shared StepExecutor
-                StepExecutionResult stepResult = stepExecutor.executeStep(sessionContext, pkg.getProjectId(), step,
-                        stepIndex, timeoutMs, objectResolver, assignmentResourcesDir);
-                stepResult.setClaimGeneration(claimGeneration);
+                    stepResults.add(stepResult);
 
-                // Handle worker download artifact upload
-                if (stepResult.getStatus() == StepExecutionStatus.PASSED && stepResult.getDownloadArtifact() != null) {
-                    DownloadArtifact dl = stepResult.getDownloadArtifact();
-                    Path downloadedFilePath = assignmentDownloadsDir.resolve(dl.getStorageKey()).normalize();
-                    if (!Files.isRegularFile(downloadedFilePath)) {
-                        downloadedFilePath = sessionContext.getArtifactBaseDir().resolve(dl.getStorageKey()).normalize();
+                    // Stream step progress telemetry to Control Plane
+                    streamStepProgress(assignmentId, executionId, incarnationId, claimGeneration,
+                            stepIndex, pkg.getDataIterationIndex(), step, stepResult, context);
+                    if (context.isFenced()) {
+                        break;
                     }
 
-                    String dlUploadToken = pkg.getArtifactUploadToken();
-                    boolean uploadSuccess = false;
-                    String uploadErr = null;
-                    try {
-                        com.openautomate.dto.grid.ArtifactUploadResponseDto uploadResp = client.uploadArtifact(
-                                assignmentId,
-                                dlUploadToken,
-                                "DOWNLOAD",
-                                null,
-                                dl.getSanitizedFilename(),
-                                dl.getContentType(),
-                                downloadedFilePath,
-                                dl.getSha256Hash(),
-                                stepIndex,
-                                pkg.getDataIterationIndex(),
-                                null
-                        );
+                    if (stepResult.getStatus() == StepExecutionStatus.FAILED
+                            || stepResult.getStatus() == StepExecutionStatus.ERROR) {
+                        hadFailure = true;
+                        failedStepIndex = stepIndex;
+                        errorMessage = stepResult.getErrorMessage();
 
-                        if (uploadResp != null && !"FAILED".equalsIgnoreCase(uploadResp.getUploadStatus())
-                                && uploadResp.getArtifactId() != null && !uploadResp.getArtifactId().isBlank()) {
-                            uploadSuccess = true;
-                            log.info("Successfully uploaded download artifact for step {} in assignment [{}]: artifactId={}",
-                                    stepIndex, assignmentId, uploadResp.getArtifactId());
-                        } else {
-                            uploadErr = (uploadResp != null && uploadResp.getMessage() != null)
-                                    ? uploadResp.getMessage()
-                                    : "Control Plane rejected download artifact upload or returned incomplete metadata";
-                        }
-                    } catch (Exception ex) {
-                        uploadErr = "Upload request failed with exception: " + ex.getMessage();
-                    }
-
-                    if (!uploadSuccess) {
-                        log.error("Failed uploading download artifact for step {} in assignment [{}]: {}",
-                                stepIndex, assignmentId, uploadErr);
-                        stepResult.setStatus(StepExecutionStatus.FAILED);
-                        String errMsg = "DOWNLOAD_UPLOAD_FAILED: " + (uploadErr != null ? uploadErr : "Download artifact upload failed");
-                        stepResult.setErrorMessage(errMsg);
-                        stepResult.setDiagnostic(errMsg);
-
-                        StepFailureDetails failure = new StepFailureDetails();
-                        failure.setErrorCategory("DOWNLOAD_UPLOAD_FAILED");
-                        failure.setMessage(errMsg);
-                        failure.setTechnicalDetails(uploadErr);
-                        stepResult.setFailureDetails(failure);
-                    }
-                }
-
-                stepResults.add(stepResult);
-
-                // Stream step progress telemetry to Control Plane
-                streamStepProgress(assignmentId, executionId, incarnationId, claimGeneration,
-                        stepIndex, pkg.getDataIterationIndex(), step, stepResult, context);
-                if (context.isFenced()) {
-                    break;
-                }
-
-                if (stepResult.getStatus() == StepExecutionStatus.FAILED
-                        || stepResult.getStatus() == StepExecutionStatus.ERROR) {
-                    hadFailure = true;
-                    failedStepIndex = stepIndex;
-                    errorMessage = stepResult.getErrorMessage();
-
-                    Page currentActivePage = null;
-                    try {
-                        currentActivePage = sessionContext.getActivePage();
-                    } catch (Exception ignored) {
-                    }
-
-                    if (failureScreenshotPath == null && properties.getArtifacts().isScreenshotsEnabled()
-                            && pkg.getExecutionConfiguration().isScreenshotOnFailure() && currentActivePage != null
-                            && !currentActivePage.isClosed()) {
+                        Page currentActivePage = null;
                         try {
-                            failureScreenshotPath = Files.createTempFile("screenshot-failure-step-" + stepIndex + "-",
-                                    ".png");
-                            currentActivePage.screenshot(new Page.ScreenshotOptions()
-                                    .setPath(failureScreenshotPath)
-                                    .setFullPage(pkg.getExecutionConfiguration().isFullPageScreenshot()));
-                        } catch (Exception se) {
-                            log.warn("Failed to capture failure screenshot for step {} in assignment [{}]: {}",
-                                    stepIndex, assignmentId, se.getMessage());
-                            if (failureScreenshotPath != null) {
-                                try {
-                                    Files.deleteIfExists(failureScreenshotPath);
-                                } catch (Exception ignored) {
+                            currentActivePage = sessionContext.getActivePage();
+                        } catch (Exception ignored) {
+                        }
+
+                        if (failureScreenshotPath == null && properties.getArtifacts().isScreenshotsEnabled()
+                                && pkg.getExecutionConfiguration().isScreenshotOnFailure() && currentActivePage != null
+                                && !currentActivePage.isClosed()) {
+                            try {
+                                failureScreenshotPath = Files.createTempFile(
+                                        "screenshot-failure-step-" + stepIndex + "-",
+                                        ".png");
+                                currentActivePage.screenshot(new Page.ScreenshotOptions()
+                                        .setPath(failureScreenshotPath)
+                                        .setFullPage(pkg.getExecutionConfiguration().isFullPageScreenshot()));
+                            } catch (Exception se) {
+                                log.warn("Failed to capture failure screenshot for step {} in assignment [{}]: {}",
+                                        stepIndex, assignmentId, se.getMessage());
+                                if (failureScreenshotPath != null) {
+                                    try {
+                                        Files.deleteIfExists(failureScreenshotPath);
+                                    } catch (Exception ignored) {
+                                    }
+                                    failureScreenshotPath = null;
                                 }
-                                failureScreenshotPath = null;
                             }
                         }
                     }
                 }
-            }
             }
 
         } catch (PlaywrightException pe) {
@@ -785,6 +858,9 @@ public class RemoteExecutionRunner {
                 }
             }
         } finally {
+            if (Thread.interrupted()) {
+                log.debug("Cleared interrupted status for worker execution thread on assignment [{}]", assignmentId);
+            }
             if (cancelHook != null) {
                 context.removeCancellationListener(cancelHook);
             }
@@ -797,9 +873,17 @@ public class RemoteExecutionRunner {
                 }
             }
             if (browserContext != null && tracingActive) {
+                boolean dynamicSensitiveDetected = false;
+                for (StepExecutionResult sr : stepResults) {
+                    if (sr.isSensitive() || (sr.getSensitiveParameterKeys() != null && !sr.getSensitiveParameterKeys().isEmpty())) {
+                        dynamicSensitiveDetected = true;
+                        break;
+                    }
+                }
                 String traceMode = pkg.getExecutionConfiguration().getTraceMode();
-                boolean shouldSaveTrace = "ON".equalsIgnoreCase(traceMode)
-                        || (hadFailure && !"OFF".equalsIgnoreCase(traceMode));
+                boolean shouldSaveTrace = !dynamicSensitiveDetected && !isSensitiveIteration(pkg)
+                        && ("ON".equalsIgnoreCase(traceMode)
+                                || (hadFailure && !"OFF".equalsIgnoreCase(traceMode)));
                 if (shouldSaveTrace) {
                     try {
                         tracePath = Files.createTempFile("trace-" + executionId + "-", ".zip");
@@ -821,21 +905,61 @@ public class RemoteExecutionRunner {
                         browserContext.tracing().stop();
                     } catch (Exception ignored) {
                     }
+                    if (tracePath != null) {
+                        try {
+                            Files.deleteIfExists(tracePath);
+                        } catch (Exception ignored) {
+                        }
+                        tracePath = null;
+                    }
                 }
             }
-            // Guaranteed cleanup of Playwright resources
+            // Guaranteed cleanup of Playwright resources and video/console telemetry finalization
             if (page != null) {
                 try {
                     page.close();
                 } catch (Exception ignored) {
                 }
             }
+            Exception contextCloseEx = null;
             if (browserContext != null) {
                 try {
                     browserContext.close();
-                } catch (Exception ignored) {
+                } catch (Exception ex) {
+                    log.warn("Error closing browserContext for assignment [{}]: {}", assignmentId, ex.getMessage());
+                    contextCloseEx = ex;
                 }
             }
+
+            BrowserSessionContext sessionContext = activeSessionContextRef.get();
+            if (recordVideo && sessionContext != null) {
+                try {
+                    finalizedVideos = sessionContext.finalizeVideos(videoDestDir);
+                    boolean hasPrimaryVideo = finalizedVideos.stream()
+                            .anyMatch(a -> BrowserVideoManager.PRIMARY_VIDEO_FILENAME.equals(a.getFilename()) && a.getFileSizeBytes() > 0);
+                    if (!hasPrimaryVideo) {
+                        throw new IOException("Primary video artifact '" + BrowserVideoManager.PRIMARY_VIDEO_FILENAME + "' was not produced or is empty");
+                    }
+                } catch (Exception ex) {
+                    log.error("Video finalization failed for assignment [{}]: {}", assignmentId, ex.getMessage(), ex);
+                    videoFinalizationEx = ex;
+                    if (contextCloseEx != null && ex != contextCloseEx) {
+                        ex.addSuppressed(contextCloseEx);
+                    }
+                }
+            }
+
+            boolean captureConsoleLogs = (pkg.getExecutionConfiguration() != null && pkg.getExecutionConfiguration().isCaptureConsoleLogs())
+                    || properties.getArtifacts().isConsoleLogsEnabled();
+            if (captureConsoleLogs && sessionContext != null) {
+                try {
+                    Path logsDir = stagingManager.resolveAssignmentStagingDir(assignmentId).resolve("logs");
+                    consoleLogsJsonPath = sessionContext.saveConsoleLogArtifact(logsDir);
+                } catch (Exception ex) {
+                    log.warn("Failed to export console-logs.json for assignment [{}]: {}", assignmentId, ex.getMessage());
+                }
+            }
+
             if (browser != null) {
                 try {
                     browser.close();
@@ -865,6 +989,9 @@ public class RemoteExecutionRunner {
             }
         }
 
+        boolean videoUploadFailed = false;
+        String videoUploadError = null;
+
         // Stream diagnostic execution artifacts to Control Plane
         try {
             if (!context.isFenced() && pkg.getArtifactUploadToken() != null
@@ -877,19 +1004,63 @@ public class RemoteExecutionRunner {
                     uploadArtifactSafe(assignmentId, uploadToken, "STEP_FAILURE",
                             "screenshot-step-" + scIndex + "-" + iteration,
                             "step-" + scIndex + "-failure.png", "image/png",
-                            failureScreenshotPath, null, scIndex, iteration, "FAILURE");
+                            failureScreenshotPath, null, scIndex, iteration, "FAILURE", context);
                 }
                 if (tracePath != null && Files.exists(tracePath)) {
                     uploadArtifactSafe(assignmentId, uploadToken, "TRACE",
                             "trace-" + executionId + "-" + iteration,
                             "trace.zip", "application/zip",
-                            tracePath, null, null, iteration, null);
+                            tracePath, null, null, iteration, null, context);
                 }
-                if (consoleLogPath != null && Files.exists(consoleLogPath)) {
+                if (consoleLogsJsonPath != null && Files.exists(consoleLogsJsonPath)) {
+                    uploadArtifactSafe(assignmentId, uploadToken, "CONSOLE_LOG",
+                            "console-logs-" + executionId + "-" + iteration,
+                            "console-logs.json", "application/json",
+                            consoleLogsJsonPath, computeSha256(consoleLogsJsonPath), null, iteration, null, context);
+                } else if (consoleLogPath != null && Files.exists(consoleLogPath)) {
                     uploadArtifactSafe(assignmentId, uploadToken, "CONSOLE_LOG",
                             "console-" + executionId + "-" + iteration,
                             "console.log", "text/plain",
-                            consoleLogPath, null, null, iteration, null);
+                            consoleLogPath, null, null, iteration, null, context);
+                }
+
+                if (recordVideo && !finalizedVideos.isEmpty() && videoDestDir != null) {
+                    for (VideoArtifact video : finalizedVideos) {
+                        if (context.isFenced()) {
+                            break;
+                        }
+                        Path videoFile = videoDestDir.resolve(video.getFilename());
+                        if (Files.exists(videoFile)) {
+                            com.openautomate.dto.grid.ArtifactUploadResponseDto uploadResp = client.uploadArtifact(
+                                    assignmentId,
+                                    uploadToken,
+                                    "VIDEO",
+                                    "video-" + executionId + "-" + video.getFilename(),
+                                    video.getFilename(),
+                                    video.getContentType(),
+                                    videoFile,
+                                    video.getSha256Hash(),
+                                    null,
+                                    iteration,
+                                    null
+                            );
+                            if (uploadResp != null) {
+                                if ("FAILED".equalsIgnoreCase(uploadResp.getUploadStatus())
+                                        && uploadResp.getMessage() != null
+                                        && (uploadResp.getMessage().contains("fenced") || uploadResp.getMessage().contains("409"))) {
+                                    log.warn("Assignment [{}] was fenced during video upload. Halting.", assignmentId);
+                                    context.markFenced();
+                                    break;
+                                }
+                            }
+                            if (BrowserVideoManager.PRIMARY_VIDEO_FILENAME.equals(video.getFilename())) {
+                                if (uploadResp == null || "FAILED".equalsIgnoreCase(uploadResp.getUploadStatus())) {
+                                    videoUploadFailed = true;
+                                    videoUploadError = uploadResp != null ? uploadResp.getMessage() : "Video upload failed";
+                                }
+                            }
+                        }
+                    }
                 }
             }
         } finally {
@@ -915,6 +1086,47 @@ public class RemoteExecutionRunner {
                 try {
                     stagingManager.cleanAssignmentStaging(assignmentId);
                 } catch (Exception ignored) {
+                }
+            }
+        }
+
+        // Apply failure precedence for video recording if mandatory
+        if (recordVideo) {
+            if (videoFinalizationEx != null || videoUploadFailed) {
+                if (hadFailure) {
+                    // Rule 1: Step failure takes precedence; original failure preserved
+                    log.warn("Step failure takes precedence over video failure for assignment [{}]: finalizationEx={}, uploadFailed={}",
+                            assignmentId, videoFinalizationEx != null ? videoFinalizationEx.getMessage() : "none", videoUploadFailed);
+                } else {
+                    // Rule 2: Passing steps transition to FAILED with ARTIFACT_FINALIZATION_FAILURE
+                    hadFailure = true;
+                    String videoError = videoFinalizationEx != null
+                            ? "Video recording finalization failed: " + videoFinalizationEx.getMessage()
+                            : "Video artifact upload failed: " + (videoUploadError != null ? videoUploadError : "Unknown error");
+                    errorMessage = videoError;
+                    failedStepIndex = stepDtos.size() > 0 ? stepDtos.size() : 1;
+
+                    StepFailureDetails failureDetails = new StepFailureDetails();
+                    failureDetails.setErrorCategory("ARTIFACT_FINALIZATION_FAILURE");
+                    failureDetails.setMessage(videoError);
+
+                    if (!stepResults.isEmpty()) {
+                        StepExecutionResult lastStep = stepResults.get(stepResults.size() - 1);
+                        lastStep.setStatus(StepExecutionStatus.FAILED);
+                        lastStep.setErrorMessage(videoError);
+                        lastStep.setFailureDetails(failureDetails);
+                    } else {
+                        StepExecutionResult finalizationFailureResult = new StepExecutionResult(
+                                UUID.randomUUID().toString(),
+                                1,
+                                "Video Finalization",
+                                ActionType.CLICK
+                        );
+                        finalizationFailureResult.setStatus(StepExecutionStatus.FAILED);
+                        finalizationFailureResult.setErrorMessage(videoError);
+                        finalizationFailureResult.setFailureDetails(failureDetails);
+                        stepResults.add(finalizationFailureResult);
+                    }
                 }
             }
         }
@@ -991,15 +1203,44 @@ public class RemoteExecutionRunner {
     private void uploadArtifactSafe(String assignmentId, String uploadToken, String type,
             String idempotencyKey, String filename, String contentType,
             Path file, String sha256, Integer stepIndex,
-            int iterationIndex, String phase) {
+            int iterationIndex, String phase, ActiveAssignmentContext context) {
         if (uploadToken == null || uploadToken.isBlank() || file == null || !Files.exists(file)) {
             return;
         }
         try {
-            client.uploadArtifact(assignmentId, uploadToken, type, idempotencyKey,
+            com.openautomate.dto.grid.ArtifactUploadResponseDto resp = client.uploadArtifact(
+                    assignmentId, uploadToken, type, idempotencyKey,
                     filename, contentType, file, sha256, stepIndex, iterationIndex, phase);
+            if (resp != null && "FAILED".equalsIgnoreCase(resp.getUploadStatus())
+                    && resp.getMessage() != null
+                    && (resp.getMessage().contains("fenced") || resp.getMessage().contains("409"))) {
+                log.warn("Assignment [{}] was fenced during upload of [{}]. Halting.", assignmentId, filename);
+                if (context != null) {
+                    context.markFenced();
+                }
+            }
         } catch (Exception ex) {
             log.warn("Failed to upload artifact [{}] for assignment [{}]: {}", filename, assignmentId, ex.getMessage());
+        }
+    }
+
+    private String computeSha256(Path file) {
+        if (file == null || !Files.exists(file)) return null;
+        try (InputStream is = Files.newInputStream(file)) {
+            MessageDigest digest = MessageDigest.getInstance("SHA-256");
+            byte[] buf = new byte[8192];
+            int r;
+            while ((r = is.read(buf)) != -1) {
+                digest.update(buf, 0, r);
+            }
+            StringBuilder sb = new StringBuilder();
+            for (byte b : digest.digest()) {
+                sb.append(String.format("%02x", b));
+            }
+            return sb.toString();
+        } catch (Exception ex) {
+            log.warn("Failed to compute SHA-256 for {}: {}", file, ex.getMessage());
+            return null;
         }
     }
 
@@ -1034,6 +1275,57 @@ public class RemoteExecutionRunner {
             executionThreadPool.shutdownNow();
             Thread.currentThread().interrupt();
         }
+    }
+
+    private boolean isSensitiveIteration(ExecutionAssignmentPackage pkg) {
+        if (pkg == null)
+            return false;
+        if (pkg.getIterationVariables() != null) {
+            for (String key : pkg.getIterationVariables().keySet()) {
+                if (com.openautomate.service.data.VariableInterpolator.isSensitiveKey(key)) {
+                    return true;
+                }
+            }
+        }
+        if (pkg.getTestCase() != null && pkg.getTestCase().getSteps() != null) {
+            for (ExecutionAssignmentPackage.TestStepPayloadDto step : pkg.getTestCase().getSteps()) {
+                if (step.getSensitiveParameterKeys() != null && !step.getSensitiveParameterKeys().isEmpty()) {
+                    return true;
+                }
+                if (step.getName() != null
+                        && com.openautomate.service.data.VariableInterpolator.isSensitiveKey(step.getName())) {
+                    return true;
+                }
+                if (step.getParameters() != null) {
+                    for (Map.Entry<String, Object> param : step.getParameters().entrySet()) {
+                        if (com.openautomate.service.data.VariableInterpolator.isSensitiveKey(param.getKey())) {
+                            return true;
+                        }
+                        if (param.getValue() instanceof String valStr) {
+                            if (valStr.toLowerCase().contains("password") || valStr.toLowerCase().contains("secret") || valStr.toLowerCase().contains("token")) {
+                                return true;
+                            }
+                        }
+                    }
+                }
+                if (step.getTargetObjectId() != null && pkg.getTestObjects() != null) {
+                    ExecutionAssignmentPackage.TestObjectPayloadDto objDto = pkg.getTestObjects().get(step.getTargetObjectId());
+                    if (objDto != null) {
+                        if (objDto.getName() != null && objDto.getName().toLowerCase().contains("password")) {
+                            return true;
+                        }
+                        if (objDto.getLocators() != null) {
+                            for (ExecutionAssignmentPackage.LocatorPayloadDto loc : objDto.getLocators()) {
+                                if (loc.getValue() != null && loc.getValue().toLowerCase().contains("password")) {
+                                    return true;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        return false;
     }
 
     private void deleteDirectoryRecursively(Path path) {

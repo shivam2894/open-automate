@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>OpenAutomate Phase 9: Rich Text & Contenteditable Fixture</title>
+    <style>
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; padding: 20px; }
+        .control-group { margin-bottom: 24px; padding: 16px; border: 1px solid #e2e8f0; border-radius: 8px; }
+        .editor-box { min-height: 80px; padding: 12px; border: 1px solid #cbd5e1; border-radius: 6px; background: #fff; }
+        .editor-box:focus { outline: 2px solid #3b82f6; }
+        .toolbar { display: flex; gap: 6px; margin-bottom: 8px; }
+        .toolbar button { padding: 4px 10px; border: 1px solid #94a3b8; border-radius: 4px; background: #f8fafc; cursor: pointer; font-size: 13px; font-weight: 600; }
+        .toolbar button:hover { background: #e2e8f0; }
+        .readonly { background: #f1f5f9; cursor: not-allowed; }
+    </style>
+</head>
+<body>
+    <h1>OpenAutomate Phase 9: Rich Text & Contenteditable Testing</h1>
+
+    <!-- 1. Plain Contenteditable Div -->
+    <div class="control-group">
+        <h3>1. Plain Contenteditable</h3>
+        <div id="plain-editor" contenteditable="true" class="editor-box">
+            Initial plain editor content.
+        </div>
+    </div>
+
+    <!-- 2. Rich Text Editor with Formatting Toolbar -->
+    <div class="control-group">
+        <h3>2. Rich Text Editor with Toolbar</h3>
+        <div class="toolbar" role="toolbar" aria-label="Formatting Toolbar">
+            <button type="button" id="btn-bold" data-format="bold" aria-label="Bold">B</button>
+            <button type="button" id="btn-italic" data-format="italic" aria-label="Italic"><i>I</i></button>
+            <button type="button" id="btn-underline" data-format="underline" aria-label="Underline"><u>U</u></button>
+            <button type="button" id="btn-strike" data-format="strikethrough" aria-label="Strikethrough"><s>S</s></button>
+            <button type="button" id="btn-ol" data-format="ordered_list" aria-label="Numbered List">1.</button>
+            <button type="button" id="btn-ul" data-format="unordered_list" aria-label="Bullet List">•</button>
+            <button type="button" id="btn-link" data-format="link" aria-label="Insert Link">Link</button>
+            <button type="button" id="btn-clear" data-format="clear_format" aria-label="Clear Format">Clear</button>
+        </div>
+        <div id="toolbar-editor" contenteditable="true" class="editor-box" role="textbox" aria-multiline="true">
+            <p>Welcome to OpenAutomate Rich Text testing.</p>
+        </div>
+    </div>
+
+    <!-- 3. Mock Framework Editor (Quill Architecture) -->
+    <div class="control-group">
+        <h3>3. Mock Framework Editor (Quill Architecture)</h3>
+        <div class="ql-container">
+            <div id="quill-editor" class="ql-editor editor-box" contenteditable="true">
+                <p>Hello from Quill simulated container.</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- 4. Mock Framework Editor with Divergent Model Failure -->
+    <div class="control-group">
+        <h3>4. Framework Editor with Model Sync Failure</h3>
+        <div class="ql-container" id="quill-divergent-container">
+            <div id="quill-divergent" class="ql-editor editor-box" contenteditable="true">
+                <p>Quill divergent mock content.</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- 5. Unsupported Framework Editors -->
+    <div class="control-group">
+        <h3>5. Unsupported Framework Editors (ProseMirror, TipTap)</h3>
+        <div class="ProseMirror editor-box" id="prosemirror-editor" contenteditable="true">
+            <p>ProseMirror managed content without bridge.</p>
+        </div>
+        <div class="tiptap editor-box" id="tiptap-editor" contenteditable="true" style="margin-top: 8px;">
+            <p>TipTap managed content without bridge.</p>
+        </div>
+    </div>
+
+    <!-- 6. Selection Preservation Editor -->
+    <div class="control-group">
+        <h3>6. Selection Preservation Editor</h3>
+        <div id="selection-editor" contenteditable="true" class="editor-box">
+            <span>The quick </span><span id="target-word">brown fox</span><span> jumps over the lazy dog.</span>
+        </div>
+    </div>
+
+    <!-- 7. Readonly & Disabled Contenteditable -->
+    <div class="control-group">
+        <h3>7. Readonly and Disabled States</h3>
+        <div id="readonly-editor" contenteditable="false" aria-readonly="true" class="editor-box readonly">
+            This editor is strictly readonly.
+        </div>
+        <div id="disabled-editor" contenteditable="true" aria-disabled="true" class="editor-box readonly" style="margin-top: 8px;">
+            This editor is disabled via aria-disabled.
+        </div>
+    </div>
+
+    <!-- 8. Empty Editor with Placeholder -->
+    <div class="control-group">
+        <h3>8. Empty State Editor</h3>
+        <div id="empty-editor" contenteditable="true" class="editor-box" data-placeholder="Type something here..."></div>
+    </div>
+
+    <!-- 9. Editor with Broken Toolbar (Verification Failure Test) -->
+    <div class="control-group">
+        <h3>9. Broken Toolbar Editor</h3>
+        <div class="toolbar" role="toolbar">
+            <button type="button" id="btn-broken-bold" data-format="bold">B</button>
+        </div>
+        <div id="broken-toolbar-editor" contenteditable="true" class="editor-box">
+            <p>Content that fails bold verification.</p>
+        </div>
+    </div>
+
+    <script>
+        // Setup Toolbar event listeners
+        const tbEditor = document.getElementById('toolbar-editor');
+
+        function applyWrap(tag) {
+            tbEditor.focus();
+            const sel = window.getSelection();
+            if (!sel || sel.rangeCount === 0 || sel.isCollapsed) return;
+            const range = sel.getRangeAt(0);
+            const wrapper = document.createElement(tag);
+            wrapper.appendChild(range.extractContents());
+            range.insertNode(wrapper);
+        }
+
+        document.getElementById('btn-bold').addEventListener('click', () => applyWrap('b'));
+        document.getElementById('btn-italic').addEventListener('click', () => applyWrap('i'));
+        document.getElementById('btn-underline').addEventListener('click', () => applyWrap('u'));
+        document.getElementById('btn-strike').addEventListener('click', () => applyWrap('s'));
+        document.getElementById('btn-ol').addEventListener('click', () => {
+            tbEditor.focus();
+            tbEditor.innerHTML = '<ol><li>' + tbEditor.innerText.trim() + '</li></ol>';
+        });
+        document.getElementById('btn-ul').addEventListener('click', () => {
+            tbEditor.focus();
+            tbEditor.innerHTML = '<ul><li>' + tbEditor.innerText.trim() + '</li></ul>';
+        });
+        document.getElementById('btn-clear').addEventListener('click', () => {
+            tbEditor.focus();
+            tbEditor.innerHTML = '<p>' + tbEditor.innerText + '</p>';
+        });
+        document.getElementById('btn-link').addEventListener('click', () => {
+            tbEditor.focus();
+            const url = prompt('Enter URL:', 'https://example.com');
+            if (url) {
+                const sel = window.getSelection();
+                if (sel && sel.rangeCount > 0 && !sel.isCollapsed) {
+                    const range = sel.getRangeAt(0);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.appendChild(range.extractContents());
+                    range.insertNode(a);
+                } else {
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.textContent = url;
+                    tbEditor.appendChild(a);
+                }
+            }
+        });
+
+        // Broken toolbar button: clicks do nothing (for testing FORMATTING_VERIFICATION_FAILED)
+        document.getElementById('btn-broken-bold').addEventListener('click', () => {
+            // No-op
+        });
+
+        // Mock Quill on window for testing framework branch
+        const qlElem = document.getElementById('quill-editor');
+        const mockQuill = {
+            format: function(name, val) {
+                qlElem.focus();
+                if (name === 'bold') qlElem.innerHTML = '<b>' + qlElem.innerText + '</b>';
+                if (name === 'italic') qlElem.innerHTML = '<i>' + qlElem.innerText + '</i>';
+                if (name === 'underline') qlElem.innerHTML = '<u>' + qlElem.innerText + '</u>';
+                if (name === 'strike') qlElem.innerHTML = '<s>' + qlElem.innerText + '</s>';
+                if (name === 'list' && val === 'ordered') qlElem.innerHTML = '<ol><li>' + qlElem.innerText + '</li></ol>';
+                if (name === 'list' && val === 'bullet') qlElem.innerHTML = '<ul><li>' + qlElem.innerText + '</li></ul>';
+                if (name === 'link') qlElem.innerHTML = '<a href="' + val + '">' + qlElem.innerText + '</a>';
+            },
+            clipboard: {
+                dangerouslyPasteHTML: function(index, html, source) {
+                    qlElem.innerHTML = html;
+                    qlElem.dispatchEvent(new Event('input', { bubbles: true }));
+                }
+            },
+            update: function() {},
+            getText: function() { return qlElem.innerText; },
+            getSelection: function() { return { index: 0, length: qlElem.innerText.length }; },
+            getLength: function() { return qlElem.innerText.length; },
+            removeFormat: function() { qlElem.innerHTML = '<p>' + qlElem.innerText + '</p>'; },
+            root: qlElem
+        };
+        document.querySelector('.ql-container').__quill = mockQuill;
+
+        // Mock Quill Divergent: model update returns empty
+        const qlDivElem = document.getElementById('quill-divergent');
+        const mockQuillDivergent = {
+            format: function() {},
+            clipboard: {
+                dangerouslyPasteHTML: function() {
+                    // Do nothing in model
+                }
+            },
+            update: function() {},
+            getText: function() { return ''; },
+            getSelection: function() { return { index: 0, length: 0 }; },
+            getLength: function() { return 0; },
+            root: { innerHTML: '' }
+        };
+        document.getElementById('quill-divergent-container').__quill = mockQuillDivergent;
+    </script>
+</body>
+</html>

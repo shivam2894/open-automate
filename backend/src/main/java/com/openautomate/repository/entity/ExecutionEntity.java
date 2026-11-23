@@ -132,6 +132,9 @@ public class ExecutionEntity {
     @Column(name = "dataset_sha256", length = 64)
     private String datasetSha256;
 
+    @Column(name = "parent_execution_id", length = 64)
+    private String parentExecutionId;
+
     @OneToMany(mappedBy = "execution", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
     @OrderBy("stepIndex ASC")
     private List<StepExecutionResultEntity> stepResults = new ArrayList<>();
@@ -183,6 +186,7 @@ public class ExecutionEntity {
         entity.setIterationDataSummary(model.getIterationDataSummary());
         entity.setDatasetPath(model.getDatasetPath());
         entity.setDatasetSha256(model.getDatasetSha256());
+        entity.setParentExecutionId(model.getParentExecutionId());
         if (model.getSuiteExecutionId() != null) {
             entity.setSuiteExecutionId(model.getSuiteExecutionId());
         }
@@ -253,6 +257,9 @@ public class ExecutionEntity {
         if (model.getSuiteExecutionId() != null) {
             this.suiteExecutionId = model.getSuiteExecutionId();
         }
+        if (model.getParentExecutionId() != null) {
+            this.parentExecutionId = model.getParentExecutionId();
+        }
     }
 
     public ExecutionResult toModel() {
@@ -282,6 +289,7 @@ public class ExecutionEntity {
         model.setIterationDataSummary(this.iterationDataSummary);
         model.setDatasetPath(this.datasetPath);
         model.setDatasetSha256(this.datasetSha256);
+        model.setParentExecutionId(this.parentExecutionId);
 
         if (this.claimedByWorker != null && !this.claimedByWorker.isBlank()
                 && !this.claimedByWorker.startsWith("pool-")
@@ -338,6 +346,8 @@ public class ExecutionEntity {
                     screenshots.add(artifactEntity.toScreenshotModel());
                 } else if ("TRACE".equalsIgnoreCase(type)) {
                     model.setTraceArtifact(artifactEntity.toTraceModel());
+                } else if ("VIDEO".equalsIgnoreCase(type)) {
+                    model.getVideoArtifacts().add(artifactEntity.toVideoModel());
                 }
             }
             model.setScreenshots(screenshots);
@@ -682,6 +692,14 @@ public class ExecutionEntity {
 
     public void setDatasetSha256(String datasetSha256) {
         this.datasetSha256 = datasetSha256;
+    }
+
+    public String getParentExecutionId() {
+        return parentExecutionId;
+    }
+
+    public void setParentExecutionId(String parentExecutionId) {
+        this.parentExecutionId = parentExecutionId;
     }
 
     @PrePersist

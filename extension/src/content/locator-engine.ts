@@ -15,6 +15,7 @@ import {
   MAX_METADATA_TEXT_LENGTH,
   MAX_SUGGESTED_NAME_LENGTH,
   SENSITIVE_FIELD_REGEX,
+  type ElementArchetype,
 } from '../common/constants';
 import type {
   CanonicalLocatorStrategy,
@@ -22,6 +23,234 @@ import type {
   LocatorCandidate,
   LocatorValidationResult,
 } from '../common/types';
+
+export interface ArchetypeDetectionResult {
+  archetype: ElementArchetype;
+  capabilities: string[];
+  context: Record<string, any>;
+}
+
+/**
+ * Phase 9 Stage B5: Detect composite element archetype, interaction capabilities,
+ * and contextual metadata (comboboxes, rich text editors, calendars, sliders, tables, trees, virtual lists).
+ */
+export function detectElementArchetype(el: HTMLElement): ArchetypeDetectionResult {
+  const tag = el.tagName.toLowerCase();
+  const explicitRole = (el.getAttribute('role') || '').toLowerCase();
+  const implicitRole = getImplicitAriaRole(el);
+  const role = explicitRole || implicitRole;
+  const className = typeof el.className === 'string' ? el.className.toLowerCase() : '';
+
+  // 1. Rich Text / Contenteditable
+  if (
+    el.isContentEditable ||
+    el.getAttribute('contenteditable') === 'true' ||
+    el.closest('[contenteditable="true"]') ||
+    el.closest('.ProseMirror, .monaco-editor, .ql-editor, .DraftEditor-root, .tox-edit-area, .ck-content')
+  ) {
+    const editorContainer = el.closest('[contenteditable="true"], .ProseMirror, .monaco-editor, .ql-editor, .DraftEditor-root, .tox-edit-area, .ck-content') as HTMLElement || el;
+    let editorType = 'contenteditable';
+    if (editorContainer.classList.contains('ProseMirror') || el.classList.contains('ProseMirror')) editorType = 'prosemirror';
+    else if (editorContainer.classList.contains('ql-editor') || el.classList.contains('ql-editor')) editorType = 'quill';
+    else if (editorContainer.classList.contains('monaco-editor') || el.classList.contains('monaco-editor')) editorType = 'monaco';
+    else if (editorContainer.classList.contains('DraftEditor-root') || el.classList.contains('DraftEditor-root')) editorType = 'draftjs';
+
+    return {
+      archetype: 'RICH_TEXT',
+      capabilities: ['SET_CONTENTEDITABLE_TEXT', 'FORMAT_RICH_TEXT', 'CLEAR_TEXT'],
+      context: {
+        editorType,
+        isContentEditable: true,
+      },
+    };
+  }
+
+  // 2. Combobox & Autocomplete Dropdowns
+  if (
+    role === 'combobox' ||
+    tag === 'select' ||
+    el.getAttribute('aria-autocomplete') ||
+    el.getAttribute('aria-haspopup') === 'listbox' ||
+    el.closest('[role="combobox"]') ||
+    el.closest('.ant-select, .MuiAutocomplete-root, .react-select, .select2, [data-combobox], [data-reach-combobox]')
+  ) {
+    const isMulti = el.hasAttribute('multiple') || el.getAttribute('aria-multiselectable') === 'true' || className.includes('multiple') || Boolean(el.closest('[aria-multiselectable="true"]'));
+    return {
+      archetype: 'COMBOBOX',
+      capabilities: ['SELECT_COMBOBOX_OPTION', 'OPEN', 'SEARCH', 'CLEAR'],
+      context: {
+        isMulti,
+        hasAutocomplete: Boolean(el.getAttribute('aria-autocomplete') || el.closest('[aria-autocomplete]')),
+      },
+    };
+  }
+
+  // 3. Calendar & Date Pickers
+  const dateAttr = el.getAttribute('data-date') || el.getAttribute('data-day') || el.getAttribute('data-value');
+  const isDateCell =
+    Boolean(dateAttr) ||
+    className.includes('calendar-day') ||
+    className.includes('ant-picker-cell') ||
+    className.includes('react-calendar__tile') ||
+    className.includes('flatpickr-day') ||
+    className.includes('datepicker--cell') ||
+    (role === 'gridcell' && Boolean(el.closest('[data-datepicker], .ant-picker-panel, .react-datepicker, [role="grid"][aria-label*="calendar" i], [role="grid"][aria-label*="date" i]')));
+
+  if (isDateCell || el.closest('[data-datepicker], .ant-picker-panel, .react-datepicker, .flatpickr-calendar, .ui-datepicker')) {
+    return {
+      archetype: 'CALENDAR',
+      capabilities: ['SELECT_CALENDAR_DATE', 'NAVIGATE_MONTH', 'SELECT_DATE_RANGE'],
+      context: {
+        date: dateAttr || el.textContent?.trim() || '',
+        isDateCell: Boolean(isDateCell),
+      },
+    };
+  }
+
+  // 4. Slider & Range Controls
+  if (
+    tag === 'input' && (el as HTMLInputElement).type === 'range' ||
+    role === 'slider' ||
+    el.closest('[role="slider"], .ant-slider, .MuiSlider-root, .noUi-target')
+  ) {
+    const sliderEl = (role === 'slider' ? el : el.closest('[role="slider"], input[type="range"], .ant-slider, .MuiSlider-root') || el) as HTMLElement;
+    const min = parseFloat(sliderEl.getAttribute('aria-valuemin') || (sliderEl as HTMLInputElement).min || '0');
+    const max = parseFloat(sliderEl.getAttribute('aria-valuemax') || (sliderEl as HTMLInputElement).max || '100');
+    const currentVal = parseFloat(sliderEl.getAttribute('aria-valuenow') || (sliderEl as HTMLInputElement).value || '0');
+    const handles = sliderEl.querySelectorAll('[role="slider"], .ant-slider-handle, .MuiSlider-thumb');
+    const isDualHandle = handles.length > 1;
+
+    return {
+      archetype: 'SLIDER',
+      capabilities: ['SET_SLIDER_VALUE', 'DRAG_HANDLE', 'STEP_INCREMENT', 'STEP_DECREMENT'],
+      context: {
+        min,
+        max,
+        currentValue: currentVal,
+        isDualHandle,
+      },
+    };
+  }
+
+  // 5. Tree & Tree Node Controls
+  if (role === 'treeitem' || el.closest('[role="treeitem"]') || className.includes('tree-node') || className.includes('ant-tree-treenode')) {
+    const nodeEl = (role === 'treeitem' ? el : el.closest('[role="treeitem"]') || el) as HTMLElement;
+    const isExpanded = nodeEl.getAttribute('aria-expanded') === 'true' || nodeEl.classList.contains('ant-tree-treenode-open') || nodeEl.classList.contains('open');
+
+    // Calculate node path by traversing ancestor treeitems
+    const pathSegments: string[] = [];
+    let currNode: HTMLElement | null = nodeEl;
+    while (currNode && currNode !== document.body) {
+      if (currNode.getAttribute('role') === 'treeitem' || currNode.classList.contains('tree-node') || currNode.classList.contains('ant-tree-treenode')) {
+        const text = (currNode.getAttribute('aria-label') || currNode.innerText || currNode.textContent || '').trim().split('\n')[0].trim();
+        if (text) {
+          pathSegments.unshift(text);
+        }
+      }
+      currNode = currNode.parentElement ? (currNode.parentElement.closest('[role="treeitem"], .tree-node, .ant-tree-treenode') as HTMLElement | null) : null;
+    }
+
+    return {
+      archetype: 'TREE_NODE',
+      capabilities: ['SELECT_TREE_NODE', 'EXPAND_TREE_NODE', 'COLLAPSE_TREE_NODE'],
+      context: {
+        isExpanded,
+        nodePath: pathSegments.length > 0 ? pathSegments : [(nodeEl.innerText || nodeEl.textContent || '').trim().split('\n')[0].trim()],
+      },
+    };
+  }
+
+  if (role === 'tree' || el.closest('[role="tree"]') || className.includes('ant-tree') || className.includes('treeview')) {
+    return {
+      archetype: 'TREE',
+      capabilities: ['EXPAND_ALL', 'COLLAPSE_ALL', 'SEARCH_TREE'],
+      context: {},
+    };
+  }
+
+  // 6. Data Grid & Table Cell
+  if (
+    tag === 'td' ||
+    tag === 'th' ||
+    role === 'gridcell' ||
+    role === 'columnheader' ||
+    role === 'rowheader' ||
+    role === 'cell' ||
+    el.closest('td, th, [role="gridcell"], [role="cell"]')
+  ) {
+    const cellEl = (['td', 'th'].includes(tag) || ['gridcell', 'columnheader', 'rowheader', 'cell'].includes(role)
+      ? el
+      : el.closest('td, th, [role="gridcell"], [role="cell"]') || el) as HTMLElement;
+
+    const rowEl = cellEl.closest('tr, [role="row"]');
+    let rowIndex = -1;
+    let columnIndex = -1;
+    let columnHeader = '';
+
+    if (rowEl) {
+      const parentTable = rowEl.closest('table, [role="grid"], [role="table"]');
+      if (parentTable) {
+        const rows = Array.from(parentTable.querySelectorAll('tr, [role="row"]'));
+        rowIndex = rows.indexOf(rowEl);
+      }
+      const cells = Array.from(rowEl.querySelectorAll('td, th, [role="gridcell"], [role="cell"]'));
+      columnIndex = cells.indexOf(cellEl);
+
+      // Attempt to find column header
+      if (columnIndex >= 0 && parentTable) {
+        const headerCells = Array.from(parentTable.querySelectorAll('th, [role="columnheader"]'));
+        if (headerCells.length > columnIndex) {
+          columnHeader = (headerCells[columnIndex].textContent || '').trim();
+        }
+      }
+    }
+
+    return {
+      archetype: 'TABLE_CELL',
+      capabilities: ['INTERACT_TABLE_CELL', 'CLICK', 'DOUBLE_CLICK', 'SET_TEXT'],
+      context: {
+        rowIndex,
+        columnIndex,
+        columnHeader,
+        isHeader: tag === 'th' || role === 'columnheader' || role === 'rowheader',
+      },
+    };
+  }
+
+  if (tag === 'table' || role === 'table' || role === 'grid') {
+    return {
+      archetype: 'TABLE',
+      capabilities: ['INTERACT_TABLE_CELL', 'SORT_COLUMN', 'FILTER_ROW'],
+      context: {},
+    };
+  }
+
+  // 7. Virtualized List / Virtual Scroller
+  if (
+    role === 'feed' ||
+    el.hasAttribute('data-virtual-list') ||
+    el.hasAttribute('data-viewport') ||
+    className.includes('virtual') ||
+    className.includes('react-window') ||
+    className.includes('v-virtual-scroll') ||
+    el.closest('[data-virtual-list], [data-viewport], .virtualized-list, .react-window, .v-virtual-scroll')
+  ) {
+    return {
+      archetype: 'VIRTUAL_LIST',
+      capabilities: ['SCROLL_TO_VIRTUAL_ITEM', 'SCROLL_PAGE'],
+      context: {
+        isVirtualized: true,
+      },
+    };
+  }
+
+  // Standard Default
+  return {
+    archetype: 'STANDARD',
+    capabilities: ['CLICK', 'SET_TEXT', 'HOVER'],
+    context: {},
+  };
+}
 
 export function escapeCssValue(val: string): string {
   if (typeof CSS !== 'undefined' && CSS.escape) {
@@ -438,6 +667,7 @@ export function extractMetadata(el: HTMLElement): InspectedElementMetadata {
   }
 
   const rect = el.getBoundingClientRect();
+  const archetypeResult = detectElementArchetype(el);
 
   return {
     tagName: tag,
@@ -463,6 +693,9 @@ export function extractMetadata(el: HTMLElement): InspectedElementMetadata {
       width: Math.round(rect.width),
       height: Math.round(rect.height),
     },
+    archetype: archetypeResult.archetype,
+    interactionCapabilities: archetypeResult.capabilities,
+    compositeContext: archetypeResult.context,
   };
 }
 
@@ -471,8 +704,28 @@ export function suggestObjectName(meta: InspectedElementMetadata): string {
   const tag = meta.tagName;
   const role = meta.role;
   const type = meta.type;
+  const archetype = meta.archetype;
 
-  if (tag === 'button' || role === 'button' || type === 'submit' || type === 'button') {
+  // Phase 9 Stage B5: Archetype-driven prefix selection
+  if (archetype === 'COMBOBOX') {
+    prefix = 'cbo';
+  } else if (archetype === 'RICH_TEXT') {
+    prefix = 'editor';
+  } else if (archetype === 'CALENDAR') {
+    prefix = 'cal';
+  } else if (archetype === 'SLIDER') {
+    prefix = 'sld';
+  } else if (archetype === 'TABLE') {
+    prefix = 'tbl';
+  } else if (archetype === 'TABLE_CELL') {
+    prefix = 'cell';
+  } else if (archetype === 'TREE') {
+    prefix = 'tree';
+  } else if (archetype === 'TREE_NODE') {
+    prefix = 'node';
+  } else if (archetype === 'VIRTUAL_LIST') {
+    prefix = 'vlist';
+  } else if (tag === 'button' || role === 'button' || type === 'submit' || type === 'button') {
     prefix = 'btn';
   } else if (tag === 'a' || role === 'link') {
     prefix = 'lnk';
@@ -480,6 +733,16 @@ export function suggestObjectName(meta: InspectedElementMetadata): string {
     prefix = 'txt';
   } else if (tag === 'select' || role === 'combobox') {
     prefix = 'sel';
+  } else if (tag === 'table' || role === 'grid' || role === 'table') {
+    prefix = 'tbl';
+  } else if (tag === 'td' || role === 'gridcell' || role === 'cell') {
+    prefix = 'cell';
+  } else if (role === 'tree') {
+    prefix = 'tree';
+  } else if (role === 'treeitem') {
+    prefix = 'node';
+  } else if (role === 'feed' || (meta.className && meta.className.includes('virtual'))) {
+    prefix = 'vlist';
   } else if (tag === 'img' || role === 'img') {
     prefix = 'img';
   } else if (/^h[1-6]$/.test(tag) || role === 'heading') {
@@ -494,6 +757,23 @@ export function suggestObjectName(meta: InspectedElementMetadata): string {
     meta.labelText ||
     meta.placeholder ||
     '';
+
+  // If table cell with row and column, incorporate coordinates into object name
+  if (archetype === 'TABLE_CELL' && meta.compositeContext) {
+    const { rowIndex, columnIndex, columnHeader } = meta.compositeContext;
+    if (columnHeader) {
+      rawDescriptor = `${columnHeader}_r${rowIndex >= 0 ? rowIndex : 0}`;
+    } else if (rowIndex >= 0 && columnIndex >= 0) {
+      rawDescriptor = `r${rowIndex}_c${columnIndex}`;
+    }
+  } else if (archetype === 'TREE_NODE' && meta.compositeContext?.nodePath) {
+    const segments = meta.compositeContext.nodePath as string[];
+    if (segments && segments.length > 0) {
+      rawDescriptor = segments.slice(-2).join('_');
+    }
+  } else if (archetype === 'CALENDAR' && meta.compositeContext?.date) {
+    rawDescriptor = `date_${meta.compositeContext.date}`;
+  }
 
   let sanitized = rawDescriptor
     .toLowerCase()
@@ -510,6 +790,36 @@ export function suggestObjectName(meta: InspectedElementMetadata): string {
 
 export function generateLocatorCandidates(el: HTMLElement, meta: InspectedElementMetadata): LocatorCandidate[] {
   const rawCandidates: { strategy: CanonicalLocatorStrategy; value: string; score: number; description?: string }[] = [];
+
+  // Phase 9 Stage B5: High-confidence semantic composite locators
+  if (meta.archetype === 'TABLE_CELL' && meta.compositeContext) {
+    const { rowIndex, columnIndex, columnHeader } = meta.compositeContext;
+    if (rowIndex >= 0 && columnIndex >= 0) {
+      const cellTag = el.tagName.toLowerCase();
+      rawCandidates.push({
+        strategy: 'CSS',
+        value: `tr:nth-of-type(${rowIndex + 1}) > ${cellTag}:nth-of-type(${columnIndex + 1})`,
+        score: 95,
+        description: `Table cell coordinate (row ${rowIndex + 1}, col ${columnIndex + 1})`,
+      });
+      rawCandidates.push({
+        strategy: 'XPATH',
+        value: `//tr[${rowIndex + 1}]/*[self::td or self::th][${columnIndex + 1}]`,
+        score: 92,
+        description: `XPath table cell coordinate [${rowIndex + 1}, ${columnIndex + 1}]`,
+      });
+    }
+  }
+
+  if (meta.archetype === 'CALENDAR' && meta.compositeContext?.date) {
+    const dateStr = String(meta.compositeContext.date);
+    rawCandidates.push({
+      strategy: 'CSS',
+      value: `[data-date="${escapeCssValue(dateStr)}"]`,
+      score: 96,
+      description: `Calendar date selector (${dateStr})`,
+    });
+  }
 
   // 1. TEST_ID
   if (meta.testId) {

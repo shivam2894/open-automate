@@ -132,13 +132,41 @@ public class VariableInterpolator {
         cloned.setAction(originalStep.getAction());
         cloned.setObjectId(originalStep.getObjectId());
 
+        java.util.Set<String> sensitiveKeys = new java.util.LinkedHashSet<>(originalStep.getSensitiveParameterKeys());
+        java.util.Set<String> nonSensitiveKeys = new java.util.LinkedHashSet<>(originalStep.getNonSensitiveParameterKeys());
+
         Map<String, Object> interpolatedParams = new LinkedHashMap<>();
         if (originalStep.getParameters() != null) {
             for (Map.Entry<String, Object> entry : originalStep.getParameters().entrySet()) {
-                interpolatedParams.put(entry.getKey(), interpolateValue(entry.getValue(), rowVariables, columnMapping));
+                String paramKey = entry.getKey();
+                Object originalVal = entry.getValue();
+                interpolatedParams.put(paramKey, interpolateValue(originalVal, rowVariables, columnMapping));
+
+                if (originalVal instanceof String strVal) {
+                    java.util.regex.Matcher matcher = VARIABLE_PATTERN.matcher(strVal);
+                    boolean foundSensitiveRef = false;
+                    boolean foundAnyRef = false;
+                    while (matcher.find()) {
+                        foundAnyRef = true;
+                        String token = matcher.group(1);
+                        String mapped = columnMapping != null ? columnMapping.get(token) : null;
+                        if (isSensitiveKey(token) || (mapped != null && isSensitiveKey(mapped))) {
+                            foundSensitiveRef = true;
+                            break;
+                        }
+                    }
+                    if (foundSensitiveRef) {
+                        sensitiveKeys.add(paramKey);
+                        nonSensitiveKeys.remove(paramKey);
+                    } else if (foundAnyRef && !sensitiveKeys.contains(paramKey)) {
+                        nonSensitiveKeys.add(paramKey);
+                    }
+                }
             }
         }
         cloned.setParameters(interpolatedParams);
+        cloned.setSensitiveParameterKeys(sensitiveKeys);
+        cloned.setNonSensitiveParameterKeys(nonSensitiveKeys);
 
         return cloned;
     }

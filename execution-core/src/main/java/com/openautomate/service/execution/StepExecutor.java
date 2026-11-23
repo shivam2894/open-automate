@@ -19,6 +19,10 @@ import com.openautomate.model.execution.StepExecutionResult;
 import com.openautomate.model.execution.StepExecutionStatus;
 import com.openautomate.service.data.VariableInterpolator;
 import com.openautomate.service.execution.BrowserDialogManager.ArmedDialogExpectation;
+import com.openautomate.service.execution.advanced.AdvancedElementDispatcher;
+import com.openautomate.service.execution.advanced.BrowserPermissionStrategyHandler;
+import com.openautomate.service.execution.advanced.NetworkRouteStrategyHandler;
+import com.openautomate.service.execution.advanced.exceptions.AdvancedElementException;
 import com.openautomate.service.execution.wait.WaitActionHandler;
 import com.openautomate.service.execution.wait.WaitConditionEvaluator;
 import com.openautomate.service.execution.wait.WaitExecutionException;
@@ -66,7 +70,8 @@ public class StepExecutor {
     }
 
     public boolean isNonIdempotent(TestStep step) {
-        if (step == null || step.getAction() == null) return false;
+        if (step == null || step.getAction() == null)
+            return false;
         ActionType action = step.getAction();
         Map<String, Object> params = step.getParameters() != null ? step.getParameters() : Collections.emptyMap();
 
@@ -102,16 +107,74 @@ public class StepExecutor {
 
             case SET_TEXT: {
                 // fill(text) overwrite is final-state idempotent.
-                // append: true or typingDelayMs > 0 (sequential keystroke events) is cumulative / non-idempotent.
+                // append: true or typingDelayMs > 0 (sequential keystroke events) is cumulative
+                // / non-idempotent.
                 boolean append = Boolean.parseBoolean(String.valueOf(params.get("append")));
                 int typingDelayMs = 0;
                 if (params.get("typingDelayMs") != null) {
                     try {
                         typingDelayMs = Integer.parseInt(String.valueOf(params.get("typingDelayMs")));
-                    } catch (NumberFormatException ignored) {}
+                    } catch (NumberFormatException ignored) {
+                    }
                 }
                 return append || typingDelayMs > 0;
             }
+
+            case SET_CONTENTEDITABLE_TEXT: {
+                Object modeObj = params.get("mode");
+                String mode = modeObj != null ? String.valueOf(modeObj).trim().toUpperCase() : "REPLACE";
+                boolean isReplace = "REPLACE".equals(mode) || "CLEAR".equals(mode);
+                int typingDelay = 0;
+                if (params.get("typingDelayMs") != null) {
+                    try {
+                        typingDelay = Integer.parseInt(String.valueOf(params.get("typingDelayMs")));
+                    } catch (Exception ignored) {
+                    }
+                }
+                return !isReplace || typingDelay > 0;
+            }
+
+            case FORMAT_RICH_TEXT:
+                return true;
+
+            case SELECT_COMBOBOX_OPTION: {
+                Object modeObj = params.get("selectionMode");
+                String mode = modeObj != null ? String.valueOf(modeObj).trim().toUpperCase() : "SINGLE";
+                if ("CLEAR_ALL".equals(mode) || "SELECT_ALL".equals(mode)) {
+                    return false;
+                }
+                if ("MULTI".equals(mode)) {
+                    boolean preserveExisting = Boolean.parseBoolean(String.valueOf(params.get("preserveExisting")));
+                    return preserveExisting;
+                }
+                return false;
+            }
+
+            case SET_SLIDER_VALUE: {
+                boolean isRelative = Boolean.parseBoolean(String.valueOf(params.get("relative")));
+                return isRelative;
+            }
+
+            case INTERACT_TABLE_CELL: {
+                Object opObj = params.get("operation");
+                String op = opObj != null ? String.valueOf(opObj).trim().toUpperCase() : "CLICK";
+                return !"SET_VALUE".equals(op);
+            }
+
+            case EXPAND_TREE_NODE: {
+                Object desiredState = params.get("desiredState");
+                return "TOGGLE".equalsIgnoreCase(String.valueOf(desiredState))
+                        || Boolean.TRUE.equals(params.get("toggle"));
+            }
+
+            case SELECT_TREE_NODE: {
+                Object selMode = params.get("selectionMode");
+                return "TOGGLE".equalsIgnoreCase(String.valueOf(selMode));
+            }
+
+            case SELECT_CALENDAR_DATE:
+            case SCROLL_TO_VIRTUAL_ITEM:
+                return false;
 
             default:
                 return false;
@@ -119,9 +182,11 @@ public class StepExecutor {
     }
 
     public boolean isNonIdempotent(ActionType action) {
-        if (action == null) return false;
+        if (action == null)
+            return false;
         return isNonIdempotent(new TestStep(null, null, action, null, Collections.emptyMap()));
     }
+
     private static final DateTimeFormatter STRICT_DATE = DateTimeFormatter.ofPattern("uuuu-MM-dd")
             .withResolverStyle(ResolverStyle.STRICT);
     private static final DateTimeFormatter STRICT_TIME_HM = DateTimeFormatter.ofPattern("HH:mm")
@@ -181,57 +246,74 @@ public class StepExecutor {
     private final ProjectResourcePathValidator pathValidator;
     private final ProjectResourceResolver projectResourceResolver;
     private final WaitActionHandler waitActionHandler;
-
-    public StepExecutor(PlaywrightLocatorResolver locatorResolver,
-            NetworkSafetyValidator networkSafetyValidator) {
-        this(locatorResolver, networkSafetyValidator, new ProjectResourcePathValidator(), null, null);
-    }
-
-    public StepExecutor(PlaywrightLocatorResolver locatorResolver,
-            NetworkSafetyValidator networkSafetyValidator,
-            ProjectResourcePathValidator pathValidator,
-            ProjectResourceResolver projectResourceResolver) {
-        this(locatorResolver, networkSafetyValidator, pathValidator, projectResourceResolver, null);
-    }
+    private final com.openautomate.service.execution.assertion.AssertionActionHandler assertionActionHandler;
+    private final AdvancedElementDispatcher advancedElementDispatcher;
+    private final NetworkRouteStrategyHandler networkRouteStrategyHandler;
+    private final BrowserPermissionStrategyHandler browserPermissionStrategyHandler;
 
     @org.springframework.beans.factory.annotation.Autowired
-    public StepExecutor(PlaywrightLocatorResolver locatorResolver,
+    public StepExecutor(
+            PlaywrightLocatorResolver locatorResolver,
             NetworkSafetyValidator networkSafetyValidator,
-            @org.springframework.beans.factory.annotation.Autowired(required = false) ProjectResourcePathValidator pathValidator,
+            ProjectResourcePathValidator pathValidator,
             @org.springframework.beans.factory.annotation.Autowired(required = false) ProjectResourceResolver projectResourceResolver,
-            @org.springframework.beans.factory.annotation.Autowired(required = false) WaitActionHandler waitActionHandler) {
-        this.locatorResolver = locatorResolver;
-        this.networkSafetyValidator = networkSafetyValidator;
-        this.pathValidator = pathValidator != null ? pathValidator : new ProjectResourcePathValidator();
+            WaitActionHandler waitActionHandler,
+            com.openautomate.service.execution.assertion.AssertionActionHandler assertionActionHandler,
+            AdvancedElementDispatcher advancedElementDispatcher,
+            NetworkRouteStrategyHandler networkRouteStrategyHandler,
+            BrowserPermissionStrategyHandler browserPermissionStrategyHandler) {
+        this.locatorResolver = java.util.Objects.requireNonNull(locatorResolver, "PlaywrightLocatorResolver must not be null");
+        this.networkSafetyValidator = java.util.Objects.requireNonNull(networkSafetyValidator, "NetworkSafetyValidator must not be null");
+        this.pathValidator = java.util.Objects.requireNonNull(pathValidator, "ProjectResourcePathValidator must not be null");
         this.projectResourceResolver = projectResourceResolver;
-        this.waitActionHandler = waitActionHandler != null ? waitActionHandler : new WaitActionHandler(new WaitConditionEvaluator(), locatorResolver);
+        this.waitActionHandler = java.util.Objects.requireNonNull(waitActionHandler, "WaitActionHandler must not be null");
+        this.assertionActionHandler = java.util.Objects.requireNonNull(assertionActionHandler, "AssertionActionHandler must not be null");
+        this.advancedElementDispatcher = java.util.Objects.requireNonNull(advancedElementDispatcher, "AdvancedElementDispatcher must not be null");
+        this.networkRouteStrategyHandler = java.util.Objects.requireNonNull(networkRouteStrategyHandler, "NetworkRouteStrategyHandler must not be null");
+        this.browserPermissionStrategyHandler = java.util.Objects.requireNonNull(browserPermissionStrategyHandler, "BrowserPermissionStrategyHandler must not be null");
     }
 
     public ProjectResourcePathValidator getPathValidator() {
         return pathValidator;
     }
 
+    public BrowserPermissionStrategyHandler getBrowserPermissionStrategyHandler() {
+        return browserPermissionStrategyHandler;
+    }
+
     /**
-     * Executes a single test step against the given browser session context within the timeout budget.
+     * Executes a single test step against the given browser session context within
+     * the timeout budget.
      *
-     * @param sessionContext   the active BrowserSessionContext
-     * @param projectId        the project containing referenced test objects
-     * @param step             the test step definition
-     * @param stepIndex        1-based index of the step in the test case
-     * @param timeoutMs        bounded timeout in milliseconds
-     * @param objectResolver   resolver for referenced test objects
-     * @param resourceBaseDir  base directory for local project resources / staging
-     * @return StepExecutionResult containing outcome, timing, and diagnostic details
+     * @param sessionContext  the active BrowserSessionContext
+     * @param projectId       the project containing referenced test objects
+     * @param step            the test step definition
+     * @param stepIndex       1-based index of the step in the test case
+     * @param timeoutMs       bounded timeout in milliseconds
+     * @param objectResolver  resolver for referenced test objects
+     * @param resourceBaseDir base directory for local project resources / staging
+     * @return StepExecutionResult containing outcome, timing, and diagnostic
+     *         details
      */
     public StepExecutionResult executeStep(BrowserSessionContext sessionContext, String projectId, TestStep step,
             int stepIndex, int timeoutMs, TestObjectResolver objectResolver, Path resourceBaseDir) {
         if (sessionContext == null) {
             throw new IllegalArgumentException("BrowserSessionContext cannot be null");
         }
+        if (sessionContext.isCancelled()) {
+            StepExecutionResult cancelledResult = new StepExecutionResult(step.getId(), stepIndex, step.getName(),
+                    step.getAction());
+            cancelledResult.setStatus(StepExecutionStatus.CANCELLED);
+            cancelledResult.setErrorMessage("Execution was cancelled before this step could execute");
+            return cancelledResult;
+        }
         StepExecutionResult result = new StepExecutionResult(step.getId(), stepIndex, step.getName(), step.getAction());
         long startTime = System.currentTimeMillis();
         currentSessionContext.set(sessionContext);
         currentPhase.set(StepExecutionPhase.PREPARING);
+        if (sessionContext.getConsoleMessageCollector() != null) {
+            sessionContext.getConsoleMessageCollector().setCurrentStepIndex(stepIndex);
+        }
 
         int effectiveTimeoutMs = timeoutMs;
         if (step.getParameters() != null && step.getParameters().get("timeoutMs") != null) {
@@ -240,7 +322,8 @@ public class StepExecutor {
                 if (custom > 0) {
                     effectiveTimeoutMs = custom;
                 }
-            } catch (NumberFormatException ignored) {}
+            } catch (NumberFormatException ignored) {
+            }
         }
         if (sessionContext.getTestCaseDeadlineNano() > 0) {
             long remainingTestCaseMs = (sessionContext.getTestCaseDeadlineNano() - System.nanoTime()) / 1_000_000L;
@@ -252,15 +335,16 @@ public class StepExecutor {
         }
         timeoutMs = effectiveTimeoutMs;
 
-        log.debug("Executing step {} ('{}', action={}, timeout={}ms) in project {}", stepIndex, step.getName(), step.getAction(),
+        log.debug("Executing step {} ('{}', action={}, timeout={}ms) in project {}", stepIndex, step.getName(),
+                step.getAction(),
                 timeoutMs, projectId);
 
         BrowserDialogManager dialogManager = sessionContext.getDialogManager();
-        ArmedDialogExpectation armedExp = dialogManager.getArmedExpectation();
+        ArmedDialogExpectation armedExp = dialogManager != null ? dialogManager.getArmedExpectation() : null;
         boolean isArmedForThisStep = (armedExp != null && armedExp.getTargetStepIndex() != null
                 && armedExp.getTargetStepIndex() == stepIndex);
 
-        if (isArmedForThisStep) {
+        if (isArmedForThisStep && dialogManager != null) {
             String activePageId = sessionContext.getActivePageId();
             if (!armedExp.appliesToPage(activePageId)) {
                 dialogManager.disarmExpectation();
@@ -278,9 +362,13 @@ public class StepExecutor {
 
             try {
                 Page activePage = (action == ActionType.SWITCH_TAB || action == ActionType.CLOSE_TAB
-                        || action == ActionType.SWITCH_TO_MAIN_TAB)
-                        ? null
-                        : sessionContext.getActivePage();
+                        || action == ActionType.SWITCH_TO_MAIN_TAB
+                        || action == ActionType.MOCK_NETWORK_RESPONSE
+                        || action == ActionType.CLEAR_NETWORK_MOCKS
+                        || action == ActionType.GRANT_PERMISSIONS
+                        || action == ActionType.CLEAR_PERMISSIONS)
+                                ? null
+                                : sessionContext.getActivePage();
 
                 switch (action) {
                     case OPEN_URL:
@@ -359,48 +447,53 @@ public class StepExecutor {
                         executeSetDateTime(activePage, projectId, step, result, timeoutMs, objectResolver);
                         break;
 
+                    case VERIFY_ELEMENT_PRESENT:
+                    case VERIFY_ELEMENT_NOT_PRESENT:
                     case VERIFY_ELEMENT_VISIBLE:
-                        executeVerifyElementVisible(activePage, projectId, step, result, timeoutMs, objectResolver);
-                        break;
-
-                    case VERIFY_TEXT:
-                        executeVerifyText(activePage, projectId, step, result, timeoutMs, objectResolver);
-                        break;
-
-                    case VERIFY_TEXT_EQUALS:
-                        executeVerifyTextEquals(activePage, projectId, step, result, timeoutMs, objectResolver);
-                        break;
-
+                    case VERIFY_ELEMENT_NOT_VISIBLE:
+                    case VERIFY_ELEMENT_ENABLED:
+                    case VERIFY_ELEMENT_DISABLED:
                     case VERIFY_CHECKED:
-                        executeVerifyChecked(activePage, projectId, step, result, timeoutMs, objectResolver);
-                        break;
-
                     case VERIFY_NOT_CHECKED:
-                        executeVerifyNotChecked(activePage, projectId, step, result, timeoutMs, objectResolver);
-                        break;
-
                     case VERIFY_RADIO_SELECTED:
-                        executeVerifyRadioSelected(activePage, projectId, step, result, timeoutMs, objectResolver);
-                        break;
-
                     case VERIFY_RADIO_NOT_SELECTED:
-                        executeVerifyRadioNotSelected(activePage, projectId, step, result, timeoutMs, objectResolver);
+                    case VERIFY_SELECTED_OPTION:
+                    case VERIFY_TEXT:
+                    case VERIFY_ATTRIBUTE:
+                    case VERIFY_INPUT_VALUE:
+                    case VERIFY_ELEMENT_COUNT:
+                    case VERIFY_PAGE_TITLE:
+                    case VERIFY_URL:
+                        assertionActionHandler.executeAssertionStep(sessionContext, projectId, step, stepIndex, result,
+                                timeoutMs, objectResolver);
                         break;
 
-                    case VERIFY_SELECTED_OPTION:
-                        executeVerifySelectedOption(activePage, projectId, step, result, timeoutMs, objectResolver);
+                    case SET_CONTENTEDITABLE_TEXT:
+                    case FORMAT_RICH_TEXT:
+                    case SELECT_COMBOBOX_OPTION:
+                    case SELECT_CALENDAR_DATE:
+                    case SET_SLIDER_VALUE:
+                    case INTERACT_TABLE_CELL:
+                    case EXPAND_TREE_NODE:
+                    case SELECT_TREE_NODE:
+                    case SCROLL_TO_VIRTUAL_ITEM:
+                        advancedElementDispatcher.dispatch(sessionContext, projectId, step, stepIndex, result,
+                                timeoutMs, objectResolver);
                         break;
 
                     case UPLOAD_FILE:
-                        executeUploadFile(activePage, projectId, step, result, timeoutMs, objectResolver, resourceBaseDir);
+                        executeUploadFile(activePage, projectId, step, result, timeoutMs, objectResolver,
+                                resourceBaseDir);
                         break;
 
                     case HANDLE_DIALOG:
-                        executeHandleDialog(sessionContext, projectId, step, stepIndex, result, timeoutMs, objectResolver);
+                        executeHandleDialog(sessionContext, projectId, step, stepIndex, result, timeoutMs,
+                                objectResolver);
                         break;
 
                     case SELECT_FILE_CHOOSER:
-                        executeSelectFileChooser(sessionContext, projectId, step, result, timeoutMs, objectResolver, resourceBaseDir);
+                        executeSelectFileChooser(sessionContext, projectId, step, result, timeoutMs, objectResolver,
+                                resourceBaseDir);
                         break;
 
                     case SWITCH_TAB:
@@ -416,7 +509,8 @@ public class StepExecutor {
                         break;
 
                     case DOWNLOAD_FILE:
-                        executeDownloadFile(sessionContext, projectId, step, stepIndex, result, timeoutMs, objectResolver);
+                        executeDownloadFile(sessionContext, projectId, step, stepIndex, result, timeoutMs,
+                                objectResolver);
                         break;
 
                     case SWITCH_FRAME:
@@ -440,7 +534,18 @@ public class StepExecutor {
                     case WAIT_FOR_PAGE_READINESS:
                     case WAIT_FOR_FUNCTION:
                     case WAIT_FOR_NETWORK_RESPONSE:
-                        waitActionHandler.executeWaitStep(sessionContext, projectId, step, stepIndex, result, timeoutMs, objectResolver);
+                        waitActionHandler.executeWaitStep(sessionContext, projectId, step, stepIndex, result, timeoutMs,
+                                objectResolver);
+                        break;
+
+                    case MOCK_NETWORK_RESPONSE:
+                    case CLEAR_NETWORK_MOCKS:
+                        networkRouteStrategyHandler.handle(sessionContext, step, result);
+                        break;
+
+                    case GRANT_PERMISSIONS:
+                    case CLEAR_PERMISSIONS:
+                        browserPermissionStrategyHandler.handle(sessionContext, step, result);
                         break;
 
                     default:
@@ -448,20 +553,25 @@ public class StepExecutor {
                                 "Action type '" + action + "' is not supported by the execution engine.");
                 }
 
-                if (isArmedForThisStep) {
+                if (isArmedForThisStep && dialogManager != null) {
                     dialogManager.awaitExpectation(armedExp, armedExp.getTimeoutMs());
                 }
             } finally {
-                if (isArmedForThisStep) {
+                if (isArmedForThisStep && dialogManager != null) {
                     dialogManager.disarmExpectation();
                 }
             }
 
             currentPhase.set(StepExecutionPhase.COMPLETED);
-            result.setStatus(StepExecutionStatus.PASSED);
+            if (result.getStatus() != StepExecutionStatus.FAILED
+                    && result.getStatus() != StepExecutionStatus.ERROR
+                    && result.getStatus() != StepExecutionStatus.CANCELLED) {
+                result.setStatus(StepExecutionStatus.PASSED);
+            }
 
         } catch (WaitExecutionException wee) {
-            log.warn("Step {} wait execution failed: reason={}, message={}", stepIndex, wee.getReason(), wee.getMessage());
+            log.warn("Step {} wait execution failed: reason={}, message={}", stepIndex, wee.getReason(),
+                    wee.getMessage());
             result.setStatus(StepExecutionStatus.FAILED);
             result.setErrorMessage(wee.getMessage());
             result.setDiagnostic(wee.getDiagnosticCode() + " " + wee.getMessage());
@@ -474,8 +584,21 @@ public class StepExecutor {
             failure.setMessage(wee.getMessage());
             failure.setExpectedValue(wee.getExpectedValue() != null ? String.valueOf(wee.getExpectedValue()) : null);
             failure.setActualValue(wee.getActualValue() != null ? String.valueOf(wee.getActualValue()) : null);
-            failure.setTechnicalDetails(wee.getDiagnosticCode() + " Frame: " + wee.getFramePath() + "; Duration: " + wee.getElapsedDurationMs() + "ms");
+            failure.setTechnicalDetails(wee.getDiagnosticCode() + " Frame: " + wee.getFramePath() + "; Duration: "
+                    + wee.getElapsedDurationMs() + "ms");
             failure.setDiagnosticCode(wee.getDiagnosticCode());
+            result.setFailureDetails(failure);
+
+        } catch (com.openautomate.service.execution.assertion.AssertionCancellationException ace) {
+            log.warn("Step {} assertion cancelled: {}", stepIndex, ace.getMessage());
+            result.setStatus(StepExecutionStatus.CANCELLED);
+            result.setErrorMessage(ace.getMessage());
+            result.setDiagnostic("Execution was cancelled: " + ace.getMessage());
+
+            com.openautomate.model.execution.StepFailureDetails failure = new com.openautomate.model.execution.StepFailureDetails();
+            failure.setErrorCategory("EXECUTION_CANCELLED");
+            failure.setMessage(ace.getMessage());
+            failure.setDiagnosticCode("USER_CANCELLED");
             result.setFailureDetails(failure);
 
         } catch (AssertionFailureException afe) {
@@ -492,10 +615,13 @@ public class StepExecutor {
             failure.setExpectedValue(afe.getExpectedValue());
             failure.setActualValue(afe.getActualValue());
             failure.setTechnicalDetails(result.getDiagnostic());
+            failure.setDiagnosticCode(afe.getDiagnosticCode());
+            failure.setComparisonMode(afe.getComparisonMode());
             result.setFailureDetails(failure);
 
         } catch (DialogExecutionException dee) {
-            log.warn("Step {} dialog execution failed: category={}, message={}", stepIndex, dee.getErrorCategory(), dee.getMessage());
+            log.warn("Step {} dialog execution failed: category={}, message={}", stepIndex, dee.getErrorCategory(),
+                    dee.getMessage());
             result.setStatus(StepExecutionStatus.FAILED);
             result.setErrorMessage(dee.getMessage());
             result.setDiagnostic(dee.getMessage());
@@ -507,7 +633,8 @@ public class StepExecutor {
             result.setFailureDetails(failure);
 
         } catch (DownloadExecutionException dee) {
-            log.warn("Step {} download execution failed: category={}, message={}", stepIndex, dee.getErrorCategory(), dee.getMessage());
+            log.warn("Step {} download execution failed: category={}, message={}", stepIndex, dee.getErrorCategory(),
+                    dee.getMessage());
             result.setStatus(StepExecutionStatus.FAILED);
             result.setErrorMessage(dee.getMessage());
             result.setDiagnostic(dee.getMessage());
@@ -516,6 +643,22 @@ public class StepExecutor {
             failure.setErrorCategory(dee.getErrorCategory());
             failure.setMessage(dee.getMessage());
             failure.setTechnicalDetails(dee.getMessage());
+            result.setFailureDetails(failure);
+
+        } catch (AdvancedElementException aee) {
+            log.warn("Step {} advanced element execution failed: category={}, message={}", stepIndex,
+                    aee.getErrorCategory(), aee.getMessage());
+            result.setStatus(StepExecutionStatus.FAILED);
+            result.setErrorMessage(aee.getMessage());
+            result.setDiagnostic(aee.getDiagnosticCode() + " " + aee.getMessage());
+
+            com.openautomate.model.execution.StepFailureDetails failure = new com.openautomate.model.execution.StepFailureDetails();
+            failure.setErrorCategory(aee.getErrorCategory());
+            failure.setMessage(aee.getMessage());
+            failure.setDiagnosticCode(aee.getDiagnosticCode());
+            failure.setExpectedValue(aee.getExpectedValue());
+            failure.setActualValue(aee.getActualValue());
+            failure.setTechnicalDetails(aee.getMessage());
             result.setFailureDetails(failure);
 
         } catch (ResourceSecurityException rse) {
@@ -550,10 +693,21 @@ public class StepExecutor {
 
             com.openautomate.model.execution.StepFailureDetails failure = new com.openautomate.model.execution.StepFailureDetails();
             String msg = iae.getMessage() != null ? iae.getMessage() : "";
-            if (msg.contains("Target element is not a file input") || msg.contains("does not allow multiple files")) {
+            if (msg.contains("Target element is not a file input") || msg.contains("does not allow multiple files")
+                    || msg.contains("Target element is not")) {
                 failure.setErrorCategory("INVALID_TARGET_ELEMENT");
+                if (msg.contains("Target element is not a <select>") || msg.contains("toggle or radio control")
+                        || msg.contains("input")) {
+                    failure.setDiagnosticCode("ASSERTION_TARGET_INVALID");
+                }
+            } else if (msg.contains("regex") || msg.contains("Regular expression")) {
+                failure.setErrorCategory("INVALID_ARGUMENT");
+                failure.setDiagnosticCode("ASSERTION_REGEX_SYNTAX_ERROR");
             } else {
                 failure.setErrorCategory("INVALID_ARGUMENT");
+                if (step.getAction() != null && step.getAction().isAssertion()) {
+                    failure.setDiagnosticCode("ASSERTION_INVALID_CONFIGURATION");
+                }
             }
             failure.setMessage(msg);
             failure.setTechnicalDetails(msg);
@@ -561,7 +715,11 @@ public class StepExecutor {
 
         } catch (LocatorResolutionException lre) {
             log.warn("Step {} locator resolution failed: {}", stepIndex, lre.getMessage());
-            result.setStatus(StepExecutionStatus.FAILED);
+            if (step.getAction() != null && step.getAction().isAssertion()) {
+                result.setStatus(StepExecutionStatus.ERROR);
+            } else {
+                result.setStatus(StepExecutionStatus.FAILED);
+            }
 
             String targetName = lre.getObjectName() != null ? lre.getObjectName()
                     : (step.getObjectId() != null ? step.getObjectId() : "element");
@@ -570,7 +728,8 @@ public class StepExecutor {
             result.setDiagnostic(lre.getMessage());
 
             com.openautomate.model.execution.StepFailureDetails failure = new com.openautomate.model.execution.StepFailureDetails();
-            failure.setErrorCategory(lre.getCategory() != null ? lre.getCategory().name() : "LOCATOR_RESOLUTION_FAILED");
+            failure.setErrorCategory(
+                    lre.getCategory() != null ? lre.getCategory().name() : "LOCATOR_RESOLUTION_FAILED");
             failure.setMessage(shortMsg);
             failure.setTargetObjectId(lre.getObjectId());
             failure.setTargetObjectName(lre.getObjectName());
@@ -640,7 +799,8 @@ public class StepExecutor {
             boolean inFlight = currentPhase.get() == StepExecutionPhase.DISPATCHED_IN_FLIGHT;
             Page page = sessionContext != null ? sessionContext.getActivePage() : null;
             LocatorResolutionException.Category cat = PlaywrightErrorClassifier.classify(pe, page, inFlight);
-            boolean isUncertain = (inFlight && isNonIdempotent(step)) || cat == LocatorResolutionException.Category.ACTION_INTERRUPTED_NAVIGATION;
+            boolean isUncertain = (inFlight && isNonIdempotent(step))
+                    || cat == LocatorResolutionException.Category.ACTION_INTERRUPTED_NAVIGATION;
 
             String rawMsg = pe.getMessage() != null ? pe.getMessage() : pe.getClass().getSimpleName();
             String sanitizedMsg = sanitizeSensitiveStepOutput(rawMsg, step);
@@ -663,11 +823,13 @@ public class StepExecutor {
             boolean inFlight = currentPhase.get() == StepExecutionPhase.DISPATCHED_IN_FLIGHT;
             Page page = sessionContext != null ? sessionContext.getActivePage() : null;
             LocatorResolutionException.Category cat = PlaywrightErrorClassifier.classify(ex, page, inFlight);
-            boolean isUncertain = (inFlight && isNonIdempotent(step)) || (cat != null && cat == LocatorResolutionException.Category.ACTION_INTERRUPTED_NAVIGATION);
+            boolean isUncertain = (inFlight && isNonIdempotent(step))
+                    || (cat != null && cat == LocatorResolutionException.Category.ACTION_INTERRUPTED_NAVIGATION);
 
             String rawMsg = ex.getMessage() != null ? ex.getMessage() : ex.getClass().getSimpleName();
             String sanitizedMsg = sanitizeSensitiveStepOutput(rawMsg, step);
-            log.error("Step {} execution error: {} (inFlight={}, uncertain={})", stepIndex, sanitizedMsg, inFlight, isUncertain, ex);
+            log.error("Step {} execution error: {} (inFlight={}, uncertain={})", stepIndex, sanitizedMsg, inFlight,
+                    isUncertain, ex);
             result.setStatus(StepExecutionStatus.ERROR);
             result.setErrorMessage(ex.getClass().getSimpleName() + ": " + sanitizedMsg);
             result.setDiagnostic(sanitizedMsg);
@@ -680,6 +842,23 @@ public class StepExecutor {
             failure.setUncertain(isUncertain);
             result.setFailureDetails(failure);
         } finally {
+            if (sessionContext.getConsoleMessageCollector() != null) {
+                try {
+                    java.util.List<String> stepErrors = sessionContext.getConsoleMessageCollector().getStepErrorTexts(stepIndex, 10);
+                    if (!stepErrors.isEmpty()) {
+                        result.setConsoleErrors(stepErrors);
+                    }
+                } catch (Exception ex) {
+                    log.warn("Error capturing step console errors: {}", ex.getMessage());
+                } finally {
+                    sessionContext.getConsoleMessageCollector().setCurrentStepIndex(null);
+                }
+            }
+            if (step != null && step.getSensitiveParameterKeys() != null
+                    && !step.getSensitiveParameterKeys().isEmpty()) {
+                result.setSensitive(true);
+                result.setSensitiveParameterKeys(step.getSensitiveParameterKeys());
+            }
             currentSessionContext.remove();
             currentPhase.remove();
             long duration = Math.max(0, System.currentTimeMillis() - startTime);
@@ -739,6 +918,14 @@ public class StepExecutor {
         }
 
         boolean isSensitive = isSensitiveTarget(step, resolved);
+        if (isSensitive) {
+            Set<String> sens = new LinkedHashSet<>(step.getSensitiveParameterKeys());
+            sens.add("text");
+            step.setSensitiveParameterKeys(sens);
+            Set<String> nonSens = new LinkedHashSet<>(step.getNonSensitiveParameterKeys());
+            nonSens.remove("text");
+            step.setNonSensitiveParameterKeys(nonSens);
+        }
         log.debug("Setting text (append={}, delay={}ms, sensitive={}) in element '{}' for step {}",
                 append, typingDelayMs, isSensitive, resolved.getTestObject().getName(), result.getStepIndex());
 
@@ -791,59 +978,6 @@ public class StepExecutor {
                 objectResolver);
         currentPhase.set(StepExecutionPhase.DISPATCHED_IN_FLIGHT);
         resolved.getLocator().clear(new Locator.ClearOptions().setTimeout(timeoutMs));
-    }
-
-    private void executeVerifyElementVisible(Page page, String projectId, TestStep step, StepExecutionResult result,
-            int timeoutMs, TestObjectResolver objectResolver) {
-        ResolvedLocator resolved = resolveObject(page, projectId, step.getObjectId(), result, false, timeoutMs,
-                objectResolver);
-        boolean isVisible = resolved.getLocator().first()
-                .isVisible(new Locator.IsVisibleOptions().setTimeout(timeoutMs));
-        if (!isVisible) {
-            throw new AssertionFailureException(
-                    "Element '" + resolved.getTestObject().getName() + "' is not visible on page.");
-        }
-    }
-
-    private void executeVerifyText(Page page, String projectId, TestStep step, StepExecutionResult result,
-            int timeoutMs, TestObjectResolver objectResolver) {
-        ResolvedLocator resolved = resolveObject(page, projectId, step.getObjectId(), result, false, timeoutMs,
-                objectResolver);
-        String expectedText = step.getParameters() != null && step.getParameters().get("expectedText") != null
-                ? String.valueOf(step.getParameters().get("expectedText"))
-                : "";
-
-        String actualText = resolved.getLocator().first()
-                .innerText(new Locator.InnerTextOptions().setTimeout(timeoutMs));
-        if (actualText == null || !actualText.contains(expectedText)) {
-            throw new AssertionFailureException(
-                    String.format("Expected text containing '%s', but element '%s' displayed '%s'",
-                            expectedText, resolved.getTestObject().getName(), actualText != null ? actualText : ""),
-                    expectedText,
-                    actualText != null ? actualText : "");
-        }
-    }
-
-    private void executeVerifyTextEquals(Page page, String projectId, TestStep step, StepExecutionResult result,
-            int timeoutMs, TestObjectResolver objectResolver) {
-        ResolvedLocator resolved = resolveObject(page, projectId, step.getObjectId(), result, false, timeoutMs,
-                objectResolver);
-        String expectedText = step.getParameters() != null && step.getParameters().get("expectedText") != null
-                ? String.valueOf(step.getParameters().get("expectedText"))
-                : "";
-
-        String actualText = resolved.getLocator().first()
-                .innerText(new Locator.InnerTextOptions().setTimeout(timeoutMs));
-        String trimmedActual = actualText != null ? actualText.trim() : "";
-        String trimmedExpected = expectedText.trim();
-
-        if (!trimmedActual.equals(trimmedExpected)) {
-            throw new AssertionFailureException(
-                    String.format("Expected exact text '%s', but element '%s' displayed '%s'",
-                            trimmedExpected, resolved.getTestObject().getName(), trimmedActual),
-                    trimmedExpected,
-                    trimmedActual);
-        }
     }
 
     private void executeSelectOption(Page page, String projectId, TestStep step, StepExecutionResult result,
@@ -947,228 +1081,6 @@ public class StepExecutor {
             String trimmedLabel = label.trim();
             locator.selectOption(new SelectOption().setLabel(trimmedLabel),
                     new Locator.SelectOptionOptions().setTimeout(timeoutMs));
-        }
-    }
-
-    @SuppressWarnings("unchecked")
-    private void executeVerifySelectedOption(Page page, String projectId, TestStep step, StepExecutionResult result,
-            int timeoutMs, TestObjectResolver objectResolver) {
-        ResolvedLocator resolved = resolveObject(page, projectId, step.getObjectId(), result, false, timeoutMs,
-                objectResolver);
-        Locator locator = resolved.getLocator();
-
-        Map<String, Object> params = step.getParameters() != null ? step.getParameters() : Collections.emptyMap();
-        String expectedValue = params.get("expectedValue") != null ? String.valueOf(params.get("expectedValue")) : null;
-        String expectedLabel = params.get("expectedLabel") != null ? String.valueOf(params.get("expectedLabel")) : null;
-        boolean hasExpectedValues = params.containsKey("expectedValues");
-        boolean hasExpectedLabels = params.containsKey("expectedLabels");
-        List<String> expectedValues = parseStringList(params.get("expectedValues"));
-        List<String> expectedLabels = parseStringList(params.get("expectedLabels"));
-        boolean matchExactOrder = params.get("matchExactOrder") != null
-                && Boolean.parseBoolean(String.valueOf(params.get("matchExactOrder")));
-
-        int modeCount = 0;
-        if (expectedValue != null)
-            modeCount++;
-        if (expectedLabel != null)
-            modeCount++;
-        if (hasExpectedValues)
-            modeCount++;
-        if (hasExpectedLabels)
-            modeCount++;
-
-        if (modeCount != 1) {
-            throw new IllegalArgumentException(
-                    "Action VERIFY_SELECTED_OPTION requires exactly one assertion target parameter: choose exactly one of 'expectedValue', 'expectedLabel', 'expectedValues', or 'expectedLabels'. Found: "
-                            + modeCount);
-        }
-
-        // Validate duplicates in multi-select parameters
-        if (hasExpectedValues) {
-            Set<String> unique = new HashSet<>(expectedValues);
-            if (unique.size() < expectedValues.size()) {
-                throw new IllegalArgumentException(
-                        "Action VERIFY_SELECTED_OPTION parameter 'expectedValues' contains duplicate entries: "
-                                + expectedValues);
-            }
-        }
-        if (hasExpectedLabels) {
-            Set<String> unique = new HashSet<>(expectedLabels);
-            if (unique.size() < expectedLabels.size()) {
-                throw new IllegalArgumentException(
-                        "Action VERIFY_SELECTED_OPTION parameter 'expectedLabels' contains duplicate entries: "
-                                + expectedLabels);
-            }
-        }
-
-        List<Map<String, Object>> actualSelected;
-        try {
-            actualSelected = (List<Map<String, Object>>) locator.first().evaluate(
-                    """
-                                el => {
-                                    if (el.tagName.toLowerCase() !== 'select') {
-                                        throw new Error('Target is not a native <select> element: <' + el.tagName.toLowerCase() + '>');
-                                    }
-                                    return Array.from(el.selectedOptions).map(opt => ({
-                                        value: opt.value,
-                                        label: opt.text.trim(),
-                                        index: opt.index
-                                    }));
-                                }
-                            """);
-        } catch (Exception ex) {
-            throw new AssertionFailureException("Failed to read selected options on '"
-                    + resolved.getTestObject().getName() + "': " + ex.getMessage());
-        }
-
-        if (actualSelected == null) {
-            actualSelected = Collections.emptyList();
-        }
-
-        // 1. Single expected value
-        if (expectedValue != null) {
-            if (actualSelected.isEmpty()) {
-                throw new AssertionFailureException(
-                        String.format("Expected selected option value '%s', but no option was selected in '%s'",
-                                expectedValue, resolved.getTestObject().getName()),
-                        expectedValue,
-                        "<none>");
-            }
-            if (actualSelected.size() > 1) {
-                List<String> allActual = actualSelected.stream().map(m -> String.valueOf(m.get("value"))).toList();
-                throw new AssertionFailureException(
-                        String.format(
-                                "Expected single selected option value '%s', but multiple options were selected %s in '%s'",
-                                expectedValue, allActual, resolved.getTestObject().getName()),
-                        expectedValue,
-                        allActual.toString());
-            }
-            String actualVal = String.valueOf(actualSelected.get(0).get("value"));
-            if (!Objects.equals(expectedValue, actualVal)) {
-                throw new AssertionFailureException(
-                        String.format("Expected selected option value '%s', but actual was '%s' in '%s'",
-                                expectedValue, actualVal, resolved.getTestObject().getName()),
-                        expectedValue,
-                        actualVal);
-            }
-            return;
-        }
-
-        // 2. Single expected label
-        if (expectedLabel != null) {
-            if (actualSelected.isEmpty()) {
-                throw new AssertionFailureException(
-                        String.format("Expected selected option label '%s', but no option was selected in '%s'",
-                                expectedLabel, resolved.getTestObject().getName()),
-                        expectedLabel,
-                        "<none>");
-            }
-            if (actualSelected.size() > 1) {
-                List<String> allActual = actualSelected.stream().map(m -> String.valueOf(m.get("label")).trim())
-                        .toList();
-                throw new AssertionFailureException(
-                        String.format(
-                                "Expected single selected option label '%s', but multiple options were selected %s in '%s'",
-                                expectedLabel, allActual, resolved.getTestObject().getName()),
-                        expectedLabel,
-                        allActual.toString());
-            }
-            String actualLbl = String.valueOf(actualSelected.get(0).get("label")).trim();
-            if (!Objects.equals(expectedLabel.trim(), actualLbl)) {
-                throw new AssertionFailureException(
-                        String.format("Expected selected option label '%s', but actual was '%s' in '%s'",
-                                expectedLabel.trim(), actualLbl, resolved.getTestObject().getName()),
-                        expectedLabel.trim(),
-                        actualLbl);
-            }
-            return;
-        }
-
-        // 3. Multi expected values
-        if (hasExpectedValues) {
-            List<String> actualVals = actualSelected.stream()
-                    .map(m -> String.valueOf(m.get("value")))
-                    .collect(Collectors.toList());
-
-            if (expectedValues.isEmpty()) {
-                if (!actualVals.isEmpty()) {
-                    throw new AssertionFailureException(
-                            String.format("Expected no options selected, but actual selected values were %s in '%s'",
-                                    actualVals, resolved.getTestObject().getName()),
-                            "[]",
-                            actualVals.toString());
-                }
-                return;
-            }
-
-            if (matchExactOrder) {
-                if (!expectedValues.equals(actualVals)) {
-                    throw new AssertionFailureException(
-                            String.format("Expected selected values in exact order %s, but actual was %s in '%s'",
-                                    expectedValues, actualVals, resolved.getTestObject().getName()),
-                            expectedValues.toString(),
-                            actualVals.toString());
-                }
-            } else {
-                Set<String> expectedSet = new LinkedHashSet<>(expectedValues);
-                Set<String> actualSet = new LinkedHashSet<>(actualVals);
-                if (!expectedSet.equals(actualSet) || expectedValues.size() != actualVals.size()) {
-                    List<String> missing = expectedValues.stream().filter(v -> !actualSet.contains(v)).toList();
-                    List<String> unexpected = actualVals.stream().filter(v -> !expectedSet.contains(v)).toList();
-                    throw new AssertionFailureException(
-                            String.format(
-                                    "Expected selected values set %s, but actual was %s in '%s' (missing: %s, unexpected: %s)",
-                                    expectedValues, actualVals, resolved.getTestObject().getName(), missing,
-                                    unexpected),
-                            expectedValues.toString(),
-                            actualVals.toString());
-                }
-            }
-            return;
-        }
-
-        // 4. Multi expected labels
-        if (hasExpectedLabels) {
-            List<String> actualLbls = actualSelected.stream()
-                    .map(m -> String.valueOf(m.get("label")).trim())
-                    .collect(Collectors.toList());
-
-            List<String> trimmedExpected = expectedLabels.stream().map(String::trim).collect(Collectors.toList());
-
-            if (trimmedExpected.isEmpty()) {
-                if (!actualLbls.isEmpty()) {
-                    throw new AssertionFailureException(
-                            String.format("Expected no options selected, but actual selected labels were %s in '%s'",
-                                    actualLbls, resolved.getTestObject().getName()),
-                            "[]",
-                            actualLbls.toString());
-                }
-                return;
-            }
-
-            if (matchExactOrder) {
-                if (!trimmedExpected.equals(actualLbls)) {
-                    throw new AssertionFailureException(
-                            String.format("Expected selected labels in exact order %s, but actual was %s in '%s'",
-                                    trimmedExpected, actualLbls, resolved.getTestObject().getName()),
-                            trimmedExpected.toString(),
-                            actualLbls.toString());
-                }
-            } else {
-                Set<String> expectedSet = new LinkedHashSet<>(trimmedExpected);
-                Set<String> actualSet = new LinkedHashSet<>(actualLbls);
-                if (!expectedSet.equals(actualSet) || trimmedExpected.size() != actualLbls.size()) {
-                    List<String> missing = trimmedExpected.stream().filter(l -> !actualSet.contains(l)).toList();
-                    List<String> unexpected = actualLbls.stream().filter(l -> !expectedSet.contains(l)).toList();
-                    throw new AssertionFailureException(
-                            String.format(
-                                    "Expected selected labels set %s, but actual was %s in '%s' (missing: %s, unexpected: %s)",
-                                    trimmedExpected, actualLbls, resolved.getTestObject().getName(), missing,
-                                    unexpected),
-                            trimmedExpected.toString(),
-                            actualLbls.toString());
-                }
-            }
         }
     }
 
@@ -1417,34 +1329,6 @@ public class StepExecutor {
         }
     }
 
-    private void executeVerifyChecked(Page page, String projectId, TestStep step, StepExecutionResult result,
-            int timeoutMs, TestObjectResolver objectResolver) {
-        ResolvedLocator resolved = resolveObject(page, projectId, step.getObjectId(), result, false, timeoutMs,
-                objectResolver);
-        boolean checked = isElementChecked(resolved.getLocator());
-        if (!checked) {
-            throw new AssertionFailureException(
-                    "Expected element '" + resolved.getTestObject().getName()
-                            + "' to be checked, but it was unchecked.",
-                    "checked (true)",
-                    "unchecked (false)");
-        }
-    }
-
-    private void executeVerifyNotChecked(Page page, String projectId, TestStep step, StepExecutionResult result,
-            int timeoutMs, TestObjectResolver objectResolver) {
-        ResolvedLocator resolved = resolveObject(page, projectId, step.getObjectId(), result, false, timeoutMs,
-                objectResolver);
-        boolean checked = isElementChecked(resolved.getLocator());
-        if (checked) {
-            throw new AssertionFailureException(
-                    "Expected element '" + resolved.getTestObject().getName()
-                            + "' to be unchecked, but it was checked.",
-                    "unchecked (false)",
-                    "checked (true)");
-        }
-    }
-
     private void executeSelectRadio(Page page, String projectId, TestStep step, StepExecutionResult result,
             int timeoutMs, TestObjectResolver objectResolver) {
         ResolvedLocator resolved = resolveObject(page, projectId, step.getObjectId(), result, true, timeoutMs,
@@ -1458,34 +1342,6 @@ public class StepExecutor {
         if (!isElementChecked(locator)) {
             throw new IllegalArgumentException(
                     "Failed to select radio button '" + resolved.getTestObject().getName() + "'.");
-        }
-    }
-
-    private void executeVerifyRadioSelected(Page page, String projectId, TestStep step, StepExecutionResult result,
-            int timeoutMs, TestObjectResolver objectResolver) {
-        ResolvedLocator resolved = resolveObject(page, projectId, step.getObjectId(), result, false, timeoutMs,
-                objectResolver);
-        boolean checked = isElementChecked(resolved.getLocator());
-        if (!checked) {
-            throw new AssertionFailureException(
-                    "Expected radio button '" + resolved.getTestObject().getName()
-                            + "' to be selected, but it was not selected.",
-                    "selected (true)",
-                    "unselected (false)");
-        }
-    }
-
-    private void executeVerifyRadioNotSelected(Page page, String projectId, TestStep step, StepExecutionResult result,
-            int timeoutMs, TestObjectResolver objectResolver) {
-        ResolvedLocator resolved = resolveObject(page, projectId, step.getObjectId(), result, false, timeoutMs,
-                objectResolver);
-        boolean checked = isElementChecked(resolved.getLocator());
-        if (checked) {
-            throw new AssertionFailureException(
-                    "Expected radio button '" + resolved.getTestObject().getName()
-                            + "' to not be selected, but it was selected.",
-                    "unselected (false)",
-                    "selected (true)");
         }
     }
 
@@ -1668,7 +1524,8 @@ public class StepExecutor {
         return sanitized;
     }
 
-    private void executeDoubleClick(Page page, String projectId, TestStep step, StepExecutionResult result, int timeoutMs,
+    private void executeDoubleClick(Page page, String projectId, TestStep step, StepExecutionResult result,
+            int timeoutMs,
             TestObjectResolver objectResolver) {
         ResolvedLocator resolved = resolveObject(page, projectId, step.getObjectId(), result, true, timeoutMs,
                 objectResolver);
@@ -1676,7 +1533,8 @@ public class StepExecutor {
         resolved.getLocator().dblclick(new Locator.DblclickOptions().setTimeout(timeoutMs));
     }
 
-    private void executeRightClick(Page page, String projectId, TestStep step, StepExecutionResult result, int timeoutMs,
+    private void executeRightClick(Page page, String projectId, TestStep step, StepExecutionResult result,
+            int timeoutMs,
             TestObjectResolver objectResolver) {
         ResolvedLocator resolved = resolveObject(page, projectId, step.getObjectId(), result, true, timeoutMs,
                 objectResolver);
@@ -1704,7 +1562,9 @@ public class StepExecutor {
             throw new IllegalArgumentException("Action DRAG_TO requires a non-empty 'destinationObjectId' parameter.");
         }
         if (destinationObjectId.equals(step.getObjectId())) {
-            throw new IllegalArgumentException("Action DRAG_TO cannot specify the same element as both source and destination: " + destinationObjectId);
+            throw new IllegalArgumentException(
+                    "Action DRAG_TO cannot specify the same element as both source and destination: "
+                            + destinationObjectId);
         }
 
         ResolvedLocator destResolved = resolveObject(page, projectId, destinationObjectId, result, true, timeoutMs,
@@ -1720,7 +1580,8 @@ public class StepExecutor {
                 new Locator.DragToOptions().setForce(force).setTimeout(timeoutMs));
     }
 
-    private void executeScrollPage(Page page, String projectId, TestStep step, StepExecutionResult result, int timeoutMs,
+    private void executeScrollPage(Page page, String projectId, TestStep step, StepExecutionResult result,
+            int timeoutMs,
             TestObjectResolver objectResolver) {
         Map<String, Object> params = step.getParameters() != null ? step.getParameters() : Collections.emptyMap();
         String direction = params.get("direction") != null
@@ -1731,7 +1592,8 @@ public class StepExecutor {
             try {
                 amount = Integer.parseInt(String.valueOf(params.get("amount")));
             } catch (NumberFormatException nfe) {
-                throw new IllegalArgumentException("Parameter 'amount' must be a valid integer: " + params.get("amount"));
+                throw new IllegalArgumentException(
+                        "Parameter 'amount' must be a valid integer: " + params.get("amount"));
             }
             if (amount < 0) {
                 throw new IllegalArgumentException("Parameter 'amount' cannot be negative: " + amount);
@@ -1743,7 +1605,8 @@ public class StepExecutor {
             try {
                 explicitDeltaX = Integer.parseInt(String.valueOf(params.get("deltaX")));
             } catch (NumberFormatException nfe) {
-                throw new IllegalArgumentException("Parameter 'deltaX' must be a valid integer: " + params.get("deltaX"));
+                throw new IllegalArgumentException(
+                        "Parameter 'deltaX' must be a valid integer: " + params.get("deltaX"));
             }
         }
 
@@ -1752,13 +1615,15 @@ public class StepExecutor {
             try {
                 explicitDeltaY = Integer.parseInt(String.valueOf(params.get("deltaY")));
             } catch (NumberFormatException nfe) {
-                throw new IllegalArgumentException("Parameter 'deltaY' must be a valid integer: " + params.get("deltaY"));
+                throw new IllegalArgumentException(
+                        "Parameter 'deltaY' must be a valid integer: " + params.get("deltaY"));
             }
         }
 
         if (direction != null && !direction.isBlank()) {
             if (!Set.of("DOWN", "UP", "LEFT", "RIGHT").contains(direction)) {
-                throw new IllegalArgumentException("Invalid scroll direction '" + direction + "'. Supported: DOWN, UP, LEFT, RIGHT");
+                throw new IllegalArgumentException(
+                        "Invalid scroll direction '" + direction + "'. Supported: DOWN, UP, LEFT, RIGHT");
             }
         }
 
@@ -1793,7 +1658,8 @@ public class StepExecutor {
             if (scrollIntoView) {
                 container.scrollIntoViewIfNeeded(new Locator.ScrollIntoViewIfNeededOptions().setTimeout(timeoutMs));
             } else if (isAbsolute) {
-                container.evaluate("(el, coords) => el.scrollTo({ left: coords[0], top: coords[1], behavior: 'instant' })",
+                container.evaluate(
+                        "(el, coords) => el.scrollTo({ left: coords[0], top: coords[1], behavior: 'instant' })",
                         List.of(dx, dy));
             } else {
                 container.evaluate("(el, delta) => el.scrollBy({ left: delta[0], top: delta[1], behavior: 'instant' })",
@@ -1978,13 +1844,13 @@ public class StepExecutor {
             throw new LocatorResolutionException(
                     testObject.getId(),
                     testObject.getName(),
-                    "TestObject '" + testObject.getName() + "' is configured as an iframe container and cannot be used as an interaction target. Container objects may only be used with SWITCH_FRAME.",
+                    "TestObject '" + testObject.getName()
+                            + "' is configured as an iframe container and cannot be used as an interaction target. Container objects may only be used with SWITCH_FRAME.",
                     LocatorResolutionException.Category.UNSUPPORTED_ACTION_FOR_CONTAINER_OBJECT,
                     stepResultId,
                     0,
                     "root",
-                    "[UNSUPPORTED_ACTION_FOR_CONTAINER_OBJECT]"
-            );
+                    "[UNSUPPORTED_ACTION_FOR_CONTAINER_OBJECT]");
         }
 
         currentPhase.set(StepExecutionPhase.RESOLVING);
@@ -2029,8 +1895,11 @@ public class StepExecutor {
         Map<String, Object> params = step.getParameters() != null ? step.getParameters() : Collections.emptyMap();
         String operation = params.get("operation") != null ? String.valueOf(params.get("operation")).trim() : "accept";
         String dialogType = params.get("dialogType") != null ? String.valueOf(params.get("dialogType")).trim() : null;
-        String expectedMessage = params.get("expectedMessage") != null ? String.valueOf(params.get("expectedMessage")) : null;
-        String messageMatchMode = params.get("messageMatchMode") != null ? String.valueOf(params.get("messageMatchMode")).trim() : "CONTAINS";
+        String expectedMessage = params.get("expectedMessage") != null ? String.valueOf(params.get("expectedMessage"))
+                : null;
+        String messageMatchMode = params.get("messageMatchMode") != null
+                ? String.valueOf(params.get("messageMatchMode")).trim()
+                : "CONTAINS";
         String promptText = params.get("promptText") != null ? String.valueOf(params.get("promptText")) : null;
 
         boolean sensitive = false;
@@ -2052,13 +1921,16 @@ public class StepExecutor {
             // Pattern A: Atomic Dialog
             String activePageId = sessionContext.getActivePageId();
             ArmedDialogExpectation exp = dialogManager.armAtomicExpectation(
-                    activePageId, operation, dialogType, expectedMessage, messageMatchMode, promptText, sensitive, effectiveTimeout);
+                    activePageId, operation, dialogType, expectedMessage, messageMatchMode, promptText, sensitive,
+                    effectiveTimeout);
             try {
                 Page page = sessionContext.getActivePage();
-                ResolvedLocator resolved = resolveObject(page, projectId, step.getObjectId(), result, true, effectiveTimeout, objectResolver);
+                ResolvedLocator resolved = resolveObject(page, projectId, step.getObjectId(), result, true,
+                        effectiveTimeout, objectResolver);
                 resolved.getLocator().click(new Locator.ClickOptions().setTimeout(effectiveTimeout));
                 dialogManager.awaitExpectation(exp, effectiveTimeout);
-                result.setDiagnostic("Atomically triggered and handled dialog on element '" + step.getObjectId() + "' with operation '" + operation + "'");
+                result.setDiagnostic("Atomically triggered and handled dialog on element '" + step.getObjectId()
+                        + "' with operation '" + operation + "'");
             } finally {
                 dialogManager.disarmExpectation();
             }
@@ -2066,7 +1938,8 @@ public class StepExecutor {
             // Pattern B: Pre-Armed Expectation for stepIndex + 1
             String activePageId = sessionContext.getActivePageId();
             dialogManager.armPreArmedExpectation(
-                    stepIndex + 1, activePageId, operation, dialogType, expectedMessage, messageMatchMode, promptText, sensitive, effectiveTimeout);
+                    stepIndex + 1, activePageId, operation, dialogType, expectedMessage, messageMatchMode, promptText,
+                    sensitive, effectiveTimeout);
             result.setDiagnostic("Armed expected dialog policy for step " + (stepIndex + 1));
         }
     }
@@ -2074,7 +1947,8 @@ public class StepExecutor {
     private void executeSelectFileChooser(BrowserSessionContext sessionContext, String projectId, TestStep step,
             StepExecutionResult result, int timeoutMs, TestObjectResolver objectResolver, Path resourceBaseDir) {
         if (step.getObjectId() == null || step.getObjectId().isBlank()) {
-            throw new IllegalArgumentException("Action SELECT_FILE_CHOOSER requires an 'objectId' to trigger the file chooser.");
+            throw new IllegalArgumentException(
+                    "Action SELECT_FILE_CHOOSER requires an 'objectId' to trigger the file chooser.");
         }
 
         Map<String, Object> params = step.getParameters() != null ? step.getParameters() : Collections.emptyMap();
@@ -2082,10 +1956,12 @@ public class StepExecutor {
         Object filePathsObj = params.get("filePaths");
 
         if (filePathObj == null && filePathsObj == null) {
-            throw new IllegalArgumentException("Action SELECT_FILE_CHOOSER requires either 'filePath' or 'filePaths' parameter.");
+            throw new IllegalArgumentException(
+                    "Action SELECT_FILE_CHOOSER requires either 'filePath' or 'filePaths' parameter.");
         }
         if (filePathObj != null && filePathsObj != null) {
-            throw new IllegalArgumentException("Action SELECT_FILE_CHOOSER: 'filePath' and 'filePaths' are mutually exclusive.");
+            throw new IllegalArgumentException(
+                    "Action SELECT_FILE_CHOOSER: 'filePath' and 'filePaths' are mutually exclusive.");
         }
 
         List<String> rawPaths = new ArrayList<>();
@@ -2102,12 +1978,14 @@ public class StepExecutor {
                 }
                 for (Object item : list) {
                     if (item == null || String.valueOf(item).trim().isEmpty()) {
-                        throw new IllegalArgumentException("Action SELECT_FILE_CHOOSER: 'filePaths' contains empty path.");
+                        throw new IllegalArgumentException(
+                                "Action SELECT_FILE_CHOOSER: 'filePaths' contains empty path.");
                     }
                     rawPaths.add(String.valueOf(item).trim());
                 }
             } else {
-                throw new IllegalArgumentException("Action SELECT_FILE_CHOOSER: 'filePaths' must be a List of strings.");
+                throw new IllegalArgumentException(
+                        "Action SELECT_FILE_CHOOSER: 'filePaths' must be a List of strings.");
             }
         }
 
@@ -2135,12 +2013,12 @@ public class StepExecutor {
         }
         final int clickTimeout = effectiveTimeout;
 
-        ResolvedLocator resolved = resolveObject(page, projectId, step.getObjectId(), result, true, clickTimeout, objectResolver);
+        ResolvedLocator resolved = resolveObject(page, projectId, step.getObjectId(), result, true, clickTimeout,
+                objectResolver);
 
         FileChooser fileChooser = page.waitForFileChooser(
                 new Page.WaitForFileChooserOptions().setTimeout(clickTimeout),
-                () -> resolved.getLocator().click(new Locator.ClickOptions().setTimeout(clickTimeout))
-        );
+                () -> resolved.getLocator().click(new Locator.ClickOptions().setTimeout(clickTimeout)));
 
         if (resolvedPaths.length > 1 && !fileChooser.isMultiple()) {
             throw new IllegalArgumentException("Target file chooser does not allow multiple files");
@@ -2150,7 +2028,8 @@ public class StepExecutor {
         result.setDiagnostic("Selected " + resolvedPaths.length + " file(s) via file chooser");
     }
 
-    private void executeSwitchTab(BrowserSessionContext sessionContext, TestStep step, StepExecutionResult result, int timeoutMs) {
+    private void executeSwitchTab(BrowserSessionContext sessionContext, TestStep step, StepExecutionResult result,
+            int timeoutMs) {
         Map<String, Object> params = step.getParameters() != null ? step.getParameters() : Collections.emptyMap();
         String tabId = params.get("tabId") != null ? String.valueOf(params.get("tabId")).trim() : null;
         Integer tabIndex = null;
@@ -2158,7 +2037,8 @@ public class StepExecutor {
             try {
                 tabIndex = Integer.parseInt(String.valueOf(params.get("tabIndex")).trim());
             } catch (NumberFormatException nfe) {
-                throw new IllegalArgumentException("Invalid integer value for tabIndex: " + params.get("tabIndex"), nfe);
+                throw new IllegalArgumentException("Invalid integer value for tabIndex: " + params.get("tabIndex"),
+                        nfe);
             }
         }
         String title = params.get("title") != null ? String.valueOf(params.get("title")).trim() : null;
@@ -2166,7 +2046,8 @@ public class StepExecutor {
 
         if ((tabId == null || tabId.isBlank()) && tabIndex == null
                 && (title == null || title.isBlank()) && (urlPattern == null || urlPattern.isBlank())) {
-            throw new IllegalArgumentException("Action SWITCH_TAB requires at least one selector criterion ('tabId', 'tabIndex', 'title', or 'urlPattern').");
+            throw new IllegalArgumentException(
+                    "Action SWITCH_TAB requires at least one selector criterion ('tabId', 'tabIndex', 'title', or 'urlPattern').");
         }
 
         int effectiveTimeout = timeoutMs > 0 ? timeoutMs : 5000;
@@ -2177,7 +2058,8 @@ public class StepExecutor {
             }
         }
 
-        Page newActivePage = sessionContext.getTabManager().switchTab(tabId, tabIndex, title, urlPattern, effectiveTimeout);
+        Page newActivePage = sessionContext.getTabManager().switchTab(tabId, tabIndex, title, urlPattern,
+                effectiveTimeout);
         result.setDiagnostic("Switched active tab to '" + sessionContext.getActivePageId() +
                 "' (title: '" + newActivePage.title() + "', url: '" + newActivePage.url() + "')");
     }
@@ -2201,8 +2083,12 @@ public class StepExecutor {
         }
 
         Map<String, Object> params = step.getParameters() != null ? step.getParameters() : Collections.emptyMap();
-        String expectedFileName = params.get("expectedFileName") != null ? String.valueOf(params.get("expectedFileName")).trim() : null;
-        String expectedExtension = params.get("expectedExtension") != null ? String.valueOf(params.get("expectedExtension")).trim() : null;
+        String expectedFileName = params.get("expectedFileName") != null
+                ? String.valueOf(params.get("expectedFileName")).trim()
+                : null;
+        String expectedExtension = params.get("expectedExtension") != null
+                ? String.valueOf(params.get("expectedExtension")).trim()
+                : null;
 
         Boolean verifyNotEmpty = true;
         if (params.get("verifyNotEmpty") != null) {
@@ -2214,7 +2100,8 @@ public class StepExecutor {
             try {
                 minSizeBytes = Long.parseLong(String.valueOf(params.get("minSizeBytes")).trim());
             } catch (NumberFormatException nfe) {
-                throw new IllegalArgumentException("Invalid long value for minSizeBytes: " + params.get("minSizeBytes"), nfe);
+                throw new IllegalArgumentException("Invalid long value for minSizeBytes: " + params.get("minSizeBytes"),
+                        nfe);
             }
         }
 
@@ -2223,7 +2110,8 @@ public class StepExecutor {
             try {
                 maxSizeBytes = Long.parseLong(String.valueOf(params.get("maxSizeBytes")).trim());
             } catch (NumberFormatException nfe) {
-                throw new IllegalArgumentException("Invalid long value for maxSizeBytes: " + params.get("maxSizeBytes"), nfe);
+                throw new IllegalArgumentException("Invalid long value for maxSizeBytes: " + params.get("maxSizeBytes"),
+                        nfe);
             }
         }
 
@@ -2237,7 +2125,8 @@ public class StepExecutor {
         final int clickTimeout = effectiveTimeout;
 
         Page page = sessionContext.getActivePage();
-        ResolvedLocator resolved = resolveObject(page, projectId, step.getObjectId(), result, true, clickTimeout, objectResolver);
+        ResolvedLocator resolved = resolveObject(page, projectId, step.getObjectId(), result, true, clickTimeout,
+                objectResolver);
 
         DownloadArtifact artifact = sessionContext.getDownloadSink().handleDownload(
                 page,
@@ -2249,8 +2138,7 @@ public class StepExecutor {
                 expectedExtension,
                 verifyNotEmpty,
                 minSizeBytes,
-                maxSizeBytes
-        );
+                maxSizeBytes);
 
         sessionContext.recordDownload(artifact);
         result.setDownloadArtifact(artifact);
@@ -2259,36 +2147,44 @@ public class StepExecutor {
     }
 
     private void executeSwitchFrame(BrowserSessionContext sessionContext, String projectId, TestStep step,
-                                    StepExecutionResult result, int timeoutMs, TestObjectResolver objectResolver) {
+            StepExecutionResult result, int timeoutMs, TestObjectResolver objectResolver) {
         Page page = sessionContext.getActivePage();
         String pageId = sessionContext.getActivePageId();
         long generation = sessionContext.getTabManager().getPageGeneration(pageId);
 
         Map<String, Object> params = step.getParameters() != null ? step.getParameters() : Collections.emptyMap();
-        String objectId = step.getObjectId() != null && !step.getObjectId().isBlank() ? step.getObjectId().trim() : null;
+        String objectId = step.getObjectId() != null && !step.getObjectId().isBlank() ? step.getObjectId().trim()
+                : null;
         Object rawIndex = params.get("frameIndex");
         String frameName = params.get("frameName") != null ? String.valueOf(params.get("frameName")).trim() : null;
         String urlPattern = params.get("urlPattern") != null ? String.valueOf(params.get("urlPattern")).trim() : null;
 
         // Count non-empty selector criteria
         int selectorCount = 0;
-        if (objectId != null) selectorCount++;
-        if (rawIndex != null && !String.valueOf(rawIndex).isBlank()) selectorCount++;
-        if (frameName != null && !frameName.isBlank()) selectorCount++;
-        if (urlPattern != null && !urlPattern.isBlank()) selectorCount++;
+        if (objectId != null)
+            selectorCount++;
+        if (rawIndex != null && !String.valueOf(rawIndex).isBlank())
+            selectorCount++;
+        if (frameName != null && !frameName.isBlank())
+            selectorCount++;
+        if (urlPattern != null && !urlPattern.isBlank())
+            selectorCount++;
 
         if (selectorCount == 0) {
-            throw new IllegalArgumentException("Action SWITCH_FRAME requires one of 'objectId', 'frameIndex', 'frameName', or 'urlPattern'.");
+            throw new IllegalArgumentException(
+                    "Action SWITCH_FRAME requires one of 'objectId', 'frameIndex', 'frameName', or 'urlPattern'.");
         }
         if (selectorCount > 1) {
-            throw new IllegalArgumentException("Action SWITCH_FRAME criteria ('objectId', 'frameIndex', 'frameName', 'urlPattern') are mutually exclusive.");
+            throw new IllegalArgumentException(
+                    "Action SWITCH_FRAME criteria ('objectId', 'frameIndex', 'frameName', 'urlPattern') are mutually exclusive.");
         }
 
         int effectiveTimeout = timeoutMs > 0 ? timeoutMs : 10000;
         if (params.get("timeoutMs") != null) {
             try {
                 effectiveTimeout = Integer.parseInt(String.valueOf(params.get("timeoutMs")));
-            } catch (NumberFormatException ignored) {}
+            } catch (NumberFormatException ignored) {
+            }
         }
         final int resolvedTimeout = effectiveTimeout;
 
@@ -2299,43 +2195,54 @@ public class StepExecutor {
             int newLevel = currentStack.size() + 1;
             if (newLevel > PlaywrightLocatorResolver.MAX_FRAME_ANCESTRY_DEPTH) {
                 throw new LocatorResolutionException(
-                        "Frame switch exceeds maximum depth (" + PlaywrightLocatorResolver.MAX_FRAME_ANCESTRY_DEPTH + ")",
+                        "Frame switch exceeds maximum depth (" + PlaywrightLocatorResolver.MAX_FRAME_ANCESTRY_DEPTH
+                                + ")",
                         LocatorResolutionException.Category.INVALID_FRAME_ANCESTRY,
-                        stepResultId, newLevel, "frame", "[MAX_DEPTH_EXCEEDED]"
-                );
+                        stepResultId, newLevel, "frame", "[MAX_DEPTH_EXCEEDED]");
             }
 
             if (objectId != null) {
                 TestObject testObject = objectResolver.resolveObject(objectId);
                 if (testObject == null) {
                     throw new LocatorResolutionException(objectId, objectId,
-                            "Target container object '" + objectId + "' could not be resolved from repository.", Collections.emptyList());
+                            "Target container object '" + objectId + "' could not be resolved from repository.",
+                            Collections.emptyList());
                 }
                 if (!testObject.isIframeContainer()) {
                     throw new LocatorResolutionException(testObject.getId(), testObject.getName(),
-                            "TestObject '" + testObject.getName() + "' is not configured as an iframe container (isIframeContainer must be true).",
+                            "TestObject '" + testObject.getName()
+                                    + "' is not configured as an iframe container (isIframeContainer must be true).",
                             LocatorResolutionException.Category.INVALID_CONTAINER_OBJECT,
                             stepResultId, newLevel, testObject.getName(), "[INVALID_CONTAINER_OBJECT]");
                 }
 
-                TestObjectLocator resolvedLoc = locatorResolver.resolveUniqueFrameContainerLocator(page, testObject, resolvedTimeout, stepResultId);
+                TestObjectLocator resolvedLoc = locatorResolver.resolveUniqueFrameContainerLocator(page, testObject,
+                        resolvedTimeout, stepResultId);
                 String selector = PlaywrightLocatorResolver.toSelectorString(resolvedLoc);
-                return new BrowserFrameManager.FrameScopeEntry(newLevel, testObject.getName(), selector, null, testObject.getLocators(), testObject.getTransientDomToken());
+                return new BrowserFrameManager.FrameScopeEntry(newLevel, testObject.getName(), selector, null,
+                        testObject.getLocators(), testObject.getTransientDomToken());
             } else if (rawIndex != null && !String.valueOf(rawIndex).isBlank()) {
                 int frameIndex;
                 try {
                     frameIndex = Integer.parseInt(String.valueOf(rawIndex).trim());
                 } catch (NumberFormatException nfe) {
-                    throw new IllegalArgumentException("Parameter 'frameIndex' must be a valid integer: " + rawIndex, nfe);
+                    throw new IllegalArgumentException("Parameter 'frameIndex' must be a valid integer: " + rawIndex,
+                            nfe);
                 }
-                TestObject derived = locatorResolver.resolveByFrameIndex(page, sessionContext, frameIndex, resolvedTimeout, stepResultId);
+                TestObject derived = locatorResolver.resolveByFrameIndex(page, sessionContext, frameIndex,
+                        resolvedTimeout, stepResultId);
                 TestObjectLocator primaryLoc = PlaywrightLocatorResolver.getPrimaryLocator(derived.getLocators());
-                String selector = primaryLoc != null ? PlaywrightLocatorResolver.toSelectorString(primaryLoc) : "iframe";
+                String selector = primaryLoc != null ? PlaywrightLocatorResolver.toSelectorString(primaryLoc)
+                        : "iframe";
                 PlaywrightLocatorResolver.verifyFrameElementIdentity(page, selector, derived.getTransientDomToken());
-                return new BrowserFrameManager.FrameScopeEntry(newLevel, derived.getName(), selector, null, derived.getLocators(), derived.getTransientDomToken());
+                return new BrowserFrameManager.FrameScopeEntry(newLevel, derived.getName(), selector, null,
+                        derived.getLocators(), derived.getTransientDomToken());
             } else if (frameName != null && !frameName.isBlank()) {
-                String cssSelector = "iframe[name=\"" + SelectorEscapeUtils.escapeCssString(frameName) + "\"], frame[name=\"" + SelectorEscapeUtils.escapeCssString(frameName) + "\"], iframe#" + SelectorEscapeUtils.escapeCssIdentifier(frameName);
-                List<TestObjectLocator> locs = List.of(new TestObjectLocator(null, LocatorStrategy.CSS, cssSelector, 1, true, false));
+                String cssSelector = "iframe[name=\"" + SelectorEscapeUtils.escapeCssString(frameName)
+                        + "\"], frame[name=\"" + SelectorEscapeUtils.escapeCssString(frameName) + "\"], iframe#"
+                        + SelectorEscapeUtils.escapeCssIdentifier(frameName);
+                List<TestObjectLocator> locs = List
+                        .of(new TestObjectLocator(null, LocatorStrategy.CSS, cssSelector, 1, true, false));
                 return new BrowserFrameManager.FrameScopeEntry(newLevel, frameName, cssSelector, null, locs);
             } else {
                 String patternStr = urlPattern;
@@ -2349,7 +2256,8 @@ public class StepExecutor {
                 com.microsoft.playwright.Frame matchedFrame = null;
                 int matches = 0;
                 for (com.microsoft.playwright.Frame f : page.frames()) {
-                    if (f == page.mainFrame()) continue;
+                    if (f == page.mainFrame())
+                        continue;
                     if (regex.matcher(f.url()).find()) {
                         matchedFrame = f;
                         matches++;
@@ -2359,25 +2267,27 @@ public class StepExecutor {
                     throw new LocatorResolutionException(
                             "No frame matched urlPattern: " + patternStr,
                             LocatorResolutionException.Category.FRAME_URL_MISMATCH,
-                            stepResultId, newLevel, patternStr, "[FRAME_URL_MISMATCH]"
-                    );
+                            stepResultId, newLevel, patternStr, "[FRAME_URL_MISMATCH]");
                 }
                 if (matches > 1) {
                     throw new LocatorResolutionException(
-                            "Multiple frames matched urlPattern '" + patternStr + "' (" + matches + " matches, ambiguous)",
+                            "Multiple frames matched urlPattern '" + patternStr + "' (" + matches
+                                    + " matches, ambiguous)",
                             LocatorResolutionException.Category.FRAME_AMBIGUOUS,
-                            stepResultId, newLevel, patternStr, "[AMBIGUOUS_FRAME]"
-                    );
+                            stepResultId, newLevel, patternStr, "[AMBIGUOUS_FRAME]");
                 }
 
-                String fName = matchedFrame.name() != null && !matchedFrame.name().isBlank() ? matchedFrame.name() : patternStr;
+                String fName = matchedFrame.name() != null && !matchedFrame.name().isBlank() ? matchedFrame.name()
+                        : patternStr;
                 String cssSelector = "iframe[src*=\"" + SelectorEscapeUtils.escapeCssString(matchedFrame.url()) + "\"]";
-                List<TestObjectLocator> locs = List.of(new TestObjectLocator(null, LocatorStrategy.CSS, cssSelector, 1, true, false));
+                List<TestObjectLocator> locs = List
+                        .of(new TestObjectLocator(null, LocatorStrategy.CSS, cssSelector, 1, true, false));
                 return new BrowserFrameManager.FrameScopeEntry(newLevel, fName, cssSelector, patternStr, locs);
             }
         }, () -> !page.isClosed(), effectiveTimeout);
 
-        List<BrowserFrameManager.FrameScopeEntry> stack = sessionContext.getFrameManager().getFrameStackSnapshot(pageId, generation);
+        List<BrowserFrameManager.FrameScopeEntry> stack = sessionContext.getFrameManager().getFrameStackSnapshot(pageId,
+                generation);
         String currentPath = sessionContext.getFrameManager().getFramePathString(pageId, generation);
         result.setFrameLevel(stack.size());
         result.setFramePath(currentPath);
@@ -2389,7 +2299,8 @@ public class StepExecutor {
         String pageId = sessionContext.getActivePageId();
         long generation = sessionContext.getTabManager().getPageGeneration(pageId);
         boolean popped = sessionContext.getFrameManager().switchToParentFrame(pageId, generation);
-        List<BrowserFrameManager.FrameScopeEntry> stack = sessionContext.getFrameManager().getFrameStackSnapshot(pageId, generation);
+        List<BrowserFrameManager.FrameScopeEntry> stack = sessionContext.getFrameManager().getFrameStackSnapshot(pageId,
+                generation);
         String currentPath = sessionContext.getFrameManager().getFramePathString(pageId, generation);
         result.setFrameLevel(stack.size());
         result.setFramePath(currentPath);

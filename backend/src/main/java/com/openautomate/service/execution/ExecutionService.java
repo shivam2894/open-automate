@@ -23,6 +23,7 @@ import com.openautomate.model.TestCaseValidationResult;
 import com.openautomate.model.TestObject;
 import com.openautomate.model.TestStep;
 import com.openautomate.model.execution.*;
+import com.openautomate.repository.entity.ExecutionEntity;
 import com.openautomate.logging.LoggingContext;
 import com.openautomate.service.ObjectRepositoryFilesystemService;
 import com.openautomate.service.ProjectRegistryService;
@@ -39,6 +40,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
@@ -55,7 +57,8 @@ import java.util.stream.Collectors;
 
 /**
  * Central orchestrator for Playwright-based test case execution.
- * Manages execution lifecycle, browser lifecycle, step sequencing, screenshot capture,
+ * Manages execution lifecycle, browser lifecycle, step sequencing, screenshot
+ * capture,
  * Playwright tracing, and persistent report storage surviving backend restarts.
  */
 @Service
@@ -81,6 +84,13 @@ public class ExecutionService {
     private final com.openautomate.service.data.VariableInterpolator variableInterpolator;
     private final com.openautomate.service.data.ProjectDataFileReader dataFileReader;
     private final com.openautomate.service.grid.ExecutionDispatchService dispatchService;
+    private com.openautomate.service.data.DataProviderExecutionOrchestrator dataProviderExecutionOrchestrator;
+
+    @Autowired(required = false)
+    public void setDataProviderExecutionOrchestrator(
+            com.openautomate.service.data.DataProviderExecutionOrchestrator dataProviderExecutionOrchestrator) {
+        this.dataProviderExecutionOrchestrator = dataProviderExecutionOrchestrator;
+    }
 
     private final ExecutorService executorService = Executors.newCachedThreadPool();
     private final ScheduledExecutorService cleanupWatchdogExecutor = Executors.newSingleThreadScheduledExecutor(r -> {
@@ -93,7 +103,8 @@ public class ExecutionService {
 
     // In-memory execution history: executionId -> ExecutionResult
     private final ConcurrentHashMap<String, ExecutionResult> executionsById = new ConcurrentHashMap<>();
-    // In-memory project execution deque: projectId -> Deque of ExecutionResults (newest first)
+    // In-memory project execution deque: projectId -> Deque of ExecutionResults
+    // (newest first)
     private final ConcurrentHashMap<String, Deque<ExecutionResult>> projectExecutions = new ConcurrentHashMap<>();
     // Active in-flight execution contexts: executionId -> ActiveExecutionContext
     private final ConcurrentHashMap<String, ActiveExecutionContext> activeExecutionContexts = new ConcurrentHashMap<>();
@@ -114,14 +125,17 @@ public class ExecutionService {
         private final String executionId;
         private final String projectId;
         private volatile Thread workerThread;
-        private final java.util.concurrent.atomic.AtomicBoolean cancellationRequested = new java.util.concurrent.atomic.AtomicBoolean(false);
+        private final java.util.concurrent.atomic.AtomicBoolean cancellationRequested = new java.util.concurrent.atomic.AtomicBoolean(
+                false);
         private volatile String cancellationReason;
         private volatile Instant cancellationRequestedAt;
         private volatile UUID cancelledByUserId;
         private final java.util.concurrent.CountDownLatch completionLatch = new java.util.concurrent.CountDownLatch(1);
         private volatile long claimGeneration = 1L;
         private volatile String workerId;
-        private final java.util.concurrent.atomic.AtomicBoolean fenced = new java.util.concurrent.atomic.AtomicBoolean(false);
+        private final java.util.concurrent.atomic.AtomicBoolean fenced = new java.util.concurrent.atomic.AtomicBoolean(
+                false);
+        private volatile BrowserSessionContext sessionContext;
 
         public ActiveExecutionContext(String executionId, String projectId, Thread workerThread) {
             this.executionId = executionId;
@@ -171,6 +185,14 @@ public class ExecutionService {
             return cancelledByUserId;
         }
 
+        public BrowserSessionContext getSessionContext() {
+            return sessionContext;
+        }
+
+        public void setSessionContext(BrowserSessionContext sessionContext) {
+            this.sessionContext = sessionContext;
+        }
+
         public void markCompleted() {
             completionLatch.countDown();
         }
@@ -210,130 +232,141 @@ public class ExecutionService {
 
     @Autowired
     public ExecutionService(ProjectRegistryService projectRegistryService,
-                            TestCaseService testCaseService,
-                            TestCaseValidationService validationService,
-                            ObjectRepositoryFilesystemService objectFilesystemService,
-                            StepExecutor stepExecutor,
-                            ArtifactStorageService storageService,
-                            ExecutionReportFilesystemService reportFilesystemService,
-                            @Autowired(required = false) GitRepositoryService gitRepositoryService,
-                            @Autowired(required = false) GitRevisionDefinitionResolver gitRevisionDefinitionResolver,
-                            com.openautomate.service.auth.ProjectSecurityService securityService,
-                            @Autowired(required = false) com.openautomate.repository.ExecutionJpaRepository executionJpaRepository,
-                            @Autowired(required = false) com.openautomate.repository.StepExecutionResultJpaRepository stepExecutionResultJpaRepository,
-                            @Autowired(required = false) com.openautomate.service.auth.SecurityAuditService securityAuditService,
-                            @Autowired(required = false) ExecutionHeartbeatService heartbeatService,
-                            @Autowired(required = false) com.openautomate.service.data.VariableInterpolator variableInterpolator,
-                            @Autowired(required = false) com.openautomate.service.data.ProjectDataFileReader dataFileReader,
-                            @Autowired(required = false) com.openautomate.service.grid.ExecutionDispatchService dispatchService) {
-        this.projectRegistryService = java.util.Objects.requireNonNull(projectRegistryService, "ProjectRegistryService must not be null");
+            TestCaseService testCaseService,
+            TestCaseValidationService validationService,
+            ObjectRepositoryFilesystemService objectFilesystemService,
+            StepExecutor stepExecutor,
+            ArtifactStorageService storageService,
+            ExecutionReportFilesystemService reportFilesystemService,
+            @Autowired(required = false) GitRepositoryService gitRepositoryService,
+            @Autowired(required = false) GitRevisionDefinitionResolver gitRevisionDefinitionResolver,
+            com.openautomate.service.auth.ProjectSecurityService securityService,
+            @Autowired(required = false) com.openautomate.repository.ExecutionJpaRepository executionJpaRepository,
+            @Autowired(required = false) com.openautomate.repository.StepExecutionResultJpaRepository stepExecutionResultJpaRepository,
+            @Autowired(required = false) com.openautomate.service.auth.SecurityAuditService securityAuditService,
+            @Autowired(required = false) ExecutionHeartbeatService heartbeatService,
+            @Autowired(required = false) com.openautomate.service.data.VariableInterpolator variableInterpolator,
+            @Autowired(required = false) com.openautomate.service.data.ProjectDataFileReader dataFileReader,
+            @Autowired(required = false) com.openautomate.service.grid.ExecutionDispatchService dispatchService) {
+        this.projectRegistryService = java.util.Objects.requireNonNull(projectRegistryService,
+                "ProjectRegistryService must not be null");
         this.testCaseService = java.util.Objects.requireNonNull(testCaseService, "TestCaseService must not be null");
-        this.validationService = java.util.Objects.requireNonNull(validationService, "TestCaseValidationService must not be null");
-        this.objectFilesystemService = java.util.Objects.requireNonNull(objectFilesystemService, "ObjectRepositoryFilesystemService must not be null");
+        this.validationService = java.util.Objects.requireNonNull(validationService,
+                "TestCaseValidationService must not be null");
+        this.objectFilesystemService = java.util.Objects.requireNonNull(objectFilesystemService,
+                "ObjectRepositoryFilesystemService must not be null");
         this.stepExecutor = java.util.Objects.requireNonNull(stepExecutor, "StepExecutor must not be null");
-        this.storageService = java.util.Objects.requireNonNull(storageService, "ArtifactStorageService must not be null");
-        this.reportFilesystemService = java.util.Objects.requireNonNull(reportFilesystemService, "ExecutionReportFilesystemService must not be null");
+        this.storageService = java.util.Objects.requireNonNull(storageService,
+                "ArtifactStorageService must not be null");
+        this.reportFilesystemService = java.util.Objects.requireNonNull(reportFilesystemService,
+                "ExecutionReportFilesystemService must not be null");
         this.gitRepositoryService = gitRepositoryService;
         this.gitRevisionDefinitionResolver = gitRevisionDefinitionResolver;
-        this.securityService = java.util.Objects.requireNonNull(securityService, "ProjectSecurityService must not be null");
+        this.securityService = java.util.Objects.requireNonNull(securityService,
+                "ProjectSecurityService must not be null");
         this.executionJpaRepository = executionJpaRepository;
         this.stepExecutionResultJpaRepository = stepExecutionResultJpaRepository;
         this.securityAuditService = securityAuditService;
         this.heartbeatService = heartbeatService;
-        this.variableInterpolator = variableInterpolator != null ? variableInterpolator : new com.openautomate.service.data.VariableInterpolator();
+        this.variableInterpolator = variableInterpolator != null ? variableInterpolator
+                : new com.openautomate.service.data.VariableInterpolator();
         this.dataFileReader = dataFileReader;
         this.dispatchService = dispatchService;
     }
 
     public ExecutionService(ProjectRegistryService projectRegistryService,
-                            TestCaseService testCaseService,
-                            TestCaseValidationService validationService,
-                            ObjectRepositoryFilesystemService objectFilesystemService,
-                            StepExecutor stepExecutor,
-                            ArtifactStorageService storageService,
-                            ExecutionReportFilesystemService reportFilesystemService,
-                            GitRepositoryService gitRepositoryService,
-                            GitRevisionDefinitionResolver gitRevisionDefinitionResolver,
-                            com.openautomate.service.auth.ProjectSecurityService securityService,
-                            com.openautomate.repository.ExecutionJpaRepository executionJpaRepository,
-                            com.openautomate.service.auth.SecurityAuditService securityAuditService) {
+            TestCaseService testCaseService,
+            TestCaseValidationService validationService,
+            ObjectRepositoryFilesystemService objectFilesystemService,
+            StepExecutor stepExecutor,
+            ArtifactStorageService storageService,
+            ExecutionReportFilesystemService reportFilesystemService,
+            GitRepositoryService gitRepositoryService,
+            GitRevisionDefinitionResolver gitRevisionDefinitionResolver,
+            com.openautomate.service.auth.ProjectSecurityService securityService,
+            com.openautomate.repository.ExecutionJpaRepository executionJpaRepository,
+            com.openautomate.service.auth.SecurityAuditService securityAuditService) {
         this(projectRegistryService,
-             testCaseService,
-             validationService,
-             objectFilesystemService,
-             stepExecutor,
-             storageService,
-             reportFilesystemService,
-             gitRepositoryService,
-             gitRevisionDefinitionResolver,
-             securityService,
-             executionJpaRepository,
-             null,
-             securityAuditService,
-             null,
-             null,
-             null,
-             null);
+                testCaseService,
+                validationService,
+                objectFilesystemService,
+                stepExecutor,
+                storageService,
+                reportFilesystemService,
+                gitRepositoryService,
+                gitRevisionDefinitionResolver,
+                securityService,
+                executionJpaRepository,
+                null,
+                securityAuditService,
+                null,
+                null,
+                null,
+                null);
     }
 
     public ExecutionService(ProjectRegistryService projectRegistryService,
-                            TestCaseService testCaseService,
-                            TestCaseValidationService validationService,
-                            ObjectRepositoryFilesystemService objectFilesystemService,
-                            StepExecutor stepExecutor,
-                            ArtifactStorageService storageService,
-                            ExecutionReportFilesystemService reportFilesystemService,
-                            GitRepositoryService gitRepositoryService,
-                            GitRevisionDefinitionResolver gitRevisionDefinitionResolver,
-                            com.openautomate.service.auth.ProjectSecurityService securityService) {
+            TestCaseService testCaseService,
+            TestCaseValidationService validationService,
+            ObjectRepositoryFilesystemService objectFilesystemService,
+            StepExecutor stepExecutor,
+            ArtifactStorageService storageService,
+            ExecutionReportFilesystemService reportFilesystemService,
+            GitRepositoryService gitRepositoryService,
+            GitRevisionDefinitionResolver gitRevisionDefinitionResolver,
+            com.openautomate.service.auth.ProjectSecurityService securityService) {
         this(projectRegistryService,
-             testCaseService,
-             validationService,
-             objectFilesystemService,
-             stepExecutor,
-             storageService,
-             reportFilesystemService,
-             gitRepositoryService,
-             gitRevisionDefinitionResolver,
-             securityService,
-             null,
-             null);
+                testCaseService,
+                validationService,
+                objectFilesystemService,
+                stepExecutor,
+                storageService,
+                reportFilesystemService,
+                gitRepositoryService,
+                gitRevisionDefinitionResolver,
+                securityService,
+                null,
+                null);
     }
 
     public ExecutionService(ProjectRegistryService projectRegistryService,
-                            TestCaseService testCaseService,
-                            TestCaseValidationService validationService,
-                            ObjectRepositoryFilesystemService objectFilesystemService,
-                            StepExecutor stepExecutor,
-                            com.openautomate.service.auth.ProjectSecurityService securityService) {
+            TestCaseService testCaseService,
+            TestCaseValidationService validationService,
+            ObjectRepositoryFilesystemService objectFilesystemService,
+            StepExecutor stepExecutor,
+            com.openautomate.service.auth.ProjectSecurityService securityService) {
         this(projectRegistryService,
-             testCaseService,
-             validationService,
-             objectFilesystemService,
-             stepExecutor,
-             securityService,
-             null);
+                testCaseService,
+                validationService,
+                objectFilesystemService,
+                stepExecutor,
+                securityService,
+                null);
     }
 
     public ExecutionService(ProjectRegistryService projectRegistryService,
-                            TestCaseService testCaseService,
-                            TestCaseValidationService validationService,
-                            ObjectRepositoryFilesystemService objectFilesystemService,
-                            StepExecutor stepExecutor,
-                            com.openautomate.service.auth.ProjectSecurityService securityService,
-                            com.openautomate.service.auth.SecurityAuditService securityAuditService) {
+            TestCaseService testCaseService,
+            TestCaseValidationService validationService,
+            ObjectRepositoryFilesystemService objectFilesystemService,
+            StepExecutor stepExecutor,
+            com.openautomate.service.auth.ProjectSecurityService securityService,
+            com.openautomate.service.auth.SecurityAuditService securityAuditService) {
         this(projectRegistryService,
-             testCaseService,
-             validationService,
-             objectFilesystemService,
-             stepExecutor,
-             new com.openautomate.service.storage.LocalFilesystemArtifactStorageService((com.openautomate.config.OpenAutomateProperties) null, projectRegistryService),
-             new ExecutionReportFilesystemService(new com.openautomate.service.storage.LocalFilesystemArtifactStorageService((com.openautomate.config.OpenAutomateProperties) null, projectRegistryService), new ExecutionReportExporter()),
-             null,
-             null,
-             securityService,
-             null,
-             securityAuditService);
+                testCaseService,
+                validationService,
+                objectFilesystemService,
+                stepExecutor,
+                new com.openautomate.service.storage.LocalFilesystemArtifactStorageService(
+                        (com.openautomate.config.OpenAutomateProperties) null, projectRegistryService),
+                new ExecutionReportFilesystemService(
+                        new com.openautomate.service.storage.LocalFilesystemArtifactStorageService(
+                                (com.openautomate.config.OpenAutomateProperties) null, projectRegistryService),
+                        new ExecutionReportExporter()),
+                null,
+                null,
+                securityService,
+                null,
+                securityAuditService);
     }
 
     /**
@@ -341,11 +374,14 @@ public class ExecutionService {
      *
      * @param projectId  the project ID
      * @param testCaseId the test case ID
-     * @param request    optional execution configuration (headless, timeout, screenshot, trace)
-     * @param sync       if true, blocks until execution completes; if false, runs asynchronously
+     * @param request    optional execution configuration (headless, timeout,
+     *                   screenshot, trace)
+     * @param sync       if true, blocks until execution completes; if false, runs
+     *                   asynchronously
      * @return ExecutionResponse representing current status
      */
-    public ExecutionResponse startExecution(String projectId, String testCaseId, ExecutionRequest request, boolean sync) {
+    public ExecutionResponse startExecution(String projectId, String testCaseId, ExecutionRequest request,
+            boolean sync) {
         securityService.requirePermission(projectId, com.openautomate.model.auth.ProjectPermission.TEST_EXECUTE);
         Project project = projectRegistryService.findById(projectId)
                 .orElseThrow(() -> new ProjectNotFoundException(projectId));
@@ -355,6 +391,11 @@ public class ExecutionService {
         ResolvedExecutionTarget target = resolveExecutionTarget(projectPath, project, testCaseId, execRequest);
         TestCase testCase = target.testCase;
         TestObjectResolver objectResolver = target.objectResolver;
+
+        if (dataProviderExecutionOrchestrator != null
+                && dataProviderExecutionOrchestrator.shouldExpand(testCase, execRequest)) {
+            return executeMultiIteration(projectPath, project, testCase, execRequest, objectResolver, sync);
+        }
 
         String executionId = (execRequest.getExecutionId() != null && !execRequest.getExecutionId().isBlank())
                 ? execRequest.getExecutionId().trim()
@@ -372,23 +413,27 @@ public class ExecutionService {
         result.setScreenshotAfterStep(execRequest.getScreenshotAfterStep());
         result.setFullPageScreenshot(execRequest.getFullPageScreenshot());
         result.setTraceMode(execRequest.getTraceMode());
+        result.setParentExecutionId(execRequest.getParentExecutionId());
         result.setSuiteExecutionId(execRequest.getSuiteExecutionId());
         result.setDataIterationIndex(execRequest.getDataIterationIndex());
         result.setTotalIterations(execRequest.getTotalIterations());
         result.setIterationDataSummary(execRequest.getIterationDataSummary());
         result.setDatasetPath(execRequest.getDatasetPath());
         result.setDatasetSha256(execRequest.getDatasetSha256());
-        result.setBrowser(execRequest.getBrowser() != null ? execRequest.getBrowser() : com.openautomate.model.execution.BrowserEngine.CHROMIUM);
+        result.setBrowser(execRequest.getBrowser() != null ? execRequest.getBrowser()
+                : com.openautomate.model.execution.BrowserEngine.CHROMIUM);
 
         recordExecution(result);
         reportFilesystemService.recordExecutionState(result);
 
         boolean isDistributed = Boolean.TRUE.equals(execRequest.isDistributed())
-                || (execRequest.getDistributed() == null && dispatchService != null && dispatchService.hasActiveWorkers());
+                || (!sync && execRequest.getDistributed() == null && dispatchService != null
+                        && dispatchService.hasActiveWorkers());
 
         if (isDistributed) {
             if (dispatchService == null) {
-                throw new IllegalStateException("Distributed execution is requested, but ExecutionDispatchService is not configured");
+                throw new IllegalStateException(
+                        "Distributed execution is requested, but ExecutionDispatchService is not configured");
             }
             result.setStatus(ExecutionStatus.QUEUED);
             result.setDistributed(true);
@@ -413,8 +458,7 @@ public class ExecutionService {
             pkg.setTestCase(mapTestCaseToPayload(testCase));
             pkg.setTestObjects(mapObjectsToPayload(testCase, objectResolver));
 
-            com.openautomate.dto.grid.ExecutionAssignmentPackage.ExecutionConfigurationDto configDto =
-                    new com.openautomate.dto.grid.ExecutionAssignmentPackage.ExecutionConfigurationDto();
+            com.openautomate.dto.grid.ExecutionAssignmentPackage.ExecutionConfigurationDto configDto = new com.openautomate.dto.grid.ExecutionAssignmentPackage.ExecutionConfigurationDto();
             configDto.setBrowserEngine(result.getBrowser().name());
             configDto.setBrowserChannel(result.getBrowser().name().toLowerCase());
             configDto.setHeadless(execRequest.getHeadless());
@@ -425,10 +469,12 @@ public class ExecutionService {
             configDto.setScreenshotBeforeStep(execRequest.getScreenshotBeforeStep());
             configDto.setScreenshotAfterStep(execRequest.getScreenshotAfterStep());
             configDto.setFullPageScreenshot(execRequest.getFullPageScreenshot());
+            configDto.setRecordVideo(Boolean.TRUE.equals(execRequest.getRecordVideo()));
+            configDto.setCaptureConsoleLogs(Boolean.TRUE.equals(execRequest.getCaptureConsoleLogs()));
             pkg.setExecutionConfiguration(configDto);
 
-            com.openautomate.model.grid.BrowserEngine gridBrowserEngine =
-                    com.openautomate.model.grid.BrowserEngine.valueOf(result.getBrowser().name());
+            com.openautomate.model.grid.BrowserEngine gridBrowserEngine = com.openautomate.model.grid.BrowserEngine
+                    .valueOf(result.getBrowser().name());
             dispatchService.enqueueExecution(
                     executionId,
                     projectId,
@@ -436,20 +482,21 @@ public class ExecutionService {
                     100,
                     gridBrowserEngine,
                     result.getBrowser().name().toLowerCase(),
-                    pkg
-            );
+                    pkg);
             log.info("Distributed execution {} for test case {} enqueued successfully", executionId, testCaseId);
 
             if (!sync) {
                 return ExecutionResponse.fromDomain(result);
             }
 
-            ActiveExecutionContext activeContext = new ActiveExecutionContext(executionId, projectId, Thread.currentThread());
+            ActiveExecutionContext activeContext = new ActiveExecutionContext(executionId, projectId,
+                    Thread.currentThread());
             activeContext.setClaimGeneration(result.getClaimGeneration());
             activeContext.setWorkerId(Thread.currentThread().getName());
             activeExecutionContexts.put(executionId, activeContext);
             try {
-                return waitForDistributedExecutionCompletion(projectPath, projectId, executionId, execRequest.getTimeoutMs(), activeContext);
+                return waitForDistributedExecutionCompletion(projectPath, projectId, executionId,
+                        execRequest.getTimeoutMs(), activeContext);
             } finally {
                 activeContext.markCompleted();
                 activeExecutionContexts.remove(executionId);
@@ -497,8 +544,221 @@ public class ExecutionService {
         }
     }
 
+    private ExecutionResponse executeMultiIteration(
+            Path projectPath, Project project, TestCase testCase, ExecutionRequest execRequest,
+            TestObjectResolver objectResolver, boolean sync) {
+        String parentExecutionId = (execRequest.getExecutionId() != null && !execRequest.getExecutionId().isBlank())
+                ? execRequest.getExecutionId().trim()
+                : UUID.randomUUID().toString();
+
+        ExecutionResult parentResult = new ExecutionResult(parentExecutionId, project.getId(), testCase.getId(),
+                testCase.getName());
+        parentResult.setGitCommitSha(execRequest.getGitRevision());
+        parentResult.setStatus(ExecutionStatus.RUNNING);
+        parentResult.setStartTime(Instant.now());
+        parentResult.setBrowser(execRequest.getBrowser() != null ? execRequest.getBrowser()
+                : com.openautomate.model.execution.BrowserEngine.CHROMIUM);
+        recordExecution(parentResult);
+        reportFilesystemService.recordExecutionState(parentResult);
+        reportFilesystemService.saveExecutionReport(projectPath, parentResult);
+
+        com.openautomate.model.data.DataProviderConfig dpConfig = dataProviderExecutionOrchestrator
+                .resolveConfig(testCase, execRequest);
+        com.openautomate.service.data.DataProviderExecutionOrchestrator.DataExpansionResult expansion = dataProviderExecutionOrchestrator
+                .expand(project.getId(), projectPath, testCase, dpConfig, parentExecutionId, false);
+
+        if (expansion.isDatasetEmpty()) {
+            parentResult.setStatus(ExecutionStatus.ERROR);
+            parentResult.setErrorMessage("DATASET_EMPTY: Dataset contains 0 rows.");
+            parentResult.setEndTime(Instant.now());
+            parentResult.setDurationMs(0);
+            recordExecution(parentResult);
+            reportFilesystemService.recordExecutionState(parentResult);
+            reportFilesystemService.saveExecutionReport(projectPath, parentResult);
+            return ExecutionResponse.fromDomain(parentResult);
+        }
+
+        int totalIterations = expansion.getIterations().size();
+        parentResult.setTotalIterations(totalIterations);
+        parentResult.setDatasetPath(expansion.getDatasetPath());
+        parentResult.setDatasetSha256(expansion.getDatasetSha256());
+        recordExecution(parentResult);
+        reportFilesystemService.recordExecutionState(parentResult);
+        reportFilesystemService.saveExecutionReport(projectPath, parentResult);
+
+        ActiveExecutionContext activeParentContext = new ActiveExecutionContext(parentExecutionId, project.getId(),
+                Thread.currentThread());
+        activeParentContext.setWorkerId(Thread.currentThread().getName());
+        activeExecutionContexts.put(parentExecutionId, activeParentContext);
+
+        Runnable iterationTask = () -> {
+            try {
+                boolean stopOnFailure = expansion
+                        .getIterationFailurePolicy() == com.openautomate.model.data.DataProviderConfig.IterationFailurePolicy.STOP_ON_FAILURE;
+                boolean shouldStop = false;
+
+                for (com.openautomate.service.data.DataProviderExecutionOrchestrator.IterationPayload iter : expansion
+                        .getIterations()) {
+                    if (activeParentContext.isCancellationRequested()) {
+                        log.info("Parent execution {} received cancellation request. Halting remaining iterations.",
+                                parentExecutionId);
+                        shouldStop = true;
+                    }
+
+                    if (shouldStop) {
+                        String skippedExecId = parentExecutionId + "-it-" + iter.getIterationIndex();
+                        ExecutionResult skippedResult = new ExecutionResult(skippedExecId, project.getId(),
+                                testCase.getId(), testCase.getName());
+                        skippedResult.setParentExecutionId(parentExecutionId);
+                        skippedResult.setDataIterationIndex(iter.getIterationIndex());
+                        skippedResult.setTotalIterations(totalIterations);
+                        skippedResult.setIterationDataSummary(iter.getDataSummary());
+                        skippedResult.setDatasetPath(expansion.getDatasetPath());
+                        skippedResult.setDatasetSha256(expansion.getDatasetSha256());
+                        skippedResult.setStatus(ExecutionStatus.SKIPPED);
+                        skippedResult.setDurationMs(0);
+                        skippedResult.setTotalSteps(0);
+                        skippedResult.setStartTime(Instant.now());
+                        skippedResult.setEndTime(Instant.now());
+                        recordExecution(skippedResult);
+                        reportFilesystemService.recordExecutionState(skippedResult);
+                        reportFilesystemService.saveExecutionReport(projectPath, skippedResult);
+                        continue;
+                    }
+
+                    String childExecId = parentExecutionId + "-it-" + iter.getIterationIndex();
+                    ExecutionRequest childReq = cloneRequestForIteration(execRequest, childExecId, parentExecutionId,
+                            iter, expansion);
+
+                    ExecutionResponse childResp = startExecution(project.getId(), testCase.getId(), childReq, true);
+
+                    if (stopOnFailure && (childResp.getStatus() == ExecutionStatus.FAILED
+                            || childResp.getStatus() == ExecutionStatus.ERROR)) {
+                        log.info("STOP_ON_FAILURE triggered on iteration {} for parent execution {}",
+                                iter.getIterationIndex(), parentExecutionId);
+                        shouldStop = true;
+                    }
+                }
+
+                // Finalize parent
+                List<ExecutionEntity> childEntities = executionJpaRepository != null
+                        ? executionJpaRepository.findByParentExecutionIdOrderByDataIterationIndexAsc(parentExecutionId)
+                        : Collections.emptyList();
+                List<ExecutionStatus> childStatuses = childEntities.stream()
+                        .map(ExecutionEntity::getStatus)
+                        .collect(Collectors.toList());
+
+                if (childStatuses.isEmpty()) {
+                    for (int i = 1; i <= totalIterations; i++) {
+                        ExecutionResult r = executionsById.get(parentExecutionId + "-it-" + i);
+                        if (r != null) {
+                            childStatuses.add(r.getStatus());
+                        }
+                    }
+                }
+
+                boolean parentCancelled = activeParentContext.isCancellationRequested();
+                ExecutionStatus aggregatedStatus = dataProviderExecutionOrchestrator
+                        .aggregateParentStatus(childStatuses, parentCancelled, false);
+
+                // Authoritative failure protection: An authoritative failure must not be overwritten by later cancellation
+                if (parentResult.getStatus() != null && parentResult.getStatus().isTerminal()
+                        && (parentResult.getStatus() == ExecutionStatus.FAILED || parentResult.getStatus() == ExecutionStatus.ERROR)) {
+                    if (aggregatedStatus == ExecutionStatus.CANCELLED || aggregatedStatus == ExecutionStatus.PASSED || aggregatedStatus == ExecutionStatus.SKIPPED) {
+                        aggregatedStatus = parentResult.getStatus();
+                    }
+                }
+
+                parentResult.setStatus(aggregatedStatus);
+                if (parentCancelled && aggregatedStatus == ExecutionStatus.CANCELLED) {
+                    parentResult.setCancellationReason(activeParentContext.getCancellationReason());
+                    parentResult.setCancellationRequestedAt(activeParentContext.getCancellationRequestedAt());
+                    parentResult.setCancelledByUserId(activeParentContext.getCancelledByUserId());
+                }
+                parentResult.setEndTime(Instant.now());
+                if (parentResult.getStartTime() != null) {
+                    parentResult.setDurationMs(
+                            Duration.between(parentResult.getStartTime(), parentResult.getEndTime()).toMillis());
+                }
+                recordExecution(parentResult);
+                reportFilesystemService.recordExecutionState(parentResult);
+                reportFilesystemService.saveExecutionReport(projectPath, parentResult);
+            } catch (Exception ex) {
+                log.error("Failed during multi-iteration execution {}: {}", parentExecutionId, ex.getMessage(), ex);
+                parentResult.setStatus(ExecutionStatus.ERROR);
+                parentResult.setErrorMessage(ex.getMessage());
+                parentResult.setEndTime(Instant.now());
+                recordExecution(parentResult);
+                reportFilesystemService.recordExecutionState(parentResult);
+            } finally {
+                activeParentContext.markCompleted();
+                activeExecutionContexts.remove(parentExecutionId);
+            }
+        };
+
+        if (sync) {
+            iterationTask.run();
+            return ExecutionResponse.fromDomain(parentResult);
+        } else {
+            executorService.submit(LoggingContext.wrap(iterationTask));
+            return ExecutionResponse.fromDomain(parentResult);
+        }
+    }
+
+    private ExecutionRequest cloneRequestForIteration(
+            ExecutionRequest parentReq, String childExecId, String parentExecId,
+            com.openautomate.service.data.DataProviderExecutionOrchestrator.IterationPayload iter,
+            com.openautomate.service.data.DataProviderExecutionOrchestrator.DataExpansionResult expansion) {
+        ExecutionRequest req = new ExecutionRequest();
+        req.setExecutionId(childExecId);
+        req.setParentExecutionId(parentExecId);
+        req.setHeadless(parentReq.getHeadless());
+        req.setTimeoutMs(parentReq.getTimeoutMs());
+        req.setSlowMoMs(parentReq.getSlowMoMs());
+        req.setScreenshotOnFailure(parentReq.getScreenshotOnFailure());
+        req.setScreenshotBeforeStep(parentReq.getScreenshotBeforeStep());
+        req.setScreenshotAfterStep(parentReq.getScreenshotAfterStep());
+        req.setFullPageScreenshot(parentReq.getFullPageScreenshot());
+        req.setTraceMode(parentReq.getTraceMode());
+        req.setBrowser(parentReq.getBrowser());
+        req.setGitRevision(parentReq.getGitRevision());
+        req.setDistributed(parentReq.isDistributed());
+
+        req.setDataIterationIndex(iter.getIterationIndex());
+        req.setTotalIterations(iter.getTotalIterations());
+        req.setIterationVariables(iter.getVariables());
+        req.setIterationDataSummary(iter.getDataSummary());
+        req.setDatasetPath(expansion.getDatasetPath());
+        req.setDatasetSha256(expansion.getDatasetSha256());
+
+        return req;
+    }
+
+    @org.springframework.transaction.annotation.Transactional(readOnly = true)
+    public List<ExecutionResponse> getExecutionIterations(String projectId, String executionId) {
+        securityService.requirePermission(projectId, com.openautomate.model.auth.ProjectPermission.EXECUTION_READ);
+        List<ExecutionResponse> iterations = new ArrayList<>();
+        if (executionJpaRepository != null) {
+            List<ExecutionEntity> entities = executionJpaRepository
+                    .findByParentExecutionIdOrderByDataIterationIndexAsc(executionId);
+            if (entities != null && !entities.isEmpty()) {
+                return entities.stream().map(e -> ExecutionResponse.fromDomain(e.toModel()))
+                        .collect(Collectors.toList());
+            }
+        }
+        for (ExecutionResult r : executionsById.values()) {
+            if (executionId.equals(r.getParentExecutionId())) {
+                iterations.add(ExecutionResponse.fromDomain(r));
+            }
+        }
+        iterations
+                .sort(Comparator.comparingInt(a -> a.getDataIterationIndex() != null ? a.getDataIterationIndex() : 0));
+        return iterations;
+    }
+
     /**
-     * Creates and initializes a shared Playwright browser instance, context, and page
+     * Creates and initializes a shared Playwright browser instance, context, and
+     * page
      * for reuse across sequential test cases in a test suite.
      */
     public SharedBrowserSession createSharedBrowserSession(ExecutionRequest request) {
@@ -536,16 +796,21 @@ public class ExecutionService {
 
             return new SharedBrowserSession(sessionId, playwright, browser, context, page);
         } catch (Exception e) {
-            try { playwright.close(); } catch (Exception ignored) {}
+            try {
+                playwright.close();
+            } catch (Exception ignored) {
+            }
             throw new RuntimeException("Failed to initialize shared browser session: " + e.getMessage(), e);
         }
     }
 
     /**
      * Executes a test case synchronously using an existing shared browser session.
-     * Preserves browser context, cookies, storage, and current page without closing them in finally.
+     * Preserves browser context, cookies, storage, and current page without closing
+     * them in finally.
      */
-    public ExecutionResponse executeWithSession(String projectId, String testCaseId, ExecutionRequest request, SharedBrowserSession sharedSession) {
+    public ExecutionResponse executeWithSession(String projectId, String testCaseId, ExecutionRequest request,
+            SharedBrowserSession sharedSession) {
         if (sharedSession == null || sharedSession.isClosed()) {
             return startExecution(projectId, testCaseId, request, true);
         }
@@ -558,6 +823,11 @@ public class ExecutionService {
         ResolvedExecutionTarget target = resolveExecutionTarget(projectPath, project, testCaseId, execRequest);
         TestCase testCase = target.testCase;
         TestObjectResolver objectResolver = target.objectResolver;
+
+        if (dataProviderExecutionOrchestrator != null
+                && dataProviderExecutionOrchestrator.shouldExpand(testCase, execRequest)) {
+            return executeMultiIteration(projectPath, project, testCase, execRequest, objectResolver, true);
+        }
 
         String executionId = (execRequest.getExecutionId() != null && !execRequest.getExecutionId().isBlank())
                 ? execRequest.getExecutionId().trim()
@@ -575,17 +845,20 @@ public class ExecutionService {
         result.setScreenshotAfterStep(execRequest.getScreenshotAfterStep());
         result.setFullPageScreenshot(execRequest.getFullPageScreenshot());
         result.setTraceMode(execRequest.getTraceMode());
+        result.setParentExecutionId(execRequest.getParentExecutionId());
         result.setDataIterationIndex(execRequest.getDataIterationIndex());
         result.setTotalIterations(execRequest.getTotalIterations());
         result.setIterationDataSummary(execRequest.getIterationDataSummary());
         result.setDatasetPath(execRequest.getDatasetPath());
         result.setDatasetSha256(execRequest.getDatasetSha256());
-        result.setBrowser(execRequest.getBrowser() != null ? execRequest.getBrowser() : com.openautomate.model.execution.BrowserEngine.CHROMIUM);
+        result.setBrowser(execRequest.getBrowser() != null ? execRequest.getBrowser()
+                : com.openautomate.model.execution.BrowserEngine.CHROMIUM);
 
         recordExecution(result);
         reportFilesystemService.recordExecutionState(result);
 
-        ActiveExecutionContext activeContext = new ActiveExecutionContext(executionId, projectId, Thread.currentThread());
+        ActiveExecutionContext activeContext = new ActiveExecutionContext(executionId, projectId,
+                Thread.currentThread());
         activeContext.setClaimGeneration(result.getClaimGeneration());
         activeContext.setWorkerId(Thread.currentThread().getName());
         activeExecutionContexts.put(executionId, activeContext);
@@ -597,25 +870,30 @@ public class ExecutionService {
                         .setTitle(testCase.getName()));
                 tracingChunkStarted = true;
             } catch (Exception ex) {
-                log.warn("Failed to start tracing chunk in shared session for test case '{}': {}", testCase.getName(), ex.getMessage());
+                log.warn("Failed to start tracing chunk in shared session for test case '{}': {}", testCase.getName(),
+                        ex.getMessage());
             }
         }
 
         if (heartbeatService != null) {
-            heartbeatService.register(result.getExecutionId(), activeContext.getClaimGeneration(), activeContext.getWorkerId());
+            heartbeatService.register(result.getExecutionId(), activeContext.getClaimGeneration(),
+                    activeContext.getWorkerId());
         }
 
         try {
-            runExecutionOnPage(projectPath, result, testCase, execRequest, sharedSession.getPage(), objectResolver, activeContext);
+            runExecutionOnPage(projectPath, result, testCase, execRequest, sharedSession.getPage(), objectResolver,
+                    activeContext);
         } catch (StaleWorkerFencedException swfe) {
             log.warn("Shared execution {} worker was fenced out (generation {}). Halting cleanly.",
                     result.getExecutionId(), activeContext.getClaimGeneration());
         } catch (PlaywrightException pe) {
-            log.error("Playwright error during shared execution {} for test case '{}': {}", result.getExecutionId(), testCase.getName(), pe.getMessage(), pe);
+            log.error("Playwright error during shared execution {} for test case '{}': {}", result.getExecutionId(),
+                    testCase.getName(), pe.getMessage(), pe);
             result.setStatus(ExecutionStatus.ERROR);
             result.setErrorMessage("Playwright Browser Error: " + pe.getMessage());
         } catch (Exception ex) {
-            log.error("Unexpected error during shared execution {} for test case '{}': {}", result.getExecutionId(), testCase.getName(), ex.getMessage(), ex);
+            log.error("Unexpected error during shared execution {} for test case '{}': {}", result.getExecutionId(),
+                    testCase.getName(), ex.getMessage(), ex);
             result.setStatus(ExecutionStatus.ERROR);
             result.setErrorMessage("Execution Error: " + ex.getMessage());
         } finally {
@@ -627,18 +905,26 @@ public class ExecutionService {
             // Finalize Tracing Chunk
             if (tracingChunkStarted && sharedSession.getContext() != null) {
                 boolean shouldSaveTrace = execRequest.getTraceMode() == TraceRecordingMode.ALL
-                        || (execRequest.getTraceMode() == TraceRecordingMode.ON_FAILURE && (result.getStatus() == ExecutionStatus.FAILED || result.getStatus() == ExecutionStatus.ERROR));
+                        || (execRequest.getTraceMode() == TraceRecordingMode.ON_FAILURE
+                                && (result.getStatus() == ExecutionStatus.FAILED
+                                        || result.getStatus() == ExecutionStatus.ERROR));
 
                 if (shouldSaveTrace) {
                     try {
-                        Path tracePath = storageService.resolveExecutionArtifactPath(projectPath, result.getProjectId(), result.getExecutionId(), "traces/trace.zip");
-                        sharedSession.getContext().tracing().stopChunk(new Tracing.StopChunkOptions().setPath(tracePath));
+                        Path tracePath = storageService.resolveExecutionArtifactPath(projectPath, result.getProjectId(),
+                                result.getExecutionId(), "traces/trace.zip");
+                        sharedSession.getContext().tracing()
+                                .stopChunk(new Tracing.StopChunkOptions().setPath(tracePath));
                         long size = Files.exists(tracePath) ? Files.size(tracePath) : 0L;
-                        result.setTraceArtifact(new TraceArtifact("trace.zip", "traces/trace.zip", TraceCaptureStatus.RECORDED, Instant.now(), size));
-                        log.info("Saved Playwright trace chunk for execution {} at {}", result.getExecutionId(), tracePath);
+                        result.setTraceArtifact(new TraceArtifact("trace.zip", "traces/trace.zip",
+                                TraceCaptureStatus.RECORDED, Instant.now(), size));
+                        log.info("Saved Playwright trace chunk for execution {} at {}", result.getExecutionId(),
+                                tracePath);
                     } catch (Exception ex) {
-                        log.error("Failed to export trace chunk for execution {}: {}", result.getExecutionId(), ex.getMessage(), ex);
-                        result.setTraceArtifact(TraceArtifact.failed("Failed to export trace chunk: " + ex.getMessage()));
+                        log.error("Failed to export trace chunk for execution {}: {}", result.getExecutionId(),
+                                ex.getMessage(), ex);
+                        result.setTraceArtifact(
+                                TraceArtifact.failed("Failed to export trace chunk: " + ex.getMessage()));
                     }
                 } else {
                     try {
@@ -687,10 +973,22 @@ public class ExecutionService {
             try {
                 reportFilesystemService.saveExecutionReport(projectPath, result);
             } catch (Exception ex) {
-                log.error("Failed to persist execution report for {}: {}", result.getExecutionId(), ex.getMessage(), ex);
+                log.error("Failed to persist execution report for {}: {}", result.getExecutionId(), ex.getMessage(),
+                        ex);
+                if (Boolean.TRUE.equals(request.getRecordVideo()) && result.getStatus() == ExecutionStatus.PASSED) {
+                    result.setVideoArtifacts(Collections.emptyList());
+                    result.setStatus(ExecutionStatus.FAILED);
+                    result.setErrorMessage("Video recording was requested but artifact persistence failed: " + ex.getMessage());
+                    StepFailureDetails details = new StepFailureDetails();
+                    details.setErrorCategory("ARTIFACT_FINALIZATION_FAILURE");
+                    details.setMessage("Video recording was requested but artifact persistence failed: " + ex.getMessage());
+                    details.setTechnicalDetails(ex.toString());
+                    result.setFailureDetails(details);
+                }
             }
 
-            // Database status finalization for cancellation or completion with claim_generation fencing
+            // Database status finalization for cancellation or completion with
+            // claim_generation fencing
             if (executionJpaRepository != null && activeContext != null) {
                 try {
                     if (activeContext.isCancellationRequested()) {
@@ -701,10 +999,11 @@ public class ExecutionService {
                                 result.getStatus(),
                                 result.getCleanupStatus(),
                                 result.getEndTime(),
-                                result.getDurationMs()
-                        );
+                                result.getDurationMs());
                         if (updated == 0) {
-                            log.warn("Database status finalization: zero rows updated in finalizeCancellationFenced for {}", result.getExecutionId());
+                            log.warn(
+                                    "Database status finalization: zero rows updated in finalizeCancellationFenced for {}",
+                                    result.getExecutionId());
                         }
                     } else {
                         int updated = executionJpaRepository.finalizeExecutionFenced(
@@ -716,14 +1015,16 @@ public class ExecutionService {
                                 result.getEndTime(),
                                 result.getDurationMs(),
                                 result.getErrorMessage(),
-                                result.getFailedStepIndex()
-                        );
+                                result.getFailedStepIndex());
                         if (updated == 0) {
-                            log.warn("Database status finalization: zero rows updated in finalizeExecutionFenced for {}. Worker is fenced.", result.getExecutionId());
+                            log.warn(
+                                    "Database status finalization: zero rows updated in finalizeExecutionFenced for {}. Worker is fenced.",
+                                    result.getExecutionId());
                         }
                     }
                 } catch (Exception ex) {
-                    log.warn("Database status finalization for shared execution {} failed: {}", result.getExecutionId(), ex.getMessage());
+                    log.warn("Database status finalization for shared execution {} failed: {}", result.getExecutionId(),
+                            ex.getMessage());
                 }
             }
 
@@ -735,13 +1036,15 @@ public class ExecutionService {
             activeExecutionContexts.remove(executionId);
 
             log.info("Completed execution {} (shared session '{}') for test case '{}': status={}, duration={}ms",
-                    result.getExecutionId(), sharedSession.getSessionId(), testCase.getName(), result.getStatus(), result.getDurationMs());
+                    result.getExecutionId(), sharedSession.getSessionId(), testCase.getName(), result.getStatus(),
+                    result.getDurationMs());
         }
 
         return ExecutionResponse.fromDomain(result);
     }
 
-    private ResolvedExecutionTarget resolveExecutionTarget(Path projectPath, Project project, String testCaseId, ExecutionRequest execRequest) {
+    private ResolvedExecutionTarget resolveExecutionTarget(Path projectPath, Project project, String testCaseId,
+            ExecutionRequest execRequest) {
         ReentrantLock lock = gitRepositoryService != null ? gitRepositoryService.getProjectLock(projectPath) : null;
         if (lock != null) {
             lock.lock();
@@ -750,12 +1053,15 @@ public class ExecutionService {
             String rawRevision = execRequest.getGitRevision();
             String commitSha;
             if (gitRepositoryService != null) {
-                // If no revision explicitly requested, ensure repository has no unresolved merge conflicts
+                // If no revision explicitly requested, ensure repository has no unresolved
+                // merge conflicts
                 if (rawRevision == null || rawRevision.isBlank()) {
                     GitStatusResponse status = gitRepositoryService.getRepositoryStatus(projectPath);
                     if (status.getConflictingFiles() != null && !status.getConflictingFiles().isEmpty()) {
-                        throw new GitOperationException("Cannot execute test: repository has unresolved merge conflicts in "
-                                + status.getConflictingFiles().size() + " file(s). Please resolve conflicts before executing.");
+                        throw new GitOperationException(
+                                "Cannot execute test: repository has unresolved merge conflicts in "
+                                        + status.getConflictingFiles().size()
+                                        + " file(s). Please resolve conflicts before executing.");
                     }
                 }
                 commitSha = gitRepositoryService.resolveRevision(projectPath, rawRevision);
@@ -768,7 +1074,8 @@ public class ExecutionService {
             if (commitSha != null && gitRevisionDefinitionResolver != null) {
                 final String targetSha = commitSha;
                 testCase = gitRevisionDefinitionResolver.readTestCaseAtRevision(projectPath, targetSha, testCaseId);
-                objectResolver = objectId -> gitRevisionDefinitionResolver.readObjectAtRevision(projectPath, targetSha, objectId);
+                objectResolver = objectId -> gitRevisionDefinitionResolver.readObjectAtRevision(projectPath, targetSha,
+                        objectId);
             } else {
                 objectResolver = objectId -> {
                     Path objectsDir = objectFilesystemService.getObjectsDirectory(projectPath);
@@ -780,7 +1087,8 @@ public class ExecutionService {
                 testCase = validateTestCaseExecution(project, testCaseId);
             } else {
                 Set<String> objectIds = (commitSha != null && gitRevisionDefinitionResolver != null)
-                        ? gitRevisionDefinitionResolver.readAllObjectsAtRevision(projectPath, commitSha).stream().map(TestObject::getId).collect(Collectors.toSet())
+                        ? gitRevisionDefinitionResolver.readAllObjectsAtRevision(projectPath, commitSha).stream()
+                                .map(TestObject::getId).collect(Collectors.toSet())
                         : Collections.emptySet();
                 TestCaseValidationResult valResult = validationService.validate(testCase, objectIds);
                 if (!valResult.isValid() && valResult.getErrorCount() > 0) {
@@ -788,9 +1096,9 @@ public class ExecutionService {
                             .map(i -> i.getMessage())
                             .collect(Collectors.joining("; "));
                     throw new TestCaseValidationException(
-                            String.format("Cannot execute test case '%s' at revision %s: contains %d validation error(s). %s",
-                                    testCase.getName(), commitSha, valResult.getErrorCount(), issueSummary)
-                    );
+                            String.format(
+                                    "Cannot execute test case '%s' at revision %s: contains %d validation error(s). %s",
+                                    testCase.getName(), commitSha, valResult.getErrorCount(), issueSummary));
                 }
             }
 
@@ -831,14 +1139,14 @@ public class ExecutionService {
                     .collect(Collectors.joining("; "));
             throw new TestCaseValidationException(
                     String.format("Cannot execute test case '%s': contains %d validation error(s). %s",
-                            testCase.getName(), valResult.getErrorCount(), issueSummary)
-            );
+                            testCase.getName(), valResult.getErrorCount(), issueSummary));
         }
         return testCase;
     }
 
     /**
-     * Retrieves the execution result by ID within a project, reading from memory or disk.
+     * Retrieves the execution result by ID within a project, reading from memory or
+     * disk.
      */
     public ExecutionResponse getExecution(String projectId, String executionId) {
         securityService.requirePermission(projectId, com.openautomate.model.auth.ProjectPermission.EXECUTION_READ);
@@ -851,7 +1159,8 @@ public class ExecutionService {
     }
 
     /**
-     * Bounded step revalidation and gap reconciliation endpoint (Phase 05 Domain 3 §3).
+     * Bounded step revalidation and gap reconciliation endpoint (Phase 05 Domain 3
+     * §3).
      * Returns steps after sinceSequence with max page_size of 200.
      */
     public com.openautomate.dto.execution.ExecutionStepSyncResponseDto syncExecutionSteps(
@@ -861,8 +1170,8 @@ public class ExecutionService {
 
         List<StepExecutionResult> allSteps = null;
         if (stepExecutionResultJpaRepository != null) {
-            List<com.openautomate.repository.entity.StepExecutionResultEntity> entities =
-                    stepExecutionResultJpaRepository.findByExecutionIdOrderByStepIndexAsc(executionId);
+            List<com.openautomate.repository.entity.StepExecutionResultEntity> entities = stepExecutionResultJpaRepository
+                    .findByExecutionIdOrderByStepIndexAsc(executionId);
             if (entities != null && !entities.isEmpty()) {
                 Map<String, com.openautomate.repository.entity.StepExecutionResultEntity> latestStepsByKey = new LinkedHashMap<>();
                 for (com.openautomate.repository.entity.StepExecutionResultEntity se : entities) {
@@ -875,7 +1184,8 @@ public class ExecutionService {
                     }
                 }
                 allSteps = latestStepsByKey.values().stream()
-                        .sorted(Comparator.comparingInt(com.openautomate.repository.entity.StepExecutionResultEntity::getStepIndex))
+                        .sorted(Comparator.comparingInt(
+                                com.openautomate.repository.entity.StepExecutionResultEntity::getStepIndex))
                         .map(com.openautomate.repository.entity.StepExecutionResultEntity::toModel)
                         .toList();
             }
@@ -930,7 +1240,8 @@ public class ExecutionService {
     }
 
     /**
-     * Cancels an in-flight or queued execution, or safely returns terminal status if already completed.
+     * Cancels an in-flight or queued execution, or safely returns terminal status
+     * if already completed.
      */
     @org.springframework.transaction.annotation.Transactional
     public ExecutionResponse cancelExecution(String projectId, String executionId, String reason) {
@@ -954,7 +1265,8 @@ public class ExecutionService {
             throw new ExecutionNotFoundException(projectId, executionId);
         }
 
-        // Idempotency: If already in a terminal state (PASSED, FAILED, ERROR, CANCELLED), return existing result (HTTP 200)
+        // Idempotency: If already in a terminal state (PASSED, FAILED, ERROR,
+        // CANCELLED), return existing result (HTTP 200)
         if (result.getStatus().isTerminal()) {
             log.info("Execution {} is already in terminal state {}, cancellation is a no-op",
                     executionId, result.getStatus());
@@ -970,7 +1282,8 @@ public class ExecutionService {
         com.openautomate.repository.entity.UserEntity currentUser = null;
         try {
             currentUser = securityService.getCurrentUser();
-        } catch (Exception ignored) {}
+        } catch (Exception ignored) {
+        }
 
         UUID userId = currentUser != null ? currentUser.getId() : null;
         String email = currentUser != null ? currentUser.getEmail() : null;
@@ -1005,6 +1318,41 @@ public class ExecutionService {
             scheduleCancellationTimeoutWatchdog(projectId, executionId, projectPath, activeContext, result);
         }
 
+        // Propagate cancellation to child iterations if this is a parent multi-iteration execution
+        if (executionJpaRepository != null) {
+            try {
+                List<ExecutionEntity> childEntities = executionJpaRepository.findByParentExecutionId(executionId);
+                for (ExecutionEntity child : childEntities) {
+                    if (child.getStatus() != null && !child.getStatus().isTerminal()) {
+                        ActiveExecutionContext childContext = activeExecutionContexts.get(child.getId());
+                        if (childContext != null) {
+                            childContext.requestCancellation(sanitizedReason, userId);
+                        }
+                        if (child.getStatus() == ExecutionStatus.QUEUED) {
+                            if (dispatchService != null) {
+                                dispatchService.cancelQueuedExecution(child.getId());
+                            }
+                            executionJpaRepository.transitionStatusConditionally(
+                                    child.getId(),
+                                    ExecutionStatus.QUEUED,
+                                    ExecutionStatus.CANCELLED,
+                                    requestedAt,
+                                    sanitizedReason);
+                        } else if (child.getStatus() == ExecutionStatus.RUNNING) {
+                            executionJpaRepository.transitionStatusConditionally(
+                                    child.getId(),
+                                    ExecutionStatus.RUNNING,
+                                    ExecutionStatus.CANCEL_PENDING,
+                                    requestedAt,
+                                    sanitizedReason);
+                        }
+                    }
+                }
+            } catch (Exception ex) {
+                log.warn("Child execution cancellation propagation failed for parent {}: {}", executionId, ex.getMessage());
+            }
+        }
+
         // Update database status conditionally
         if (executionJpaRepository != null) {
             try {
@@ -1014,16 +1362,14 @@ public class ExecutionService {
                             ExecutionStatus.QUEUED,
                             ExecutionStatus.CANCELLED,
                             requestedAt,
-                            sanitizedReason
-                    );
+                            sanitizedReason);
                 } else {
                     executionJpaRepository.transitionStatusConditionally(
                             executionId,
                             ExecutionStatus.RUNNING,
                             ExecutionStatus.CANCEL_PENDING,
                             requestedAt,
-                            sanitizedReason
-                    );
+                            sanitizedReason);
                 }
             } catch (Exception ex) {
                 log.warn("Database status transition for execution {} failed: {}", executionId, ex.getMessage());
@@ -1040,9 +1386,7 @@ public class ExecutionService {
                     java.util.Map.of(
                             "executionId", executionId,
                             "testCaseId", result.getTestCaseId() != null ? result.getTestCaseId() : "",
-                            "reason", sanitizedReason
-                    )
-            );
+                            "reason", sanitizedReason));
         }
 
         reportFilesystemService.recordExecutionState(result);
@@ -1051,13 +1395,15 @@ public class ExecutionService {
         return ExecutionResponse.fromDomain(result);
     }
 
-    private void scheduleCancellationTimeoutWatchdog(String projectId, String executionId, Path projectPath, ActiveExecutionContext activeContext, ExecutionResult result) {
+    private void scheduleCancellationTimeoutWatchdog(String projectId, String executionId, Path projectPath,
+            ActiveExecutionContext activeContext, ExecutionResult result) {
         cleanupWatchdogExecutor.schedule(LoggingContext.wrap(() -> {
             try {
                 LoggingContext.setProjectId(projectId);
                 LoggingContext.setExecutionId(executionId);
                 if (activeContext != null && !activeContext.isCompleted()) {
-                    log.warn("Cancellation cleanup for execution {} exceeded timeout ({}ms). Enforcing UNCONFIRMED_TIMEOUT.",
+                    log.warn(
+                            "Cancellation cleanup for execution {} exceeded timeout ({}ms). Enforcing UNCONFIRMED_TIMEOUT.",
                             executionId, cleanupTimeoutMs);
                     Thread worker = activeContext.getWorkerThread();
                     if (worker != null) {
@@ -1066,10 +1412,12 @@ public class ExecutionService {
                     if (result.getStatus() == ExecutionStatus.CANCEL_PENDING) {
                         result.setStatus(ExecutionStatus.ERROR);
                         result.setCleanupStatus("UNCONFIRMED_TIMEOUT");
-                        result.setErrorMessage("Cancellation cleanup timed out: worker failed to complete teardown within timeout threshold");
+                        result.setErrorMessage(
+                                "Cancellation cleanup timed out: worker failed to complete teardown within timeout threshold");
                         result.setEndTime(Instant.now());
                         if (result.getStartTime() != null) {
-                            result.setDurationMs(Duration.between(result.getStartTime(), result.getEndTime()).toMillis());
+                            result.setDurationMs(
+                                    Duration.between(result.getStartTime(), result.getEndTime()).toMillis());
                         }
                         reportFilesystemService.recordExecutionState(result);
                         try {
@@ -1085,27 +1433,31 @@ public class ExecutionService {
                                         ExecutionStatus.ERROR,
                                         "UNCONFIRMED_TIMEOUT",
                                         result.getEndTime(),
-                                        result.getDurationMs()
-                                );
+                                        result.getDurationMs());
                             } catch (Exception ex) {
-                                log.warn("Failed to update database for execution {} timeout: {}", executionId, ex.getMessage());
+                                log.warn("Failed to update database for execution {} timeout: {}", executionId,
+                                        ex.getMessage());
                             }
                         }
                     }
                 }
             } catch (Throwable t) {
-                log.error("Error in cancellation cleanup watchdog for execution {}: {}", executionId, t.getMessage(), t);
+                log.error("Error in cancellation cleanup watchdog for execution {}: {}", executionId, t.getMessage(),
+                        t);
             } finally {
                 LoggingContext.clear();
             }
         }), cleanupTimeoutMs, TimeUnit.MILLISECONDS);
     }
 
-    private void runExecution(Path projectPath, ExecutionResult result, TestCase testCase, ExecutionRequest request, TestObjectResolver objectResolver) {
-        runExecution(projectPath, result, testCase, request, objectResolver, activeExecutionContexts.get(result.getExecutionId()));
+    private void runExecution(Path projectPath, ExecutionResult result, TestCase testCase, ExecutionRequest request,
+            TestObjectResolver objectResolver) {
+        runExecution(projectPath, result, testCase, request, objectResolver,
+                activeExecutionContexts.get(result.getExecutionId()));
     }
 
-    private void runExecution(Path projectPath, ExecutionResult result, TestCase testCase, ExecutionRequest request, TestObjectResolver objectResolver, ActiveExecutionContext activeContext) {
+    private void runExecution(Path projectPath, ExecutionResult result, TestCase testCase, ExecutionRequest request,
+            TestObjectResolver objectResolver, ActiveExecutionContext activeContext) {
         log.info("Starting execution {} for test case '{}' ({}) in project {}",
                 result.getExecutionId(), testCase.getName(), testCase.getId(), result.getProjectId());
 
@@ -1115,7 +1467,8 @@ public class ExecutionService {
             List<TestStep> steps = testCase.getSteps() != null ? testCase.getSteps() : List.of();
             for (int i = 0; i < steps.size(); i++) {
                 TestStep step = steps.get(i);
-                StepExecutionResult skipped = new StepExecutionResult(step.getId(), i + 1, step.getName(), step.getAction());
+                StepExecutionResult skipped = new StepExecutionResult(step.getId(), i + 1, step.getName(),
+                        step.getAction());
                 skipped.setStatus(StepExecutionStatus.SKIPPED);
                 skipped.setDurationMs(0);
                 result.getStepResults().add(skipped);
@@ -1138,10 +1491,13 @@ public class ExecutionService {
         Browser browser = null;
         BrowserContext context = null;
         Page page = null;
+        Path videoStagingDir = null;
         boolean tracingStarted = false;
+        boolean hasSensitiveData = false;
 
         if (heartbeatService != null) {
-            heartbeatService.register(result.getExecutionId(), activeContext.getClaimGeneration(), activeContext.getWorkerId());
+            heartbeatService.register(result.getExecutionId(), activeContext.getClaimGeneration(),
+                    activeContext.getWorkerId());
         }
 
         com.openautomate.model.execution.BrowserEngine engine = request.getBrowser() != null
@@ -1157,8 +1513,74 @@ public class ExecutionService {
 
             BrowserType browserType = engine.resolveBrowserType(playwright);
             browser = browserType.launch(launchOptions);
-            context = browser.newContext();
+
+            Browser.NewContextOptions contextOptions = new Browser.NewContextOptions();
+            if (Boolean.TRUE.equals(request.getRecordVideo())) {
+                result.setRecordVideo(true);
+                try {
+                    videoStagingDir = Files.createTempDirectory("openautomate_video_staging_" + result.getExecutionId() + "_");
+                    contextOptions.setRecordVideoDir(videoStagingDir)
+                            .setRecordVideoSize(BrowserVideoManager.CANONICAL_WIDTH, BrowserVideoManager.CANONICAL_HEIGHT);
+                } catch (Exception ex) {
+                    log.warn("Failed to create video staging directory for execution {}: {}", result.getExecutionId(), ex.getMessage());
+                }
+            }
+            context = browser.newContext(contextOptions);
             context.setDefaultTimeout(timeoutMs);
+
+            if (request.getIterationVariables() != null) {
+                for (String key : request.getIterationVariables().keySet()) {
+                    if (com.openautomate.service.data.VariableInterpolator.isSensitiveKey(key)) {
+                        hasSensitiveData = true;
+                        break;
+                    }
+                }
+            }
+            if (!hasSensitiveData && testCase.getSteps() != null) {
+                for (TestStep step : testCase.getSteps()) {
+                    if (step.getSensitiveParameterKeys() != null && !step.getSensitiveParameterKeys().isEmpty()) {
+                        hasSensitiveData = true;
+                        break;
+                    }
+                    if (step.getParameters() != null) {
+                        for (Map.Entry<String, Object> param : step.getParameters().entrySet()) {
+                            if (com.openautomate.service.data.VariableInterpolator.isSensitiveKey(param.getKey())) {
+                                hasSensitiveData = true;
+                                break;
+                            }
+                            if (param.getValue() instanceof String valStr &&
+                                    (valStr.toLowerCase().contains("password") || valStr.toLowerCase().contains("secret") || valStr.toLowerCase().contains("token"))) {
+                                hasSensitiveData = true;
+                                break;
+                            }
+                        }
+                    }
+                    if (hasSensitiveData) break;
+                    if (step.getObjectId() != null && objectResolver != null) {
+                        TestObject obj = objectResolver.resolveObject(step.getObjectId());
+                        if (obj != null) {
+                            if (obj.getName() != null && obj.getName().toLowerCase().contains("password")) {
+                                hasSensitiveData = true;
+                                break;
+                            }
+                            if (obj.getLocators() != null) {
+                                for (var loc : obj.getLocators()) {
+                                    if (loc.getValue() != null && loc.getValue().toLowerCase().contains("password")) {
+                                        hasSensitiveData = true;
+                                        break;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    if (hasSensitiveData) break;
+                }
+            }
+            if (hasSensitiveData) {
+                log.info("Sensitive data detected in execution {}; suppressing Playwright trace recording",
+                        result.getExecutionId());
+                request.setTraceMode(TraceRecordingMode.OFF);
+            }
 
             if (request.getTraceMode() != TraceRecordingMode.OFF) {
                 try {
@@ -1179,7 +1601,8 @@ public class ExecutionService {
             log.warn("Execution {} worker was fenced out (generation {}). Halting cleanly.",
                     result.getExecutionId(), activeContext.getClaimGeneration());
         } catch (PlaywrightException pe) {
-            log.error("Playwright browser infrastructure error during execution {}: {}", result.getExecutionId(), pe.getMessage(), pe);
+            log.error("Playwright browser infrastructure error during execution {}: {}", result.getExecutionId(),
+                    pe.getMessage(), pe);
             result.setStatus(ExecutionStatus.ERROR);
             result.setErrorMessage("Playwright Browser Error: " + pe.getMessage() +
                     ". Verify Chromium binaries via 'mvn exec:java -e -D exec.mainClass=com.microsoft.playwright.CLI -D exec.args=\"install chromium\"'.");
@@ -1195,20 +1618,35 @@ public class ExecutionService {
 
             // Finalize Tracing
             if (tracingStarted && context != null) {
-                boolean shouldSaveTrace = request.getTraceMode() == TraceRecordingMode.ALL
-                        || (request.getTraceMode() == TraceRecordingMode.ON_FAILURE && (result.getStatus() == ExecutionStatus.FAILED || result.getStatus() == ExecutionStatus.ERROR));
+                boolean dynamicSensitiveDetected = false;
+                if (result.getStepResults() != null) {
+                    for (var sr : result.getStepResults()) {
+                        if (sr.isSensitive() || (sr.getSensitiveParameterKeys() != null && !sr.getSensitiveParameterKeys().isEmpty())) {
+                            dynamicSensitiveDetected = true;
+                            break;
+                        }
+                    }
+                }
+                boolean shouldSaveTrace = !dynamicSensitiveDetected && !hasSensitiveData
+                        && (request.getTraceMode() == TraceRecordingMode.ALL
+                                || (request.getTraceMode() == TraceRecordingMode.ON_FAILURE
+                                        && (result.getStatus() == ExecutionStatus.FAILED
+                                                || result.getStatus() == ExecutionStatus.ERROR)));
 
                 if (shouldSaveTrace) {
                     try {
-                        Path tracePath = storageService.resolveExecutionArtifactPath(projectPath, result.getProjectId(), result.getExecutionId(), "traces/trace.zip");
+                        Path tracePath = storageService.resolveExecutionArtifactPath(projectPath, result.getProjectId(),
+                                result.getExecutionId(), "traces/trace.zip");
                         context.tracing().stop(new Tracing.StopOptions().setPath(tracePath));
                         long size = Files.exists(tracePath) ? Files.size(tracePath) : 0L;
                         String sha256 = Files.exists(tracePath) ? storageService.computeSha256(tracePath) : null;
-                        result.setTraceArtifact(new TraceArtifact("trace.zip", "traces/trace.zip", TraceCaptureStatus.RECORDED, Instant.now(), size, sha256, "application/zip"));
+                        result.setTraceArtifact(new TraceArtifact("trace.zip", "traces/trace.zip",
+                                TraceCaptureStatus.RECORDED, Instant.now(), size, sha256, "application/zip"));
                         log.info("Saved Playwright trace for execution {} at {} (size: {} bytes, sha256: {})",
                                 result.getExecutionId(), tracePath, size, sha256);
                     } catch (Exception ex) {
-                        log.error("Failed to export trace for execution {}: {}", result.getExecutionId(), ex.getMessage(), ex);
+                        log.error("Failed to export trace for execution {}: {}", result.getExecutionId(),
+                                ex.getMessage(), ex);
                         result.setTraceArtifact(TraceArtifact.failed("Failed to export trace: " + ex.getMessage()));
                     }
                 } else {
@@ -1218,6 +1656,14 @@ public class ExecutionService {
                     } catch (Exception ex) {
                         log.warn("Failed to discard trace: {}", ex.getMessage());
                     }
+                    try {
+                        Path tracePath = storageService.resolveExecutionArtifactPath(projectPath, result.getProjectId(),
+                                result.getExecutionId(), "traces/trace.zip");
+                        if (Files.exists(tracePath)) {
+                            Files.deleteIfExists(tracePath);
+                        }
+                    } catch (Exception ignored) {
+                    }
                 }
             } else {
                 result.setTraceArtifact(TraceArtifact.statusOnly(TraceCaptureStatus.DISABLED));
@@ -1226,16 +1672,118 @@ public class ExecutionService {
             // Guaranteed cleanup of Playwright resources on worker thread
             boolean cleanupSuccess = true;
             if (page != null) {
-                try { page.close(); } catch (Exception ex) { cleanupSuccess = false; log.warn("Page close failed: {}", ex.getMessage()); }
+                try {
+                    page.close();
+                } catch (Exception ex) {
+                    cleanupSuccess = false;
+                    log.warn("Page close failed: {}", ex.getMessage());
+                }
             }
+            Exception contextCloseEx = null;
             if (context != null) {
-                try { context.close(); } catch (Exception ex) { cleanupSuccess = false; log.warn("Context close failed: {}", ex.getMessage()); }
+                try {
+                    context.close();
+                } catch (Exception ex) {
+                    cleanupSuccess = false;
+                    contextCloseEx = ex;
+                    log.warn("Context close failed: {}", ex.getMessage());
+                }
             }
+
+            // Finalize Video Recording
+            if (Boolean.TRUE.equals(request.getRecordVideo())) {
+                try {
+                    if (contextCloseEx != null) {
+                        throw new IOException("Browser context closure failed before video finalization: " + contextCloseEx.getMessage(), contextCloseEx);
+                    }
+                    BrowserSessionContext sessionCtx = (activeContext != null) ? activeContext.getSessionContext() : null;
+                    Path videoDestDir = (storageService != null && projectPath != null && result.getProjectId() != null)
+                            ? storageService.resolveExecutionArtifactPath(projectPath, result.getProjectId(),
+                                    result.getExecutionId(), "videos")
+                            : (projectPath != null
+                                    ? projectPath.resolve("artifacts").resolve(result.getExecutionId()).resolve("videos")
+                                    : Path.of("videos"));
+
+                    List<VideoArtifact> artifacts = Collections.emptyList();
+                    if (sessionCtx != null && sessionCtx.getVideoManager() != null) {
+                        artifacts = sessionCtx.getVideoManager().finalizeVideos(videoDestDir, result.getExecutionId());
+                    }
+                    result.setVideoArtifacts(artifacts);
+
+                    boolean hasPrimaryVideo = artifacts.stream()
+                            .anyMatch(a -> BrowserVideoManager.PRIMARY_VIDEO_FILENAME.equals(a.getFilename()) && a.getFileSizeBytes() > 0);
+
+                    if (!hasPrimaryVideo) {
+                        throw new IOException("Primary video artifact '" + BrowserVideoManager.PRIMARY_VIDEO_FILENAME + "' was not produced or is empty");
+                    }
+                } catch (Exception ex) {
+                    log.error("Video finalization failed for execution {}: {}", result.getExecutionId(), ex.getMessage(), ex);
+                    if (contextCloseEx != null && ex != contextCloseEx) {
+                        ex.addSuppressed(contextCloseEx);
+                    }
+                    result.setVideoArtifacts(Collections.emptyList());
+                    if (result.getStatus() == ExecutionStatus.PASSED) {
+                        // Rule 2: Passing steps transition to FAILED with ARTIFACT_FINALIZATION_FAILURE
+                        result.setStatus(ExecutionStatus.FAILED);
+                        result.setErrorMessage("Video recording was requested but artifact finalization failed: " + ex.getMessage());
+                        StepFailureDetails details = new StepFailureDetails();
+                        details.setErrorCategory("ARTIFACT_FINALIZATION_FAILURE");
+                        details.setMessage("Video recording was requested but artifact finalization failed: " + ex.getMessage());
+                        String techDetails = ex.toString();
+                        if (ex.getSuppressed() != null && ex.getSuppressed().length > 0) {
+                            for (Throwable s : ex.getSuppressed()) {
+                                techDetails += "\nSuppressed: " + s.toString();
+                            }
+                        }
+                        details.setTechnicalDetails(techDetails);
+                        result.setFailureDetails(details);
+                    } else {
+                        // Rule 1: Step failure preserved; attach technical detail to failureDetails
+                        if (result.getFailureDetails() != null) {
+                            String existing = result.getFailureDetails().getTechnicalDetails();
+                            result.getFailureDetails().setTechnicalDetails(
+                                    (existing != null ? existing + "\n" : "") +
+                                    "Diagnostic: video finalization failure: " + ex.getMessage() +
+                                    (contextCloseEx != null ? "\nDiagnostic: context close failure: " + contextCloseEx.getMessage() : ""));
+                        }
+                    }
+                } finally {
+                    if (videoStagingDir != null) {
+                        try (var stream = Files.walk(videoStagingDir)) {
+                            stream.sorted(Comparator.reverseOrder())
+                                  .forEach(p -> {
+                                      try { Files.deleteIfExists(p); } catch (Exception ignored) {}
+                                  });
+                        } catch (Exception ignored) {}
+                    }
+                }
+            } else {
+                // When recordVideo is false, if context close failed and test steps failed, attach suppressed context close
+                if (contextCloseEx != null && result.getStatus() != ExecutionStatus.PASSED) {
+                    if (result.getFailureDetails() != null) {
+                        String existing = result.getFailureDetails().getTechnicalDetails();
+                        result.getFailureDetails().setTechnicalDetails(
+                                (existing != null ? existing + "\n" : "") +
+                                "Diagnostic: context close failure: " + contextCloseEx.getMessage());
+                    }
+                }
+            }
+
             if (browser != null) {
-                try { browser.close(); } catch (Exception ex) { cleanupSuccess = false; log.warn("Browser close failed: {}", ex.getMessage()); }
+                try {
+                    browser.close();
+                } catch (Exception ex) {
+                    cleanupSuccess = false;
+                    log.warn("Browser close failed: {}", ex.getMessage());
+                }
             }
             if (playwright != null) {
-                try { playwright.close(); } catch (Exception ex) { cleanupSuccess = false; log.warn("Playwright close failed: {}", ex.getMessage()); }
+                try {
+                    playwright.close();
+                } catch (Exception ex) {
+                    cleanupSuccess = false;
+                    log.warn("Playwright close failed: {}", ex.getMessage());
+                }
             }
 
             // Lifecycle correctness: handle cancellation and cleanup confirmation
@@ -1246,16 +1794,21 @@ public class ExecutionService {
                 if (!cleanupSuccess) {
                     result.setStatus(ExecutionStatus.ERROR);
                     result.setCleanupStatus("UNCONFIRMED_TIMEOUT");
-                    result.setErrorMessage("Cancellation cleanup could not be confirmed: Playwright resource close failed");
-                    log.error("Execution {} cancelled but cleanup unconfirmed -> ERROR (UNCONFIRMED_TIMEOUT)", result.getExecutionId());
+                    result.setErrorMessage(
+                            "Cancellation cleanup could not be confirmed: Playwright resource close failed");
+                    log.error("Execution {} cancelled but cleanup unconfirmed -> ERROR (UNCONFIRMED_TIMEOUT)",
+                            result.getExecutionId());
                 } else if (result.getStatus() == ExecutionStatus.ERROR) {
                     // Precedence: ERROR > CANCELLED
                     result.setCleanupStatus("CLEAN_EXIT");
-                    log.info("Execution {} encountered ERROR before/during cancellation; preserving ERROR (ERROR > CANCELLED)", result.getExecutionId());
+                    log.info(
+                            "Execution {} encountered ERROR before/during cancellation; preserving ERROR (ERROR > CANCELLED)",
+                            result.getExecutionId());
                 } else if (result.getStatus() == ExecutionStatus.FAILED) {
                     // Precedence: completed failed test retains FAILED outcome
                     result.setCleanupStatus("CLEAN_EXIT");
-                    log.info("Execution {} failed before cancellation took effect; preserving FAILED", result.getExecutionId());
+                    log.info("Execution {} failed before cancellation took effect; preserving FAILED",
+                            result.getExecutionId());
                 } else {
                     result.setStatus(ExecutionStatus.CANCELLED);
                     result.setCleanupStatus("CLEAN_EXIT");
@@ -1271,7 +1824,18 @@ public class ExecutionService {
             try {
                 reportFilesystemService.saveExecutionReport(projectPath, result);
             } catch (Exception ex) {
-                log.error("Failed to persist execution report for {}: {}", result.getExecutionId(), ex.getMessage(), ex);
+                log.error("Failed to persist execution report for {}: {}", result.getExecutionId(), ex.getMessage(),
+                        ex);
+                if (Boolean.TRUE.equals(request.getRecordVideo()) && result.getStatus() == ExecutionStatus.PASSED) {
+                    result.setVideoArtifacts(Collections.emptyList());
+                    result.setStatus(ExecutionStatus.FAILED);
+                    result.setErrorMessage("Video recording was requested but artifact persistence failed: " + ex.getMessage());
+                    StepFailureDetails details = new StepFailureDetails();
+                    details.setErrorCategory("ARTIFACT_FINALIZATION_FAILURE");
+                    details.setMessage("Video recording was requested but artifact persistence failed: " + ex.getMessage());
+                    details.setTechnicalDetails(ex.toString());
+                    result.setFailureDetails(details);
+                }
             }
 
             // Database status finalization with claim_generation fencing
@@ -1285,10 +1849,11 @@ public class ExecutionService {
                                 result.getStatus(),
                                 result.getCleanupStatus(),
                                 result.getEndTime(),
-                                result.getDurationMs()
-                        );
+                                result.getDurationMs());
                         if (updated == 0) {
-                            log.warn("Database status finalization: zero rows updated in finalizeCancellationFenced for {}", result.getExecutionId());
+                            log.warn(
+                                    "Database status finalization: zero rows updated in finalizeCancellationFenced for {}",
+                                    result.getExecutionId());
                         }
                     } else {
                         int updated = executionJpaRepository.finalizeExecutionFenced(
@@ -1300,14 +1865,16 @@ public class ExecutionService {
                                 result.getEndTime(),
                                 result.getDurationMs(),
                                 result.getErrorMessage(),
-                                result.getFailedStepIndex()
-                        );
+                                result.getFailedStepIndex());
                         if (updated == 0) {
-                            log.warn("Database status finalization: zero rows updated in finalizeExecutionFenced for {}. Worker is fenced.", result.getExecutionId());
+                            log.warn(
+                                    "Database status finalization: zero rows updated in finalizeExecutionFenced for {}. Worker is fenced.",
+                                    result.getExecutionId());
                         }
                     }
                 } catch (Exception ex) {
-                    log.warn("Database status finalization for execution {} failed: {}", result.getExecutionId(), ex.getMessage());
+                    log.warn("Database status finalization for execution {} failed: {}", result.getExecutionId(),
+                            ex.getMessage());
                 }
             }
 
@@ -1320,7 +1887,9 @@ public class ExecutionService {
         }
     }
 
-    private void runExecutionOnPage(Path projectPath, ExecutionResult result, TestCase testCase, ExecutionRequest request, Page page, TestObjectResolver objectResolver, ActiveExecutionContext activeContext) {
+    private void runExecutionOnPage(Path projectPath, ExecutionResult result, TestCase testCase,
+            ExecutionRequest request, Page page, TestObjectResolver objectResolver,
+            ActiveExecutionContext activeContext) {
         int timeoutMs = request.getTimeoutMs();
         List<TestStep> steps = testCase.getSteps() != null ? testCase.getSteps() : List.of();
         boolean hadFailure = false;
@@ -1329,7 +1898,11 @@ public class ExecutionService {
         int currentIteration = request.getDataIterationIndex() != null ? request.getDataIterationIndex() : 1;
 
         Path executionArtifactDir = projectPath.resolve("artifacts").resolve(result.getExecutionId());
-        try (BrowserSessionContext sessionContext = new BrowserSessionContext(page.context(), page, executionArtifactDir, result.getExecutionId())) {
+        try (BrowserSessionContext sessionContext = new BrowserSessionContext(page.context(), page,
+                executionArtifactDir, result.getExecutionId(), Boolean.TRUE.equals(request.getRecordVideo()))) {
+            if (activeContext != null) {
+                activeContext.setSessionContext(sessionContext);
+            }
             long testCaseDeadlineNano = System.nanoTime() + ((long) timeoutMs * 1_000_000L);
             sessionContext.setTestCaseDeadlineNano(testCaseDeadlineNano);
             for (int i = 0; i < steps.size(); i++) {
@@ -1341,7 +1914,8 @@ public class ExecutionService {
                         : rawStep;
 
                 if (hadFailure) {
-                    StepExecutionResult skipped = new StepExecutionResult(step.getId(), stepIndex, step.getName(), step.getAction());
+                    StepExecutionResult skipped = new StepExecutionResult(step.getId(), stepIndex, step.getName(),
+                            step.getAction());
                     skipped.setStatus(StepExecutionStatus.SKIPPED);
                     skipped.setDurationMs(0);
                     skipped.setClaimGeneration(activeContext != null ? activeContext.getClaimGeneration() : 1L);
@@ -1351,10 +1925,12 @@ public class ExecutionService {
                 }
 
                 // Fencing check before starting step
-                if (activeContext != null && (activeContext.isFenced() || (heartbeatService != null && heartbeatService.isFenced(result.getExecutionId())))) {
+                if (activeContext != null && (activeContext.isFenced()
+                        || (heartbeatService != null && heartbeatService.isFenced(result.getExecutionId())))) {
                     log.warn("Execution {} worker is fenced out. Halting before step {} ('{}')",
                             result.getExecutionId(), stepIndex, step.getName());
-                    throw new StaleWorkerFencedException(result.getExecutionId(), activeContext.getClaimGeneration(), null);
+                    throw new StaleWorkerFencedException(result.getExecutionId(), activeContext.getClaimGeneration(),
+                            null);
                 }
 
                 // Cooperative cancellation check before starting the step
@@ -1364,7 +1940,8 @@ public class ExecutionService {
                             result.getExecutionId(), stepIndex, step.getName());
                     for (int j = i; j < steps.size(); j++) {
                         TestStep remStep = steps.get(j);
-                        StepExecutionResult skipped = new StepExecutionResult(remStep.getId(), j + 1, remStep.getName(), remStep.getAction());
+                        StepExecutionResult skipped = new StepExecutionResult(remStep.getId(), j + 1, remStep.getName(),
+                                remStep.getAction());
                         skipped.setStatus(StepExecutionStatus.SKIPPED);
                         skipped.setDurationMs(0);
                         skipped.setClaimGeneration(activeContext != null ? activeContext.getClaimGeneration() : 1L);
@@ -1378,7 +1955,8 @@ public class ExecutionService {
                 // Pre-step screenshot if requested
                 if (request.getScreenshotBeforeStep()) {
                     Page activePage = sessionContext.getActivePage();
-                    captureStepScreenshot(activePage, projectPath, result, stepIndex, ScreenshotPhase.BEFORE_STEP, request.getFullPageScreenshot());
+                    captureStepScreenshot(activePage, projectPath, result, stepIndex, ScreenshotPhase.BEFORE_STEP,
+                            request.getFullPageScreenshot());
                 }
 
                 Path resourceBaseDir = projectPath.resolve("resources");
@@ -1389,8 +1967,7 @@ public class ExecutionService {
                         stepIndex,
                         timeoutMs,
                         objectResolver,
-                        resourceBaseDir
-                );
+                        resourceBaseDir);
                 stepResult.setClaimGeneration(activeContext != null ? activeContext.getClaimGeneration() : 1L);
                 stepResult.setDataIterationIndex(currentIteration);
                 result.getStepResults().add(stepResult);
@@ -1410,7 +1987,8 @@ public class ExecutionService {
 
                     if (request.getScreenshotOnFailure()) {
                         Page activePage = sessionContext.getActivePage();
-                        captureStepScreenshot(activePage, projectPath, result, stepIndex, ScreenshotPhase.FAILURE, request.getFullPageScreenshot());
+                        captureStepScreenshot(activePage, projectPath, result, stepIndex, ScreenshotPhase.FAILURE,
+                                request.getFullPageScreenshot());
                     }
                 } else if (stepResult.getStatus() == StepExecutionStatus.ERROR) {
                     hadFailure = true;
@@ -1422,13 +2000,15 @@ public class ExecutionService {
 
                     if (request.getScreenshotOnFailure()) {
                         Page activePage = sessionContext.getActivePage();
-                        captureStepScreenshot(activePage, projectPath, result, stepIndex, ScreenshotPhase.FAILURE, request.getFullPageScreenshot());
+                        captureStepScreenshot(activePage, projectPath, result, stepIndex, ScreenshotPhase.FAILURE,
+                                request.getFullPageScreenshot());
                     }
                 } else {
                     // Post-step screenshot if requested
                     if (request.getScreenshotAfterStep()) {
                         Page activePage = sessionContext.getActivePage();
-                        captureStepScreenshot(activePage, projectPath, result, stepIndex, ScreenshotPhase.AFTER_STEP, request.getFullPageScreenshot());
+                        captureStepScreenshot(activePage, projectPath, result, stepIndex, ScreenshotPhase.AFTER_STEP,
+                                request.getFullPageScreenshot());
                     }
                 }
             }
@@ -1443,16 +2023,20 @@ public class ExecutionService {
         }
     }
 
-    private void captureStepScreenshot(Page page, Path projectPath, ExecutionResult result, int stepIndex, ScreenshotPhase phase, boolean fullPage) {
-        if (page == null) return;
+    private void captureStepScreenshot(Page page, Path projectPath, ExecutionResult result, int stepIndex,
+            ScreenshotPhase phase, boolean fullPage) {
+        if (page == null)
+            return;
         try {
-            if (page.isClosed()) return;
+            if (page.isClosed())
+                return;
             byte[] bytes = page.screenshot(new Page.ScreenshotOptions()
                     .setFullPage(fullPage)
                     .setTimeout(5000));
             String filename = "step_" + stepIndex + "_" + phase.name().toLowerCase() + ".png";
             String relativeKey = "screenshots/" + filename;
-            StoredArtifactMetadata meta = storageService.storeArtifact(projectPath, result.getProjectId(), result.getExecutionId(), relativeKey, bytes);
+            StoredArtifactMetadata meta = storageService.storeArtifact(projectPath, result.getProjectId(),
+                    result.getExecutionId(), relativeKey, bytes);
 
             ScreenshotArtifact artifact = new ScreenshotArtifact(
                     UUID.randomUUID().toString(),
@@ -1463,8 +2047,7 @@ public class ExecutionService {
                     meta.getStoredAt(),
                     meta.getFileSizeBytes(),
                     meta.getSha256Hash(),
-                    meta.getContentType()
-            );
+                    meta.getContentType());
             result.getScreenshots().add(artifact);
 
             // Associate with the corresponding step result
@@ -1485,8 +2068,7 @@ public class ExecutionService {
         executionsById.put(result.getExecutionId(), result);
 
         Deque<ExecutionResult> history = projectExecutions.computeIfAbsent(
-                result.getProjectId(), k -> new ArrayDeque<>()
-        );
+                result.getProjectId(), k -> new ArrayDeque<>());
 
         synchronized (history) {
             history.addFirst(result);
@@ -1499,7 +2081,8 @@ public class ExecutionService {
         }
     }
 
-    private ExecutionResponse waitForDistributedExecutionCompletion(Path projectPath, String projectId, String executionId, Integer timeoutMs, ActiveExecutionContext activeContext) {
+    private ExecutionResponse waitForDistributedExecutionCompletion(Path projectPath, String projectId,
+            String executionId, Integer timeoutMs, ActiveExecutionContext activeContext) {
         int timeout = (timeoutMs != null && timeoutMs > 0 ? timeoutMs : 15000);
         long maxWaitMs = Math.max(timeout * 3L, 60000L);
         long startTime = System.currentTimeMillis();
@@ -1514,7 +2097,8 @@ public class ExecutionService {
             try {
                 ExecutionResult current = reportFilesystemService.getExecution(projectPath, projectId, executionId);
                 if (current != null && current.getStatus() != null && current.getStatus().isTerminal()) {
-                    log.info("Synchronous distributed execution {} completed with terminal status: {}", executionId, current.getStatus());
+                    log.info("Synchronous distributed execution {} completed with terminal status: {}", executionId,
+                            current.getStatus());
                     return ExecutionResponse.fromDomain(current);
                 }
             } catch (Exception ex) {
@@ -1538,7 +2122,8 @@ public class ExecutionService {
         }
 
         if (lastResult == null || lastResult.getStatus() == null || !lastResult.getStatus().isTerminal()) {
-            log.warn("Synchronous wait for distributed execution {} exceeded threshold of {}ms", executionId, maxWaitMs);
+            log.warn("Synchronous wait for distributed execution {} exceeded threshold of {}ms", executionId,
+                    maxWaitMs);
         }
         return lastResult != null ? ExecutionResponse.fromDomain(lastResult) : null;
     }
@@ -1556,18 +2141,28 @@ public class ExecutionService {
                 if (s.getParameters() != null) {
                     dto.setParameters(s.getParameters());
                     Object url = s.getParameters().get("url");
-                    if (url != null) dto.setTargetUrl(url.toString());
+                    if (url != null)
+                        dto.setTargetUrl(url.toString());
                     Object text = s.getParameters().get("text");
-                    if (text != null) dto.setInputText(text.toString());
+                    if (text != null)
+                        dto.setInputText(text.toString());
                 }
                 dto.setTargetObjectId(s.getObjectId());
+                if (s.getSensitiveParameterKeys() != null) {
+                    dto.setSensitiveParameterKeys(s.getSensitiveParameterKeys());
+                }
+                if (s.getNonSensitiveParameterKeys() != null) {
+                    dto.setNonSensitiveParameterKeys(s.getNonSensitiveParameterKeys());
+                }
                 stepDtos.add(dto);
             }
         }
-        return new com.openautomate.dto.grid.ExecutionAssignmentPackage.TestCasePayloadDto(tc.getId(), tc.getName(), stepDtos);
+        return new com.openautomate.dto.grid.ExecutionAssignmentPackage.TestCasePayloadDto(tc.getId(), tc.getName(),
+                stepDtos);
     }
 
-    private java.util.Map<String, com.openautomate.dto.grid.ExecutionAssignmentPackage.TestObjectPayloadDto> mapObjectsToPayload(TestCase tc, TestObjectResolver resolver) {
+    private java.util.Map<String, com.openautomate.dto.grid.ExecutionAssignmentPackage.TestObjectPayloadDto> mapObjectsToPayload(
+            TestCase tc, TestObjectResolver resolver) {
         java.util.Map<String, com.openautomate.dto.grid.ExecutionAssignmentPackage.TestObjectPayloadDto> map = new java.util.HashMap<>();
         if (tc.getSteps() != null && resolver != null) {
             for (TestStep s : tc.getSteps()) {
@@ -1589,7 +2184,8 @@ public class ExecutionService {
         return map;
     }
 
-    private void collectObjectPayload(String objId, TestObjectResolver resolver, java.util.Map<String, com.openautomate.dto.grid.ExecutionAssignmentPackage.TestObjectPayloadDto> map) {
+    private void collectObjectPayload(String objId, TestObjectResolver resolver,
+            java.util.Map<String, com.openautomate.dto.grid.ExecutionAssignmentPackage.TestObjectPayloadDto> map) {
         if (objId == null || objId.isBlank() || map.containsKey(objId)) {
             return;
         }
@@ -1603,8 +2199,7 @@ public class ExecutionService {
                             l.getValue(),
                             l.getPriority(),
                             l.isEnabled(),
-                            l.getExact()
-                    ));
+                            l.getExact()));
                 }
             }
             List<com.openautomate.dto.grid.ExecutionAssignmentPackage.FrameAncestryPayloadDto> ancDtos = new ArrayList<>();
@@ -1618,8 +2213,7 @@ public class ExecutionService {
                                     l.getValue(),
                                     l.getPriority(),
                                     l.isEnabled(),
-                                    l.getExact()
-                            ));
+                                    l.getExact()));
                         }
                     }
                     ancDtos.add(new com.openautomate.dto.grid.ExecutionAssignmentPackage.FrameAncestryPayloadDto(
@@ -1633,8 +2227,7 @@ public class ExecutionService {
                     obj.getTargetScope() != null ? obj.getTargetScope().name() : "ROOT_DOCUMENT",
                     obj.isIframeContainer(),
                     ancDtos,
-                    locDtos
-            ));
+                    locDtos));
         }
     }
 

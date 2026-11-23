@@ -1345,20 +1345,45 @@ export async function handleServiceWorkerMessage(
           }
         }
 
-        // In-place text coalescing
-        const isTextInput = rawStep.action === 'SET_TEXT';
-        const fieldSig = rawStep.elementSignature;
+        // Phase 9 Stage B5: Prune preceding generic CLICK if replaced by semantic composite action on same target
         if (
-          isTextInput &&
+          ['SELECT_COMBOBOX_OPTION', 'SELECT_CALENDAR_DATE', 'INTERACT_TABLE_CELL', 'SELECT_TREE_NODE', 'EXPAND_TREE_NODE'].includes(rawStep.action) &&
+          buffer.steps.length > 0 &&
+          buffer.steps[buffer.steps.length - 1].action === 'CLICK'
+        ) {
+          const lastStep = buffer.steps[buffer.steps.length - 1];
+          const sameSig = Boolean(rawStep.elementSignature && lastStep.elementSignature === rawStep.elementSignature);
+          if (sameSig) {
+            console.info(`[OpenAutomate Extension] Pruning preceding CLICK step replaced by semantic ${rawStep.action}`);
+            buffer.steps.pop();
+          }
+        }
+
+        // In-place text & slider coalescing
+        const isTextInput = rawStep.action === 'SET_TEXT' || rawStep.action === 'SET_CONTENTEDITABLE_TEXT';
+        const isSliderInput = rawStep.action === 'SET_SLIDER_VALUE';
+        const fieldSig = rawStep.elementSignature;
+
+        if (
+          (isTextInput || isSliderInput) &&
           fieldSig &&
           buffer.pendingTextFieldSignature === fieldSig &&
           buffer.pendingTextStepSequence !== undefined
         ) {
           const existingStep = buffer.steps.find((s) => s.sequence === buffer.pendingTextStepSequence);
-          if (existingStep && existingStep.action === 'SET_TEXT') {
-            existingStep.textValue = rawStep.textValue;
+          if (existingStep && (existingStep.action === rawStep.action || (isTextInput && (existingStep.action === 'SET_TEXT' || existingStep.action === 'SET_CONTENTEDITABLE_TEXT')))) {
+            if (isTextInput) {
+              existingStep.textValue = rawStep.textValue;
+              existingStep.isSensitive = rawStep.isSensitive;
+            }
+            if (isSliderInput) {
+              existingStep.targetValue = rawStep.targetValue;
+              existingStep.value = rawStep.value;
+            }
+            if (rawStep.parameters) {
+              existingStep.parameters = { ...existingStep.parameters, ...rawStep.parameters };
+            }
             existingStep.timestamp = rawStep.timestamp;
-            existingStep.isSensitive = rawStep.isSensitive;
             if (rawStep.locators && rawStep.locators.length > 0) {
               existingStep.locators = rawStep.locators;
             }
@@ -1383,8 +1408,8 @@ export async function handleServiceWorkerMessage(
           }
         }
 
-        // Non-text interaction or different field: finalize pending text tracking
-        if (!isTextInput || !fieldSig) {
+        // Non-coalescing interaction or different field: finalize pending tracking
+        if ((!isTextInput && !isSliderInput) || !fieldSig) {
           buffer.pendingTextFieldSignature = undefined;
           buffer.pendingTextStepSequence = undefined;
         }
@@ -1399,7 +1424,7 @@ export async function handleServiceWorkerMessage(
           sequence: buffer.sequenceCounter,
         };
 
-        if (isTextInput && fieldSig) {
+        if ((isTextInput || isSliderInput) && fieldSig) {
           buffer.pendingTextFieldSignature = fieldSig;
           buffer.pendingTextStepSequence = newStep.sequence;
         }

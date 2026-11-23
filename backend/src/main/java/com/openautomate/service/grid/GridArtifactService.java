@@ -307,6 +307,7 @@ public class GridArtifactService {
         return switch (artifactType) {
             case "TRACE" -> "trace";
             case "CONSOLE_LOG" -> "console-log";
+            case "VIDEO" -> "video-" + (originalFilename != null ? sanitizeFilename(originalFilename, "video.webm") : "default");
             case "SCREENSHOT" -> "screenshot-iter-" + iteration + "-step-" + (stepIndex != null ? stepIndex : 0) +
                     (phase != null && !phase.isBlank() ? "-" + phase.trim().toLowerCase() : "");
             case "DOWNLOAD" -> "download-iter-" + iteration + "-step-" + (stepIndex != null ? stepIndex : 0) + "-" +
@@ -320,7 +321,7 @@ public class GridArtifactService {
             return 100 * 1024 * 1024L;
         }
         return switch (artifactType) {
-            case "TRACE" -> properties.getGrid().getMaxTraceSizeBytes();
+            case "TRACE", "VIDEO" -> properties.getGrid().getMaxTraceSizeBytes();
             case "SCREENSHOT" -> properties.getGrid().getMaxScreenshotSizeBytes();
             case "CONSOLE_LOG" -> properties.getGrid().getMaxConsoleLogSizeBytes();
             default -> properties.getGrid().getMaxTraceSizeBytes();
@@ -331,7 +332,10 @@ public class GridArtifactService {
         String uuidSuffix = UUID.randomUUID().toString().replace("-", "").substring(0, 8);
         return switch (artifactType) {
             case "TRACE" -> "traces/trace.zip";
-            case "CONSOLE_LOG" -> "logs/console.log";
+            case "CONSOLE_LOG" -> (originalFilename != null && originalFilename.endsWith(".json"))
+                    ? "logs/" + sanitizeFilename(originalFilename, "console-logs.json")
+                    : "logs/console.log";
+            case "VIDEO" -> "videos/" + sanitizeFilename(originalFilename, "video.webm");
             case "SCREENSHOT", "STEP_FAILURE", "STEP_SCREENSHOT", "FULL_PAGE" -> {
                 String safePhase = (phase != null && !phase.isBlank()) ? phase.trim().toLowerCase() :
                         ("STEP_FAILURE".equalsIgnoreCase(artifactType) ? "failure" : "step");

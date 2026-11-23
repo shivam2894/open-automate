@@ -72,4 +72,14 @@ public class CreateTestCaseRequest {
     public void setSteps(List<TestStepDto> steps) {
         this.steps = steps != null ? new ArrayList<>(steps) : new ArrayList<>();
     }
+
+    private com.openautomate.model.data.DataProviderConfig dataProvider;
+
+    public com.openautomate.model.data.DataProviderConfig getDataProvider() {
+        return dataProvider;
+    }
+
+    public void setDataProvider(com.openautomate.model.data.DataProviderConfig dataProvider) {
+        this.dataProvider = dataProvider;
+    }
 }

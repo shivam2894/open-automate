@@ -86,6 +86,9 @@ public class JenkinsCiCdIntegrationWorkflowTest {
         private ApiTokenJpaRepository tokenRepository;
 
         @Autowired
+        private com.openautomate.repository.ExecutionJpaRepository executionRepository;
+
+        @Autowired
         private SecurityAuditEventJpaRepository auditRepository;
 
         @Autowired
@@ -119,6 +122,7 @@ public class JenkinsCiCdIntegrationWorkflowTest {
                 }
                 tokenRepository.deleteAll();
                 serviceAccountRepository.deleteAll();
+                executionRepository.deleteAllInBatch();
                 projectRepository.deleteAll();
                 membershipRepository.deleteAll();
                 userRepository.deleteAll();

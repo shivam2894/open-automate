@@ -31,6 +31,20 @@ public class TestCaseValidationService {
     private static final DateTimeFormatter STRICT_DT_MIN = DateTimeFormatter.ofPattern("uuuu-MM-dd'T'HH:mm").withResolverStyle(ResolverStyle.STRICT);
     private static final DateTimeFormatter STRICT_DT_SEC = DateTimeFormatter.ofPattern("uuuu-MM-dd'T'HH:mm:ss").withResolverStyle(ResolverStyle.STRICT);
 
+    private static final Set<String> PHASE10_ALLOWED_HTTP_METHODS = Set.of(
+            "GET", "POST", "PUT", "DELETE", "PATCH", "HEAD", "OPTIONS", "*"
+    );
+    private static final Set<String> PHASE10_CANONICAL_PERMISSIONS = Set.of(
+            "geolocation", "notifications", "camera", "microphone",
+            "clipboard-read", "clipboard-write", "midi"
+    );
+    private static final Pattern MIME_TYPE_PATTERN = Pattern.compile(
+            "^[a-zA-Z0-9_+.-]+/[a-zA-Z0-9_+.-]+(?:;\\s*[^;=]+=[^;]+)*$"
+    );
+    private static final Pattern REDOS_CATASTROPHIC_PATTERN = Pattern.compile(
+            "(\\([^)]*[+*][^)]*\\)[+*])|([+*]{2,})|(\\([^)]*\\)[+*][+*])|(\\([^)]*[+*][^)]*\\)\\{[0-9]+,[^}]*\\})"
+    );
+
     /**
      * Validates a test case against rules and a provided set of valid Object Repository IDs.
      */
@@ -90,7 +104,16 @@ public class TestCaseValidationService {
                 String objectId = step.getObjectId();
 
                 // Object-based checks
-                if (action == ActionType.SWITCH_FRAME) {
+                if (action.isAdvancedBrowserCapability()) {
+                    if (objectId != null && !objectId.isBlank()) {
+                        issues.add(ValidationIssue.error(stepId, stepIndex, "objectId",
+                                "Action '" + action + "' is a browser-context action and does not accept a target object"));
+                    }
+                    if (params.containsKey("targetLocator") && params.get("targetLocator") != null && !String.valueOf(params.get("targetLocator")).isBlank()) {
+                        issues.add(ValidationIssue.error(stepId, stepIndex, "parameters.targetLocator",
+                                "Action '" + action + "' is a browser-context action and does not accept a target locator"));
+                    }
+                } else if (action == ActionType.SWITCH_FRAME) {
                     if (objectId != null && !objectId.isBlank() && !knownObjects.contains(objectId)) {
                         issues.add(ValidationIssue.error(stepId, stepIndex, "objectId",
                                 "Referenced target object ID '" + objectId + "' does not exist in the Object Repository"));
@@ -404,21 +427,135 @@ public class TestCaseValidationService {
                         }
                         break;
 
-                    case VERIFY_TEXT:
-                    case VERIFY_TEXT_EQUALS:
+                    case VERIFY_TEXT: {
                         Object expectedTextObj = params.get("expectedText");
-                        if (expectedTextObj == null) {
+                        if (expectedTextObj == null || String.valueOf(expectedTextObj).isBlank()) {
                             issues.add(ValidationIssue.error(stepId, stepIndex, "parameters.expectedText",
-                                    "Parameter 'expectedText' is required for " + action));
+                                    "Parameter 'expectedText' is required for VERIFY_TEXT"));
+                        }
+                        if (params.containsKey("comparisonMode") && params.get("comparisonMode") != null) {
+                            String mode = String.valueOf(params.get("comparisonMode")).trim().toUpperCase(Locale.ROOT);
+                            if (!Set.of("EQUALS", "CONTAINS", "NOT_CONTAINS", "MATCHES_REGEX").contains(mode)) {
+                                issues.add(ValidationIssue.error(stepId, stepIndex, "parameters.comparisonMode",
+                                        "Invalid comparison mode '" + mode + "' for VERIFY_TEXT. Supported modes: EQUALS, CONTAINS, NOT_CONTAINS, MATCHES_REGEX"));
+                            }
+                        }
+                        if (params.containsKey("textSource") && params.get("textSource") != null) {
+                            String src = String.valueOf(params.get("textSource")).trim().toUpperCase(Locale.ROOT);
+                            if (!Set.of("INNER_TEXT", "TEXT_CONTENT").contains(src)) {
+                                issues.add(ValidationIssue.error(stepId, stepIndex, "parameters.textSource",
+                                        "Invalid text source '" + src + "' for VERIFY_TEXT. Supported sources: INNER_TEXT, TEXT_CONTENT"));
+                            }
                         }
                         break;
+                    }
 
+                    case VERIFY_ATTRIBUTE: {
+                        Object attrObj = params.get("attributeName");
+                        if (attrObj == null || String.valueOf(attrObj).isBlank()) {
+                            issues.add(ValidationIssue.error(stepId, stepIndex, "parameters.attributeName",
+                                    "Parameter 'attributeName' is required for VERIFY_ATTRIBUTE"));
+                        }
+                        if (params.containsKey("comparisonMode") && params.get("comparisonMode") != null) {
+                            String mode = String.valueOf(params.get("comparisonMode")).trim().toUpperCase(Locale.ROOT);
+                            if (!Set.of("EQUALS", "CONTAINS", "NOT_CONTAINS", "EXISTS", "ABSENT", "MATCHES_REGEX").contains(mode)) {
+                                issues.add(ValidationIssue.error(stepId, stepIndex, "parameters.comparisonMode",
+                                        "Invalid comparison mode '" + mode + "' for VERIFY_ATTRIBUTE. Supported modes: EQUALS, CONTAINS, NOT_CONTAINS, EXISTS, ABSENT, MATCHES_REGEX"));
+                            }
+                        }
+                        break;
+                    }
+
+                    case VERIFY_INPUT_VALUE: {
+                        Object expectedValObj = params.get("expectedValue");
+                        if (expectedValObj == null) {
+                            issues.add(ValidationIssue.error(stepId, stepIndex, "parameters.expectedValue",
+                                    "Parameter 'expectedValue' is required for VERIFY_INPUT_VALUE"));
+                        }
+                        if (params.containsKey("comparisonMode") && params.get("comparisonMode") != null) {
+                            String mode = String.valueOf(params.get("comparisonMode")).trim().toUpperCase(Locale.ROOT);
+                            if (!Set.of("EQUALS", "CONTAINS", "NOT_CONTAINS", "MATCHES_REGEX").contains(mode)) {
+                                issues.add(ValidationIssue.error(stepId, stepIndex, "parameters.comparisonMode",
+                                        "Invalid comparison mode '" + mode + "' for VERIFY_INPUT_VALUE. Supported modes: EQUALS, CONTAINS, NOT_CONTAINS, MATCHES_REGEX"));
+                            }
+                        }
+                        break;
+                    }
+
+                    case VERIFY_ELEMENT_COUNT: {
+                        Object countObj = params.get("expectedCount");
+                        if (countObj == null) {
+                            issues.add(ValidationIssue.error(stepId, stepIndex, "parameters.expectedCount",
+                                    "Parameter 'expectedCount' is required for VERIFY_ELEMENT_COUNT"));
+                        } else {
+                            try {
+                                int count = Integer.parseInt(String.valueOf(countObj).trim());
+                                if (count < 0) {
+                                    issues.add(ValidationIssue.error(stepId, stepIndex, "parameters.expectedCount",
+                                            "Parameter 'expectedCount' must be an integer >= 0 for VERIFY_ELEMENT_COUNT"));
+                                }
+                            } catch (NumberFormatException nfe) {
+                                issues.add(ValidationIssue.error(stepId, stepIndex, "parameters.expectedCount",
+                                        "Parameter 'expectedCount' must be a valid integer for VERIFY_ELEMENT_COUNT"));
+                            }
+                        }
+                        if (params.containsKey("comparisonMode") && params.get("comparisonMode") != null) {
+                            String mode = String.valueOf(params.get("comparisonMode")).trim().toUpperCase(Locale.ROOT);
+                            if (!Set.of("EQUALS", "GREATER_THAN", "LESS_THAN", "AT_LEAST", "AT_MOST").contains(mode)) {
+                                issues.add(ValidationIssue.error(stepId, stepIndex, "parameters.comparisonMode",
+                                        "Invalid comparison mode '" + mode + "' for VERIFY_ELEMENT_COUNT. Supported modes: EQUALS, GREATER_THAN, LESS_THAN, AT_LEAST, AT_MOST"));
+                            }
+                        }
+                        break;
+                    }
+
+                    case VERIFY_PAGE_TITLE: {
+                        Object titleObj = params.get("expectedTitle");
+                        if (titleObj == null) {
+                            issues.add(ValidationIssue.error(stepId, stepIndex, "parameters.expectedTitle",
+                                    "Parameter 'expectedTitle' is required for VERIFY_PAGE_TITLE"));
+                        }
+                        if (params.containsKey("comparisonMode") && params.get("comparisonMode") != null) {
+                            String mode = String.valueOf(params.get("comparisonMode")).trim().toUpperCase(Locale.ROOT);
+                            if (!Set.of("EQUALS", "CONTAINS", "NOT_CONTAINS", "MATCHES_REGEX").contains(mode)) {
+                                issues.add(ValidationIssue.error(stepId, stepIndex, "parameters.comparisonMode",
+                                        "Invalid comparison mode '" + mode + "' for VERIFY_PAGE_TITLE. Supported modes: EQUALS, CONTAINS, NOT_CONTAINS, MATCHES_REGEX"));
+                            }
+                        }
+                        break;
+                    }
+
+                    case VERIFY_URL: {
+                        Object expectedUrlObj = params.get("expectedUrl");
+                        if (expectedUrlObj == null) {
+                            issues.add(ValidationIssue.error(stepId, stepIndex, "parameters.expectedUrl",
+                                    "Parameter 'expectedUrl' is required for VERIFY_URL"));
+                        }
+                        if (params.containsKey("comparisonMode") && params.get("comparisonMode") != null) {
+                            String mode = String.valueOf(params.get("comparisonMode")).trim().toUpperCase(Locale.ROOT);
+                            if (!Set.of("EQUALS", "CONTAINS", "NOT_CONTAINS", "MATCHES_REGEX").contains(mode)) {
+                                issues.add(ValidationIssue.error(stepId, stepIndex, "parameters.comparisonMode",
+                                        "Invalid comparison mode '" + mode + "' for VERIFY_URL. Supported modes: EQUALS, CONTAINS, NOT_CONTAINS, MATCHES_REGEX"));
+                            }
+                        }
+                        break;
+                    }
+
+                    case VERIFY_ELEMENT_PRESENT:
+                    case VERIFY_ELEMENT_NOT_PRESENT:
+                    case VERIFY_ELEMENT_VISIBLE:
+                    case VERIFY_ELEMENT_NOT_VISIBLE:
+                    case VERIFY_ELEMENT_ENABLED:
+                    case VERIFY_ELEMENT_DISABLED:
+                    case VERIFY_CHECKED:
+                    case VERIFY_NOT_CHECKED:
+                    case VERIFY_RADIO_SELECTED:
+                    case VERIFY_RADIO_NOT_SELECTED:
                     case CLICK:
                     case CLEAR_TEXT:
-                    case VERIFY_ELEMENT_VISIBLE:
                     case CLOSE_TAB:
                     case SWITCH_TO_MAIN_TAB:
-                        // No extra required parameters
+                        // Target element presence validated by requiresObject(); no extra required parameters
                         break;
 
                     case HANDLE_DIALOG:
@@ -720,6 +857,513 @@ public class TestCaseValidationService {
                             issues.add(ValidationIssue.error(stepId, stepIndex, "parameters.urlPattern",
                                     "Parameter 'urlPattern' is required for WAIT_FOR_NETWORK_RESPONSE"));
                         }
+                        break;
+
+                    case SET_CONTENTEDITABLE_TEXT:
+                        validateTimeoutParameter(stepId, stepIndex, params, issues);
+                        String ceMode = params.get("mode") != null ? String.valueOf(params.get("mode")).trim().toUpperCase() : "REPLACE";
+                        if (!Set.of("REPLACE", "APPEND", "PREPEND", "CLEAR", "INSERT_HTML").contains(ceMode)) {
+                            issues.add(ValidationIssue.error(stepId, stepIndex, "parameters.mode",
+                                    "Parameter 'mode' must be one of: REPLACE, APPEND, PREPEND, CLEAR, INSERT_HTML; got: " + ceMode));
+                        }
+                        if (!"CLEAR".equals(ceMode)) {
+                            Object text = params.get("text");
+                            Object html = params.get("html");
+                            if ((text == null || String.valueOf(text).isBlank()) && (html == null || String.valueOf(html).isBlank())) {
+                                issues.add(ValidationIssue.error(stepId, stepIndex, "parameters.text",
+                                        "Parameter 'text' or 'html' is required for SET_CONTENTEDITABLE_TEXT when mode is " + ceMode));
+                            }
+                            if ("INSERT_HTML".equals(ceMode) && html != null) {
+                                String hStr = String.valueOf(html);
+                                if (!hStr.contains("${")) {
+                                    if (hStr.toLowerCase().contains("<script") || hStr.toLowerCase().contains("<iframe") || hStr.toLowerCase().contains("javascript:")) {
+                                        issues.add(ValidationIssue.error(stepId, stepIndex, "parameters.html",
+                                                "Prohibited unsafe tag or scheme detected in parameter 'html' for SET_CONTENTEDITABLE_TEXT"));
+                                    }
+                                }
+                            }
+                        }
+                        if (params.containsKey("typingDelayMs") && params.get("typingDelayMs") != null) {
+                            String dStr = String.valueOf(params.get("typingDelayMs")).trim();
+                            if (!dStr.contains("${")) {
+                                try {
+                                    int delay = Integer.parseInt(dStr);
+                                    if (delay < 0 || delay > 1000) {
+                                        issues.add(ValidationIssue.error(stepId, stepIndex, "parameters.typingDelayMs",
+                                                "Parameter 'typingDelayMs' must be between 0 and 1000; got: " + delay));
+                                    }
+                                } catch (NumberFormatException nfe) {
+                                    issues.add(ValidationIssue.error(stepId, stepIndex, "parameters.typingDelayMs",
+                                            "Parameter 'typingDelayMs' must be numeric: " + dStr));
+                                }
+                            }
+                        }
+                        break;
+
+                    case FORMAT_RICH_TEXT:
+                        validateTimeoutParameter(stepId, stepIndex, params, issues);
+                        Object cmd = params.get("command");
+                        if (cmd == null || String.valueOf(cmd).isBlank()) {
+                            issues.add(ValidationIssue.error(stepId, stepIndex, "parameters.command",
+                                    "Parameter 'command' is required for FORMAT_RICH_TEXT"));
+                        } else {
+                            String cmdStr = String.valueOf(cmd).trim().toUpperCase();
+                            if (!Set.of("BOLD", "ITALIC", "UNDERLINE", "STRIKETHROUGH", "ORDERED_LIST", "UNORDERED_LIST", "LINK", "CLEAR_FORMAT").contains(cmdStr)) {
+                                issues.add(ValidationIssue.error(stepId, stepIndex, "parameters.command",
+                                        "Unsupported formatting command '" + cmdStr + "' for FORMAT_RICH_TEXT"));
+                            } else if ("LINK".equals(cmdStr)) {
+                                Object linkUrl = params.get("linkUrl");
+                                if (linkUrl == null || String.valueOf(linkUrl).isBlank()) {
+                                    issues.add(ValidationIssue.error(stepId, stepIndex, "parameters.linkUrl",
+                                            "Parameter 'linkUrl' is required for command LINK in FORMAT_RICH_TEXT"));
+                                } else if (String.valueOf(linkUrl).toLowerCase().startsWith("javascript:")) {
+                                    issues.add(ValidationIssue.error(stepId, stepIndex, "parameters.linkUrl",
+                                            "Dangerous URI scheme detected in linkUrl for FORMAT_RICH_TEXT"));
+                                }
+                            }
+                        }
+                        break;
+
+                    case SELECT_COMBOBOX_OPTION: {
+                        validateTimeoutParameter(stepId, stepIndex, params, issues);
+                        String cbMode = params.get("selectionMode") != null ? String.valueOf(params.get("selectionMode")).trim().toUpperCase() : "SINGLE";
+                        if (!Set.of("SINGLE", "MULTI", "SELECT_ALL", "CLEAR_ALL").contains(cbMode)) {
+                            issues.add(ValidationIssue.error(stepId, stepIndex, "parameters.selectionMode",
+                                    "Parameter 'selectionMode' must be one of: SINGLE, MULTI, SELECT_ALL, CLEAR_ALL; got: " + cbMode));
+                        }
+                        if ("SINGLE".equals(cbMode)) {
+                            boolean hasCbTxt = params.containsKey("optionText") && params.get("optionText") != null && !String.valueOf(params.get("optionText")).isBlank();
+                            boolean hasCbIdx = params.containsKey("optionIndex") && params.get("optionIndex") != null;
+                            if (!hasCbTxt && !hasCbIdx) {
+                                issues.add(ValidationIssue.error(stepId, stepIndex, "parameters.optionText",
+                                        "Choose at least one of 'optionText' or 'optionIndex' for SELECT_COMBOBOX_OPTION"));
+                            }
+                            if (hasCbIdx) {
+                                String idxStr = String.valueOf(params.get("optionIndex")).trim();
+                                if (!idxStr.contains("${")) {
+                                    try {
+                                        int oi = Integer.parseInt(idxStr);
+                                        if (oi < 0) {
+                                            issues.add(ValidationIssue.error(stepId, stepIndex, "parameters.optionIndex",
+                                                    "Parameter 'optionIndex' must be non-negative; got: " + oi));
+                                        }
+                                    } catch (NumberFormatException nfe) {
+                                        issues.add(ValidationIssue.error(stepId, stepIndex, "parameters.optionIndex",
+                                                "Parameter 'optionIndex' must be numeric: " + idxStr));
+                                    }
+                                }
+                            }
+                        } else if ("MULTI".equals(cbMode)) {
+                            Object values = params.get("optionValues");
+                            boolean hasCbVals = values instanceof List<?> list && !list.isEmpty();
+                            boolean hasCbTxt = params.containsKey("optionText") && params.get("optionText") != null && !String.valueOf(params.get("optionText")).isBlank();
+                            if (!hasCbVals && !hasCbTxt) {
+                                issues.add(ValidationIssue.error(stepId, stepIndex, "parameters.optionValues",
+                                        "Parameter 'optionValues' or 'optionText' is required for SELECT_COMBOBOX_OPTION in MULTI mode"));
+                            }
+                        }
+                        break;
+                    }
+
+                    case SELECT_CALENDAR_DATE:
+                        validateTimeoutParameter(stepId, stepIndex, params, issues);
+                        Object dateObj = params.get("date");
+                        if (dateObj == null || String.valueOf(dateObj).isBlank()) {
+                            issues.add(ValidationIssue.error(stepId, stepIndex, "parameters.date",
+                                    "Parameter 'date' is required for SELECT_CALENDAR_DATE"));
+                        } else {
+                            String dStr = String.valueOf(dateObj).trim();
+                            if (!dStr.contains("${")) {
+                                if (!dStr.matches("^\\d{4}-\\d{2}-\\d{2}$")) {
+                                    issues.add(ValidationIssue.error(stepId, stepIndex, "parameters.date",
+                                            "Parameter 'date' must be in YYYY-MM-DD format; got: " + dStr));
+                                } else {
+                                    try {
+                                        java.time.LocalDate.parse(dStr);
+                                    } catch (java.time.format.DateTimeParseException dtpe) {
+                                        issues.add(ValidationIssue.error(stepId, stepIndex, "parameters.date",
+                                                "Parameter 'date' is not a valid calendar date: " + dStr));
+                                    }
+                                }
+                            }
+                        }
+                        if (params.containsKey("endDate") && params.get("endDate") != null) {
+                            String endStr = String.valueOf(params.get("endDate")).trim();
+                            if (!endStr.contains("${")) {
+                                if (!endStr.matches("^\\d{4}-\\d{2}-\\d{2}$")) {
+                                    issues.add(ValidationIssue.error(stepId, stepIndex, "parameters.endDate",
+                                            "Parameter 'endDate' must be in YYYY-MM-DD format; got: " + endStr));
+                                } else {
+                                    try {
+                                        java.time.LocalDate ed = java.time.LocalDate.parse(endStr);
+                                        if (dateObj != null) {
+                                            String dStr = String.valueOf(dateObj).trim();
+                                            if (!dStr.contains("${") && dStr.matches("^\\d{4}-\\d{2}-\\d{2}$")) {
+                                                try {
+                                                    java.time.LocalDate d = java.time.LocalDate.parse(dStr);
+                                                    if (ed.isBefore(d)) {
+                                                        issues.add(ValidationIssue.error(stepId, stepIndex, "parameters.endDate",
+                                                                "Parameter 'endDate' (" + endStr + ") cannot precede 'date' (" + dStr + ")"));
+                                                    }
+                                                } catch (Exception ignored) {}
+                                            }
+                                        }
+                                    } catch (java.time.format.DateTimeParseException dtpe) {
+                                        issues.add(ValidationIssue.error(stepId, stepIndex, "parameters.endDate",
+                                                "Parameter 'endDate' is not a valid calendar date: " + endStr));
+                                    }
+                                }
+                            }
+                        }
+                        if (params.containsKey("interactionMode") && params.get("interactionMode") != null) {
+                            String iMode = String.valueOf(params.get("interactionMode")).trim().toUpperCase();
+                            if (!Set.of("AUTO", "CALENDAR_ONLY", "DIRECT_ONLY").contains(iMode)) {
+                                issues.add(ValidationIssue.error(stepId, stepIndex, "parameters.interactionMode",
+                                        "Parameter 'interactionMode' must be one of: AUTO, CALENDAR_ONLY, DIRECT_ONLY; got: " + iMode));
+                            }
+                        }
+                        break;
+
+                    case SET_SLIDER_VALUE:
+                        validateTimeoutParameter(stepId, stepIndex, params, issues);
+                        Object sVal = params.get("value");
+                        if (sVal == null || String.valueOf(sVal).isBlank()) {
+                            issues.add(ValidationIssue.error(stepId, stepIndex, "parameters.value",
+                                    "Parameter 'value' is required for SET_SLIDER_VALUE"));
+                        } else {
+                            String svStr = String.valueOf(sVal).trim();
+                            if (!svStr.contains("${")) {
+                                try {
+                                    Double.parseDouble(svStr);
+                                } catch (NumberFormatException nfe) {
+                                    issues.add(ValidationIssue.error(stepId, stepIndex, "parameters.value",
+                                            "Parameter 'value' for SET_SLIDER_VALUE must be numeric: " + svStr));
+                                }
+                            }
+                        }
+                        if (params.containsKey("handle") && params.get("handle") != null) {
+                            String hStr = String.valueOf(params.get("handle")).trim().toUpperCase();
+                            if (!Set.of("PRIMARY", "START", "END", "MIN", "MAX").contains(hStr)) {
+                                issues.add(ValidationIssue.error(stepId, stepIndex, "parameters.handle",
+                                        "Parameter 'handle' must be one of: PRIMARY, START, END, MIN, MAX; got: " + hStr));
+                            }
+                        }
+                        if (params.containsKey("interactionMode") && params.get("interactionMode") != null) {
+                            String smStr = String.valueOf(params.get("interactionMode")).trim().toUpperCase();
+                            if (!Set.of("AUTO", "DRAG", "KEYBOARD", "VALUE_PROPERTY").contains(smStr)) {
+                                issues.add(ValidationIssue.error(stepId, stepIndex, "parameters.interactionMode",
+                                        "Parameter 'interactionMode' must be one of: AUTO, DRAG, KEYBOARD, VALUE_PROPERTY; got: " + smStr));
+                            }
+                        }
+                        if (params.containsKey("tolerance") && params.get("tolerance") != null) {
+                            String tolStr = String.valueOf(params.get("tolerance")).trim();
+                            if (!tolStr.contains("${")) {
+                                try {
+                                    double tol = Double.parseDouble(tolStr);
+                                    if (tol < 0.0) {
+                                        issues.add(ValidationIssue.error(stepId, stepIndex, "parameters.tolerance",
+                                                "Parameter 'tolerance' must be non-negative; got: " + tol));
+                                    }
+                                } catch (NumberFormatException nfe) {
+                                    issues.add(ValidationIssue.error(stepId, stepIndex, "parameters.tolerance",
+                                            "Parameter 'tolerance' must be numeric: " + tolStr));
+                                }
+                            }
+                        }
+                        break;
+
+                    case INTERACT_TABLE_CELL:
+                        validateTimeoutParameter(stepId, stepIndex, params, issues);
+                        boolean hasRowIdx = params.containsKey("rowIndex") && params.get("rowIndex") != null;
+                        boolean hasRowMatch = params.containsKey("rowMatchColumn") && params.containsKey("rowMatchValue");
+                        boolean hasRowKey = params.containsKey("rowKey") && params.get("rowKey") != null && !String.valueOf(params.get("rowKey")).isBlank();
+                        if (!hasRowIdx && !hasRowMatch && !hasRowKey) {
+                            issues.add(ValidationIssue.error(stepId, stepIndex, "parameters.rowIndex",
+                                    "Either 'rowIndex', 'rowKey', or ('rowMatchColumn' and 'rowMatchValue') is required for INTERACT_TABLE_CELL"));
+                        }
+                        if (hasRowIdx) {
+                            String rStr = String.valueOf(params.get("rowIndex")).trim();
+                            if (!rStr.contains("${")) {
+                                try {
+                                    int r = Integer.parseInt(rStr);
+                                    if (r < 0) {
+                                        issues.add(ValidationIssue.error(stepId, stepIndex, "parameters.rowIndex",
+                                                "Parameter 'rowIndex' must be non-negative; got: " + r));
+                                    }
+                                } catch (NumberFormatException nfe) {
+                                    issues.add(ValidationIssue.error(stepId, stepIndex, "parameters.rowIndex",
+                                            "Parameter 'rowIndex' must be numeric: " + rStr));
+                                }
+                            }
+                        }
+                        boolean hasColIdx = params.containsKey("columnIndex") && params.get("columnIndex") != null;
+                        boolean hasColHdr = params.containsKey("columnHeader") && params.get("columnHeader") != null && !String.valueOf(params.get("columnHeader")).isBlank();
+                        if (!hasColIdx && !hasColHdr) {
+                            issues.add(ValidationIssue.error(stepId, stepIndex, "parameters.columnHeader",
+                                    "Either 'columnIndex' or 'columnHeader' is required for INTERACT_TABLE_CELL"));
+                        }
+                        if (hasColIdx) {
+                            String cStr = String.valueOf(params.get("columnIndex")).trim();
+                            if (!cStr.contains("${")) {
+                                try {
+                                    int c = Integer.parseInt(cStr);
+                                    if (c < 0) {
+                                        issues.add(ValidationIssue.error(stepId, stepIndex, "parameters.columnIndex",
+                                                "Parameter 'columnIndex' must be non-negative; got: " + c));
+                                    }
+                                } catch (NumberFormatException nfe) {
+                                    issues.add(ValidationIssue.error(stepId, stepIndex, "parameters.columnIndex",
+                                            "Parameter 'columnIndex' must be numeric: " + cStr));
+                                }
+                            }
+                        }
+                        if (params.containsKey("operation") && params.get("operation") != null) {
+                            String op = String.valueOf(params.get("operation")).trim().toUpperCase();
+                            if (!Set.of("CLICK", "DOUBLE_CLICK", "RIGHT_CLICK", "HOVER", "SET_VALUE", "CLEAR", "VERIFY_VALUE", "SELECT_ROW", "READ", "GET_TEXT").contains(op)) {
+                                issues.add(ValidationIssue.error(stepId, stepIndex, "parameters.operation",
+                                        "Parameter 'operation' must be one of: CLICK, DOUBLE_CLICK, RIGHT_CLICK, HOVER, SET_VALUE, CLEAR, VERIFY_VALUE, SELECT_ROW, READ, GET_TEXT; got: " + op));
+                            } else if ("SET_VALUE".equals(op)) {
+                                Object cellVal = params.get("cellValue");
+                                if (cellVal == null) {
+                                    issues.add(ValidationIssue.error(stepId, stepIndex, "parameters.cellValue",
+                                            "Parameter 'cellValue' is required when operation is SET_VALUE in INTERACT_TABLE_CELL"));
+                                }
+                            } else if ("VERIFY_VALUE".equals(op)) {
+                                if (!params.containsKey("cellValue") && !params.containsKey("expectedValue")) {
+                                    issues.add(ValidationIssue.error(stepId, stepIndex, "parameters.cellValue",
+                                            "Parameter 'cellValue' or 'expectedValue' is required when operation is VERIFY_VALUE in INTERACT_TABLE_CELL"));
+                                }
+                            }
+                        }
+                        if (params.containsKey("commitMode") && params.get("commitMode") != null) {
+                            String cm = String.valueOf(params.get("commitMode")).trim().toUpperCase();
+                            if (!Set.of("AUTO", "ENTER", "TAB", "BLUR", "CLICK_OUTSIDE", "SUBMIT", "ESCAPE", "CANCEL", "NONE").contains(cm)) {
+                                issues.add(ValidationIssue.error(stepId, stepIndex, "parameters.commitMode",
+                                        "Parameter 'commitMode' must be one of: AUTO, ENTER, TAB, BLUR, CLICK_OUTSIDE, SUBMIT, ESCAPE, CANCEL, NONE; got: " + cm));
+                            }
+                        }
+                        break;
+
+                    case EXPAND_TREE_NODE:
+                        validateTimeoutParameter(stepId, stepIndex, params, issues);
+                        Object expPath = params.get("nodePath");
+                        if (expPath == null || (expPath instanceof List<?> el && el.isEmpty()) || String.valueOf(expPath).isBlank()) {
+                            issues.add(ValidationIssue.error(stepId, stepIndex, "parameters.nodePath",
+                                    "Parameter 'nodePath' is required for EXPAND_TREE_NODE"));
+                        }
+                        if (params.containsKey("desiredState") && params.get("desiredState") != null) {
+                            String ds = String.valueOf(params.get("desiredState")).trim().toUpperCase();
+                            if (!Set.of("EXPAND", "COLLAPSE", "TOGGLE").contains(ds)) {
+                                issues.add(ValidationIssue.error(stepId, stepIndex, "parameters.desiredState",
+                                        "Parameter 'desiredState' must be one of: EXPAND, COLLAPSE, TOGGLE; got: " + ds));
+                            }
+                        }
+                        if (params.containsKey("lazyLoadTimeoutMs") && params.get("lazyLoadTimeoutMs") != null) {
+                            String llStr = String.valueOf(params.get("lazyLoadTimeoutMs")).trim();
+                            if (!llStr.contains("${")) {
+                                try {
+                                    int ll = Integer.parseInt(llStr);
+                                    if (ll <= 0) {
+                                        issues.add(ValidationIssue.error(stepId, stepIndex, "parameters.lazyLoadTimeoutMs",
+                                                "Parameter 'lazyLoadTimeoutMs' must be a positive integer, got: " + ll));
+                                    }
+                                } catch (NumberFormatException nfe) {
+                                    issues.add(ValidationIssue.error(stepId, stepIndex, "parameters.lazyLoadTimeoutMs",
+                                            "Parameter 'lazyLoadTimeoutMs' must be a valid integer: " + llStr));
+                                }
+                            }
+                        }
+                        break;
+
+                    case SELECT_TREE_NODE:
+                        validateTimeoutParameter(stepId, stepIndex, params, issues);
+                        Object selPath = params.get("nodePath");
+                        if (selPath == null || (selPath instanceof List<?> sl && sl.isEmpty()) || String.valueOf(selPath).isBlank()) {
+                            issues.add(ValidationIssue.error(stepId, stepIndex, "parameters.nodePath",
+                                    "Parameter 'nodePath' is required for SELECT_TREE_NODE"));
+                        }
+                        if (params.containsKey("selectionMode") && params.get("selectionMode") != null) {
+                            String sm = String.valueOf(params.get("selectionMode")).trim().toUpperCase();
+                            if (!Set.of("SELECT", "DESELECT", "TOGGLE", "CHECK", "UNCHECK", "SINGLE", "MULTI", "DOUBLE_CLICK").contains(sm)) {
+                                issues.add(ValidationIssue.error(stepId, stepIndex, "parameters.selectionMode",
+                                        "Parameter 'selectionMode' must be one of: SELECT, DESELECT, TOGGLE, CHECK, UNCHECK, SINGLE, MULTI, DOUBLE_CLICK; got: " + sm));
+                            }
+                        }
+                        break;
+
+                    case SCROLL_TO_VIRTUAL_ITEM:
+                        validateTimeoutParameter(stepId, stepIndex, params, issues);
+                        boolean hasVTxt = params.containsKey("targetText") && params.get("targetText") != null && !String.valueOf(params.get("targetText")).isBlank();
+                        boolean hasVSel = params.containsKey("targetSelector") && params.get("targetSelector") != null && !String.valueOf(params.get("targetSelector")).isBlank();
+                        boolean hasVKey = params.containsKey("itemKey") && params.get("itemKey") != null && !String.valueOf(params.get("itemKey")).isBlank();
+                        int targets = (hasVTxt ? 1 : 0) + (hasVSel ? 1 : 0) + (hasVKey ? 1 : 0);
+                        if (targets != 1) {
+                            issues.add(ValidationIssue.error(stepId, stepIndex, "parameters",
+                                    "Choose exactly one of 'targetText', 'targetSelector', or 'itemKey' for SCROLL_TO_VIRTUAL_ITEM"));
+                        }
+                        if (params.containsKey("direction") && params.get("direction") != null) {
+                            String dir = String.valueOf(params.get("direction")).trim().toUpperCase();
+                            if (!Set.of("DOWN", "UP", "RIGHT", "LEFT").contains(dir)) {
+                                issues.add(ValidationIssue.error(stepId, stepIndex, "parameters.direction",
+                                        "Parameter 'direction' must be one of: DOWN, UP, RIGHT, LEFT; got: " + dir));
+                            }
+                        }
+                        if (params.containsKey("alignment") && params.get("alignment") != null) {
+                            String al = String.valueOf(params.get("alignment")).trim().toUpperCase();
+                            if (!Set.of("START", "CENTER", "END", "NEAREST").contains(al)) {
+                                issues.add(ValidationIssue.error(stepId, stepIndex, "parameters.alignment",
+                                        "Parameter 'alignment' must be one of: START, CENTER, END, NEAREST; got: " + al));
+                            }
+                        }
+                        if (params.containsKey("maxScrollIterations") && params.get("maxScrollIterations") != null) {
+                            try {
+                                int iter = Integer.parseInt(String.valueOf(params.get("maxScrollIterations")).trim());
+                                if (iter < 1 || iter > 100) {
+                                    issues.add(ValidationIssue.error(stepId, stepIndex, "parameters.maxScrollIterations",
+                                            "Parameter 'maxScrollIterations' must be between 1 and 100; got: " + iter));
+                                }
+                            } catch (NumberFormatException nfe) {
+                                issues.add(ValidationIssue.error(stepId, stepIndex, "parameters.maxScrollIterations",
+                                        "Parameter 'maxScrollIterations' must be an integer; got: " + params.get("maxScrollIterations")));
+                            }
+                        }
+                        if (params.containsKey("scrollDelta") && params.get("scrollDelta") != null) {
+                            try {
+                                int delta = Integer.parseInt(String.valueOf(params.get("scrollDelta")).trim());
+                                if (delta <= 0) {
+                                    issues.add(ValidationIssue.error(stepId, stepIndex, "parameters.scrollDelta",
+                                            "Parameter 'scrollDelta' must be a positive integer; got: " + delta));
+                                }
+                            } catch (NumberFormatException nfe) {
+                                issues.add(ValidationIssue.error(stepId, stepIndex, "parameters.scrollDelta",
+                                        "Parameter 'scrollDelta' must be an integer: " + params.get("scrollDelta")));
+                            }
+                        }
+                        break;
+
+                    case MOCK_NETWORK_RESPONSE:
+                        Object urlPatternObj = params.get("urlPattern");
+                        if (urlPatternObj == null || String.valueOf(urlPatternObj).isBlank()) {
+                            issues.add(ValidationIssue.error(stepId, stepIndex, "parameters.urlPattern",
+                                    "Parameter 'urlPattern' is required for MOCK_NETWORK_RESPONSE"));
+                        } else {
+                            String pattern = String.valueOf(urlPatternObj).trim();
+                            String lowerPattern = pattern.toLowerCase();
+                            if (lowerPattern.contains("169.254.169.254") || lowerPattern.contains("metadata.google.internal")
+                                    || lowerPattern.contains("100.100.100.200") || lowerPattern.contains("169.254.")) {
+                                issues.add(ValidationIssue.error(stepId, stepIndex, "parameters.urlPattern",
+                                        "Targeting cloud metadata service ('" + pattern + "') is strictly prohibited"));
+                            }
+                            if (pattern.startsWith("regex:")) {
+                                String rawRegex = pattern.substring(6);
+                                try {
+                                    Pattern.compile(rawRegex);
+                                    if (REDOS_CATASTROPHIC_PATTERN.matcher(rawRegex).find()) {
+                                        issues.add(ValidationIssue.error(stepId, stepIndex, "parameters.urlPattern",
+                                                "Regular expression contains potentially catastrophic nested quantifiers (ReDoS risk): " + rawRegex));
+                                    }
+                                } catch (Exception ex) {
+                                    issues.add(ValidationIssue.error(stepId, stepIndex, "parameters.urlPattern",
+                                            "Invalid regular expression syntax in urlPattern: " + ex.getMessage()));
+                                }
+                            }
+                        }
+
+                        if (params.containsKey("httpMethod") && params.get("httpMethod") != null) {
+                            String method = String.valueOf(params.get("httpMethod")).trim().toUpperCase();
+                            if (!PHASE10_ALLOWED_HTTP_METHODS.contains(method)) {
+                                issues.add(ValidationIssue.error(stepId, stepIndex, "parameters.httpMethod",
+                                        "Parameter 'httpMethod' must be one of: GET, POST, PUT, DELETE, PATCH, HEAD, OPTIONS, *; got: " + params.get("httpMethod")));
+                            }
+                        }
+
+                        if (params.containsKey("statusCode") && params.get("statusCode") != null) {
+                            try {
+                                int code = Integer.parseInt(String.valueOf(params.get("statusCode")).trim());
+                                if (code < 100 || code > 599) {
+                                    issues.add(ValidationIssue.error(stepId, stepIndex, "parameters.statusCode",
+                                            "Parameter 'statusCode' must be between 100 and 599; got: " + code));
+                                }
+                            } catch (NumberFormatException nfe) {
+                                issues.add(ValidationIssue.error(stepId, stepIndex, "parameters.statusCode",
+                                        "Parameter 'statusCode' must be a valid integer: " + params.get("statusCode")));
+                            }
+                        }
+
+                        if (params.containsKey("contentType") && params.get("contentType") != null) {
+                            String ct = String.valueOf(params.get("contentType")).trim();
+                            if (ct.isBlank() || !MIME_TYPE_PATTERN.matcher(ct).matches()) {
+                                issues.add(ValidationIssue.error(stepId, stepIndex, "parameters.contentType",
+                                        "Parameter 'contentType' must be a valid MIME type format (e.g. 'application/json'); got: " + ct));
+                            }
+                        }
+                        break;
+
+                    case CLEAR_NETWORK_MOCKS:
+                        if (params.containsKey("urlPattern") && params.get("urlPattern") != null && !String.valueOf(params.get("urlPattern")).isBlank()) {
+                            String clearPattern = String.valueOf(params.get("urlPattern")).trim();
+                            String lowerClear = clearPattern.toLowerCase();
+                            if (lowerClear.contains("169.254.169.254") || lowerClear.contains("metadata.google.internal")
+                                    || lowerClear.contains("100.100.100.200") || lowerClear.contains("169.254.")) {
+                                issues.add(ValidationIssue.error(stepId, stepIndex, "parameters.urlPattern",
+                                        "Targeting cloud metadata service ('" + clearPattern + "') is strictly prohibited"));
+                            }
+                            if (clearPattern.startsWith("regex:")) {
+                                String rawRegex = clearPattern.substring(6);
+                                try {
+                                    Pattern.compile(rawRegex);
+                                    if (REDOS_CATASTROPHIC_PATTERN.matcher(rawRegex).find()) {
+                                        issues.add(ValidationIssue.error(stepId, stepIndex, "parameters.urlPattern",
+                                                "Regular expression contains potentially catastrophic nested quantifiers (ReDoS risk): " + rawRegex));
+                                    }
+                                } catch (Exception ex) {
+                                    issues.add(ValidationIssue.error(stepId, stepIndex, "parameters.urlPattern",
+                                            "Invalid regular expression syntax in urlPattern: " + ex.getMessage()));
+                                }
+                            }
+                        }
+                        break;
+
+                    case GRANT_PERMISSIONS:
+                        Object permissionsObj = params.get("permissions");
+                        if (!(permissionsObj instanceof List<?>) || ((List<?>) permissionsObj).isEmpty()) {
+                            issues.add(ValidationIssue.error(stepId, stepIndex, "parameters.permissions",
+                                    "Parameter 'permissions' is required and must be a non-empty list"));
+                        } else {
+                            List<?> permList = (List<?>) permissionsObj;
+                            for (Object permItem : permList) {
+                                if (permItem == null || permItem.toString().isBlank()) {
+                                    issues.add(ValidationIssue.error(stepId, stepIndex, "parameters.permissions",
+                                            "Permission token cannot be empty or null"));
+                                } else {
+                                    String permToken = permItem.toString().trim().toLowerCase();
+                                    if (!PHASE10_CANONICAL_PERMISSIONS.contains(permToken)) {
+                                        issues.add(ValidationIssue.error(stepId, stepIndex, "parameters.permissions",
+                                                "Unrecognized or invalid permission token: '" + permItem + "'. Supported tokens: "
+                                                        + String.join(", ", PHASE10_CANONICAL_PERMISSIONS)));
+                                    }
+                                }
+                            }
+                        }
+                        if (params.containsKey("origin") && params.get("origin") != null && !String.valueOf(params.get("origin")).isBlank()) {
+                            String originStr = String.valueOf(params.get("origin")).trim();
+                            if (!originStr.contains("${")) {
+                                try {
+                                    URI originUri = URI.create(originStr);
+                                    String originScheme = originUri.getScheme();
+                                    if (originScheme == null || (!originScheme.equalsIgnoreCase("http") && !originScheme.equalsIgnoreCase("https"))) {
+                                        issues.add(ValidationIssue.error(stepId, stepIndex, "parameters.origin",
+                                                "Origin URL must use http or https scheme; got: " + originStr));
+                                    }
+                                } catch (Exception ex) {
+                                    issues.add(ValidationIssue.error(stepId, stepIndex, "parameters.origin",
+                                            "Invalid origin URL syntax: " + ex.getMessage()));
+                                }
+                            }
+                        }
+                        break;
+
+                    case CLEAR_PERMISSIONS:
                         break;
                 }
             }

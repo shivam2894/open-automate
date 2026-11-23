@@ -9,6 +9,8 @@ export interface ExecutionSettings {
   browserEngine?: BrowserEngine;
   gitRevision?: string;
   distributed?: boolean;
+  recordVideo?: boolean;
+  captureConsoleLogs?: boolean;
 }
 
 export const DEFAULT_EXECUTION_SETTINGS: ExecutionSettings = {
@@ -20,6 +22,8 @@ export const DEFAULT_EXECUTION_SETTINGS: ExecutionSettings = {
   browserEngine: 'CHROMIUM',
   gitRevision: undefined,
   distributed: true,
+  recordVideo: false,
+  captureConsoleLogs: false,
 };
 
 export const STORAGE_KEY = 'openautomate_execution_settings_v1';
@@ -83,6 +87,8 @@ export function loadExecutionSettings(): ExecutionSettings {
       browserEngine,
       gitRevision: typeof parsed.gitRevision === 'string' && parsed.gitRevision.trim() !== '' ? parsed.gitRevision.trim() : undefined,
       distributed: typeof parsed.distributed === 'boolean' ? parsed.distributed : DEFAULT_EXECUTION_SETTINGS.distributed,
+      recordVideo: typeof parsed.recordVideo === 'boolean' ? parsed.recordVideo : DEFAULT_EXECUTION_SETTINGS.recordVideo,
+      captureConsoleLogs: typeof parsed.captureConsoleLogs === 'boolean' ? parsed.captureConsoleLogs : DEFAULT_EXECUTION_SETTINGS.captureConsoleLogs,
     };
   } catch {
     return { ...DEFAULT_EXECUTION_SETTINGS };
@@ -118,6 +124,8 @@ export function saveExecutionSettings(settings: ExecutionSettings): void {
           : 'CHROMIUM',
       gitRevision: settings.gitRevision && settings.gitRevision.trim() !== '' ? settings.gitRevision.trim() : undefined,
       distributed: typeof settings.distributed === 'boolean' ? settings.distributed : true,
+      recordVideo: Boolean(settings.recordVideo),
+      captureConsoleLogs: Boolean(settings.captureConsoleLogs),
     };
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(safePayload));
   } catch (err) {
@@ -148,6 +156,8 @@ export function toExecutionRequestPayload(
     headless: true,
     distributed: settings.distributed !== undefined ? settings.distributed : true,
     gitRevision: settings.gitRevision && settings.gitRevision.trim() !== '' ? settings.gitRevision.trim() : undefined,
+    recordVideo: settings.recordVideo,
+    captureConsoleLogs: settings.captureConsoleLogs,
     ...overrides,
   };
 }
@@ -174,6 +184,8 @@ export function toSuiteExecutionPayload(
     browserEngine: settings.browserEngine || 'CHROMIUM',
     headless: true,
     gitRevision: settings.gitRevision && settings.gitRevision.trim() !== '' ? settings.gitRevision.trim() : undefined,
+    recordVideo: settings.recordVideo,
+    captureConsoleLogs: settings.captureConsoleLogs,
     ...overrides,
   };
 }

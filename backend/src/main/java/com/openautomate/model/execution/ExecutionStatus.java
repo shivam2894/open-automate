@@ -11,10 +11,11 @@ public enum ExecutionStatus {
     FAILED,
     ERROR,
     CANCEL_PENDING,
-    CANCELLED;
+    CANCELLED,
+    SKIPPED;
 
     public boolean isTerminal() {
-        return this == PASSED || this == FAILED || this == ERROR || this == CANCELLED;
+        return this == PASSED || this == FAILED || this == ERROR || this == CANCELLED || this == SKIPPED;
     }
 
     public boolean isCancellable() {

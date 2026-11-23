@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Shadow DOM Test Page</title>
+</head>
+<body>
+    <h1>OpenAutomate Shadow DOM Test</h1>
+
+    <!-- No Shadow Host -->
+    <div id="no-shadow-host"><button id="normal-btn">Normal Button</button></div>
+
+    <!-- Open Shadow Host -->
+    <div id="open-host"></div>
+
+    <!-- Closed Shadow Host with reliable instrumentation -->
+    <div id="closed-host" data-oa-closed-shadow="true"></div>
+
+    <!-- Closed Shadow Host WITHOUT instrumentation (Inaccessible boundary) -->
+    <div id="uninstrumented-closed-host"></div>
+
+    <script>
+        window.__oaClosedShadowHosts = new WeakSet();
+
+        // 1. Create open shadow DOM with nested component
+        const openHost = document.getElementById('open-host');
+        const openRoot = openHost.attachShadow({ mode: 'open' });
+        openRoot.innerHTML = `
+            <style>
+                .card { padding: 10px; border: 1px solid green; }
+            </style>
+            <div class="card">
+                <h2>User Profile in Open Shadow</h2>
+                <input id="shadow-input" type="text" value="Open shadow text" />
+                <button id="shadow-btn">Save Profile</button>
+                <div id="nested-host"></div>
+            </div>
+        `;
+
+        // Nested open shadow DOM
+        const nestedHost = openRoot.getElementById('nested-host');
+        const nestedRoot = nestedHost.attachShadow({ mode: 'open' });
+        nestedRoot.innerHTML = `
+            <div class="nested-box">
+                <span id="nested-span">Deep Inside Nested Shadow</span>
+            </div>
+        `;
+
+        // 2. Create closed shadow DOM with instrumentation
+        const closedHost = document.getElementById('closed-host');
+        const closedRoot = closedHost.attachShadow({ mode: 'closed' });
+        window.__oaClosedShadowHosts.add(closedHost);
+        closedRoot.innerHTML = `
+            <div class="closed-box">
+                <button id="closed-btn">Secret Closed Button</button>
+            </div>
+        `;
+
+        // 3. Create uninstrumented closed shadow DOM
+        const uninstrumentedHost = document.getElementById('uninstrumented-closed-host');
+        uninstrumentedHost.attachShadow({ mode: 'closed' });
+    </script>
+</body>
+</html>

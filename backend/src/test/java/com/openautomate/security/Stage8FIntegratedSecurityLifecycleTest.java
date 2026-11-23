@@ -57,9 +57,11 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 /**
  * Stage 8F: Integrated Security Hardening, Recovery & Lifecycle Test.
  * Validates cross-component security behaviors:
- * 1. Immediate authorization revocation upon membership removal (no server restart required).
+ * 1. Immediate authorization revocation upon membership removal (no server
+ * restart required).
  * 2. Concurrency serialization under project-scoped Git locks.
- * 3. Dirty-working-tree protection and merge abort recovery (untracked file survival).
+ * 3. Dirty-working-tree protection and merge abort recovery (untracked file
+ * survival).
  * 4. Artifact storage traversal defense and path normalization.
  * 5. Database entity persistence consistency under active 'test' profile.
  */
@@ -79,6 +81,9 @@ public class Stage8FIntegratedSecurityLifecycleTest {
 
     @Autowired
     private ProjectJpaRepository projectRepository;
+
+    @Autowired
+    private com.openautomate.repository.ExecutionJpaRepository executionRepository;
 
     @Autowired
     private ProjectMembershipJpaRepository membershipRepository;
@@ -110,6 +115,7 @@ public class Stage8FIntegratedSecurityLifecycleTest {
 
     @BeforeEach
     void setUp() throws IOException {
+        executionRepository.deleteAllInBatch();
         projectRepository.deleteAll();
         membershipRepository.deleteAll();
         userRepository.deleteAll();
@@ -121,7 +127,8 @@ public class Stage8FIntegratedSecurityLifecycleTest {
         ownerUser = userRepository.saveAndFlush(ownerUser);
 
         // Create Maintainer
-        maintainerUser = new UserEntity("maintainer8f@example.local", passwordEncoder.encode("Password123!"), "Stage 8F Maintainer");
+        maintainerUser = new UserEntity("maintainer8f@example.local", passwordEncoder.encode("Password123!"),
+                "Stage 8F Maintainer");
         maintainerUser.addRole(PlatformRole.ROLE_USER);
         maintainerUser = userRepository.saveAndFlush(maintainerUser);
 
@@ -137,22 +144,23 @@ public class Stage8FIntegratedSecurityLifecycleTest {
                 projDir.toAbsolutePath().toString(),
                 now,
                 now,
-                ownerUser.getId()
-        );
+                ownerUser.getId());
         TransactionTemplate tx = new TransactionTemplate(transactionManager);
         tx.executeWithoutResult(status -> {
             projectRepository.save(testProject);
-            membershipRepository.save(new ProjectMembershipEntity(testProject.getId(), ownerUser.getId(), ProjectRole.OWNER));
-            membershipRepository.save(new ProjectMembershipEntity(testProject.getId(), maintainerUser.getId(), ProjectRole.MAINTAINER));
+            membershipRepository
+                    .save(new ProjectMembershipEntity(testProject.getId(), ownerUser.getId(), ProjectRole.OWNER));
+            membershipRepository.save(
+                    new ProjectMembershipEntity(testProject.getId(), maintainerUser.getId(), ProjectRole.MAINTAINER));
         });
     }
 
     private MockHttpSession login(String email, String password) throws Exception {
         LoginRequestDto loginDto = new LoginRequestDto(email, password);
         MvcResult result = mockMvc.perform(post("/api/v1/auth/login")
-                        .with(csrf())
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(loginDto)))
+                .with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(loginDto)))
                 .andExpect(status().isOk())
                 .andReturn();
 
@@ -166,7 +174,7 @@ public class Stage8FIntegratedSecurityLifecycleTest {
 
         // 1. Maintainer accesses project: 200 OK
         mockMvc.perform(get("/api/v1/projects/" + testProject.getId())
-                        .session(maintainerSession))
+                .session(maintainerSession))
                 .andExpect(status().isOk());
 
         // 2. Remove maintainer membership directly
@@ -174,9 +182,10 @@ public class Stage8FIntegratedSecurityLifecycleTest {
                 .ifPresent(m -> membershipRepository.delete(m));
         membershipRepository.flush();
 
-        // 3. Next request by maintainer without re-logging in must immediately be 403 Forbidden
+        // 3. Next request by maintainer without re-logging in must immediately be 403
+        // Forbidden
         mockMvc.perform(get("/api/v1/projects/" + testProject.getId())
-                        .session(maintainerSession))
+                .session(maintainerSession))
                 .andExpect(status().isForbidden());
     }
 
@@ -233,7 +242,8 @@ public class Stage8FIntegratedSecurityLifecycleTest {
             // 1. Introduce dirty working tree modification
             Files.writeString(trackedFile.toPath(), "uncommitted modification\n");
 
-            // 2. pull() must be rejected with GitConflictException due to dirty working tree
+            // 2. pull() must be rejected with GitConflictException due to dirty working
+            // tree
             assertThatThrownBy(() -> gitRepositoryService.pull(repoPath, "origin", "main", null, null))
                     .isInstanceOf(GitConflictException.class)
                     .hasMessageContaining("working tree has uncommitted modifications");
@@ -249,7 +259,8 @@ public class Stage8FIntegratedSecurityLifecycleTest {
             Repository repo = git.getRepository();
             repo.writeMergeHeads(List.of(repo.resolve(Constants.HEAD)));
             repo.writeMergeCommitMsg("Merge commit msg");
-            assertThat(repo.getRepositoryState() == RepositoryState.MERGING || repo.getRepositoryState() == RepositoryState.MERGING_RESOLVED).isTrue();
+            assertThat(repo.getRepositoryState() == RepositoryState.MERGING
+                    || repo.getRepositoryState() == RepositoryState.MERGING_RESOLVED).isTrue();
 
             // Execute abortMerge
             gitRepositoryService.abortMerge(repoPath);
@@ -269,7 +280,8 @@ public class Stage8FIntegratedSecurityLifecycleTest {
         String executionId = "exec-test-123";
 
         // Path traversal with ../
-        assertThatThrownBy(() -> artifactStorageService.loadExecutionArtifact(projPath, executionId, "../../../etc/passwd"))
+        assertThatThrownBy(
+                () -> artifactStorageService.loadExecutionArtifact(projPath, executionId, "../../../etc/passwd"))
                 .isInstanceOf(IllegalArgumentException.class);
 
         // Path starting with leading slash
@@ -277,7 +289,8 @@ public class Stage8FIntegratedSecurityLifecycleTest {
                 .isInstanceOf(IllegalArgumentException.class);
 
         // Path starting with backslash
-        assertThatThrownBy(() -> artifactStorageService.loadExecutionArtifact(projPath, executionId, "\\windows\\win.ini"))
+        assertThatThrownBy(
+                () -> artifactStorageService.loadExecutionArtifact(projPath, executionId, "\\windows\\win.ini"))
                 .isInstanceOf(IllegalArgumentException.class);
     }
 }

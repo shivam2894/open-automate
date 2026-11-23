@@ -15,6 +15,9 @@ import {
   FileCheck2,
   Play,
   Settings,
+  Database,
+  Wand2,
+  Table,
 } from 'lucide-react';
 import { api, ApiClientError } from '../../api/client';
 import {
@@ -25,6 +28,10 @@ import {
   TestCaseValidationResult,
   CreateTestCasePayload,
   UpdateTestCasePayload,
+  DataProviderConfig,
+  DatasetMetadata,
+  DatasetVariableMapping,
+  DatasetGridResponse,
 } from '../../types';
 import { ValidationResultsPanel } from './ValidationResultsPanel';
 import { ConfirmModal } from '../common/ConfirmModal';
@@ -47,7 +54,7 @@ interface TestCaseEditorProps {
 const ACTION_DEFINITIONS: {
   value: ActionType;
   label: string;
-  category: 'Navigation' | 'Interaction' | 'Form Controls' | 'Browser Lifecycle' | 'Synchronization & Waits' | 'Assertion';
+  category: 'Navigation' | 'Interaction' | 'Form Controls' | 'Browser Lifecycle' | 'Synchronization & Waits' | 'Assertion' | 'Advanced Elements' | 'Advanced Browser Capabilities';
   requiresObject: boolean;
   desc: string;
 }[] = [
@@ -77,6 +84,17 @@ const ACTION_DEFINITIONS: {
   { value: 'SET_DATE_TIME', label: 'Set Date/Time', category: 'Form Controls', requiresObject: true, desc: 'Set ISO value on date, time, or datetime input' },
   { value: 'UPLOAD_FILE', label: 'Upload File (Direct Input)', category: 'Form Controls', requiresObject: true, desc: 'Upload file(s) or clear an <input type="file">' },
 
+  // Advanced Elements (Phase 9)
+  { value: 'SELECT_COMBOBOX_OPTION', label: 'Select Combobox Option', category: 'Advanced Elements', requiresObject: true, desc: 'Select option in W3C ARIA combobox, listbox, or custom dropdown' },
+  { value: 'SET_SLIDER_VALUE', label: 'Set Slider Value', category: 'Advanced Elements', requiresObject: true, desc: 'Set numeric value on native range or ARIA slider' },
+  { value: 'SET_CONTENTEDITABLE_TEXT', label: 'Set Contenteditable Text', category: 'Advanced Elements', requiresObject: true, desc: 'Set text or HTML in rich text editor or contenteditable element' },
+  { value: 'FORMAT_RICH_TEXT', label: 'Format Rich Text', category: 'Advanced Elements', requiresObject: true, desc: 'Apply rich text formatting command' },
+  { value: 'SELECT_CALENDAR_DATE', label: 'Select Calendar Date', category: 'Advanced Elements', requiresObject: true, desc: 'Navigate and select date in calendar date picker' },
+  { value: 'INTERACT_TABLE_CELL', label: 'Interact Table Cell', category: 'Advanced Elements', requiresObject: true, desc: 'Click or edit cell in data grid or table' },
+  { value: 'EXPAND_TREE_NODE', label: 'Expand Tree Node', category: 'Advanced Elements', requiresObject: true, desc: 'Expand hierarchical tree node' },
+  { value: 'SELECT_TREE_NODE', label: 'Select Tree Node', category: 'Advanced Elements', requiresObject: true, desc: 'Select tree view leaf node' },
+  { value: 'SCROLL_TO_VIRTUAL_ITEM', label: 'Scroll to Virtual Item', category: 'Advanced Elements', requiresObject: true, desc: 'Scroll virtualized list to materialize target item' },
+
   // Browser Lifecycle
   { value: 'HANDLE_DIALOG', label: 'Handle Dialog (Alert / Confirm / Prompt)', category: 'Browser Lifecycle', requiresObject: false, desc: 'Handle browser dialog (alert, confirm, prompt, beforeunload)' },
   { value: 'SELECT_FILE_CHOOSER', label: 'Select File Chooser (Custom / Hidden UI)', category: 'Browser Lifecycle', requiresObject: true, desc: 'Intercept custom file picker button and set files' },
@@ -102,15 +120,30 @@ const ACTION_DEFINITIONS: {
   { value: 'WAIT_FOR_FUNCTION', label: 'Wait for Function', category: 'Synchronization & Waits', requiresObject: false, desc: 'Wait until JavaScript boolean predicate expression evaluates to truthy' },
   { value: 'WAIT_FOR_NETWORK_RESPONSE', label: 'Wait for Network Response', category: 'Synchronization & Waits', requiresObject: false, desc: 'Wait for HTTP response matching URL pattern, HTTP method, and status' },
 
-  // Assertion
+  // Assertion & Verification (17 Actions)
+  { value: 'VERIFY_ELEMENT_PRESENT', label: 'Verify Element Present', category: 'Assertion', requiresObject: true, desc: 'Assert element is present in the DOM' },
+  { value: 'VERIFY_ELEMENT_NOT_PRESENT', label: 'Verify Element Not Present', category: 'Assertion', requiresObject: true, desc: 'Assert element is absent from the DOM' },
   { value: 'VERIFY_ELEMENT_VISIBLE', label: 'Verify Element Visible', category: 'Assertion', requiresObject: true, desc: 'Assert element is rendered and visible' },
-  { value: 'VERIFY_TEXT', label: 'Verify Text (Contains)', category: 'Assertion', requiresObject: true, desc: 'Assert element text contains expected substring' },
-  { value: 'VERIFY_TEXT_EQUALS', label: 'Verify Text Equals (Exact)', category: 'Assertion', requiresObject: true, desc: 'Assert element text exactly matches expected' },
+  { value: 'VERIFY_ELEMENT_NOT_VISIBLE', label: 'Verify Element Not Visible', category: 'Assertion', requiresObject: true, desc: 'Assert element is hidden or absent' },
+  { value: 'VERIFY_ELEMENT_ENABLED', label: 'Verify Element Enabled', category: 'Assertion', requiresObject: true, desc: 'Assert element is interactive and enabled' },
+  { value: 'VERIFY_ELEMENT_DISABLED', label: 'Verify Element Disabled', category: 'Assertion', requiresObject: true, desc: 'Assert element is disabled' },
   { value: 'VERIFY_CHECKED', label: 'Verify Checked', category: 'Assertion', requiresObject: true, desc: 'Assert checkbox or toggle is checked' },
   { value: 'VERIFY_NOT_CHECKED', label: 'Verify Not Checked', category: 'Assertion', requiresObject: true, desc: 'Assert checkbox or toggle is unchecked' },
   { value: 'VERIFY_RADIO_SELECTED', label: 'Verify Radio Selected', category: 'Assertion', requiresObject: true, desc: 'Assert radio button is selected' },
   { value: 'VERIFY_RADIO_NOT_SELECTED', label: 'Verify Radio Not Selected', category: 'Assertion', requiresObject: true, desc: 'Assert radio button is not selected' },
   { value: 'VERIFY_SELECTED_OPTION', label: 'Verify Selected Option(s)', category: 'Assertion', requiresObject: true, desc: 'Assert selected option value(s) or label(s)' },
+  { value: 'VERIFY_TEXT', label: 'Verify Text', category: 'Assertion', requiresObject: true, desc: 'Assert element text against criteria' },
+  { value: 'VERIFY_ATTRIBUTE', label: 'Verify Attribute', category: 'Assertion', requiresObject: true, desc: 'Assert element attribute existence or value' },
+  { value: 'VERIFY_INPUT_VALUE', label: 'Verify Input Value', category: 'Assertion', requiresObject: true, desc: 'Assert form input field value' },
+  { value: 'VERIFY_ELEMENT_COUNT', label: 'Verify Element Count', category: 'Assertion', requiresObject: true, desc: 'Assert element collection count' },
+  { value: 'VERIFY_PAGE_TITLE', label: 'Verify Page Title', category: 'Assertion', requiresObject: false, desc: 'Assert browser page title' },
+  { value: 'VERIFY_URL', label: 'Verify URL', category: 'Assertion', requiresObject: false, desc: 'Assert browser page URL' },
+
+  // Advanced Browser Capabilities (Phase 10)
+  { value: 'MOCK_NETWORK_RESPONSE', label: 'Mock Network Response', category: 'Advanced Browser Capabilities', requiresObject: false, desc: 'Intercept HTTP requests matching URL/method and return mock status, headers, and body' },
+  { value: 'CLEAR_NETWORK_MOCKS', label: 'Clear Network Mocks', category: 'Advanced Browser Capabilities', requiresObject: false, desc: 'Clear specific network mock pattern or all active network mock routes' },
+  { value: 'GRANT_PERMISSIONS', label: 'Grant Permissions', category: 'Advanced Browser Capabilities', requiresObject: false, desc: 'Grant browser context permissions (e.g. geolocation, notifications, camera, microphone, clipboard)' },
+  { value: 'CLEAR_PERMISSIONS', label: 'Clear Permissions', category: 'Advanced Browser Capabilities', requiresObject: false, desc: 'Reset and clear all granted browser context permissions' },
 ];
 
 export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
@@ -142,6 +175,16 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
   const [showDiscardModal, setShowDiscardModal] = useState(false);
   const [showDraftWarningModal, setShowDraftWarningModal] = useState(false);
 
+  // Data Provider State
+  const [dataProvider, setDataProvider] = useState<DataProviderConfig | null>(null);
+  const [availableDatasets, setAvailableDatasets] = useState<DatasetMetadata[]>([]);
+  const [datasetMappings, setDatasetMappings] = useState<DatasetVariableMapping[]>([]);
+  const [datasetPreviewGrid, setDatasetPreviewGrid] = useState<DatasetGridResponse | null>(null);
+  const [isDataProviderExpanded, setIsDataProviderExpanded] = useState(false);
+  const [isLoadingDatasets, setIsLoadingDatasets] = useState(false);
+  const [isLoadingPreview, setIsLoadingPreview] = useState(false);
+  const [isAutoMatching, setIsAutoMatching] = useState(false);
+
   // Execution state (Stage 4 & Stage 8.1)
   const [isExecuting, setIsExecuting] = useState(false);
   const [activeExecutionId, setActiveExecutionId] = useState<string | null>(null);
@@ -170,6 +213,110 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
     }
   };
 
+  // 1b. Fetch available datasets for Data Provider
+  const fetchDatasets = async () => {
+    setIsLoadingDatasets(true);
+    try {
+      const data = await api.listDatasets(projectId);
+      setAvailableDatasets(data);
+    } catch (err: unknown) {
+      console.error('Failed to load project datasets', err);
+    } finally {
+      setIsLoadingDatasets(false);
+    }
+  };
+
+  useEffect(() => {
+    if (dataProvider?.datasetId) {
+      api.listDatasetMappings(projectId, dataProvider.datasetId)
+        .then(setDatasetMappings)
+        .catch(() => setDatasetMappings([]));
+      setIsLoadingPreview(true);
+      api.getDatasetGrid(projectId, dataProvider.datasetId, 1, 5)
+        .then(setDatasetPreviewGrid)
+        .catch(() => setDatasetPreviewGrid(null))
+        .finally(() => setIsLoadingPreview(false));
+    } else {
+      setDatasetMappings([]);
+      setDatasetPreviewGrid(null);
+    }
+  }, [projectId, dataProvider?.datasetId]);
+
+  // Auto-match variable tokens from steps against dataset columns
+  const handleAutoMatch = async () => {
+    if (!dataProvider?.datasetId) return;
+    setIsAutoMatching(true);
+    try {
+      const extractedVars = new Set<string>();
+      const varRegex = /\$\{([a-zA-Z0-9_.-]+)\}/g;
+      steps.forEach((s) => {
+        if (s.name) {
+          let m: RegExpExecArray | null;
+          while ((m = varRegex.exec(s.name)) !== null) extractedVars.add(m[1]);
+        }
+        if (s.parameters) {
+          Object.values(s.parameters).forEach((v) => {
+            if (typeof v === 'string') {
+              let m: RegExpExecArray | null;
+              while ((m = varRegex.exec(v)) !== null) extractedVars.add(m[1]);
+            }
+          });
+        }
+      });
+      const varList = Array.from(extractedVars);
+      if (varList.length > 0) {
+        const matches = await api.autoMatchDatasetColumns(projectId, dataProvider.datasetId, varList);
+        setDataProvider((prev) => ({
+          ...(prev || { datasetId: dataProvider.datasetId }),
+          mappingOverrides: { ...(prev?.mappingOverrides || {}), ...matches },
+        }));
+        setIsDirty(true);
+      }
+    } catch (err) {
+      console.error('Auto match failed', err);
+    } finally {
+      setIsAutoMatching(false);
+    }
+  };
+
+  const handleAddOverride = () => {
+    setDataProvider((prev) => ({
+      ...(prev || {}),
+      mappingOverrides: {
+        ...(prev?.mappingOverrides || {}),
+        '': '',
+      },
+    }));
+    setIsDirty(true);
+  };
+
+  const handleUpdateOverride = (oldKey: string, newKey: string, columnVal: string) => {
+    if (!dataProvider) return;
+    const current = { ...(dataProvider.mappingOverrides || {}) };
+    if (oldKey !== newKey) {
+      delete current[oldKey];
+    }
+    if (newKey) {
+      current[newKey] = columnVal;
+    }
+    setDataProvider({
+      ...dataProvider,
+      mappingOverrides: current,
+    });
+    setIsDirty(true);
+  };
+
+  const handleRemoveOverride = (keyToRemove: string) => {
+    if (!dataProvider) return;
+    const current = { ...(dataProvider.mappingOverrides || {}) };
+    delete current[keyToRemove];
+    setDataProvider({
+      ...dataProvider,
+      mappingOverrides: current,
+    });
+    setIsDirty(true);
+  };
+
   // 2. Fetch existing test case if editing
   const fetchTestCase = async (id: string) => {
     setIsLoading(true);
@@ -188,6 +335,8 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
             }))
           : []
       );
+      setDataProvider(tc.dataProvider || null);
+      setIsDataProviderExpanded(!!tc.dataProvider?.datasetId);
       setIsDirty(false);
     } catch (err: unknown) {
       if (err instanceof ApiClientError) {
@@ -204,6 +353,7 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
 
   useEffect(() => {
     fetchObjects();
+    fetchDatasets();
     if (testCaseId) {
       fetchTestCase(testCaseId);
     } else {
@@ -211,6 +361,8 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
       setName('');
       setDescription('');
       setTagsInput('');
+      setDataProvider(null);
+      setIsDataProviderExpanded(false);
       setSteps([
         {
           id: 'step-1',
@@ -281,14 +433,60 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
       newParams = { url: existingParams.url || 'https://' };
     } else if (newAction === 'SET_TEXT') {
       newParams = { text: existingParams.text || '' };
-    } else if (newAction === 'VERIFY_TEXT' || newAction === 'VERIFY_TEXT_EQUALS') {
-      newParams = { expectedText: existingParams.expectedText || '' };
+    } else if (newAction === 'VERIFY_TEXT') {
+      newParams = { expectedText: existingParams.expectedText || '', comparisonMode: existingParams.comparisonMode || 'CONTAINS', textSource: existingParams.textSource || 'INNER_TEXT', ignoreCase: !!existingParams.ignoreCase, trimWhitespace: existingParams.trimWhitespace ?? true };
+    } else if (newAction === 'VERIFY_ATTRIBUTE') {
+      newParams = { attributeName: existingParams.attributeName || '', expectedValue: existingParams.expectedValue || '', comparisonMode: existingParams.comparisonMode || 'EQUALS', ignoreCase: !!existingParams.ignoreCase };
+    } else if (newAction === 'VERIFY_INPUT_VALUE') {
+      newParams = { expectedValue: existingParams.expectedValue || '', comparisonMode: existingParams.comparisonMode || 'EQUALS', ignoreCase: !!existingParams.ignoreCase, trimWhitespace: existingParams.trimWhitespace ?? true };
+    } else if (newAction === 'VERIFY_ELEMENT_COUNT') {
+      newParams = { expectedCount: existingParams.expectedCount ?? 1, comparisonMode: existingParams.comparisonMode || 'EQUALS' };
+    } else if (newAction === 'VERIFY_PAGE_TITLE') {
+      newParams = { expectedTitle: existingParams.expectedTitle || '', comparisonMode: existingParams.comparisonMode || 'EQUALS', ignoreCase: !!existingParams.ignoreCase, trimWhitespace: existingParams.trimWhitespace ?? true };
+    } else if (newAction === 'VERIFY_URL') {
+      newParams = { expectedUrl: existingParams.expectedUrl || '', comparisonMode: existingParams.comparisonMode || 'EQUALS', ignoreCase: !!existingParams.ignoreCase, normalize: existingParams.normalize ?? true };
     } else if (newAction === 'PRESS_KEY') {
       newParams = { key: existingParams.key || 'Enter' };
     } else if (newAction === 'DRAG_TO') {
       newParams = { destinationObjectId: existingParams.destinationObjectId || '', force: false };
     } else if (newAction === 'SCROLL_PAGE') {
       newParams = { direction: existingParams.direction || 'DOWN', amount: existingParams.amount || 500 };
+    } else if (newAction === 'SELECT_COMBOBOX_OPTION') {
+      newParams = { selectionMode: existingParams.selectionMode || 'SINGLE', optionText: existingParams.optionText || '', exactMatch: !!existingParams.exactMatch, preserveExisting: !!existingParams.preserveExisting };
+    } else if (newAction === 'SET_SLIDER_VALUE') {
+      newParams = { value: existingParams.value !== undefined ? existingParams.value : 50, handle: existingParams.handle || 'PRIMARY', interactionMode: existingParams.interactionMode || 'AUTO', tolerance: existingParams.tolerance || 0.001 };
+    } else if (newAction === 'SET_CONTENTEDITABLE_TEXT') {
+      newParams = { mode: existingParams.mode || 'REPLACE', text: existingParams.text || '', clearBefore: !!existingParams.clearBefore, typingDelayMs: existingParams.typingDelayMs || 0 };
+    } else if (newAction === 'FORMAT_RICH_TEXT') {
+      newParams = { command: existingParams.command || 'BOLD', selectAll: existingParams.selectAll ?? true };
+    } else if (newAction === 'SELECT_CALENDAR_DATE') {
+      newParams = { date: existingParams.date || new Date().toISOString().split('T')[0], interactionMode: existingParams.interactionMode || 'AUTO' };
+    } else if (newAction === 'INTERACT_TABLE_CELL') {
+      newParams = { rowIndex: existingParams.rowIndex !== undefined ? existingParams.rowIndex : 0, columnIndex: existingParams.columnIndex !== undefined ? existingParams.columnIndex : 0, operation: existingParams.operation || 'CLICK' };
+    } else if (newAction === 'EXPAND_TREE_NODE') {
+      newParams = { nodePath: existingParams.nodePath || ['Root', 'Child'], desiredState: existingParams.desiredState || 'EXPAND' };
+    } else if (newAction === 'SELECT_TREE_NODE') {
+      newParams = { nodePath: existingParams.nodePath || ['Root', 'Leaf'], selectionMode: existingParams.selectionMode || 'SELECT' };
+    } else if (newAction === 'SCROLL_TO_VIRTUAL_ITEM') {
+      newParams = { targetText: existingParams.targetText || 'Item 50', direction: existingParams.direction || 'DOWN', maxScrollIterations: existingParams.maxScrollIterations || 25, scrollDelta: existingParams.scrollDelta || 400 };
+    } else if (newAction === 'MOCK_NETWORK_RESPONSE') {
+      newParams = {
+        urlPattern: existingParams.urlPattern || '**/api/**',
+        httpMethod: existingParams.httpMethod || '*',
+        statusCode: existingParams.statusCode !== undefined ? existingParams.statusCode : 200,
+        contentType: existingParams.contentType || 'application/json',
+        responseBody: existingParams.responseBody !== undefined ? existingParams.responseBody : '{\n  "status": "success"\n}',
+        responseHeaders: existingParams.responseHeaders || {},
+      };
+    } else if (newAction === 'CLEAR_NETWORK_MOCKS') {
+      newParams = { urlPattern: existingParams.urlPattern || '' };
+    } else if (newAction === 'GRANT_PERMISSIONS') {
+      newParams = {
+        permissions: Array.isArray(existingParams.permissions) ? existingParams.permissions : ['geolocation'],
+        origin: existingParams.origin || '',
+      };
+    } else if (newAction === 'CLEAR_PERMISSIONS') {
+      newParams = {};
     }
 
     const retainsOptionalObject = newAction === 'PRESS_KEY' || newAction === 'SCROLL_PAGE';
@@ -300,6 +498,25 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
       action: newAction,
       objectId: nextObjectId,
       parameters: newParams,
+    });
+  };
+
+  const normalizeStepsForPayload = (rawSteps: TestStep[]): TestStep[] => {
+    return rawSteps.map((s) => {
+      const params = { ...(s.parameters || {}) };
+      if (s.action === 'EXPAND_TREE_NODE' || s.action === 'SELECT_TREE_NODE') {
+        if (typeof params.nodePath === 'string') {
+          const val = params.nodePath.trim();
+          const parts = val.includes(' > ') ? val.split(' > ') : (val.includes('/') ? val.split('/') : (val.includes('>') ? val.split('>') : [val]));
+          params.nodePath = parts.map((str: string) => str.trim()).filter(Boolean);
+        }
+      }
+      if (s.action === 'SELECT_COMBOBOX_OPTION' && params.selectionMode === 'MULTI') {
+        if (typeof params.optionValues === 'string') {
+          params.optionValues = params.optionValues.split(',').map((str: string) => str.trim()).filter(Boolean);
+        }
+      }
+      return { ...s, parameters: params };
     });
   };
 
@@ -315,7 +532,7 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
           .split(',')
           .map((t) => t.trim())
           .filter(Boolean),
-        steps,
+        steps: normalizeStepsForPayload(steps),
       };
 
       const result = await api.validateDraft(projectId, payload);
@@ -350,11 +567,14 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
       .map((t) => t.trim())
       .filter(Boolean);
 
+    const normalizedSteps = normalizeStepsForPayload(steps);
+
     const payload: CreateTestCasePayload | UpdateTestCasePayload = {
       name: trimmedName,
       description: description.trim() || undefined,
       tags: parsedTags,
-      steps,
+      dataProvider: dataProvider?.datasetId ? dataProvider : undefined,
+      steps: normalizedSteps,
     };
 
     setIsSubmitting(true);
@@ -389,7 +609,8 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
         name: trimmedName,
         description: description.trim() || undefined,
         tags: parsedTags,
-        steps,
+        dataProvider: dataProvider?.datasetId ? dataProvider : undefined,
+        steps: normalizeStepsForPayload(steps),
       };
 
       let saved: TestCase;
@@ -658,6 +879,305 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
         </div>
       </div>
 
+      {/* Data Provider Configuration Panel */}
+      <div className="bg-slate-800/80 rounded-2xl border border-slate-700/80 p-5 shadow-lg space-y-4">
+        <div className="flex items-center justify-between cursor-pointer" onClick={() => setIsDataProviderExpanded(!isDataProviderExpanded)}>
+          <div className="flex items-center gap-3">
+            <div className={`p-2 rounded-xl ${dataProvider?.datasetId ? 'bg-purple-500/10 text-purple-400 border border-purple-500/20' : 'bg-slate-700/60 text-slate-400'}`}>
+              <Database className="w-5 h-5" />
+            </div>
+            <div>
+              <h3 className="text-sm font-bold text-white flex items-center gap-2">
+                <span>Data-Driven Testing (Data Provider)</span>
+                {dataProvider?.datasetId ? (
+                  <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-purple-500/20 text-purple-300 border border-purple-500/30">
+                    Active Dataset
+                  </span>
+                ) : (
+                  <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-700 text-slate-400">
+                    Disabled
+                  </span>
+                )}
+              </h3>
+              <p className="text-xs text-slate-400">
+                Execute this test case across multiple dataset rows with parameter substitution.
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            className="text-xs font-semibold text-slate-400 hover:text-white px-2.5 py-1 rounded-lg bg-slate-700/50 hover:bg-slate-700 transition-colors"
+          >
+            {isDataProviderExpanded ? 'Collapse' : 'Configure'}
+          </button>
+        </div>
+
+        {isDataProviderExpanded && (
+          <div className="pt-4 border-t border-slate-700/60 space-y-4">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              {/* Dataset Selector */}
+              <div>
+                <label className="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1.5">
+                  Dataset Source
+                </label>
+                <select
+                  value={dataProvider?.datasetId || ''}
+                  onChange={(e) => {
+                    const dsId = e.target.value;
+                    if (!dsId) {
+                      setDataProvider(null);
+                    } else {
+                      setDataProvider({
+                        datasetId: dsId,
+                        iterationFailurePolicy: dataProvider?.iterationFailurePolicy || 'CONTINUE_ON_FAILURE',
+                        maxIterations: dataProvider?.maxIterations,
+                        mappingOverrides: dataProvider?.mappingOverrides || {},
+                      });
+                    }
+                    setIsDirty(true);
+                  }}
+                  className="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-lg text-xs text-white focus:outline-none focus:border-brand-500"
+                >
+                  <option value="">{isLoadingDatasets ? 'Loading datasets...' : 'None (Single static execution)'}</option>
+                  {availableDatasets.map((ds) => (
+                    <option key={ds.id} value={ds.id}>
+                      {ds.name} ({ds.rowCount} rows, {ds.format})
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              {/* Saved Mapping Profile Selector */}
+              {dataProvider?.datasetId && datasetMappings.length > 0 && (
+                <div>
+                  <label className="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1.5">
+                    Saved Mapping Profile
+                  </label>
+                  <select
+                    defaultValue=""
+                    onChange={(e) => {
+                      const mapId = e.target.value;
+                      const selected = datasetMappings.find((m) => m.id === mapId);
+                      if (selected) {
+                        const rules = selected.mappings || selected.mappingRules || selected.rules || {};
+                        setDataProvider((prev) => prev ? {
+                          ...prev,
+                          mappingOverrides: {
+                            ...(prev.mappingOverrides || {}),
+                            ...rules,
+                          },
+                        } : null);
+                        setIsDirty(true);
+                      }
+                    }}
+                    className="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-lg text-xs text-white focus:outline-none focus:border-brand-500"
+                  >
+                    <option value="">Apply saved profile...</option>
+                    {datasetMappings.map((m) => (
+                      <option key={m.id} value={m.id}>
+                        {m.name} {m.isDefault ? '(Default)' : ''}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
+
+              {/* Failure Policy */}
+              {dataProvider?.datasetId && (
+                <div>
+                  <label className="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1.5">
+                    Iteration Failure Policy
+                  </label>
+                  <select
+                    value={dataProvider?.iterationFailurePolicy || 'CONTINUE_ON_FAILURE'}
+                    onChange={(e) => {
+                      setDataProvider((prev) => prev ? {
+                        ...prev,
+                        iterationFailurePolicy: e.target.value as 'CONTINUE_ON_FAILURE' | 'STOP_ON_FAILURE',
+                      } : null);
+                      setIsDirty(true);
+                    }}
+                    className="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-lg text-xs text-white focus:outline-none focus:border-brand-500"
+                  >
+                    <option value="CONTINUE_ON_FAILURE">Continue on Failure (Run all iterations)</option>
+                    <option value="STOP_ON_FAILURE">Stop on Failure (Abort remaining iterations)</option>
+                  </select>
+                </div>
+              )}
+
+              {/* Max Iterations */}
+              {dataProvider?.datasetId && (
+                <div>
+                  <label className="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1.5">
+                    Max Iterations <span className="text-slate-500 font-normal lowercase">(optional limit)</span>
+                  </label>
+                  <input
+                    type="number"
+                    min={1}
+                    value={dataProvider?.maxIterations ?? ''}
+                    onChange={(e) => {
+                      const val = e.target.value ? parseInt(e.target.value, 10) : undefined;
+                      setDataProvider((prev) => prev ? { ...prev, maxIterations: val } : null);
+                      setIsDirty(true);
+                    }}
+                    placeholder="All rows"
+                    className="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-lg text-xs text-white placeholder-slate-500 focus:outline-none focus:border-brand-500"
+                  />
+                </div>
+              )}
+            </div>
+
+            {/* Variable Mapping Overrides & Auto-Match */}
+            {dataProvider?.datasetId && (
+              <div className="space-y-3 pt-2">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <h4 className="text-xs font-bold text-slate-300 uppercase tracking-wider">
+                      Parameter Mappings (Step Variables &rarr; Dataset Columns)
+                    </h4>
+                    <p className="text-[11px] text-slate-400">
+                      Map variables referenced in steps (e.g. <code className="text-indigo-300">&#36;&#123;username&#125;</code>) to dataset column headers.
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={handleAutoMatch}
+                      disabled={isAutoMatching}
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1.5 bg-indigo-600/80 hover:bg-indigo-600 text-white rounded-lg text-xs font-semibold transition-colors disabled:opacity-50 shadow-sm"
+                      title="Scan steps for ${var} and match against dataset headers"
+                    >
+                      <Wand2 className={`w-3.5 h-3.5 ${isAutoMatching ? 'animate-spin' : ''}`} />
+                      <span>{isAutoMatching ? 'Matching...' : 'Auto-Match Variables'}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleAddOverride}
+                      className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-slate-700 hover:bg-slate-600 text-slate-200 rounded-lg text-xs font-semibold transition-colors"
+                    >
+                      <Plus className="w-3.5 h-3.5" />
+                      <span>Add Mapping</span>
+                    </button>
+                  </div>
+                </div>
+
+                {/* Overrides Table */}
+                {Object.entries(dataProvider.mappingOverrides || {}).length > 0 ? (
+                  <div className="rounded-xl border border-slate-700/60 overflow-hidden bg-slate-900/60">
+                    <table className="w-full text-xs text-left">
+                      <thead className="bg-slate-800/80 text-slate-400 text-[10px] uppercase font-semibold border-b border-slate-700/60">
+                        <tr>
+                          <th className="px-3 py-2">Test Step Variable</th>
+                          <th className="px-3 py-2">Dataset Column Header</th>
+                          <th className="px-3 py-2 w-12 text-center">Action</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-800">
+                        {Object.entries(dataProvider.mappingOverrides || {}).map(([varKey, colVal]) => (
+                          <tr key={varKey}>
+                            <td className="px-3 py-1.5">
+                              <div className="flex items-center gap-1">
+                                <span className="text-slate-500 font-mono text-xs">&#36;&#123;</span>
+                                <input
+                                  type="text"
+                                  value={varKey}
+                                  onChange={(e) => handleUpdateOverride(varKey, e.target.value, colVal)}
+                                  placeholder="variable_name"
+                                  className="px-2 py-1 bg-slate-950 border border-slate-700 rounded text-xs font-mono text-indigo-300 focus:outline-none focus:border-brand-500"
+                                />
+                                <span className="text-slate-500 font-mono text-xs">&#125;</span>
+                              </div>
+                            </td>
+                            <td className="px-3 py-1.5">
+                              <select
+                                value={colVal}
+                                onChange={(e) => handleUpdateOverride(varKey, varKey, e.target.value)}
+                                className="px-2 py-1 bg-slate-950 border border-slate-700 rounded text-xs font-mono text-emerald-300 focus:outline-none focus:border-brand-500"
+                              >
+                                <option value="">Select column...</option>
+                                {datasetPreviewGrid?.columns.map((colName) => (
+                                  <option key={colName} value={colName}>
+                                    {colName}
+                                  </option>
+                                ))}
+                              </select>
+                            </td>
+                            <td className="px-3 py-1.5 text-center">
+                              <button
+                                type="button"
+                                onClick={() => handleRemoveOverride(varKey)}
+                                className="p-1 text-slate-400 hover:text-red-400 rounded transition-colors"
+                                title="Remove mapping"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </button>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                ) : (
+                  <p className="text-xs text-slate-500 italic py-1">
+                    No custom overrides configured. Variables matching dataset column names directly will be automatically interpolated.
+                  </p>
+                )}
+
+                {/* 5-Row Interactive Preview Grid */}
+                {isLoadingPreview ? (
+                  <div className="mt-4 pt-3 border-t border-slate-800 text-center py-4 text-xs text-slate-400">
+                    Loading dataset preview...
+                  </div>
+                ) : datasetPreviewGrid && (
+                  <div className="mt-4 pt-3 border-t border-slate-800 space-y-2">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-2">
+                        <Table className="w-4 h-4 text-purple-400" />
+                        <span className="text-xs font-bold text-slate-300">
+                          Dataset Preview (First {Math.min(5, datasetPreviewGrid.rows.length)} of {datasetPreviewGrid.totalRows} rows)
+                        </span>
+                      </div>
+                      <span className="text-[11px] text-slate-500">
+                        {datasetPreviewGrid.columns.length} columns available
+                      </span>
+                    </div>
+
+                    <div className="rounded-xl border border-slate-700/60 overflow-x-auto bg-slate-900/60 max-h-48">
+                      <table className="w-full text-xs text-left">
+                        <thead className="bg-slate-800 text-slate-400 text-[10px] uppercase font-semibold border-b border-slate-700/60">
+                          <tr>
+                            <th className="px-3 py-1.5 w-10 text-center font-mono text-slate-500">#</th>
+                            {datasetPreviewGrid.columns.map((colName) => (
+                              <th key={colName} className="px-3 py-1.5 font-mono text-slate-300">
+                                {colName}
+                              </th>
+                            ))}
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-slate-800">
+                          {datasetPreviewGrid.rows.slice(0, 5).map((row, rIdx) => (
+                            <tr key={rIdx} className="hover:bg-slate-800/40">
+                              <td className="px-3 py-1.5 text-center font-mono text-[10px] text-slate-500">
+                                {rIdx + 1}
+                              </td>
+                              {datasetPreviewGrid.columns.map((colName) => (
+                                <td key={colName} className="px-3 py-1.5 font-mono text-[11px] text-slate-300 truncate max-w-xs">
+                                  {String(row[colName] ?? '')}
+                                </td>
+                              ))}
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+
       {/* Ordered Steps Sequence */}
       <div className="space-y-4">
         <div className="flex items-center justify-between pb-2">
@@ -706,6 +1226,9 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
               const isFocused = focusedStepIndex === idx + 1;
               const selectedObject = availableObjects.find((o) => o.id === step.objectId);
               const isOrphanObject = actionDef?.requiresObject && step.objectId && !selectedObject;
+              const stepIssues = validationResult?.issues?.filter((i) => i.stepIndex === idx + 1) || [];
+              const stepErrors = stepIssues.filter((i) => i.severity === 'ERROR');
+              const stepWarnings = stepIssues.filter((i) => i.severity === 'WARNING');
 
               return (
                 <div
@@ -714,6 +1237,10 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                   className={`p-4 rounded-xl border transition-all duration-300 ${
                     isFocused
                       ? 'bg-brand-950/40 border-brand-500 ring-2 ring-brand-500/30'
+                      : stepErrors.length > 0
+                      ? 'bg-red-950/20 border-red-500/80 shadow-[0_0_15px_rgba(239,68,68,0.15)]'
+                      : stepWarnings.length > 0
+                      ? 'bg-amber-950/20 border-amber-500/80'
                       : 'bg-slate-800/80 border-slate-700/80 hover:border-slate-600'
                   }`}
                 >
@@ -730,6 +1257,12 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                         placeholder={`Step ${idx + 1} Description...`}
                         className="px-2.5 py-1 bg-slate-900/60 border border-slate-700/60 rounded-md text-xs text-white placeholder-slate-500 focus:outline-none focus:border-brand-500 font-medium sm:w-64"
                       />
+                      {stepErrors.length > 0 && (
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold bg-red-500/20 text-red-300 border border-red-500/30 flex-shrink-0">
+                          <AlertCircle className="w-3 h-3 text-red-400" />
+                          <span>{stepErrors.length} {stepErrors.length === 1 ? 'Error' : 'Errors'}</span>
+                        </span>
+                      )}
                     </div>
 
                     <div className="flex items-center gap-1.5 self-end sm:self-auto">
@@ -800,6 +1333,17 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                           <option value="SET_DATE_TIME">Set Date/Time</option>
                           <option value="UPLOAD_FILE">Upload File (Direct Input)</option>
                         </optgroup>
+                        <optgroup label="Advanced Elements">
+                          <option value="SELECT_COMBOBOX_OPTION">Select Combobox Option</option>
+                          <option value="SET_SLIDER_VALUE">Set Slider Value</option>
+                          <option value="SET_CONTENTEDITABLE_TEXT">Set Contenteditable Text</option>
+                          <option value="FORMAT_RICH_TEXT">Format Rich Text</option>
+                          <option value="SELECT_CALENDAR_DATE">Select Calendar Date</option>
+                          <option value="INTERACT_TABLE_CELL">Interact Table Cell</option>
+                          <option value="EXPAND_TREE_NODE">Expand Tree Node</option>
+                          <option value="SELECT_TREE_NODE">Select Tree Node</option>
+                          <option value="SCROLL_TO_VIRTUAL_ITEM">Scroll to Virtual Item</option>
+                        </optgroup>
                         <optgroup label="Browser Lifecycle">
                           <option value="HANDLE_DIALOG">Handle Dialog (Alert / Confirm / Prompt)</option>
                           <option value="SELECT_FILE_CHOOSER">Select File Chooser (Custom / Hidden UI)</option>
@@ -810,15 +1354,24 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                           <option value="SWITCH_TO_PARENT_FRAME">Switch to Parent Frame</option>
                           <option value="DOWNLOAD_FILE">Download File</option>
                         </optgroup>
-                        <optgroup label="Assertion">
+                        <optgroup label="Assertion & Verification">
+                          <option value="VERIFY_ELEMENT_PRESENT">Verify Element Present</option>
+                          <option value="VERIFY_ELEMENT_NOT_PRESENT">Verify Element Not Present</option>
                           <option value="VERIFY_ELEMENT_VISIBLE">Verify Element Visible</option>
-                          <option value="VERIFY_TEXT">Verify Text (Contains)</option>
-                          <option value="VERIFY_TEXT_EQUALS">Verify Text Equals (Exact)</option>
+                          <option value="VERIFY_ELEMENT_NOT_VISIBLE">Verify Element Not Visible</option>
+                          <option value="VERIFY_ELEMENT_ENABLED">Verify Element Enabled</option>
+                          <option value="VERIFY_ELEMENT_DISABLED">Verify Element Disabled</option>
                           <option value="VERIFY_CHECKED">Verify Checked</option>
                           <option value="VERIFY_NOT_CHECKED">Verify Not Checked</option>
                           <option value="VERIFY_RADIO_SELECTED">Verify Radio Selected</option>
                           <option value="VERIFY_RADIO_NOT_SELECTED">Verify Radio Not Selected</option>
                           <option value="VERIFY_SELECTED_OPTION">Verify Selected Option(s)</option>
+                          <option value="VERIFY_TEXT">Verify Text</option>
+                          <option value="VERIFY_ATTRIBUTE">Verify Attribute</option>
+                          <option value="VERIFY_INPUT_VALUE">Verify Input Value</option>
+                          <option value="VERIFY_ELEMENT_COUNT">Verify Element Count</option>
+                          <option value="VERIFY_PAGE_TITLE">Verify Page Title</option>
+                          <option value="VERIFY_URL">Verify URL</option>
                         </optgroup>
                         <optgroup label="Synchronization & Waits">
                           <option value="WAIT_FOR_ELEMENT_VISIBLE">Wait for Element Visible</option>
@@ -834,6 +1387,12 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                           <option value="WAIT_FOR_PAGE_READINESS">Wait for Page Readiness</option>
                           <option value="WAIT_FOR_FUNCTION">Wait for Function (JS Predicate)</option>
                           <option value="WAIT_FOR_NETWORK_RESPONSE">Wait for Network Response</option>
+                        </optgroup>
+                        <optgroup label="Advanced Browser Capabilities">
+                          <option value="MOCK_NETWORK_RESPONSE">Mock Network Response</option>
+                          <option value="CLEAR_NETWORK_MOCKS">Clear Network Mocks</option>
+                          <option value="GRANT_PERMISSIONS">Grant Permissions</option>
+                          <option value="CLEAR_PERMISSIONS">Clear Permissions</option>
                         </optgroup>
                       </select>
                       <p className="text-[10px] text-slate-500 italic line-clamp-1">
@@ -1414,6 +1973,1104 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                         </div>
                       )}
 
+                      {step.action === 'SELECT_COMBOBOX_OPTION' && (
+                        <div className="space-y-2">
+                          <div className="grid grid-cols-2 gap-2">
+                            <div>
+                              <label className="block text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-1">
+                                Selection Mode
+                              </label>
+                              <select
+                                value={step.parameters?.selectionMode || 'SINGLE'}
+                                onChange={(e) =>
+                                  handleUpdateStep(idx, {
+                                    parameters: { ...step.parameters, selectionMode: e.target.value },
+                                  })
+                                }
+                                className="w-full px-2.5 py-1.5 bg-slate-900 border border-slate-700 rounded text-xs text-white focus:outline-none focus:border-brand-500"
+                              >
+                                <option value="SINGLE">Single Selection</option>
+                                <option value="MULTI">Multi-Selection (Tokens)</option>
+                                <option value="CLEAR_ALL">Clear All Selections</option>
+                                <option value="SELECT_ALL">Select All Options</option>
+                              </select>
+                            </div>
+                            <div>
+                              <label className="block text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-1">
+                                Search Query (Pre-filter)
+                              </label>
+                              <input
+                                type="text"
+                                value={step.parameters?.searchQuery ?? ''}
+                                onChange={(e) =>
+                                  handleUpdateStep(idx, {
+                                    parameters: { ...step.parameters, searchQuery: e.target.value },
+                                  })
+                                }
+                                placeholder="e.g. Calif"
+                                className="w-full px-2.5 py-1.5 bg-slate-900 border border-slate-700 rounded text-xs text-white placeholder-slate-600 focus:outline-none focus:border-brand-500"
+                              />
+                            </div>
+                          </div>
+
+                          {(step.parameters?.selectionMode === 'SINGLE' || !step.parameters?.selectionMode) && (
+                            <div className="grid grid-cols-3 gap-2">
+                              <div>
+                                <span className="text-[10px] text-slate-400">Option Text:</span>
+                                <input
+                                  type="text"
+                                  value={step.parameters?.optionText ?? ''}
+                                  onChange={(e) =>
+                                    handleUpdateStep(idx, {
+                                      parameters: { ...step.parameters, optionText: e.target.value },
+                                    })
+                                  }
+                                  placeholder="e.g. California"
+                                  className="w-full px-2 py-1 bg-slate-900 border border-slate-700 rounded text-xs text-white placeholder-slate-600 focus:outline-none focus:border-brand-500"
+                                />
+                              </div>
+                              <div>
+                                <span className="text-[10px] text-slate-400">Option Value:</span>
+                                <input
+                                  type="text"
+                                  value={step.parameters?.optionValue ?? ''}
+                                  onChange={(e) =>
+                                    handleUpdateStep(idx, {
+                                      parameters: { ...step.parameters, optionValue: e.target.value },
+                                    })
+                                  }
+                                  placeholder="e.g. CA"
+                                  className="w-full px-2 py-1 bg-slate-900 border border-slate-700 rounded text-xs text-white placeholder-slate-600 focus:outline-none focus:border-brand-500"
+                                />
+                              </div>
+                              <div>
+                                <span className="text-[10px] text-slate-400">Option Index (0-based):</span>
+                                <input
+                                  type="number"
+                                  min="0"
+                                  value={step.parameters?.optionIndex ?? ''}
+                                  onChange={(e) =>
+                                    handleUpdateStep(idx, {
+                                      parameters: {
+                                        ...step.parameters,
+                                        optionIndex: e.target.value === '' ? undefined : parseInt(e.target.value, 10),
+                                      },
+                                    })
+                                  }
+                                  placeholder="e.g. 0"
+                                  className="w-full px-2 py-1 bg-slate-900 border border-slate-700 rounded text-xs text-white placeholder-slate-600 focus:outline-none focus:border-brand-500"
+                                />
+                              </div>
+                            </div>
+                          )}
+
+                          {step.parameters?.selectionMode === 'MULTI' && (
+                            <div className="space-y-1">
+                              <span className="text-[10px] text-slate-400">Option Values or Labels (comma-separated):</span>
+                              <input
+                                type="text"
+                                value={Array.isArray(step.parameters?.optionValues) ? step.parameters.optionValues.join(', ') : (step.parameters?.optionText ?? '')}
+                                onChange={(e) => {
+                                  const raw = e.target.value;
+                                  const arr = raw.split(',').map((s: string) => s.trim()).filter((s: string) => s.length > 0);
+                                  handleUpdateStep(idx, {
+                                    parameters: {
+                                      ...step.parameters,
+                                      optionValues: arr.length > 0 ? arr : undefined,
+                                      optionText: arr.length === 1 ? arr[0] : undefined,
+                                    },
+                                  });
+                                }}
+                                placeholder="e.g. React, Vue, Angular"
+                                className="w-full px-2.5 py-1.5 bg-slate-900 border border-slate-700 rounded text-xs text-white placeholder-slate-600 focus:outline-none focus:border-brand-500"
+                              />
+                            </div>
+                          )}
+
+                          <div className="grid grid-cols-2 gap-2">
+                            <div>
+                              <span className="text-[10px] text-slate-400">Portal Root Selector (Optional):</span>
+                              <input
+                                type="text"
+                                value={step.parameters?.portalRoot ?? ''}
+                                onChange={(e) =>
+                                  handleUpdateStep(idx, {
+                                    parameters: { ...step.parameters, portalRoot: e.target.value },
+                                  })
+                                }
+                                placeholder="e.g. .MuiAutocomplete-popper, [role='listbox']"
+                                className="w-full px-2 py-1 bg-slate-900 border border-slate-700 rounded text-xs text-white placeholder-slate-600 focus:outline-none focus:border-brand-500"
+                              />
+                            </div>
+                            <div className="flex items-center gap-1 text-xs text-slate-300 pt-3">
+                              <span className="text-[10px] text-slate-400">Timeout:</span>
+                              <input
+                                type="number"
+                                min="500"
+                                step="500"
+                                value={step.parameters?.timeoutMs ?? 5000}
+                                onChange={(e) =>
+                                  handleUpdateStep(idx, {
+                                    parameters: { ...step.parameters, timeoutMs: parseInt(e.target.value, 10) || 5000 },
+                                  })
+                                }
+                                className="w-20 px-1.5 py-0.5 bg-slate-900 border border-slate-700 rounded text-xs text-white text-center focus:outline-none focus:border-brand-500"
+                              />
+                              <span className="text-slate-500 text-[10px]">ms</span>
+                            </div>
+                          </div>
+
+                          <div className="flex items-center gap-4 pt-1">
+                            <label className="flex items-center gap-1.5 text-xs text-slate-300 cursor-pointer">
+                              <input
+                                type="checkbox"
+                                checked={Boolean(step.parameters?.exactMatch)}
+                                onChange={(e) =>
+                                  handleUpdateStep(idx, {
+                                    parameters: { ...step.parameters, exactMatch: e.target.checked },
+                                  })
+                                }
+                                className="rounded border-slate-700 bg-slate-900 text-brand-500 focus:ring-0"
+                              />
+                              <span>Exact Match</span>
+                            </label>
+
+                            <label className="flex items-center gap-1.5 text-xs text-slate-300 cursor-pointer">
+                              <input
+                                type="checkbox"
+                                checked={step.parameters?.closeAfterSelect !== false}
+                                onChange={(e) =>
+                                  handleUpdateStep(idx, {
+                                    parameters: { ...step.parameters, closeAfterSelect: e.target.checked },
+                                  })
+                                }
+                                className="rounded border-slate-700 bg-slate-900 text-brand-500 focus:ring-0"
+                              />
+                              <span>Close After Select</span>
+                            </label>
+
+                            {step.parameters?.selectionMode === 'MULTI' && (
+                              <label className="flex items-center gap-1.5 text-xs text-slate-300 cursor-pointer">
+                                <input
+                                  type="checkbox"
+                                  checked={Boolean(step.parameters?.preserveExisting)}
+                                  onChange={(e) =>
+                                    handleUpdateStep(idx, {
+                                      parameters: { ...step.parameters, preserveExisting: e.target.checked },
+                                    })
+                                  }
+                                  className="rounded border-slate-700 bg-slate-900 text-brand-500 focus:ring-0"
+                                />
+                                <span>Preserve Existing Selections</span>
+                              </label>
+                            )}
+                          </div>
+                        </div>
+                      )}
+
+                      {step.action === 'SET_SLIDER_VALUE' && (
+                        <div className="space-y-2">
+                          <div className="grid grid-cols-2 gap-2">
+                            <div>
+                              <label className="block text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-1">
+                                Target Value <span className="text-red-400">*</span>
+                              </label>
+                              <input
+                                type="number"
+                                step="any"
+                                value={step.parameters?.value ?? ''}
+                                onChange={(e) =>
+                                  handleUpdateStep(idx, {
+                                    parameters: { ...step.parameters, value: e.target.value === '' ? '' : parseFloat(e.target.value) },
+                                  })
+                                }
+                                placeholder="e.g. 50"
+                                className="w-full px-2.5 py-1.5 bg-slate-900 border border-slate-700 rounded text-xs text-white placeholder-slate-600 focus:outline-none focus:border-brand-500"
+                              />
+                            </div>
+                            <div>
+                              <label className="block text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-1">
+                                Handle Target
+                              </label>
+                              <select
+                                value={step.parameters?.handle || 'PRIMARY'}
+                                onChange={(e) =>
+                                  handleUpdateStep(idx, {
+                                    parameters: { ...step.parameters, handle: e.target.value },
+                                  })
+                                }
+                                className="w-full px-2.5 py-1.5 bg-slate-900 border border-slate-700 rounded text-xs text-white focus:outline-none focus:border-brand-500"
+                              >
+                                <option value="PRIMARY">PRIMARY (Default Single Handle)</option>
+                                <option value="START">START (Range Minimum / Start)</option>
+                                <option value="END">END (Range Maximum / End)</option>
+                              </select>
+                            </div>
+                          </div>
+
+                          <div className="grid grid-cols-3 gap-2">
+                            <div>
+                              <span className="text-[10px] text-slate-400">Interaction Mode:</span>
+                              <select
+                                value={step.parameters?.interactionMode || 'AUTO'}
+                                onChange={(e) =>
+                                  handleUpdateStep(idx, {
+                                    parameters: { ...step.parameters, interactionMode: e.target.value },
+                                  })
+                                }
+                                className="w-full px-2 py-1 bg-slate-900 border border-slate-700 rounded text-xs text-white focus:outline-none focus:border-brand-500"
+                              >
+                                <option value="AUTO">AUTO (Drag + Nudge Refinement)</option>
+                                <option value="DRAG">DRAG (Pointer Drag Only)</option>
+                                <option value="KEYBOARD">KEYBOARD (Arrow Keys Only)</option>
+                                <option value="VALUE_PROPERTY">VALUE_PROPERTY (DOM Input)</option>
+                              </select>
+                            </div>
+                            <div>
+                              <span className="text-[10px] text-slate-400">Tolerance:</span>
+                              <input
+                                type="number"
+                                step="any"
+                                min="0"
+                                value={step.parameters?.tolerance ?? 0.001}
+                                onChange={(e) =>
+                                  handleUpdateStep(idx, {
+                                    parameters: {
+                                      ...step.parameters,
+                                      tolerance: e.target.value === '' ? undefined : parseFloat(e.target.value),
+                                    },
+                                  })
+                                }
+                                placeholder="0.001"
+                                className="w-full px-2 py-1 bg-slate-900 border border-slate-700 rounded text-xs text-white placeholder-slate-600 focus:outline-none focus:border-brand-500"
+                              />
+                            </div>
+                            <div>
+                              <span className="text-[10px] text-slate-400">Timeout:</span>
+                              <div className="flex items-center gap-1">
+                                <input
+                                  type="number"
+                                  min="500"
+                                  step="500"
+                                  value={step.parameters?.timeoutMs ?? 5000}
+                                  onChange={(e) =>
+                                    handleUpdateStep(idx, {
+                                      parameters: { ...step.parameters, timeoutMs: parseInt(e.target.value, 10) || 5000 },
+                                    })
+                                  }
+                                  className="w-full px-2 py-1 bg-slate-900 border border-slate-700 rounded text-xs text-white text-center focus:outline-none focus:border-brand-500"
+                                />
+                                <span className="text-slate-500 text-[10px]">ms</span>
+                              </div>
+                            </div>
+                          </div>
+
+                          <div className="pt-1">
+                            <label className="flex items-center gap-1.5 text-xs text-slate-300 cursor-pointer">
+                              <input
+                                type="checkbox"
+                                checked={Boolean(step.parameters?.relative)}
+                                onChange={(e) =>
+                                  handleUpdateStep(idx, {
+                                    parameters: { ...step.parameters, relative: e.target.checked },
+                                  })
+                                }
+                                className="rounded border-slate-700 bg-slate-900 text-brand-500 focus:ring-0"
+                              />
+                              <span>Relative Delta Adjustment (offset from current value)</span>
+                            </label>
+                          </div>
+                        </div>
+                      )}
+
+                      {step.action === 'SET_CONTENTEDITABLE_TEXT' && (
+                        <div className="space-y-2">
+                          <div className="grid grid-cols-2 gap-2">
+                            <div>
+                              <label className="block text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-1">
+                                Text Insertion Mode
+                              </label>
+                              <select
+                                value={step.parameters?.mode || 'REPLACE'}
+                                onChange={(e) =>
+                                  handleUpdateStep(idx, {
+                                    parameters: { ...step.parameters, mode: e.target.value },
+                                  })
+                                }
+                                className="w-full px-2.5 py-1.5 bg-slate-900 border border-slate-700 rounded text-xs text-white focus:outline-none focus:border-brand-500"
+                              >
+                                <option value="REPLACE">REPLACE (Overwrite entire content)</option>
+                                <option value="APPEND">APPEND (Add at end)</option>
+                                <option value="PREPEND">PREPEND (Add at beginning)</option>
+                                <option value="CLEAR">CLEAR (Empty editor)</option>
+                                <option value="INSERT_HTML">INSERT_HTML (Insert sanitized markup)</option>
+                              </select>
+                            </div>
+                            <div className="grid grid-cols-2 gap-2">
+                              <div>
+                                <label className="block text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-1">
+                                  Typing Delay (ms)
+                                </label>
+                                <input
+                                  type="number"
+                                  min="0"
+                                  max="1000"
+                                  value={step.parameters?.typingDelayMs ?? 0}
+                                  onChange={(e) =>
+                                    handleUpdateStep(idx, {
+                                      parameters: { ...step.parameters, typingDelayMs: parseInt(e.target.value, 10) || 0 },
+                                    })
+                                  }
+                                  placeholder="0"
+                                  className="w-full px-2.5 py-1.5 bg-slate-900 border border-slate-700 rounded text-xs text-white placeholder-slate-600 focus:outline-none focus:border-brand-500"
+                                />
+                              </div>
+                              <div>
+                                <label className="block text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-1">
+                                  Timeout (ms)
+                                </label>
+                                <input
+                                  type="number"
+                                  min="500"
+                                  step="500"
+                                  value={step.parameters?.timeoutMs ?? 5000}
+                                  onChange={(e) =>
+                                    handleUpdateStep(idx, {
+                                      parameters: { ...step.parameters, timeoutMs: parseInt(e.target.value, 10) || 5000 },
+                                    })
+                                  }
+                                  className="w-full px-2.5 py-1.5 bg-slate-900 border border-slate-700 rounded text-xs text-white placeholder-slate-600 focus:outline-none focus:border-brand-500"
+                                />
+                              </div>
+                            </div>
+                          </div>
+
+                          {step.parameters?.mode !== 'CLEAR' && step.parameters?.mode !== 'INSERT_HTML' && (
+                            <div>
+                              <label className="block text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-1">
+                                Text to Enter
+                              </label>
+                              <textarea
+                                rows={2}
+                                value={step.parameters?.text ?? ''}
+                                onChange={(e) =>
+                                  handleUpdateStep(idx, {
+                                    parameters: { ...step.parameters, text: e.target.value },
+                                  })
+                                }
+                                placeholder="Enter contenteditable text (supports ${var} interpolation)..."
+                                className="w-full px-2.5 py-1.5 bg-slate-900 border border-slate-700 rounded text-xs text-white placeholder-slate-600 focus:outline-none focus:border-brand-500"
+                              />
+                            </div>
+                          )}
+
+                          {step.parameters?.mode === 'INSERT_HTML' && (
+                            <div>
+                              <label className="block text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-1">
+                                HTML Markup (Sanitized Whitelist)
+                              </label>
+                              <textarea
+                                rows={3}
+                                value={step.parameters?.html ?? ''}
+                                onChange={(e) =>
+                                  handleUpdateStep(idx, {
+                                    parameters: { ...step.parameters, html: e.target.value },
+                                  })
+                                }
+                                placeholder="e.g. <p><strong>Important:</strong> item list</p>"
+                                className="w-full px-2.5 py-1.5 bg-slate-900 border border-slate-700 rounded text-xs text-white font-mono placeholder-slate-600 focus:outline-none focus:border-brand-500"
+                              />
+                            </div>
+                          )}
+
+                          <div className="flex items-center gap-4 pt-1">
+                            <label className="flex items-center gap-1.5 text-xs text-slate-300 cursor-pointer">
+                              <input
+                                type="checkbox"
+                                checked={Boolean(step.parameters?.clearBefore)}
+                                onChange={(e) =>
+                                  handleUpdateStep(idx, {
+                                    parameters: { ...step.parameters, clearBefore: e.target.checked },
+                                  })
+                                }
+                                className="rounded border-slate-700 bg-slate-900 text-brand-500 focus:ring-0"
+                              />
+                              <span>Clear Before Typing</span>
+                            </label>
+                            <label className="flex items-center gap-1.5 text-xs text-slate-300 cursor-pointer">
+                              <input
+                                type="checkbox"
+                                checked={Boolean(step.parameters?.pressEnterAfter)}
+                                onChange={(e) =>
+                                  handleUpdateStep(idx, {
+                                    parameters: { ...step.parameters, pressEnterAfter: e.target.checked },
+                                  })
+                                }
+                                className="rounded border-slate-700 bg-slate-900 text-brand-500 focus:ring-0"
+                              />
+                              <span>Press Enter After</span>
+                            </label>
+                          </div>
+                        </div>
+                      )}
+
+                      {step.action === 'FORMAT_RICH_TEXT' && (
+                        <div className="space-y-2">
+                          <div className="grid grid-cols-2 gap-2">
+                            <div>
+                              <label className="block text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-1">
+                                Formatting Command <span className="text-red-400">*</span>
+                              </label>
+                              <select
+                                value={step.parameters?.command || 'BOLD'}
+                                onChange={(e) =>
+                                  handleUpdateStep(idx, {
+                                    parameters: { ...step.parameters, command: e.target.value },
+                                  })
+                                }
+                                className="w-full px-2.5 py-1.5 bg-slate-900 border border-slate-700 rounded text-xs text-white focus:outline-none focus:border-brand-500"
+                              >
+                                <option value="BOLD">BOLD (Control+B / Toolbar / API)</option>
+                                <option value="ITALIC">ITALIC (Control+I / Toolbar / API)</option>
+                                <option value="UNDERLINE">UNDERLINE (Control+U / Toolbar / API)</option>
+                                <option value="STRIKETHROUGH">STRIKETHROUGH</option>
+                                <option value="ORDERED_LIST">ORDERED_LIST (Numbered List)</option>
+                                <option value="UNORDERED_LIST">UNORDERED_LIST (Bullet List)</option>
+                                <option value="CLEAR_FORMAT">CLEAR_FORMAT (Remove Formatting)</option>
+                                <option value="LINK">LINK (Insert Hyperlink)</option>
+                              </select>
+                            </div>
+                            <div>
+                              <span className="text-[10px] text-slate-400">Timeout:</span>
+                              <div className="flex items-center gap-1 pt-1">
+                                <input
+                                  type="number"
+                                  min="500"
+                                  step="500"
+                                  value={step.parameters?.timeoutMs ?? 5000}
+                                  onChange={(e) =>
+                                    handleUpdateStep(idx, {
+                                      parameters: { ...step.parameters, timeoutMs: parseInt(e.target.value, 10) || 5000 },
+                                    })
+                                  }
+                                  className="w-full px-2 py-1 bg-slate-900 border border-slate-700 rounded text-xs text-white text-center focus:outline-none focus:border-brand-500"
+                                />
+                                <span className="text-slate-500 text-[10px]">ms</span>
+                              </div>
+                            </div>
+                          </div>
+
+                          {step.parameters?.command === 'LINK' && (
+                            <div>
+                              <label className="block text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-1">
+                                Target Link URL <span className="text-red-400">*</span>
+                              </label>
+                              <input
+                                type="text"
+                                value={step.parameters?.linkUrl ?? ''}
+                                onChange={(e) =>
+                                  handleUpdateStep(idx, {
+                                    parameters: { ...step.parameters, linkUrl: e.target.value },
+                                  })
+                                }
+                                placeholder="https://example.com"
+                                className="w-full px-2.5 py-1.5 bg-slate-900 border border-slate-700 rounded text-xs text-white placeholder-slate-600 focus:outline-none focus:border-brand-500"
+                              />
+                            </div>
+                          )}
+
+                          <div className="pt-1">
+                            <label className="flex items-center gap-1.5 text-xs text-slate-300 cursor-pointer">
+                              <input
+                                type="checkbox"
+                                checked={step.parameters?.selectAll !== false}
+                                onChange={(e) =>
+                                  handleUpdateStep(idx, {
+                                    parameters: { ...step.parameters, selectAll: e.target.checked },
+                                  })
+                                }
+                                className="rounded border-slate-700 bg-slate-900 text-brand-500 focus:ring-0"
+                              />
+                              <span>Select Entire Editor (apply formatting to all contents)</span>
+                            </label>
+                          </div>
+                        </div>
+                      )}
+
+                      {step.action === 'SELECT_CALENDAR_DATE' && (
+                        <div className="space-y-2">
+                          <div className="grid grid-cols-2 gap-2">
+                            <div>
+                              <label className="block text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-1">
+                                Target Date (YYYY-MM-DD) <span className="text-red-400">*</span>
+                              </label>
+                              <input
+                                type="text"
+                                value={step.parameters?.date ?? ''}
+                                onChange={(e) =>
+                                  handleUpdateStep(idx, {
+                                    parameters: { ...step.parameters, date: e.target.value },
+                                  })
+                                }
+                                placeholder="YYYY-MM-DD"
+                                className="w-full px-2.5 py-1.5 bg-slate-900 border border-slate-700 rounded text-xs text-white placeholder-slate-600 focus:outline-none focus:border-brand-500"
+                              />
+                            </div>
+                            <div>
+                              <label className="block text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-1">
+                                Range End Date (Optional)
+                              </label>
+                              <input
+                                type="text"
+                                value={step.parameters?.endDate ?? ''}
+                                onChange={(e) =>
+                                  handleUpdateStep(idx, {
+                                    parameters: { ...step.parameters, endDate: e.target.value || undefined },
+                                  })
+                                }
+                                placeholder="YYYY-MM-DD"
+                                className="w-full px-2.5 py-1.5 bg-slate-900 border border-slate-700 rounded text-xs text-white placeholder-slate-600 focus:outline-none focus:border-brand-500"
+                              />
+                            </div>
+                          </div>
+
+                          <div className="grid grid-cols-3 gap-2">
+                            <div>
+                              <span className="text-[10px] text-slate-400">Interaction Mode:</span>
+                              <select
+                                value={step.parameters?.interactionMode || 'AUTO'}
+                                onChange={(e) =>
+                                  handleUpdateStep(idx, {
+                                    parameters: { ...step.parameters, interactionMode: e.target.value },
+                                  })
+                                }
+                                className="w-full px-2 py-1 bg-slate-900 border border-slate-700 rounded text-xs text-white focus:outline-none focus:border-brand-500"
+                              >
+                                <option value="AUTO">AUTO (Native or Calendar Popover)</option>
+                                <option value="CALENDAR_ONLY">CALENDAR_ONLY (Popover Traversal Only)</option>
+                                <option value="DIRECT_ONLY">DIRECT_ONLY (Direct Value Set)</option>
+                              </select>
+                            </div>
+                            <div>
+                              <span className="text-[10px] text-slate-400">Format Pattern:</span>
+                              <input
+                                type="text"
+                                value={step.parameters?.format ?? ''}
+                                onChange={(e) =>
+                                  handleUpdateStep(idx, {
+                                    parameters: { ...step.parameters, format: e.target.value || undefined },
+                                  })
+                                }
+                                placeholder="YYYY-MM-DD"
+                                className="w-full px-2 py-1 bg-slate-900 border border-slate-700 rounded text-xs text-white placeholder-slate-600 focus:outline-none focus:border-brand-500"
+                              />
+                            </div>
+                            <div>
+                              <span className="text-[10px] text-slate-400">Timeout:</span>
+                              <div className="flex items-center gap-1">
+                                <input
+                                  type="number"
+                                  min="500"
+                                  step="500"
+                                  value={step.parameters?.timeoutMs ?? 5000}
+                                  onChange={(e) =>
+                                    handleUpdateStep(idx, {
+                                      parameters: { ...step.parameters, timeoutMs: parseInt(e.target.value, 10) || 5000 },
+                                    })
+                                  }
+                                  className="w-full px-2 py-1 bg-slate-900 border border-slate-700 rounded text-xs text-white text-center focus:outline-none focus:border-brand-500"
+                                />
+                                <span className="text-slate-500 text-[10px]">ms</span>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      )}
+
+                      {step.action === 'INTERACT_TABLE_CELL' && (
+                        <div className="space-y-2">
+                          <div className="grid grid-cols-4 gap-2">
+                            <div>
+                              <span className="text-[10px] text-slate-400">Operation:</span>
+                              <select
+                                value={step.parameters?.operation || 'CLICK'}
+                                onChange={(e) =>
+                                  handleUpdateStep(idx, {
+                                    parameters: { ...step.parameters, operation: e.target.value },
+                                  })
+                                }
+                                className="w-full px-2 py-1 bg-slate-900 border border-slate-700 rounded text-xs text-white focus:outline-none focus:border-brand-500"
+                              >
+                                <option value="CLICK">CLICK</option>
+                                <option value="DOUBLE_CLICK">DOUBLE_CLICK</option>
+                                <option value="RIGHT_CLICK">RIGHT_CLICK</option>
+                                <option value="HOVER">HOVER</option>
+                                <option value="SET_VALUE">SET_VALUE</option>
+                                <option value="CLEAR">CLEAR</option>
+                                <option value="VERIFY_VALUE">VERIFY_VALUE</option>
+                                <option value="SELECT_ROW">SELECT_ROW</option>
+                                <option value="READ">READ</option>
+                              </select>
+                            </div>
+                            <div>
+                              <span className="text-[10px] text-slate-400">Column Header:</span>
+                              <input
+                                type="text"
+                                value={step.parameters?.columnHeader ?? ''}
+                                onChange={(e) =>
+                                  handleUpdateStep(idx, {
+                                    parameters: { ...step.parameters, columnHeader: e.target.value },
+                                  })
+                                }
+                                placeholder="Status, User, etc."
+                                className="w-full px-2 py-1 bg-slate-900 border border-slate-700 rounded text-xs text-white placeholder-slate-600 focus:outline-none focus:border-brand-500"
+                              />
+                            </div>
+                            <div>
+                              <span className="text-[10px] text-slate-400">Column Index:</span>
+                              <input
+                                type="number"
+                                min="0"
+                                value={step.parameters?.columnIndex ?? ''}
+                                onChange={(e) =>
+                                  handleUpdateStep(idx, {
+                                    parameters: { ...step.parameters, columnIndex: e.target.value !== '' ? parseInt(e.target.value, 10) : undefined },
+                                  })
+                                }
+                                placeholder="0, 1, 2..."
+                                className="w-full px-2 py-1 bg-slate-900 border border-slate-700 rounded text-xs text-white placeholder-slate-600 focus:outline-none focus:border-brand-500"
+                              />
+                            </div>
+                            <div>
+                              <span className="text-[10px] text-slate-400">Timeout:</span>
+                              <div className="flex items-center gap-1">
+                                <input
+                                  type="number"
+                                  min="500"
+                                  step="500"
+                                  value={step.parameters?.timeoutMs ?? 5000}
+                                  onChange={(e) =>
+                                    handleUpdateStep(idx, {
+                                      parameters: { ...step.parameters, timeoutMs: parseInt(e.target.value, 10) || 5000 },
+                                    })
+                                  }
+                                  className="w-full px-2 py-1 bg-slate-900 border border-slate-700 rounded text-xs text-white text-center focus:outline-none focus:border-brand-500"
+                                />
+                                <span className="text-slate-500 text-[10px]">ms</span>
+                              </div>
+                            </div>
+                          </div>
+
+                          <div className="grid grid-cols-4 gap-2">
+                            <div>
+                              <span className="text-[10px] text-slate-400">Row Index (0-based):</span>
+                              <input
+                                type="number"
+                                min="0"
+                                value={step.parameters?.rowIndex ?? ''}
+                                onChange={(e) =>
+                                  handleUpdateStep(idx, {
+                                    parameters: { ...step.parameters, rowIndex: e.target.value !== '' ? parseInt(e.target.value, 10) : undefined },
+                                  })
+                                }
+                                placeholder="0, 1, 2..."
+                                className="w-full px-2 py-1 bg-slate-900 border border-slate-700 rounded text-xs text-white placeholder-slate-600 focus:outline-none focus:border-brand-500"
+                              />
+                            </div>
+                            <div>
+                              <span className="text-[10px] text-slate-400">Or Row Key:</span>
+                              <input
+                                type="text"
+                                value={step.parameters?.rowKey ?? ''}
+                                onChange={(e) =>
+                                  handleUpdateStep(idx, {
+                                    parameters: { ...step.parameters, rowKey: e.target.value || undefined },
+                                  })
+                                }
+                                placeholder="row-42, key_10..."
+                                className="w-full px-2 py-1 bg-slate-900 border border-slate-700 rounded text-xs text-white placeholder-slate-600 focus:outline-none focus:border-brand-500"
+                              />
+                            </div>
+                            <div>
+                              <span className="text-[10px] text-slate-400">Or Match Column:</span>
+                              <input
+                                type="text"
+                                value={step.parameters?.rowMatchColumn ?? ''}
+                                onChange={(e) =>
+                                  handleUpdateStep(idx, {
+                                    parameters: { ...step.parameters, rowMatchColumn: e.target.value || undefined },
+                                  })
+                                }
+                                placeholder="Email, ID, etc."
+                                className="w-full px-2 py-1 bg-slate-900 border border-slate-700 rounded text-xs text-white placeholder-slate-600 focus:outline-none focus:border-brand-500"
+                              />
+                            </div>
+                            <div>
+                              <span className="text-[10px] text-slate-400">Match Value:</span>
+                              <input
+                                type="text"
+                                value={step.parameters?.rowMatchValue ?? ''}
+                                onChange={(e) =>
+                                  handleUpdateStep(idx, {
+                                    parameters: { ...step.parameters, rowMatchValue: e.target.value || undefined },
+                                  })
+                                }
+                                placeholder="user@example.com"
+                                className="w-full px-2 py-1 bg-slate-900 border border-slate-700 rounded text-xs text-white placeholder-slate-600 focus:outline-none focus:border-brand-500"
+                              />
+                            </div>
+                          </div>
+
+                          {(step.parameters?.operation === 'SET_VALUE' || step.parameters?.operation === 'VERIFY_VALUE') && (
+                            <div className="grid grid-cols-2 gap-2">
+                              <div>
+                                <span className="text-[10px] text-slate-400">Cell Value / Expected:</span>
+                                <input
+                                  type="text"
+                                  value={step.parameters?.cellValue ?? ''}
+                                  onChange={(e) =>
+                                    handleUpdateStep(idx, {
+                                      parameters: { ...step.parameters, cellValue: e.target.value },
+                                    })
+                                  }
+                                  placeholder="New cell value"
+                                  className="w-full px-2 py-1 bg-slate-900 border border-slate-700 rounded text-xs text-white placeholder-slate-600 focus:outline-none focus:border-brand-500"
+                                />
+                              </div>
+                              <div>
+                                <span className="text-[10px] text-slate-400">Commit Mode:</span>
+                                <select
+                                  value={step.parameters?.commitMode || 'AUTO'}
+                                  onChange={(e) =>
+                                    handleUpdateStep(idx, {
+                                      parameters: { ...step.parameters, commitMode: e.target.value },
+                                    })
+                                  }
+                                  className="w-full px-2 py-1 bg-slate-900 border border-slate-700 rounded text-xs text-white focus:outline-none focus:border-brand-500"
+                                >
+                                  <option value="AUTO">AUTO (Enter & Blur)</option>
+                                  <option value="ENTER">ENTER</option>
+                                  <option value="TAB">TAB</option>
+                                  <option value="BLUR">BLUR</option>
+                                  <option value="CLICK_OUTSIDE">CLICK_OUTSIDE</option>
+                                  <option value="SUBMIT">SUBMIT</option>
+                                  <option value="ESCAPE">ESCAPE</option>
+                                  <option value="CANCEL">CANCEL</option>
+                                  <option value="NONE">NONE</option>
+                                </select>
+                              </div>
+                            </div>
+                          )}
+                        </div>
+                      )}
+
+                      {step.action === 'EXPAND_TREE_NODE' && (
+                        <div className="space-y-2">
+                          <div>
+                            <label className="block text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-1">
+                              Node Path (Hierarchy) <span className="text-red-400">*</span>
+                            </label>
+                            <input
+                              type="text"
+                              value={
+                                Array.isArray(step.parameters?.nodePath)
+                                  ? step.parameters.nodePath.join(' > ')
+                                  : (step.parameters?.nodePath ?? '')
+                              }
+                              onChange={(e) => {
+                                handleUpdateStep(idx, {
+                                  parameters: { ...step.parameters, nodePath: e.target.value },
+                                });
+                              }}
+                              onBlur={(e) => {
+                                const val = e.target.value.trim();
+                                if (val) {
+                                  const parts = val.includes(' > ') ? val.split(' > ') : (val.includes('/') ? val.split('/') : (val.includes('>') ? val.split('>') : [val]));
+                                  handleUpdateStep(idx, {
+                                    parameters: { ...step.parameters, nodePath: parts.map((s: string) => s.trim()).filter(Boolean) },
+                                  });
+                                }
+                              }}
+                              placeholder="Applications > Administration > Users"
+                              className="w-full px-2.5 py-1.5 bg-slate-900 border border-slate-700 rounded text-xs text-white placeholder-slate-600 focus:outline-none focus:border-brand-500 font-mono"
+                            />
+                            <span className="text-[10px] text-slate-500">Separate path levels with &gt; or /</span>
+                          </div>
+
+                          <div className="grid grid-cols-3 gap-2">
+                            <div>
+                              <span className="text-[10px] text-slate-400">Desired State:</span>
+                              <select
+                                value={step.parameters?.desiredState || (step.parameters?.collapsed ? 'COLLAPSE' : 'EXPAND')}
+                                onChange={(e) =>
+                                  handleUpdateStep(idx, {
+                                    parameters: { ...step.parameters, desiredState: e.target.value, collapsed: e.target.value === 'COLLAPSE' },
+                                  })
+                                }
+                                className="w-full px-2 py-1 bg-slate-900 border border-slate-700 rounded text-xs text-white focus:outline-none focus:border-brand-500"
+                              >
+                                <option value="EXPAND">EXPAND (Ensure Expanded)</option>
+                                <option value="COLLAPSE">COLLAPSE (Ensure Collapsed)</option>
+                                <option value="TOGGLE">TOGGLE</option>
+                              </select>
+                            </div>
+                            <div>
+                              <span className="text-[10px] text-slate-400">Lazy Load Timeout:</span>
+                              <div className="flex items-center gap-1">
+                                <input
+                                  type="number"
+                                  min="500"
+                                  step="500"
+                                  value={step.parameters?.lazyLoadTimeoutMs ?? 5000}
+                                  onChange={(e) =>
+                                    handleUpdateStep(idx, {
+                                      parameters: { ...step.parameters, lazyLoadTimeoutMs: parseInt(e.target.value, 10) || 5000 },
+                                    })
+                                  }
+                                  className="w-full px-2 py-1 bg-slate-900 border border-slate-700 rounded text-xs text-white text-center focus:outline-none focus:border-brand-500"
+                                />
+                                <span className="text-slate-500 text-[10px]">ms</span>
+                              </div>
+                            </div>
+                            <div>
+                              <span className="text-[10px] text-slate-400">Timeout:</span>
+                              <div className="flex items-center gap-1">
+                                <input
+                                  type="number"
+                                  min="500"
+                                  step="500"
+                                  value={step.parameters?.timeoutMs ?? 5000}
+                                  onChange={(e) =>
+                                    handleUpdateStep(idx, {
+                                      parameters: { ...step.parameters, timeoutMs: parseInt(e.target.value, 10) || 5000 },
+                                    })
+                                  }
+                                  className="w-full px-2 py-1 bg-slate-900 border border-slate-700 rounded text-xs text-white text-center focus:outline-none focus:border-brand-500"
+                                />
+                                <span className="text-slate-500 text-[10px]">ms</span>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      )}
+
+                      {step.action === 'SELECT_TREE_NODE' && (
+                        <div className="space-y-2">
+                          <div>
+                            <label className="block text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-1">
+                              Node Path to Target Leaf <span className="text-red-400">*</span>
+                            </label>
+                            <input
+                              type="text"
+                              value={
+                                Array.isArray(step.parameters?.nodePath)
+                                  ? step.parameters.nodePath.join(' > ')
+                                  : (step.parameters?.nodePath ?? '')
+                              }
+                              onChange={(e) => {
+                                handleUpdateStep(idx, {
+                                  parameters: { ...step.parameters, nodePath: e.target.value },
+                                });
+                              }}
+                              onBlur={(e) => {
+                                const val = e.target.value.trim();
+                                if (val) {
+                                  const parts = val.includes(' > ') ? val.split(' > ') : (val.includes('/') ? val.split('/') : (val.includes('>') ? val.split('>') : [val]));
+                                  handleUpdateStep(idx, {
+                                    parameters: { ...step.parameters, nodePath: parts.map((s: string) => s.trim()).filter(Boolean) },
+                                  });
+                                }
+                              }}
+                              placeholder="Applications > Administration > User.txt"
+                              className="w-full px-2.5 py-1.5 bg-slate-900 border border-slate-700 rounded text-xs text-white placeholder-slate-600 focus:outline-none focus:border-brand-500 font-mono"
+                            />
+                            <span className="text-[10px] text-slate-500">Separate path levels with &gt; or /</span>
+                          </div>
+
+                          <div className="grid grid-cols-2 gap-2">
+                            <div>
+                              <span className="text-[10px] text-slate-400">Selection Mode:</span>
+                              <select
+                                value={step.parameters?.selectionMode || 'SELECT'}
+                                onChange={(e) =>
+                                  handleUpdateStep(idx, {
+                                    parameters: { ...step.parameters, selectionMode: e.target.value },
+                                  })
+                                }
+                                className="w-full px-2 py-1 bg-slate-900 border border-slate-700 rounded text-xs text-white focus:outline-none focus:border-brand-500"
+                              >
+                                <option value="SELECT">SELECT (Single Selection)</option>
+                                <option value="SINGLE">SINGLE</option>
+                                <option value="MULTI">MULTI</option>
+                                <option value="DESELECT">DESELECT</option>
+                                <option value="TOGGLE">TOGGLE</option>
+                                <option value="CHECK">CHECK (Checkbox)</option>
+                                <option value="UNCHECK">UNCHECK (Checkbox)</option>
+                                <option value="DOUBLE_CLICK">DOUBLE_CLICK</option>
+                              </select>
+                            </div>
+                            <div>
+                              <span className="text-[10px] text-slate-400">Timeout:</span>
+                              <div className="flex items-center gap-1">
+                                <input
+                                  type="number"
+                                  min="500"
+                                  step="500"
+                                  value={step.parameters?.timeoutMs ?? 5000}
+                                  onChange={(e) =>
+                                    handleUpdateStep(idx, {
+                                      parameters: { ...step.parameters, timeoutMs: parseInt(e.target.value, 10) || 5000 },
+                                    })
+                                  }
+                                  className="w-full px-2 py-1 bg-slate-900 border border-slate-700 rounded text-xs text-white text-center focus:outline-none focus:border-brand-500"
+                                />
+                                <span className="text-slate-500 text-[10px]">ms</span>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      )}
+
+                      {step.action === 'SCROLL_TO_VIRTUAL_ITEM' && (
+                        <div className="space-y-2">
+                          <div className="grid grid-cols-3 gap-2">
+                            <div>
+                              <label className="block text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-1">
+                                Target Item Text
+                              </label>
+                              <input
+                                type="text"
+                                value={step.parameters?.targetText ?? ''}
+                                onChange={(e) =>
+                                  handleUpdateStep(idx, {
+                                    parameters: { ...step.parameters, targetText: e.target.value || undefined, targetSelector: undefined, itemKey: undefined },
+                                  })
+                                }
+                                placeholder="Item #50"
+                                className="w-full px-2.5 py-1.5 bg-slate-900 border border-slate-700 rounded text-xs text-white placeholder-slate-600 focus:outline-none focus:border-brand-500"
+                              />
+                            </div>
+                            <div>
+                              <label className="block text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-1">
+                                Or Target Selector
+                              </label>
+                              <input
+                                type="text"
+                                value={step.parameters?.targetSelector ?? ''}
+                                onChange={(e) =>
+                                  handleUpdateStep(idx, {
+                                    parameters: { ...step.parameters, targetSelector: e.target.value || undefined, targetText: undefined, itemKey: undefined },
+                                  })
+                                }
+                                placeholder="[data-testid='row-50']"
+                                className="w-full px-2.5 py-1.5 bg-slate-900 border border-slate-700 rounded text-xs text-white placeholder-slate-600 focus:outline-none focus:border-brand-500"
+                              />
+                            </div>
+                            <div>
+                              <label className="block text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-1">
+                                Or Item Key
+                              </label>
+                              <input
+                                type="text"
+                                value={step.parameters?.itemKey ?? ''}
+                                onChange={(e) =>
+                                  handleUpdateStep(idx, {
+                                    parameters: { ...step.parameters, itemKey: e.target.value || undefined, targetText: undefined, targetSelector: undefined },
+                                  })
+                                }
+                                placeholder="item-50"
+                                className="w-full px-2.5 py-1.5 bg-slate-900 border border-slate-700 rounded text-xs text-white placeholder-slate-600 focus:outline-none focus:border-brand-500"
+                              />
+                            </div>
+                          </div>
+
+                          <div className="grid grid-cols-5 gap-2">
+                            <div>
+                              <span className="text-[10px] text-slate-400">Direction:</span>
+                              <select
+                                value={step.parameters?.direction || 'DOWN'}
+                                onChange={(e) =>
+                                  handleUpdateStep(idx, {
+                                    parameters: { ...step.parameters, direction: e.target.value },
+                                  })
+                                }
+                                className="w-full px-2 py-1 bg-slate-900 border border-slate-700 rounded text-xs text-white focus:outline-none focus:border-brand-500"
+                              >
+                                <option value="DOWN">DOWN</option>
+                                <option value="UP">UP</option>
+                                <option value="RIGHT">RIGHT</option>
+                                <option value="LEFT">LEFT</option>
+                              </select>
+                            </div>
+                            <div>
+                              <span className="text-[10px] text-slate-400">Scroll Delta (px):</span>
+                              <input
+                                type="number"
+                                min="50"
+                                step="50"
+                                value={step.parameters?.scrollDelta ?? 400}
+                                onChange={(e) =>
+                                  handleUpdateStep(idx, {
+                                    parameters: { ...step.parameters, scrollDelta: parseInt(e.target.value, 10) || 400 },
+                                  })
+                                }
+                                className="w-full px-2 py-1 bg-slate-900 border border-slate-700 rounded text-xs text-white text-center focus:outline-none focus:border-brand-500"
+                              />
+                            </div>
+                            <div>
+                              <span className="text-[10px] text-slate-400">Max Iterations:</span>
+                              <input
+                                type="number"
+                                min="1"
+                                max="100"
+                                value={step.parameters?.maxScrollIterations ?? 25}
+                                onChange={(e) =>
+                                  handleUpdateStep(idx, {
+                                    parameters: { ...step.parameters, maxScrollIterations: parseInt(e.target.value, 10) || 25 },
+                                  })
+                                }
+                                className="w-full px-2 py-1 bg-slate-900 border border-slate-700 rounded text-xs text-white text-center focus:outline-none focus:border-brand-500"
+                              />
+                            </div>
+                            <div>
+                              <span className="text-[10px] text-slate-400">Alignment:</span>
+                              <select
+                                value={step.parameters?.alignment || 'NEAREST'}
+                                onChange={(e) =>
+                                  handleUpdateStep(idx, {
+                                    parameters: { ...step.parameters, alignment: e.target.value },
+                                  })
+                                }
+                                className="w-full px-2 py-1 bg-slate-900 border border-slate-700 rounded text-xs text-white focus:outline-none focus:border-brand-500"
+                              >
+                                <option value="NEAREST">NEAREST</option>
+                                <option value="START">START</option>
+                                <option value="CENTER">CENTER</option>
+                                <option value="END">END</option>
+                              </select>
+                            </div>
+                            <div>
+                              <span className="text-[10px] text-slate-400">Timeout:</span>
+                              <div className="flex items-center gap-1">
+                                <input
+                                  type="number"
+                                  min="500"
+                                  step="500"
+                                  value={step.parameters?.timeoutMs ?? 5000}
+                                  onChange={(e) =>
+                                    handleUpdateStep(idx, {
+                                      parameters: { ...step.parameters, timeoutMs: parseInt(e.target.value, 10) || 5000 },
+                                    })
+                                  }
+                                  className="w-full px-2 py-1 bg-slate-900 border border-slate-700 rounded text-xs text-white text-center focus:outline-none focus:border-brand-500"
+                                />
+                                <span className="text-slate-500 text-[10px]">ms</span>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      )}
+
                       {step.action === 'VERIFY_SELECTED_OPTION' && (
                         <div className="space-y-2">
                           <label className="block text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
@@ -1634,29 +3291,421 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                         </div>
                       )}
 
-                      {(step.action === 'VERIFY_TEXT' || step.action === 'VERIFY_TEXT_EQUALS') && (
-                        <>
-                          <label className="block text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
-                            {step.action === 'VERIFY_TEXT'
-                              ? 'Expected Text (Substring)'
-                              : 'Expected Exact Text'}
-                          </label>
-                          <input
-                            type="text"
-                            value={step.parameters?.expectedText ?? ''}
-                            onChange={(e) =>
-                              handleUpdateStep(idx, {
-                                parameters: { ...step.parameters, expectedText: e.target.value },
-                              })
-                            }
-                            placeholder={
-                              step.action === 'VERIFY_TEXT'
-                                ? 'e.g. Welcome'
-                                : 'e.g. Welcome, John Doe!'
-                            }
-                            className="w-full px-3 py-1.5 bg-slate-900 border border-slate-700 rounded-lg text-xs text-white placeholder-slate-600 focus:outline-none focus:border-brand-500"
-                          />
-                        </>
+                      {step.action === 'VERIFY_TEXT' && (
+                        <div className="space-y-3">
+                          <div>
+                            <label className="block text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-1">
+                              Expected Text
+                            </label>
+                            <input
+                              type="text"
+                              value={step.parameters?.expectedText ?? ''}
+                              onChange={(e) =>
+                                handleUpdateStep(idx, {
+                                  parameters: { ...step.parameters, expectedText: e.target.value },
+                                })
+                              }
+                              placeholder="e.g. Welcome"
+                              className="w-full px-3 py-1.5 bg-slate-900 border border-slate-700 rounded-lg text-xs text-white placeholder-slate-600 focus:outline-none focus:border-brand-500"
+                            />
+                          </div>
+                          <div className="grid grid-cols-2 gap-2">
+                            <div>
+                              <label className="block text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-1">
+                                Comparison Mode
+                              </label>
+                              <select
+                                value={step.parameters?.comparisonMode ?? 'CONTAINS'}
+                                onChange={(e) =>
+                                  handleUpdateStep(idx, {
+                                    parameters: { ...step.parameters, comparisonMode: e.target.value },
+                                  })
+                                }
+                                className="w-full px-2.5 py-1.5 bg-slate-900 border border-slate-700 rounded text-xs text-white focus:outline-none focus:border-brand-500"
+                              >
+                                <option value="CONTAINS">CONTAINS (Substring)</option>
+                                <option value="EQUALS">EQUALS (Exact)</option>
+                                <option value="NOT_CONTAINS">NOT_CONTAINS</option>
+                                <option value="MATCHES_REGEX">MATCHES_REGEX</option>
+                              </select>
+                            </div>
+                            <div>
+                              <label className="block text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-1">
+                                Text Source
+                              </label>
+                              <select
+                                value={step.parameters?.textSource ?? 'INNER_TEXT'}
+                                onChange={(e) =>
+                                  handleUpdateStep(idx, {
+                                    parameters: { ...step.parameters, textSource: e.target.value },
+                                  })
+                                }
+                                className="w-full px-2.5 py-1.5 bg-slate-900 border border-slate-700 rounded text-xs text-white focus:outline-none focus:border-brand-500"
+                              >
+                                <option value="INNER_TEXT">INNER_TEXT (Visible Text)</option>
+                                <option value="TEXT_CONTENT">TEXT_CONTENT (DOM Text)</option>
+                              </select>
+                            </div>
+                          </div>
+                          <div className="flex items-center gap-4 pt-1">
+                            <label className="flex items-center gap-2 cursor-pointer text-xs text-slate-300">
+                              <input
+                                type="checkbox"
+                                checked={!!step.parameters?.ignoreCase}
+                                onChange={(e) =>
+                                  handleUpdateStep(idx, {
+                                    parameters: { ...step.parameters, ignoreCase: e.target.checked },
+                                  })
+                                }
+                                className="rounded bg-slate-900 border-slate-700 text-brand-500 focus:ring-0"
+                              />
+                              Ignore Case
+                            </label>
+                            <label className="flex items-center gap-2 cursor-pointer text-xs text-slate-300">
+                              <input
+                                type="checkbox"
+                                checked={step.parameters?.trimWhitespace ?? true}
+                                onChange={(e) =>
+                                  handleUpdateStep(idx, {
+                                    parameters: { ...step.parameters, trimWhitespace: e.target.checked },
+                                  })
+                                }
+                                className="rounded bg-slate-900 border-slate-700 text-brand-500 focus:ring-0"
+                              />
+                              Trim Whitespace
+                            </label>
+                          </div>
+                        </div>
+                      )}
+
+                      {step.action === 'VERIFY_ATTRIBUTE' && (
+                        <div className="space-y-3">
+                          <div className="grid grid-cols-2 gap-2">
+                            <div>
+                              <label className="block text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-1">
+                                Attribute Name
+                              </label>
+                              <input
+                                type="text"
+                                value={step.parameters?.attributeName ?? ''}
+                                onChange={(e) =>
+                                  handleUpdateStep(idx, {
+                                    parameters: { ...step.parameters, attributeName: e.target.value },
+                                  })
+                                }
+                                placeholder="e.g. href, data-id, class"
+                                className="w-full px-3 py-1.5 bg-slate-900 border border-slate-700 rounded-lg text-xs text-white placeholder-slate-600 focus:outline-none focus:border-brand-500"
+                              />
+                            </div>
+                            <div>
+                              <label className="block text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-1">
+                                Comparison Mode
+                              </label>
+                              <select
+                                value={step.parameters?.comparisonMode ?? 'EQUALS'}
+                                onChange={(e) =>
+                                  handleUpdateStep(idx, {
+                                    parameters: { ...step.parameters, comparisonMode: e.target.value },
+                                  })
+                                }
+                                className="w-full px-2.5 py-1.5 bg-slate-900 border border-slate-700 rounded text-xs text-white focus:outline-none focus:border-brand-500"
+                              >
+                                <option value="EQUALS">EQUALS</option>
+                                <option value="CONTAINS">CONTAINS</option>
+                                <option value="NOT_CONTAINS">NOT_CONTAINS</option>
+                                <option value="EXISTS">EXISTS</option>
+                                <option value="ABSENT">ABSENT</option>
+                                <option value="MATCHES_REGEX">MATCHES_REGEX</option>
+                              </select>
+                            </div>
+                          </div>
+                          {step.parameters?.comparisonMode !== 'EXISTS' && step.parameters?.comparisonMode !== 'ABSENT' && (
+                            <div>
+                              <label className="block text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-1">
+                                Expected Attribute Value
+                              </label>
+                              <input
+                                type="text"
+                                value={step.parameters?.expectedValue ?? ''}
+                                onChange={(e) =>
+                                  handleUpdateStep(idx, {
+                                    parameters: { ...step.parameters, expectedValue: e.target.value },
+                                  })
+                                }
+                                placeholder="e.g. /home, active"
+                                className="w-full px-3 py-1.5 bg-slate-900 border border-slate-700 rounded-lg text-xs text-white placeholder-slate-600 focus:outline-none focus:border-brand-500"
+                              />
+                            </div>
+                          )}
+                          <div className="flex items-center gap-4 pt-1">
+                            <label className="flex items-center gap-2 cursor-pointer text-xs text-slate-300">
+                              <input
+                                type="checkbox"
+                                checked={!!step.parameters?.ignoreCase}
+                                onChange={(e) =>
+                                  handleUpdateStep(idx, {
+                                    parameters: { ...step.parameters, ignoreCase: e.target.checked },
+                                  })
+                                }
+                                className="rounded bg-slate-900 border-slate-700 text-brand-500 focus:ring-0"
+                              />
+                              Ignore Case
+                            </label>
+                          </div>
+                        </div>
+                      )}
+
+                      {step.action === 'VERIFY_INPUT_VALUE' && (
+                        <div className="space-y-3">
+                          <div>
+                            <label className="block text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-1">
+                              Expected Value
+                            </label>
+                            <input
+                              type="text"
+                              value={step.parameters?.expectedValue ?? ''}
+                              onChange={(e) =>
+                                handleUpdateStep(idx, {
+                                  parameters: { ...step.parameters, expectedValue: e.target.value },
+                                })
+                              }
+                              placeholder="e.g. test@example.com"
+                              className="w-full px-3 py-1.5 bg-slate-900 border border-slate-700 rounded-lg text-xs text-white placeholder-slate-600 focus:outline-none focus:border-brand-500"
+                            />
+                          </div>
+                          <div className="grid grid-cols-2 gap-2">
+                            <div>
+                              <label className="block text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-1">
+                                Comparison Mode
+                              </label>
+                              <select
+                                value={step.parameters?.comparisonMode ?? 'EQUALS'}
+                                onChange={(e) =>
+                                  handleUpdateStep(idx, {
+                                    parameters: { ...step.parameters, comparisonMode: e.target.value },
+                                  })
+                                }
+                                className="w-full px-2.5 py-1.5 bg-slate-900 border border-slate-700 rounded text-xs text-white focus:outline-none focus:border-brand-500"
+                              >
+                                <option value="EQUALS">EQUALS</option>
+                                <option value="CONTAINS">CONTAINS</option>
+                                <option value="NOT_CONTAINS">NOT_CONTAINS</option>
+                                <option value="MATCHES_REGEX">MATCHES_REGEX</option>
+                              </select>
+                            </div>
+                            <div className="flex items-center gap-4 pt-5">
+                              <label className="flex items-center gap-2 cursor-pointer text-xs text-slate-300">
+                                <input
+                                  type="checkbox"
+                                  checked={!!step.parameters?.ignoreCase}
+                                  onChange={(e) =>
+                                    handleUpdateStep(idx, {
+                                      parameters: { ...step.parameters, ignoreCase: e.target.checked },
+                                    })
+                                  }
+                                  className="rounded bg-slate-900 border-slate-700 text-brand-500 focus:ring-0"
+                                />
+                                Ignore Case
+                              </label>
+                              <label className="flex items-center gap-2 cursor-pointer text-xs text-slate-300">
+                                <input
+                                  type="checkbox"
+                                  checked={step.parameters?.trimWhitespace ?? true}
+                                  onChange={(e) =>
+                                    handleUpdateStep(idx, {
+                                      parameters: { ...step.parameters, trimWhitespace: e.target.checked },
+                                    })
+                                  }
+                                  className="rounded bg-slate-900 border-slate-700 text-brand-500 focus:ring-0"
+                                />
+                                Trim Whitespace
+                              </label>
+                            </div>
+                          </div>
+                        </div>
+                      )}
+
+                      {step.action === 'VERIFY_ELEMENT_COUNT' && (
+                        <div className="space-y-3">
+                          <div className="grid grid-cols-2 gap-2">
+                            <div>
+                              <label className="block text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-1">
+                                Expected Count (&gt;= 0)
+                              </label>
+                              <input
+                                type="number"
+                                min="0"
+                                value={step.parameters?.expectedCount ?? 1}
+                                onChange={(e) =>
+                                  handleUpdateStep(idx, {
+                                    parameters: { ...step.parameters, expectedCount: Math.max(0, parseInt(e.target.value) || 0) },
+                                  })
+                                }
+                                className="w-full px-3 py-1.5 bg-slate-900 border border-slate-700 rounded-lg text-xs font-mono text-white focus:outline-none focus:border-brand-500"
+                              />
+                            </div>
+                            <div>
+                              <label className="block text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-1">
+                                Comparison Mode
+                              </label>
+                              <select
+                                value={step.parameters?.comparisonMode ?? 'EQUALS'}
+                                onChange={(e) =>
+                                  handleUpdateStep(idx, {
+                                    parameters: { ...step.parameters, comparisonMode: e.target.value },
+                                  })
+                                }
+                                className="w-full px-2.5 py-1.5 bg-slate-900 border border-slate-700 rounded text-xs text-white focus:outline-none focus:border-brand-500"
+                              >
+                                <option value="EQUALS">EQUALS (==)</option>
+                                <option value="GREATER_THAN">GREATER_THAN (&gt;)</option>
+                                <option value="LESS_THAN">LESS_THAN (&lt;)</option>
+                                <option value="AT_LEAST">AT_LEAST (&gt;=)</option>
+                                <option value="AT_MOST">AT_MOST (&lt;=)</option>
+                              </select>
+                            </div>
+                          </div>
+                        </div>
+                      )}
+
+                      {step.action === 'VERIFY_PAGE_TITLE' && (
+                        <div className="space-y-3">
+                          <div>
+                            <label className="block text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-1">
+                              Expected Page Title
+                            </label>
+                            <input
+                              type="text"
+                              value={step.parameters?.expectedTitle ?? ''}
+                              onChange={(e) =>
+                                handleUpdateStep(idx, {
+                                  parameters: { ...step.parameters, expectedTitle: e.target.value },
+                                })
+                              }
+                              placeholder="e.g. OpenAutomate Dashboard"
+                              className="w-full px-3 py-1.5 bg-slate-900 border border-slate-700 rounded-lg text-xs text-white placeholder-slate-600 focus:outline-none focus:border-brand-500"
+                            />
+                          </div>
+                          <div className="grid grid-cols-2 gap-2">
+                            <div>
+                              <label className="block text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-1">
+                                Comparison Mode
+                              </label>
+                              <select
+                                value={step.parameters?.comparisonMode ?? 'EQUALS'}
+                                onChange={(e) =>
+                                  handleUpdateStep(idx, {
+                                    parameters: { ...step.parameters, comparisonMode: e.target.value },
+                                  })
+                                }
+                                className="w-full px-2.5 py-1.5 bg-slate-900 border border-slate-700 rounded text-xs text-white focus:outline-none focus:border-brand-500"
+                              >
+                                <option value="EQUALS">EQUALS</option>
+                                <option value="CONTAINS">CONTAINS</option>
+                                <option value="NOT_CONTAINS">NOT_CONTAINS</option>
+                                <option value="MATCHES_REGEX">MATCHES_REGEX</option>
+                              </select>
+                            </div>
+                            <div className="flex items-center gap-4 pt-5">
+                              <label className="flex items-center gap-2 cursor-pointer text-xs text-slate-300">
+                                <input
+                                  type="checkbox"
+                                  checked={!!step.parameters?.ignoreCase}
+                                  onChange={(e) =>
+                                    handleUpdateStep(idx, {
+                                      parameters: { ...step.parameters, ignoreCase: e.target.checked },
+                                    })
+                                  }
+                                  className="rounded bg-slate-900 border-slate-700 text-brand-500 focus:ring-0"
+                                />
+                                Ignore Case
+                              </label>
+                              <label className="flex items-center gap-2 cursor-pointer text-xs text-slate-300">
+                                <input
+                                  type="checkbox"
+                                  checked={step.parameters?.trimWhitespace ?? true}
+                                  onChange={(e) =>
+                                    handleUpdateStep(idx, {
+                                      parameters: { ...step.parameters, trimWhitespace: e.target.checked },
+                                    })
+                                  }
+                                  className="rounded bg-slate-900 border-slate-700 text-brand-500 focus:ring-0"
+                                />
+                                Trim Whitespace
+                              </label>
+                            </div>
+                          </div>
+                        </div>
+                      )}
+
+                      {step.action === 'VERIFY_URL' && (
+                        <div className="space-y-3">
+                          <div>
+                            <label className="block text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-1">
+                              Expected URL
+                            </label>
+                            <input
+                              type="text"
+                              value={step.parameters?.expectedUrl ?? ''}
+                              onChange={(e) =>
+                                handleUpdateStep(idx, {
+                                  parameters: { ...step.parameters, expectedUrl: e.target.value },
+                                })
+                              }
+                              placeholder="e.g. https://example.com/dashboard"
+                              className="w-full px-3 py-1.5 bg-slate-900 border border-slate-700 rounded-lg text-xs font-mono text-white placeholder-slate-600 focus:outline-none focus:border-brand-500"
+                            />
+                          </div>
+                          <div className="grid grid-cols-2 gap-2">
+                            <div>
+                              <label className="block text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-1">
+                                Comparison Mode
+                              </label>
+                              <select
+                                value={step.parameters?.comparisonMode ?? 'EQUALS'}
+                                onChange={(e) =>
+                                  handleUpdateStep(idx, {
+                                    parameters: { ...step.parameters, comparisonMode: e.target.value },
+                                  })
+                                }
+                                className="w-full px-2.5 py-1.5 bg-slate-900 border border-slate-700 rounded text-xs text-white focus:outline-none focus:border-brand-500"
+                              >
+                                <option value="EQUALS">EQUALS</option>
+                                <option value="CONTAINS">CONTAINS</option>
+                                <option value="NOT_CONTAINS">NOT_CONTAINS</option>
+                                <option value="MATCHES_REGEX">MATCHES_REGEX</option>
+                              </select>
+                            </div>
+                            <div className="flex items-center gap-4 pt-5">
+                              <label className="flex items-center gap-2 cursor-pointer text-xs text-slate-300">
+                                <input
+                                  type="checkbox"
+                                  checked={!!step.parameters?.ignoreCase}
+                                  onChange={(e) =>
+                                    handleUpdateStep(idx, {
+                                      parameters: { ...step.parameters, ignoreCase: e.target.checked },
+                                    })
+                                  }
+                                  className="rounded bg-slate-900 border-slate-700 text-brand-500 focus:ring-0"
+                                />
+                                Ignore Case
+                              </label>
+                              <label className="flex items-center gap-2 cursor-pointer text-xs text-slate-300">
+                                <input
+                                  type="checkbox"
+                                  checked={step.parameters?.normalize ?? true}
+                                  onChange={(e) =>
+                                    handleUpdateStep(idx, {
+                                      parameters: { ...step.parameters, normalize: e.target.checked },
+                                    })
+                                  }
+                                  className="rounded bg-slate-900 border-slate-700 text-brand-500 focus:ring-0"
+                                />
+                                Normalize URL
+                              </label>
+                            </div>
+                          </div>
+                        </div>
                       )}
 
                       {step.action === 'HANDLE_DIALOG' && (
@@ -2579,6 +4628,225 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                         </div>
                       )}
 
+                      {/* Phase 10: Mock Network Response */}
+                      {step.action === 'MOCK_NETWORK_RESPONSE' && (
+                        <div className="space-y-3 p-3 rounded-xl bg-slate-900/80 border border-slate-700/80">
+                          <div className="flex items-center justify-between border-b border-slate-800 pb-2">
+                            <span className="text-xs font-bold text-white flex items-center gap-1.5">
+                              <Globe className="w-3.5 h-3.5 text-purple-400" />
+                              <span>Network Mock Configuration</span>
+                            </span>
+                            <span className="text-[10px] text-purple-400 font-mono">Glob pattern or URL</span>
+                          </div>
+
+                          <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
+                            <div className="md:col-span-2 space-y-1">
+                              <label className="block text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
+                                URL Pattern
+                              </label>
+                              <input
+                                type="text"
+                                value={step.parameters?.urlPattern ?? '**/api/**'}
+                                onChange={(e) =>
+                                  handleUpdateStep(idx, {
+                                    parameters: { ...step.parameters, urlPattern: e.target.value },
+                                  })
+                                }
+                                placeholder="**/api/v1/users* or https://api.example.com/*"
+                                className="w-full px-2.5 py-1.5 bg-slate-950 border border-slate-700 rounded-lg text-xs font-mono text-white placeholder-slate-600 focus:outline-none focus:border-purple-500"
+                              />
+                            </div>
+
+                            <div className="space-y-1">
+                              <label className="block text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
+                                HTTP Method
+                              </label>
+                              <select
+                                value={step.parameters?.httpMethod || '*'}
+                                onChange={(e) =>
+                                  handleUpdateStep(idx, {
+                                    parameters: { ...step.parameters, httpMethod: e.target.value },
+                                  })
+                                }
+                                className="w-full px-2.5 py-1.5 bg-slate-950 border border-slate-700 rounded-lg text-xs font-semibold text-white focus:outline-none focus:border-purple-500"
+                              >
+                                <option value="*">* (All Methods)</option>
+                                <option value="GET">GET</option>
+                                <option value="POST">POST</option>
+                                <option value="PUT">PUT</option>
+                                <option value="DELETE">DELETE</option>
+                                <option value="PATCH">PATCH</option>
+                                <option value="HEAD">HEAD</option>
+                                <option value="OPTIONS">OPTIONS</option>
+                              </select>
+                            </div>
+                          </div>
+
+                          <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+                            <div className="space-y-1">
+                              <label className="block text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
+                                HTTP Status Code
+                              </label>
+                              <input
+                                type="number"
+                                min="100"
+                                max="599"
+                                value={step.parameters?.statusCode ?? 200}
+                                onChange={(e) =>
+                                  handleUpdateStep(idx, {
+                                    parameters: {
+                                      ...step.parameters,
+                                      statusCode: parseInt(e.target.value, 10) || 200,
+                                    },
+                                  })
+                                }
+                                className="w-full px-2.5 py-1.5 bg-slate-950 border border-slate-700 rounded-lg text-xs font-mono text-white focus:outline-none focus:border-purple-500"
+                              />
+                            </div>
+
+                            <div className="space-y-1">
+                              <label className="block text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
+                                Content-Type Header
+                              </label>
+                              <input
+                                type="text"
+                                value={step.parameters?.contentType ?? 'application/json'}
+                                onChange={(e) =>
+                                  handleUpdateStep(idx, {
+                                    parameters: { ...step.parameters, contentType: e.target.value },
+                                  })
+                                }
+                                placeholder="application/json"
+                                className="w-full px-2.5 py-1.5 bg-slate-950 border border-slate-700 rounded-lg text-xs font-mono text-white placeholder-slate-600 focus:outline-none focus:border-purple-500"
+                              />
+                            </div>
+                          </div>
+
+                          <div className="space-y-1">
+                            <div className="flex items-center justify-between">
+                              <label className="block text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
+                                Mock Response Body
+                              </label>
+                              <span className="text-[10px] text-slate-500 font-mono">JSON / Plain Text</span>
+                            </div>
+                            <textarea
+                              rows={3}
+                              value={step.parameters?.responseBody ?? ''}
+                              onChange={(e) =>
+                                handleUpdateStep(idx, {
+                                  parameters: { ...step.parameters, responseBody: e.target.value },
+                                })
+                              }
+                              placeholder='{\n  "status": "mocked",\n  "data": {}\n}'
+                              className="w-full px-2.5 py-1.5 bg-slate-950 border border-slate-700 rounded-lg text-xs font-mono text-white placeholder-slate-600 focus:outline-none focus:border-purple-500 resize-y"
+                            />
+                          </div>
+                        </div>
+                      )}
+
+                      {/* Phase 10: Clear Network Mocks */}
+                      {step.action === 'CLEAR_NETWORK_MOCKS' && (
+                        <div className="space-y-2 p-3 rounded-xl bg-slate-900/80 border border-slate-700/80">
+                          <label className="block text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
+                            URL Pattern to Clear (Optional)
+                          </label>
+                          <input
+                            type="text"
+                            value={step.parameters?.urlPattern ?? ''}
+                            onChange={(e) =>
+                              handleUpdateStep(idx, {
+                                parameters: { ...step.parameters, urlPattern: e.target.value },
+                              })
+                            }
+                            placeholder="Leave blank to unroute ALL network mocks, or specify URL pattern"
+                            className="w-full px-2.5 py-1.5 bg-slate-950 border border-slate-700 rounded-lg text-xs font-mono text-white placeholder-slate-600 focus:outline-none focus:border-brand-500"
+                          />
+                          <p className="text-[10px] text-slate-500">
+                            When left blank, all registered network route mocks in the browser context will be cleared.
+                          </p>
+                        </div>
+                      )}
+
+                      {/* Phase 10: Grant Permissions */}
+                      {step.action === 'GRANT_PERMISSIONS' && (
+                        <div className="space-y-3 p-3 rounded-xl bg-slate-900/80 border border-slate-700/80">
+                          <div className="flex items-center justify-between border-b border-slate-800 pb-2">
+                            <span className="text-xs font-bold text-white">Browser Context Permissions</span>
+                            <span className="text-[10px] text-slate-400">Select permissions to grant</span>
+                          </div>
+
+                          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                            {[
+                              { id: 'geolocation', label: 'Geolocation' },
+                              { id: 'notifications', label: 'Notifications' },
+                              { id: 'camera', label: 'Camera' },
+                              { id: 'microphone', label: 'Microphone' },
+                              { id: 'clipboard-read', label: 'Clipboard Read' },
+                              { id: 'clipboard-write', label: 'Clipboard Write' },
+                              { id: 'midi', label: 'MIDI' },
+                            ].map((perm) => {
+                              const activePerms: string[] = Array.isArray(step.parameters?.permissions)
+                                ? step.parameters.permissions
+                                : [];
+                              const isChecked = activePerms.includes(perm.id);
+
+                              return (
+                                <label
+                                  key={perm.id}
+                                  className={`flex items-center gap-2 p-2 rounded-lg border cursor-pointer text-xs transition-colors ${
+                                    isChecked
+                                      ? 'bg-brand-950/40 border-brand-500 text-white'
+                                      : 'bg-slate-950/40 border-slate-800 text-slate-400 hover:text-slate-300'
+                                  }`}
+                                >
+                                  <input
+                                    type="checkbox"
+                                    checked={isChecked}
+                                    onChange={(e) => {
+                                      const next = e.target.checked
+                                        ? [...activePerms, perm.id]
+                                        : activePerms.filter((p: string) => p !== perm.id);
+                                      handleUpdateStep(idx, {
+                                        parameters: { ...step.parameters, permissions: next },
+                                      });
+                                    }}
+                                    className="rounded border-slate-700 bg-slate-900 text-brand-500 focus:ring-0"
+                                  />
+                                  <span>{perm.label}</span>
+                                </label>
+                              );
+                            })}
+                          </div>
+
+                          <div className="space-y-1 pt-1">
+                            <label className="block text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
+                              Origin Scope (Optional)
+                            </label>
+                            <input
+                              type="text"
+                              value={step.parameters?.origin ?? ''}
+                              onChange={(e) =>
+                                handleUpdateStep(idx, {
+                                  parameters: { ...step.parameters, origin: e.target.value },
+                                })
+                              }
+                              placeholder="e.g. https://example.com (Leave blank for all origins)"
+                              className="w-full px-2.5 py-1.5 bg-slate-950 border border-slate-700 rounded-lg text-xs font-mono text-white placeholder-slate-600 focus:outline-none focus:border-brand-500"
+                            />
+                          </div>
+                        </div>
+                      )}
+
+                      {/* Phase 10: Clear Permissions */}
+                      {step.action === 'CLEAR_PERMISSIONS' && (
+                        <div className="p-3 rounded-xl bg-slate-900/80 border border-slate-700/80 text-xs text-slate-300">
+                          <p className="font-semibold text-white mb-0.5">Reset Browser Permissions</p>
+                          <p className="text-[11px] text-slate-400 leading-snug">
+                            Clears all previously granted context permissions (geolocation, camera, notifications, clipboard, etc.), reverting them to the browser's default prompt/denied state.
+                          </p>
+                        </div>
+                      )}
+
                       {(step.action === 'CLICK' ||
                         step.action === 'DOUBLE_CLICK' ||
                         step.action === 'RIGHT_CLICK' ||
@@ -2586,7 +4854,12 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                         step.action === 'CLEAR_TEXT' ||
                         step.action === 'SWITCH_TO_MAIN_TAB' ||
                         step.action === 'SWITCH_TO_PARENT_FRAME' ||
+                        step.action === 'VERIFY_ELEMENT_PRESENT' ||
+                        step.action === 'VERIFY_ELEMENT_NOT_PRESENT' ||
                         step.action === 'VERIFY_ELEMENT_VISIBLE' ||
+                        step.action === 'VERIFY_ELEMENT_NOT_VISIBLE' ||
+                        step.action === 'VERIFY_ELEMENT_ENABLED' ||
+                        step.action === 'VERIFY_ELEMENT_DISABLED' ||
                         step.action === 'CHECK' ||
                         step.action === 'UNCHECK' ||
                         step.action === 'SELECT_RADIO' ||
@@ -2600,6 +4873,25 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                       )}
                     </div>
                   </div>
+
+                  {stepIssues.length > 0 && (
+                    <div className="mt-3 pt-3 border-t border-slate-700/60 space-y-1.5">
+                      {stepIssues.map((issue, issueIdx) => (
+                        <div
+                          key={issueIdx}
+                          className={`px-3 py-1.5 rounded-lg text-xs flex items-center gap-2 ${
+                            issue.severity === 'ERROR'
+                              ? 'bg-red-950/40 border border-red-500/30 text-red-200'
+                              : 'bg-amber-950/40 border border-amber-500/30 text-amber-200'
+                          }`}
+                        >
+                          <AlertCircle className={`w-3.5 h-3.5 flex-shrink-0 ${issue.severity === 'ERROR' ? 'text-red-400' : 'text-amber-400'}`} />
+                          {issue.field && <span className="font-mono text-[11px] text-slate-300 font-semibold">{issue.field}:</span>}
+                          <span className="flex-1">{issue.message}</span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
                 </div>
               );
             })}

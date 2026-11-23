@@ -96,7 +96,7 @@ class GitOperationalPersistenceIntegrationTest {
 
     @BeforeEach
     void setUp() throws IOException {
-        executionRepository.deleteAll();
+        executionRepository.deleteAllInBatch();
         suiteExecutionRepository.deleteAll();
         projectRepository.deleteAll();
         userRepository.deleteAll();
@@ -128,7 +128,7 @@ class GitOperationalPersistenceIntegrationTest {
     @AfterEach
     void tearDown() {
         org.springframework.security.core.context.SecurityContextHolder.clearContext();
-        executionRepository.deleteAll();
+        executionRepository.deleteAllInBatch();
         suiteExecutionRepository.deleteAll();
         projectRepository.deleteAll();
         userRepository.deleteAll();

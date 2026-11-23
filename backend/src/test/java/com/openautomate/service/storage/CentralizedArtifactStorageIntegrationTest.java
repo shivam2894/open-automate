@@ -88,7 +88,7 @@ public class CentralizedArtifactStorageIntegrationTest {
         @BeforeEach
         void setUp() {
                 executionArtifactRepository.deleteAll();
-                executionRepository.deleteAll();
+                executionRepository.deleteAllInBatch();
                 projectRepository.deleteAll();
                 userRepository.deleteAll();
 
@@ -118,7 +118,7 @@ public class CentralizedArtifactStorageIntegrationTest {
         void tearDown() {
                 org.springframework.security.core.context.SecurityContextHolder.clearContext();
                 executionArtifactRepository.deleteAll();
-                executionRepository.deleteAll();
+                executionRepository.deleteAllInBatch();
                 projectRepository.deleteAll();
                 userRepository.deleteAll();
         }

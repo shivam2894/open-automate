@@ -59,6 +59,12 @@ public class NetworkSafetyValidator {
 
         host = host.trim().toLowerCase();
 
+        // Mandatory unconditional cloud metadata endpoint denial (NEVER overridden by allowLocalNavigation)
+        if (isCloudMetadataHost(host)) {
+            throw new SecurityException("Navigation to cloud metadata destination ('" + host +
+                    "') is strictly prohibited under all configurations.");
+        }
+
         // If local navigation is explicitly enabled (e.g. during integration tests or local test server), skip private IP restrictions
         if (allowLocalNavigation) {
             log.debug("Local navigation permitted by configuration for host: {}", host);
@@ -75,6 +81,10 @@ public class NetworkSafetyValidator {
         try {
             InetAddress[] addresses = InetAddress.getAllByName(host);
             for (InetAddress addr : addresses) {
+                if (isCloudMetadataHost(addr.getHostAddress())) {
+                    throw new SecurityException("Navigation to cloud metadata destination ('" + host +
+                            "' -> " + addr.getHostAddress() + ") is strictly prohibited under all configurations.");
+                }
                 if (addr.isLoopbackAddress() || addr.isSiteLocalAddress() || addr.isLinkLocalAddress() || addr.isAnyLocalAddress()) {
                     throw new SecurityException("Navigation to internal/private IP destination ('" + host +
                             "' -> " + addr.getHostAddress() + ") is restricted for security.");
@@ -86,5 +96,31 @@ public class NetworkSafetyValidator {
             log.warn("DNS resolution failed or could not verify address for host: {}", host, e);
             // If DNS resolution fails, allow browser navigation to attempt it or fail natively
         }
+    }
+
+    /**
+     * Determines whether a given hostname or IP string corresponds to a restricted cloud metadata service.
+     *
+     * @param host the host string or IP address to inspect
+     * @return true if the host is a cloud metadata destination
+     */
+    public static boolean isCloudMetadataHost(String host) {
+        if (host == null || host.isBlank()) return false;
+        String h = host.trim().toLowerCase();
+        if (h.startsWith("[") && h.endsWith("]")) {
+            h = h.substring(1, h.length() - 1).trim();
+        }
+        return h.equals("169.254.169.254")
+                || h.equals("metadata.google.internal")
+                || h.equals("100.100.100.200")
+                || h.startsWith("169.254.")
+                || h.contains("169.254.169.254")
+                || h.equals("::ffff:169.254.169.254")
+                || h.startsWith("::ffff:169.254.")
+                || h.contains("fd00:ec2::254")
+                || h.equals("2852039166")
+                || h.equals("0xa9fea9fe")
+                || h.startsWith("0xa9.0xfe.")
+                || h.startsWith("0251.0372.");
     }
 }

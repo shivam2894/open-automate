@@ -23,10 +23,19 @@ import {
   Sliders,
   BarChart3,
   Database,
+  Search,
 } from 'lucide-react';
 import { api } from '../../api/client';
-import { ExecutionResult, LocatorAttempt, ScreenshotArtifact } from '../../types';
+import {
+  ExecutionResult,
+  LocatorAttempt,
+  ScreenshotArtifact,
+  TestCaseGroupSummary,
+  ExecutionArtifactResponse,
+  ConsoleMessageDto,
+} from '../../types';
 import { TraceViewerModal } from './TraceViewerModal';
+import { TestCaseIterationsModal } from '../suites/TestCaseIterationsModal';
 import { SegmentedProgressBar } from '../analytics/SegmentedProgressBar';
 import { DatasetViewerModal } from '../common/DatasetViewerModal';
 import { ExpandableErrorMessage } from '../common/ExpandableErrorMessage';
@@ -145,6 +154,9 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
   onClose,
   onReRun,
 }) => {
+  const [overrideExecutionId, setOverrideExecutionId] = useState<string | null>(null);
+  const currentExecutionId = overrideExecutionId || executionId;
+
   const {
     execution,
     setExecution,
@@ -154,7 +166,7 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
     bufferOverflow,
   } = useExecutionStream({
     projectId,
-    executionId,
+    executionId: currentExecutionId,
     isOpen,
   });
 
@@ -167,9 +179,75 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
   const [showTraceViewer, setShowTraceViewer] = useState(false);
   const [failedImages, setFailedImages] = useState<Record<string, boolean>>({});
   const [isViewingDataset, setIsViewingDataset] = useState(false);
+  const [iterationsGroup, setIterationsGroup] = useState<TestCaseGroupSummary | null>(null);
+  const [isLoadingIterations, setIsLoadingIterations] = useState(false);
+  const [traceViewingTc, setTraceViewingTc] = useState<{
+    executionId: string;
+    testCaseName: string;
+    traceArtifact?: any;
+  } | null>(null);
+
+  useEffect(() => {
+    setOverrideExecutionId(null);
+    setIterationsGroup(null);
+  }, [executionId, isOpen]);
 
   // Live elapsed timer when execution is actively running
   const [liveElapsedSec, setLiveElapsedSec] = useState<number | null>(null);
+
+  const handleViewIterations = async () => {
+    if (!execution) return;
+    setIsLoadingIterations(true);
+    try {
+      const parentId = execution.parentExecutionId || activeExecutionId;
+      const iters = await api.getExecutionIterations(projectId, parentId);
+      const mapped = iters.map((it, idx) => ({
+        order: it.dataIterationIndex || idx + 1,
+        testCaseId: it.testCaseId,
+        testCaseName: it.testCaseName || execution.testCaseName || 'Test Case',
+        executionId: it.executionId,
+        status: it.status as any,
+        durationMs: it.durationMs,
+        errorMessage: it.errorMessage,
+        traceArtifact: it.traceArtifact,
+        iterationIndex: it.dataIterationIndex,
+        totalIterations: it.totalIterations,
+        iterationDataSummary: it.iterationDataSummary,
+        datasetPath: it.datasetPath,
+        datasetSha256: it.datasetSha256,
+      }));
+      const passedCount = mapped.filter((m) => m.status === 'PASSED').length;
+      const failedCount = mapped.filter((m) => m.status === 'FAILED' || m.status === 'ERROR').length;
+      const runningCount = mapped.filter((m) => m.status === 'RUNNING').length;
+      const cancelledCount = mapped.filter((m) => m.status === 'CANCELLED').length;
+      const pendingCount = mapped.filter((m) => m.status === 'QUEUED' || m.status === 'SKIPPED').length;
+
+      const groupSummary: TestCaseGroupSummary = {
+        testCaseId: execution.testCaseId,
+        testCaseName: execution.testCaseName || 'Test Case',
+        dataDriven: true,
+        datasetPath: execution.datasetPath,
+        totalIterations: execution.totalIterations || mapped.length,
+        completedIterations: passedCount + failedCount + cancelledCount,
+        passedCount,
+        failedCount,
+        runningCount,
+        pendingCount,
+        cancelledCount,
+        errorCount: 0,
+        status: execution.status as any,
+        durationMs: execution.durationMs,
+        errorMessage: execution.errorMessage,
+        executionId: parentId,
+        iterations: mapped,
+      };
+      setIterationsGroup(groupSummary);
+    } catch (err) {
+      console.error('Failed to load iterations', err);
+    } finally {
+      setIsLoadingIterations(false);
+    }
+  };
 
   useEffect(() => {
     if (!execution || (execution.status !== 'RUNNING' && execution.status !== 'CANCEL_PENDING') || !execution.startTime) {
@@ -189,6 +267,132 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
   }, [execution?.status, execution?.startTime]);
 
   const activeExecutionId = execution?.executionId || (execution as any)?.id || executionId || '';
+
+  // Phase 10: Video Recording & Console Telemetry State
+  const [artifacts, setArtifacts] = useState<ExecutionArtifactResponse[]>([]);
+  const [selectedVideoFilename, setSelectedVideoFilename] = useState<string>('video.webm');
+  const [videoError, setVideoError] = useState<string | null>(null);
+  const [consoleLogs, setConsoleLogs] = useState<ConsoleMessageDto[]>([]);
+  const [isLoadingLogs, setIsLoadingLogs] = useState(false);
+  const [showConsoleDrawer, setShowConsoleDrawer] = useState(false);
+  const [consoleLogLevel, setConsoleLogLevel] = useState<'ALL' | 'ERROR' | 'WARN' | 'INFO' | 'DEBUG'>('ALL');
+  const [consoleSearch, setConsoleSearch] = useState('');
+  const [consoleStepFilter, setConsoleStepFilter] = useState<number | 'ALL'>('ALL');
+
+  useEffect(() => {
+    if (!isOpen || !activeExecutionId) {
+      setArtifacts([]);
+      setConsoleLogs([]);
+      setSelectedVideoFilename('video.webm');
+      setVideoError(null);
+      setShowConsoleDrawer(false);
+      return;
+    }
+
+    let isMounted = true;
+
+    // Load registered execution artifacts (videos, screenshots, traces, logs)
+    if (api.listExecutionArtifacts) {
+      api.listExecutionArtifacts(projectId, activeExecutionId)
+        .then((res) => {
+          if (isMounted && Array.isArray(res)) {
+            setArtifacts(res);
+            const videos = res.filter((a) => a.artifactType === 'VIDEO' || a.filename?.endsWith('.webm'));
+            if (videos.length > 0) {
+              setSelectedVideoFilename((curr) => {
+                if (videos.some((v) => v.filename === curr)) return curr;
+                return videos[0].filename;
+              });
+            }
+          }
+        })
+        .catch(() => {
+          // Non-blocking fallback
+        });
+    }
+
+    // Load console telemetry logs
+    if (api.getExecutionConsoleLogs) {
+      setIsLoadingLogs(true);
+      api.getExecutionConsoleLogs(projectId, activeExecutionId)
+        .then((logs) => {
+          if (isMounted && Array.isArray(logs)) {
+            setConsoleLogs(logs);
+          }
+        })
+        .catch(() => {
+          if (isMounted) setConsoleLogs([]);
+        })
+        .finally(() => {
+          if (isMounted) setIsLoadingLogs(false);
+        });
+    }
+
+    return () => {
+      isMounted = false;
+    };
+  }, [isOpen, activeExecutionId, projectId]);
+
+  // Merged Video Artifacts (from execution result and artifact registry)
+  const allVideoArtifacts = useMemo(() => {
+    const list: { filename: string; label: string; fileSizeBytes?: number; sha256Hash?: string; isPopup?: boolean }[] = [];
+    const seen = new Set<string>();
+
+    if (execution?.videoArtifacts && Array.isArray(execution.videoArtifacts)) {
+      for (const v of execution.videoArtifacts) {
+        if (!seen.has(v.filename)) {
+          seen.add(v.filename);
+          const isPopup = Boolean(v.popupIndex) || v.filename.includes('popup');
+          list.push({
+            filename: v.filename,
+            label: isPopup ? (v.popupIndex ? `Popup #${v.popupIndex}` : v.filename) : 'Primary Video',
+            fileSizeBytes: v.fileSizeBytes,
+            sha256Hash: v.sha256Hash,
+            isPopup,
+          });
+        }
+      }
+    }
+
+    for (const a of artifacts) {
+      if ((a.artifactType === 'VIDEO' || a.filename?.endsWith('.webm')) && !seen.has(a.filename)) {
+        seen.add(a.filename);
+        const isPopup = a.filename.includes('popup');
+        list.push({
+          filename: a.filename,
+          label: isPopup ? a.filename.replace('.webm', '').replace('video-', '').replace('-', ' ') : 'Primary Video',
+          fileSizeBytes: a.fileSizeBytes,
+          sha256Hash: a.sha256Hash,
+          isPopup,
+        });
+      }
+    }
+
+    return list;
+  }, [execution?.videoArtifacts, artifacts]);
+
+  const selectedVideoObj = useMemo(() => {
+    return allVideoArtifacts.find((v) => v.filename === selectedVideoFilename) || allVideoArtifacts[0];
+  }, [allVideoArtifacts, selectedVideoFilename]);
+
+  // Filtered Console Logs
+  const filteredLogs = useMemo(() => {
+    return consoleLogs.filter((log) => {
+      if (consoleLogLevel !== 'ALL' && log.level !== consoleLogLevel) {
+        return false;
+      }
+      if (consoleStepFilter !== 'ALL' && log.stepIndex !== consoleStepFilter) {
+        return false;
+      }
+      if (consoleSearch.trim()) {
+        const query = consoleSearch.toLowerCase();
+        const textMatch = log.text?.toLowerCase().includes(query);
+        const locMatch = log.location?.toLowerCase().includes(query);
+        if (!textMatch && !locMatch) return false;
+      }
+      return true;
+    });
+  }, [consoleLogs, consoleLogLevel, consoleStepFilter, consoleSearch]);
 
   useEffect(() => {
     if (!isOpen || !executionId) {
@@ -308,6 +512,10 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
       )
     );
 
+    const failedStepConsoleErrors = consoleLogs.filter(
+      (l) => l.stepIndex === failedStepIndex && l.level === 'ERROR'
+    );
+
     return {
       failedStep,
       failedStepIndex,
@@ -319,8 +527,9 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
       technicalDetails,
       expectedValue: failure?.expectedValue,
       actualValue: failure?.actualValue,
+      failedStepConsoleErrors,
     };
-  }, [execution, isFailed, isError]);
+  }, [execution, isFailed, isError, consoleLogs]);
 
   if (!isOpen) return null;
 
@@ -485,11 +694,13 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
           )}
 
           {/* Data-Driven Iteration Context */}
-          {execution && (execution.dataIterationIndex !== undefined || execution.iterationDataSummary || execution.datasetPath) && (
+          {execution && (execution.dataIterationIndex !== undefined || execution.iterationDataSummary || execution.datasetPath || (execution.totalIterations && execution.totalIterations > 1)) && (
             <div className="p-3.5 rounded-xl bg-purple-950/30 border border-purple-800/60 text-purple-200 text-xs flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-2 flex-wrap">
                 <span className="px-2 py-0.5 rounded bg-purple-900/60 border border-purple-700 font-bold text-[11px] text-purple-200">
-                  Iteration {execution.dataIterationIndex || 1}{execution.totalIterations ? ` / ${execution.totalIterations}` : ''}
+                  {execution.dataIterationIndex !== undefined
+                    ? `Iteration ${execution.dataIterationIndex}${execution.totalIterations ? ` / ${execution.totalIterations}` : ''}`
+                    : `Data-Driven Execution (${execution.totalIterations || 1} Iterations)`}
                 </span>
                 {execution.iterationDataSummary && (
                   <button
@@ -500,6 +711,28 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
                   >
                     <Database className="w-3.5 h-3.5 text-purple-400" />
                     <span>View Dataset</span>
+                  </button>
+                )}
+                {execution.totalIterations && execution.totalIterations > 1 && (
+                  <button
+                    type="button"
+                    onClick={handleViewIterations}
+                    disabled={isLoadingIterations}
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold text-purple-300 bg-purple-900/60 hover:bg-purple-900 border border-purple-700 hover:border-purple-500 transition-colors shadow-sm disabled:opacity-50"
+                    title="View all iterations of this execution"
+                  >
+                    <Layers className={`w-3.5 h-3.5 text-purple-400 ${isLoadingIterations ? 'animate-spin' : ''}`} />
+                    <span>{isLoadingIterations ? 'Loading...' : 'View All Iterations'}</span>
+                  </button>
+                )}
+                {execution.parentExecutionId && (
+                  <button
+                    type="button"
+                    onClick={() => setOverrideExecutionId(execution.parentExecutionId!)}
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold text-slate-300 bg-slate-800 hover:bg-slate-700 border border-slate-700 hover:border-slate-500 transition-colors shadow-sm"
+                    title="Return to parent execution overview"
+                  >
+                    <span>&larr; Back to Parent</span>
                   </button>
                 )}
               </div>
@@ -648,7 +881,7 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
                     Engine: {execution.browser}
                   </span>
                 )}
-                {execution.traceMode || execution.screenshotOnFailure !== undefined ? (
+                {execution.traceMode || execution.screenshotOnFailure !== undefined || execution.recordVideo !== undefined || execution.captureConsoleLogs !== undefined ? (
                   <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
                     <span className="px-2 py-0.5 rounded bg-indigo-950/70 text-indigo-300 border border-indigo-700/50 font-mono">
                       Tracing: {execution.traceMode || 'ON_FAILURE'}
@@ -664,6 +897,20 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
                     {execution.fullPageScreenshot && (
                       <span className="px-2 py-0.5 rounded bg-amber-950/60 text-amber-300 border border-amber-800/50 font-mono">
                         Full Page
+                      </span>
+                    )}
+                    {execution.recordVideo !== undefined && (
+                      <span className={`px-2 py-0.5 rounded border font-mono ${
+                        execution.recordVideo ? 'bg-purple-950/60 text-purple-300 border-purple-800/50' : 'bg-slate-800 text-slate-400 border-slate-700'
+                      }`}>
+                        Video: {execution.recordVideo ? 'ON' : 'OFF'}
+                      </span>
+                    )}
+                    {execution.captureConsoleLogs !== undefined && (
+                      <span className={`px-2 py-0.5 rounded border font-mono ${
+                        execution.captureConsoleLogs ? 'bg-cyan-950/60 text-cyan-300 border-cyan-800/50' : 'bg-slate-800 text-slate-400 border-slate-700'
+                      }`}>
+                        Console: {execution.captureConsoleLogs ? 'ON' : 'OFF'}
                       </span>
                     )}
                     {execution.gitCommitSha && (
@@ -741,6 +988,20 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
                           </a>
                         </>
                       )}
+
+                      <button
+                        type="button"
+                        onClick={() => setShowConsoleDrawer(!showConsoleDrawer)}
+                        className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium border transition-colors ${
+                          showConsoleDrawer
+                            ? 'bg-cyan-900/60 text-cyan-200 border-cyan-500 shadow-sm'
+                            : 'bg-slate-800 hover:bg-slate-700 text-slate-200 border-slate-700'
+                        }`}
+                        title="Toggle Browser Console Telemetry Logs"
+                      >
+                        <Terminal className="w-3 h-3 text-cyan-400" />
+                        <span>Console Logs ({consoleLogs.length})</span>
+                      </button>
                     </div>
                   </div>
 
@@ -774,6 +1035,237 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
                     </div>
                   )}
                 </div>
+
+                {/* Phase 10: Execution Video Player */}
+                {allVideoArtifacts.length > 0 && (
+                  <div className="p-3.5 rounded-xl bg-slate-800/40 border border-slate-700/60 space-y-3">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                      <div className="flex items-center gap-2">
+                        <Film className="w-4 h-4 text-purple-400" />
+                        <span className="text-xs font-semibold text-slate-200">Execution Video Recording</span>
+                        <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-purple-950/70 text-purple-300 border border-purple-700/50">
+                          1280×720 HD
+                        </span>
+                      </div>
+
+                      <div className="flex items-center gap-2 flex-wrap">
+                        {allVideoArtifacts.length > 1 && (
+                          <div className="flex items-center rounded-lg bg-slate-900 border border-slate-700 p-0.5">
+                            {allVideoArtifacts.map((vid) => (
+                              <button
+                                key={vid.filename}
+                                type="button"
+                                onClick={() => {
+                                  setSelectedVideoFilename(vid.filename);
+                                  setVideoError(null);
+                                }}
+                                className={`px-2 py-1 rounded text-[11px] font-semibold transition-colors ${
+                                  selectedVideoFilename === vid.filename
+                                    ? 'bg-purple-600 text-white shadow-sm'
+                                    : 'text-slate-400 hover:text-white'
+                                }`}
+                              >
+                                {vid.label}
+                              </button>
+                            ))}
+                          </div>
+                        )}
+
+                        {selectedVideoObj && (
+                          <a
+                            href={api.getExecutionVideoUrl ? api.getExecutionVideoUrl(projectId, currentExecId, selectedVideoObj.filename) : '#'}
+                            download={selectedVideoObj.filename}
+                            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-purple-950/60 hover:bg-purple-900/60 text-purple-300 text-xs font-medium border border-purple-700/60 transition-colors"
+                            title="Download WebM video file"
+                          >
+                            <Download className="w-3 h-3 text-purple-400" />
+                            <span>Download Video</span>
+                          </a>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="relative rounded-xl overflow-hidden bg-slate-950 border border-slate-800 flex flex-col items-center justify-center min-h-[220px]">
+                      {videoError ? (
+                        <div className="p-6 text-center space-y-2">
+                          <AlertTriangle className="w-8 h-8 text-amber-400 mx-auto" />
+                          <p className="text-xs font-semibold text-slate-200">Unable to stream video in browser</p>
+                          <p className="text-[11px] text-slate-400 max-w-sm">
+                            {videoError}. You can download the recorded video file directly to view locally.
+                          </p>
+                          {selectedVideoObj && (
+                            <a
+                              href={api.getExecutionVideoUrl ? api.getExecutionVideoUrl(projectId, currentExecId, selectedVideoObj.filename) : '#'}
+                              download={selectedVideoObj.filename}
+                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-white text-xs font-medium border border-slate-700 mt-2"
+                            >
+                              <Download className="w-3.5 h-3.5 text-purple-400" />
+                              <span>Download {selectedVideoObj.filename}</span>
+                            </a>
+                          )}
+                        </div>
+                      ) : (
+                        <video
+                          key={selectedVideoFilename}
+                          controls
+                          playsInline
+                          className="w-full max-h-[440px] rounded-lg bg-black"
+                          src={api.getExecutionVideoUrl ? api.getExecutionVideoUrl(projectId, currentExecId, selectedVideoFilename) : ''}
+                          onError={() => setVideoError('Video playback format not supported or video file failed to load')}
+                        >
+                          Your browser does not support HTML5 video playback.
+                        </video>
+                      )}
+                    </div>
+
+                    {selectedVideoObj && (
+                      <div className="flex items-center justify-between text-[10px] text-slate-400 px-1 font-mono">
+                        <span>File: {selectedVideoObj.filename}</span>
+                        <div className="flex items-center gap-3">
+                          {selectedVideoObj.fileSizeBytes !== undefined && (
+                            <span>Size: {Math.max(1, Math.round(selectedVideoObj.fileSizeBytes / 1024))} KB</span>
+                          )}
+                          {selectedVideoObj.sha256Hash && (
+                            <span title={selectedVideoObj.sha256Hash}>
+                              SHA-256: {selectedVideoObj.sha256Hash.substring(0, 12)}...
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {/* Phase 10: Browser Console Telemetry Viewer Drawer */}
+                {showConsoleDrawer && (
+                  <div className="p-3.5 rounded-xl bg-slate-900/90 border border-slate-700/80 space-y-3">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-800 pb-2.5">
+                      <div className="flex items-center gap-2">
+                        <Terminal className="w-4 h-4 text-cyan-400" />
+                        <span className="text-xs font-bold text-white">Browser Console &amp; Error Telemetry</span>
+                        <span className="text-[10px] text-slate-400 font-mono">
+                          {filteredLogs.length} of {consoleLogs.length} messages
+                        </span>
+                      </div>
+
+                      {/* Log Level Filters */}
+                      <div className="flex items-center gap-1 flex-wrap">
+                        {(['ALL', 'ERROR', 'WARN', 'INFO', 'DEBUG'] as const).map((lvl) => {
+                          const count = lvl === 'ALL'
+                            ? consoleLogs.length
+                            : consoleLogs.filter((l) => l.level === lvl).length;
+                          return (
+                            <button
+                              key={lvl}
+                              type="button"
+                              onClick={() => setConsoleLogLevel(lvl)}
+                              className={`px-2 py-0.5 rounded text-[10px] font-semibold border transition-colors ${
+                                consoleLogLevel === lvl
+                                  ? lvl === 'ERROR'
+                                    ? 'bg-rose-950/80 text-rose-300 border-rose-500 ring-1 ring-rose-500'
+                                    : lvl === 'WARN'
+                                    ? 'bg-amber-950/80 text-amber-300 border-amber-500 ring-1 ring-amber-500'
+                                    : 'bg-cyan-950/80 text-cyan-300 border-cyan-500 ring-1 ring-cyan-500'
+                                  : 'bg-slate-800 text-slate-400 border-slate-700 hover:text-white'
+                              }`}
+                            >
+                              {lvl} ({count})
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    {/* Filter Inputs: Search & Step Filter */}
+                    <div className="flex flex-col sm:flex-row items-center gap-2">
+                      <div className="relative flex-1 w-full">
+                        <Search className="w-3.5 h-3.5 text-slate-500 absolute left-2.5 top-1/2 -translate-y-1/2" />
+                        <input
+                          type="text"
+                          value={consoleSearch}
+                          onChange={(e) => setConsoleSearch(e.target.value)}
+                          placeholder="Search console message text or location..."
+                          className="w-full pl-8 pr-3 py-1.5 bg-slate-950 border border-slate-800 rounded-lg text-xs font-mono text-white placeholder-slate-500 focus:outline-none focus:border-cyan-500"
+                        />
+                      </div>
+
+                      <select
+                        value={consoleStepFilter}
+                        onChange={(e) =>
+                          setConsoleStepFilter(
+                            e.target.value === 'ALL' ? 'ALL' : parseInt(e.target.value, 10)
+                          )
+                        }
+                        className="px-2.5 py-1.5 bg-slate-950 border border-slate-800 rounded-lg text-xs text-white focus:outline-none focus:border-cyan-500"
+                      >
+                        <option value="ALL">All Steps</option>
+                        {Array.from(new Set(consoleLogs.map((l) => l.stepIndex).filter((s): s is number => s !== undefined)))
+                          .sort((a, b) => a - b)
+                          .map((st) => (
+                            <option key={st} value={st}>
+                              Step #{st}
+                            </option>
+                          ))}
+                      </select>
+                    </div>
+
+                    {/* Console Log Items List */}
+                    <div className="max-h-72 overflow-y-auto space-y-1 p-2 rounded-lg bg-slate-950 border border-slate-800 font-mono text-[11px]">
+                      {isLoadingLogs ? (
+                        <div className="py-6 text-center text-slate-500">Loading console telemetry...</div>
+                      ) : filteredLogs.length === 0 ? (
+                        <div className="py-6 text-center text-slate-500 italic">
+                          No console telemetry logs match the current filters.
+                        </div>
+                      ) : (
+                        filteredLogs.map((log, lIdx) => (
+                          <div
+                            key={lIdx}
+                            className={`p-1.5 rounded flex items-start gap-2 border leading-relaxed ${
+                              log.level === 'ERROR'
+                                ? 'bg-rose-950/30 border-rose-900/50 text-rose-200'
+                                : log.level === 'WARN'
+                                ? 'bg-amber-950/20 border-amber-900/40 text-amber-200'
+                                : log.level === 'DEBUG'
+                                ? 'bg-slate-900/40 border-slate-800 text-slate-400'
+                                : 'bg-slate-900/60 border-slate-800 text-slate-300'
+                            }`}
+                          >
+                            <span
+                              className={`px-1 rounded text-[9px] font-bold uppercase shrink-0 ${
+                                log.level === 'ERROR'
+                                  ? 'bg-rose-900/80 text-rose-200 border border-rose-700'
+                                  : log.level === 'WARN'
+                                  ? 'bg-amber-900/80 text-amber-200 border border-amber-700'
+                                  : log.level === 'DEBUG'
+                                  ? 'bg-slate-800 text-slate-400 border border-slate-700'
+                                  : 'bg-sky-900/80 text-sky-200 border border-sky-700'
+                              }`}
+                            >
+                              {log.level}
+                            </span>
+                            {log.timestamp && (
+                              <span className="text-[10px] text-slate-500 shrink-0">
+                                {log.timestamp.includes('T') ? log.timestamp.split('T')[1].replace('Z', '') : log.timestamp}
+                              </span>
+                            )}
+                            {log.stepIndex !== undefined && (
+                              <span className="px-1 rounded text-[9px] font-bold bg-slate-800 text-purple-300 border border-slate-700 shrink-0">
+                                Step #{log.stepIndex}
+                              </span>
+                            )}
+                            <span className="flex-1 break-all select-text">{maskSensitive(log.text)}</span>
+                            {log.location && (
+                              <span className="text-[10px] text-slate-500 shrink-0 max-w-[140px] truncate" title={log.location}>
+                                {log.location}
+                              </span>
+                            )}
+                          </div>
+                        ))
+                      )}
+                    </div>
+                  </div>
+                )}
 
                 {/* Evidence Screenshots Gallery */}
                 {screenshotList.length > 0 && (
@@ -982,6 +1474,25 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
                       {errorInfo.technicalDetails}
                     </div>
                   )}
+                </div>
+              )}
+
+              {/* Uncaught Browser Console Errors Detected at Failure */}
+              {errorInfo.failedStepConsoleErrors && errorInfo.failedStepConsoleErrors.length > 0 && (
+                <div className="p-3 rounded-xl bg-rose-950/40 border border-rose-800/80 space-y-2 text-xs">
+                  <div className="flex items-center gap-1.5 font-semibold text-rose-200">
+                    <Terminal className="w-4 h-4 text-rose-400" />
+                    <span>Uncaught Console Errors at Failed Step #{errorInfo.failedStepIndex} ({errorInfo.failedStepConsoleErrors.length})</span>
+                  </div>
+                  <div className="space-y-1 font-mono text-[11px] text-rose-300 max-h-36 overflow-y-auto bg-slate-950/70 p-2 rounded-lg border border-rose-900/40">
+                    {errorInfo.failedStepConsoleErrors.map((err, errIdx) => (
+                      <div key={errIdx} className="break-all flex items-start gap-1.5 leading-relaxed">
+                        <span className="text-rose-400 font-bold shrink-0">[{err.level}]</span>
+                        <span className="flex-1">{maskSensitive(err.text)}</span>
+                        {err.location && <span className="text-rose-500 text-[10px] shrink-0">({err.location})</span>}
+                      </div>
+                    ))}
+                  </div>
                 </div>
               )}
             </div>
@@ -1221,6 +1732,26 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
                               </pre>
                             </div>
                           )}
+
+                          {/* Correlated Browser Console Errors */}
+                          {consoleLogs.filter((l) => l.stepIndex === step.stepIndex && l.level === 'ERROR').length > 0 && (
+                            <div className="p-2.5 rounded-lg bg-rose-950/40 border border-rose-900/60 space-y-1">
+                              <div className="flex items-center gap-1.5 text-xs font-semibold text-rose-300">
+                                <Terminal className="w-3.5 h-3.5 text-rose-400" />
+                                <span>Correlated Browser Console Errors ({consoleLogs.filter((l) => l.stepIndex === step.stepIndex && l.level === 'ERROR').length})</span>
+                              </div>
+                              <div className="space-y-1 font-mono text-[10px]">
+                                {consoleLogs
+                                  .filter((l) => l.stepIndex === step.stepIndex && l.level === 'ERROR')
+                                  .map((err, eIdx) => (
+                                    <div key={eIdx} className="text-rose-200 break-all">
+                                      • {maskSensitive(err.text)}
+                                      {err.location && <span className="text-rose-400 ml-1">({err.location})</span>}
+                                    </div>
+                                  ))}
+                              </div>
+                            </div>
+                          )}
                         </div>
                       )}
                     </div>
@@ -1362,6 +1893,35 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
           testCaseName={execution.testCaseName}
           datasetSummary={execution.iterationDataSummary}
           onClose={() => setIsViewingDataset(false)}
+        />
+      )}
+
+      {/* Dedicated TestCaseIterationsModal for Standalone Multi-Iteration Inspection */}
+      {iterationsGroup && (
+        <TestCaseIterationsModal
+          isOpen={Boolean(iterationsGroup)}
+          group={iterationsGroup}
+          onClose={() => setIterationsGroup(null)}
+          onInspectResult={(id) => {
+            setIterationsGroup(null);
+            setOverrideExecutionId(id);
+          }}
+          onViewTrace={(tc) => {
+            setIterationsGroup(null);
+            setTraceViewingTc(tc);
+          }}
+        />
+      )}
+
+      {/* Embedded Trace Viewer Modal for Child Iterations */}
+      {traceViewingTc && (
+        <TraceViewerModal
+          isOpen={Boolean(traceViewingTc)}
+          projectId={projectId}
+          executionId={traceViewingTc.executionId}
+          testCaseName={traceViewingTc.testCaseName}
+          traceArtifact={traceViewingTc.traceArtifact}
+          onClose={() => setTraceViewingTc(null)}
         />
       )}
     </div>

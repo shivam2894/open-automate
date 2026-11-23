@@ -497,7 +497,7 @@ class PlaywrightWebRecorderIntegrationTest {
 
         // Add a failing assertion step on the button object expecting wrong text
         AddRecorderAssertionRequest assertionReq = new AddRecorderAssertionRequest(
-                ActionType.VERIFY_TEXT_EQUALS,
+                ActionType.VERIFY_TEXT,
                 buttonObjId,
                 "Expected Nonexistent Header"
         );
@@ -512,7 +512,7 @@ class PlaywrightWebRecorderIntegrationTest {
 
         ExecutionResponse execution = executionService.startExecution(projectId, savedTestCase.getId(), new ExecutionRequest(), true);
         assertThat(execution.getStatus()).isEqualTo(ExecutionStatus.FAILED);
-        assertThat(execution.getStepResults()).hasSize(3); // OPEN_URL + CLICK + VERIFY_TEXT_EQUALS
+        assertThat(execution.getStepResults()).hasSize(3); // OPEN_URL + CLICK + VERIFY_TEXT
         assertThat(execution.getStepResults().get(0).getStatus().name()).isEqualTo("PASSED");
         assertThat(execution.getStepResults().get(1).getStatus().name()).isEqualTo("PASSED");
         assertThat(execution.getStepResults().get(2).getStatus().name()).isEqualTo("FAILED");

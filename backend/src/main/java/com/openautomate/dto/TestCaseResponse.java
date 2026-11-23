@@ -107,4 +107,14 @@ public class TestCaseResponse {
     public void setImportReceipt(com.openautomate.model.ImportReceipt importReceipt) {
         this.importReceipt = importReceipt;
     }
+
+    private com.openautomate.model.data.DataProviderConfig dataProvider;
+
+    public com.openautomate.model.data.DataProviderConfig getDataProvider() {
+        return dataProvider;
+    }
+
+    public void setDataProvider(com.openautomate.model.data.DataProviderConfig dataProvider) {
+        this.dataProvider = dataProvider;
+    }
 }

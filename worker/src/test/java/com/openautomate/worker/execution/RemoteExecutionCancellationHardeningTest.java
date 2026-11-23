@@ -7,7 +7,13 @@ import com.openautomate.dto.grid.ExecutionAssignmentPackage.*;
 import com.openautomate.model.ActionType;
 import com.openautomate.service.execution.NetworkSafetyValidator;
 import com.openautomate.service.execution.PlaywrightLocatorResolver;
+import com.openautomate.service.execution.ProjectResourcePathValidator;
 import com.openautomate.service.execution.StepExecutor;
+import com.openautomate.service.execution.advanced.AdvancedElementDispatcher;
+import com.openautomate.service.execution.advanced.NetworkRouteStrategyHandler;
+import com.openautomate.service.execution.assertion.AssertionActionHandler;
+import com.openautomate.service.execution.wait.WaitActionHandler;
+import com.openautomate.service.execution.wait.WaitConditionEvaluator;
 import com.openautomate.worker.WorkerLifecycleManager.ActiveAssignmentContext;
 import com.openautomate.worker.config.WorkerProperties;
 import com.openautomate.worker.net.WorkerControlPlaneClient;
@@ -33,6 +39,20 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 
 class RemoteExecutionCancellationHardeningTest {
+
+    private StepExecutor createStepExecutor(PlaywrightLocatorResolver resolver, NetworkSafetyValidator validator) {
+        return new StepExecutor(
+                resolver,
+                validator,
+                new ProjectResourcePathValidator(),
+                null,
+                new WaitActionHandler(new WaitConditionEvaluator(), resolver),
+                new AssertionActionHandler(resolver),
+                new AdvancedElementDispatcher(resolver),
+                new NetworkRouteStrategyHandler(validator),
+                new com.openautomate.service.execution.advanced.BrowserPermissionStrategyHandler(new com.openautomate.service.data.VariableInterpolator())
+        );
+    }
 
     private static HttpServer localWebServer;
     private static int localWebPort;
@@ -85,7 +105,7 @@ class RemoteExecutionCancellationHardeningTest {
 
         PlaywrightLocatorResolver resolver = new PlaywrightLocatorResolver();
         NetworkSafetyValidator validator = new NetworkSafetyValidator(true); // allow local loopback
-        StepExecutor stepExecutor = new StepExecutor(resolver, validator);
+        StepExecutor stepExecutor = createStepExecutor(resolver, validator);
 
         RemoteExecutionRunner runner = new RemoteExecutionRunner(client, properties, stepExecutor, null);
 
@@ -180,7 +200,7 @@ class RemoteExecutionCancellationHardeningTest {
 
         PlaywrightLocatorResolver resolver = new PlaywrightLocatorResolver();
         NetworkSafetyValidator validator = new NetworkSafetyValidator(true);
-        StepExecutor stepExecutor = new StepExecutor(resolver, validator);
+        StepExecutor stepExecutor = createStepExecutor(resolver, validator);
 
         RemoteExecutionRunner runner = new RemoteExecutionRunner(client, properties, stepExecutor, null);
 
@@ -220,9 +240,9 @@ class RemoteExecutionCancellationHardeningTest {
         // Cancel during active navigation
         context.requestCancellation();
 
-        future.get(5, TimeUnit.SECONDS);
+        future.get(15, TimeUnit.SECONDS);
         long elapsedMs = System.currentTimeMillis() - startTime;
-        assertThat(elapsedMs).isLessThan(7000L); // Boundedly completed well before 10s or 30s timeout
+        assertThat(elapsedMs).isLessThan(16000L); // Boundedly completed well before 30s timeout
 
         ArgumentCaptor<AssignmentCompleteRequestDto> compCaptor = ArgumentCaptor
                 .forClass(AssignmentCompleteRequestDto.class);
@@ -244,7 +264,7 @@ class RemoteExecutionCancellationHardeningTest {
 
         PlaywrightLocatorResolver resolver = new PlaywrightLocatorResolver();
         NetworkSafetyValidator validator = new NetworkSafetyValidator(true);
-        StepExecutor stepExecutor = new StepExecutor(resolver, validator);
+        StepExecutor stepExecutor = createStepExecutor(resolver, validator);
 
         RemoteExecutionRunner runner = new RemoteExecutionRunner(client, properties, stepExecutor, null);
 

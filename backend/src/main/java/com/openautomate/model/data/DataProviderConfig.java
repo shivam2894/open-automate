@@ -12,9 +12,16 @@ import java.util.Objects;
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public class DataProviderConfig {
 
+    public enum IterationFailurePolicy {
+        CONTINUE_ON_FAILURE,
+        STOP_ON_FAILURE
+    }
+
     private String datasetId;
     private String mappingId;
     private Map<String, String> mappingOverrides = new LinkedHashMap<>();
+    private IterationFailurePolicy iterationFailurePolicy = IterationFailurePolicy.CONTINUE_ON_FAILURE;
+    private Integer maxIterations;
 
     public DataProviderConfig() {
     }
@@ -58,6 +65,22 @@ public class DataProviderConfig {
 
     public void setMappingOverrides(Map<String, String> mappingOverrides) {
         this.mappingOverrides = mappingOverrides != null ? new LinkedHashMap<>(mappingOverrides) : new LinkedHashMap<>();
+    }
+
+    public IterationFailurePolicy getIterationFailurePolicy() {
+        return iterationFailurePolicy != null ? iterationFailurePolicy : IterationFailurePolicy.CONTINUE_ON_FAILURE;
+    }
+
+    public void setIterationFailurePolicy(IterationFailurePolicy iterationFailurePolicy) {
+        this.iterationFailurePolicy = iterationFailurePolicy != null ? iterationFailurePolicy : IterationFailurePolicy.CONTINUE_ON_FAILURE;
+    }
+
+    public Integer getMaxIterations() {
+        return maxIterations;
+    }
+
+    public void setMaxIterations(Integer maxIterations) {
+        this.maxIterations = maxIterations;
     }
 
     @Override

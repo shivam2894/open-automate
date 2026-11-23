@@ -75,6 +75,21 @@ public class StepExecutionResultEntity {
     @Column(name = "data_iteration_index", nullable = false)
     private int dataIterationIndex = 1;
 
+    @Column(name = "error_category", length = 64)
+    private String errorCategory;
+
+    @Column(name = "diagnostic_code", length = 64)
+    private String diagnosticCode;
+
+    @Column(name = "expected_value", length = 4000)
+    private String expectedValue;
+
+    @Column(name = "actual_value", length = 4000)
+    private String actualValue;
+
+    @Column(name = "comparison_mode", length = 32)
+    private String comparisonMode;
+
     @OneToMany(mappedBy = "stepResult", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.EAGER)
     @OrderBy("priority ASC")
     private List<StepLocatorAttemptEntity> locatorAttempts = new ArrayList<>();
@@ -102,11 +117,19 @@ public class StepExecutionResultEntity {
         entity.setClaimGeneration(model.getClaimGeneration() > 0 ? model.getClaimGeneration() : (parent != null ? parent.getClaimGeneration() : 1L));
         entity.setDataIterationIndex(model.getDataIterationIndex() > 0 ? model.getDataIterationIndex() : 1);
 
-        if (model.getFailureDetails() != null && model.getFailureDetails().getLocatorAttempts() != null) {
-            for (LocatorAttempt attempt : model.getFailureDetails().getLocatorAttempts()) {
-                StepLocatorAttemptEntity attemptEntity = StepLocatorAttemptEntity.fromModel(attempt, entity);
-                if (attemptEntity != null) {
-                    entity.getLocatorAttempts().add(attemptEntity);
+        if (model.getFailureDetails() != null) {
+            StepFailureDetails failure = model.getFailureDetails();
+            entity.setErrorCategory(failure.getErrorCategory());
+            entity.setDiagnosticCode(failure.getDiagnosticCode());
+            entity.setExpectedValue(failure.getExpectedValue());
+            entity.setActualValue(failure.getActualValue());
+            entity.setComparisonMode(failure.getComparisonMode());
+            if (failure.getLocatorAttempts() != null) {
+                for (LocatorAttempt attempt : failure.getLocatorAttempts()) {
+                    StepLocatorAttemptEntity attemptEntity = StepLocatorAttemptEntity.fromModel(attempt, entity);
+                    if (attemptEntity != null) {
+                        entity.getLocatorAttempts().add(attemptEntity);
+                    }
                 }
             }
         }
@@ -130,6 +153,17 @@ public class StepExecutionResultEntity {
         model.setDurationMs(this.durationMs);
         model.setErrorMessage(this.errorMessage);
         model.setDiagnostic(this.diagnostic);
+
+        if (this.errorCategory != null || this.diagnosticCode != null || this.expectedValue != null || this.actualValue != null || this.comparisonMode != null) {
+            if (model.getFailureDetails() == null) {
+                model.setFailureDetails(new StepFailureDetails());
+            }
+            model.getFailureDetails().setErrorCategory(this.errorCategory);
+            model.getFailureDetails().setDiagnosticCode(this.diagnosticCode);
+            model.getFailureDetails().setExpectedValue(this.expectedValue);
+            model.getFailureDetails().setActualValue(this.actualValue);
+            model.getFailureDetails().setComparisonMode(this.comparisonMode);
+        }
 
         if (this.locatorAttempts != null && !this.locatorAttempts.isEmpty()) {
             if (model.getFailureDetails() == null) {
@@ -279,6 +313,46 @@ public class StepExecutionResultEntity {
 
     public void setDataIterationIndex(int dataIterationIndex) {
         this.dataIterationIndex = dataIterationIndex;
+    }
+
+    public String getErrorCategory() {
+        return errorCategory;
+    }
+
+    public void setErrorCategory(String errorCategory) {
+        this.errorCategory = errorCategory;
+    }
+
+    public String getDiagnosticCode() {
+        return diagnosticCode;
+    }
+
+    public void setDiagnosticCode(String diagnosticCode) {
+        this.diagnosticCode = diagnosticCode;
+    }
+
+    public String getExpectedValue() {
+        return expectedValue;
+    }
+
+    public void setExpectedValue(String expectedValue) {
+        this.expectedValue = expectedValue;
+    }
+
+    public String getActualValue() {
+        return actualValue;
+    }
+
+    public void setActualValue(String actualValue) {
+        this.actualValue = actualValue;
+    }
+
+    public String getComparisonMode() {
+        return comparisonMode;
+    }
+
+    public void setComparisonMode(String comparisonMode) {
+        this.comparisonMode = comparisonMode;
     }
 
     @Override

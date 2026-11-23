@@ -146,4 +146,37 @@ class VariableInterpolatorTest {
         java.util.Set<String> extracted = VariableInterpolator.extractVariableNames(java.util.List.of(s1, s2, s3));
         assertThat(extracted).containsExactlyInAnyOrder("username", "password", "tenant", "env");
     }
+
+    @Test
+    @DisplayName("Data Provider source-column-to-resolved-parameter sensitivity mapping survives interpolation")
+    void testDataProviderSensitivityPropagationToStepParameters() {
+        TestStep step = new TestStep();
+        step.setId("step-verify");
+        step.setName("Verify Token Value");
+        step.setAction(com.openautomate.model.ActionType.VERIFY_TEXT);
+        step.setObjectId("obj-token");
+        step.setParameters(Map.of(
+                "expectedText", "${user_token}",
+                "expectedCount", "${user_count}"
+        ));
+
+        Map<String, String> row = Map.of(
+                "token_column", "secret-token-xyz-987",
+                "count_column", "42"
+        );
+        Map<String, String> mapping = Map.of(
+                "user_token", "token_column",
+                "user_count", "count_column"
+        );
+
+        TestStep interpolated = interpolator.interpolateStep(step, row, mapping);
+
+        assertThat(interpolated.getParameters().get("expectedText")).isEqualTo("secret-token-xyz-987");
+        assertThat(interpolated.getParameters().get("expectedCount")).isEqualTo("42");
+
+        // token_column contains 'token' -> sensitiveKey -> mapped parameter 'expectedText' is classified as sensitive!
+        assertThat(interpolated.getSensitiveParameterKeys()).contains("expectedText");
+        assertThat(interpolated.getNonSensitiveParameterKeys()).contains("expectedCount");
+        assertThat(interpolated.getSensitiveParameterKeys()).doesNotContain("expectedCount");
+    }
 }

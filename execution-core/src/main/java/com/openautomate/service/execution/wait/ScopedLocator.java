@@ -59,10 +59,34 @@ public class ScopedLocator {
         return locatorFactory.apply(locatorDef);
     }
 
+    private TestObjectLocator matchedLocatorDef;
+
+    public TestObjectLocator getMatchedLocatorDef() {
+        return matchedLocatorDef;
+    }
+
+    public void setMatchedLocatorDef(TestObjectLocator matchedLocatorDef) {
+        this.matchedLocatorDef = matchedLocatorDef;
+    }
+
     public Locator getPrimaryLocator() {
         if (enabledLocators.isEmpty()) {
             return null;
         }
-        return getLocator(enabledLocators.get(0));
+        for (TestObjectLocator locDef : enabledLocators) {
+            Locator loc = getLocator(locDef);
+            if (loc != null) {
+                try {
+                    int count = loc.count();
+                    if (count > 0) {
+                        this.matchedLocatorDef = locDef;
+                        return loc;
+                    }
+                } catch (Exception ignored) {
+                }
+            }
+        }
+        this.matchedLocatorDef = enabledLocators.get(0);
+        return getLocator(this.matchedLocatorDef);
     }
 }

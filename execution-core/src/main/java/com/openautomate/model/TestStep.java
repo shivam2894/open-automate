@@ -17,6 +17,8 @@ public class TestStep {
     private ActionType action;
     private String objectId;
     private Map<String, Object> parameters = new LinkedHashMap<>();
+    private java.util.Set<String> sensitiveParameterKeys = new java.util.LinkedHashSet<>();
+    private java.util.Set<String> nonSensitiveParameterKeys = new java.util.LinkedHashSet<>();
 
     public TestStep() {
     }
@@ -69,6 +71,22 @@ public class TestStep {
 
     public void setParameters(Map<String, Object> parameters) {
         this.parameters = parameters != null ? new LinkedHashMap<>(parameters) : new LinkedHashMap<>();
+    }
+
+    public java.util.Set<String> getSensitiveParameterKeys() {
+        return sensitiveParameterKeys != null ? sensitiveParameterKeys : java.util.Collections.emptySet();
+    }
+
+    public void setSensitiveParameterKeys(java.util.Set<String> sensitiveParameterKeys) {
+        this.sensitiveParameterKeys = sensitiveParameterKeys != null ? new java.util.LinkedHashSet<>(sensitiveParameterKeys) : new java.util.LinkedHashSet<>();
+    }
+
+    public java.util.Set<String> getNonSensitiveParameterKeys() {
+        return nonSensitiveParameterKeys != null ? nonSensitiveParameterKeys : java.util.Collections.emptySet();
+    }
+
+    public void setNonSensitiveParameterKeys(java.util.Set<String> nonSensitiveParameterKeys) {
+        this.nonSensitiveParameterKeys = nonSensitiveParameterKeys != null ? new java.util.LinkedHashSet<>(nonSensitiveParameterKeys) : new java.util.LinkedHashSet<>();
     }
 
     @Override

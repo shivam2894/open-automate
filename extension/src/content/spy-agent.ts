@@ -243,10 +243,18 @@ import { SpyHud } from './spy-hud';
     const candidates = generateLocatorCandidates(target, metadata);
     const suggestedName = suggestObjectName(metadata);
     const summary = getElementSummary(target);
+    const archLabel = metadata.archetype && metadata.archetype !== 'STANDARD' ? `[${metadata.archetype}] ` : '';
 
     // Update overlay & HUD
-    updateOverlay(target, `✓ ${suggestedName} (${summary})`, true);
-    hud.updateState('ELEMENT_SELECTED', summary, suggestedName, 'Element captured! Sent to OpenAutomate.');
+    updateOverlay(target, `✓ ${archLabel}${suggestedName} (${summary})`, true);
+    hud.updateState(
+      'ELEMENT_SELECTED',
+      summary,
+      suggestedName,
+      'Element captured! Sent to OpenAutomate.',
+      metadata.archetype,
+      metadata.interactionCapabilities
+    );
 
     // Dispatch element selected to service worker
     if (typeof chrome !== 'undefined' && chrome.runtime?.sendMessage && chrome.runtime?.id) {

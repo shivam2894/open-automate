@@ -7,6 +7,7 @@ import com.openautomate.model.execution.StepExecutionStatus;
 import com.openautomate.service.execution.BrowserSessionContext;
 import com.openautomate.service.execution.NetworkSafetyValidator;
 import com.openautomate.service.execution.PlaywrightLocatorResolver;
+import com.openautomate.service.execution.ProjectResourcePathValidator;
 import com.openautomate.service.execution.StepExecutor;
 import com.openautomate.service.execution.TestObjectResolver;
 import com.sun.net.httpserver.HttpServer;
@@ -226,7 +227,17 @@ public class PlaywrightWaitTest {
         }
 
         locatorResolver = new PlaywrightLocatorResolver();
-        stepExecutor = new StepExecutor(locatorResolver, new NetworkSafetyValidator(true));
+        NetworkSafetyValidator validator = new NetworkSafetyValidator(true);
+        stepExecutor = new StepExecutor(
+                locatorResolver,
+                validator,
+                new ProjectResourcePathValidator(),
+                null,
+                new WaitActionHandler(new WaitConditionEvaluator(), locatorResolver),
+                new com.openautomate.service.execution.assertion.AssertionActionHandler(locatorResolver),
+                new com.openautomate.service.execution.advanced.AdvancedElementDispatcher(locatorResolver),
+                new com.openautomate.service.execution.advanced.NetworkRouteStrategyHandler(validator),
+                new com.openautomate.service.execution.advanced.BrowserPermissionStrategyHandler(new com.openautomate.service.data.VariableInterpolator()));
     }
 
     @AfterAll

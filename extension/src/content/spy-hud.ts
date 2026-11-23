@@ -22,6 +22,8 @@ export class SpyHud {
   private status: SpyStatus = 'INSPECTING';
   private elementSummary: string = '';
   private suggestedName: string = '';
+  private archetype: string = '';
+  private capabilities: string[] = [];
   private isDragging = false;
   private dragStartX = 0;
   private dragStartY = 0;
@@ -70,11 +72,15 @@ export class SpyHud {
     status: SpyStatus,
     summary?: string,
     suggestedName?: string,
-    toastMessage?: string
+    toastMessage?: string,
+    archetype?: string,
+    capabilities?: string[]
   ): void {
     this.status = status;
     if (summary !== undefined) this.elementSummary = summary;
     if (suggestedName !== undefined) this.suggestedName = suggestedName;
+    if (archetype !== undefined) this.archetype = archetype;
+    if (capabilities !== undefined) this.capabilities = capabilities;
     this.render();
     if (toastMessage) {
       this.showToast(toastMessage);
@@ -258,6 +264,29 @@ export class SpyHud {
           white-space: nowrap;
         }
 
+        .archetype-badge {
+          display: inline-block;
+          font-size: 9px;
+          font-weight: 700;
+          text-transform: uppercase;
+          letter-spacing: 0.05em;
+          color: #f59e0b;
+          background: rgba(245, 158, 11, 0.15);
+          border: 1px solid rgba(245, 158, 11, 0.35);
+          border-radius: 4px;
+          padding: 1px 4px;
+          margin-right: 4px;
+        }
+
+        .caps-badge {
+          display: inline-block;
+          font-size: 9px;
+          font-weight: 500;
+          color: #94a3b8;
+          font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+          margin-top: 1px;
+        }
+
         .controls-row {
           display: flex;
           align-items: center;
@@ -362,12 +391,19 @@ export class SpyHud {
         <div class="summary-body">
           ${
             this.elementSummary
-              ? `<div class="target-tag" title="${this.elementSummary}">${this.elementSummary}</div>`
+              ? `<div class="target-tag" title="${this.elementSummary}">
+                  ${this.archetype && this.archetype !== 'STANDARD' ? `<span class="archetype-badge">[${this.archetype}]</span>` : ''}${this.elementSummary}
+                 </div>`
               : `<div class="hint-text">Hover over any element & click to inspect</div>`
           }
           ${
             this.suggestedName
               ? `<div class="suggested-badge" title="Proposed Object Name">✓ ${this.suggestedName}</div>`
+              : ''
+          }
+          ${
+            this.capabilities && this.capabilities.length > 0
+              ? `<div class="caps-badge" title="Capabilities">${this.capabilities.slice(0, 3).join(' • ')}</div>`
               : ''
           }
         </div>

@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Hierarchical Tree Test Fixtures</title>
+  <style>
+    body { font-family: sans-serif; padding: 20px; }
+    ul.tree, ul.tree ul { list-style-type: none; margin: 0; padding-left: 20px; }
+    .tree-node { padding: 4px 8px; cursor: pointer; user-select: none; display: flex; items-center; }
+    .tree-node:hover { background-color: #f1f5f9; }
+    .tree-node.selected, [aria-selected="true"] > .node-label, [role="treeitem"][aria-selected="true"] { background-color: #e0f2fe; color: #0369a1; font-weight: 600; }
+    .expander { width: 20px; height: 20px; display: inline-flex; align-items: center; justify-content: center; margin-right: 4px; cursor: pointer; background: #e2e8f0; border-radius: 3px; border: 1px solid #cbd5e1; font-size: 10px; }
+    .node-group { display: none; }
+    .node-group.expanded { display: block; }
+    .loading-spinner { font-size: 10px; color: #3b82f6; margin-left: 8px; }
+  </style>
+</head>
+<body>
+  <h1>Hierarchical Tree Component Fixtures</h1>
+
+  <!-- 1. W3C ARIA Standard Tree -->
+  <section id="section-aria-tree">
+    <h2>1. W3C ARIA Tree with Duplicate Branch Labels &amp; Lazy Loading</h2>
+    <div id="file-system-tree" role="tree" aria-label="File System Tree">
+      <!-- Node: Documents -->
+      <div role="treeitem" id="node-docs" aria-expanded="false" data-node-label="Documents">
+        <button class="expander" aria-label="Toggle Documents" aria-expanded="false">+</button>
+        <span class="node-label">Documents</span>
+        <div role="group" class="node-group" id="group-docs">
+          <!-- Documents > Work -->
+          <div role="treeitem" id="node-docs-work" aria-expanded="false" data-node-label="Work">
+            <button class="expander" aria-label="Toggle Work" aria-expanded="false">+</button>
+            <span class="node-label">Work</span>
+            <div role="group" class="node-group" id="group-docs-work">
+              <div role="treeitem" id="leaf-report" aria-selected="false" data-node-label="Report.pdf">
+                <span class="node-label">Report.pdf</span>
+              </div>
+              <div role="treeitem" id="leaf-budget" aria-selected="false" data-node-label="Budget.xlsx">
+                <span class="node-label">Budget.xlsx</span>
+              </div>
+            </div>
+          </div>
+          <!-- Documents > Personal -->
+          <div role="treeitem" id="node-docs-personal" aria-expanded="false" data-node-label="Personal">
+            <span class="node-label">Personal</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Node: Archives (Has duplicate child 'Work' to verify hierarchical path disambiguation) -->
+      <div role="treeitem" id="node-archives" aria-expanded="false" data-node-label="Archives">
+        <button class="expander" aria-label="Toggle Archives" aria-expanded="false">+</button>
+        <span class="node-label">Archives</span>
+        <div role="group" class="node-group" id="group-archives">
+          <!-- Archives > Work -->
+          <div role="treeitem" id="node-archives-work" aria-expanded="false" data-node-label="Work">
+            <button class="expander" aria-label="Toggle Archive Work" aria-expanded="false">+</button>
+            <span class="node-label">Work</span>
+            <div role="group" class="node-group" id="group-archives-work">
+              <div role="treeitem" id="leaf-old-archive" aria-selected="false" data-node-label="OldArchive.zip">
+                <span class="node-label">OldArchive.zip</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Node: LazyFolder (Asynchronous Child Loading) -->
+      <div role="treeitem" id="node-lazy" aria-expanded="false" data-node-label="LazyFolder">
+        <button class="expander" id="btn-lazy" aria-label="Toggle LazyFolder" aria-expanded="false">+</button>
+        <span class="node-label">LazyFolder</span>
+        <div role="group" class="node-group" id="group-lazy"></div>
+      </div>
+
+      <!-- Node: StandaloneLeaf (Non-expandable) -->
+      <div role="treeitem" id="node-leaf-standalone" data-node-label="StandaloneLeaf" aria-selected="false">
+        <span class="node-label">StandaloneLeaf</span>
+      </div>
+
+      <!-- Node: NodeWithActionButton (Has dedicated expander AND unrelated action/menu button) -->
+      <div role="treeitem" id="node-with-action" aria-expanded="false" data-node-label="Projects">
+        <button class="expander" id="btn-expand-projects" aria-label="Toggle Projects">+</button>
+        <span class="node-label">Projects</span>
+        <button class="action-btn menu-trigger" id="btn-projects-menu" onclick="window.__unrelatedActionClicked = true;">Menu</button>
+        <div role="group" class="node-group" id="group-projects">
+          <div role="treeitem" id="leaf-project-1" aria-selected="false" data-node-label="Project Alpha">
+            <span class="node-label">Project Alpha</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Node: EmptyExpandableFolder (Expands to an empty group) -->
+      <div role="treeitem" id="node-empty-folder" aria-expanded="false" data-node-label="EmptyFolder">
+        <button class="expander" id="btn-expand-empty" aria-label="Toggle EmptyFolder">+</button>
+        <span class="node-label">EmptyFolder</span>
+        <div role="group" class="node-group" id="group-empty"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. Checkbox Tree with Tri-State / Indeterminate State -->
+  <section id="section-checkbox-tree">
+    <h2>2. Checkbox Tree (Tri-State / Multi-Select)</h2>
+    <div id="checkbox-tree" role="tree" aria-label="Permissions Tree">
+      <div role="treeitem" id="perm-admin" aria-checked="mixed" aria-expanded="true">
+        <input type="checkbox" id="chk-admin" class="tree-checkbox">
+        <span class="node-label">Administrator Permissions</span>
+        <div role="group" class="node-group expanded">
+          <div role="treeitem" id="perm-read" aria-checked="true">
+            <input type="checkbox" id="chk-read" checked class="tree-checkbox">
+            <span class="node-label">Read Access</span>
+          </div>
+          <div role="treeitem" id="perm-write" aria-checked="false">
+            <input type="checkbox" id="chk-write" class="tree-checkbox">
+            <span class="node-label">Write Access</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <script>
+    // Set up indeterminate state on parent checkbox
+    const chkAdmin = document.getElementById('chk-admin');
+    if (chkAdmin) {
+      chkAdmin.indeterminate = true;
+    }
+
+    // Toggle expansion on click of expander button or double click
+    document.querySelectorAll('#file-system-tree .expander').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const treeitem = btn.closest('[role="treeitem"]');
+        const group = treeitem.querySelector(':scope > [role="group"]');
+        if (!group) return;
+
+        // Check if lazy folder
+        if (treeitem.id === 'node-lazy' && group.children.length === 0) {
+          treeitem.setAttribute('aria-busy', 'true');
+          const spinner = document.createElement('span');
+          spinner.className = 'loading-spinner';
+          spinner.innerText = 'Loading...';
+          treeitem.appendChild(spinner);
+
+          setTimeout(() => {
+            const child1 = document.createElement('div');
+            child1.setAttribute('role', 'treeitem');
+            child1.setAttribute('data-node-label', 'LazyLoadedChild.txt');
+            child1.setAttribute('aria-selected', 'false');
+            child1.innerHTML = '<span class="node-label">LazyLoadedChild.txt</span>';
+            group.appendChild(child1);
+
+            spinner.remove();
+            treeitem.removeAttribute('aria-busy');
+            treeitem.setAttribute('aria-expanded', 'true');
+            btn.setAttribute('aria-expanded', 'true');
+            btn.innerText = '-';
+            group.classList.add('expanded');
+          }, 150);
+          return;
+        }
+
+        const isExpanded = treeitem.getAttribute('aria-expanded') === 'true';
+        if (isExpanded) {
+          treeitem.setAttribute('aria-expanded', 'false');
+          btn.setAttribute('aria-expanded', 'false');
+          btn.innerText = '+';
+          group.classList.remove('expanded');
+        } else {
+          treeitem.setAttribute('aria-expanded', 'true');
+          btn.setAttribute('aria-expanded', 'true');
+          btn.innerText = '-';
+          group.classList.add('expanded');
+        }
+      });
+    });
+
+    // Selection handling
+    document.querySelectorAll('#file-system-tree [role="treeitem"]').forEach(item => {
+      item.addEventListener('click', (e) => {
+        e.stopPropagation();
+        // Clear previous selections
+        document.querySelectorAll('#file-system-tree [role="treeitem"]').forEach(other => {
+          if (other.hasAttribute('aria-selected')) {
+            other.setAttribute('aria-selected', 'false');
+          }
+        });
+        item.setAttribute('aria-selected', 'true');
+      });
+    });
+
+    // Checkbox toggling
+    document.querySelectorAll('#checkbox-tree .tree-checkbox').forEach(chk => {
+      chk.addEventListener('change', () => {
+        const item = chk.closest('[role="treeitem"]');
+        if (chk.checked) {
+          item.setAttribute('aria-checked', 'true');
+        } else {
+          item.setAttribute('aria-checked', 'false');
+        }
+      });
+    });
+  </script>
+</body>
+</html>

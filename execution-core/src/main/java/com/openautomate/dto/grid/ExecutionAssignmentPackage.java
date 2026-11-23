@@ -139,6 +139,8 @@ public class ExecutionAssignmentPackage {
         private boolean screenshotBeforeStep = false;
         private boolean screenshotAfterStep = false;
         private boolean fullPageScreenshot = true;
+        private boolean recordVideo = false;
+        private boolean captureConsoleLogs = false;
 
         public ExecutionConfigurationDto() {
         }
@@ -172,6 +174,12 @@ public class ExecutionAssignmentPackage {
 
         public boolean isFullPageScreenshot() { return fullPageScreenshot; }
         public void setFullPageScreenshot(boolean fullPageScreenshot) { this.fullPageScreenshot = fullPageScreenshot; }
+
+        public boolean isRecordVideo() { return recordVideo; }
+        public void setRecordVideo(boolean recordVideo) { this.recordVideo = recordVideo; }
+
+        public boolean isCaptureConsoleLogs() { return captureConsoleLogs; }
+        public void setCaptureConsoleLogs(boolean captureConsoleLogs) { this.captureConsoleLogs = captureConsoleLogs; }
     }
 
     public static class TestCasePayloadDto {
@@ -207,6 +215,8 @@ public class ExecutionAssignmentPackage {
         private String targetObjectId;
         private String inputText;
         private Map<String, Object> parameters = new java.util.LinkedHashMap<>();
+        private java.util.Set<String> sensitiveParameterKeys = new java.util.LinkedHashSet<>();
+        private java.util.Set<String> nonSensitiveParameterKeys = new java.util.LinkedHashSet<>();
 
         public TestStepPayloadDto() {
         }
@@ -234,6 +244,20 @@ public class ExecutionAssignmentPackage {
 
         public Map<String, Object> getParameters() { return parameters != null ? parameters : Collections.emptyMap(); }
         public void setParameters(Map<String, Object> parameters) { this.parameters = parameters != null ? new java.util.LinkedHashMap<>(parameters) : new java.util.LinkedHashMap<>(); }
+
+        public java.util.Set<String> getSensitiveParameterKeys() {
+            return sensitiveParameterKeys != null ? sensitiveParameterKeys : java.util.Collections.emptySet();
+        }
+        public void setSensitiveParameterKeys(java.util.Set<String> sensitiveParameterKeys) {
+            this.sensitiveParameterKeys = sensitiveParameterKeys != null ? new java.util.LinkedHashSet<>(sensitiveParameterKeys) : new java.util.LinkedHashSet<>();
+        }
+
+        public java.util.Set<String> getNonSensitiveParameterKeys() {
+            return nonSensitiveParameterKeys != null ? nonSensitiveParameterKeys : java.util.Collections.emptySet();
+        }
+        public void setNonSensitiveParameterKeys(java.util.Set<String> nonSensitiveParameterKeys) {
+            this.nonSensitiveParameterKeys = nonSensitiveParameterKeys != null ? new java.util.LinkedHashSet<>(nonSensitiveParameterKeys) : new java.util.LinkedHashSet<>();
+        }
     }
 
     public static class TestObjectPayloadDto {

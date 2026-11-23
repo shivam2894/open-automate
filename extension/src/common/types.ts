@@ -5,8 +5,8 @@
  * structures, and pairing lifecycle state machine contracts.
  */
 
-import type { CanonicalLocatorStrategy } from './constants';
-export type { CanonicalLocatorStrategy };
+import type { CanonicalLocatorStrategy, ElementArchetype } from './constants';
+export type { CanonicalLocatorStrategy, ElementArchetype };
 
 export const PROTOCOL_VERSION = '1.0.0';
 
@@ -80,6 +80,10 @@ export interface InspectedElementMetadata {
     width: number;
     height: number;
   };
+  // Phase 9 Stage B5 additions
+  archetype?: ElementArchetype;
+  interactionCapabilities?: string[];
+  compositeContext?: Record<string, any>;
 }
 
 export interface LocatorValidationRequest {
@@ -156,7 +160,7 @@ export interface StagedTestObject {
 export interface RecordedStepItem {
   id?: string;
   sequence: number;
-  action: string; // 'OPEN_URL' | 'CLICK' | 'SET_TEXT' | 'CLEAR_TEXT' | 'SELECT_OPTION' | 'PRESS_KEY' | 'SUBMIT' | 'SWITCH_FRAME' | 'SWITCH_TO_PARENT_FRAME'
+  action: string;
   frameLevel?: number;
   framePath?: string;
   frameAncestry?: FrameAncestryEntry[];
@@ -191,6 +195,44 @@ export interface RecordedStepItem {
   isSensitive?: boolean;
   timestamp: number;
   tabId?: number;
+  // Phase 9 Stage B5 parameter additions
+  parameters?: Record<string, any>;
+  archetype?: ElementArchetype;
+  searchQuery?: string;
+  exactMatch?: boolean;
+  closeAfterSelect?: boolean;
+  portalSelector?: string;
+  date?: string;
+  endDate?: string;
+  dateFormat?: string;
+  targetValue?: number;
+  handleIndex?: number;
+  tolerance?: number;
+  step?: number;
+  rowIndex?: number;
+  rowKey?: string;
+  rowMatchColumn?: string;
+  rowMatchValue?: string;
+  columnIndex?: number;
+  columnHeader?: string;
+  operation?: string;
+  cellValue?: string;
+  expectedValue?: string;
+  targetControlSelector?: string;
+  commitMode?: string;
+  nodePath?: string[] | string;
+  desiredState?: string;
+  selectionMode?: string;
+  targetText?: string;
+  targetSelector?: string;
+  itemKey?: string;
+  maxScrollIterations?: number;
+  scrollDelta?: number;
+  alignment?: string;
+  command?: string;
+  clearFirst?: boolean;
+  pressEnterAfter?: boolean;
+  typingDelayMs?: number;
 }
 
 export interface SessionBufferState {

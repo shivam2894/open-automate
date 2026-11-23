@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Virtualized List &amp; Infinite Scroll Fixtures</title>
+  <style>
+    body { font-family: sans-serif; padding: 20px; }
+    .scroll-box {
+      width: 400px;
+      height: 250px;
+      overflow-y: auto;
+      border: 2px solid #334155;
+      background: #f8fafc;
+      position: relative;
+      margin-bottom: 30px;
+    }
+    .virtual-phantom { width: 100%; position: absolute; top: 0; left: 0; pointer-events: none; }
+    .virtual-content { width: 100%; position: absolute; top: 0; left: 0; }
+    .virtual-item {
+      height: 40px;
+      box-sizing: border-box;
+      padding: 10px 15px;
+      border-bottom: 1px solid #cbd5e1;
+      background: #ffffff;
+      display: flex;
+      align-items: center;
+    }
+    .infinite-item {
+      height: 40px;
+      padding: 10px 15px;
+      border-bottom: 1px solid #cbd5e1;
+      background: #ffffff;
+    }
+    .loading-indicator {
+      padding: 10px;
+      text-align: center;
+      color: #0284c7;
+      font-weight: 600;
+    }
+    #non-scrollable-container {
+      width: 300px;
+      height: 100px;
+      overflow: hidden;
+      border: 1px solid #94a3b8;
+    }
+  </style>
+</head>
+<body>
+  <h1>Virtualized List &amp; Infinite Scroll Components</h1>
+
+  <!-- 1. Real Virtualized List with DOM Recycling -->
+  <section id="section-virtual-list">
+    <h2>1. Virtualized List (100 Items, 7 Mounted at a Time)</h2>
+    <div id="virtual-container" class="scroll-box" role="listbox" aria-label="Virtualized Items List">
+      <div id="virtual-phantom" class="virtual-phantom" style="height: 4000px;"></div>
+      <div id="virtual-content" class="virtual-content"></div>
+    </div>
+  </section>
+
+  <!-- 2. Infinite Scroll Container -->
+  <section id="section-infinite-scroll">
+    <h2>2. Infinite Scroll Container</h2>
+    <div id="infinite-container" class="scroll-box" role="feed" aria-label="Infinite Feed">
+      <div id="infinite-list"></div>
+      <div id="infinite-loading" class="loading-indicator" style="display: none;">Loading more items...</div>
+    </div>
+  </section>
+
+  <!-- 3. Non-Scrollable Container for Negative Testing -->
+  <section id="section-non-scrollable">
+    <h2>3. Non-Scrollable Box</h2>
+    <div id="non-scrollable-container">
+      <div>Static unscrollable content</div>
+    </div>
+  </section>
+
+  <!-- 4. Nested Scroll Container -->
+  <section id="section-nested-scroll">
+    <h2>4. Nested Scroll Containers</h2>
+    <div id="nested-outer-container" class="scroll-box" style="height: 300px; overflow-y: auto;">
+      <div style="height: 100px; padding: 10px;">Outer Header Banner</div>
+      <div id="nested-inner-container" class="scroll-box" style="height: 150px; overflow-y: auto; background: #f1f5f9;">
+        <div style="height: 600px; padding: 10px;">
+          <div style="height: 300px;">Inner Spacer Above</div>
+          <div class="virtual-item" id="nested-inner-target" data-key="nested-target">Nested Target Item</div>
+        </div>
+      </div>
+      <div style="height: 200px; padding: 10px;">Outer Footer Banner</div>
+    </div>
+  </section>
+
+  <script>
+    // 1. Virtual List Implementation
+    const ITEM_COUNT = 100;
+    const ITEM_HEIGHT = 40;
+    const CONTAINER_HEIGHT = 250;
+    const BUFFER = 2;
+
+    const vContainer = document.getElementById('virtual-container');
+    const vContent = document.getElementById('virtual-content');
+
+    function renderVirtualList() {
+      const scrollTop = vContainer.scrollTop;
+      const startIdx = Math.max(0, Math.floor(scrollTop / ITEM_HEIGHT) - BUFFER);
+      const endIdx = Math.min(ITEM_COUNT - 1, Math.ceil((scrollTop + CONTAINER_HEIGHT) / ITEM_HEIGHT) + BUFFER);
+
+      vContent.innerHTML = '';
+      vContent.style.top = `${startIdx * ITEM_HEIGHT}px`;
+
+      for (let i = startIdx; i <= endIdx; i++) {
+        const item = document.createElement('div');
+        item.className = 'virtual-item';
+        item.setAttribute('role', 'listitem');
+        item.setAttribute('data-key', `item-${i}`);
+        item.setAttribute('data-index', String(i));
+        // Special Unicode/punctuation label for item 45
+        if (i === 45) {
+          item.textContent = `Item #45 [Special] — «Alpha» v1.0`;
+        } else {
+          item.textContent = `Item #${i}`;
+        }
+        vContent.appendChild(item);
+      }
+    }
+
+    vContainer.addEventListener('scroll', renderVirtualList);
+    // Initial mount
+    renderVirtualList();
+
+    // 2. Infinite Scroll Implementation
+    const infContainer = document.getElementById('infinite-container');
+    const infList = document.getElementById('infinite-list');
+    const infLoading = document.getElementById('infinite-loading');
+    let infCount = 0;
+    let infBusy = false;
+
+    function appendInfiniteItems(count) {
+      for (let i = 0; i < count; i++) {
+        const item = document.createElement('div');
+        item.className = 'infinite-item';
+        item.setAttribute('data-key', `feed-${infCount}`);
+        item.textContent = `Feed Entry #${infCount}`;
+        infList.appendChild(item);
+        infCount++;
+      }
+    }
+
+    // Initial 10 entries
+    appendInfiniteItems(10);
+
+    infContainer.addEventListener('scroll', () => {
+      if (infBusy || infCount >= 50) return;
+      if (infContainer.scrollTop + infContainer.clientHeight >= infContainer.scrollHeight - 10) {
+        infBusy = true;
+        infContainer.setAttribute('aria-busy', 'true');
+        infLoading.style.display = 'block';
+
+        setTimeout(() => {
+          appendInfiniteItems(10);
+          infLoading.style.display = 'none';
+          infContainer.removeAttribute('aria-busy');
+          infBusy = false;
+        }, 150);
+      }
+    });
+  </script>
+</body>
+</html>

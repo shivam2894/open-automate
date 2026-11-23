@@ -283,15 +283,23 @@ flowchart TD
 
 ### Phase 7: Assertions and Verification Framework
 - **Scope**:
-  - General state assertions: `VERIFY_ELEMENT_ENABLED`, `VERIFY_ELEMENT_DISABLED`, `VERIFY_ELEMENT_HIDDEN`.
-  - Content assertions: `VERIFY_TEXT_NOT_CONTAINS`, `VERIFY_ATTRIBUTE`, `VERIFY_INPUT_VALUE`, `VERIFY_ELEMENT_COUNT`.
-  - Page assertions: `VERIFY_PAGE_TITLE`, `VERIFY_URL_EQUALS`, `VERIFY_URL_CONTAINS`.
+  - General state & presence assertions: `VERIFY_ELEMENT_PRESENT`, `VERIFY_ELEMENT_NOT_PRESENT`, `VERIFY_ELEMENT_VISIBLE`, `VERIFY_ELEMENT_NOT_VISIBLE`, `VERIFY_ELEMENT_ENABLED`, `VERIFY_ELEMENT_DISABLED`.
+  - Form & toggle assertions: `VERIFY_CHECKED`, `VERIFY_NOT_CHECKED`, `VERIFY_RADIO_SELECTED`, `VERIFY_RADIO_NOT_SELECTED`, `VERIFY_SELECTED_OPTION`.
+  - Content assertions: `VERIFY_TEXT` (with parameterized comparison modes), `VERIFY_ATTRIBUTE`, `VERIFY_INPUT_VALUE`, `VERIFY_ELEMENT_COUNT`.
+  - Page assertions: `VERIFY_PAGE_TITLE`, `VERIFY_URL`.
   - Structured error details with `expectedValue` and `actualValue` while scrubbing sensitive credentials.
-- **Status**: **NOT STARTED**
+- **Status**: **COMPLETED AND VERIFIED (Phase 7 Assertions and Verification Framework Fully Implemented, Source-Level Verified & Formally Closed)**
 - **Dependencies**: Phase 1, Phase 6.
+- **Stage B Implementation Report**: [`PHASE-7-STAGE-B-IMPLEMENTATION-REPORT.md`](file:///Users/shivam/Desktop/open-automate/PHASE-7-STAGE-B-IMPLEMENTATION-REPORT.md)
+- **Stage B Verification & Test Results**: [`PHASE-7-STAGE-B-TEST-AND-VERIFICATION-RESULTS.md`](file:///Users/shivam/Desktop/open-automate/PHASE-7-STAGE-B-TEST-AND-VERIFICATION-RESULTS.md)
 - **Acceptance Criteria**:
   - Clear distinction between assertion failure (`FAILED`) and runtime crash (`ERROR`).
-  - No secrets exposed in assertion failure details.
+  - All 17 canonical assertion actions implemented, tested, and verified across all subsystems.
+  - Point-in-time assertion evaluation (zero polling) with defensive step execution budget.
+  - Multi-browser parity verified across Chromium, Firefox, and WebKit (all 17 assertions passed).
+  - Deeply immutable `ResolvedStepContext` with case-normalized key collision detection and unsupported mutable POJO rejection.
+  - Parameter-specific sensitivity classification with Tier 1 live DOM password field override and zero credential leakage.
+  - 100% green test results across all modules (1,724 / 1,724 tests passing).
 
 ---
 
@@ -300,25 +308,71 @@ flowchart TD
   - Comprehensive validation of all Phase 1–7 actions under multi-iteration Data Provider runs.
   - Verify that variable resolution (`${param}`) is isolated per iteration without row-to-row contamination.
   - Mandatory end-to-end data test: Username, Dropdown, Checkbox, File Upload across iterations 1, 2, and 3.
-- **Status**: **NOT STARTED**
+  - Standalone test case and test suite multi-iteration execution architecture.
+  - Atomic dataset execution snapshotting with strict exclusive ownership (`ck_dataset_snapshot_owner`).
+  - Strict iteration failure policies (`CONTINUE_ON_FAILURE` vs `STOP_ON_FAILURE` with remaining iterations marked `SKIPPED`).
+  - Parameter-specific trace suppression and dynamic DOM password input sensitivity masking.
+  - Full frontend Data Provider authoring and multi-iteration execution result inspection.
+- **Status**: **COMPLETED & VERIFIED** (November 2026)
 - **Dependencies**: Phases 1 through 7.
 - **Acceptance Criteria**:
   - Multi-iteration suite verifies dynamic values resolve independently.
   - Retries do not reuse stale parameter values.
+  - Unified multi-iteration expansion and snapshotting via `DataProviderExecutionOrchestrator`.
+  - Canonical parent status aggregation ($ERROR \succ FAILED \succ CANCELLED \succ SKIPPED \succ PASSED$) with authoritative failure protection.
+  - Database schema migration V15 enforcing partial unique indexes, exclusive ownership, and cascading execution cleanup.
+  - Dynamic `<input type="password">` detection in `StepExecutor` with pre-capture trace suppression preventing credential leakage.
+  - Worker cancellation thread safety isolating watchdog threads and fencing expired claim generations.
+  - 100% monorepo green test suite across all 5 modules (1,909 / 1,909 tests passing).
 
 ---
 
 ### Phase 9: Advanced Element Support
 - **Scope**:
-  - Open Shadow DOM piercing and web component interaction.
-  - Contenteditable elements and rich text editors.
-  - SVG element clicking and attribute inspection.
-  - Virtualized lists and infinite scroll handling (`scrollIntoViewIfNeeded`).
-  - Complex custom date/time calendar pickers and range selectors.
-- **Status**: **NOT STARTED**
-- **Dependencies**: Phase 1, Phase 5.
+  - Reusable Canonical Interaction Pipeline: `Action Request → Validation → Element Classification → Strategy Resolution → Interaction Execution → Verification → Result`.
+  - 9 Canonical ActionTypes:
+    - `SET_CONTENTEDITABLE_TEXT`: Rich text input, replacement, and HTML injection across contenteditable editors (TinyMCE, Quill, CKEditor, TipTap, Slate).
+    - `FORMAT_RICH_TEXT`: Keyboard formatting shortcuts and DOM command dispatches (bold, italic, underline, lists, links).
+    - `SELECT_COMBOBOX_OPTION`: Universal W3C ARIA Combobox state machine, single and multi-select token arrays, search query filtering, portal root overlay resolution, and keyboard arrow fallbacks.
+    - `SELECT_CALENDAR_DATE`: Date picker and calendar popover automation with month/year traversal and date range selection.
+    - `SET_SLIDER_VALUE`: Universal slider handler supporting native `<input type="range">`, ARIA `role="slider"`, bounding box drag math, and keyboard nudge refinement.
+    - `INTERACT_TABLE_CELL`: Table and data grid cell targeting by row/column index, column header names, or row predicate matches, supporting click, double-click, inline editing, and row selection.
+    - `EXPAND_TREE_NODE`: Hierarchical tree node expansion and collapse with lazy-load synchronization.
+    - `SELECT_TREE_NODE`: Tree leaf node selection via hierarchical breadcrumb paths.
+    - `SCROLL_TO_VIRTUAL_ITEM`: Incremental container scrolling loop for virtualized lists and DOM-recycled containers.
+  - Open Shadow DOM piercing and boundary introspection (`ScopedLocator` `>>` operator).
+  - Chrome Extension Object Spy composite archetype detection and Web Recorder semantic event coalescing.
+  - Frontend `TestCaseEditor.tsx` dynamic parameter forms and real-time validation.
+- **Status**: **STAGE B1 COMPLETE & VERIFIED** (November 2026)
+- **Dependencies**: Phase 1, Phase 4, Phase 5, Phase 6, Phase 7, Phase 8.
+- **Authoritative Stage A Specification Package**:
+  - Architecture & Capability Audit: [`PHASE-9-ARCHITECTURE-AUDIT.md`](./phase-9/PHASE-9-ARCHITECTURE-AUDIT.md)
+  - Canonical Element Interaction Architecture: [`PHASE-9-CANONICAL-ELEMENT-INTERACTION-ARCHITECTURE.md`](./phase-9/PHASE-9-CANONICAL-ELEMENT-INTERACTION-ARCHITECTURE.md)
+  - Canonical Action Contract: [`PHASE-9-CANONICAL-ACTION-CONTRACT.md`](./phase-9/PHASE-9-CANONICAL-ACTION-CONTRACT.md)
+  - Object Spy & Recorder Design: [`PHASE-9-OBJECT-SPY-AND-RECORDER-DESIGN.md`](./phase-9/PHASE-9-OBJECT-SPY-AND-RECORDER-DESIGN.md)
+  - Frontend Design: [`PHASE-9-FRONTEND-DESIGN.md`](./phase-9/PHASE-9-FRONTEND-DESIGN.md)
+  - Cross-Browser & Distributed Test Matrix: [`PHASE-9-CROSS-BROWSER-AND-DISTRIBUTED-TEST-MATRIX.md`](./phase-9/PHASE-9-CROSS-BROWSER-AND-DISTRIBUTED-TEST-MATRIX.md)
+  - Competitive Capability Analysis: [`PHASE-9-COMPETITIVE-CAPABILITY-ANALYSIS.md`](./phase-9/PHASE-9-COMPETITIVE-CAPABILITY-ANALYSIS.md)
+  - Stage B Implementation Plan: [`PHASE-9-IMPLEMENTATION-PLAN.md`](./phase-9/PHASE-9-IMPLEMENTATION-PLAN.md)
+  - Stage A Final Reconciliation Report: [`PHASE-9-STAGE-A-FINAL-RECONCILIATION-REPORT.md`](./phase-9/PHASE-9-STAGE-A-FINAL-RECONCILIATION-REPORT.md)
+- **Stage B1 Deliverables & Reports**:
+  - Stage B1 Implementation Report: [`PHASE-9-STAGE-B1-IMPLEMENTATION-REPORT.md`](./phase-9/PHASE-9-STAGE-B1-IMPLEMENTATION-REPORT.md)
+  - Stage B1 Test & Verification Results: [`PHASE-9-STAGE-B1-TEST-AND-VERIFICATION-RESULTS.md`](./phase-9/PHASE-9-STAGE-B1-TEST-AND-VERIFICATION-RESULTS.md)
+- **Stage B2 Deliverables & Reports**:
+  - Stage B2 Implementation Report: [`PHASE-9-STAGE-B2-IMPLEMENTATION-REPORT.md`](./phase-9/PHASE-9-STAGE-B2-IMPLEMENTATION-REPORT.md)
+  - Stage B2 Test & Verification Results: [`PHASE-9-STAGE-B2-TEST-AND-VERIFICATION-RESULTS.md`](./phase-9/PHASE-9-STAGE-B2-TEST-AND-VERIFICATION-RESULTS.md)
+- **Stage B3 Deliverables & Reports**:
+  - Stage B3 Implementation Report: [`PHASE-9-STAGE-B3-IMPLEMENTATION-REPORT.md`](./phase-9/PHASE-9-STAGE-B3-IMPLEMENTATION-REPORT.md)
+  - Stage B3 Test & Verification Results: [`PHASE-9-STAGE-B3-TEST-AND-VERIFICATION-RESULTS.md`](./phase-9/PHASE-9-STAGE-B3-TEST-AND-VERIFICATION-RESULTS.md)
+- **Stage B4 Deliverables & Reports**:
+  - Stage B4 Implementation Report: [`PHASE-9-STAGE-B4-IMPLEMENTATION-REPORT.md`](./phase-9/PHASE-9-STAGE-B4-IMPLEMENTATION-REPORT.md)
+  - Stage B4 Test & Verification Results: [`PHASE-9-STAGE-B4-TEST-AND-VERIFICATION-RESULTS.md`](./phase-9/PHASE-9-STAGE-B4-TEST-AND-VERIFICATION-RESULTS.md)
 - **Acceptance Criteria**:
-  - Interacting with elements inside open Shadow DOM works seamlessly.
+  - All 9 canonical Phase 9 ActionTypes implemented exclusively in `execution-core`.
+  - 100% parity between Control Plane direct execution and distributed Worker execution.
+  - Tri-engine test pass rate across Chromium, Firefox, and WebKit without regressions.
+  - Chrome Extension Object Spy identifies composite archetypes and Web Recorder coalesces complex interactions into atomic steps.
+  - 100% monorepo green test suite preserved (2,014 / 2,014 passing tests).
 
 ---
 
@@ -328,7 +382,7 @@ flowchart TD
   - Console log and uncaught JS error capture into execution telemetry.
   - Video recording configuration and playback in execution reports.
   - Context-level browser permission grants (`context.grantPermissions(List.of("geolocation", "notifications"))`).
-- **Status**: **NOT STARTED**
+- **Status**: **COMPLETED & VERIFIED** (Closure Report: [`docs/roadmap/phase-10/PHASE-10-CLOSURE-REPORT.md`](file:///Users/shivam/Desktop/open-automate/docs/roadmap/phase-10/PHASE-10-CLOSURE-REPORT.md))
 - **Dependencies**: Phase 4.
 - **Acceptance Criteria**:
   - Mocked network routes return configured responses.
@@ -346,7 +400,7 @@ flowchart TD
     5. Save and reload test case.
     6. Execute with dataset.
     7. Review reports, traces, and artifacts.
-- **Status**: **NOT STARTED**
+- **Status**: **COMPLETED & VERIFIED** (Verification Report: [`docs/roadmap/phase-11/PHASE-11-IMPLEMENTATION-AND-VERIFICATION-REPORT.md`](file:///Users/shivam/Desktop/open-automate/docs/roadmap/phase-11/PHASE-11-IMPLEMENTATION-AND-VERIFICATION-REPORT.md))
 - **Dependencies**: All preceding phases.
 - **Acceptance Criteria**:
   - 100% test pass rate across supported combinations.

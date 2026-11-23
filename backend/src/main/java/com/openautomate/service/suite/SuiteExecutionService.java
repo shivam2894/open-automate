@@ -37,8 +37,10 @@ import java.util.stream.Collectors;
 
 /**
  * Sequential execution service for Test Suites.
- * Validates suites, snapshots test cases, executes each test case sequentially via Stage 4's ExecutionService,
- * enforces failure policies (CONTINUE_ON_FAILURE, STOP_ON_FAILURE), updates live progress, and records history.
+ * Validates suites, snapshots test cases, executes each test case sequentially
+ * via Stage 4's ExecutionService,
+ * enforces failure policies (CONTINUE_ON_FAILURE, STOP_ON_FAILURE), updates
+ * live progress, and records history.
  */
 @Service
 public class SuiteExecutionService {
@@ -70,18 +72,29 @@ public class SuiteExecutionService {
     }
 
     @org.springframework.beans.factory.annotation.Autowired(required = false)
-    public void setMappingRepository(com.openautomate.repository.DatasetVariableMappingJpaRepository mappingRepository) {
+    public void setMappingRepository(
+            com.openautomate.repository.DatasetVariableMappingJpaRepository mappingRepository) {
         this.mappingRepository = mappingRepository;
     }
 
     @org.springframework.beans.factory.annotation.Autowired(required = false)
-    public void setSnapshotRepository(com.openautomate.repository.DatasetExecutionSnapshotJpaRepository snapshotRepository) {
+    public void setSnapshotRepository(
+            com.openautomate.repository.DatasetExecutionSnapshotJpaRepository snapshotRepository) {
         this.snapshotRepository = snapshotRepository;
     }
 
     @org.springframework.beans.factory.annotation.Autowired(required = false)
-    public void setDatasetFormatRegistry(com.openautomate.service.data.format.DatasetFormatRegistry datasetFormatRegistry) {
+    public void setDatasetFormatRegistry(
+            com.openautomate.service.data.format.DatasetFormatRegistry datasetFormatRegistry) {
         this.datasetFormatRegistry = datasetFormatRegistry;
+    }
+
+    private com.openautomate.service.data.DataProviderExecutionOrchestrator dataProviderExecutionOrchestrator;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setDataProviderExecutionOrchestrator(
+            com.openautomate.service.data.DataProviderExecutionOrchestrator dataProviderExecutionOrchestrator) {
+        this.dataProviderExecutionOrchestrator = dataProviderExecutionOrchestrator;
     }
 
     private com.openautomate.service.execution.ExecutionHeartbeatService heartbeatService;
@@ -93,20 +106,23 @@ public class SuiteExecutionService {
     }
 
     @org.springframework.beans.factory.annotation.Autowired(required = false)
-    public void setClusterNodeRegistryService(com.openautomate.service.cluster.ClusterNodeRegistryService clusterNodeRegistryService) {
+    public void setClusterNodeRegistryService(
+            com.openautomate.service.cluster.ClusterNodeRegistryService clusterNodeRegistryService) {
         this.clusterNodeRegistryService = clusterNodeRegistryService;
     }
 
     private final ExecutorService suiteExecutor = Executors.newCachedThreadPool();
-    private final ScheduledExecutorService suiteCleanupWatchdogExecutor = Executors.newSingleThreadScheduledExecutor(r -> {
-        Thread t = new Thread(r, "suite-cleanup-watchdog");
-        t.setDaemon(true);
-        return t;
-    });
+    private final ScheduledExecutorService suiteCleanupWatchdogExecutor = Executors
+            .newSingleThreadScheduledExecutor(r -> {
+                Thread t = new Thread(r, "suite-cleanup-watchdog");
+                t.setDaemon(true);
+                return t;
+            });
 
     private volatile long cleanupTimeoutMs = 15000; // 15s default
 
-    // Track active runs to prevent concurrent execution of the same suite: projectId:suiteId -> suiteExecutionId
+    // Track active runs to prevent concurrent execution of the same suite:
+    // projectId:suiteId -> suiteExecutionId
     private final ConcurrentHashMap<String, String> activeSuiteExecutions = new ConcurrentHashMap<>();
     // Track active suite execution contexts: suiteExecutionId -> ActiveSuiteContext
     private final ConcurrentHashMap<String, ActiveSuiteContext> activeSuiteContexts = new ConcurrentHashMap<>();
@@ -140,27 +156,28 @@ public class SuiteExecutionService {
         private final String resolvedMapping;
 
         public SuiteExecutionTask(int taskIndex, int order, String testCaseId, String testCaseName,
-                                  Integer iterationIndex, Integer totalIterations,
-                                  Map<String, String> iterationVariables, String iterationDataSummary,
-                                  String datasetPath, String datasetSha256) {
+                Integer iterationIndex, Integer totalIterations,
+                Map<String, String> iterationVariables, String iterationDataSummary,
+                String datasetPath, String datasetSha256) {
             this(taskIndex, order, testCaseId, testCaseName, iterationIndex, totalIterations,
                     iterationVariables, iterationDataSummary, datasetPath, datasetSha256,
                     null, null, null, null);
         }
 
         public SuiteExecutionTask(int taskIndex, int order, String testCaseId, String testCaseName,
-                                  Integer iterationIndex, Integer totalIterations,
-                                  Map<String, String> iterationVariables, String iterationDataSummary,
-                                  String datasetPath, String datasetSha256,
-                                  String datasetId, String datasetSnapshotId,
-                                  String mappingId, String resolvedMapping) {
+                Integer iterationIndex, Integer totalIterations,
+                Map<String, String> iterationVariables, String iterationDataSummary,
+                String datasetPath, String datasetSha256,
+                String datasetId, String datasetSnapshotId,
+                String mappingId, String resolvedMapping) {
             this.taskIndex = taskIndex;
             this.order = order;
             this.testCaseId = testCaseId;
             this.testCaseName = testCaseName;
             this.iterationIndex = iterationIndex;
             this.totalIterations = totalIterations;
-            this.iterationVariables = iterationVariables != null ? Map.copyOf(iterationVariables) : Collections.emptyMap();
+            this.iterationVariables = iterationVariables != null ? Map.copyOf(iterationVariables)
+                    : Collections.emptyMap();
             this.iterationDataSummary = iterationDataSummary;
             this.datasetPath = datasetPath;
             this.datasetSha256 = datasetSha256;
@@ -170,31 +187,74 @@ public class SuiteExecutionService {
             this.resolvedMapping = resolvedMapping;
         }
 
-        public int getTaskIndex() { return taskIndex; }
-        public int getOrder() { return order; }
-        public String getTestCaseId() { return testCaseId; }
-        public String getTestCaseName() { return testCaseName; }
-        public Integer getIterationIndex() { return iterationIndex; }
-        public Integer getTotalIterations() { return totalIterations; }
-        public Map<String, String> getIterationVariables() { return iterationVariables; }
-        public String getIterationDataSummary() { return iterationDataSummary; }
-        public String getDatasetPath() { return datasetPath; }
-        public String getDatasetSha256() { return datasetSha256; }
-        public String getDatasetId() { return datasetId; }
-        public String getDatasetSnapshotId() { return datasetSnapshotId; }
-        public String getMappingId() { return mappingId; }
-        public String getResolvedMapping() { return resolvedMapping; }
+        public int getTaskIndex() {
+            return taskIndex;
+        }
+
+        public int getOrder() {
+            return order;
+        }
+
+        public String getTestCaseId() {
+            return testCaseId;
+        }
+
+        public String getTestCaseName() {
+            return testCaseName;
+        }
+
+        public Integer getIterationIndex() {
+            return iterationIndex;
+        }
+
+        public Integer getTotalIterations() {
+            return totalIterations;
+        }
+
+        public Map<String, String> getIterationVariables() {
+            return iterationVariables;
+        }
+
+        public String getIterationDataSummary() {
+            return iterationDataSummary;
+        }
+
+        public String getDatasetPath() {
+            return datasetPath;
+        }
+
+        public String getDatasetSha256() {
+            return datasetSha256;
+        }
+
+        public String getDatasetId() {
+            return datasetId;
+        }
+
+        public String getDatasetSnapshotId() {
+            return datasetSnapshotId;
+        }
+
+        public String getMappingId() {
+            return mappingId;
+        }
+
+        public String getResolvedMapping() {
+            return resolvedMapping;
+        }
     }
 
     public static class ActiveSuiteContext {
         private final String suiteExecutionId;
         private final String projectId;
         private final String suiteId;
-        private final java.util.concurrent.atomic.AtomicBoolean cancellationRequested = new java.util.concurrent.atomic.AtomicBoolean(false);
+        private final java.util.concurrent.atomic.AtomicBoolean cancellationRequested = new java.util.concurrent.atomic.AtomicBoolean(
+                false);
         private volatile String cancellationReason;
         private volatile Instant cancellationRequestedAt;
         private volatile UUID cancelledByUserId;
-        private final java.util.Set<String> activeChildExecutionIds = java.util.concurrent.ConcurrentHashMap.newKeySet();
+        private final java.util.Set<String> activeChildExecutionIds = java.util.concurrent.ConcurrentHashMap
+                .newKeySet();
         private volatile String currentChildExecutionId;
         private final java.util.concurrent.CountDownLatch completionLatch = new java.util.concurrent.CountDownLatch(1);
 
@@ -288,126 +348,137 @@ public class SuiteExecutionService {
 
     @org.springframework.beans.factory.annotation.Autowired
     public SuiteExecutionService(ProjectRegistryService projectRegistryService,
-                                 TestSuiteService testSuiteService,
-                                 TestCaseFilesystemService testCaseFilesystemService,
-                                 ExecutionService executionService,
-                                 SuiteExecutionHistoryService historyService,
-                                 @org.springframework.beans.factory.annotation.Autowired(required = false) com.openautomate.service.git.GitRepositoryService gitRepositoryService,
-                                 @org.springframework.beans.factory.annotation.Autowired(required = false) com.openautomate.service.git.GitRevisionDefinitionResolver gitRevisionDefinitionResolver,
-                                 com.openautomate.service.auth.ProjectSecurityService securityService,
-                                 @org.springframework.beans.factory.annotation.Autowired(required = false) com.openautomate.repository.SuiteExecutionJpaRepository suiteExecutionJpaRepository,
-                                 @org.springframework.beans.factory.annotation.Autowired(required = false) com.openautomate.service.auth.SecurityAuditService securityAuditService,
-                                 @org.springframework.beans.factory.annotation.Autowired(required = false) com.openautomate.service.execution.OpenAutomateConcurrencyGatekeeper concurrencyGatekeeper,
-                                 @org.springframework.beans.factory.annotation.Autowired(required = false) com.openautomate.service.data.ProjectDataFileReader dataFileReader,
-                                 @org.springframework.beans.factory.annotation.Autowired(required = false) com.openautomate.service.data.VariableInterpolator variableInterpolator) {
-        this.projectRegistryService = java.util.Objects.requireNonNull(projectRegistryService, "ProjectRegistryService must not be null");
+            TestSuiteService testSuiteService,
+            TestCaseFilesystemService testCaseFilesystemService,
+            ExecutionService executionService,
+            SuiteExecutionHistoryService historyService,
+            @org.springframework.beans.factory.annotation.Autowired(required = false) com.openautomate.service.git.GitRepositoryService gitRepositoryService,
+            @org.springframework.beans.factory.annotation.Autowired(required = false) com.openautomate.service.git.GitRevisionDefinitionResolver gitRevisionDefinitionResolver,
+            com.openautomate.service.auth.ProjectSecurityService securityService,
+            @org.springframework.beans.factory.annotation.Autowired(required = false) com.openautomate.repository.SuiteExecutionJpaRepository suiteExecutionJpaRepository,
+            @org.springframework.beans.factory.annotation.Autowired(required = false) com.openautomate.service.auth.SecurityAuditService securityAuditService,
+            @org.springframework.beans.factory.annotation.Autowired(required = false) com.openautomate.service.execution.OpenAutomateConcurrencyGatekeeper concurrencyGatekeeper,
+            @org.springframework.beans.factory.annotation.Autowired(required = false) com.openautomate.service.data.ProjectDataFileReader dataFileReader,
+            @org.springframework.beans.factory.annotation.Autowired(required = false) com.openautomate.service.data.VariableInterpolator variableInterpolator) {
+        this.projectRegistryService = java.util.Objects.requireNonNull(projectRegistryService,
+                "ProjectRegistryService must not be null");
         this.testSuiteService = java.util.Objects.requireNonNull(testSuiteService, "TestSuiteService must not be null");
-        this.testCaseFilesystemService = java.util.Objects.requireNonNull(testCaseFilesystemService, "TestCaseFilesystemService must not be null");
+        this.testCaseFilesystemService = java.util.Objects.requireNonNull(testCaseFilesystemService,
+                "TestCaseFilesystemService must not be null");
         this.executionService = java.util.Objects.requireNonNull(executionService, "ExecutionService must not be null");
-        this.historyService = java.util.Objects.requireNonNull(historyService, "SuiteExecutionHistoryService must not be null");
+        this.historyService = java.util.Objects.requireNonNull(historyService,
+                "SuiteExecutionHistoryService must not be null");
         this.gitRepositoryService = gitRepositoryService;
         this.gitRevisionDefinitionResolver = gitRevisionDefinitionResolver;
-        this.securityService = java.util.Objects.requireNonNull(securityService, "ProjectSecurityService must not be null");
+        this.securityService = java.util.Objects.requireNonNull(securityService,
+                "ProjectSecurityService must not be null");
         this.suiteExecutionJpaRepository = suiteExecutionJpaRepository;
         this.securityAuditService = securityAuditService;
-        this.concurrencyGatekeeper = concurrencyGatekeeper != null ? concurrencyGatekeeper : new com.openautomate.service.execution.OpenAutomateConcurrencyGatekeeper(new com.openautomate.config.OpenAutomateProperties());
-        this.dataFileReader = dataFileReader != null ? dataFileReader : new com.openautomate.service.data.ProjectDataFileReader();
-        this.variableInterpolator = variableInterpolator != null ? variableInterpolator : new com.openautomate.service.data.VariableInterpolator();
+        this.concurrencyGatekeeper = concurrencyGatekeeper != null ? concurrencyGatekeeper
+                : new com.openautomate.service.execution.OpenAutomateConcurrencyGatekeeper(
+                        new com.openautomate.config.OpenAutomateProperties());
+        this.dataFileReader = dataFileReader != null ? dataFileReader
+                : new com.openautomate.service.data.ProjectDataFileReader();
+        this.variableInterpolator = variableInterpolator != null ? variableInterpolator
+                : new com.openautomate.service.data.VariableInterpolator();
     }
 
     public SuiteExecutionService(ProjectRegistryService projectRegistryService,
-                                 TestSuiteService testSuiteService,
-                                 TestCaseFilesystemService testCaseFilesystemService,
-                                 ExecutionService executionService,
-                                 SuiteExecutionHistoryService historyService,
-                                 com.openautomate.service.git.GitRepositoryService gitRepositoryService,
-                                 com.openautomate.service.git.GitRevisionDefinitionResolver gitRevisionDefinitionResolver,
-                                 com.openautomate.service.auth.ProjectSecurityService securityService,
-                                 com.openautomate.repository.SuiteExecutionJpaRepository suiteExecutionJpaRepository,
-                                 com.openautomate.service.auth.SecurityAuditService securityAuditService,
-                                 com.openautomate.service.execution.OpenAutomateConcurrencyGatekeeper concurrencyGatekeeper) {
+            TestSuiteService testSuiteService,
+            TestCaseFilesystemService testCaseFilesystemService,
+            ExecutionService executionService,
+            SuiteExecutionHistoryService historyService,
+            com.openautomate.service.git.GitRepositoryService gitRepositoryService,
+            com.openautomate.service.git.GitRevisionDefinitionResolver gitRevisionDefinitionResolver,
+            com.openautomate.service.auth.ProjectSecurityService securityService,
+            com.openautomate.repository.SuiteExecutionJpaRepository suiteExecutionJpaRepository,
+            com.openautomate.service.auth.SecurityAuditService securityAuditService,
+            com.openautomate.service.execution.OpenAutomateConcurrencyGatekeeper concurrencyGatekeeper) {
         this(projectRegistryService,
-             testSuiteService,
-             testCaseFilesystemService,
-             executionService,
-             historyService,
-             gitRepositoryService,
-             gitRevisionDefinitionResolver,
-             securityService,
-             suiteExecutionJpaRepository,
-             securityAuditService,
-             concurrencyGatekeeper,
-             null,
-             null);
+                testSuiteService,
+                testCaseFilesystemService,
+                executionService,
+                historyService,
+                gitRepositoryService,
+                gitRevisionDefinitionResolver,
+                securityService,
+                suiteExecutionJpaRepository,
+                securityAuditService,
+                concurrencyGatekeeper,
+                null,
+                null);
     }
 
     public SuiteExecutionService(ProjectRegistryService projectRegistryService,
-                                 TestSuiteService testSuiteService,
-                                 TestCaseFilesystemService testCaseFilesystemService,
-                                 ExecutionService executionService,
-                                 SuiteExecutionHistoryService historyService,
-                                 com.openautomate.service.git.GitRepositoryService gitRepositoryService,
-                                 com.openautomate.service.git.GitRevisionDefinitionResolver gitRevisionDefinitionResolver,
-                                 com.openautomate.service.auth.ProjectSecurityService securityService,
-                                 com.openautomate.repository.SuiteExecutionJpaRepository suiteExecutionJpaRepository,
-                                 com.openautomate.service.auth.SecurityAuditService securityAuditService) {
+            TestSuiteService testSuiteService,
+            TestCaseFilesystemService testCaseFilesystemService,
+            ExecutionService executionService,
+            SuiteExecutionHistoryService historyService,
+            com.openautomate.service.git.GitRepositoryService gitRepositoryService,
+            com.openautomate.service.git.GitRevisionDefinitionResolver gitRevisionDefinitionResolver,
+            com.openautomate.service.auth.ProjectSecurityService securityService,
+            com.openautomate.repository.SuiteExecutionJpaRepository suiteExecutionJpaRepository,
+            com.openautomate.service.auth.SecurityAuditService securityAuditService) {
         this(projectRegistryService,
-             testSuiteService,
-             testCaseFilesystemService,
-             executionService,
-             historyService,
-             gitRepositoryService,
-             gitRevisionDefinitionResolver,
-             securityService,
-             suiteExecutionJpaRepository,
-             securityAuditService,
-             null);
+                testSuiteService,
+                testCaseFilesystemService,
+                executionService,
+                historyService,
+                gitRepositoryService,
+                gitRevisionDefinitionResolver,
+                securityService,
+                suiteExecutionJpaRepository,
+                securityAuditService,
+                null);
     }
 
     public SuiteExecutionService(ProjectRegistryService projectRegistryService,
-                                 TestSuiteService testSuiteService,
-                                 TestCaseFilesystemService testCaseFilesystemService,
-                                 ExecutionService executionService,
-                                 SuiteExecutionHistoryService historyService,
-                                 com.openautomate.service.git.GitRepositoryService gitRepositoryService,
-                                 com.openautomate.service.git.GitRevisionDefinitionResolver gitRevisionDefinitionResolver,
-                                 com.openautomate.service.auth.ProjectSecurityService securityService) {
+            TestSuiteService testSuiteService,
+            TestCaseFilesystemService testCaseFilesystemService,
+            ExecutionService executionService,
+            SuiteExecutionHistoryService historyService,
+            com.openautomate.service.git.GitRepositoryService gitRepositoryService,
+            com.openautomate.service.git.GitRevisionDefinitionResolver gitRevisionDefinitionResolver,
+            com.openautomate.service.auth.ProjectSecurityService securityService) {
         this(projectRegistryService,
-             testSuiteService,
-             testCaseFilesystemService,
-             executionService,
-             historyService,
-             gitRepositoryService,
-             gitRevisionDefinitionResolver,
-             securityService,
-             null,
-             null,
-             null);
+                testSuiteService,
+                testCaseFilesystemService,
+                executionService,
+                historyService,
+                gitRepositoryService,
+                gitRevisionDefinitionResolver,
+                securityService,
+                null,
+                null,
+                null);
     }
 
     public SuiteExecutionService(ProjectRegistryService projectRegistryService,
-                                 TestSuiteService testSuiteService,
-                                 TestCaseFilesystemService testCaseFilesystemService,
-                                 ExecutionService executionService,
-                                 SuiteExecutionHistoryService historyService,
-                                 com.openautomate.service.auth.ProjectSecurityService securityService) {
-        this(projectRegistryService, testSuiteService, testCaseFilesystemService, executionService, historyService, null, null, securityService, null, null, null);
+            TestSuiteService testSuiteService,
+            TestCaseFilesystemService testCaseFilesystemService,
+            ExecutionService executionService,
+            SuiteExecutionHistoryService historyService,
+            com.openautomate.service.auth.ProjectSecurityService securityService) {
+        this(projectRegistryService, testSuiteService, testCaseFilesystemService, executionService, historyService,
+                null, null, securityService, null, null, null);
     }
 
     public SuiteExecutionService(ProjectRegistryService projectRegistryService,
-                                 TestSuiteService testSuiteService,
-                                 TestCaseFilesystemService testCaseFilesystemService,
-                                 ExecutionService executionService,
-                                 SuiteExecutionHistoryService historyService,
-                                 com.openautomate.service.auth.ProjectSecurityService securityService,
-                                 com.openautomate.service.auth.SecurityAuditService securityAuditService) {
-        this(projectRegistryService, testSuiteService, testCaseFilesystemService, executionService, historyService, null, null, securityService, null, securityAuditService, null);
+            TestSuiteService testSuiteService,
+            TestCaseFilesystemService testCaseFilesystemService,
+            ExecutionService executionService,
+            SuiteExecutionHistoryService historyService,
+            com.openautomate.service.auth.ProjectSecurityService securityService,
+            com.openautomate.service.auth.SecurityAuditService securityAuditService) {
+        this(projectRegistryService, testSuiteService, testCaseFilesystemService, executionService, historyService,
+                null, null, securityService, null, securityAuditService, null);
     }
 
     /**
      * Initiates asynchronous sequential execution of a test suite.
      */
-    public SuiteExecutionResponse startSuiteExecution(String projectId, String suiteId, StartSuiteExecutionRequest request) {
+    public SuiteExecutionResponse startSuiteExecution(String projectId, String suiteId,
+            StartSuiteExecutionRequest request) {
         securityService.requirePermission(projectId, com.openautomate.model.auth.ProjectPermission.TEST_EXECUTE);
         Project project = projectRegistryService.findById(projectId)
                 .orElseThrow(() -> new ProjectNotFoundException(projectId));
@@ -420,16 +491,20 @@ public class SuiteExecutionService {
         String commitSha;
         TestSuite suite;
         try {
-            String rawRevision = (request != null && request.getGitRevision() != null && !request.getGitRevision().isBlank())
-                    ? request.getGitRevision().trim()
-                    : null;
+            String rawRevision = (request != null && request.getGitRevision() != null
+                    && !request.getGitRevision().isBlank())
+                            ? request.getGitRevision().trim()
+                            : null;
 
             if (gitRepositoryService != null) {
                 if (rawRevision == null || rawRevision.isBlank()) {
                     GitStatusResponse status = gitRepositoryService.getRepositoryStatus(projectPath);
-                    if (status != null && status.getConflictingFiles() != null && !status.getConflictingFiles().isEmpty()) {
-                        throw new GitOperationException("Cannot execute suite: repository has unresolved merge conflicts in "
-                                + status.getConflictingFiles().size() + " file(s). Please resolve conflicts before executing.");
+                    if (status != null && status.getConflictingFiles() != null
+                            && !status.getConflictingFiles().isEmpty()) {
+                        throw new GitOperationException(
+                                "Cannot execute suite: repository has unresolved merge conflicts in "
+                                        + status.getConflictingFiles().size()
+                                        + " file(s). Please resolve conflicts before executing.");
                     }
                 }
                 commitSha = gitRepositoryService.resolveRevision(projectPath, rawRevision);
@@ -453,8 +528,7 @@ public class SuiteExecutionService {
                         .collect(Collectors.joining("; "));
                 throw new TestSuiteValidationException(
                         String.format("Cannot execute suite '%s': contains %d validation error(s). %s",
-                                suite.getName(), validationResult.getErrorCount(), issueSummary)
-                );
+                                suite.getName(), validationResult.getErrorCount(), issueSummary));
             }
         } finally {
             if (lock != null) {
@@ -470,7 +544,8 @@ public class SuiteExecutionService {
             throw new SuiteExecutionConflictException(projectId, suiteId, existingActive);
         }
 
-        // 2. Capture a snapshot of the suite's ordered test case references at execution start
+        // 2. Capture a snapshot of the suite's ordered test case references at
+        // execution start
         List<TestSuiteTestCaseLink> snapshotLinks = new ArrayList<>(suite.getTestCases());
         snapshotLinks.sort(Comparator.comparingInt(TestSuiteTestCaseLink::getOrder));
 
@@ -483,11 +558,13 @@ public class SuiteExecutionService {
                 : (suite.getParallelWorkers() > 0 ? suite.getParallelWorkers() : 1);
 
         if (effectiveWorkers < 1 || effectiveWorkers > 8) {
-            throw new TestSuiteValidationException("parallelWorkers must be between 1 and 8, but was " + effectiveWorkers);
+            throw new TestSuiteValidationException(
+                    "parallelWorkers must be between 1 and 8, but was " + effectiveWorkers);
         }
 
         if (effectiveWorkers > 1 && effectiveBrowserMode == SuiteBrowserMode.SHARED_SESSION) {
-            throw new TestSuiteValidationException("Parallel execution requires ISOLATED browser mode. SHARED_SESSION is incompatible with parallelWorkers > 1.");
+            throw new TestSuiteValidationException(
+                    "Parallel execution requires ISOLATED browser mode. SHARED_SESSION is incompatible with parallelWorkers > 1.");
         }
 
         int maxProjectWorkers = concurrencyGatekeeper.getMaxProjectWorkers();
@@ -504,11 +581,19 @@ public class SuiteExecutionService {
                 suite.getName(),
                 suite.getFailurePolicy(),
                 effectiveBrowserMode,
-                effectiveWorkers
-        );
+                effectiveWorkers);
         result.setGitCommitSha(commitSha);
-        boolean hasDataProviders = snapshotLinks != null && snapshotLinks.stream().anyMatch(l ->
-                l.getDataProvider() != null && l.getDataProvider().getDatasetId() != null && !l.getDataProvider().getDatasetId().isBlank());
+        boolean hasDataProviders = snapshotLinks != null
+                && snapshotLinks.stream().anyMatch(l -> {
+                    if (l.getDataProvider() != null && l.getDataProvider().getDatasetId() != null
+                            && !l.getDataProvider().getDatasetId().isBlank()) {
+                        return true;
+                    }
+                    return testCaseFilesystemService.readTestCase(projectPath, l.getTestCaseId())
+                            .map(tc -> tc.getDataProvider() != null && tc.getDataProvider().getDatasetId() != null
+                                    && !tc.getDataProvider().getDatasetId().isBlank())
+                            .orElse(false);
+                });
         result.setDataDriven(hasDataProviders);
         if (hasDataProviders) {
             result.setDatasetPath("data-driven");
@@ -529,7 +614,8 @@ public class SuiteExecutionService {
         result.setClaimExpiresAt(Instant.now().plusSeconds(leaseTtl));
         result.setLastHeartbeatAt(Instant.now());
 
-        // Pre-populate testCaseResults and tasks with QUEUED status from immutable revision or filesystem
+        // Pre-populate testCaseResults and tasks with QUEUED status from immutable
+        // revision or filesystem
         List<SuiteExecutionTask> tasks = new ArrayList<>();
         List<TestCaseExecutionSummary> summaries = new ArrayList<>();
         int taskOrder = 1;
@@ -547,10 +633,13 @@ public class SuiteExecutionService {
             for (TestSuiteTestCaseLink link : snapshotLinks) {
                 String tcName = link.getTestCaseId();
                 List<com.openautomate.model.TestStep> tcSteps = Collections.emptyList();
+                TestCase loadedTestCase = null;
                 if (commitSha != null && gitRevisionDefinitionResolver != null) {
                     try {
-                        TestCase tcAtRev = gitRevisionDefinitionResolver.readTestCaseAtRevision(projectPath, commitSha, link.getTestCaseId());
+                        TestCase tcAtRev = gitRevisionDefinitionResolver.readTestCaseAtRevision(projectPath, commitSha,
+                                link.getTestCaseId());
                         if (tcAtRev != null) {
+                            loadedTestCase = tcAtRev;
                             if (tcAtRev.getName() != null) {
                                 tcName = tcAtRev.getName();
                             }
@@ -559,11 +648,14 @@ public class SuiteExecutionService {
                             }
                         }
                     } catch (Exception ex) {
-                        log.warn("Could not read test case {} from revision {}: {}", link.getTestCaseId(), commitSha, ex.getMessage());
+                        log.warn("Could not read test case {} from revision {}: {}", link.getTestCaseId(), commitSha,
+                                ex.getMessage());
                     }
                 } else {
-                    Optional<TestCase> tcOpt = testCaseFilesystemService.readTestCase(projectPath, link.getTestCaseId());
+                    Optional<TestCase> tcOpt = testCaseFilesystemService.readTestCase(projectPath,
+                            link.getTestCaseId());
                     if (tcOpt.isPresent()) {
+                        loadedTestCase = tcOpt.get();
                         if (tcOpt.get().getName() != null) {
                             tcName = tcOpt.get().getName();
                         }
@@ -573,178 +665,50 @@ public class SuiteExecutionService {
                     }
                 }
 
-                if (link.getDataProvider() != null && link.getDataProvider().getDatasetId() != null && !link.getDataProvider().getDatasetId().isBlank()) {
-                    String datasetIdStr = link.getDataProvider().getDatasetId().trim();
+                com.openautomate.model.data.DataProviderConfig effectiveDataProvider = link.getDataProvider();
+                if (effectiveDataProvider == null && loadedTestCase != null) {
+                    effectiveDataProvider = loadedTestCase.getDataProvider();
+                }
 
-                    if (datasetRepository == null) {
-                        throw new TestSuiteValidationException("Dataset repository is unavailable for resolving dataset: " + datasetIdStr);
+                if (effectiveDataProvider != null && effectiveDataProvider.getDatasetId() != null
+                        && !effectiveDataProvider.getDatasetId().isBlank()) {
+                    com.openautomate.service.data.DataProviderExecutionOrchestrator orchestrator = dataProviderExecutionOrchestrator != null
+                            ? dataProviderExecutionOrchestrator
+                            : new com.openautomate.service.data.DataProviderExecutionOrchestrator(
+                                    datasetRepository, mappingRepository, snapshotRepository, datasetFormatRegistry,
+                                    variableInterpolator, gitRepositoryService);
+
+                    com.openautomate.service.data.DataProviderExecutionOrchestrator.DataExpansionResult expansion = orchestrator
+                            .expand(projectId, projectPath, loadedTestCase, effectiveDataProvider, executionId, true);
+
+                    if (expansion.isDatasetEmpty()) {
+                        throw new TestSuiteValidationException(
+                                String.format("Dataset '%s' configured for test case '%s' contains no data rows.",
+                                        expansion.getDatasetName(), tcName));
                     }
-
-                    com.openautomate.repository.entity.DatasetEntity dataset = datasetRepository.findById(datasetIdStr)
-                            .orElseThrow(() -> new TestSuiteValidationException("Dataset not found: " + datasetIdStr));
-
-                    if (!projectId.equals(dataset.getProjectId())) {
-                        throw new TestSuiteValidationException("Dataset '" + dataset.getName() + "' does not belong to project " + projectId);
-                    }
-
-                    Path datasetFile = projectPath.resolve(dataset.getStoragePath()).normalize();
-                    if (!java.nio.file.Files.exists(datasetFile)) {
-                        throw new TestSuiteValidationException("Dataset file on disk not found: " + dataset.getStoragePath());
-                    }
-
-                    // Read and parse under project lock
-                    com.openautomate.model.data.TabularDataset parsed;
-                    ReentrantLock projLock = gitRepositoryService != null ? gitRepositoryService.getProjectLock(projectPath) : null;
-                    if (projLock != null) {
-                        projLock.lock();
-                    }
-                    try (java.io.InputStream in = java.nio.file.Files.newInputStream(datasetFile)) {
-                        com.openautomate.service.data.format.DatasetFormatHandler handler =
-                                datasetFormatRegistry != null ? datasetFormatRegistry.resolveHandler(dataset.getFormat())
-                                        : new com.openautomate.service.data.format.DatasetFormatRegistry().resolveHandler(dataset.getFormat());
-                        parsed = handler.parse(in, dataset.getName());
-                    } catch (Exception ex) {
-                        throw new TestSuiteValidationException("Failed to read dataset '" + dataset.getName() + "': " + ex.getMessage());
-                    } finally {
-                        if (projLock != null) {
-                            projLock.unlock();
-                        }
-                    }
-
-                    if (parsed.getRows().isEmpty()) {
-                        throw new TestSuiteValidationException(String.format("Dataset '%s' configured for test case '%s' contains no data rows.", dataset.getName(), tcName));
-                    }
-
-                    // Insert or reuse snapshot
-                    String snapshotId = null;
-                    if (snapshotRepository != null) {
-                        try {
-                            String columnsJson = objectMapper.writeValueAsString(parsed.getColumns());
-                            String rowsJson = objectMapper.writeValueAsString(parsed.getRows());
-                            snapshotId = snapshotRepository.insertOrReuseSnapshot(
-                                    UUID.randomUUID().toString(),
-                                    executionId,
-                                    dataset.getId(),
-                                    dataset.getName(),
-                                    dataset.getVersion(),
-                                    dataset.getSha256Hash(),
-                                    dataset.getFormat(),
-                                    parsed.getRows().size(),
-                                    columnsJson,
-                                    rowsJson
-                            );
-                            log.info("Created or reused dataset snapshot '{}' (dataset={}, executionId={}, rows={})",
-                                    snapshotId, dataset.getName(), executionId, parsed.getRows().size());
-                        } catch (Exception ex) {
-                            log.error("Failed to insert or reuse snapshot for dataset {}: {}", dataset.getId(), ex.getMessage(), ex);
-                            throw new TestSuiteValidationException("Snapshot creation failed: " + ex.getMessage());
-                        }
-                    }
-
-                    // Resolve Mapping per variable (Tiers 1-4)
-                    Set<String> requiredVars = com.openautomate.service.data.VariableInterpolator.extractVariableNames(tcSteps);
-
-                    // Tier 1: Link-level overrides
-                    Map<String, String> linkOverrides = link.getDataProvider().getMappingOverrides() != null
-                            ? link.getDataProvider().getMappingOverrides() : Collections.emptyMap();
-
-                    // Tier 2: Named profile
-                    Map<String, String> namedRules = Collections.emptyMap();
-                    String mappingIdStr = link.getDataProvider().getMappingId();
-                    if (mappingIdStr != null && !mappingIdStr.isBlank()) {
-                        if (mappingRepository != null) {
-                            com.openautomate.repository.entity.DatasetVariableMappingEntity profile = mappingRepository.findById(mappingIdStr.trim())
-                                    .orElseThrow(() -> new TestSuiteValidationException("Mapping profile not found: " + mappingIdStr));
-                            if (!dataset.getId().equals(profile.getDatasetId())) {
-                                throw new TestSuiteValidationException("Mapping profile '" + profile.getName() + "' does not belong to dataset " + dataset.getName());
-                            }
-                            if (profile.getMappingRules() != null && !profile.getMappingRules().isBlank()) {
-                                try {
-                                    namedRules = objectMapper.readValue(profile.getMappingRules(), new tools.jackson.core.type.TypeReference<Map<String, String>>() {});
-                                } catch (Exception ignored) {}
-                            }
-                        }
-                    }
-
-                    // Tier 3: Default profile
-                    Map<String, String> defaultRules = Collections.emptyMap();
-                    if (mappingRepository != null) {
-                        Optional<com.openautomate.repository.entity.DatasetVariableMappingEntity> defaultProfile =
-                                mappingRepository.findByDatasetIdAndIsDefaultTrue(dataset.getId());
-                        if (defaultProfile.isPresent() && defaultProfile.get().getMappingRules() != null && !defaultProfile.get().getMappingRules().isBlank()) {
-                            try {
-                                defaultRules = objectMapper.readValue(defaultProfile.get().getMappingRules(), new tools.jackson.core.type.TypeReference<Map<String, String>>() {});
-                            } catch (Exception ignored) {}
-                        }
-                    }
-
-                    // Tier 4: Direct column match against parsed.getColumns()
-                    Set<String> availableColumns = new HashSet<>(parsed.getColumns());
-
-                    Map<String, String> resolvedMapping = new LinkedHashMap<>();
-                    if (requiredVars.isEmpty()) {
-                        for (String col : parsed.getColumns()) {
-                            resolvedMapping.put(col, col);
-                        }
-                    } else {
-                        for (String varName : requiredVars) {
-                            String matchedCol = null;
-                            if (linkOverrides.containsKey(varName)) {
-                                matchedCol = linkOverrides.get(varName);
-                            } else if (namedRules.containsKey(varName)) {
-                                matchedCol = namedRules.get(varName);
-                            } else if (defaultRules.containsKey(varName)) {
-                                matchedCol = defaultRules.get(varName);
-                            } else if (availableColumns.contains(varName)) {
-                                // Tier 4 (Fallback): Exact, case-sensitive direct column match
-                                matchedCol = varName;
-                            }
-
-                            if (matchedCol == null || !availableColumns.contains(matchedCol)) {
-                                throw new TestSuiteValidationException("Dataset mapping validation failed: Required variable '" + varName
-                                        + "' cannot be satisfied (matched column: '" + matchedCol + "') in dataset '" + dataset.getName() + "'");
-                            }
-                            resolvedMapping.put(varName, matchedCol);
-                        }
-                    }
-
-                    String resolvedMappingJson = null;
-                    try {
-                        resolvedMappingJson = objectMapper.writeValueAsString(resolvedMapping);
-                    } catch (Exception ignored) {}
 
                     if (suiteDatasetPath == null) {
-                        suiteDatasetPath = dataset.getStoragePath();
-                        suiteDatasetSha256 = dataset.getSha256Hash();
+                        suiteDatasetPath = expansion.getDatasetPath();
+                        suiteDatasetSha256 = expansion.getDatasetSha256();
                     }
 
-                    List<Map<String, String>> rows = parsed.getRows();
-                    int totalRows = rows.size();
-                    for (int r = 0; r < totalRows; r++) {
-                        int iterIndex = r + 1;
-                        Map<String, String> rowData = rows.get(r);
-                        Map<String, String> mappedVars = new LinkedHashMap<>();
-                        for (Map.Entry<String, String> entry : resolvedMapping.entrySet()) {
-                            mappedVars.put(entry.getKey(), rowData.getOrDefault(entry.getValue(), ""));
-                        }
-                        String maskedSummary = variableInterpolator.buildMaskedDataSummary(mappedVars);
-                        String iterName = String.format("%s [%d/%d]", tcName, iterIndex, totalRows);
+                    for (com.openautomate.service.data.DataProviderExecutionOrchestrator.IterationPayload iter : expansion.getIterations()) {
+                        String iterName = String.format("%s [%d/%d]", tcName, iter.getIterationIndex(), iter.getTotalIterations());
                         SuiteExecutionTask task = new SuiteExecutionTask(
                                 tasks.size(),
                                 taskOrder++,
                                 link.getTestCaseId(),
                                 iterName,
-                                iterIndex,
-                                totalRows,
-                                mappedVars,
-                                maskedSummary,
-                                dataset.getStoragePath(),
-                                dataset.getSha256Hash(),
-                                dataset.getId().toString(),
-                                snapshotId,
-                                link.getDataProvider().getMappingId(),
-                                resolvedMappingJson
-                        );
+                                iter.getIterationIndex(),
+                                iter.getTotalIterations(),
+                                iter.getVariables(),
+                                iter.getDataSummary(),
+                                expansion.getDatasetPath(),
+                                expansion.getDatasetSha256(),
+                                expansion.getDatasetId(),
+                                expansion.getSnapshotId(),
+                                expansion.getMappingId(),
+                                expansion.getResolvedMappingJson());
                         tasks.add(task);
                         TestCaseExecutionSummary summary = new TestCaseExecutionSummary(
                                 task.getOrder(),
@@ -752,8 +716,7 @@ public class SuiteExecutionService {
                                 task.getTestCaseName(),
                                 task.getIterationIndex(),
                                 task.getTotalIterations(),
-                                task.getIterationDataSummary()
-                        );
+                                task.getIterationDataSummary());
                         summary.setDatasetPath(task.getDatasetPath());
                         summary.setDatasetSha256(task.getDatasetSha256());
                         summary.setDatasetId(task.getDatasetId());
@@ -777,10 +740,10 @@ public class SuiteExecutionService {
                             null,
                             null,
                             null,
-                            null
-                    );
+                            null);
                     tasks.add(task);
-                    summaries.add(new TestCaseExecutionSummary(task.getOrder(), task.getTestCaseId(), task.getTestCaseName()));
+                    summaries.add(new TestCaseExecutionSummary(task.getOrder(), task.getTestCaseId(),
+                            task.getTestCaseName()));
                 }
             }
         } catch (Exception ex) {
@@ -810,7 +773,8 @@ public class SuiteExecutionService {
         result.setTotalTestCases(tasks.size());
         result.setTestCaseResults(summaries);
 
-        // Record initial state in memory and update persistent execution record with queued tasks
+        // Record initial state in memory and update persistent execution record with
+        // queued tasks
         historyService.recordExecutionState(result);
         historyService.saveExecutionReport(projectPath, result);
 
@@ -818,7 +782,8 @@ public class SuiteExecutionService {
         StartSuiteExecutionRequest execReq = request != null ? request : new StartSuiteExecutionRequest();
         com.openautomate.model.execution.BrowserEngine engine = execReq.getBrowser() != null
                 ? execReq.getBrowser()
-                : (suite.getBrowser() != null ? suite.getBrowser() : com.openautomate.model.execution.BrowserEngine.CHROMIUM);
+                : (suite.getBrowser() != null ? suite.getBrowser()
+                        : com.openautomate.model.execution.BrowserEngine.CHROMIUM);
         result.setBrowser(engine);
         result.setScreenshotOnFailure(execReq.getScreenshotOnFailure());
         result.setScreenshotBeforeStep(execReq.getScreenshotBeforeStep());
@@ -836,8 +801,8 @@ public class SuiteExecutionService {
         ActiveSuiteContext activeSuiteContext = new ActiveSuiteContext(executionId, projectId, suiteId);
         activeSuiteContexts.put(executionId, activeSuiteContext);
 
-        final org.springframework.security.core.context.SecurityContext callingSecurityContext =
-                org.springframework.security.core.context.SecurityContextHolder.getContext();
+        final org.springframework.security.core.context.SecurityContext callingSecurityContext = org.springframework.security.core.context.SecurityContextHolder
+                .getContext();
 
         suiteExecutor.submit(LoggingContext.wrap(() -> {
             if (callingSecurityContext != null && callingSecurityContext.getAuthentication() != null) {
@@ -848,7 +813,8 @@ public class SuiteExecutionService {
                 LoggingContext.setSuiteId(suiteId);
                 LoggingContext.setExecutionId(executionId);
                 if (effectiveWorkers > 1) {
-                    runParallelSuite(projectPath, result, tasks, execReq, lockKey, activeSuiteContext, effectiveWorkers);
+                    runParallelSuite(projectPath, result, tasks, execReq, lockKey, activeSuiteContext,
+                            effectiveWorkers);
                 } else {
                     runSequentialSuite(projectPath, result, tasks, execReq, lockKey, activeSuiteContext);
                 }
@@ -882,10 +848,12 @@ public class SuiteExecutionService {
     }
 
     /**
-     * Cancels an in-flight or queued suite execution, or safely returns terminal status if already completed.
+     * Cancels an in-flight or queued suite execution, or safely returns terminal
+     * status if already completed.
      */
     @org.springframework.transaction.annotation.Transactional
-    public SuiteExecutionResponse cancelSuiteExecution(String projectId, String suiteId, String executionId, String reason) {
+    public SuiteExecutionResponse cancelSuiteExecution(String projectId, String suiteId, String executionId,
+            String reason) {
         securityService.requirePermission(projectId, com.openautomate.model.auth.ProjectPermission.TEST_EXECUTE);
 
         Project project = projectRegistryService.findById(projectId)
@@ -909,7 +877,8 @@ public class SuiteExecutionService {
             throw new com.openautomate.exception.SuiteExecutionNotFoundException(projectId, executionId);
         }
 
-        // Idempotency: If already in a terminal state (PASSED, FAILED, ERROR, CANCELLED), return existing result (HTTP 200)
+        // Idempotency: If already in a terminal state (PASSED, FAILED, ERROR,
+        // CANCELLED), return existing result (HTTP 200)
         if (result.getStatus().isTerminal()) {
             log.info("Suite execution {} is already in terminal state {}, cancel is a no-op",
                     executionId, result.getStatus());
@@ -925,7 +894,8 @@ public class SuiteExecutionService {
         com.openautomate.repository.entity.UserEntity currentUser = null;
         try {
             currentUser = securityService.getCurrentUser();
-        } catch (Exception ignored) {}
+        } catch (Exception ignored) {
+        }
 
         UUID userId = currentUser != null ? currentUser.getId() : null;
         String email = currentUser != null ? currentUser.getEmail() : null;
@@ -949,7 +919,8 @@ public class SuiteExecutionService {
                     try {
                         executionService.cancelExecution(projectId, childExecId, sanitizedReason);
                     } catch (Exception ex) {
-                        log.warn("Failed to propagate cancellation to in-flight child execution {}: {}", childExecId, ex.getMessage());
+                        log.warn("Failed to propagate cancellation to in-flight child execution {}: {}", childExecId,
+                                ex.getMessage());
                     }
                 }
             }
@@ -958,7 +929,8 @@ public class SuiteExecutionService {
                 try {
                     executionService.cancelExecution(projectId, singleChild, sanitizedReason);
                 } catch (Exception ex) {
-                    log.warn("Failed to propagate cancellation to child execution {}: {}", singleChild, ex.getMessage());
+                    log.warn("Failed to propagate cancellation to child execution {}: {}", singleChild,
+                            ex.getMessage());
                 }
             }
         }
@@ -971,8 +943,7 @@ public class SuiteExecutionService {
                         java.util.List.of(SuiteExecutionStatus.RUNNING, SuiteExecutionStatus.QUEUED),
                         SuiteExecutionStatus.CANCEL_PENDING,
                         requestedAt,
-                        sanitizedReason
-                );
+                        sanitizedReason);
             } catch (Exception ex) {
                 log.warn("Database status transition for suite execution {} failed: {}", executionId, ex.getMessage());
             }
@@ -988,9 +959,7 @@ public class SuiteExecutionService {
                     java.util.Map.of(
                             "suiteExecutionId", executionId,
                             "suiteId", result.getSuiteId() != null ? result.getSuiteId() : "",
-                            "reason", sanitizedReason
-                    )
-            );
+                            "reason", sanitizedReason));
         }
 
         historyService.recordExecutionState(result);
@@ -999,28 +968,33 @@ public class SuiteExecutionService {
         return SuiteExecutionResponse.fromDomain(result);
     }
 
-    private void scheduleSuiteCancellationTimeoutWatchdog(String projectId, String suiteId, String executionId, Path projectPath, ActiveSuiteContext activeContext, SuiteExecutionResult result) {
+    private void scheduleSuiteCancellationTimeoutWatchdog(String projectId, String suiteId, String executionId,
+            Path projectPath, ActiveSuiteContext activeContext, SuiteExecutionResult result) {
         suiteCleanupWatchdogExecutor.schedule(LoggingContext.wrap(() -> {
             try {
                 LoggingContext.setProjectId(projectId);
                 LoggingContext.setSuiteId(suiteId);
                 LoggingContext.setExecutionId(executionId);
                 if (activeContext != null && !activeContext.isCompleted()) {
-                    log.warn("Cancellation cleanup for suite execution {} exceeded timeout ({}ms). Enforcing UNCONFIRMED_TIMEOUT.",
+                    log.warn(
+                            "Cancellation cleanup for suite execution {} exceeded timeout ({}ms). Enforcing UNCONFIRMED_TIMEOUT.",
                             executionId, cleanupTimeoutMs);
                     if (result.getStatus() == SuiteExecutionStatus.CANCEL_PENDING) {
                         result.setStatus(SuiteExecutionStatus.ERROR);
                         result.setCleanupStatus("UNCONFIRMED_TIMEOUT");
-                        result.setFailureSummary("Suite cancellation cleanup timed out: worker failed to complete teardown within timeout threshold");
+                        result.setFailureSummary(
+                                "Suite cancellation cleanup timed out: worker failed to complete teardown within timeout threshold");
                         result.setEndTime(Instant.now());
                         if (result.getStartTime() != null) {
-                            result.setDurationMs(Duration.between(result.getStartTime(), result.getEndTime()).toMillis());
+                            result.setDurationMs(
+                                    Duration.between(result.getStartTime(), result.getEndTime()).toMillis());
                         }
                         historyService.recordExecutionState(result);
                         try {
                             historyService.saveExecutionReport(projectPath, result);
                         } catch (Exception ex) {
-                            log.warn("Failed to persist suite execution report on cleanup timeout: {}", ex.getMessage());
+                            log.warn("Failed to persist suite execution report on cleanup timeout: {}",
+                                    ex.getMessage());
                         }
                         if (suiteExecutionJpaRepository != null) {
                             try {
@@ -1030,16 +1004,17 @@ public class SuiteExecutionService {
                                         SuiteExecutionStatus.ERROR,
                                         "UNCONFIRMED_TIMEOUT",
                                         result.getEndTime(),
-                                        result.getDurationMs()
-                                );
+                                        result.getDurationMs());
                             } catch (Exception ex) {
-                                log.warn("Failed to update database for suite execution {} timeout: {}", executionId, ex.getMessage());
+                                log.warn("Failed to update database for suite execution {} timeout: {}", executionId,
+                                        ex.getMessage());
                             }
                         }
                     }
                 }
             } catch (Throwable t) {
-                log.error("Error in suite cancellation cleanup watchdog for execution {}: {}", executionId, t.getMessage(), t);
+                log.error("Error in suite cancellation cleanup watchdog for execution {}: {}", executionId,
+                        t.getMessage(), t);
             } finally {
                 LoggingContext.clear();
             }
@@ -1047,24 +1022,26 @@ public class SuiteExecutionService {
     }
 
     private void runSequentialSuite(Path projectPath,
-                                   SuiteExecutionResult result,
-                                   List<SuiteExecutionTask> tasks,
-                                   StartSuiteExecutionRequest request,
-                                   String lockKey) {
-        runSequentialSuite(projectPath, result, tasks, request, lockKey, activeSuiteContexts.get(result.getSuiteExecutionId()));
+            SuiteExecutionResult result,
+            List<SuiteExecutionTask> tasks,
+            StartSuiteExecutionRequest request,
+            String lockKey) {
+        runSequentialSuite(projectPath, result, tasks, request, lockKey,
+                activeSuiteContexts.get(result.getSuiteExecutionId()));
     }
 
     /**
      * Executes test cases sequentially on the worker thread.
      */
     private void runSequentialSuite(Path projectPath,
-                                   SuiteExecutionResult result,
-                                   List<SuiteExecutionTask> tasks,
-                                   StartSuiteExecutionRequest request,
-                                   String lockKey,
-                                   ActiveSuiteContext activeSuiteContext) {
+            SuiteExecutionResult result,
+            List<SuiteExecutionTask> tasks,
+            StartSuiteExecutionRequest request,
+            String lockKey,
+            ActiveSuiteContext activeSuiteContext) {
         log.info("Starting sequential execution {} of suite '{}' ({} test cases, failure policy: {}, browser mode: {})",
-                result.getSuiteExecutionId(), result.getSuiteName(), tasks.size(), result.getFailurePolicy(), result.getBrowserMode());
+                result.getSuiteExecutionId(), result.getSuiteName(), tasks.size(), result.getFailurePolicy(),
+                result.getBrowserMode());
 
         int passed = 0;
         int failed = 0;
@@ -1093,7 +1070,8 @@ public class SuiteExecutionService {
                 TestCaseExecutionSummary summary = result.getTestCaseResults().get(i);
 
                 if (heartbeatService != null && heartbeatService.isSuiteFenced(result.getSuiteExecutionId())) {
-                    log.warn("Suite execution {} is fenced out. Halting remaining tasks.", result.getSuiteExecutionId());
+                    log.warn("Suite execution {} is fenced out. Halting remaining tasks.",
+                            result.getSuiteExecutionId());
                     stoppedEarly = true;
                 }
 
@@ -1144,10 +1122,13 @@ public class SuiteExecutionService {
                     LoggingContext.setTestCaseId(task.getTestCaseId());
                     LoggingContext.setExecutionId(childExecId);
 
-                    // Execute test case synchronously on this worker thread (shared session or isolated)
+                    // Execute test case synchronously on this worker thread (shared session or
+                    // isolated)
                     ExecutionResponse tcResponse = (sharedSession != null)
-                            ? executionService.executeWithSession(result.getProjectId(), task.getTestCaseId(), tcExecReq, sharedSession)
-                            : executionService.startExecution(result.getProjectId(), task.getTestCaseId(), tcExecReq, true);
+                            ? executionService.executeWithSession(result.getProjectId(), task.getTestCaseId(),
+                                    tcExecReq, sharedSession)
+                            : executionService.startExecution(result.getProjectId(), task.getTestCaseId(), tcExecReq,
+                                    true);
 
                     summary.setExecutionId(tcResponse.getExecutionId());
                     summary.setDurationMs(tcResponse.getDurationMs());
@@ -1175,7 +1156,8 @@ public class SuiteExecutionService {
 
                         if (result.getFailurePolicy() == FailurePolicy.STOP_ON_FAILURE) {
                             stoppedEarly = true;
-                            stopReason = String.format("Execution stopped at test case #%d ('%s') due to STOP_ON_FAILURE policy: %s",
+                            stopReason = String.format(
+                                    "Execution stopped at test case #%d ('%s') due to STOP_ON_FAILURE policy: %s",
                                     (i + 1), summary.getTestCaseName(), tcResponse.getErrorMessage());
                             log.info("Suite {} - STOP_ON_FAILURE triggered; remaining {} test cases will be NOT_RUN",
                                     result.getSuiteExecutionId(), (tasks.size() - (i + 1)));
@@ -1191,7 +1173,8 @@ public class SuiteExecutionService {
 
                     if (result.getFailurePolicy() == FailurePolicy.STOP_ON_FAILURE) {
                         stoppedEarly = true;
-                        stopReason = String.format("Execution stopped at test case #%d ('%s') due to STOP_ON_FAILURE policy: %s",
+                        stopReason = String.format(
+                                "Execution stopped at test case #%d ('%s') due to STOP_ON_FAILURE policy: %s",
                                 (i + 1), summary.getTestCaseName(), ex.getMessage());
                     }
                 } finally {
@@ -1215,16 +1198,19 @@ public class SuiteExecutionService {
                     if (sharedSession.getContext() != null) {
                         try {
                             sharedSession.getContext().tracing().stop();
-                        } catch (Exception ignored) {}
+                        } catch (Exception ignored) {
+                        }
                     }
                     sharedSession.close();
                 } catch (Exception ex) {
                     cleanupSuccess = false;
-                    log.error("Error closing shared browser session for suite {}: {}", result.getSuiteExecutionId(), ex.getMessage());
+                    log.error("Error closing shared browser session for suite {}: {}", result.getSuiteExecutionId(),
+                            ex.getMessage());
                 }
             }
 
-            // Finalize suite execution using Precedence: ERROR > CANCELLED > FAILED > PASSED
+            // Finalize suite execution using Precedence: ERROR > CANCELLED > FAILED >
+            // PASSED
             result.setEndTime(Instant.now());
             result.setDurationMs(Duration.between(result.getStartTime(), result.getEndTime()).toMillis());
             result.setPassedCount(passed);
@@ -1248,8 +1234,18 @@ public class SuiteExecutionService {
                 result.setStatus(SuiteExecutionStatus.ERROR);
                 result.setCleanupStatus("UNCONFIRMED_TIMEOUT");
                 result.setFailureSummary("Suite execution encountered error or unconfirmed cleanup timeout");
-                log.info("Suite execution {} finalized with ERROR (unconfirmed cleanup or error child)", result.getSuiteExecutionId());
-            } else if ((activeSuiteContext != null && activeSuiteContext.isCancellationRequested()) || hasCancelledChild) {
+                log.info("Suite execution {} finalized with ERROR (unconfirmed cleanup or error child)",
+                        result.getSuiteExecutionId());
+            } else if (failed > 0) {
+                // Authoritative failure takes precedence over subsequent cancellation
+                result.setStatus(SuiteExecutionStatus.FAILED);
+                result.setCleanupStatus("CLEAN_EXIT");
+                result.setFailureSummary(stoppedEarly && stopReason != null
+                        ? stopReason
+                        : String.format("%d of %d test cases failed.", failed, tasks.size()));
+                result.setStopReason(stopReason);
+            } else if ((activeSuiteContext != null && activeSuiteContext.isCancellationRequested())
+                    || hasCancelledChild) {
                 result.setStatus(SuiteExecutionStatus.CANCELLED);
                 result.setCleanupStatus("CLEAN_EXIT");
                 if (activeSuiteContext != null) {
@@ -1258,13 +1254,6 @@ public class SuiteExecutionService {
                     result.setCancelledByUserId(activeSuiteContext.getCancelledByUserId());
                 }
                 log.info("Suite execution {} finalized with CANCELLED (CLEAN_EXIT)", result.getSuiteExecutionId());
-            } else if (failed > 0) {
-                result.setStatus(SuiteExecutionStatus.FAILED);
-                result.setCleanupStatus("CLEAN_EXIT");
-                result.setFailureSummary(stoppedEarly && stopReason != null
-                        ? stopReason
-                        : String.format("%d of %d test cases failed.", failed, tasks.size()));
-                result.setStopReason(stopReason);
             } else {
                 result.setStatus(SuiteExecutionStatus.PASSED);
                 result.setCleanupStatus("CLEAN_EXIT");
@@ -1277,7 +1266,8 @@ public class SuiteExecutionService {
             historyService.saveExecutionReport(projectPath, result);
 
             // Database status finalization for cancellation
-            if (suiteExecutionJpaRepository != null && activeSuiteContext != null && activeSuiteContext.isCancellationRequested()) {
+            if (suiteExecutionJpaRepository != null && activeSuiteContext != null
+                    && activeSuiteContext.isCancellationRequested()) {
                 try {
                     suiteExecutionJpaRepository.finalizeCancellation(
                             result.getSuiteExecutionId(),
@@ -1285,10 +1275,10 @@ public class SuiteExecutionService {
                             result.getStatus(),
                             result.getCleanupStatus(),
                             result.getEndTime(),
-                            result.getDurationMs()
-                    );
+                            result.getDurationMs());
                 } catch (Exception ex) {
-                    log.warn("Database status finalization for suite execution {} failed: {}", result.getSuiteExecutionId(), ex.getMessage());
+                    log.warn("Database status finalization for suite execution {} failed: {}",
+                            result.getSuiteExecutionId(), ex.getMessage());
                 }
             }
         }
@@ -1296,24 +1286,28 @@ public class SuiteExecutionService {
 
     /**
      * Executes test cases concurrently using multiple worker threads.
-     * Enforces suite-level throttling (parallelWorkers), project-level limits (max 8), and global capacity (max 16).
+     * Enforces suite-level throttling (parallelWorkers), project-level limits (max
+     * 8), and global capacity (max 16).
      * Maintains thread-confined Playwright browser isolation per worker.
      */
     private void runParallelSuite(Path projectPath,
-                                  SuiteExecutionResult result,
-                                  List<SuiteExecutionTask> tasks,
-                                  StartSuiteExecutionRequest request,
-                                  String lockKey,
-                                  ActiveSuiteContext activeSuiteContext,
-                                  int parallelWorkers) {
-        log.info("Starting parallel execution {} of suite '{}' ({} test cases, {} parallel workers, failure policy: {})",
-                result.getSuiteExecutionId(), result.getSuiteName(), tasks.size(), parallelWorkers, result.getFailurePolicy());
+            SuiteExecutionResult result,
+            List<SuiteExecutionTask> tasks,
+            StartSuiteExecutionRequest request,
+            String lockKey,
+            ActiveSuiteContext activeSuiteContext,
+            int parallelWorkers) {
+        log.info(
+                "Starting parallel execution {} of suite '{}' ({} test cases, {} parallel workers, failure policy: {})",
+                result.getSuiteExecutionId(), result.getSuiteName(), tasks.size(), parallelWorkers,
+                result.getFailurePolicy());
 
         java.util.concurrent.atomic.AtomicInteger passed = new java.util.concurrent.atomic.AtomicInteger(0);
         java.util.concurrent.atomic.AtomicInteger failed = new java.util.concurrent.atomic.AtomicInteger(0);
         java.util.concurrent.atomic.AtomicInteger notRun = new java.util.concurrent.atomic.AtomicInteger(0);
         java.util.concurrent.atomic.AtomicBoolean stoppedEarly = new java.util.concurrent.atomic.AtomicBoolean(false);
-        java.util.concurrent.atomic.AtomicReference<String> stopReason = new java.util.concurrent.atomic.AtomicReference<>(null);
+        java.util.concurrent.atomic.AtomicReference<String> stopReason = new java.util.concurrent.atomic.AtomicReference<>(
+                null);
 
         java.util.concurrent.Semaphore suiteThrottle = new java.util.concurrent.Semaphore(parallelWorkers);
         java.util.concurrent.CountDownLatch completionLatch = new java.util.concurrent.CountDownLatch(tasks.size());
@@ -1325,18 +1319,21 @@ public class SuiteExecutionService {
                 final TestCaseExecutionSummary summary = result.getTestCaseResults().get(index);
 
                 if (heartbeatService != null && heartbeatService.isSuiteFenced(result.getSuiteExecutionId())) {
-                    log.warn("Suite execution {} is fenced out. Halting parallel scheduling.", result.getSuiteExecutionId());
+                    log.warn("Suite execution {} is fenced out. Halting parallel scheduling.",
+                            result.getSuiteExecutionId());
                     stoppedEarly.set(true);
                 }
 
-                if (stoppedEarly.get() || (activeSuiteContext != null && activeSuiteContext.isCancellationRequested())) {
+                if (stoppedEarly.get()
+                        || (activeSuiteContext != null && activeSuiteContext.isCancellationRequested())) {
                     summary.setStatus(TestCaseExecutionSummaryStatus.NOT_RUN);
                     notRun.incrementAndGet();
                     completionLatch.countDown();
                     continue;
                 }
 
-                // Acquire suite throttle permit before dispatching to limit active tasks within this suite
+                // Acquire suite throttle permit before dispatching to limit active tasks within
+                // this suite
                 try {
                     suiteThrottle.acquire();
                 } catch (InterruptedException ie) {
@@ -1349,11 +1346,13 @@ public class SuiteExecutionService {
                 }
 
                 if (heartbeatService != null && heartbeatService.isSuiteFenced(result.getSuiteExecutionId())) {
-                    log.warn("Suite execution {} is fenced out. Halting parallel scheduling.", result.getSuiteExecutionId());
+                    log.warn("Suite execution {} is fenced out. Halting parallel scheduling.",
+                            result.getSuiteExecutionId());
                     stoppedEarly.set(true);
                 }
 
-                if (stoppedEarly.get() || (activeSuiteContext != null && activeSuiteContext.isCancellationRequested())) {
+                if (stoppedEarly.get()
+                        || (activeSuiteContext != null && activeSuiteContext.isCancellationRequested())) {
                     summary.setStatus(TestCaseExecutionSummaryStatus.NOT_RUN);
                     notRun.incrementAndGet();
                     suiteThrottle.release();
@@ -1361,12 +1360,13 @@ public class SuiteExecutionService {
                     continue;
                 }
 
-                final org.springframework.security.core.context.SecurityContext suiteSecurityContext =
-                        org.springframework.security.core.context.SecurityContextHolder.getContext();
+                final org.springframework.security.core.context.SecurityContext suiteSecurityContext = org.springframework.security.core.context.SecurityContextHolder
+                        .getContext();
 
                 concurrencyGatekeeper.getExecutor().submit(LoggingContext.wrap(() -> {
                     if (suiteSecurityContext != null && suiteSecurityContext.getAuthentication() != null) {
-                        org.springframework.security.core.context.SecurityContextHolder.setContext(suiteSecurityContext);
+                        org.springframework.security.core.context.SecurityContextHolder
+                                .setContext(suiteSecurityContext);
                     }
                     com.openautomate.service.execution.OpenAutomateConcurrencyGatekeeper.WorkerPermit permit = null;
                     ExecutionResponse tcResponse = null;
@@ -1381,11 +1381,13 @@ public class SuiteExecutionService {
                         permit = concurrencyGatekeeper.acquirePermit(result.getProjectId(), 30, TimeUnit.SECONDS);
 
                         if (heartbeatService != null && heartbeatService.isSuiteFenced(result.getSuiteExecutionId())) {
-                    log.warn("Suite execution {} is fenced out. Halting parallel scheduling.", result.getSuiteExecutionId());
-                    stoppedEarly.set(true);
-                }
+                            log.warn("Suite execution {} is fenced out. Halting parallel scheduling.",
+                                    result.getSuiteExecutionId());
+                            stoppedEarly.set(true);
+                        }
 
-                if (stoppedEarly.get() || (activeSuiteContext != null && activeSuiteContext.isCancellationRequested())) {
+                        if (stoppedEarly.get()
+                                || (activeSuiteContext != null && activeSuiteContext.isCancellationRequested())) {
                             summary.setStatus(TestCaseExecutionSummaryStatus.NOT_RUN);
                             notRun.incrementAndGet();
                             return;
@@ -1422,13 +1424,13 @@ public class SuiteExecutionService {
                         tcExecReq.setDatasetSha256(task.getDatasetSha256());
                         tcExecReq.setIterationVariables(task.getIterationVariables());
 
-                        // 3. Execute test case synchronously on this thread with isolated Playwright session
+                        // 3. Execute test case synchronously on this thread with isolated Playwright
+                        // session
                         tcResponse = executionService.startExecution(
                                 result.getProjectId(),
                                 task.getTestCaseId(),
                                 tcExecReq,
-                                true
-                        );
+                                true);
 
                         summary.setExecutionId(tcResponse.getExecutionId());
                         summary.setDurationMs(tcResponse.getDurationMs());
@@ -1456,10 +1458,12 @@ public class SuiteExecutionService {
 
                             if (result.getFailurePolicy() == FailurePolicy.STOP_ON_FAILURE) {
                                 stoppedEarly.set(true);
-                                String reason = String.format("Execution stopped at test case #%d ('%s') due to STOP_ON_FAILURE policy: %s",
+                                String reason = String.format(
+                                        "Execution stopped at test case #%d ('%s') due to STOP_ON_FAILURE policy: %s",
                                         (index + 1), summary.getTestCaseName(), tcResponse.getErrorMessage());
                                 stopReason.compareAndSet(null, reason);
-                                log.info("Suite {} - STOP_ON_FAILURE triggered; remaining unstarted test cases will be NOT_RUN",
+                                log.info(
+                                        "Suite {} - STOP_ON_FAILURE triggered; remaining unstarted test cases will be NOT_RUN",
                                         result.getSuiteExecutionId());
                             }
                         }
@@ -1472,7 +1476,8 @@ public class SuiteExecutionService {
 
                         if (result.getFailurePolicy() == FailurePolicy.STOP_ON_FAILURE) {
                             stoppedEarly.set(true);
-                            String reason = String.format("Execution stopped at test case #%d ('%s') due to STOP_ON_FAILURE policy: %s",
+                            String reason = String.format(
+                                    "Execution stopped at test case #%d ('%s') due to STOP_ON_FAILURE policy: %s",
                                     (index + 1), summary.getTestCaseName(), ex.getMessage());
                             stopReason.compareAndSet(null, reason);
                         }
@@ -1508,10 +1513,12 @@ public class SuiteExecutionService {
                 completionLatch.await();
             } catch (InterruptedException ie) {
                 Thread.currentThread().interrupt();
-                log.warn("Suite execution thread interrupted waiting for parallel children: {}", result.getSuiteExecutionId());
+                log.warn("Suite execution thread interrupted waiting for parallel children: {}",
+                        result.getSuiteExecutionId());
             }
         } finally {
-            // Finalize suite execution using Precedence: ERROR > CANCELLED > FAILED > PASSED
+            // Finalize suite execution using Precedence: ERROR > CANCELLED > FAILED >
+            // PASSED
             result.setEndTime(Instant.now());
             result.setDurationMs(Duration.between(result.getStartTime(), result.getEndTime()).toMillis());
             result.setPassedCount(passed.get());
@@ -1536,7 +1543,16 @@ public class SuiteExecutionService {
                 result.setCleanupStatus("CLEAN_EXIT");
                 result.setFailureSummary("Suite execution encountered error in one or more test cases");
                 log.info("Suite execution {} finalized with ERROR (error child present)", result.getSuiteExecutionId());
-            } else if ((activeSuiteContext != null && activeSuiteContext.isCancellationRequested()) || hasCancelledChild) {
+            } else if (failed.get() > 0) {
+                // Authoritative failure takes precedence over subsequent cancellation
+                result.setStatus(SuiteExecutionStatus.FAILED);
+                result.setCleanupStatus("CLEAN_EXIT");
+                result.setFailureSummary(stoppedEarly.get() && stopReason.get() != null
+                        ? stopReason.get()
+                        : String.format("%d of %d test cases failed.", failed.get(), tasks.size()));
+                result.setStopReason(stopReason.get());
+            } else if ((activeSuiteContext != null && activeSuiteContext.isCancellationRequested())
+                    || hasCancelledChild) {
                 result.setStatus(SuiteExecutionStatus.CANCELLED);
                 result.setCleanupStatus("CLEAN_EXIT");
                 if (activeSuiteContext != null) {
@@ -1545,26 +1561,22 @@ public class SuiteExecutionService {
                     result.setCancelledByUserId(activeSuiteContext.getCancelledByUserId());
                 }
                 log.info("Suite execution {} finalized with CANCELLED (CLEAN_EXIT)", result.getSuiteExecutionId());
-            } else if (failed.get() > 0) {
-                result.setStatus(SuiteExecutionStatus.FAILED);
-                result.setCleanupStatus("CLEAN_EXIT");
-                result.setFailureSummary(stoppedEarly.get() && stopReason.get() != null
-                        ? stopReason.get()
-                        : String.format("%d of %d test cases failed.", failed.get(), tasks.size()));
-                result.setStopReason(stopReason.get());
             } else {
                 result.setStatus(SuiteExecutionStatus.PASSED);
                 result.setCleanupStatus("CLEAN_EXIT");
             }
 
-            log.info("Completed parallel suite execution {} - Status: {}, Passed: {}, Failed: {}, NotRun: {}, Duration: {}ms",
-                    result.getSuiteExecutionId(), result.getStatus(), passed.get(), failed.get(), notRun.get(), result.getDurationMs());
+            log.info(
+                    "Completed parallel suite execution {} - Status: {}, Passed: {}, Failed: {}, NotRun: {}, Duration: {}ms",
+                    result.getSuiteExecutionId(), result.getStatus(), passed.get(), failed.get(), notRun.get(),
+                    result.getDurationMs());
 
             // Atomically persist report to disk
             historyService.saveExecutionReport(projectPath, result);
 
             // Database status finalization for cancellation
-            if (suiteExecutionJpaRepository != null && activeSuiteContext != null && activeSuiteContext.isCancellationRequested()) {
+            if (suiteExecutionJpaRepository != null && activeSuiteContext != null
+                    && activeSuiteContext.isCancellationRequested()) {
                 try {
                     suiteExecutionJpaRepository.finalizeCancellation(
                             result.getSuiteExecutionId(),
@@ -1572,10 +1584,10 @@ public class SuiteExecutionService {
                             result.getStatus(),
                             result.getCleanupStatus(),
                             result.getEndTime(),
-                            result.getDurationMs()
-                    );
+                            result.getDurationMs());
                 } catch (Exception ex) {
-                    log.warn("Database status finalization for suite execution {} failed: {}", result.getSuiteExecutionId(), ex.getMessage());
+                    log.warn("Database status finalization for suite execution {} failed: {}",
+                            result.getSuiteExecutionId(), ex.getMessage());
                 }
             }
         }
@@ -1611,7 +1623,8 @@ public class SuiteExecutionService {
     /**
      * Retrieves an exported suite report file (JSON or HTML) as a Spring Resource.
      */
-    public org.springframework.core.io.Resource getSuiteReportResource(String projectId, String executionId, String extension) {
+    public org.springframework.core.io.Resource getSuiteReportResource(String projectId, String executionId,
+            String extension) {
         securityService.requirePermission(projectId, com.openautomate.model.auth.ProjectPermission.EXECUTION_READ);
         Project project = projectRegistryService.findById(projectId)
                 .orElseThrow(() -> new ProjectNotFoundException(projectId));

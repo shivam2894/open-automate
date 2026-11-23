@@ -4,6 +4,7 @@ import com.openautomate.model.execution.ScreenshotArtifact;
 import com.openautomate.model.execution.ScreenshotPhase;
 import com.openautomate.model.execution.TraceArtifact;
 import com.openautomate.model.execution.TraceCaptureStatus;
+import com.openautomate.model.execution.VideoArtifact;
 import jakarta.persistence.*;
 
 import java.time.Instant;
@@ -158,6 +159,24 @@ public class ExecutionArtifactEntity {
         return entity;
     }
 
+    public static ExecutionArtifactEntity fromVideo(VideoArtifact video, ExecutionEntity parent) {
+        if (video == null) return null;
+        ExecutionArtifactEntity entity = new ExecutionArtifactEntity();
+        entity.setId(video.getId() != null ? video.getId() : UUID.randomUUID().toString());
+        entity.setExecution(parent);
+        entity.setArtifactType("VIDEO");
+        entity.setFilename(video.getFilename());
+        entity.setStorageKey(video.getStorageKey());
+        entity.setContentType(video.getContentType() != null ? video.getContentType() : "video/webm");
+        entity.setFileSizeBytes(video.getFileSizeBytes());
+        entity.setSha256Hash(video.getSha256Hash());
+        entity.setCapturedAt(video.getCapturedAt() != null ? video.getCapturedAt() : Instant.now());
+        entity.setClaimGeneration(parent != null ? parent.getClaimGeneration() : 1L);
+        entity.setUploadStatus("COMPLETED");
+        entity.setUploadedAt(Instant.now());
+        return entity;
+    }
+
     public ScreenshotArtifact toScreenshotModel() {
         ScreenshotPhase phase = this.screenshotPhase;
         if (phase == null && "STEP_FAILURE".equalsIgnoreCase(this.artifactType)) {
@@ -202,6 +221,21 @@ public class ExecutionArtifactEntity {
                 this.sha256Hash,
                 this.contentType,
                 "COMPLETED",
+                this.capturedAt != null ? this.capturedAt : Instant.now()
+        );
+    }
+
+    public VideoArtifact toVideoModel() {
+        return new VideoArtifact(
+                this.id,
+                this.execution != null ? this.execution.getId() : null,
+                null,
+                null,
+                this.filename,
+                this.storageKey,
+                this.contentType,
+                this.fileSizeBytes,
+                this.sha256Hash,
                 this.capturedAt != null ? this.capturedAt : Instant.now()
         );
     }

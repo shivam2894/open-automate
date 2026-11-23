@@ -266,9 +266,7 @@ public class WebRecorderSessionService {
         WebRecorderSession session = getSessionOrThrow(projectId, sessionId);
 
         ActionType action = request.getActionType();
-        if (action != ActionType.VERIFY_ELEMENT_VISIBLE &&
-                action != ActionType.VERIFY_TEXT &&
-                action != ActionType.VERIFY_TEXT_EQUALS &&
+        if (!action.isAssertion() &&
                 action != ActionType.WAIT_FOR_ELEMENT_VISIBLE &&
                 action != ActionType.WAIT_FOR_ELEMENT_HIDDEN &&
                 action != ActionType.WAIT_FOR_TEXT) {
@@ -282,7 +280,7 @@ public class WebRecorderSessionService {
         }
 
         Map<String, Object> params = new HashMap<>();
-        if (action == ActionType.VERIFY_TEXT || action == ActionType.VERIFY_TEXT_EQUALS || action == ActionType.WAIT_FOR_TEXT) {
+        if (action == ActionType.VERIFY_TEXT || action == ActionType.WAIT_FOR_TEXT) {
             params.put("expectedText", request.getExpectedText() != null ? request.getExpectedText() : "");
         }
 
@@ -835,9 +833,7 @@ public class WebRecorderSessionService {
             case VERIFY_ELEMENT_VISIBLE:
                 return "Verify " + target + " is visible";
             case VERIFY_TEXT:
-                return "Verify " + target + " contains text '" + (expectedText != null ? expectedText : "") + "'";
-            case VERIFY_TEXT_EQUALS:
-                return "Verify " + target + " text equals '" + (expectedText != null ? expectedText : "") + "'";
+                return "Verify " + target + " text '" + (expectedText != null ? expectedText : "") + "'";
             case WAIT_FOR_ELEMENT_VISIBLE:
                 return "Wait for " + target + " to be visible";
             case WAIT_FOR_ELEMENT_HIDDEN:

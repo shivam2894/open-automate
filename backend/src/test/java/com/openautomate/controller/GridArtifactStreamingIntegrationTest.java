@@ -45,6 +45,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
+@org.springframework.test.context.TestPropertySource(properties = {
+        "openautomate.redis.enabled=false"
+})
 class GridArtifactStreamingIntegrationTest {
 
     @Autowired
@@ -483,6 +486,99 @@ class GridArtifactStreamingIntegrationTest {
         mockMvc.perform(get("/api/v1/executions/{executionId}/artifacts/{artifactId}/download", testExecutionId, artifactId))
                 .andExpect(status().isOk())
                 .andExpect(header().string("Content-Disposition", containsString("attachment; filename=\"console.log\"")))
+                .andExpect(content().bytes(content));
+    }
+
+    @Test
+    @DisplayName("Test 13: Video artifact upload returns 201 Created and persists videos/video.webm storage key")
+    @WithMockUser(username = "admin@openautomate.local", roles = {"ADMIN"})
+    void test13_videoArtifactUpload_persistsVideosStorageKey() throws Exception {
+        byte[] content = new byte[]{(byte) 0x1A, (byte) 0x45, (byte) 0xDF, (byte) 0xA3, 0x01, 0x02, 0x03, 0x04};
+        MockMultipartFile file = new MockMultipartFile("file", "video.webm", "video/webm", content);
+
+        String responseJson = mockMvc.perform(multipart("/api/v1/grid/workers/{workerId}/assignments/{assignmentId}/artifacts",
+                        testWorkerId, testAssignmentId)
+                        .file(file)
+                        .header("X-Artifact-Upload-Token", testUploadToken)
+                        .with(authentication(createWorkerAuth(testWorkerId, testIncarnationId)))
+                        .with(csrf())
+                        .param("artifactType", "VIDEO")
+                        .param("idempotencyKey", "video-main-" + testExecutionId))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.uploadStatus").value("COMPLETED"))
+                .andExpect(jsonPath("$.artifactType").value("VIDEO"))
+                .andExpect(jsonPath("$.filename").value("video.webm"))
+                .andExpect(jsonPath("$.storedSizeBytes").value(content.length))
+                .andExpect(jsonPath("$.sha256Checksum").value(sha256Hex(content)))
+                .andReturn().getResponse().getContentAsString();
+
+        String artifactId = objectMapper.readTree(responseJson).get("artifactId").asText();
+        assertThat(artifactId).isNotBlank();
+
+        ExecutionArtifactEntity entity = artifactRepository.findById(artifactId).orElseThrow();
+        assertThat(entity.getArtifactType()).isEqualTo("VIDEO");
+        assertThat(entity.getStorageKey()).isEqualTo("videos/video.webm");
+        assertThat(entity.getFilename()).isEqualTo("video.webm");
+
+        // Download via execution endpoint
+        mockMvc.perform(get("/api/v1/executions/{executionId}/artifacts/{artifactId}/download", testExecutionId, artifactId))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Content-Disposition", containsString("attachment; filename=\"video.webm\"")))
+                .andExpect(content().bytes(content));
+    }
+
+    @Test
+    @DisplayName("Test 14: Multi-page popup video upload persists videos/video-popup-1.webm")
+    @WithMockUser(username = "admin@openautomate.local", roles = {"ADMIN"})
+    void test14_popupVideoArtifactUpload_persistsPopupKey() throws Exception {
+        byte[] content = new byte[]{(byte) 0x1A, (byte) 0x45, (byte) 0xDF, (byte) 0xA3, 0x05, 0x06, 0x07};
+        MockMultipartFile file = new MockMultipartFile("file", "video-popup-1.webm", "video/webm", content);
+
+        String responseJson = mockMvc.perform(multipart("/api/v1/grid/workers/{workerId}/assignments/{assignmentId}/artifacts",
+                        testWorkerId, testAssignmentId)
+                        .file(file)
+                        .header("X-Artifact-Upload-Token", testUploadToken)
+                        .with(authentication(createWorkerAuth(testWorkerId, testIncarnationId)))
+                        .with(csrf())
+                        .param("artifactType", "VIDEO")
+                        .param("idempotencyKey", "video-popup-1-" + testExecutionId))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.artifactType").value("VIDEO"))
+                .andExpect(jsonPath("$.filename").value("video-popup-1.webm"))
+                .andReturn().getResponse().getContentAsString();
+
+        String artifactId = objectMapper.readTree(responseJson).get("artifactId").asText();
+        ExecutionArtifactEntity entity = artifactRepository.findById(artifactId).orElseThrow();
+        assertThat(entity.getStorageKey()).isEqualTo("videos/video-popup-1.webm");
+    }
+
+    @Test
+    @DisplayName("Test 15: Structured JSON console logs upload persists logs/console-logs.json")
+    @WithMockUser(username = "admin@openautomate.local", roles = {"ADMIN"})
+    void test15_structuredConsoleLogsJsonUpload() throws Exception {
+        byte[] content = "[{\"level\":\"INFO\",\"text\":\"Page loaded\"}]".getBytes(StandardCharsets.UTF_8);
+        MockMultipartFile file = new MockMultipartFile("file", "console-logs.json", "application/json", content);
+
+        String responseJson = mockMvc.perform(multipart("/api/v1/grid/workers/{workerId}/assignments/{assignmentId}/artifacts",
+                        testWorkerId, testAssignmentId)
+                        .file(file)
+                        .header("X-Artifact-Upload-Token", testUploadToken)
+                        .with(authentication(createWorkerAuth(testWorkerId, testIncarnationId)))
+                        .with(csrf())
+                        .param("artifactType", "CONSOLE_LOG")
+                        .param("idempotencyKey", "console-json-" + testExecutionId))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.artifactType").value("CONSOLE_LOG"))
+                .andExpect(jsonPath("$.filename").value("console-logs.json"))
+                .andReturn().getResponse().getContentAsString();
+
+        String artifactId = objectMapper.readTree(responseJson).get("artifactId").asText();
+        ExecutionArtifactEntity entity = artifactRepository.findById(artifactId).orElseThrow();
+        assertThat(entity.getStorageKey()).isEqualTo("logs/console-logs.json");
+
+        // Download via execution endpoint
+        mockMvc.perform(get("/api/v1/executions/{executionId}/artifacts/{artifactId}/download", testExecutionId, artifactId))
+                .andExpect(status().isOk())
                 .andExpect(content().bytes(content));
     }
 }

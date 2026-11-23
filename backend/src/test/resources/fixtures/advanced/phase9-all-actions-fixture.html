@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>OpenAutomate Phase 9: Unified E2E All-Actions Fixture</title>
+    <style>
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; padding: 20px; line-height: 1.5; }
+        .section-box { border: 1px solid #cbd5e1; border-radius: 8px; padding: 16px; margin-bottom: 20px; background: #fff; }
+        h3 { margin-top: 0; color: #1e293b; }
+        .editor-box { min-height: 60px; padding: 10px; border: 1px solid #94a3b8; border-radius: 6px; }
+        .editor-box:focus { outline: 2px solid #2563eb; }
+        .toolbar { display: flex; gap: 6px; margin-bottom: 8px; }
+        .toolbar button { padding: 4px 10px; border: 1px solid #94a3b8; border-radius: 4px; background: #f8fafc; cursor: pointer; }
+        .combobox-container { position: relative; width: 300px; }
+        .combobox-input { width: 100%; padding: 8px; box-sizing: border-box; }
+        .options-list { display: none; position: absolute; top: 100%; left: 0; right: 0; background: #fff; border: 1px solid #ccc; list-style: none; margin: 0; padding: 0; z-index: 100; }
+        .options-list.open { display: block; }
+        .option-item { padding: 8px 12px; cursor: pointer; }
+        .option-item:hover { background: #e0f2fe; }
+        .option-item[aria-selected="true"] { background: #2563eb; color: #fff; }
+        .calendar-popover { display: none; width: 260px; padding: 10px; border: 1px solid #94a3b8; border-radius: 6px; background: #fff; position: absolute; z-index: 200; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+        .calendar-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; font-weight: bold; }
+        .calendar-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; text-align: center; }
+        .day-cell { padding: 6px 0; border-radius: 4px; cursor: pointer; }
+        .day-cell:hover { background: #e0f2fe; }
+        .day-cell.selected { background: #2563eb; color: #fff; font-weight: bold; }
+        .slider-track { position: relative; width: 300px; height: 10px; background: #e2e8f0; border-radius: 5px; cursor: pointer; }
+        .slider-handle { position: absolute; top: -5px; width: 20px; height: 20px; background: #2563eb; border-radius: 50%; cursor: pointer; outline: none; }
+        table { width: 100%; border-collapse: collapse; margin-top: 8px; }
+        th, td { border: 1px solid #cbd5e1; padding: 8px 12px; text-align: left; }
+        th { background: #f1f5f9; }
+        .tree-toggle { cursor: pointer; user-select: none; }
+        [role="treeitem"] { outline: none; }
+        [role="treeitem"]:focus { background: #f1f5f9; }
+        [role="treeitem"][aria-selected="true"] { background: #dbeafe; font-weight: bold; }
+        .virtual-scroll-viewport { overflow-y: scroll; height: 140px; width: 320px; border: 1px solid #94a3b8; border-radius: 6px; }
+        .vitem { padding: 8px; border-bottom: 1px solid #e2e8f0; background: #fafafa; }
+    </style>
+</head>
+<body>
+    <h1>OpenAutomate Phase 9: Unified E2E All-Actions Fixture</h1>
+
+    <!-- 1. SET_CONTENTEDITABLE_TEXT -->
+    <div class="section-box" id="section-contenteditable">
+        <h3>1. Contenteditable Editor</h3>
+        <div id="unified-ce-editor" contenteditable="true" class="editor-box" data-testid="unified-ce">
+            Initial contenteditable text.
+        </div>
+        <div style="margin-top: 6px; font-size: 13px; color: #64748b;">
+            Current text: <span id="ce-mirror">Initial contenteditable text.</span>
+        </div>
+    </div>
+
+    <!-- 2. FORMAT_RICH_TEXT -->
+    <div class="section-box" id="section-richtext">
+        <h3>2. Rich Text Formatting Editor</h3>
+        <div class="toolbar" role="toolbar" aria-label="Editor Formatting Toolbar">
+            <button type="button" id="btn-bold" data-format="bold">B</button>
+            <button type="button" id="btn-italic" data-format="italic"><i>I</i></button>
+            <button type="button" id="btn-underline" data-format="underline"><u>U</u></button>
+            <button type="button" id="btn-link" data-format="link">Link</button>
+        </div>
+        <div id="unified-rich-editor" contenteditable="true" class="editor-box" role="textbox" aria-multiline="true">
+            <p id="rich-target-para">OpenAutomate Rich Text Enterprise Platform</p>
+        </div>
+    </div>
+
+    <!-- 3. SELECT_COMBOBOX_OPTION -->
+    <div class="section-box" id="section-combobox">
+        <h3>3. ARIA Combobox</h3>
+        <div class="combobox-container" id="unified-combobox-wrapper">
+            <label for="unified-cb-input">Select Deployment Tier:</label>
+            <input id="unified-cb-input" role="combobox" class="combobox-input" aria-expanded="false" aria-controls="unified-cb-listbox" aria-haspopup="listbox" autocomplete="off" placeholder="Choose tier..." />
+            <ul id="unified-cb-listbox" role="listbox" class="options-list">
+                <li id="cb-opt-starter" role="option" class="option-item" data-value="starter" aria-selected="false">Starter Tier</li>
+                <li id="cb-opt-professional" role="option" class="option-item" data-value="professional" aria-selected="false">Professional Tier</li>
+                <li id="cb-opt-enterprise" role="option" class="option-item" data-value="enterprise" aria-selected="false">Enterprise Tier</li>
+            </ul>
+        </div>
+        <div style="margin-top: 6px; font-size: 13px;">Selected: <span id="cb-selected-display">none</span></div>
+    </div>
+
+    <!-- 4. SELECT_CALENDAR_DATE -->
+    <div class="section-box" id="section-calendar">
+        <h3>4. Calendar & Date Input</h3>
+        <div>
+            <label for="unified-native-date">Native Date Input:</label>
+            <input type="date" id="unified-native-date" value="2026-11-20" />
+            <span id="native-date-display" style="margin-left: 10px; font-weight: bold;">2026-11-20</span>
+        </div>
+        <div style="position: relative; margin-top: 14px;">
+            <label for="unified-custom-date">Custom Date Picker:</label>
+            <input type="text" id="unified-custom-date" value="2026-11-20" autocomplete="off" />
+            <button type="button" id="btn-toggle-calendar" aria-label="Open Calendar">📅</button>
+            <div id="unified-calendar-popover" class="calendar-popover">
+                <div class="calendar-header">
+                    <button type="button" class="btn-prev" aria-label="Previous month">&lt;</button>
+                    <span class="month-year-label" id="cal-month-year">November 2026</span>
+                    <button type="button" class="btn-next" aria-label="Next month">&gt;</button>
+                </div>
+                <div class="calendar-grid">
+                    <div class="day-cell" data-date="2026-11-20">20</div>
+                    <div class="day-cell" data-date="2026-11-21">21</div>
+                    <div class="day-cell" data-date="2026-11-22">22</div>
+                    <div class="day-cell" data-date="2026-11-23">23</div>
+                    <div class="day-cell" data-date="2026-11-24">24</div>
+                    <div class="day-cell" data-date="2026-11-25">25</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 5. SET_SLIDER_VALUE -->
+    <div class="section-box" id="section-slider">
+        <h3>5. Slider Controls</h3>
+        <div>
+            <label for="unified-range-input">HTML5 Range Slider (0-100):</label>
+            <input type="range" id="unified-range-input" min="0" max="100" value="25" step="1" />
+            <span id="slider-val-display" style="font-weight: bold; margin-left: 8px;">25</span>
+        </div>
+        <div style="margin-top: 14px;">
+            <label>ARIA Track Slider (0-100):</label>
+            <div id="unified-aria-slider" class="slider-track" style="margin-top: 8px;">
+                <div id="unified-aria-handle" class="slider-handle" role="slider" tabindex="0"
+                     aria-valuemin="0" aria-valuemax="100" aria-valuenow="30" aria-label="Volume" style="left: 90px;"></div>
+            </div>
+            <div style="margin-top: 6px; font-size: 13px;">ARIA Value: <span id="aria-val-display">30</span></div>
+        </div>
+    </div>
+
+    <!-- 6. INTERACT_TABLE_CELL -->
+    <div class="section-box" id="section-table">
+        <h3>6. Data Grid & Table</h3>
+        <table id="unified-data-grid" role="grid">
+            <thead>
+                <tr>
+                    <th id="col-username">Username</th>
+                    <th id="col-role">Role</th>
+                    <th id="col-status">Status</th>
+                    <th id="col-actions">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr data-row-key="user-1">
+                    <td>alice</td>
+                    <td class="role-cell" tabindex="0">Developer</td>
+                    <td class="status-cell">Active</td>
+                    <td><button type="button" class="btn-cell-action" onclick="this.innerText='Verified';">Inspect</button></td>
+                </tr>
+                <tr data-row-key="user-2">
+                    <td>bob</td>
+                    <td class="role-cell" tabindex="0">Analyst</td>
+                    <td class="status-cell">Active</td>
+                    <td><button type="button" class="btn-cell-action" onclick="this.innerText='Verified';">Inspect</button></td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <!-- 7 & 8. EXPAND_TREE_NODE & SELECT_TREE_NODE -->
+    <div class="section-box" id="section-tree">
+        <h3>7 & 8. Hierarchical Tree Widget</h3>
+        <div id="unified-org-tree" role="tree" aria-label="Enterprise Departments">
+            <div id="tree-eng" role="treeitem" aria-expanded="false" tabindex="0">
+                <span class="tree-toggle" id="eng-toggle">▶ Engineering</span>
+                <div role="group" id="eng-group" style="display: none; padding-left: 20px; margin-top: 4px;">
+                    <div id="tree-platform" role="treeitem" aria-selected="false" tabindex="-1" style="padding: 4px 8px; cursor: pointer;">
+                        Platform Infrastructure
+                    </div>
+                    <div id="tree-qa" role="treeitem" aria-selected="false" tabindex="-1" style="padding: 4px 8px; cursor: pointer;">
+                        Quality Automation
+                    </div>
+                </div>
+            </div>
+            <div id="tree-sales" role="treeitem" aria-expanded="false" tabindex="-1" style="margin-top: 6px;">
+                <span class="tree-toggle">▶ Sales</span>
+                <div role="group" style="display: none; padding-left: 20px;">
+                    <div id="tree-emea" role="treeitem" aria-selected="false" tabindex="-1">EMEA Region</div>
+                </div>
+            </div>
+        </div>
+        <div style="margin-top: 6px; font-size: 13px;">Selected Node: <span id="tree-selected-display">none</span></div>
+    </div>
+
+    <!-- 9. SCROLL_TO_VIRTUAL_ITEM -->
+    <div class="section-box" id="section-virtual">
+        <h3>9. Virtualized Scrolling Viewport</h3>
+        <div id="unified-virtual-list" class="virtual-scroll-viewport">
+            <div id="virtual-content" style="height: 1200px; padding: 8px;">
+                <div class="vitem" data-key="item-1" id="vitem-1">Item #1: Initial Entry</div>
+                <div style="height: 450px;"></div>
+                <div class="vitem" data-key="item-30" id="vitem-30">Item #30: Middle Checkpoint</div>
+                <div style="height: 500px;"></div>
+                <div class="vitem" data-key="item-50" id="vitem-50">Item #50: Target Scroll Checkpoint</div>
+            </div>
+        </div>
+        <div style="margin-top: 6px; font-size: 13px;">Scroll Top: <span id="scroll-top-display">0</span>px</div>
+    </div>
+
+    <script>
+        // 1. Contenteditable mirroring
+        const ceEditor = document.getElementById('unified-ce-editor');
+        const ceMirror = document.getElementById('ce-mirror');
+        ceEditor.addEventListener('input', () => {
+            ceMirror.innerText = ceEditor.innerText.trim();
+        });
+
+        // 2. Toolbar formatting
+        document.querySelectorAll('.toolbar button').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const cmd = btn.getAttribute('data-format');
+                if (cmd === 'link') {
+                    document.execCommand('createLink', false, 'https://openautomate.io');
+                } else {
+                    document.execCommand(cmd, false, null);
+                }
+            });
+        });
+
+        // 3. Combobox toggle & selection
+        const cbInput = document.getElementById('unified-cb-input');
+        const cbListbox = document.getElementById('unified-cb-listbox');
+        const cbDisplay = document.getElementById('cb-selected-display');
+
+        function openCombobox() {
+            cbListbox.classList.add('open');
+            cbInput.setAttribute('aria-expanded', 'true');
+        }
+        cbInput.addEventListener('click', openCombobox);
+        cbInput.addEventListener('focus', openCombobox);
+        document.querySelectorAll('#unified-cb-listbox .option-item').forEach(opt => {
+            opt.addEventListener('click', () => {
+                document.querySelectorAll('#unified-cb-listbox .option-item').forEach(o => o.setAttribute('aria-selected', 'false'));
+                opt.setAttribute('aria-selected', 'true');
+                cbInput.value = opt.innerText.trim();
+                cbDisplay.innerText = opt.getAttribute('data-value');
+                cbListbox.classList.remove('open');
+                cbInput.setAttribute('aria-expanded', 'false');
+            });
+        });
+
+        // 4. Native Date & Custom Calendar
+        const nativeDate = document.getElementById('unified-native-date');
+        const nativeDateDisplay = document.getElementById('native-date-display');
+        nativeDate.addEventListener('change', () => {
+            nativeDateDisplay.innerText = nativeDate.value;
+        });
+
+        const btnToggleCal = document.getElementById('btn-toggle-calendar');
+        const calPopover = document.getElementById('unified-calendar-popover');
+        const customDateInput = document.getElementById('unified-custom-date');
+        btnToggleCal.addEventListener('click', () => {
+            const isShown = calPopover.style.display === 'block';
+            calPopover.style.display = isShown ? 'none' : 'block';
+        });
+        document.querySelectorAll('.calendar-grid .day-cell').forEach(cell => {
+            cell.addEventListener('click', () => {
+                document.querySelectorAll('.calendar-grid .day-cell').forEach(c => c.classList.remove('selected'));
+                cell.classList.add('selected');
+                customDateInput.value = cell.getAttribute('data-date');
+                calPopover.style.display = 'none';
+            });
+        });
+
+        // 5. Sliders
+        const rangeInp = document.getElementById('unified-range-input');
+        const rangeVal = document.getElementById('slider-val-display');
+        rangeInp.addEventListener('input', () => {
+            rangeVal.innerText = rangeInp.value;
+        });
+
+        const ariaHandle = document.getElementById('unified-aria-handle');
+        const ariaVal = document.getElementById('aria-val-display');
+        ariaHandle.addEventListener('keydown', (e) => {
+            let v = parseInt(ariaHandle.getAttribute('aria-valuenow') || '30', 10);
+            if (e.key === 'ArrowRight' || e.key === 'ArrowUp') v = Math.min(100, v + 5);
+            if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') v = Math.max(0, v - 5);
+            ariaHandle.setAttribute('aria-valuenow', String(v));
+            ariaHandle.style.left = (v * 2.8) + 'px';
+            ariaVal.innerText = String(v);
+        });
+
+        // 6. Table Cell Editing
+        document.querySelectorAll('#unified-data-grid td.role-cell').forEach(cell => {
+            cell.addEventListener('dblclick', function() {
+                if (cell.querySelector('input')) return;
+                const oldVal = cell.innerText.trim();
+                const inp = document.createElement('input');
+                inp.type = 'text';
+                inp.value = oldVal;
+                cell.innerText = '';
+                cell.appendChild(inp);
+                inp.focus();
+                function commit() {
+                    cell.innerText = inp.value.trim() || oldVal;
+                }
+                inp.addEventListener('blur', commit);
+                inp.addEventListener('keydown', (e) => {
+                    if (e.key === 'Enter') { commit(); }
+                    if (e.key === 'Escape') { cell.innerText = oldVal; }
+                });
+            });
+        });
+
+        // 7 & 8. Tree Expand & Select
+        function setupTreeItem(item) {
+            const toggle = item.querySelector('.tree-toggle');
+            const grp = item.querySelector('[role="group"]');
+            if (toggle && grp) {
+                toggle.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    const isExp = item.getAttribute('aria-expanded') === 'true';
+                    item.setAttribute('aria-expanded', String(!isExp));
+                    grp.style.display = isExp ? 'none' : 'block';
+                    toggle.innerText = isExp ? '▶ ' + toggle.innerText.replace(/^[▶▼]\s*/, '') : '▼ ' + toggle.innerText.replace(/^[▶▼]\s*/, '');
+                });
+            }
+        }
+        setupTreeItem(document.getElementById('tree-eng'));
+        setupTreeItem(document.getElementById('tree-sales'));
+
+        document.querySelectorAll('#unified-org-tree [role="treeitem"]').forEach(ti => {
+            ti.addEventListener('click', (e) => {
+                e.stopPropagation();
+                document.querySelectorAll('#unified-org-tree [role="treeitem"]').forEach(t => t.setAttribute('aria-selected', 'false'));
+                ti.setAttribute('aria-selected', 'true');
+                document.getElementById('tree-selected-display').innerText = ti.id;
+            });
+        });
+
+        // 9. Virtual scroll tracking
+        const vList = document.getElementById('unified-virtual-list');
+        vList.addEventListener('scroll', () => {
+            document.getElementById('scroll-top-display').innerText = String(Math.round(vList.scrollTop));
+        });
+    </script>
+</body>
+</html>

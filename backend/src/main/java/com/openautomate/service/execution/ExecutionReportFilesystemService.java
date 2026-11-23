@@ -9,6 +9,7 @@ import com.openautomate.model.execution.LocatorAttempt;
 import com.openautomate.model.execution.ScreenshotArtifact;
 import com.openautomate.model.execution.StepExecutionResult;
 import com.openautomate.model.execution.TraceCaptureStatus;
+import com.openautomate.model.execution.VideoArtifact;
 import com.openautomate.model.storage.StoredArtifactMetadata;
 import com.openautomate.repository.ExecutionJpaRepository;
 import com.openautomate.repository.ProjectJpaRepository;
@@ -191,6 +192,41 @@ public class ExecutionReportFilesystemService {
                     ExecutionArtifactEntity traceEntity = ExecutionArtifactEntity.fromTrace(result.getTraceArtifact(), entity);
                     if (traceEntity != null) {
                         entity.getArtifacts().add(traceEntity);
+                    }
+                }
+            }
+
+            // Video artifacts: add if not already attached and file exists locally
+            if (result.getVideoArtifacts() != null && entity.getArtifacts() != null) {
+                Set<String> existingFilenames = entity.getArtifacts().stream()
+                        .map(ExecutionArtifactEntity::getFilename)
+                        .filter(Objects::nonNull)
+                        .collect(Collectors.toSet());
+                for (VideoArtifact video : result.getVideoArtifacts()) {
+                    if (video.getFilename() != null && !existingFilenames.contains(video.getFilename())) {
+                        if (projectPath != null && storageService != null && video.getStorageKey() != null) {
+                            try {
+                                Path videoFilePath = storageService.resolveExecutionArtifactPath(projectPath, projectId, executionId, video.getStorageKey());
+                                if (!Files.exists(videoFilePath) || Files.size(videoFilePath) == 0) {
+                                    log.warn("Video artifact file missing or empty at {}. Skipping registration.", videoFilePath);
+                                    if (Boolean.TRUE.equals(result.getRecordVideo()) && BrowserVideoManager.PRIMARY_VIDEO_FILENAME.equals(video.getFilename())) {
+                                        throw new IllegalStateException("Mandatory video artifact file is missing or empty on disk: " + videoFilePath);
+                                    }
+                                    continue;
+                                }
+                            } catch (Exception ex) {
+                                if (Boolean.TRUE.equals(result.getRecordVideo()) && BrowserVideoManager.PRIMARY_VIDEO_FILENAME.equals(video.getFilename())) {
+                                    throw ex instanceof RuntimeException rex ? rex : new IllegalStateException(ex);
+                                }
+                                log.warn("Failed to verify video artifact file existence at {}: {}", video.getStorageKey(), ex.getMessage());
+                                continue;
+                            }
+                        }
+                        ExecutionArtifactEntity videoEntity = ExecutionArtifactEntity.fromVideo(video, entity);
+                        if (videoEntity != null) {
+                            entity.getArtifacts().add(videoEntity);
+                            existingFilenames.add(video.getFilename());
+                        }
                     }
                 }
             }

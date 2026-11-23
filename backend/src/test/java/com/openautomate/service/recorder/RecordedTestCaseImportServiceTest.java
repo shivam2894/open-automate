@@ -1395,4 +1395,124 @@ class RecordedTestCaseImportServiceTest {
                 assertThat(reloadedOpt).isPresent();
                 assertThat(reloadedOpt.get().getSteps()).hasSize(4);
         }
+
+        @Test
+        @DisplayName("Phase 9 Stage B5: Full suite of composite advanced actions import, normalize, and validate cleanly")
+        void testPhase9AdvancedElementActionsImportAndNormalization() {
+                var editorLocators = List.of(createLocator("CSS", "[contenteditable='true']", 1, 1));
+                var cboLocators = List.of(createLocator("ROLE", "combobox[name='Country']", 1, 1));
+                var calLocators = List.of(createLocator("CSS", "[data-date='2026-11-21']", 1, 1));
+                var sliderLocators = List.of(createLocator("CSS", "input[type='range']", 1, 1));
+                var cellLocators = List.of(createLocator("CSS", "tr:nth-of-type(2) > td:nth-of-type(3)", 1, 1));
+                var treeLocators = List.of(createLocator("ROLE", "treeitem[name='Child']", 1, 1));
+                var vlistLocators = List.of(createLocator("CSS", "[data-virtual-list='true']", 1, 1));
+
+                // Step 1: Redundant click on combobox trigger
+                var step1 = createStep(1, "CLICK", "Click Combobox", Map.of(), cboLocators);
+                // Step 2: Semantic SELECT_COMBOBOX_OPTION on same combobox (should prune step 1)
+                var step2 = createStep(2, "SELECT_COMBOBOX_OPTION", "Select Canada",
+                                Map.of("searchQuery", "Canada", "exactMatch", true, "closeAfterSelect", true), cboLocators);
+
+                // Step 3: Rich text typing
+                var step3 = createStep(3, "SET_CONTENTEDITABLE_TEXT", "Bio Editor",
+                                Map.of("text", "Automated Bio", "clearFirst", true), editorLocators);
+                // Step 4: Rich text format bold
+                var step4 = createStep(4, "FORMAT_RICH_TEXT", "Format Bold",
+                                Map.of("command", "bold"), editorLocators);
+
+                // Step 5: Calendar date selection
+                var step5 = createStep(5, "SELECT_CALENDAR_DATE", "Select Nov 21",
+                                Map.of("date", "2026-11-21"), calLocators);
+
+                // Step 6: Slider value
+                var step6 = createStep(6, "SET_SLIDER_VALUE", "Set Volume",
+                                Map.of("targetValue", 85), sliderLocators);
+
+                // Step 7: Table cell interaction
+                var step7 = createStep(7, "INTERACT_TABLE_CELL", "Cell [2, 3]",
+                                Map.of("rowIndex", 2, "columnIndex", 3, "columnHeader", "Price", "operation", "CLICK"), cellLocators);
+
+                // Step 8: Expand tree node
+                var step8 = createStep(8, "EXPAND_TREE_NODE", "Expand Node",
+                                Map.of("nodePath", List.of("Root", "Child"), "desiredState", "EXPANDED"), treeLocators);
+
+                // Step 9: Select tree node
+                var step9 = createStep(9, "SELECT_TREE_NODE", "Select Node",
+                                Map.of("nodePath", List.of("Root", "Child"), "selectionMode", "SINGLE"), treeLocators);
+
+                // Step 10: Scroll virtual list
+                var step10 = createStep(10, "SCROLL_TO_VIRTUAL_ITEM", "Scroll Feed",
+                                Map.of("targetText", "Row 50", "maxScrollIterations", 10), vlistLocators);
+
+                var req = new ImportRecordedTestCaseRequest();
+                req.setRecordingSessionId("session-phase9-b5");
+                req.setImportOperationId("op-phase9-b5");
+                req.setName("Phase 9 B5 Advanced Elements Suite");
+                req.setDescription("Verify import of all 9 Phase 9 recorded actions");
+                req.setSteps(List.of(step1, step2, step3, step4, step5, step6, step7, step8, step9, step10));
+
+                var outcome = importService.importRecording(projectId, req);
+
+                assertThat(outcome).isNotNull();
+                var testCase = outcome.response().getTestCase();
+
+                // Step 1 (redundant CLICK) must be pruned by normalization, leaving 9 semantic steps
+                assertThat(testCase.getSteps()).hasSize(9);
+
+                // Step 1 -> SELECT_COMBOBOX_OPTION
+                assertThat(testCase.getSteps().get(0).getAction()).isEqualTo(ActionType.SELECT_COMBOBOX_OPTION);
+                assertThat(testCase.getSteps().get(0).getName()).contains("Select combobox option 'Canada'");
+                assertThat(testCase.getSteps().get(0).getParameters().get("searchQuery")).isEqualTo("Canada");
+                assertThat(testCase.getSteps().get(0).getParameters().get("optionText")).isEqualTo("Canada");
+                assertThat(testCase.getSteps().get(0).getObjectId()).isNotNull();
+
+                // Step 2 -> SET_CONTENTEDITABLE_TEXT
+                assertThat(testCase.getSteps().get(1).getAction()).isEqualTo(ActionType.SET_CONTENTEDITABLE_TEXT);
+                assertThat(testCase.getSteps().get(1).getName()).contains("Set rich text on");
+                assertThat(testCase.getSteps().get(1).getParameters().get("text")).isEqualTo("Automated Bio");
+
+                // Step 3 -> FORMAT_RICH_TEXT
+                assertThat(testCase.getSteps().get(2).getAction()).isEqualTo(ActionType.FORMAT_RICH_TEXT);
+                assertThat(testCase.getSteps().get(2).getName()).contains("Format rich text (bold)");
+                assertThat(testCase.getSteps().get(2).getParameters().get("command")).isEqualTo("bold");
+
+                // Step 4 -> SELECT_CALENDAR_DATE
+                assertThat(testCase.getSteps().get(3).getAction()).isEqualTo(ActionType.SELECT_CALENDAR_DATE);
+                assertThat(testCase.getSteps().get(3).getName()).contains("Select calendar date (2026-11-21)");
+                assertThat(testCase.getSteps().get(3).getParameters().get("date")).isEqualTo("2026-11-21");
+
+                // Step 5 -> SET_SLIDER_VALUE
+                assertThat(testCase.getSteps().get(4).getAction()).isEqualTo(ActionType.SET_SLIDER_VALUE);
+                assertThat(testCase.getSteps().get(4).getName()).contains("Set slider value to 85");
+                assertThat(testCase.getSteps().get(4).getParameters().get("targetValue")).isEqualTo(85);
+                assertThat(testCase.getSteps().get(4).getParameters().get("value")).isEqualTo(85);
+
+                // Step 6 -> INTERACT_TABLE_CELL
+                assertThat(testCase.getSteps().get(5).getAction()).isEqualTo(ActionType.INTERACT_TABLE_CELL);
+                assertThat(testCase.getSteps().get(5).getName()).contains("Interact with table cell (CLICK)");
+                assertThat(testCase.getSteps().get(5).getParameters().get("rowIndex")).isEqualTo(2);
+                assertThat(testCase.getSteps().get(5).getParameters().get("columnIndex")).isEqualTo(3);
+                assertThat(testCase.getSteps().get(5).getParameters().get("columnHeader")).isEqualTo("Price");
+
+                // Step 7 -> EXPAND_TREE_NODE
+                assertThat(testCase.getSteps().get(6).getAction()).isEqualTo(ActionType.EXPAND_TREE_NODE);
+                assertThat(testCase.getSteps().get(6).getName()).contains("Expand tree node on");
+                assertThat(testCase.getSteps().get(6).getParameters().get("desiredState")).isEqualTo("EXPAND");
+
+                // Step 8 -> SELECT_TREE_NODE
+                assertThat(testCase.getSteps().get(7).getAction()).isEqualTo(ActionType.SELECT_TREE_NODE);
+                assertThat(testCase.getSteps().get(7).getName()).contains("Select tree node on");
+                assertThat(testCase.getSteps().get(7).getParameters().get("selectionMode")).isEqualTo("SINGLE");
+
+                // Step 9 -> SCROLL_TO_VIRTUAL_ITEM
+                assertThat(testCase.getSteps().get(8).getAction()).isEqualTo(ActionType.SCROLL_TO_VIRTUAL_ITEM);
+                assertThat(testCase.getSteps().get(8).getName()).contains("Scroll to virtual item on");
+                assertThat(testCase.getSteps().get(8).getParameters().get("targetText")).isEqualTo("Row 50");
+                assertThat(testCase.getSteps().get(8).getParameters().get("maxScrollIterations")).isEqualTo(10);
+
+                // Reload from disk and verify persistence
+                Optional<TestCase> reloadedOpt = testCaseFilesystemService.readTestCase(tempDir, testCase.getId());
+                assertThat(reloadedOpt).isPresent();
+                assertThat(reloadedOpt.get().getSteps()).hasSize(9);
+        }
 }

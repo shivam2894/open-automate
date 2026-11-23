@@ -175,7 +175,7 @@ class PlaywrightParallelSuiteExecutionIntegrationTest {
                     List.of("parallel"),
                     List.of(
                             new TestStepDto("s1", "Open Page 1", ActionType.OPEN_URL, null, Map.of("url", page1Url)),
-                            new TestStepDto("s2", "Verify Text", ActionType.VERIFY_TEXT_EQUALS, obj1.getId(), Map.of("expectedText", "Page 1 Alpha"))
+                            new TestStepDto("s2", "Verify Text", ActionType.VERIFY_TEXT, obj1.getId(), Map.of("expectedText", "Page 1 Alpha", "comparisonMode", "EQUALS"))
                     )
             ));
 
@@ -186,7 +186,7 @@ class PlaywrightParallelSuiteExecutionIntegrationTest {
                     List.of("parallel"),
                     List.of(
                             new TestStepDto("s1", "Open Page 2", ActionType.OPEN_URL, null, Map.of("url", page2Url)),
-                            new TestStepDto("s2", "Verify Text", ActionType.VERIFY_TEXT_EQUALS, obj2.getId(), Map.of("expectedText", "Page 2 Beta"))
+                            new TestStepDto("s2", "Verify Text", ActionType.VERIFY_TEXT, obj2.getId(), Map.of("expectedText", "Page 2 Beta", "comparisonMode", "EQUALS"))
                     )
             ));
 
@@ -232,6 +232,8 @@ class PlaywrightParallelSuiteExecutionIntegrationTest {
                 jdbcTemplate.update("DELETE FROM suite_test_case_executions WHERE project_id = ?", projectId);
                 jdbcTemplate.update("DELETE FROM executions WHERE project_id = ?", projectId);
                 jdbcTemplate.update("DELETE FROM suite_executions WHERE project_id = ?", projectId);
+                jdbcTemplate.update("DELETE FROM project_memberships WHERE project_id = ?::uuid", projectId);
+                jdbcTemplate.update("DELETE FROM projects WHERE id = ?::uuid", projectId);
                 projectService.unregisterProject(projectId);
             } catch (Exception ignored) {}
         }

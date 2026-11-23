@@ -323,6 +323,27 @@ public class ExecutionReportExporter {
             sb.append("      <div class=\"error-title\">Execution Error</div>\n");
             sb.append("      <div class=\"error-message\">").append(escapeHtml(maskSensitive(result.getErrorMessage()))).append("</div>\n");
 
+            if (result.getFailureDetails() != null) {
+                StepFailureDetails fd = result.getFailureDetails();
+                if (fd.getDiagnosticCode() != null || fd.getExpectedValue() != null || fd.getActualValue() != null) {
+                    sb.append("      <div class=\"diagnostics-title\" style=\"margin-top:10px;\">Assertion Diagnostics:</div>\n");
+                    sb.append("      <div class=\"diagnostics-list\">\n");
+                    if (fd.getDiagnosticCode() != null) {
+                        sb.append("        <div class=\"diag-item\"><span class=\"diag-priority\">[Code]</span> <code class=\"diag-val\">").append(escapeHtml(fd.getDiagnosticCode())).append("</code></div>\n");
+                    }
+                    if (fd.getComparisonMode() != null) {
+                        sb.append("        <div class=\"diag-item\"><span class=\"diag-priority\">[Mode]</span> <code class=\"diag-val\">").append(escapeHtml(fd.getComparisonMode())).append("</code></div>\n");
+                    }
+                    if (fd.getExpectedValue() != null) {
+                        sb.append("        <div class=\"diag-item\"><span class=\"diag-priority\">[Expected]</span> <code class=\"diag-val\">").append(escapeHtml(maskSensitive(fd.getExpectedValue()))).append("</code></div>\n");
+                    }
+                    if (fd.getActualValue() != null) {
+                        sb.append("        <div class=\"diag-item\"><span class=\"diag-priority\">[Actual]</span> <code class=\"diag-val\">").append(escapeHtml(maskSensitive(fd.getActualValue()))).append("</code></div>\n");
+                    }
+                    sb.append("      </div>\n");
+                }
+            }
+
             if (result.getFailureDetails() != null && result.getFailureDetails().getLocatorAttempts() != null && !result.getFailureDetails().getLocatorAttempts().isEmpty()) {
                 sb.append("      <div class=\"diagnostics-title\">Smart Locator Cascade Diagnostics:</div>\n");
                 sb.append("      <div class=\"diagnostics-list\">\n");
