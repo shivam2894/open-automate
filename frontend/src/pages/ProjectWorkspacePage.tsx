@@ -36,12 +36,13 @@ import { GitCollaborationSection } from '../components/git/GitCollaborationSecti
 import { ProjectMembersSection } from '../components/projects/ProjectMembersSection';
 import { ServiceAccountsSection } from '../components/projects/ServiceAccountsSection';
 import { DatasetManagementSection } from '../components/data/DatasetManagementSection';
+import { ProjectResourcesSection } from '../components/resources/ProjectResourcesSection';
 import { TraceViewerSection } from '../components/trace/TraceViewerSection';
 import { ExecutionAnalyticsSection } from '../components/analytics/ExecutionAnalyticsSection';
 import { InAppLayoutContext } from '../components/layout/AppLayout';
 import { ds, TopCardHighlight } from '../styles/design-system';
 
-type TabType = 'overview' | 'objects' | 'spy' | 'recorder' | 'tests' | 'suites' | 'data' | 'executions' | 'analytics' | 'traces' | 'git' | 'structure' | 'members' | 'service-accounts';
+type TabType = 'overview' | 'objects' | 'spy' | 'recorder' | 'tests' | 'suites' | 'data' | 'resources' | 'executions' | 'analytics' | 'traces' | 'git' | 'structure' | 'members' | 'service-accounts';
 
 export const ProjectWorkspacePage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
@@ -273,6 +274,17 @@ export const ProjectWorkspacePage: React.FC = () => {
             >
               <Database className="w-3.5 h-3.5" />
               <span>Data Manager</span>
+            </button>
+            <button
+              onClick={() => setActiveTab('resources')}
+              className={`flex items-center gap-2 px-3.5 py-2 text-xs font-mono font-medium rounded-t-lg transition-all border-b-2 -mb-px ${
+                activeTab === 'resources'
+                  ? 'text-primary border-primary bg-card/80 shadow-sm'
+                  : 'text-muted-foreground border-transparent hover:text-foreground hover:bg-card/40'
+              }`}
+            >
+              <Layers className="w-3.5 h-3.5" />
+              <span>Test Resources</span>
             </button>
             <button
               onClick={() => setActiveTab('executions')}
@@ -618,6 +630,12 @@ export const ProjectWorkspacePage: React.FC = () => {
       {activeTab === 'data' && (
         <div className="animate-fadeIn h-full">
           <DatasetManagementSection projectId={project.id} />
+        </div>
+      )}
+
+      {activeTab === 'resources' && (
+        <div className="animate-fadeIn">
+          <ProjectResourcesSection projectId={project.id} />
         </div>
       )}
 

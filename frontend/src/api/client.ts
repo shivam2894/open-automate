@@ -106,6 +106,7 @@ import {
   PurgeQuarantinePayload,
   ExecutionArtifactResponse,
   ConsoleMessageDto,
+  ProjectResource,
 } from '../types';
 
 export class ApiClientError extends Error {
@@ -1977,6 +1978,38 @@ export const api = {
       headers: { Accept: 'application/json' },
     });
     return handleResponse<import('../types/metrics').ManualGcResult>(res);
+  },
+
+  async listProjectResources(projectId: string): Promise<ProjectResource[]> {
+    const res = await authFetch(`${BASE_URL}/projects/${encodeURIComponent(projectId)}/resources`, {
+      method: 'GET',
+      headers: { Accept: 'application/json' },
+    });
+    return handleResponse<ProjectResource[]>(res);
+  },
+
+  async uploadProjectResource(projectId: string, file: File, subpath?: string): Promise<ProjectResource> {
+    const formData = new FormData();
+    formData.append('file', file);
+    if (subpath && subpath.trim()) {
+      formData.append('subpath', subpath.trim());
+    }
+    const res = await authFetch(`${BASE_URL}/projects/${encodeURIComponent(projectId)}/resources`, {
+      method: 'POST',
+      body: formData,
+    });
+    return handleResponse<ProjectResource>(res);
+  },
+
+  async deleteProjectResource(projectId: string, relativePath: string): Promise<void> {
+    const res = await authFetch(`${BASE_URL}/projects/${encodeURIComponent(projectId)}/resources?path=${encodeURIComponent(relativePath)}`, {
+      method: 'DELETE',
+    });
+    return handleResponse<void>(res);
+  },
+
+  getProjectResourceDownloadUrl(projectId: string, relativePath: string): string {
+    return `${BASE_URL}/projects/${encodeURIComponent(projectId)}/resources/download?path=${encodeURIComponent(relativePath)}`;
   },
 };
 

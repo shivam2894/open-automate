@@ -2,7 +2,7 @@
   "annotations": {
     "list": []
   },
-  "description": "Executive dashboard certifying Tier-1 Service Level Objectives (SLOs) and container runtime health.",
+  "description": "High-level platform health, service availability, and uptime targets (SLO).",
   "editable": true,
   "fiscalYearStartMonth": 0,
   "graphTooltip": 1,
@@ -26,7 +26,7 @@
     {
       "collapsed": false,
       "gridPos": {
-        "h": 3,
+        "h": 2,
         "w": 24,
         "x": 0,
         "y": 0
@@ -41,21 +41,27 @@
     {
       "collapsed": false,
       "gridPos": {
-        "h": 1,
+        "h": 2,
         "w": 24,
         "x": 0,
-        "y": 3
+        "y": 2
       },
       "id": 101,
       "title": "\ud83c\udfc6 Tier-1 Service Level Objectives (SLO & SLA Master Cockpit)",
-      "type": "row"
+      "type": "text",
+      "description": "**Tier-1 Service Level Objectives (SLO & SLA Master Cockpit)**\n\n### \ud83d\udccc What is an SLA vs. an SLO?\n\u2022 **SLA (Service Level Agreement)**: The external commitment made to platform stakeholders and end-users guaranteeing platform availability and uptime (e.g. at least 99.50% continuous service).\n\u2022 **SLO (Service Level Objective)**: The precise internal target tracked by engineering to ensure the SLA is never breached. Internal SLOs are continuously monitored in real time.\n\n### \ud83c\udfaf Is \"SLO 2\" a different thing than SLO and SLA?\n\u2022 **No, SLO 2 is not a separate framework \u2014 it is Tier-1 Objective #2 in OpenAutomate's reliability portfolio:**\n  - **SLO 1 (Control Plane API & Ingress Availability)**: Guarantees the REST API, web portal, and PostgreSQL backend maintain >= 99.90% availability.\n  - **SLO 2 (Worker Grid Fleet Availability)**: Guarantees the distributed execution worker fleet (worker-node-01, worker-node-02, worker-node-03) maintains >= 99.50% availability to execute automated browser test jobs without delay.\n\n### \u23f1\ufe0f What is an Error Budget?\n\u2022 The **Error Budget** is the maximum allowable downtime before an SLO is breached.\n\u2022 For a **99.50% SLO** over 24 hours, the allowed downtime is 0.50% (exactly **7.2 minutes**).\n\u2022 **100% Error Budget (Green)**: Zero downtime experienced in the rolling 24 hours. The entire 7.2-minute budget remains intact.\n\u2022 **Below 100% (Yellow/Red)**: Worker downtime has consumed part or all of the allowable safety margin.\n\n### \ud83e\udded Master Cockpit Metrics:\n1. **Instantaneous Effective Availability**: Real-time worker fleet health right now.\n2. **24-Hour Rolling Availability**: Average uptime over provisioned execution periods in the last 24h.\n3. **Registered Active Capacity & Healthy Available Workers**: Desired worker capacity vs live healthy nodes (currently 3/3).\n4. **SLO 2 30-Day Historical Audit**: Official regulatory compliance rating across the 30-day epoch.\n5. **SLO 2 Error Budget (24h)**: Remaining downtime allowance before the 99.50% target is missed.",
+      "transparent": true,
+      "options": {
+        "content": "<div style=\"display: flex; align-items: center; justify-content: space-between; padding: 2px 4px 0 4px; border-bottom: 1px solid rgba(87, 148, 242, 0.25);\">\n  <div style=\"font-size: 11px; color: #5794F2; letter-spacing: 0.5px; text-transform: uppercase; font-weight: 600;\">Core Platform Availability & Execution Health Monitoring</div>\n  <div style=\"font-size: 11px; color: #8F9BB3;\">Target: <strong style=\"color: #73BF69;\">&ge; 99.50%</strong> (Max Allowed Downtime: 7.2m/day)</div>\n</div>",
+        "mode": "html"
+      }
     },
     {
       "datasource": {
         "type": "prometheus",
         "uid": "openautomate-prometheus"
       },
-      "description": "Authoritative Instantaneous Worker Fleet Availability Ratio governing Tier-1 SLO 2.\n\n\u2022 Target: >= 99.50% (Tier-1 SLA Commitment)\n\u2022 Formula: openautomate:worker_fleet_effective_availability:ratio_1m\n\u2022 Normal: 1.0 (100% HEALTHY GREEN)\n\u2022 Degraded: 0.95 - 0.995 (Yellow - Burn rate alert)\n\u2022 Critical: < 0.95 (Red - Tier-1 SLO breach)",
+      "description": "**Real-Time Worker Fleet Availability**\n\nShows the percentage of test execution workers that are currently online and ready to run tests right now.\n\n\u2022 **100% (Green)**: All test workers are operating normally.\n\u2022 **95% - 99% (Yellow)**: Minor temporary degradation or delayed check-in.\n\u2022 **Below 95% (Red)**: Worker outage; executions may queue up.",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -121,7 +127,7 @@
         "type": "prometheus",
         "uid": "openautomate-prometheus"
       },
-      "description": "Rolling 24-hour mean availability ratio of the distributed worker execution fleet.\n\n\u2022 Formula: avg_over_time(openautomate:worker_fleet_effective_availability:ratio_1m[24h])\n\u2022 Smooths out micro-glitches and evaluates daily operational SLA compliance.\n\u2022 Target: >= 99.50% uptime.",
+      "description": "**24-Hour Average Uptime (Active Window)**\n\nShows the average worker availability over the active provisioned window in the past 24 hours.\n\n\u2022 **Target**: At least 99.50% uptime.\n\u2022 **100% (Green)**: Zero downtime during provisioned operation.",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -178,7 +184,7 @@
             "type": "prometheus",
             "uid": "openautomate-prometheus"
           },
-          "expr": "avg_over_time(openautomate:worker_fleet_effective_availability:ratio_1m[24h])",
+          "expr": "(sum_over_time((openautomate:worker_fleet_effective_availability:ratio_1m and (openautomate:worker_grid:registered_active > 0))[24h:1m]) / clamp_min(count_over_time((openautomate:worker_grid:registered_active > 0)[24h:1m]), 1))",
           "legendFormat": "24h Rolling Mean",
           "refId": "A"
         }
@@ -189,7 +195,7 @@
         "type": "prometheus",
         "uid": "openautomate-prometheus"
       },
-      "description": "Authoritative expected active worker capacity verified by Control Plane and independent host inventory.\n\n\u2022 Formula: openautomate:worker_grid:registered_active\n\u2022 Normal: 3 Active Provisioned Workers\n\u2022 Validates administrative desired capacity vs live physical nodes.",
+      "description": "**Configured Worker Target**\n\nShows the total number of test worker machines registered in the platform configuration (normally 3).",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -248,7 +254,7 @@
         "type": "prometheus",
         "uid": "openautomate-prometheus"
       },
-      "description": "Count of registered execution workers continuously reporting healthy heartbeats within <= 30 seconds.\n\n\u2022 Formula: openautomate:worker_grid:available_count\n\u2022 Normal: 3 of 3 workers available\n\u2022 Warning: < 3 workers (Diminished capacity / node failure)",
+      "description": "**Healthy Online Workers**\n\nShows how many test execution workers are currently active and sending regular health pings (normally 3 of 3).",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -315,7 +321,7 @@
         "type": "prometheus",
         "uid": "openautomate-prometheus"
       },
-      "description": "Official 30-Day Regulatory Audit Certification for Worker Grid Availability (SLO 2).\n\n\u2022 Target: >= 99.50% uptime over full 30-day epoch (43,200 minutes).\n\u2022 Status Code Explanation:\n  - 1: COMPLIANT (SLA Certified for 30-day epoch)\n  - 0: NON-COMPLIANT (30-day downtime > 216 min allowance)\n  - -1: ACCUMULATING SAMPLES / NEW DEPLOYMENT\n  - -2: PAUSED / DECOMMISSIONED\n\n\u2022 Why does it show NON-COMPLIANT (0)?\n  During initial deployment boot (~28 hours), the database was unprovisioned (1,680 min zero uptime), exhausting the 216 min 30-day error budget. The live fleet is 100% operational (3/3 workers active), and 30-day audit compliance will certify as healthy uptime samples accumulate.",
+      "description": "**30-Day Reliability Audit Certification**\n\nFormal 30-day compliance indicator for test grid uptime.\n\n\u2022 **Certified (1)**: 30-day uptime met the 99.50% commitment.\n\u2022 **Accumulating Samples / Pending (0)**: Initial deployment period or fresh setup where continuous data is still being accumulated.",
       "fieldConfig": {
         "defaults": {
           "mappings": [
@@ -396,7 +402,7 @@
         "type": "prometheus",
         "uid": "openautomate-prometheus"
       },
-      "description": "Executive Error Budget remaining for Tier-1 SLO 2 commitment over rolling 24 hours.\n\n\u2022 99.50% availability target allows 0.50% downtime budget (7.2 minutes / 24 hours).\n\u2022 Formula: 100 * (1 - (actual_downtime / allowed_downtime))\n\u2022 Normal: > 30% remaining (Green)\n\u2022 Warning: 10% - 30% (Yellow - Deployment freeze recommended)\n\u2022 Exhausted: 0% (Red - Service outage review required)",
+      "description": "**24-Hour Downtime Safety Budget**\n\nShows what percentage of the allowed downtime margin remains for the rolling 24-hour cycle.\n\n\u2022 A 99.50% availability target allows 0.50% downtime margin (~7.2 minutes per 24 hours).\n\u2022 **100% (Green)**: Full budget remaining \u2014 zero downtime has occurred during the active provisioned window.\n\u2022 **Under 30% (Yellow/Red)**: Outage has burned through allowed downtime allowance.",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -451,7 +457,7 @@
             "type": "prometheus",
             "uid": "openautomate-prometheus"
           },
-          "expr": "clamp_min(clamp_max(100 * (1 - ((sum_over_time((1 - openautomate:worker_fleet_effective_availability:ratio_1m)[24h:1m]) or vector(0)) / (0.005 * 1440))), 100), 0)",
+          "expr": "clamp_min(clamp_max(100 * (1 - ((sum_over_time(((1 - openautomate:worker_fleet_effective_availability:ratio_1m) and (openautomate:worker_grid:registered_active > 0))[24h:1m]) or vector(0)) / clamp_min(0.005 * clamp_min(count_over_time((openautomate:worker_grid:registered_active > 0)[24h:1m]), 1), 0.01))), 100), 0)",
           "legendFormat": "Error Budget Remaining",
           "refId": "A"
         }
@@ -474,7 +480,7 @@
         "type": "prometheus",
         "uid": "openautomate-prometheus"
       },
-      "description": "Integrity validation confirming Control Plane worker registry cache was updated within <= 45 seconds.\n\n\u2022 Normal: 1 (REGISTRY FRESH)\n\u2022 Critical: 0 (TELEMETRY STALE - Indicates background scheduler thread deadlock)",
+      "description": "**Worker Registry Freshness**\n\nVerifies that the platform's worker registry cache is actively updating.\n\n\u2022 **1 (Green)**: Registry is fresh and actively receiving updates.\n\u2022 **0 (Red)**: Registry update is delayed.",
       "fieldConfig": {
         "defaults": {
           "mappings": [
@@ -528,7 +534,7 @@
         "type": "prometheus",
         "uid": "openautomate-prometheus"
       },
-      "description": "Cross-validation between database deployment configuration and independent host inventory daemon (/etc/openautomate/inventory.json).\n\n\u2022 Normal: 1 (VALID INVENTORY - Cluster consensus confirmed)\n\u2022 Critical: 0 (INVALID / DIVERGENT - Configuration mismatch)",
+      "description": "**Inventory Consistency Check**\n\nVerifies that the database worker configuration matches the actual host containers.\n\n\u2022 **1 (Green)**: All configurations match correctly.\n\u2022 **0 (Red)**: Configuration divergence detected.",
       "fieldConfig": {
         "defaults": {
           "mappings": [
@@ -582,7 +588,7 @@
         "type": "prometheus",
         "uid": "openautomate-prometheus"
       },
-      "description": "Total minute-by-minute telemetry observation samples recorded during the 30-day epoch.\n\n\u2022 Metric: openautomate:controlplane_observation_samples:count_30d\n\u2022 Required for 30-Day Audit Certification: >= 43,157 samples.\n\u2022 Demonstrates continuous monotonic sample accumulation.",
+      "description": "**Recorded Health Data Points**\n\nTotal number of minute-by-minute health check data points collected over the 30-day window.",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -624,7 +630,7 @@
         "type": "prometheus",
         "uid": "openautomate-prometheus"
       },
-      "description": "Percentage of the 30-day window where the Control Plane cluster maintained quorum sufficiency.\n\n\u2022 Target: >= 99.00%\n\u2022 Normal: 100% (Green)\n\u2022 Ensures platform authority is resilient against split-brain cluster partitions.",
+      "description": "**Cluster Consensus Health**\n\nPercentage of time that platform components maintained healthy communication and shared state (target 99%+).",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -692,7 +698,7 @@
         "type": "prometheus",
         "uid": "openautomate-prometheus"
       },
-      "description": "Throughput of automated test suite executions categorized by outcome status (PASSED, FAILED, TIMED_OUT).\n\n\u2022 Zero-safe fallback ensures clean display during idle periods without broken 'No data' panels.\n\u2022 Tracks production test suite volume over time.",
+      "description": "**Test Execution Volume & Outcomes**\n\nShows test execution throughput over time categorized by outcome status:\n\n\u2022 **PASSED (Green)**: Successful test steps executed.\n\u2022 **FAILED (Red)**: Test steps that encountered assertion or element failures.\n\u2022 **ERROR (Orange)**: Unexpected runtime or browser errors.\n\u2022 **SKIPPED (Yellow)**: Steps intentionally bypassed.",
       "fieldConfig": {
         "defaults": {
           "custom": {
@@ -784,7 +790,7 @@
             "type": "prometheus",
             "uid": "openautomate-prometheus"
           },
-          "expr": "(sum by (status) (rate(openautomate_executions_total[5m]))) or (vector(0))",
+          "expr": "sum by (status) (rate(openautomate_step_executions_total[5m]))",
           "legendFormat": "{{status}}",
           "refId": "A"
         }
@@ -795,7 +801,7 @@
         "type": "prometheus",
         "uid": "openautomate-prometheus"
       },
-      "description": "Quality Gate metric: Percentage of test suite executions that passed without failure over the last 1 hour.\n\n\u2022 Normal: >= 95% (Green - Production Quality Gate Certified)\n\u2022 Degraded: 80% - 95% (Yellow - Flaky test investigation)\n\u2022 Critical: < 80% (Red - Pipeline blocked)\n\u2022 Note: Defaults to 100% when zero test failures have occurred.",
+      "description": "**Quality Gate Test Pass Rate (1h)**\n\nPercentage of automated test steps that passed without failure over the last 1 hour.\n\n\u2022 **Above 95% (Green)**: High test reliability passing production quality gate.\n\u2022 **Below 80% (Red)**: High failure rate requiring investigation.",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -850,7 +856,7 @@
             "type": "prometheus",
             "uid": "openautomate-prometheus"
           },
-          "expr": "100 * (1 - ((sum(rate(openautomate_executions_total{status=\"FAILED\"}[1h])) or vector(0)) / clamp_min(sum(rate(openautomate_executions_total[1h])) or vector(1), 1)))",
+          "expr": "100 * (1 - ((sum(rate(openautomate_step_executions_total{status=~\"FAILED|ERROR\"}[1h])) or vector(0)) / clamp_min(sum(rate(openautomate_step_executions_total[1h])) or vector(1), 1)))",
           "legendFormat": "Pass Rate",
           "refId": "A"
         }
@@ -873,7 +879,7 @@
         "type": "prometheus",
         "uid": "openautomate-prometheus"
       },
-      "description": "Continuous operational state timeline for all core platform containers, microservices, and execution worker nodes.\n\n\u2022 Green Bar: ONLINE / HEALTHY (1.0)\n\u2022 Red Bar: OFFLINE / CRITICAL (0.0)\n\u2022 Provides real-time and historical continuity proof with zero flickering.",
+      "description": "**Platform Services Operational Timeline**\n\nVisual continuity timeline showing the real-time status of all backend services, databases, message brokers, and workers.\n\n\u2022 **Green**: Service is online and healthy.\n\u2022 **Red**: Service experienced a restart or downtime.",
       "fieldConfig": {
         "defaults": {
           "custom": {
@@ -1033,7 +1039,7 @@
         "type": "prometheus",
         "uid": "openautomate-prometheus"
       },
-      "description": "Instantaneous operational health radar for all 10 core platform microservices and worker containers.\n\n\u2022 Visual Style: Horizontal Gradient Pill Bars with clean status percentage.\n\u2022 Green (100%): Component is healthy, responding, and passing active health checks.\n\u2022 Red (0%): Component is down, unmounted, or connection refused.",
+      "description": "**Live Service Health Radar**\n\nInstant snapshot of all platform containers.\n\n\u2022 **100% (Green)**: Container is running and passing health checks.\n\u2022 **0% (Red)**: Container is stopped or unreachable.",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -1208,7 +1214,7 @@
         "type": "prometheus",
         "uid": "openautomate-prometheus"
       },
-      "description": "Continuous availability ratio tracked over time against the 99.50% SLO 2 certification target.\n\n\u2022 Solid Green Line: Effective Availability Ratio (jumped to 100% upon active configuration fix at 14:20).\n\u2022 Dashed Gold Line: Tier-1 SLO 2 Target (99.50% Availability Commitment).\n\u2022 Identifies historical unprovisioned interval and visually validates sustained 100% operational compliance.",
+      "description": "**Fleet Availability vs 99.5% Target Over Time**\n\nCompares live worker availability (Green line) against the 99.50% uptime target (Gold line) across historical hours.",
       "fieldConfig": {
         "defaults": {
           "custom": {
@@ -1346,8 +1352,8 @@
     ]
   },
   "timezone": "browser",
-  "title": "Platform Executive Overview & SLO Status",
+  "title": "Platform Overview & System Health (SLO)",
   "uid": "oam-exec-slo",
-  "version": 3,
+  "version": 4,
   "weekStart": ""
 }

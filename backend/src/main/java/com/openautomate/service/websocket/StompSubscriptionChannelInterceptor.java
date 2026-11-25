@@ -2,6 +2,7 @@ package com.openautomate.service.websocket;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.context.annotation.Lazy;
 import org.springframework.messaging.Message;
 import org.springframework.messaging.MessageChannel;
 import org.springframework.messaging.simp.stomp.StompCommand;
@@ -32,7 +33,7 @@ public class StompSubscriptionChannelInterceptor implements ExecutorChannelInter
 
     private final StompSubscriptionBarrierManager barrierManager;
 
-    public StompSubscriptionChannelInterceptor(StompSubscriptionBarrierManager barrierManager) {
+    public StompSubscriptionChannelInterceptor(@Lazy StompSubscriptionBarrierManager barrierManager) {
         this.barrierManager = barrierManager;
     }
 

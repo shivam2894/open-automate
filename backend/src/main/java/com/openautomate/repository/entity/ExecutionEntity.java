@@ -78,6 +78,12 @@ public class ExecutionEntity {
     @Column(name = "trace_mode", length = 32, nullable = false)
     private TraceRecordingMode traceMode = TraceRecordingMode.ON_FAILURE;
 
+    @Column(name = "record_video", nullable = false)
+    private boolean recordVideo = false;
+
+    @Column(name = "capture_console_logs", nullable = false)
+    private boolean captureConsoleLogs = false;
+
     @Column(name = "json_report_path", length = 255)
     private String jsonReportPath;
 
@@ -146,7 +152,8 @@ public class ExecutionEntity {
     }
 
     public static ExecutionEntity fromModel(ExecutionResult model, ProjectEntity project) {
-        if (model == null) return null;
+        if (model == null)
+            return null;
         ExecutionEntity entity = new ExecutionEntity();
         entity.setId(model.getExecutionId());
         entity.setProject(project);
@@ -179,6 +186,8 @@ public class ExecutionEntity {
         entity.setScreenshotAfterStep(model.getScreenshotAfterStep());
         entity.setFullPageScreenshot(model.getFullPageScreenshot());
         entity.setTraceMode(model.getTraceMode());
+        entity.setRecordVideo(model.isRecordVideo() || (model.getVideoArtifacts() != null && !model.getVideoArtifacts().isEmpty()));
+        entity.setCaptureConsoleLogs(model.isCaptureConsoleLogs());
         entity.setJsonReportPath(model.getJsonReportPath());
         entity.setHtmlReportPath(model.getHtmlReportPath());
         entity.setDataIterationIndex(model.getDataIterationIndex());
@@ -195,7 +204,8 @@ public class ExecutionEntity {
     }
 
     public void updateFromModel(ExecutionResult model) {
-        if (model == null) return;
+        if (model == null)
+            return;
         this.testCaseId = model.getTestCaseId();
         this.testCaseName = model.getTestCaseName();
         this.gitCommitSha = model.getGitCommitSha();
@@ -220,6 +230,8 @@ public class ExecutionEntity {
         this.screenshotAfterStep = model.getScreenshotAfterStep();
         this.fullPageScreenshot = model.getFullPageScreenshot();
         this.traceMode = model.getTraceMode();
+        this.recordVideo = this.recordVideo || model.isRecordVideo() || (model.getVideoArtifacts() != null && !model.getVideoArtifacts().isEmpty());
+        this.captureConsoleLogs = this.captureConsoleLogs || model.isCaptureConsoleLogs();
         this.jsonReportPath = model.getJsonReportPath();
         this.htmlReportPath = model.getHtmlReportPath();
         this.cancellationRequestedAt = model.getCancellationRequestedAt();
@@ -289,6 +301,9 @@ public class ExecutionEntity {
         model.setIterationDataSummary(this.iterationDataSummary);
         model.setDatasetPath(this.datasetPath);
         model.setDatasetSha256(this.datasetSha256);
+        model.setRecordVideo(
+                this.recordVideo || (model.getVideoArtifacts() != null && !model.getVideoArtifacts().isEmpty()));
+        model.setCaptureConsoleLogs(this.captureConsoleLogs);
         model.setParentExecutionId(this.parentExecutionId);
 
         if (this.claimedByWorker != null && !this.claimedByWorker.isBlank()
@@ -315,46 +330,66 @@ public class ExecutionEntity {
         model.setJsonReportPath(this.jsonReportPath);
         model.setHtmlReportPath(this.htmlReportPath);
 
-        // Map step results - deduplicate by keeping highest claimGeneration per (dataIterationIndex, stepIndex)
-        if (this.stepResults != null) {
-            Map<String, StepExecutionResultEntity> latestStepsByKey = new LinkedHashMap<>();
-            for (StepExecutionResultEntity stepEntity : this.stepResults) {
-                int iter = stepEntity.getDataIterationIndex();
-                int stepIdx = stepEntity.getStepIndex();
-                String key = iter + ":" + stepIdx;
-                StepExecutionResultEntity existing = latestStepsByKey.get(key);
-                if (existing == null || stepEntity.getClaimGeneration() > existing.getClaimGeneration()) {
-                    latestStepsByKey.put(key, stepEntity);
+        // Map step results - deduplicate by keeping highest claimGeneration per
+        // (dataIterationIndex, stepIndex)
+        try {
+            if (this.stepResults != null && org.hibernate.Hibernate.isInitialized(this.stepResults)) {
+                Map<String, StepExecutionResultEntity> latestStepsByKey = new LinkedHashMap<>();
+                for (StepExecutionResultEntity stepEntity : this.stepResults) {
+                    int iter = stepEntity.getDataIterationIndex();
+                    int stepIdx = stepEntity.getStepIndex();
+                    String key = iter + ":" + stepIdx;
+                    StepExecutionResultEntity existing = latestStepsByKey.get(key);
+                    if (existing == null || stepEntity.getClaimGeneration() > existing.getClaimGeneration()) {
+                        latestStepsByKey.put(key, stepEntity);
+                    }
                 }
+                List<StepExecutionResult> steps = latestStepsByKey.values().stream()
+                        .sorted(Comparator.comparingInt(StepExecutionResultEntity::getStepIndex))
+                        .map(StepExecutionResultEntity::toModel)
+                        .collect(Collectors.toList());
+                model.setStepResults(steps);
             }
-            List<StepExecutionResult> steps = latestStepsByKey.values().stream()
-                    .sorted(Comparator.comparingInt(StepExecutionResultEntity::getStepIndex))
-                    .map(StepExecutionResultEntity::toModel)
-                    .collect(Collectors.toList());
-            model.setStepResults(steps);
+        } catch (Exception ignored) {
+            // Prevent LazyInitializationException if Hibernate session is closed
         }
 
         // Map artifacts
-        if (this.artifacts != null) {
-            List<ScreenshotArtifact> screenshots = new ArrayList<>();
-            for (ExecutionArtifactEntity artifactEntity : this.artifacts) {
-                String type = artifactEntity.getArtifactType();
-                if ("SCREENSHOT".equalsIgnoreCase(type)
-                        || "STEP_FAILURE".equalsIgnoreCase(type)
-                        || "STEP_SCREENSHOT".equalsIgnoreCase(type)
-                        || "FULL_PAGE".equalsIgnoreCase(type)) {
-                    screenshots.add(artifactEntity.toScreenshotModel());
-                } else if ("TRACE".equalsIgnoreCase(type)) {
-                    model.setTraceArtifact(artifactEntity.toTraceModel());
-                } else if ("VIDEO".equalsIgnoreCase(type)) {
-                    model.getVideoArtifacts().add(artifactEntity.toVideoModel());
+        boolean hasConsoleArtifact = false;
+        try {
+            if (this.artifacts != null && org.hibernate.Hibernate.isInitialized(this.artifacts)) {
+                List<ScreenshotArtifact> screenshots = new ArrayList<>();
+                for (ExecutionArtifactEntity artifactEntity : this.artifacts) {
+                    String type = artifactEntity.getArtifactType();
+                    if ("SCREENSHOT".equalsIgnoreCase(type)
+                            || "STEP_FAILURE".equalsIgnoreCase(type)
+                            || "STEP_SCREENSHOT".equalsIgnoreCase(type)
+                            || "FULL_PAGE".equalsIgnoreCase(type)) {
+                        screenshots.add(artifactEntity.toScreenshotModel());
+                    } else if ("TRACE".equalsIgnoreCase(type)) {
+                        model.setTraceArtifact(artifactEntity.toTraceModel());
+                    } else if ("VIDEO".equalsIgnoreCase(type)) {
+                        model.getVideoArtifacts().add(artifactEntity.toVideoModel());
+                    } else if ("CONSOLE_LOG".equalsIgnoreCase(type)) {
+                        hasConsoleArtifact = true;
+                    }
                 }
+                model.setScreenshots(screenshots);
             }
-            model.setScreenshots(screenshots);
+        } catch (Exception ignored) {
+            // Prevent LazyInitializationException if Hibernate session is closed
         }
 
+        // Reconcile video & console log flags with recorded settings and actual artifacts
+        model.setRecordVideo(this.recordVideo || (model.getVideoArtifacts() != null && !model.getVideoArtifacts().isEmpty()));
+        model.setCaptureConsoleLogs(this.captureConsoleLogs || hasConsoleArtifact);
+
         if (model.getTraceArtifact() == null) {
-            if (this.traceMode == TraceRecordingMode.OFF || this.traceMode == null) {
+            if (this.totalIterations != null && this.totalIterations > 0 && this.dataIterationIndex == null) {
+                // For data-driven parent executions, individual traces are attached to child
+                // iterations
+                model.setTraceArtifact(null);
+            } else if (this.traceMode == TraceRecordingMode.OFF || this.traceMode == null) {
                 model.setTraceArtifact(TraceArtifact.statusOnly(TraceCaptureStatus.DISABLED));
             } else if (this.traceMode == TraceRecordingMode.ON_FAILURE && this.status == ExecutionStatus.PASSED) {
                 model.setTraceArtifact(TraceArtifact.statusOnly(TraceCaptureStatus.DISCARDED));
@@ -702,21 +737,45 @@ public class ExecutionEntity {
         this.parentExecutionId = parentExecutionId;
     }
 
+    public boolean isRecordVideo() {
+        return recordVideo;
+    }
+
+    public void setRecordVideo(boolean recordVideo) {
+        this.recordVideo = recordVideo;
+    }
+
+    public boolean isCaptureConsoleLogs() {
+        return captureConsoleLogs;
+    }
+
+    public void setCaptureConsoleLogs(boolean captureConsoleLogs) {
+        this.captureConsoleLogs = captureConsoleLogs;
+    }
+
     @PrePersist
     @PreUpdate
     private void ensureCaptureDefaults() {
-        if (this.screenshotOnFailure == null) this.screenshotOnFailure = Boolean.TRUE;
-        if (this.screenshotBeforeStep == null) this.screenshotBeforeStep = Boolean.FALSE;
-        if (this.screenshotAfterStep == null) this.screenshotAfterStep = Boolean.FALSE;
-        if (this.fullPageScreenshot == null) this.fullPageScreenshot = Boolean.FALSE;
-        if (this.traceMode == null) this.traceMode = TraceRecordingMode.ON_FAILURE;
-        if (this.triggeredBy == null) this.triggeredBy = "MANUAL";
+        if (this.screenshotOnFailure == null)
+            this.screenshotOnFailure = Boolean.TRUE;
+        if (this.screenshotBeforeStep == null)
+            this.screenshotBeforeStep = Boolean.FALSE;
+        if (this.screenshotAfterStep == null)
+            this.screenshotAfterStep = Boolean.FALSE;
+        if (this.fullPageScreenshot == null)
+            this.fullPageScreenshot = Boolean.FALSE;
+        if (this.traceMode == null)
+            this.traceMode = TraceRecordingMode.ON_FAILURE;
+        if (this.triggeredBy == null)
+            this.triggeredBy = "MANUAL";
     }
 
     @Override
     public boolean equals(Object o) {
-        if (this == o) return true;
-        if (o == null || getClass() != o.getClass()) return false;
+        if (this == o)
+            return true;
+        if (o == null || getClass() != o.getClass())
+            return false;
         ExecutionEntity that = (ExecutionEntity) o;
         return Objects.equals(id, that.id);
     }

@@ -282,7 +282,49 @@ public class ExecutionReportFilesystemService {
                 int dbSteps = (dbResult.getStepResults() != null) ? dbResult.getStepResults().size() : 0;
 
                 if (inMem != null && !isDistributed && inMemSteps > dbSteps && inMem.getStatus() != null && !inMem.getStatus().isTerminal()) {
+                    if (inMem.getTotalIterations() != null && inMem.getTotalIterations() > 0
+                            && inMem.getDataIterationIndex() == null
+                            && (inMem.getChildIterations() == null || inMem.getChildIterations().isEmpty())) {
+                        List<ExecutionResult> memChildren = inMemoryExecutions.values().stream()
+                                .filter(r -> executionId.equals(r.getParentExecutionId()))
+                                .sorted(Comparator.comparingInt(r -> r.getDataIterationIndex() != null ? r.getDataIterationIndex() : 0))
+                                .collect(Collectors.toList());
+                        if (!memChildren.isEmpty()) {
+                            inMem.setChildIterations(memChildren);
+                        } else if (executionRepository != null) {
+                            try {
+                                List<ExecutionEntity> children = executionRepository
+                                        .findByParentExecutionIdOrderByDataIterationIndexAsc(executionId);
+                                if (children != null && !children.isEmpty()) {
+                                    inMem.setChildIterations(children.stream().map(ExecutionEntity::toModel).collect(Collectors.toList()));
+                                }
+                            } catch (Exception ex) {
+                                log.warn("Could not load child iterations for execution {}: {}", executionId, ex.getMessage());
+                            }
+                        }
+                    }
                     return inMem;
+                }
+
+                if (dbResult.getTotalIterations() != null && dbResult.getTotalIterations() > 0
+                        && dbResult.getDataIterationIndex() == null) {
+                    List<ExecutionResult> memChildren = inMemoryExecutions.values().stream()
+                            .filter(r -> executionId.equals(r.getParentExecutionId()))
+                            .sorted(Comparator.comparingInt(r -> r.getDataIterationIndex() != null ? r.getDataIterationIndex() : 0))
+                            .collect(Collectors.toList());
+                    if (!memChildren.isEmpty()) {
+                        dbResult.setChildIterations(memChildren);
+                    } else if (executionRepository != null) {
+                        try {
+                            List<ExecutionEntity> children = executionRepository
+                                    .findByParentExecutionIdOrderByDataIterationIndexAsc(executionId);
+                            if (children != null && !children.isEmpty()) {
+                                dbResult.setChildIterations(children.stream().map(ExecutionEntity::toModel).collect(Collectors.toList()));
+                            }
+                        } catch (Exception ex) {
+                            log.warn("Could not load child iterations for execution {}: {}", executionId, ex.getMessage());
+                        }
+                    }
                 }
 
                 return dbResult;
@@ -291,6 +333,27 @@ public class ExecutionReportFilesystemService {
 
         ExecutionResult inMem = inMemoryExecutions.get(executionId);
         if (inMem != null && projectId.equals(inMem.getProjectId())) {
+            if (inMem.getTotalIterations() != null && inMem.getTotalIterations() > 0
+                    && inMem.getDataIterationIndex() == null
+                    && (inMem.getChildIterations() == null || inMem.getChildIterations().isEmpty())) {
+                List<ExecutionResult> memChildren = inMemoryExecutions.values().stream()
+                        .filter(r -> executionId.equals(r.getParentExecutionId()))
+                        .sorted(Comparator.comparingInt(r -> r.getDataIterationIndex() != null ? r.getDataIterationIndex() : 0))
+                        .collect(Collectors.toList());
+                if (!memChildren.isEmpty()) {
+                    inMem.setChildIterations(memChildren);
+                } else if (executionRepository != null) {
+                    try {
+                        List<ExecutionEntity> children = executionRepository
+                                .findByParentExecutionIdOrderByDataIterationIndexAsc(executionId);
+                        if (children != null && !children.isEmpty()) {
+                            inMem.setChildIterations(children.stream().map(ExecutionEntity::toModel).collect(Collectors.toList()));
+                        }
+                    } catch (Exception ex) {
+                        log.warn("Could not load child iterations for execution {}: {}", executionId, ex.getMessage());
+                    }
+                }
+            }
             return inMem;
         }
 

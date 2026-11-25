@@ -476,6 +476,8 @@ export interface ExecutionResult {
   datasetSha256?: string;
   iterationVariables?: Record<string, string>;
   parentExecutionId?: string;
+  suiteExecutionId?: string;
+  distributed?: boolean;
 }
 
 export interface ExecutionSummary {
@@ -498,6 +500,9 @@ export interface ExecutionSummary {
   cleanupStatus?: string;
   claimedByWorker?: string;
   browser?: BrowserEngine;
+  dataIterationIndex?: number;
+  totalIterations?: number;
+  datasetPath?: string;
 }
 
 export interface ExecutionStepSyncResponse {
@@ -938,12 +943,15 @@ export interface SuiteExecutionResult {
   screenshotAfterStep?: boolean;
   fullPageScreenshot?: boolean;
   traceMode?: TraceRecordingMode;
+  recordVideo?: boolean;
+  captureConsoleLogs?: boolean;
   cancellationReason?: string | null;
   cancellationRequestedAt?: string | null;
   datasetPath?: string | null;
   datasetSha256?: string | null;
   dataDriven?: boolean;
   isDataDriven?: boolean;
+  gitCommitSha?: string;
   testCaseGroups?: TestCaseGroupSummary[];
 }
 
@@ -966,6 +974,7 @@ export interface TestCaseGroupSummary {
   errorMessage?: string | null;
   executionId?: string | null;
   traceArtifact?: TraceArtifact | null;
+  traceMode?: string | null;
   iterations: TestCaseExecutionSummary[];
 }
 
@@ -1337,5 +1346,13 @@ export interface EntityHistoricalAnalyticsResponse {
   mostRecentFailureAt: string | null;
   timeSeries: TimeSeriesBucket[];
   recentExecutions: RecentExecutionItem[];
+}
+
+export interface ProjectResource {
+  name: string;
+  relativePath: string;
+  size: number;
+  lastModified: string;
+  extension: string;
 }
 

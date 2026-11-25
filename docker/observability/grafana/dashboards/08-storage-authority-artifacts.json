@@ -31,7 +31,7 @@
         "y": 0
       },
       "id": 100,
-      "title": "\ud83d\udcbe Dedicated Storage Authority Health & Executive Vital Signs",
+      "title": "\ud83d\udcbe Test Artifacts & Media Storage Health",
       "type": "row"
     },
     {
@@ -39,7 +39,7 @@
         "type": "prometheus",
         "uid": "openautomate-prometheus"
       },
-      "description": "Monitors the operational health and accessibility of the Dedicated Artifact Storage Authority filesystem (/data/open-automate/artifacts).\n\n\u2022 Normal: 1 (HEALTHY / ONLINE)\n\u2022 Critical: 0 (ALERT 12: Filesystem unmounted, offline, or inaccessible by storage daemon).\n\u2022 Action: Verify host mountpoint integrity and storage daemon permissions.",
+      "description": "**Storage Service Health**\n\nShows whether the storage system used for test reports, screenshots, videos, and trace files is online and writable.\n\n\u2022 **1 (Green)**: Storage is healthy, mounted, and accepting file writes.\n\u2022 **0 (Red)**: Storage is offline or read-only.",
       "fieldConfig": {
         "defaults": {
           "mappings": [
@@ -95,7 +95,7 @@
         },
         "textMode": "auto"
       },
-      "title": "Storage Authority Liveness",
+      "title": "Artifact Storage Service Liveness",
       "type": "stat",
       "targets": [
         {
@@ -114,7 +114,7 @@
         "type": "prometheus",
         "uid": "openautomate-prometheus"
       },
-      "description": "Authoritative disk storage consumed by persistent test execution artifacts, traces, logs, and screenshots stored in /data/open-automate/artifacts.\n\n\u2022 Source: Periodic disk footprint calculation by inventory publisher.\n\u2022 Normal: Scales with active test suite retention policies.\n\u2022 Warning: Rapid uncontrolled accumulation indicative of orphan cleanup sweeper failure.",
+      "description": "**Test Artifacts Disk Usage**\n\nShows the total amount of disk space consumed by stored test files, execution videos, screenshots, and logs.",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -177,7 +177,7 @@
         "type": "prometheus",
         "uid": "openautomate-prometheus"
       },
-      "description": "Primary NVMe storage pool utilization percentage for root partition hosting /data/open-automate.\n\n\u2022 Formula: 100 * (1 - (avail_bytes / size_bytes))\n\u2022 Normal: < 70% (Green)\n\u2022 Warning: 70% - 85% (Yellow)\n\u2022 Critical: > 85% (Red - Alert 15 Trigger)\n\u2022 Action: Execute artifact purge or extend physical volume.",
+      "description": "**Total Disk Space In Use %**\n\nPercentage of total server disk space currently occupied.\n\n\u2022 **Under 70% (Green)**: Normal disk headroom.\n\u2022 **70% - 85% (Yellow)**: Moderate disk usage.\n\u2022 **Over 85% (Red)**: Low disk space; consider archiving old test runs.",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -243,7 +243,7 @@
         "type": "prometheus",
         "uid": "openautomate-prometheus"
       },
-      "description": "Available writable disk space reported by the Spring Boot Control Plane storage driver.\n\n\u2022 Source: Actuator disk_free_bytes\n\u2022 Normal: > 50 GB\n\u2022 Warning: < 20 GB (Impending storage throttling)\n\u2022 Critical: < 5 GB (Storage writes will be rejected)",
+      "description": "**Free Disk Space Remaining**\n\nShows the amount of unused disk space available for saving new test executions, screenshots, and video recordings.",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -309,7 +309,7 @@
         "type": "prometheus",
         "uid": "openautomate-prometheus"
       },
-      "description": "Active in-flight staging upload leases currently streaming or waiting for validation in /data/open-automate/artifacts/staging.\n\n\u2022 Normal: 0 to concurrent test executions\n\u2022 Warning: > 100 sustained (possible worker upload lease abandonment)",
+      "description": "**In-Flight File Uploads**\n\nNumber of test execution files currently in the process of being saved or transferred from workers to the central server.",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -375,7 +375,7 @@
         "type": "prometheus",
         "uid": "openautomate-prometheus"
       },
-      "description": "Artifacts staged for automated deletion (tombstones) and quarantine rejections (Dead Letter Queue - DLQ).\n\n\u2022 Tombstones: Soft-deleted artifacts pending background asynchronous purge.\n\u2022 DLQ: Artifacts failing checksum validation, corrupted during upload, or rejected.",
+      "description": "**Deleted / Quarantined Artifacts**\n\nShows items marked for cleanup or quarantined due to corrupted transfers.",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -462,7 +462,7 @@
         "type": "prometheus",
         "uid": "openautomate-prometheus"
       },
-      "description": "Continuous data throughput transfer rate (read and write) on physical storage device /dev/sda hosting the OpenAutomate data store.\n\n\u2022 Formula: rate(node_disk_read_bytes_total[5m]) and rate(node_disk_written_bytes_total[5m])\n\u2022 Normal: Baseline 0.5 - 10 MB/s; bursts up to 250 MB/s during test suite parallel artifact ingestion.",
+      "description": "**Disk Read & Write Speed**\n\nShows the speed in megabytes per second at which test files and database records are being read from or written to disk.",
       "fieldConfig": {
         "defaults": {
           "custom": {
@@ -558,7 +558,7 @@
         "type": "prometheus",
         "uid": "openautomate-prometheus"
       },
-      "description": "Storage controller Input/Output Operations Per Second (IOPS) for read and write requests on /dev/sda.\n\n\u2022 Formula: rate(node_disk_reads_completed_total[5m]) and rate(node_disk_writes_completed_total[5m])\n\u2022 Indicates raw transaction frequency of artifact creation, metadata indexing, and logging.",
+      "description": "**Disk Operations Per Second (IOPS)**\n\nShows how many separate file read and write operations the storage drive is handling per second.",
       "fieldConfig": {
         "defaults": {
           "custom": {
@@ -654,7 +654,7 @@
         "type": "prometheus",
         "uid": "openautomate-prometheus"
       },
-      "description": "Percentage of wall-clock time the storage subsystem was actively servicing I/O requests (%util).\n\n\u2022 Formula: rate(node_disk_io_time_seconds_total{device=\"sda\"}[5m]) * 100\n\u2022 Normal: < 30% (Optimal NVMe headroom)\n\u2022 Warning: 30% - 70% (Heavy concurrent batch processing)\n\u2022 Critical: > 80% (Storage bottleneck / I/O saturation)",
+      "description": "**Disk Active Busy %**\n\nPercentage of time the storage drive is busy handling file requests. Normally under 15%.",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -732,7 +732,7 @@
         "type": "prometheus",
         "uid": "openautomate-prometheus"
       },
-      "description": "Average storage service time per read and write I/O operation in milliseconds.\n\n\u2022 Formula: (rate(read_time_seconds) / rate(reads_completed)) * 1000\n\u2022 Normal: < 2.0 ms on NVMe\n\u2022 Warning: 5.0 - 20.0 ms\n\u2022 Critical: > 20.0 ms (Disk controller queue delay / flash write exhaustion)",
+      "description": "**Disk Response Time (Latency)**\n\nAverage time in milliseconds taken by the drive to complete a read or write operation (normally under 5ms on fast solid-state drives).",
       "fieldConfig": {
         "defaults": {
           "custom": {
@@ -828,7 +828,7 @@
         "type": "prometheus",
         "uid": "openautomate-prometheus"
       },
-      "description": "Weighted I/O time measures both queue length and request duration on the storage driver.\n\n\u2022 Formula: rate(node_disk_io_time_weighted_seconds_total{device=\"sda\"}[5m])\n\u2022 Spikes indicate deep I/O queues and NVMe bus backpressure during large test artifact serialization.",
+      "description": "**Storage Queue & Delay**\n\nMeasures if file operations are waiting in a queue before being saved.",
       "fieldConfig": {
         "defaults": {
           "custom": {
@@ -912,7 +912,7 @@
         "type": "prometheus",
         "uid": "openautomate-prometheus"
       },
-      "description": "Authoritative capacity, available headroom, and inode saturation across all persistent host filesystems.\n\n\u2022 Identifies volume saturation and prevents inode exhaustion on high-density artifact partitions.",
+      "description": "**Filesystem Capacity & Space Summary**\n\nSummary table showing the total capacity, used space, and available space across all disk partitions.",
       "fieldConfig": {
         "defaults": {
           "custom": {
@@ -1138,7 +1138,7 @@
         "type": "prometheus",
         "uid": "openautomate-prometheus"
       },
-      "description": "Comparative breakdown of disk allocation across OpenAutomate persistent tiers:\n\n\u2022 Test Artifacts Footprint (/data/open-automate/artifacts)\n\u2022 PostgreSQL Database Footprint (openautomate relational store)\n\u2022 RabbitMQ Available Storage Headroom\n\u2022 Total Host Primary Partition Usage",
+      "description": "**Storage Allocation by Component**\n\nVisual breakdown showing which components use the most disk space (e.g. Test Videos & Screenshots, Database Records, or System Logs).",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -1241,7 +1241,7 @@
         "type": "prometheus",
         "uid": "openautomate-prometheus"
       },
-      "description": "Real-time count of files in the authoritative storage authority subdirectories:\n\n\u2022 Executions (/data/open-automate/artifacts/executions): Published test run logs and evidence.\n\u2022 Staging (/data/open-automate/artifacts/staging): Active worker multipart uploads.\n\u2022 Tombstone (/data/open-automate/artifacts/tombstone): Artifacts pending background orphan sweep.\n\u2022 DLQ (/data/open-automate/artifacts/dlq): Quarantined rejects.",
+      "description": "**Stored File Count by Category**\n\nShows the total count of stored items categorized by type: Screenshots, Videos, Reports, and Traces.",
       "fieldConfig": {
         "defaults": {
           "custom": {
@@ -1384,7 +1384,7 @@
         "type": "prometheus",
         "uid": "openautomate-prometheus"
       },
-      "description": "Relational storage growth and transaction commit/rollback velocity of the PostgreSQL openautomate database.\n\n\u2022 Normal: Consistent commit velocity matching API workload with zero or minimal rollbacks.\n\u2022 Monitors DB growth alongside filesystem artifact growth.",
+      "description": "**Database Storage Growth**\n\nTracks the data size of the relational database holding user accounts, project configurations, and test histories.",
       "fieldConfig": {
         "defaults": {
           "custom": {
@@ -1524,7 +1524,7 @@
         "type": "prometheus",
         "uid": "openautomate-prometheus"
       },
-      "description": "Total open file handles and socket descriptors utilized by OpenAutomate microservices and host operating system.\n\n\u2022 App Open FDs: File descriptors held by control-plane and worker instances.\n\u2022 Kernel Allocated FDs: Total system-wide allocated file descriptors against kernel maximum.\n\u2022 Normal: Stable plateau. Linear upward drift indicates file handle leakage during file streaming.",
+      "description": "**Open File Handles**\n\nCount of active files and network connections currently open across the platform.",
       "fieldConfig": {
         "defaults": {
           "custom": {
@@ -1629,7 +1629,8 @@
     "to": "now"
   },
   "timezone": "browser",
-  "title": "Dedicated Storage Authority & Persistent Artifacts",
+  "title": "Test Artifacts & Media Storage (Videos, Traces)",
   "uid": "oam-storage-auth",
-  "version": 2
+  "version": 3,
+  "description": "Disk space used by test run artifacts, including videos, screenshots, trace recordings, and logs."
 }

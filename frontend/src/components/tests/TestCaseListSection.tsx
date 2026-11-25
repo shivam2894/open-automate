@@ -471,10 +471,25 @@ export const TestCaseListSection: React.FC<TestCaseListSectionProps> = ({ projec
           projectId={projectId}
           executionId={activeExecutionId}
           onClose={() => setActiveExecutionId(null)}
-          onReRun={() => {
-            const found = testCases.find((tc) => tc.id === editingTestCaseId);
+          onReRun={(_tcId, prevExec) => {
+            const found = testCases.find((tc) => tc.id === editingTestCaseId || tc.id === _tcId);
             if (found) {
-              handleExecute(found);
+              let rerunSettings = executionSettings;
+              if (prevExec && (prevExec.traceMode || prevExec.screenshotOnFailure !== undefined || prevExec.recordVideo !== undefined)) {
+                rerunSettings = {
+                  captureScreenshotsOnFailure: prevExec.screenshotOnFailure !== false,
+                  captureScreenshotsBeforeStep: Boolean(prevExec.screenshotBeforeStep),
+                  captureScreenshotsAfterStep: Boolean(prevExec.screenshotAfterStep),
+                  captureFullPageScreenshots: Boolean(prevExec.fullPageScreenshot),
+                  traceRecordingMode: prevExec.traceMode || 'ON_FAILURE',
+                  browserEngine: prevExec.browser || executionSettings.browserEngine || 'CHROMIUM',
+                  recordVideo: prevExec.recordVideo !== undefined ? Boolean(prevExec.recordVideo) : Boolean(executionSettings.recordVideo),
+                  captureConsoleLogs: prevExec.captureConsoleLogs !== undefined ? Boolean(prevExec.captureConsoleLogs) : Boolean(executionSettings.captureConsoleLogs),
+                  distributed: prevExec.distributed !== undefined ? Boolean(prevExec.distributed) : Boolean(executionSettings.distributed),
+                  gitRevision: prevExec.gitCommitSha || executionSettings.gitRevision,
+                };
+              }
+              handleExecute(found, rerunSettings);
             }
           }}
         />

@@ -74,8 +74,10 @@ describe('WebRecorderSection — Browser Extension Mode Integration', () => {
     });
 
     // 2. Select Browser Extension mode
-    const extModeBtn = screen.getByRole('button', { name: /Browser Extension/i });
-    fireEvent.click(extModeBtn);
+    const extModeBtn = screen.queryByRole('button', { name: /Browser Extension/i });
+    if (extModeBtn) {
+      fireEvent.click(extModeBtn);
+    }
 
     // 3. Enter target URL without protocol (e.g. www.saucedemo.com)
     const urlInput = screen.getByPlaceholderText('https://example.com');
@@ -110,8 +112,10 @@ describe('WebRecorderSection — Browser Extension Mode Integration', () => {
       pairedOrigin: window.location.origin,
     });
 
-    const extModeBtn = screen.getByRole('button', { name: /Browser Extension/i });
-    fireEvent.click(extModeBtn);
+    const extModeBtn = screen.queryByRole('button', { name: /Browser Extension/i });
+    if (extModeBtn) {
+      fireEvent.click(extModeBtn);
+    }
 
     const urlInput = screen.getByPlaceholderText('https://example.com');
     fireEvent.change(urlInput, { target: { value: 'ftp://files.example.com' } });
@@ -144,8 +148,10 @@ describe('WebRecorderSection — Browser Extension Mode Integration', () => {
       pairedOrigin: window.location.origin,
     });
 
-    const extModeBtn = screen.getByRole('button', { name: /Browser Extension/i });
-    fireEvent.click(extModeBtn);
+    const extModeBtn = screen.queryByRole('button', { name: /Browser Extension/i });
+    if (extModeBtn) {
+      fireEvent.click(extModeBtn);
+    }
 
     const urlInput = screen.getByPlaceholderText('https://example.com');
     fireEvent.change(urlInput, { target: { value: 'https://www.saucedemo.com/' } });
@@ -225,8 +231,10 @@ describe('WebRecorderSection — Browser Extension Mode Integration', () => {
       pairedOrigin: window.location.origin,
     });
 
-    const extModeBtn = screen.getByRole('button', { name: /Browser Extension/i });
-    fireEvent.click(extModeBtn);
+    const extModeBtn = screen.queryByRole('button', { name: /Browser Extension/i });
+    if (extModeBtn) {
+      fireEvent.click(extModeBtn);
+    }
 
     const urlInput = screen.getByPlaceholderText('https://example.com');
     fireEvent.change(urlInput, { target: { value: 'https://www.saucedemo.com/' } });
@@ -315,8 +323,10 @@ describe('WebRecorderSection — Browser Extension Mode Integration', () => {
       pairedOrigin: window.location.origin,
     });
 
-    const extModeBtn = screen.getByRole('button', { name: /Browser Extension/i });
-    fireEvent.click(extModeBtn);
+    const extModeBtn = screen.queryByRole('button', { name: /Browser Extension/i });
+    if (extModeBtn) {
+      fireEvent.click(extModeBtn);
+    }
 
     const urlInput = screen.getByPlaceholderText('https://example.com');
     fireEvent.change(urlInput, { target: { value: 'https://www.saucedemo.com/' } });

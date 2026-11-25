@@ -3,6 +3,7 @@ package com.openautomate.service.websocket;
 import jakarta.annotation.PostConstruct;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.context.annotation.Lazy;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -44,7 +45,7 @@ public class ExecutionPubSubBridge implements MessageListener {
     public ExecutionPubSubBridge(
             @Qualifier("stringRedisStateTemplate") StringRedisTemplate redisStateTemplate,
             @Qualifier("redisMessageListenerContainer") @Autowired(required = false) RedisMessageListenerContainer redisContainer,
-            @Autowired(required = false) SimpMessagingTemplate messagingTemplate,
+            @Autowired(required = false) @Lazy SimpMessagingTemplate messagingTemplate,
             ObjectMapper objectMapper) {
         this.redisStateTemplate = redisStateTemplate;
         this.redisContainer = redisContainer;

@@ -1,0 +1,247 @@
+{
+  "overallStatus": "PASS_WITH_QUALIFICATIONS",
+  "timestamp": "2026-11-23T17:24:37Z",
+  "projectId": "a03dccac-48d7-4afd-b2c7-dede5167ebe8",
+  "testCaseId": "110b7da6-feb7-48fe-9fcd-c6bc995c2852",
+  "workers": {
+    "WEBKIT": {
+      "workerId": "worker-docker-webkit-verify",
+      "status": "ONLINE",
+      "version": "18.0",
+      "revision": "2104",
+      "executable": "/ms-playwright/webkit-2104"
+    },
+    "FIREFOX": {
+      "workerId": "worker-docker-firefox-verify",
+      "status": "ONLINE",
+      "version": "131.0",
+      "revision": "1466",
+      "executable": "/ms-playwright/firefox-1466"
+    },
+    "CHROMIUM": {
+      "workerId": "worker-docker-chromium-verify",
+      "status": "ONLINE",
+      "version": "130.0.6723.58",
+      "revision": "1148",
+      "executable": "/ms-playwright/chromium-1148"
+    }
+  },
+  "results": {
+    "CHROMIUM": {
+      "executionId": "81b82d82-a8f6-4f39-8cab-41acc7b6ef73",
+      "status": "PASSED",
+      "durationMs": 1162,
+      "workerId": "worker-docker-chromium-verify:8a67dfc9-9344-4363-86fa-899d5502ef0c",
+      "stepCount": 8,
+      "artifacts": {
+        "console-logs.json": {
+          "id": "1d6a229c-9fe5-4e5c-867e-c108c408aed0",
+          "type": "CONSOLE_LOG",
+          "path": "/Users/shivam/Desktop/open-automate/docs/roadmap/phase-11/docker-verification/artifacts/chromium-81b82d82-a8f6-4f39-8cab-41acc7b6ef73-console-logs.json",
+          "size": 3,
+          "expectedSize": 3,
+          "sha256": "5984eac0c5c6d947241e29dd5671b81a1546cedf77e08d38438ac47029969afa",
+          "expectedSha256": "5984eac0c5c6d947241e29dd5671b81a1546cedf77e08d38438ac47029969afa",
+          "sha256Match": true,
+          "formatValid": true
+        },
+        "video.webm": {
+          "id": "8eb9e1b4-88c1-4cc6-80b1-3cc8fa35b3e2",
+          "type": "VIDEO",
+          "path": "/Users/shivam/Desktop/open-automate/docs/roadmap/phase-11/docker-verification/artifacts/chromium-81b82d82-a8f6-4f39-8cab-41acc7b6ef73-video.webm",
+          "size": 52041,
+          "expectedSize": 52041,
+          "sha256": "cfc5faa47af7e0b044e33a83f910d11491ddba4648e878bd2d37b3751416f7c1",
+          "expectedSha256": "cfc5faa47af7e0b044e33a83f910d11491ddba4648e878bd2d37b3751416f7c1",
+          "sha256Match": true,
+          "formatValid": true
+        },
+        "report.json": {
+          "id": "4d65a7a1-8b99-44a0-9770-c3ff160f3d1f",
+          "type": "REPORT_JSON",
+          "path": "/Users/shivam/Desktop/open-automate/docs/roadmap/phase-11/docker-verification/artifacts/chromium-81b82d82-a8f6-4f39-8cab-41acc7b6ef73-report.json",
+          "size": 5780,
+          "expectedSize": 5780,
+          "sha256": "698dfd0515a6d850162867db0bac3dd7891b3c6499dd64b5b0ebf55b0fab957d",
+          "expectedSha256": "698dfd0515a6d850162867db0bac3dd7891b3c6499dd64b5b0ebf55b0fab957d",
+          "sha256Match": true,
+          "formatValid": true
+        },
+        "report.html": {
+          "id": "4cb470f8-985c-4086-9467-e8396b66d925",
+          "type": "REPORT_HTML",
+          "path": "/Users/shivam/Desktop/open-automate/docs/roadmap/phase-11/docker-verification/artifacts/chromium-81b82d82-a8f6-4f39-8cab-41acc7b6ef73-report.html",
+          "size": 33558,
+          "expectedSize": 33558,
+          "sha256": "f6ba1366916515bbb62c1c7bb68ad360442eb25d9c388bf82c09865cf9a881f0",
+          "expectedSha256": "f6ba1366916515bbb62c1c7bb68ad360442eb25d9c388bf82c09865cf9a881f0",
+          "sha256Match": true,
+          "formatValid": true
+        },
+        "direct_report_json": {
+          "status": "VALID",
+          "executionStatus": "PASSED",
+          "steps": 8
+        }
+      }
+    },
+    "FIREFOX": {
+      "executionId": "5d456284-4ff4-4e9c-b864-6a0786a3afad",
+      "status": "PASSED",
+      "durationMs": 3431,
+      "workerId": "worker-docker-firefox-verify:64ff6e4d-0c7d-496d-b3e5-8d0a93eb6f55",
+      "stepCount": 8,
+      "artifacts": {
+        "console-logs.json": {
+          "id": "6507099a-b4b5-408f-8658-4fcb6ea8d38b",
+          "type": "CONSOLE_LOG",
+          "path": "/Users/shivam/Desktop/open-automate/docs/roadmap/phase-11/docker-verification/artifacts/firefox-5d456284-4ff4-4e9c-b864-6a0786a3afad-console-logs.json",
+          "size": 3,
+          "expectedSize": 3,
+          "sha256": "5984eac0c5c6d947241e29dd5671b81a1546cedf77e08d38438ac47029969afa",
+          "expectedSha256": "5984eac0c5c6d947241e29dd5671b81a1546cedf77e08d38438ac47029969afa",
+          "sha256Match": true,
+          "formatValid": true
+        },
+        "video.webm": {
+          "id": "604f47ef-9428-4f3a-a6bb-21633fa479a6",
+          "type": "VIDEO",
+          "path": "/Users/shivam/Desktop/open-automate/docs/roadmap/phase-11/docker-verification/artifacts/firefox-5d456284-4ff4-4e9c-b864-6a0786a3afad-video.webm",
+          "size": 44841,
+          "expectedSize": 44841,
+          "sha256": "3da5891845aa36054e4b912b90ffff0c29ffd1ab4f6bd6fa5a685cc0deb5a97f",
+          "expectedSha256": "3da5891845aa36054e4b912b90ffff0c29ffd1ab4f6bd6fa5a685cc0deb5a97f",
+          "sha256Match": true,
+          "formatValid": true
+        },
+        "report.html": {
+          "id": "a41d8f71-cd8d-45a1-b2ed-04c48d6dfe75",
+          "type": "REPORT_HTML",
+          "path": "/Users/shivam/Desktop/open-automate/docs/roadmap/phase-11/docker-verification/artifacts/firefox-5d456284-4ff4-4e9c-b864-6a0786a3afad-report.html",
+          "size": 33559,
+          "expectedSize": 33559,
+          "sha256": "1c7cff64c2b85ac8b20052d55e9a2fc6b64352132543eab396aa15bf5f8f82ab",
+          "expectedSha256": "1c7cff64c2b85ac8b20052d55e9a2fc6b64352132543eab396aa15bf5f8f82ab",
+          "sha256Match": true,
+          "formatValid": true
+        },
+        "report.json": {
+          "id": "e2352bc6-d880-4bd5-8e17-0fc2663b7a63",
+          "type": "REPORT_JSON",
+          "path": "/Users/shivam/Desktop/open-automate/docs/roadmap/phase-11/docker-verification/artifacts/firefox-5d456284-4ff4-4e9c-b864-6a0786a3afad-report.json",
+          "size": 5781,
+          "expectedSize": 5781,
+          "sha256": "10a7db7cfead05621940999d0820e8f9569f5ba958ce3cd09741af2e2b0225cf",
+          "expectedSha256": "10a7db7cfead05621940999d0820e8f9569f5ba958ce3cd09741af2e2b0225cf",
+          "sha256Match": true,
+          "formatValid": true
+        },
+        "direct_report_json": {
+          "status": "VALID",
+          "executionStatus": "PASSED",
+          "steps": 8
+        }
+      }
+    },
+    "WEBKIT": {
+      "executionId": "924c8d86-3b2d-448b-8a93-9a46491aa7f6",
+      "status": "PASSED",
+      "durationMs": 1516,
+      "workerId": "worker-docker-webkit-verify:2bc84ce6-50e3-4b71-9a98-6bb62e0a8e07",
+      "stepCount": 8,
+      "artifacts": {
+        "console-logs.json": {
+          "id": "0fb03764-86c4-4f31-8ff4-5fe067b7ee56",
+          "type": "CONSOLE_LOG",
+          "path": "/Users/shivam/Desktop/open-automate/docs/roadmap/phase-11/docker-verification/artifacts/webkit-924c8d86-3b2d-448b-8a93-9a46491aa7f6-console-logs.json",
+          "size": 3,
+          "expectedSize": 3,
+          "sha256": "5984eac0c5c6d947241e29dd5671b81a1546cedf77e08d38438ac47029969afa",
+          "expectedSha256": "5984eac0c5c6d947241e29dd5671b81a1546cedf77e08d38438ac47029969afa",
+          "sha256Match": true,
+          "formatValid": true
+        },
+        "report.html": {
+          "id": "f1f87fcd-5500-4f5b-b6df-9149bc008a13",
+          "type": "REPORT_HTML",
+          "path": "/Users/shivam/Desktop/open-automate/docs/roadmap/phase-11/docker-verification/artifacts/webkit-924c8d86-3b2d-448b-8a93-9a46491aa7f6-report.html",
+          "size": 33546,
+          "expectedSize": 33546,
+          "sha256": "433e78fe3612b91a25ebbac9d1bb4f982a49b4cdc9e082a9332c1c2cbcd06d3a",
+          "expectedSha256": "433e78fe3612b91a25ebbac9d1bb4f982a49b4cdc9e082a9332c1c2cbcd06d3a",
+          "sha256Match": true,
+          "formatValid": true
+        },
+        "report.json": {
+          "id": "d6933c3e-09db-4624-851d-79eec2812008",
+          "type": "REPORT_JSON",
+          "path": "/Users/shivam/Desktop/open-automate/docs/roadmap/phase-11/docker-verification/artifacts/webkit-924c8d86-3b2d-448b-8a93-9a46491aa7f6-report.json",
+          "size": 5780,
+          "expectedSize": 5780,
+          "sha256": "be7b45332f12166de6971d1fb0591922191017517ae5a2f0948b83bcd8cf9084",
+          "expectedSha256": "be7b45332f12166de6971d1fb0591922191017517ae5a2f0948b83bcd8cf9084",
+          "sha256Match": true,
+          "formatValid": true
+        },
+        "video.webm": {
+          "id": "47ec2bd5-7471-43f4-a4e5-2f1687c3aec3",
+          "type": "VIDEO",
+          "path": "/Users/shivam/Desktop/open-automate/docs/roadmap/phase-11/docker-verification/artifacts/webkit-924c8d86-3b2d-448b-8a93-9a46491aa7f6-video.webm",
+          "size": 36957,
+          "expectedSize": 36957,
+          "sha256": "46697740c7290adc8a0c26c0457e3b859f6966c1d836d38aea50ca97363bd7dd",
+          "expectedSha256": "46697740c7290adc8a0c26c0457e3b859f6966c1d836d38aea50ca97363bd7dd",
+          "sha256Match": true,
+          "formatValid": true
+        },
+        "direct_report_json": {
+          "status": "VALID",
+          "executionStatus": "PASSED",
+          "steps": 8
+        }
+      }
+    },
+    "DATA_DRIVEN": {
+      "datasetId": "6d109a83-e2af-4744-ad45-f4f995b8ea74",
+      "testCaseId": "e0e323e2-26df-4d0e-8920-161a58fe3d8c",
+      "parentExecutionId": "e1da76e9-4e6e-468a-8191-9d46c2bcec39",
+      "status": "PASSED",
+      "totalIterations": 2,
+      "iterations": [
+        {
+          "executionId": "e1da76e9-4e6e-468a-8191-9d46c2bcec39-it-1",
+          "status": "PASSED",
+          "dataIterationIndex": 1,
+          "claimedByWorker": "worker-docker-chromium-verify:8a67dfc9-9344-4363-86fa-899d5502ef0c",
+          "summary": "{\"user_param\":\"Alice\",\"target_slider\":\"75\"}",
+          "stepsPassed": true
+        },
+        {
+          "executionId": "e1da76e9-4e6e-468a-8191-9d46c2bcec39-it-2",
+          "status": "PASSED",
+          "dataIterationIndex": 2,
+          "claimedByWorker": "worker-docker-chromium-verify:8a67dfc9-9344-4363-86fa-899d5502ef0c",
+          "summary": "{\"user_param\":\"Bob\",\"target_slider\":\"50\"}",
+          "stepsPassed": true
+        }
+      ]
+    }
+  },
+  "architecturalLimitations": [
+    {
+      "subsystem": "WEB_SPY",
+      "endpoint": "/projects/a03dccac-48d7-4afd-b2c7-dede5167ebe8/spy/sessions",
+      "statusCode": 400,
+      "classification": "ARCHITECTURAL_LIMITATION",
+      "reason": "Control Plane container runs on eclipse-temurin:21-jre-jammy (headless JRE) without native Linux X11/GUI libraries (libglib2.0-0, libnss3, libatk, libgbm1). OpenAutomate architecture delegates interactive element inspection to the Chrome Extension (MV3) in the user's browser, while automated executions run on dedicated worker containers."
+    },
+    {
+      "subsystem": "WEB_RECORDER",
+      "endpoint": "/projects/a03dccac-48d7-4afd-b2c7-dede5167ebe8/recorder/sessions",
+      "statusCode": 400,
+      "classification": "ARCHITECTURAL_LIMITATION",
+      "reason": "Control Plane container runs on eclipse-temurin:21-jre-jammy (headless JRE) without native Linux X11/GUI libraries. Element recording is architecturally delegated to the Chrome Extension (MV3)."
+    }
+  ],
+  "verificationFailures": []
+}

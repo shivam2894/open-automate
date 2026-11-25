@@ -277,14 +277,14 @@ public class ProjectService {
                 }
             }
 
-            // Step 3. Permanently delete project directory from disk
-            filesystemService.deleteProjectDirectory(canonicalPath);
-
-            // Step 4. Unregister from PostgreSQL
+            // Step 3. Unregister from PostgreSQL first
             boolean removed = registryService.deleteById(id);
             if (!removed) {
                 log.warn("Project directory deleted from disk, but project record {} was already missing in database", id);
             }
+
+            // Step 4. Permanently delete project directory from disk
+            filesystemService.deleteProjectDirectory(canonicalPath);
 
             log.info("Permanently deleted project '{}' (ID: {}) from disk at {} and unregisters from PostgreSQL",
                     project.getName(), id, canonicalPath);

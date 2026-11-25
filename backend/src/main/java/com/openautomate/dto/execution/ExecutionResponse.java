@@ -75,6 +75,13 @@ public class ExecutionResponse {
         resp.setIterationDataSummary(result.getIterationDataSummary());
         resp.setDatasetPath(result.getDatasetPath());
         resp.setDatasetSha256(result.getDatasetSha256());
+        resp.setSuiteExecutionId(result.getSuiteExecutionId());
+        boolean hasVideo = result.isRecordVideo() || (result.getVideoArtifacts() != null && !result.getVideoArtifacts().isEmpty());
+        resp.setRecordVideo(hasVideo);
+        resp.setCaptureConsoleLogs(result.isCaptureConsoleLogs());
+        if (result.getVideoArtifacts() != null && !result.getVideoArtifacts().isEmpty()) {
+            resp.setVideoArtifacts(new ArrayList<>(result.getVideoArtifacts()));
+        }
         return resp;
     }
 
@@ -374,6 +381,42 @@ public class ExecutionResponse {
     private String iterationDataSummary;
     private String datasetPath;
     private String datasetSha256;
+    private String suiteExecutionId;
+    private Boolean recordVideo;
+    private Boolean captureConsoleLogs;
+    private List<com.openautomate.model.execution.VideoArtifact> videoArtifacts = new ArrayList<>();
+
+    public String getSuiteExecutionId() {
+        return suiteExecutionId;
+    }
+
+    public void setSuiteExecutionId(String suiteExecutionId) {
+        this.suiteExecutionId = suiteExecutionId;
+    }
+
+    public Boolean getRecordVideo() {
+        return recordVideo;
+    }
+
+    public void setRecordVideo(Boolean recordVideo) {
+        this.recordVideo = recordVideo;
+    }
+
+    public Boolean getCaptureConsoleLogs() {
+        return captureConsoleLogs;
+    }
+
+    public void setCaptureConsoleLogs(Boolean captureConsoleLogs) {
+        this.captureConsoleLogs = captureConsoleLogs;
+    }
+
+    public List<com.openautomate.model.execution.VideoArtifact> getVideoArtifacts() {
+        return videoArtifacts;
+    }
+
+    public void setVideoArtifacts(List<com.openautomate.model.execution.VideoArtifact> videoArtifacts) {
+        this.videoArtifacts = videoArtifacts != null ? videoArtifacts : new ArrayList<>();
+    }
 
     public Integer getDataIterationIndex() {
         return dataIterationIndex;

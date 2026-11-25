@@ -386,9 +386,6 @@ export const ExecutionSettingsModal: React.FC<ExecutionSettingsModalProps> = ({
                 <Video className="w-4 h-4 text-purple-400" />
                 <span>Video Recording &amp; Diagnostics</span>
               </label>
-              <span className="text-[11px] font-mono px-2 py-0.5 rounded bg-purple-950/60 text-purple-300 border border-purple-700/40">
-                PHASE 10
-              </span>
             </div>
 
             {/* recordVideo */}

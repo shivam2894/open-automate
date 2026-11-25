@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { LineChart, ExternalLink, Maximize2, Minimize2, ShieldCheck, RefreshCw } from 'lucide-react';
+import { LineChart, ExternalLink, Maximize2, Minimize2, RefreshCw } from 'lucide-react';
 
 export const GrafanaConsolePage: React.FC = () => {
   const [isFullscreen, setIsFullscreen] = useState(false);
@@ -18,7 +18,7 @@ export const GrafanaConsolePage: React.FC = () => {
             Grafana Operational Console
           </h1>
           <p className="text-sm text-muted-foreground mt-1">
-            Least-privilege operational telemetry (Editor role) verified via Control Plane subrequest.
+            Real-time operational dashboards & telemetry: visualizes cluster host health (CPU, memory, disk), PostgreSQL metrics, JVM performance, distributed execution traces via Tempo, and centralized logs via Loki.
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -46,14 +46,6 @@ export const GrafanaConsolePage: React.FC = () => {
             Open Tab
           </a>
         </div>
-      </div>
-
-      <div className="flex items-center gap-2 px-3 py-2 rounded-lg border border-indigo-500/30 bg-indigo-500/10 text-indigo-300 text-xs">
-        <ShieldCheck className="w-4 h-4 shrink-0 text-indigo-400" />
-        <span>
-          Authenticated via internal subrequest <code className="font-mono text-[11px]">/api/v1/auth/verify-dev-admin</code>.
-          Access enforced with least-privilege <strong className="font-semibold text-white">Editor</strong> role.
-        </span>
       </div>
 
       <div className="rounded-xl border border-border bg-surface overflow-hidden shadow-sm h-[720px] relative">

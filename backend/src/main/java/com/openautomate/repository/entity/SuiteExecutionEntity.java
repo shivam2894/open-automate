@@ -97,6 +97,12 @@ public class SuiteExecutionEntity {
     @Column(name = "trace_mode", length = 32, nullable = false)
     private TraceRecordingMode traceMode = TraceRecordingMode.ON_FAILURE;
 
+    @Column(name = "record_video", nullable = false)
+    private Boolean recordVideo = false;
+
+    @Column(name = "capture_console_logs", nullable = false)
+    private Boolean captureConsoleLogs = false;
+
     @Column(name = "triggered_by", length = 64, nullable = false)
     private String triggeredBy = "MANUAL";
 
@@ -173,7 +179,10 @@ public class SuiteExecutionEntity {
         entity.setScreenshotOnFailure(model.getScreenshotOnFailure());
         entity.setScreenshotBeforeStep(model.getScreenshotBeforeStep());
         entity.setScreenshotAfterStep(model.getScreenshotAfterStep());
+        entity.setFullPageScreenshot(model.getFullPageScreenshot());
         entity.setTraceMode(model.getTraceMode());
+        entity.setRecordVideo(Boolean.TRUE.equals(model.getRecordVideo()));
+        entity.setCaptureConsoleLogs(Boolean.TRUE.equals(model.getCaptureConsoleLogs()));
         entity.setDatasetPath(model.getDatasetPath());
         entity.setDatasetSha256(model.getDatasetSha256());
         entity.setScheduleId(model.getScheduleId());
@@ -220,6 +229,8 @@ public class SuiteExecutionEntity {
         this.screenshotAfterStep = model.getScreenshotAfterStep();
         this.fullPageScreenshot = model.getFullPageScreenshot();
         this.traceMode = model.getTraceMode();
+        this.recordVideo = Boolean.TRUE.equals(model.getRecordVideo());
+        this.captureConsoleLogs = Boolean.TRUE.equals(model.getCaptureConsoleLogs());
         if (model.getDatasetPath() != null) {
             this.datasetPath = model.getDatasetPath();
         }
@@ -276,6 +287,8 @@ public class SuiteExecutionEntity {
         model.setScreenshotAfterStep(this.screenshotAfterStep);
         model.setFullPageScreenshot(this.fullPageScreenshot);
         model.setTraceMode(this.traceMode);
+        model.setRecordVideo(this.recordVideo != null ? this.recordVideo : false);
+        model.setCaptureConsoleLogs(this.captureConsoleLogs != null ? this.captureConsoleLogs : false);
         model.setCancellationRequestedAt(this.cancellationRequestedAt);
         model.setCancellationReason(this.cancellationReason);
         model.setCleanupStatus(this.cleanupStatus);
@@ -617,6 +630,22 @@ public class SuiteExecutionEntity {
         this.lastHeartbeatAt = lastHeartbeatAt;
     }
 
+    public Boolean getRecordVideo() {
+        return recordVideo;
+    }
+
+    public void setRecordVideo(Boolean recordVideo) {
+        this.recordVideo = recordVideo;
+    }
+
+    public Boolean getCaptureConsoleLogs() {
+        return captureConsoleLogs;
+    }
+
+    public void setCaptureConsoleLogs(Boolean captureConsoleLogs) {
+        this.captureConsoleLogs = captureConsoleLogs;
+    }
+
     @PrePersist
     @PreUpdate
     private void ensureCaptureDefaults() {
@@ -625,6 +654,8 @@ public class SuiteExecutionEntity {
         if (this.screenshotAfterStep == null) this.screenshotAfterStep = Boolean.FALSE;
         if (this.fullPageScreenshot == null) this.fullPageScreenshot = Boolean.FALSE;
         if (this.traceMode == null) this.traceMode = TraceRecordingMode.ON_FAILURE;
+        if (this.recordVideo == null) this.recordVideo = Boolean.FALSE;
+        if (this.captureConsoleLogs == null) this.captureConsoleLogs = Boolean.FALSE;
         if (this.triggeredBy == null) this.triggeredBy = "MANUAL";
         if (this.cleanupStatus == null) this.cleanupStatus = "NOT_APPLICABLE";
     }

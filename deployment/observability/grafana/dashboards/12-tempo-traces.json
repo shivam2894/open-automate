@@ -32,7 +32,7 @@
       },
       "id": 100,
       "options": {
-        "content": "<div style=\"display: flex; justify-content: space-between; align-items: center; padding: 12px 18px; background: linear-gradient(135deg, rgba(24, 27, 36, 0.95) 0%, rgba(13, 16, 23, 0.95) 100%); border-left: 4px solid #E57373; border-radius: 8px; box-shadow: 0 4px 14px rgba(0,0,0,0.35);\">\n  <div>\n    <h3 style=\"margin: 0 0 4px 0; color: #FFFFFF; font-size: 18px; font-weight: 600; display: flex; align-items: center; gap: 8px;\">\n      <span>\ud83d\udef0\ufe0f</span> OpenAutomate Distributed Tracing & Tempo APM Console\n      <span style=\"font-size: 11px; font-weight: 700; background: rgba(229, 115, 115, 0.2); color: #E57373; border: 1px solid #E57373; padding: 2px 8px; border-radius: 12px; margin-left: 8px;\">W3C TRACECONTEXT LIVE</span>\n    </h3>\n    <div style=\"font-size: 12px; color: #8F9BB3;\">\n      Engine: <strong style=\"color: #E4E7EB;\">Grafana Tempo 2.6.0</strong> | Collector: <span style=\"color: #5794F2;\">OpenTelemetry 1.62.0</span> | Sampling: <strong style=\"color: #73BF69;\">Tail-Sampling Pipeline Active</strong>\n    </div>\n  </div>\n  <div style=\"display: flex; gap: 8px;\">\n    <a href=\"/grafana/d/oam-exec-slo\" style=\"background: #1F232D; color: #5794F2; border: 1px solid rgba(87, 148, 242, 0.3); padding: 5px 12px; border-radius: 6px; font-size: 12px; font-weight: 500; text-decoration: none;\">\ud83d\udcca Executive SLO</a>\n    <a href=\"/grafana/d/oam-worker-grid\" style=\"background: #1F232D; color: #73BF69; border: 1px solid rgba(115, 191, 105, 0.3); padding: 5px 12px; border-radius: 6px; font-size: 12px; font-weight: 500; text-decoration: none;\">\u26a1 Worker Grid</a>\n    <a href=\"/grafana/d/oam-ctrl-jvm\" style=\"background: #1F232D; color: #FADE2A; border: 1px solid rgba(250, 222, 42, 0.3); padding: 5px 12px; border-radius: 6px; font-size: 12px; font-weight: 500; text-decoration: none;\">\u2615 Control Plane JVM</a>\n    <a href=\"/grafana/d/oam-postgres\" style=\"background: #1F232D; color: #B877D9; border: 1px solid rgba(184, 119, 217, 0.3); padding: 5px 12px; border-radius: 6px; font-size: 12px; font-weight: 500; text-decoration: none;\">\ud83d\udc18 PostgreSQL</a>\n    <a href=\"/grafana/d/oam-loki-logs\" style=\"background: #1F232D; color: #FF9800; border: 1px solid rgba(255, 152, 0, 0.3); padding: 5px 12px; border-radius: 6px; font-size: 12px; font-weight: 500; text-decoration: none;\">\ud83d\udcdc Loki Logs</a>\n      <a href=\"/grafana/explore?left=%5B%22now-1h%22,%22now%22,%22openautomate-tempo%22,%7B%22query%22:%22%7B%20resource.service.name%20%3D%20%5C%22openautomate-worker%5C%22%20%7D%22,%22queryType%22:%22traceql%22%7D%5D\" target=\"_blank\" style=\"background: #2E1B1B; color: #E57373; border: 1px solid rgba(229, 115, 115, 0.4); padding: 5px 12px; border-radius: 6px; font-size: 12px; font-weight: 600; text-decoration: none;\">\ud83d\udd0d Explore Traces</a>\n  </div>\n</div>",
+        "content": "<div style=\"display: flex; justify-content: space-between; align-items: center; padding: 12px 18px; background: linear-gradient(135deg, rgba(24, 27, 36, 0.95) 0%, rgba(13, 16, 23, 0.95) 100%); border-left: 4px solid #E57373; border-radius: 8px; box-shadow: 0 4px 14px rgba(0,0,0,0.35);\">\n  <div>\n    <h3 style=\"margin: 0 0 4px 0; color: #FFFFFF; font-size: 18px; font-weight: 600; display: flex; align-items: center; gap: 8px;\">\n      <span>\ud83d\udef0\ufe0f</span> OpenAutomate End-to-End Request Traces & Latency (Tempo)\n      <span style=\"font-size: 11px; font-weight: 700; background: rgba(229, 115, 115, 0.2); color: #E57373; border: 1px solid #E57373; padding: 2px 8px; border-radius: 12px; margin-left: 8px;\">W3C TRACECONTEXT LIVE</span>\n    </h3>\n    <div style=\"font-size: 12px; color: #8F9BB3;\">\n      Engine: <strong style=\"color: #E4E7EB;\">Grafana Tempo 2.6.0</strong> | Collector: <span style=\"color: #5794F2;\">OpenTelemetry 1.62.0</span> | Sampling: <strong style=\"color: #73BF69;\">Tail-Sampling Pipeline Active</strong>\n    </div>\n  </div>\n</div>",
         "mode": "html"
       },
       "title": "",
@@ -56,7 +56,7 @@
         "type": "prometheus",
         "uid": "openautomate-prometheus"
       },
-      "description": "Total rate of W3C distributed spans received and accepted by the OpenTelemetry Collector.\n\n\u2022 Metric: sum(rate(otelcol_receiver_accepted_spans_total[5m]))\n\u2022 Normal: 3.0 - 50.0 spans/sec during active API and worker polling.\n\u2022 Indicates healthy OpenTelemetry instrumentation across Java control plane and worker agents.",
+      "description": "**Distributed Tracing Ingestion Rate**\n\nShows how many diagnostic trace steps are being received per second across all platform services.",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -115,7 +115,7 @@
         "type": "prometheus",
         "uid": "openautomate-prometheus"
       },
-      "description": "Rate of spans serialized and committed to Grafana Tempo storage by the OTLP exporter.\n\n\u2022 Metric: sum(rate(otelcol_exporter_sent_spans_total[5m]))\n\u2022 Normal: Exactly matches or mirrors ingestion velocity.\n\u2022 A persistent deficit between accepted and sent spans indicates buffer saturation or pipeline drop.",
+      "description": "**Traces Saved to Storage**\n\nRate at which execution traces are permanently indexed and saved for future debugging.",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -174,7 +174,7 @@
         "type": "prometheus",
         "uid": "openautomate-prometheus"
       },
-      "description": "Frequency of logical span executions across all microservice operations generated by Tempo metrics-generator.\n\n\u2022 Metric: sum(rate(traces_spanmetrics_calls_total[5m]))\n\u2022 Tracks execution frequency of heartbeat, assignment poll, and HTTP API endpoints.",
+      "description": "**Operation Frequency**\n\nShows how frequently microservice operations (such as authentication, project queries, and test dispatches) are called.",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -233,7 +233,7 @@
         "type": "prometheus",
         "uid": "openautomate-prometheus"
       },
-      "description": "Inter-service request transaction throughput detected by the Tempo service graph generator.\n\n\u2022 Metric: sum(rate(traces_service_graph_request_total[5m]))\n\u2022 Represents caller-callee transactional edges across user, control-plane, and worker processes.",
+      "description": "**Service Interaction Rate**\n\nFrequency of requests flowing between backend microservices (e.g. Web App -> Control Plane -> PostgreSQL).",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -292,7 +292,7 @@
         "type": "prometheus",
         "uid": "openautomate-prometheus"
       },
-      "description": "Failure rate detected on service graph transaction edges.\n\n\u2022 Normal: 0.0 ops/sec (Healthy)\n\u2022 Critical: > 0.0 ops/sec (Inter-service network, authorization, or internal 500 error)\n\u2022 Action: Drill down into Error Trace Explorer below to inspect failing span stack traces.",
+      "description": "**Service Communication Failures**\n\nShows if any communication errors occurred between backend components (normally 0.0 ops/sec).",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -354,7 +354,7 @@
         "type": "prometheus",
         "uid": "openautomate-prometheus"
       },
-      "description": "Spans dropped or refused by the OpenTelemetry Collector receiver due to invalid encoding or queue backpressure.\n\n\u2022 Normal: 0 ops/sec (Zero dropped spans)\n\u2022 Warning: > 0 ops/sec (Collector buffer full or malformed protobuf headers)",
+      "description": "**Dropped Diagnostic Spans**\n\nShows if any diagnostic messages were dropped due to high network volume (normally 0).",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -428,7 +428,7 @@
         "type": "prometheus",
         "uid": "openautomate-prometheus"
       },
-      "description": "Throughput breakdown of active traced operations processed by the platform.\n\n\u2022 Distinguishes high-frequency worker heartbeats, task assignment polling, and user HTTP API invocations.\n\u2022 Sourced from Tempo spanmetrics generator.",
+      "description": "**Top Operations Processed**\n\nBreakdown of active platform operations by name, helping identify which API endpoints are called most frequently.",
       "fieldConfig": {
         "defaults": {
           "custom": {
@@ -484,7 +484,7 @@
         "type": "prometheus",
         "uid": "openautomate-prometheus"
       },
-      "description": "Transactional traffic rate flowing across service graph communication edges (Client -> Server).\n\n\u2022 Maps distributed microservice topology and identifies hot communication pathways.\n\u2022 Helps detect routing bottlenecks between user frontends and control plane backends.",
+      "description": "**Inter-Service Traffic Flow**\n\nShows the volume of traffic exchanged between individual platform microservices.",
       "fieldConfig": {
         "defaults": {
           "custom": {
@@ -552,7 +552,7 @@
         "type": "tempo",
         "uid": "openautomate-tempo"
       },
-      "description": "Continuous live stream of distributed traces captured across all OpenAutomate microservices.\n\n\u2022 Click any Trace ID to open the interactive execution waterfall showing W3C traceparent links, child spans, and microsecond latencies.\n\u2022 Expand any row to inspect nested child spans directly in-place.\n\u2022 Query: { resource.service.name =~ \".*\" }",
+      "description": "**Live Distributed Traces (Click to Inspect)**\n\nReal-time stream of all operations occurring across the platform. Click any trace ID to open an interactive visual timeline.",
       "gridPos": {
         "h": 11,
         "w": 24,
@@ -739,14 +739,14 @@
       "id": 104,
       "title": "\ud83e\uddea Worker Test Executions & Latency Outliers",
       "type": "row",
-      "description": "Isolates end-to-end worker test executions (root span worker.execution) and operations taking >= 500ms or ending in error.\n\n\u2022 Test executions typically run 5s to 30s. Click any Trace ID to inspect the step execution waterfall."
+      "description": "**Slow Operations & Outliers (>= 2ms)**\n\nHighlights any individual operations that took longer than usual, helping pinpoint performance bottlenecks."
     },
     {
       "datasource": {
         "type": "tempo",
         "uid": "openautomate-tempo"
       },
-      "description": "Isolates worker test executions (root span worker.execution) and operations taking >= 500ms or ending in error.\n\n\u2022 Test executions typically run 5s to 30s. Click any Trace ID to jump directly to the test step execution waterfall.",
+      "description": "**Slow Operations & Outliers (>= 2ms)**\n\nHighlights any individual operations that took longer than usual, helping pinpoint performance bottlenecks.",
       "gridPos": {
         "h": 10,
         "w": 24,
@@ -939,7 +939,7 @@
         "type": "prometheus",
         "uid": "openautomate-prometheus"
       },
-      "description": "Real-time count of active distributed traces retained in the OpenTelemetry tail-sampling buffer awaiting completion.\n\n\u2022 Formula: max(otelcol_processor_tail_sampling_sampling_traces_on_memory)\n\u2022 Prevents premature trace flush before late-arriving asynchronous worker spans arrive.\n\u2022 Normal: Stable working buffer (~5,000 max capacity).",
+      "description": "**Active Traces in Buffer**\n\nCount of in-flight traces currently held in memory before being committed to storage.",
       "fieldConfig": {
         "defaults": {
           "custom": {
@@ -1012,7 +1012,7 @@
         "type": "prometheus",
         "uid": "openautomate-prometheus"
       },
-      "description": "Volume of span metric telemetry generated by the Tempo metrics-generator, broken down by endpoint operation.\n\n\u2022 Total Generation Rate: Overall telemetry bandwidth (sum across all endpoints).\n\u2022 Per-Operation Breakdown: Identifies bandwidth consumption per traced operation (e.g. heartbeat, poll, user requests).",
+      "description": "**Tracing Telemetry Volume**\n\nShows the volume of performance metric data generated from recorded traces.",
       "fieldConfig": {
         "defaults": {
           "custom": {
@@ -1108,7 +1108,8 @@
     "to": "now"
   },
   "timezone": "browser",
-  "title": "Distributed Tracing & Tempo Trace Exploration",
+  "title": "End-to-End Request Traces & Latency (Tempo)",
   "uid": "oam-tempo-traces",
-  "version": 3
+  "version": 4,
+  "description": "Distributed request tracing across services to identify slow API calls and performance bottlenecks."
 }

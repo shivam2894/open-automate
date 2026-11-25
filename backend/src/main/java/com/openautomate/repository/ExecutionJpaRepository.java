@@ -43,9 +43,15 @@ public interface ExecutionJpaRepository extends JpaRepository<ExecutionEntity, S
     @Query("SELECT e FROM ExecutionEntity e WHERE e.suiteExecutionId = :suiteExecutionId")
     List<ExecutionEntity> findBySuiteExecutionId(@Param("suiteExecutionId") String suiteExecutionId);
 
-    @org.springframework.data.jpa.repository.EntityGraph(attributePaths = {"stepResults"})
+    @org.springframework.data.jpa.repository.EntityGraph(attributePaths = {"stepResults", "artifacts"})
     @Query("SELECT e FROM ExecutionEntity e WHERE e.parentExecutionId = :parentExecutionId ORDER BY e.dataIterationIndex ASC")
     List<ExecutionEntity> findByParentExecutionIdOrderByDataIterationIndexAsc(@Param("parentExecutionId") String parentExecutionId);
+
+    @org.springframework.data.jpa.repository.EntityGraph(attributePaths = {"stepResults", "artifacts"})
+    @Query("SELECT e FROM ExecutionEntity e WHERE e.suiteExecutionId = :suiteExecutionId AND e.testCaseId = :testCaseId ORDER BY e.dataIterationIndex ASC")
+    List<ExecutionEntity> findBySuiteExecutionIdAndTestCaseIdOrderByDataIterationIndexAsc(
+            @Param("suiteExecutionId") String suiteExecutionId,
+            @Param("testCaseId") String testCaseId);
 
     @Query("SELECT e FROM ExecutionEntity e WHERE e.parentExecutionId = :parentExecutionId")
     List<ExecutionEntity> findByParentExecutionId(@Param("parentExecutionId") String parentExecutionId);

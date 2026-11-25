@@ -8,7 +8,8 @@ import java.util.List;
 
 /**
  * Domain entity representing the complete execution of a test suite.
- * Retains aggregate metrics, status, failure policy snapshot, and individual test case execution summaries.
+ * Retains aggregate metrics, status, failure policy snapshot, and individual
+ * test case execution summaries.
  */
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public class SuiteExecutionResult {
@@ -39,15 +40,18 @@ public class SuiteExecutionResult {
     public SuiteExecutionResult() {
     }
 
-    public SuiteExecutionResult(String suiteExecutionId, String projectId, String suiteId, String suiteName, FailurePolicy failurePolicy) {
+    public SuiteExecutionResult(String suiteExecutionId, String projectId, String suiteId, String suiteName,
+            FailurePolicy failurePolicy) {
         this(suiteExecutionId, projectId, suiteId, suiteName, failurePolicy, SuiteBrowserMode.ISOLATED, 1);
     }
 
-    public SuiteExecutionResult(String suiteExecutionId, String projectId, String suiteId, String suiteName, FailurePolicy failurePolicy, SuiteBrowserMode browserMode) {
+    public SuiteExecutionResult(String suiteExecutionId, String projectId, String suiteId, String suiteName,
+            FailurePolicy failurePolicy, SuiteBrowserMode browserMode) {
         this(suiteExecutionId, projectId, suiteId, suiteName, failurePolicy, browserMode, 1);
     }
 
-    public SuiteExecutionResult(String suiteExecutionId, String projectId, String suiteId, String suiteName, FailurePolicy failurePolicy, SuiteBrowserMode browserMode, int parallelWorkers) {
+    public SuiteExecutionResult(String suiteExecutionId, String projectId, String suiteId, String suiteName,
+            FailurePolicy failurePolicy, SuiteBrowserMode browserMode, int parallelWorkers) {
         this.suiteExecutionId = suiteExecutionId;
         this.projectId = projectId;
         this.suiteId = suiteId;
@@ -231,6 +235,8 @@ public class SuiteExecutionResult {
     private Boolean screenshotAfterStep;
     private Boolean fullPageScreenshot;
     private com.openautomate.model.execution.TraceRecordingMode traceMode;
+    private Boolean recordVideo = false;
+    private Boolean captureConsoleLogs = false;
 
     public Boolean getScreenshotOnFailure() {
         return screenshotOnFailure;
@@ -270,6 +276,22 @@ public class SuiteExecutionResult {
 
     public void setTraceMode(com.openautomate.model.execution.TraceRecordingMode traceMode) {
         this.traceMode = traceMode;
+    }
+
+    public Boolean getRecordVideo() {
+        return recordVideo != null ? recordVideo : false;
+    }
+
+    public void setRecordVideo(Boolean recordVideo) {
+        this.recordVideo = recordVideo;
+    }
+
+    public Boolean getCaptureConsoleLogs() {
+        return captureConsoleLogs != null ? captureConsoleLogs : false;
+    }
+
+    public void setCaptureConsoleLogs(Boolean captureConsoleLogs) {
+        this.captureConsoleLogs = captureConsoleLogs;
     }
 
     public String getGitCommitSha() {
@@ -418,11 +440,11 @@ public class SuiteExecutionResult {
         if (datasetPath != null && !datasetPath.isBlank()) {
             return true;
         }
-        if (testCaseResults != null && testCaseResults.stream().anyMatch(tc ->
-                (tc.getDatasetId() != null && !tc.getDatasetId().isBlank()) ||
-                (tc.getDatasetPath() != null && !tc.getDatasetPath().isBlank()) ||
-                (tc.getTotalIterations() != null && tc.getTotalIterations() > 1) ||
-                (tc.getIterationIndex() != null && tc.getIterationIndex() > 1))) {
+        if (testCaseResults != null && testCaseResults.stream()
+                .anyMatch(tc -> (tc.getDatasetId() != null && !tc.getDatasetId().isBlank()) ||
+                        (tc.getDatasetPath() != null && !tc.getDatasetPath().isBlank()) ||
+                        (tc.getTotalIterations() != null && tc.getTotalIterations() > 1) ||
+                        (tc.getIterationIndex() != null && tc.getIterationIndex() > 1))) {
             return true;
         }
         return false;

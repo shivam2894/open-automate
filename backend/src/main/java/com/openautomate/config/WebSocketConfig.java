@@ -3,7 +3,7 @@ package com.openautomate.config;
 import com.openautomate.service.websocket.AuthoritativeStompSessionRevalidationTask;
 import com.openautomate.service.websocket.StompSecurityChannelInterceptor;
 import com.openautomate.service.websocket.StompSubscriptionChannelInterceptor;
-import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.messaging.simp.config.ChannelRegistration;
 import org.springframework.messaging.simp.config.MessageBrokerRegistry;
@@ -23,17 +23,17 @@ import org.springframework.web.socket.handler.WebSocketHandlerDecorator;
 @EnableWebSocketMessageBroker
 public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
 
-    private final StompSubscriptionChannelInterceptor subscriptionInterceptor;
-    private final StompSecurityChannelInterceptor securityInterceptor;
-    private final AuthoritativeStompSessionRevalidationTask revalidationTask;
+    private final ObjectProvider<StompSubscriptionChannelInterceptor> subscriptionInterceptorProvider;
+    private final ObjectProvider<StompSecurityChannelInterceptor> securityInterceptorProvider;
+    private final ObjectProvider<AuthoritativeStompSessionRevalidationTask> revalidationTaskProvider;
 
     public WebSocketConfig(
-            @org.springframework.context.annotation.Lazy @Autowired(required = false) StompSubscriptionChannelInterceptor subscriptionInterceptor,
-            @org.springframework.context.annotation.Lazy @Autowired(required = false) StompSecurityChannelInterceptor securityInterceptor,
-            @org.springframework.context.annotation.Lazy @Autowired(required = false) AuthoritativeStompSessionRevalidationTask revalidationTask) {
-        this.subscriptionInterceptor = subscriptionInterceptor;
-        this.securityInterceptor = securityInterceptor;
-        this.revalidationTask = revalidationTask;
+            ObjectProvider<StompSubscriptionChannelInterceptor> subscriptionInterceptorProvider,
+            ObjectProvider<StompSecurityChannelInterceptor> securityInterceptorProvider,
+            ObjectProvider<AuthoritativeStompSessionRevalidationTask> revalidationTaskProvider) {
+        this.subscriptionInterceptorProvider = subscriptionInterceptorProvider;
+        this.securityInterceptorProvider = securityInterceptorProvider;
+        this.revalidationTaskProvider = revalidationTaskProvider;
     }
 
     @Override
@@ -54,6 +54,7 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
 
     @Override
     public void configureWebSocketTransport(WebSocketTransportRegistration registration) {
+        AuthoritativeStompSessionRevalidationTask revalidationTask = revalidationTaskProvider.getIfAvailable();
         if (revalidationTask != null) {
             registration.addDecoratorFactory(handler -> new WebSocketHandlerDecorator(handler) {
                 @Override
@@ -73,9 +74,11 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
 
     @Override
     public void configureClientInboundChannel(ChannelRegistration registration) {
+        StompSecurityChannelInterceptor securityInterceptor = securityInterceptorProvider.getIfAvailable();
         if (securityInterceptor != null) {
             registration.interceptors(securityInterceptor);
         }
+        StompSubscriptionChannelInterceptor subscriptionInterceptor = subscriptionInterceptorProvider.getIfAvailable();
         if (subscriptionInterceptor != null) {
             registration.interceptors(subscriptionInterceptor);
         }

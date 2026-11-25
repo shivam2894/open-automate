@@ -36,7 +36,7 @@ scrape_configs:
 
   # Scraped directly over telemetry-storage-net with Phase 07 7-rule queue_type classification
   - job_name: "openautomate-rabbitmq"
-    metrics_path: "/metrics"
+    metrics_path: "/metrics/per-object"
     static_configs:
       - targets: ["172.25.0.8:15692"]
     metric_relabel_configs:

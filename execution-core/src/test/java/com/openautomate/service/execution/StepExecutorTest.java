@@ -1984,6 +1984,8 @@ class StepExecutorTest {
                         assertThat(keyPage.getStatus()).isEqualTo(StepExecutionStatus.PASSED);
 
                         // 9. Page Scrolling (explicit down and up) with DOM assertions
+                        // Reset page scroll position to ensure deterministic scroll test baseline
+                        page.evaluate("() => window.scrollTo(0, 0)");
                         StepExecutionResult scrollDown = executeStep(page, "p1",
                                         new TestStep("s-scrdn", "Scroll Down", ActionType.SCROLL_PAGE, null,
                                                         Map.of("direction", "DOWN", "amount", 600)),

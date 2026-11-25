@@ -18,6 +18,8 @@ public class StartSuiteExecutionRequest {
     private Boolean fullPageScreenshot = false;
     private com.openautomate.model.execution.TraceRecordingMode traceMode = com.openautomate.model.execution.TraceRecordingMode.ON_FAILURE;
     private String gitRevision;
+    private Boolean recordVideo = false;
+    private Boolean captureConsoleLogs = false;
 
     public StartSuiteExecutionRequest() {
     }
@@ -119,6 +121,22 @@ public class StartSuiteExecutionRequest {
 
     public void setTraceMode(com.openautomate.model.execution.TraceRecordingMode traceMode) {
         this.traceMode = traceMode;
+    }
+
+    public Boolean getRecordVideo() {
+        return recordVideo != null ? recordVideo : false;
+    }
+
+    public void setRecordVideo(Boolean recordVideo) {
+        this.recordVideo = recordVideo;
+    }
+
+    public Boolean getCaptureConsoleLogs() {
+        return captureConsoleLogs != null ? captureConsoleLogs : false;
+    }
+
+    public void setCaptureConsoleLogs(Boolean captureConsoleLogs) {
+        this.captureConsoleLogs = captureConsoleLogs;
     }
 
     // Aliases

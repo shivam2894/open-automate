@@ -215,9 +215,11 @@ describe('AppLayout Admin Console navigation & Application Log Explorer', () => 
       </MemoryRouter>
     );
 
-    // Admin Console button should be visible in the sidebar
-    const adminConsoleBtn = screen.getByRole('button', { name: /Admin Console/i });
+    // Admin Console and Dev Admin Console buttons should be visible in the sidebar
+    const adminConsoleBtn = screen.getByRole('button', { name: /^Admin Console$/i });
+    const devAdminConsoleBtn = screen.getByRole('button', { name: /Dev Admin Console/i });
     expect(adminConsoleBtn).toBeInTheDocument();
+    expect(devAdminConsoleBtn).toBeInTheDocument();
 
     // Since we are at /admin/projects, the admin sub-navigation is expanded automatically
     const userDirLink = screen.getByTitle('User Directory');
@@ -242,8 +244,8 @@ describe('AppLayout Admin Console navigation & Application Log Explorer', () => 
     expect(screen.getByText('Application Log Explorer', { selector: 'span.font-semibold' })).toBeInTheDocument();
 
     // Verify active styling on Application Log Explorer link
-    expect(appLogLink.className).toContain('border-purple-500/40');
-    expect(appLogLink.className).toContain('text-purple-200');
+    expect(appLogLink.className).toContain('border-cyan-500/40');
+    expect(appLogLink.className).toContain('text-cyan-200');
   });
 
   it('renders Application Log Explorer in user profile dropdown alongside Audit Log Explorer for dev admin', async () => {
@@ -420,7 +422,8 @@ describe('AppLayout Admin Console navigation & Application Log Explorer', () => 
     );
 
     // Admin Console sidebar is visible to normal admin
-    expect(screen.getByRole('button', { name: /Admin Console/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^Admin Console$/i })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Dev Admin Console/i })).not.toBeInTheDocument();
     expect(screen.getByTitle('User Directory')).toBeInTheDocument();
     expect(screen.getByTitle('Project Governance')).toBeInTheDocument();
     expect(screen.getByTitle('Audit Log Explorer')).toBeInTheDocument();
@@ -432,6 +435,7 @@ describe('AppLayout Admin Console navigation & Application Log Explorer', () => 
     expect(screen.queryByTitle('DLQ Replay Center')).not.toBeInTheDocument();
     expect(screen.queryByTitle('Grafana Operational Console')).not.toBeInTheDocument();
     expect(screen.queryByTitle('RabbitMQ Management Console')).not.toBeInTheDocument();
+    expect(screen.queryByTitle('Portainer Docker Fleet Management')).not.toBeInTheDocument();
 
     // Profile dropdown check
     const profileBtn = screen.getByRole('button', { name: /User profile menu/i });

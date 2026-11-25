@@ -72,6 +72,8 @@ public class SuiteExecutionResponse {
         resp.setScreenshotAfterStep(result.getScreenshotAfterStep());
         resp.setFullPageScreenshot(result.getFullPageScreenshot());
         resp.setTraceMode(result.getTraceMode());
+        resp.setRecordVideo(result.getRecordVideo());
+        resp.setCaptureConsoleLogs(result.getCaptureConsoleLogs());
         resp.setCancellationReason(result.getCancellationReason());
         resp.setCancellationRequestedAt(result.getCancellationRequestedAt() != null ? result.getCancellationRequestedAt().toString() : null);
         resp.setCleanupStatus(result.getCleanupStatus());
@@ -296,6 +298,8 @@ public class SuiteExecutionResponse {
     private Boolean screenshotAfterStep;
     private Boolean fullPageScreenshot;
     private com.openautomate.model.execution.TraceRecordingMode traceMode;
+    private Boolean recordVideo;
+    private Boolean captureConsoleLogs;
 
     public Boolean getScreenshotOnFailure() {
         return screenshotOnFailure;
@@ -335,6 +339,22 @@ public class SuiteExecutionResponse {
 
     public void setTraceMode(com.openautomate.model.execution.TraceRecordingMode traceMode) {
         this.traceMode = traceMode;
+    }
+
+    public Boolean getRecordVideo() {
+        return recordVideo;
+    }
+
+    public void setRecordVideo(Boolean recordVideo) {
+        this.recordVideo = recordVideo;
+    }
+
+    public Boolean getCaptureConsoleLogs() {
+        return captureConsoleLogs;
+    }
+
+    public void setCaptureConsoleLogs(Boolean captureConsoleLogs) {
+        this.captureConsoleLogs = captureConsoleLogs;
     }
 
     public String getGitCommitSha() {

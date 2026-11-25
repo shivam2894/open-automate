@@ -39,7 +39,7 @@
         "type": "prometheus",
         "uid": "openautomate-prometheus"
       },
-      "description": "Authoritative host operating system distribution (AlmaLinux 10.2), Linux kernel release, architecture (x86_64), and machine nodename scraped by Prometheus Node Exporter.",
+      "description": "**Server Operating System**\n\nShows the host Linux distribution and operating system version running OpenAutomate.",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -89,7 +89,7 @@
         "type": "prometheus",
         "uid": "openautomate-prometheus"
       },
-      "description": "Continuous elapsed time since last host operating system reboot or hardware initialization. Used to monitor bare-metal VM stability and verify zero unexpected host restarts.",
+      "description": "**Server Uptime**\n\nTotal continuous time the server has been running since its last reboot.",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -152,7 +152,7 @@
         "type": "prometheus",
         "uid": "openautomate-prometheus"
       },
-      "description": "Overall processor utilization percentage across all 8 hardware/virtual CPU cores, calculated as 100% minus the 5-minute average idle time. Normal operating range: 0-65% (Green), Elevated: 65-80% (Yellow), Saturated: >80% (Red).",
+      "description": "**Host Processor Load (CPU)**\n\nOverall CPU utilization percentage across all server cores.\n\n\u2022 **Under 60% (Green)**: Normal operating condition.\n\u2022 **60% - 85% (Yellow)**: Busy; multiple test suites or docker builds running.\n\u2022 **Over 85% (Red)**: Heavy load.",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -219,7 +219,7 @@
         "type": "prometheus",
         "uid": "openautomate-prometheus"
       },
-      "description": "Active RAM utilization percentage relative to 15.6 GiB total physical memory, accounting for kernel-reclaimable page cache and buffers. Healthy: <70% (Green), Caution: 70-85% (Yellow), Critical OOM Risk: >85% (Red).",
+      "description": "**Host Memory (RAM) In Use %**\n\nPercentage of server physical memory currently occupied by all running Docker containers and system processes.",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -286,7 +286,7 @@
         "type": "prometheus",
         "uid": "openautomate-prometheus"
       },
-      "description": "Percentage of disk space consumed on primary XFS NVMe filesystem (/dev/sda4 mounted on /) which houses /data/open-automate, Postgres databases, Loki logs, and artifact repositories. Normal: <75% (Green), Alert 15 Trigger: >85% (Red).",
+      "description": "**Host Disk Space In Use %**\n\nShows percentage of disk capacity consumed on the primary storage drive.",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -353,7 +353,7 @@
         "type": "prometheus",
         "uid": "openautomate-prometheus"
       },
-      "description": "Authoritative lifecycle capacity status of OpenAutomate distributed execution worker cluster, published by the Host Inventory Daemon (/var/lib/node_exporter/textfile_collector/inventory.prom). 1=ACTIVE (Online), 0=UNPROVISIONED, 2=DRAINING, 3=DECOMMISSIONED.",
+      "description": "**Worker Grid Health Summary**\n\nOverall state of the test worker cluster (normally showing 3/3 active workers ready).",
       "fieldConfig": {
         "defaults": {
           "mappings": [
@@ -434,7 +434,7 @@
         "type": "prometheus",
         "uid": "openautomate-prometheus"
       },
-      "description": "Multi-core normalized processor utilization segmented by execution state: User space (applications), System (kernel syscalls), IOWait (blocked on storage/NVMe), SoftIRQ (networking interrupts), and Steal (hypervisor CPU contention). Spikes in IOWait indicate disk bottlenecks.",
+      "description": "**CPU Usage by Activity Type**\n\nBreakdown of processor time spent on user applications, background system tasks, or waiting for disk operations.",
       "fieldConfig": {
         "defaults": {
           "custom": {
@@ -530,7 +530,7 @@
         "type": "prometheus",
         "uid": "openautomate-prometheus"
       },
-      "description": "Linux system load average representing runnable and uninterruptible tasks queued for CPU/disk. Dotted reference threshold at 8.0 indicates nominal multi-core capacity. Values consistently above 8.0 signal thread starvation or I/O bottleneck.",
+      "description": "**Server System Load Average**\n\nLinux system load average over 1, 5, and 15 minute intervals, compared against total CPU core capacity.",
       "fieldConfig": {
         "defaults": {
           "custom": {
@@ -629,7 +629,7 @@
         "type": "prometheus",
         "uid": "openautomate-prometheus"
       },
-      "description": "Breakdown of 15.6 GiB host RAM: Used Memory (active processes), Page Cache (in-memory cached disk pages for fast I/O), Buffers (block device buffer cache), and Free RAM. High Page Cache is healthy and accelerates database/disk operations.",
+      "description": "**Physical Memory (RAM) Allocation**\n\nVisual breakdown showing how the server's RAM is divided between active applications, file cache, and free headroom.",
       "fieldConfig": {
         "defaults": {
           "custom": {
@@ -714,7 +714,7 @@
         "type": "prometheus",
         "uid": "openautomate-prometheus"
       },
-      "description": "Tracks swap disk consumption and kernel memory paging activity (page-in / page-out). Minimal swap usage and zero sustained paging confirm healthy memory headroom without swapping penalty.",
+      "description": "**Swap File Usage**\n\nShows whether the operating system is having to use swap disk memory. Healthy servers maintain low or zero swap activity.",
       "fieldConfig": {
         "defaults": {
           "custom": {
@@ -788,7 +788,7 @@
         "y": 23
       },
       "id": 103,
-      "title": "Dedicated NVMe & Filesystem Storage Authority",
+      "title": "Server NVMe & Filesystem Disk Storage",
       "type": "row"
     },
     {
@@ -796,7 +796,7 @@
         "type": "prometheus",
         "uid": "openautomate-prometheus"
       },
-      "description": "Comprehensive disk inventory across all local physical filesystems (/ and /boot), displaying mountpoint, device, total volume capacity, used space, available space, percentage utilization bar, and inode availability.",
+      "description": "**Disk Partitions & Available Space**\n\nAuthoritative table listing each disk mount point, total size, space used, and remaining free space.",
       "fieldConfig": {
         "defaults": {
           "custom": {
@@ -1027,7 +1027,7 @@
         "type": "prometheus",
         "uid": "openautomate-prometheus"
       },
-      "description": "Physical drive (/dev/sda) read and write throughput in bytes per second. Measures data ingestion and query velocity from Postgres, Loki, and execution test artifacts.",
+      "description": "**Disk Throughput (MB/s)**\n\nShows real-time read and write transfer rates across physical drives.",
       "fieldConfig": {
         "defaults": {
           "custom": {
@@ -1088,7 +1088,7 @@
         "type": "prometheus",
         "uid": "openautomate-prometheus"
       },
-      "description": "Physical storage input/output operations per second (IOPS) for read and write transactions, along with drive active busy time percentage. Values exceeding 70% active time indicate disk saturation.",
+      "description": "**Drive Operations (IOPS)**\n\nNumber of read and write requests serviced per second by the storage drive.",
       "fieldConfig": {
         "defaults": {
           "custom": {
@@ -1188,7 +1188,7 @@
         "type": "prometheus",
         "uid": "openautomate-prometheus"
       },
-      "description": "Physical network interface data ingress (Rx) and egress (Tx) throughput in bytes per second. Excludes internal Docker virtual bridge interfaces to measure pure external host network consumption.",
+      "description": "**Network Traffic (Bandwidth)**\n\nData received (download) and data transmitted (upload) across the server's network interfaces.",
       "fieldConfig": {
         "defaults": {
           "custom": {
@@ -1249,7 +1249,7 @@
         "type": "prometheus",
         "uid": "openautomate-prometheus"
       },
-      "description": "Rate of dropped packets and hardware transmission errors across host interfaces. A sustained non-zero value indicates network interface card buffer saturation, switch queue drops, or cable degradation.",
+      "description": "**Network Quality & Dropped Packets**\n\nTracks any dropped network packets or transmission errors (normally 0).",
       "fieldConfig": {
         "defaults": {
           "custom": {
@@ -1310,7 +1310,7 @@
         "type": "prometheus",
         "uid": "openautomate-prometheus"
       },
-      "description": "Authoritative count of allocated kernel file descriptors and active TCP network sockets. Prevents system-wide 'too many open files' exhaustion and tracks concurrent client connection load.",
+      "description": "**Active Network Sockets & Descriptors**\n\nNumber of open network sockets and communication handles in use across server processes.",
       "fieldConfig": {
         "defaults": {
           "custom": {
@@ -1384,7 +1384,7 @@
         "y": 41
       },
       "id": 105,
-      "title": "Platform Infrastructure Components Runtime Footprint",
+      "title": "Docker Container Resource Footprint",
       "type": "row"
     },
     {
@@ -1392,7 +1392,7 @@
         "type": "prometheus",
         "uid": "openautomate-prometheus"
       },
-      "description": "OpenAutomate Control Plane Spring Boot Java Virtual Machine heap memory consumption versus allocated heap limit. Tracks garbage collection efficiency and ensures sufficient JVM headroom.",
+      "description": "**Control Plane Core Memory**\n\nMemory utilized by the central OpenAutomate server process.",
       "fieldConfig": {
         "defaults": {
           "custom": {
@@ -1454,7 +1454,7 @@
         "type": "prometheus",
         "uid": "openautomate-prometheus"
       },
-      "description": "Real-time concurrent client database connections across OpenAutomate PostgreSQL engine instances, scraped via postgres-exporter. Tracks connection pool utilization against Postgres max_connections.",
+      "description": "**Database Active Connections**\n\nNumber of concurrent database connections currently open to the PostgreSQL database.",
       "fieldConfig": {
         "defaults": {
           "custom": {
@@ -1507,7 +1507,7 @@
         "type": "prometheus",
         "uid": "openautomate-prometheus"
       },
-      "description": "Resident memory footprint of Redis State engine (session locks, live worker heartbeats) and Redis Cache engine (metadata, telemetry query caches).",
+      "description": "**Redis Cache Memory**\n\nMemory footprint of the high-speed in-memory database used for session locks and instant notifications.",
       "fieldConfig": {
         "defaults": {
           "custom": {
@@ -1569,7 +1569,7 @@
         "type": "prometheus",
         "uid": "openautomate-prometheus"
       },
-      "description": "Total number of unacknowledged and ready messages buffered in RabbitMQ execution broker queues. A healthy idle cluster maintains 0 backlog; surges indicate worker task processing delays.",
+      "description": "**Message Queue Backlog**\n\nNumber of test execution messages currently waiting in RabbitMQ queues (normally 0 when workers are ready).",
       "fieldConfig": {
         "defaults": {
           "custom": {
@@ -1632,7 +1632,8 @@
     "to": "now"
   },
   "timezone": "browser",
-  "title": "AlmaLinux Host Infrastructure & Storage Authority",
+  "title": "Server & Docker Host Infrastructure (CPU, RAM, Disk)",
   "uid": "oam-host-infra",
-  "version": 2
+  "version": 3,
+  "description": "Host machine CPU load, memory utilization, network traffic, and Docker container footprint."
 }

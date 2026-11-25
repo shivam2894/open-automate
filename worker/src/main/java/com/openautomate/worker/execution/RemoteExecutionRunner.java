@@ -334,11 +334,6 @@ public class RemoteExecutionRunner {
             browserContext.setDefaultTimeout(timeoutMs);
 
             String traceMode = pkg.getExecutionConfiguration().getTraceMode();
-            if (isSensitiveIteration(pkg)) {
-                log.info("Sensitive parameters detected in assignment [{}]; suppressing Playwright trace recording",
-                        assignmentId);
-                traceMode = "OFF";
-            }
             if (properties.getArtifacts().isTraceEnabled() && !"OFF".equalsIgnoreCase(traceMode)) {
                 try {
                     browserContext.tracing().start(new com.microsoft.playwright.Tracing.StartOptions()
@@ -873,17 +868,10 @@ public class RemoteExecutionRunner {
                 }
             }
             if (browserContext != null && tracingActive) {
-                boolean dynamicSensitiveDetected = false;
-                for (StepExecutionResult sr : stepResults) {
-                    if (sr.isSensitive() || (sr.getSensitiveParameterKeys() != null && !sr.getSensitiveParameterKeys().isEmpty())) {
-                        dynamicSensitiveDetected = true;
-                        break;
-                    }
-                }
                 String traceMode = pkg.getExecutionConfiguration().getTraceMode();
-                boolean shouldSaveTrace = !dynamicSensitiveDetected && !isSensitiveIteration(pkg)
-                        && ("ON".equalsIgnoreCase(traceMode)
-                                || (hadFailure && !"OFF".equalsIgnoreCase(traceMode)));
+                boolean shouldSaveTrace = "ALL".equalsIgnoreCase(traceMode)
+                        || "ON".equalsIgnoreCase(traceMode)
+                        || (hadFailure && !"OFF".equalsIgnoreCase(traceMode));
                 if (shouldSaveTrace) {
                     try {
                         tracePath = Files.createTempFile("trace-" + executionId + "-", ".zip");

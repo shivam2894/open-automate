@@ -33,6 +33,7 @@ import {
   ShieldAlert,
   Inbox,
   LineChart,
+  Box,
 } from 'lucide-react';
 import { api } from '../../api/client';
 import { ProjectDetails, ProjectSummary } from '../../types';
@@ -59,6 +60,7 @@ const PROJECT_NAV_ITEMS: NavItem[] = [
   { id: 'tests', label: 'Test Cases', icon: ListChecks },
   { id: 'suites', label: 'Test Suites', icon: FolderKanban },
   { id: 'data', label: 'Data Manager', icon: Database },
+  { id: 'resources', label: 'Test Resources', icon: HardDrive },
   { id: 'executions', label: 'Executions', icon: History },
   { id: 'analytics', label: 'Execution Analytics', icon: BarChart3 },
   { id: 'git', label: 'Git Collaboration', icon: GitBranch },
@@ -108,21 +110,62 @@ export const AppLayout: React.FC = () => {
     ping: pingExtension,
   } = useExtensionBridge(activeProjectId, activeProject?.name);
 
+  const ADMIN_ROUTES = [
+    '/admin/users',
+    '/admin/projects',
+    '/admin/grid/workers',
+    '/admin/grid/queue',
+    '/admin/audit',
+    '/admin/maintenance',
+  ];
+
+  const DEV_ADMIN_ROUTES = [
+    '/admin/logs',
+    '/admin/metrics',
+    '/admin/incidents',
+    '/admin/dlq',
+    '/admin/grafana',
+    '/admin/rabbitmq',
+    '/admin/portainer',
+    '/admin/workers',
+    '/admin/queues',
+  ];
+
+  const isAdminPathActive = ADMIN_ROUTES.some(
+    (route) => location.pathname === route || location.pathname.startsWith(route + '/')
+  );
+  const isDevAdminPathActive = DEV_ADMIN_ROUTES.some(
+    (route) => location.pathname === route || location.pathname.startsWith(route + '/')
+  );
+
   const [isAdminExpanded, setIsAdminExpanded] = useState<boolean>(() =>
+    location.pathname.startsWith('/admin')
+  );
+  const [isDevAdminExpanded, setIsDevAdminExpanded] = useState<boolean>(() =>
     location.pathname.startsWith('/admin')
   );
 
   useEffect(() => {
-    if (location.pathname.startsWith('/admin')) {
+    if (isAdminPathActive) {
       setIsAdminExpanded(true);
     }
-  }, [location.pathname]);
+    if (isDevAdminPathActive) {
+      setIsDevAdminExpanded(true);
+    }
+  }, [location.pathname, isAdminPathActive, isDevAdminPathActive]);
 
   // Close menus when route changes
   useEffect(() => {
     setIsUserMenuOpen(false);
     setIsProjectSwitcherOpen(false);
   }, [location.pathname]);
+
+  // Listen for open-extension-modal event from anywhere in the app
+  useEffect(() => {
+    const handleOpenExtensionModal = () => setIsExtensionModalOpen(true);
+    window.addEventListener('open-extension-modal', handleOpenExtensionModal);
+    return () => window.removeEventListener('open-extension-modal', handleOpenExtensionModal);
+  }, []);
 
   // Toggle sidebar collapse
   const handleToggleCollapse = () => {
@@ -249,10 +292,10 @@ export const AppLayout: React.FC = () => {
               </button>
             </div>
 
-            {/* Quick Actions Container: Admin Console, New Project, Trace Viewer */}
-            <div className="p-3 flex-shrink-0">
+            {/* Quick Actions Container: Admin Console, Dev Admin Console, New Project, Trace Viewer */}
+            <div className="p-3 flex-shrink-0 space-y-2">
               {(user?.roles?.includes('ROLE_ADMIN') || user?.roles?.includes('ROLE_DEV_ADMIN')) && (
-                <div className="pb-2.5 mb-2.5 border-b border-border/60">
+                <div className="pb-2 border-b border-border/60">
                   <button
                     type="button"
                     onClick={() => {
@@ -264,7 +307,7 @@ export const AppLayout: React.FC = () => {
                       }
                     }}
                     className={`w-full flex items-center justify-between rounded-xl transition-all shadow-sm group cursor-pointer ${
-                      location.pathname.startsWith('/admin')
+                      isAdminPathActive
                         ? 'bg-gradient-to-r from-purple-900/60 via-purple-800/40 to-indigo-900/50 text-white border border-purple-500/60 shadow-[0_4px_16px_-4px_rgba(168,85,247,0.35)] ring-1 ring-purple-400/30 font-semibold'
                         : 'bg-purple-950/25 hover:bg-purple-900/35 text-purple-200 hover:text-white border border-purple-500/30 hover:border-purple-500/60 font-medium'
                     } ${
@@ -277,7 +320,7 @@ export const AppLayout: React.FC = () => {
                     <div className="flex items-center gap-2">
                       <Shield
                         className={`w-4 h-4 shrink-0 transition-transform group-hover:scale-110 ${
-                          location.pathname.startsWith('/admin') ? 'text-purple-300' : 'text-purple-400'
+                          isAdminPathActive ? 'text-purple-300' : 'text-purple-400'
                         }`}
                       />
                       {!isCollapsed && <span className="font-semibold tracking-wide">Admin Console</span>}
@@ -395,111 +438,173 @@ export const AppLayout: React.FC = () => {
                         />
                         <span>Workspace Maintenance</span>
                       </Link>
+                    </div>
+                  )}
+                </div>
+              )}
 
-                      {user?.roles?.includes('ROLE_DEV_ADMIN') && (
-                        <>
-                          <Link
-                            to="/admin/logs"
-                            className={`w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
-                              location.pathname === '/admin/logs'
-                                ? 'bg-purple-500/20 text-purple-200 border border-purple-500/40 font-semibold shadow-sm'
-                                : 'text-muted-foreground hover:text-foreground hover:bg-surface-raised/60'
-                            }`}
-                            title="Application Log Explorer"
-                          >
-                            <Terminal
-                              className={`w-3.5 h-3.5 shrink-0 ${
-                                location.pathname === '/admin/logs' ? 'text-purple-400' : 'text-muted-foreground'
-                              }`}
-                            />
-                            <span>Application Log Explorer</span>
-                          </Link>
+              {/* Dev Admin Console - ONLY visible when user has role ROLE_DEV_ADMIN */}
+              {user?.roles?.includes('ROLE_DEV_ADMIN') && (
+                <div className="pb-2.5 mb-2.5 border-b border-border/60">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (isCollapsed) {
+                        setIsCollapsed(false);
+                        setIsDevAdminExpanded(true);
+                      } else {
+                        setIsDevAdminExpanded((prev) => !prev);
+                      }
+                    }}
+                    className={`w-full flex items-center justify-between rounded-xl transition-all shadow-sm group cursor-pointer ${
+                      isDevAdminPathActive
+                        ? 'bg-gradient-to-r from-cyan-900/60 via-cyan-800/50 to-teal-900/50 text-white border border-cyan-400/70 shadow-[0_4px_16px_-4px_rgba(6,182,212,0.4)] ring-1 ring-cyan-300/40 font-semibold'
+                        : 'bg-cyan-950/25 hover:bg-cyan-900/35 text-cyan-200 hover:text-white border border-cyan-500/30 hover:border-cyan-500/60 font-medium'
+                    } ${
+                      isCollapsed ? 'p-2.5 justify-center text-xs' : 'px-3 py-2 text-xs'
+                    }`}
+                    title="Dev Admin Console"
+                    aria-label="Dev Admin Console"
+                    aria-expanded={isDevAdminExpanded}
+                  >
+                    <div className="flex items-center gap-2">
+                      <Terminal
+                        className={`w-4 h-4 shrink-0 transition-transform group-hover:scale-110 ${
+                          isDevAdminPathActive ? 'text-cyan-300' : 'text-cyan-400'
+                        }`}
+                      />
+                      {!isCollapsed && <span className="font-semibold tracking-wide">Dev Admin Console</span>}
+                    </div>
+                    {!isCollapsed && (
+                      <ChevronDown
+                        className={`w-3.5 h-3.5 transition-transform duration-200 text-cyan-300/80 group-hover:text-white ${
+                          isDevAdminExpanded ? 'transform rotate-180' : ''
+                        }`}
+                      />
+                    )}
+                  </button>
 
-                          <Link
-                            to="/admin/metrics"
-                            className={`w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
-                              location.pathname === '/admin/metrics'
-                                ? 'bg-purple-500/20 text-purple-200 border border-purple-500/40 font-semibold shadow-sm'
-                                : 'text-muted-foreground hover:text-foreground hover:bg-surface-raised/60'
-                            }`}
-                            title="System Health & Metrics"
-                          >
-                            <Activity
-                              className={`w-3.5 h-3.5 shrink-0 ${
-                                location.pathname === '/admin/metrics' ? 'text-purple-400' : 'text-muted-foreground'
-                              }`}
-                            />
-                            <span>System Health & Metrics</span>
-                          </Link>
-                          <Link
-                            to="/admin/incidents"
-                            className={`w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
-                              location.pathname === '/admin/incidents'
-                                ? 'bg-amber-500/20 text-amber-200 border border-amber-500/40 font-semibold shadow-sm'
-                                : 'text-muted-foreground hover:text-foreground hover:bg-surface-raised/60'
-                            }`}
-                            title="Incident Center"
-                          >
-                            <ShieldAlert
-                              className={`w-3.5 h-3.5 shrink-0 ${
-                                location.pathname === '/admin/incidents' ? 'text-amber-400' : 'text-muted-foreground'
-                              }`}
-                            />
-                            <span>Incident Center</span>
-                          </Link>
+                  {/* Sub-options under Dev Admin Console */}
+                  {isDevAdminExpanded && !isCollapsed && (
+                    <div className="mt-1.5 space-y-1 pl-1">
+                      <Link
+                        to="/admin/logs"
+                        className={`w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
+                          location.pathname === '/admin/logs'
+                            ? 'bg-cyan-500/20 text-cyan-200 border border-cyan-500/40 font-semibold shadow-sm'
+                            : 'text-muted-foreground hover:text-foreground hover:bg-surface-raised/60'
+                        }`}
+                        title="Application Log Explorer"
+                      >
+                        <Terminal
+                          className={`w-3.5 h-3.5 shrink-0 ${
+                            location.pathname === '/admin/logs' ? 'text-cyan-400' : 'text-muted-foreground'
+                          }`}
+                        />
+                        <span>Application Log Explorer</span>
+                      </Link>
 
-                          <Link
-                            to="/admin/dlq"
-                            className={`w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
-                              location.pathname === '/admin/dlq'
-                                ? 'bg-rose-500/20 text-rose-200 border border-rose-500/40 font-semibold shadow-sm'
-                                : 'text-muted-foreground hover:text-foreground hover:bg-surface-raised/60'
-                            }`}
-                            title="DLQ Replay Center"
-                          >
-                            <Inbox
-                              className={`w-3.5 h-3.5 shrink-0 ${
-                                location.pathname === '/admin/dlq' ? 'text-rose-400' : 'text-muted-foreground'
-                              }`}
-                            />
-                            <span>DLQ Replay Center</span>
-                          </Link>
+                      <Link
+                        to="/admin/metrics"
+                        className={`w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
+                          location.pathname === '/admin/metrics'
+                            ? 'bg-teal-500/20 text-teal-200 border border-teal-500/40 font-semibold shadow-sm'
+                            : 'text-muted-foreground hover:text-foreground hover:bg-surface-raised/60'
+                        }`}
+                        title="System Health & Metrics"
+                      >
+                        <Activity
+                          className={`w-3.5 h-3.5 shrink-0 ${
+                            location.pathname === '/admin/metrics' ? 'text-teal-400' : 'text-muted-foreground'
+                          }`}
+                        />
+                        <span>System Health & Metrics</span>
+                      </Link>
 
-                          <Link
-                            to="/admin/grafana"
-                            className={`w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
-                              location.pathname === '/admin/grafana'
-                                ? 'bg-indigo-500/20 text-indigo-200 border border-indigo-500/40 font-semibold shadow-sm'
-                                : 'text-muted-foreground hover:text-foreground hover:bg-surface-raised/60'
-                            }`}
-                            title="Grafana Operational Console"
-                          >
-                            <LineChart
-                              className={`w-3.5 h-3.5 shrink-0 ${
-                                location.pathname === '/admin/grafana' ? 'text-indigo-400' : 'text-muted-foreground'
-                              }`}
-                            />
-                            <span>Grafana Console</span>
-                          </Link>
+                      <Link
+                        to="/admin/incidents"
+                        className={`w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
+                          location.pathname === '/admin/incidents'
+                            ? 'bg-amber-500/20 text-amber-200 border border-amber-500/40 font-semibold shadow-sm'
+                            : 'text-muted-foreground hover:text-foreground hover:bg-surface-raised/60'
+                        }`}
+                        title="Incident Center"
+                      >
+                        <ShieldAlert
+                          className={`w-3.5 h-3.5 shrink-0 ${
+                            location.pathname === '/admin/incidents' ? 'text-amber-400' : 'text-muted-foreground'
+                          }`}
+                        />
+                        <span>Incident Center</span>
+                      </Link>
 
-                          <Link
-                            to="/admin/rabbitmq"
-                            className={`w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
-                              location.pathname === '/admin/rabbitmq'
-                                ? 'bg-amber-500/20 text-amber-200 border border-amber-500/40 font-semibold shadow-sm'
-                                : 'text-muted-foreground hover:text-foreground hover:bg-surface-raised/60'
-                            }`}
-                            title="RabbitMQ Management Console"
-                          >
-                            <Layers
-                              className={`w-3.5 h-3.5 shrink-0 ${
-                                location.pathname === '/admin/rabbitmq' ? 'text-amber-400' : 'text-muted-foreground'
-                              }`}
-                            />
-                            <span>RabbitMQ Console</span>
-                          </Link>
-                        </>
-                      )}
+                      <Link
+                        to="/admin/dlq"
+                        className={`w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
+                          location.pathname === '/admin/dlq'
+                            ? 'bg-rose-500/20 text-rose-200 border border-rose-500/40 font-semibold shadow-sm'
+                            : 'text-muted-foreground hover:text-foreground hover:bg-surface-raised/60'
+                        }`}
+                        title="DLQ Replay Center"
+                      >
+                        <Inbox
+                          className={`w-3.5 h-3.5 shrink-0 ${
+                            location.pathname === '/admin/dlq' ? 'text-rose-400' : 'text-muted-foreground'
+                          }`}
+                        />
+                        <span>DLQ Replay Center</span>
+                      </Link>
+
+                      <Link
+                        to="/admin/grafana"
+                        className={`w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
+                          location.pathname === '/admin/grafana'
+                            ? 'bg-orange-500/20 text-orange-200 border border-orange-500/40 font-semibold shadow-sm'
+                            : 'text-muted-foreground hover:text-foreground hover:bg-surface-raised/60'
+                        }`}
+                        title="Grafana Operational Console"
+                      >
+                        <LineChart
+                          className={`w-3.5 h-3.5 shrink-0 ${
+                            location.pathname === '/admin/grafana' ? 'text-orange-400' : 'text-muted-foreground'
+                          }`}
+                        />
+                        <span>Grafana Console</span>
+                      </Link>
+
+                      <Link
+                        to="/admin/rabbitmq"
+                        className={`w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
+                          location.pathname === '/admin/rabbitmq'
+                            ? 'bg-amber-500/20 text-amber-200 border border-amber-500/40 font-semibold shadow-sm'
+                            : 'text-muted-foreground hover:text-foreground hover:bg-surface-raised/60'
+                        }`}
+                        title="RabbitMQ Management Console"
+                      >
+                        <Layers
+                          className={`w-3.5 h-3.5 shrink-0 ${
+                            location.pathname === '/admin/rabbitmq' ? 'text-amber-400' : 'text-muted-foreground'
+                          }`}
+                        />
+                        <span>RabbitMQ Console</span>
+                      </Link>
+
+                      <Link
+                        to="/admin/portainer"
+                        className={`w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
+                          location.pathname === '/admin/portainer'
+                            ? 'bg-sky-500/20 text-sky-200 border border-sky-500/40 font-semibold shadow-sm'
+                            : 'text-muted-foreground hover:text-foreground hover:bg-surface-raised/60'
+                        }`}
+                        title="Portainer Docker Fleet Management"
+                      >
+                        <Box
+                          className={`w-3.5 h-3.5 shrink-0 ${
+                            location.pathname === '/admin/portainer' ? 'text-sky-400' : 'text-muted-foreground'
+                          }`}
+                        />
+                        <span>Docker Management</span>
+                      </Link>
                     </div>
                   )}
                 </div>
@@ -716,10 +821,10 @@ export const AppLayout: React.FC = () => {
               {location.pathname.startsWith('/admin') ? (
                 <>
                   <Link
-                    to="/admin/projects"
+                    to={isDevAdminPathActive ? '/admin/logs' : '/admin/projects'}
                     className="text-muted-foreground hover:text-foreground transition-colors font-medium"
                   >
-                    Admin Console
+                    {isDevAdminPathActive ? 'Dev Admin Console' : 'Admin Console'}
                   </Link>
                   <span className="text-border">/</span>
                   <span className="text-foreground font-semibold">
@@ -731,12 +836,22 @@ export const AppLayout: React.FC = () => {
                       ? 'Dispatch Queue'
                       : location.pathname.includes('/admin/audit')
                       ? 'Audit Log Explorer'
-                      : location.pathname.includes('/admin/logs')
-                      ? 'Application Log Explorer'
                       : location.pathname.includes('/admin/maintenance')
                       ? 'Workspace Maintenance'
+                      : location.pathname.includes('/admin/logs')
+                      ? 'Application Log Explorer'
                       : location.pathname.includes('/admin/metrics')
                       ? 'System Health & Metrics'
+                      : location.pathname.includes('/admin/incidents')
+                      ? 'Incident Center'
+                      : location.pathname.includes('/admin/dlq')
+                      ? 'DLQ Replay Center'
+                      : location.pathname.includes('/admin/grafana')
+                      ? 'Grafana Console'
+                      : location.pathname.includes('/admin/rabbitmq')
+                      ? 'RabbitMQ Console'
+                      : location.pathname.includes('/admin/portainer')
+                      ? 'Docker Management'
                       : 'User Directory'}
                   </span>
                 </>
@@ -1006,6 +1121,9 @@ export const AppLayout: React.FC = () => {
                           </Link>
                           {user.roles?.includes('ROLE_DEV_ADMIN') && (
                             <>
+                              <div className="pt-2 px-2.5 py-1 text-[10px] font-mono font-semibold uppercase tracking-wider text-muted-foreground border-t border-border/40 mt-1">
+                                Dev Admin Console
+                              </div>
                               <Link
                                 to="/admin/logs"
                                 onClick={() => setIsUserMenuOpen(false)}
@@ -1029,6 +1147,18 @@ export const AppLayout: React.FC = () => {
                                   <span>System Health & Metrics</span>
                                 </div>
                                 <span className="text-[10px] font-mono text-muted-foreground/60 group-hover:text-muted-foreground">Actuator</span>
+                              </Link>
+                              <Link
+                                to="/admin/portainer"
+                                onClick={() => setIsUserMenuOpen(false)}
+                                className="flex items-center justify-between px-2.5 py-2 rounded-xl text-xs text-muted-foreground hover:text-foreground hover:bg-surface-raised/80 transition-colors group"
+                                title="Portainer Docker Fleet Management"
+                              >
+                                <div className="flex items-center gap-2.5">
+                                  <Box className="w-4 h-4 text-muted-foreground group-hover:text-sky-400 transition-colors" />
+                                  <span>Docker Management</span>
+                                </div>
+                                <span className="text-[10px] font-mono text-muted-foreground/60 group-hover:text-muted-foreground">Fleet</span>
                               </Link>
                             </>
                           )}

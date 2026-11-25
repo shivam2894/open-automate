@@ -405,7 +405,24 @@ public class TestCaseService {
     private TestCaseSummaryResponse toSummaryResponse(TestCase tc, Set<String> objectIds) {
         boolean isValid = false;
         try {
-            isValid = validationService.validate(tc, objectIds).isValid();
+            boolean hasUnassociatedUpload = false;
+            if (tc.getSteps() != null) {
+                for (TestStep step : tc.getSteps()) {
+                    if (step.getAction() == com.openautomate.model.ActionType.UPLOAD_FILE) {
+                        Map<String, Object> p = step.getParameters() != null ? step.getParameters() : Collections.emptyMap();
+                        boolean isClear = Boolean.parseBoolean(String.valueOf(p.get("clear")));
+                        Object upFp = p.get("filePath");
+                        Object upFps = p.get("filePaths");
+                        boolean hasUpFp = upFp != null && !String.valueOf(upFp).isBlank();
+                        boolean hasUpFps = upFps instanceof List<?> upList && !upList.isEmpty();
+                        if (!isClear && (!hasUpFp && !hasUpFps)) {
+                            hasUnassociatedUpload = true;
+                            break;
+                        }
+                    }
+                }
+            }
+            isValid = validationService.validate(tc, objectIds).isValid() && !hasUnassociatedUpload;
         } catch (Exception e) {
             log.warn("Failed to validate test case {} for summary view: {}", tc.getId(), e.getMessage());
         }

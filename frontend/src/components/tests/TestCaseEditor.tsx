@@ -18,6 +18,7 @@ import {
   Database,
   Wand2,
   Table,
+  Upload,
 } from 'lucide-react';
 import { api, ApiClientError } from '../../api/client';
 import {
@@ -32,6 +33,7 @@ import {
   DatasetMetadata,
   DatasetVariableMapping,
   DatasetGridResponse,
+  ProjectResource,
 } from '../../types';
 import { ValidationResultsPanel } from './ValidationResultsPanel';
 import { ConfirmModal } from '../common/ConfirmModal';
@@ -178,6 +180,8 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
   // Data Provider State
   const [dataProvider, setDataProvider] = useState<DataProviderConfig | null>(null);
   const [availableDatasets, setAvailableDatasets] = useState<DatasetMetadata[]>([]);
+  const [projectResources, setProjectResources] = useState<ProjectResource[]>([]);
+  const [isUploadingResource, setIsUploadingResource] = useState(false);
   const [datasetMappings, setDatasetMappings] = useState<DatasetVariableMapping[]>([]);
   const [datasetPreviewGrid, setDatasetPreviewGrid] = useState<DatasetGridResponse | null>(null);
   const [isDataProviderExpanded, setIsDataProviderExpanded] = useState(false);
@@ -223,6 +227,45 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
       console.error('Failed to load project datasets', err);
     } finally {
       setIsLoadingDatasets(false);
+    }
+  };
+
+  // 1c. Fetch available test resources for file upload steps
+  const fetchResources = async () => {
+    try {
+      const data = await api.listProjectResources(projectId);
+      setProjectResources(data);
+    } catch (err: unknown) {
+      console.error('Failed to load project resources', err);
+    }
+  };
+
+  const handleQuickResourceUpload = async (e: React.ChangeEvent<HTMLInputElement>, stepIdx: number, isMulti = false) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setIsUploadingResource(true);
+    try {
+      const res = await api.uploadProjectResource(projectId, file);
+      await fetchResources();
+      const currentStep = steps[stepIdx];
+      if (isMulti) {
+        const existing = Array.isArray(currentStep.parameters?.filePaths) ? [...currentStep.parameters.filePaths] : [];
+        if (!existing.includes(res.relativePath)) {
+          existing.push(res.relativePath);
+        }
+        handleUpdateStep(stepIdx, {
+          parameters: { ...currentStep.parameters, filePaths: existing, filePath: undefined },
+        });
+      } else {
+        handleUpdateStep(stepIdx, {
+          parameters: { ...currentStep.parameters, filePath: res.relativePath, filePaths: undefined },
+        });
+      }
+    } catch (err) {
+      console.error('Failed to quick upload resource', err);
+    } finally {
+      setIsUploadingResource(false);
+      e.target.value = '';
     }
   };
 
@@ -354,6 +397,7 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
   useEffect(() => {
     fetchObjects();
     fetchDatasets();
+    fetchResources();
     if (testCaseId) {
       fetchTestCase(testCaseId);
     } else {
@@ -501,9 +545,33 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
     });
   };
 
+  const clearStepWarning = (stepNumber: number) => {
+    if (!validationResult) return;
+    const remainingIssues = (validationResult.issues || []).filter(
+      (i) => !(i.stepIndex === stepNumber && i.field?.startsWith('parameters.filePath'))
+    );
+    const errCount = remainingIssues.filter((i) => i.severity === 'ERROR').length;
+    const warnCount = remainingIssues.filter((i) => i.severity === 'WARNING').length;
+    setValidationResult({
+      ...validationResult,
+      valid: errCount === 0,
+      errorCount: errCount,
+      warningCount: warnCount,
+      issues: remainingIssues,
+    });
+  };
+
   const normalizeStepsForPayload = (rawSteps: TestStep[]): TestStep[] => {
     return rawSteps.map((s) => {
       const params = { ...(s.parameters || {}) };
+      if (s.action === 'UPLOAD_FILE') {
+        const hasFp = typeof params.filePath === 'string' && params.filePath.trim() !== '';
+        const hasFps = Array.isArray(params.filePaths) && params.filePaths.length > 0;
+        const isClr = Boolean(params.clear);
+        if (hasFp || hasFps || isClr) {
+          delete params.unassociated;
+        }
+      }
       if (s.action === 'EXPAND_TREE_NODE' || s.action === 'SELECT_TREE_NODE') {
         if (typeof params.nodePath === 'string') {
           const val = params.nodePath.trim();
@@ -1888,10 +1956,15 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                                 name={`upload-mode-${step.id}`}
                                 checked={!step.parameters?.clear && !Array.isArray(step.parameters?.filePaths)}
                                 onChange={() => {
-                                  const { clear, filePaths, ...rest } = step.parameters || {};
-                                  handleUpdateStep(idx, {
-                                    parameters: { ...rest, filePath: step.parameters?.filePath || '' },
-                                  });
+                                  const { clear, filePaths, unassociated, ...rest } = step.parameters || {};
+                                  const fp = step.parameters?.filePath || '';
+                                  const newParams: Record<string, any> = { ...rest, filePath: fp };
+                                  if (fp.trim()) {
+                                    clearStepWarning(idx + 1);
+                                  } else if (step.parameters?.recordedFileName) {
+                                    newParams.unassociated = true;
+                                  }
+                                  handleUpdateStep(idx, { parameters: newParams });
                                 }}
                                 className="accent-brand-500"
                               />
@@ -1903,11 +1976,15 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                                 name={`upload-mode-${step.id}`}
                                 checked={!step.parameters?.clear && Array.isArray(step.parameters?.filePaths)}
                                 onChange={() => {
-                                  const { clear, filePath, ...rest } = step.parameters || {};
+                                  const { clear, filePath, unassociated, ...rest } = step.parameters || {};
                                   const initialPaths = filePath ? [filePath] : [];
-                                  handleUpdateStep(idx, {
-                                    parameters: { ...rest, filePaths: initialPaths },
-                                  });
+                                  const newParams: Record<string, any> = { ...rest, filePaths: initialPaths };
+                                  if (initialPaths.length > 0) {
+                                    clearStepWarning(idx + 1);
+                                  } else if (step.parameters?.recordedFileName || step.parameters?.recordedFileNames) {
+                                    newParams.unassociated = true;
+                                  }
+                                  handleUpdateStep(idx, { parameters: newParams });
                                 }}
                                 className="accent-brand-500"
                               />
@@ -1919,10 +1996,11 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                                 name={`upload-mode-${step.id}`}
                                 checked={Boolean(step.parameters?.clear)}
                                 onChange={() => {
-                                  const { filePath, filePaths, ...rest } = step.parameters || {};
+                                  const { filePath, filePaths, unassociated, ...rest } = step.parameters || {};
                                   handleUpdateStep(idx, {
                                     parameters: { ...rest, clear: true },
                                   });
+                                  clearStepWarning(idx + 1);
                                 }}
                                 className="accent-brand-500"
                               />
@@ -1931,16 +2009,62 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                           </div>
 
                           {!step.parameters?.clear && !Array.isArray(step.parameters?.filePaths) && (
-                            <div>
-                              <span className="text-[10px] text-slate-400">File Path (relative to resources/):</span>
+                            <div className="space-y-1.5">
+                              <div className="flex items-center justify-between">
+                                <span className="text-[10px] text-slate-400">File Path (relative to resources/):</span>
+                                <label className="flex items-center gap-1 text-[10px] text-brand-400 hover:text-brand-300 cursor-pointer">
+                                  <Upload className="w-3 h-3" />
+                                  <span>{isUploadingResource ? 'Uploading...' : '+ Upload New File'}</span>
+                                  <input
+                                    type="file"
+                                    className="hidden"
+                                    onChange={(e) => handleQuickResourceUpload(e, idx, false)}
+                                  />
+                                </label>
+                              </div>
+
+                              {projectResources.length > 0 && (
+                                <select
+                                  value={step.parameters?.filePath || ''}
+                                  onChange={(e) => {
+                                    if (e.target.value !== '__custom__') {
+                                      const newPath = e.target.value;
+                                      const { unassociated, ...rest } = step.parameters || {};
+                                      const newParams: Record<string, any> = { ...rest, filePath: newPath };
+                                      if (newPath.trim()) {
+                                        clearStepWarning(idx + 1);
+                                      } else if (step.parameters?.recordedFileName) {
+                                        newParams.unassociated = true;
+                                      }
+                                      handleUpdateStep(idx, { parameters: newParams });
+                                    }
+                                  }}
+                                  className="w-full px-2.5 py-1.5 bg-slate-900 border border-slate-700 rounded-lg text-xs text-white focus:outline-none focus:border-brand-500"
+                                >
+                                  <option value="">-- Choose from Project Resources ({projectResources.length} files) --</option>
+                                  {projectResources.map((res) => (
+                                    <option key={res.relativePath} value={res.relativePath}>
+                                      {res.relativePath} ({res.size < 1024 * 1024 ? `${(res.size / 1024).toFixed(1)} KB` : `${(res.size / (1024 * 1024)).toFixed(2)} MB`})
+                                    </option>
+                                  ))}
+                                  <option value="__custom__">-- Or enter custom path / variable below --</option>
+                                </select>
+                              )}
+
                               <input
                                 type="text"
                                 value={step.parameters?.filePath ?? ''}
-                                onChange={(e) =>
-                                  handleUpdateStep(idx, {
-                                    parameters: { ...step.parameters, filePath: e.target.value },
-                                  })
-                                }
+                                onChange={(e) => {
+                                  const newPath = e.target.value;
+                                  const { unassociated, ...rest } = step.parameters || {};
+                                  const newParams: Record<string, any> = { ...rest, filePath: newPath };
+                                  if (newPath.trim()) {
+                                    clearStepWarning(idx + 1);
+                                  } else if (step.parameters?.recordedFileName) {
+                                    newParams.unassociated = true;
+                                  }
+                                  handleUpdateStep(idx, { parameters: newParams });
+                                }}
                                 placeholder="documents/sample.pdf or ${filePath}"
                                 className="w-full px-3 py-1.5 bg-slate-900 border border-slate-700 rounded-lg text-xs font-mono text-white placeholder-slate-600 focus:outline-none focus:border-brand-500"
                               />
@@ -1948,16 +2072,61 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                           )}
 
                           {!step.parameters?.clear && Array.isArray(step.parameters?.filePaths) && (
-                            <div>
-                              <span className="text-[10px] text-slate-400">File Paths (one per line or comma-separated):</span>
+                            <div className="space-y-1.5">
+                              <div className="flex items-center justify-between">
+                                <span className="text-[10px] text-slate-400">File Paths (one per line or comma-separated):</span>
+                                <label className="flex items-center gap-1 text-[10px] text-brand-400 hover:text-brand-300 cursor-pointer">
+                                  <Upload className="w-3 h-3" />
+                                  <span>{isUploadingResource ? 'Uploading...' : '+ Upload New File'}</span>
+                                  <input
+                                    type="file"
+                                    className="hidden"
+                                    onChange={(e) => handleQuickResourceUpload(e, idx, true)}
+                                  />
+                                </label>
+                              </div>
+
+                              {projectResources.length > 0 && (
+                                <select
+                                  value=""
+                                  onChange={(e) => {
+                                    const val = e.target.value;
+                                    if (val && val !== '__custom__') {
+                                      const currentPaths = Array.isArray(step.parameters?.filePaths) ? [...step.parameters.filePaths] : [];
+                                      if (!currentPaths.includes(val)) {
+                                        currentPaths.push(val);
+                                        const { unassociated, ...rest } = step.parameters || {};
+                                        handleUpdateStep(idx, {
+                                          parameters: { ...rest, filePaths: currentPaths },
+                                        });
+                                        clearStepWarning(idx + 1);
+                                      }
+                                    }
+                                  }}
+                                  className="w-full px-2.5 py-1.5 bg-slate-900 border border-slate-700 rounded-lg text-xs text-white focus:outline-none focus:border-brand-500"
+                                >
+                                  <option value="">+ Add file from Project Resources...</option>
+                                  {projectResources.map((res) => (
+                                    <option key={res.relativePath} value={res.relativePath}>
+                                      {res.relativePath} ({res.size < 1024 * 1024 ? `${(res.size / 1024).toFixed(1)} KB` : `${(res.size / (1024 * 1024)).toFixed(2)} MB`})
+                                    </option>
+                                  ))}
+                                </select>
+                              )}
+
                               <textarea
                                 rows={2}
                                 value={(step.parameters?.filePaths || []).join('\n')}
                                 onChange={(e) => {
                                   const lines = e.target.value.split(/[\n,]/).map(s => s.trim()).filter(Boolean);
-                                  handleUpdateStep(idx, {
-                                    parameters: { ...step.parameters, filePaths: lines },
-                                  });
+                                  const { unassociated, ...rest } = step.parameters || {};
+                                  const newParams: Record<string, any> = { ...rest, filePaths: lines };
+                                  if (lines.length > 0) {
+                                    clearStepWarning(idx + 1);
+                                  } else if (step.parameters?.recordedFileName || step.parameters?.recordedFileNames) {
+                                    newParams.unassociated = true;
+                                  }
+                                  handleUpdateStep(idx, { parameters: newParams });
                                 }}
                                 placeholder="documents/file1.pdf&#10;documents/file2.pdf"
                                 className="w-full px-3 py-1.5 bg-slate-900 border border-slate-700 rounded-lg text-xs font-mono text-white placeholder-slate-600 focus:outline-none focus:border-brand-500"
@@ -3833,9 +4002,44 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
 
                       {step.action === 'SELECT_FILE_CHOOSER' && (
                         <div className="space-y-2">
-                          <label className="block text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
-                            Project Resource File Path(s)
-                          </label>
+                          <div className="flex items-center justify-between">
+                            <label className="block text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
+                              Project Resource File Path(s)
+                            </label>
+                            <label className="flex items-center gap-1 text-[10px] text-brand-400 hover:text-brand-300 cursor-pointer">
+                              <Upload className="w-3 h-3" />
+                              <span>{isUploadingResource ? 'Uploading...' : '+ Upload New File'}</span>
+                              <input
+                                type="file"
+                                className="hidden"
+                                onChange={(e) => handleQuickResourceUpload(e, idx, false)}
+                              />
+                            </label>
+                          </div>
+
+                          {projectResources.length > 0 && (
+                            <select
+                              value={step.parameters?.filePath || ''}
+                              onChange={(e) => {
+                                const val = e.target.value;
+                                if (val && val !== '__custom__') {
+                                  handleUpdateStep(idx, {
+                                    parameters: { ...step.parameters, filePath: val, filePaths: undefined },
+                                  });
+                                }
+                              }}
+                              className="w-full px-2.5 py-1.5 bg-slate-900 border border-slate-700 rounded-lg text-xs text-white focus:outline-none focus:border-brand-500"
+                            >
+                              <option value="">-- Choose from Project Resources ({projectResources.length} files) --</option>
+                              {projectResources.map((res) => (
+                                <option key={res.relativePath} value={res.relativePath}>
+                                  {res.relativePath} ({res.size < 1024 * 1024 ? `${(res.size / 1024).toFixed(1)} KB` : `${(res.size / (1024 * 1024)).toFixed(2)} MB`})
+                                </option>
+                              ))}
+                              <option value="__custom__">-- Or enter custom path / variable below --</option>
+                            </select>
+                          )}
+
                           <input
                             type="text"
                             value={
@@ -4936,7 +5140,7 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
         onClose={() => setActiveExecutionId(null)}
         onReRun={(_tcId, prevExec) => {
           let rerunSettings = executionSettings;
-          if (prevExec && (prevExec.traceMode || prevExec.screenshotOnFailure !== undefined)) {
+          if (prevExec && (prevExec.traceMode || prevExec.screenshotOnFailure !== undefined || prevExec.recordVideo !== undefined)) {
             rerunSettings = {
               captureScreenshotsOnFailure: prevExec.screenshotOnFailure !== false,
               captureScreenshotsBeforeStep: Boolean(prevExec.screenshotBeforeStep),
@@ -4944,6 +5148,10 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
               captureFullPageScreenshots: Boolean(prevExec.fullPageScreenshot),
               traceRecordingMode: prevExec.traceMode || 'ON_FAILURE',
               browserEngine: prevExec.browser || executionSettings.browserEngine || 'CHROMIUM',
+              recordVideo: prevExec.recordVideo !== undefined ? Boolean(prevExec.recordVideo) : Boolean(executionSettings.recordVideo),
+              captureConsoleLogs: prevExec.captureConsoleLogs !== undefined ? Boolean(prevExec.captureConsoleLogs) : Boolean(executionSettings.captureConsoleLogs),
+              distributed: prevExec.distributed !== undefined ? Boolean(prevExec.distributed) : Boolean(executionSettings.distributed),
+              gitRevision: prevExec.gitCommitSha || executionSettings.gitRevision,
             };
           }
           handleExecuteCurrent(rerunSettings);

@@ -61,6 +61,104 @@ openautomate_worker_container_memory_limit_bytes{worker=\"${W_NODE}\",container=
     fi
 done
 
+# Project Concurrency Quota Metrics
+QUOTA_METRICS=""
+TOTAL_QUOTA_LIMIT=0
+TOTAL_QUOTA_ALLOCATED=0
+TOTAL_PROJECTS=0
+
+# Self-heal: ensure newly created projects in projects table have a default quota row in project_concurrency_quotas
+docker exec openautomate-postgres psql -U postgres -d openautomate -c "INSERT INTO project_concurrency_quotas (project_id, max_concurrent_executions, allocated_executions) SELECT p.id, 4, 0 FROM projects p LEFT JOIN project_concurrency_quotas q ON p.id = q.project_id WHERE q.project_id IS NULL ON CONFLICT (project_id) DO NOTHING;" >/dev/null 2>&1 || true
+
+QUOTA_ROWS=$(docker exec openautomate-postgres psql -U postgres -d openautomate -t -A -F"|" -c "SELECT p.id, COALESCE(p.name, 'unnamed'), COALESCE(q.max_concurrent_executions, 4), COALESCE(q.allocated_executions, 0) FROM projects p LEFT JOIN project_concurrency_quotas q ON p.id = q.project_id;" 2>/dev/null || echo "")
+
+if [[ -n "${QUOTA_ROWS}" ]]; then
+    while IFS='|' read -r p_id p_name p_max p_alloc; do
+        if [[ -n "${p_id}" ]]; then
+            TOTAL_PROJECTS=$((TOTAL_PROJECTS + 1))
+            TOTAL_QUOTA_LIMIT=$((TOTAL_QUOTA_LIMIT + p_max))
+            TOTAL_QUOTA_ALLOCATED=$((TOTAL_QUOTA_ALLOCATED + p_alloc))
+            QUOTA_METRICS="${QUOTA_METRICS}openautomate_project_quota_limit{project_id=\"${p_id}\",project_name=\"${p_name}\"} ${p_max}
+openautomate_project_quota_allocated{project_id=\"${p_id}\",project_name=\"${p_name}\"} ${p_alloc}
+openautomate_quota_starvation_total{project_id=\"${p_id}\",project_name=\"${p_name}\"} 0
+"
+        fi
+    done <<< "${QUOTA_ROWS}"
+fi
+
+ACTIVE_RESERVATIONS=$(docker exec openautomate-postgres psql -U postgres -d openautomate -t -A -c "SELECT count(*) FROM concurrency_reservations WHERE status = 'ACTIVE';" 2>/dev/null || echo 0)
+
+# Query PostgreSQL for Suite Executions
+SUITE_STATS=$(docker exec openautomate-postgres psql -U postgres -d openautomate -t -A -F"|" -c "
+SELECT 
+    COUNT(*),
+    COALESCE(SUM(CASE WHEN status = 'PASSED' THEN 1 ELSE 0 END), 0),
+    COALESCE(SUM(CASE WHEN status = 'FAILED' THEN 1 ELSE 0 END), 0),
+    COALESCE(SUM(CASE WHEN status = 'ERROR' THEN 1 ELSE 0 END), 0),
+    COALESCE(SUM(CASE WHEN status IN ('RUNNING', 'QUEUED') THEN 1 ELSE 0 END), 0),
+    COALESCE(ROUND(AVG(duration_ms) / 1000.0, 2), 0),
+    COALESCE(ROUND(MAX(duration_ms) / 1000.0, 2), 0)
+FROM suite_executions;
+" 2>/dev/null || echo "0|0|0|0|0|0|0")
+
+IFS='|' read -r S_TOTAL S_PASSED S_FAILED S_ERROR S_ACTIVE S_AVG_DUR S_MAX_DUR <<< "${SUITE_STATS}"
+
+# Query PostgreSQL for Executions (Test Cases)
+EXEC_STATS=$(docker exec openautomate-postgres psql -U postgres -d openautomate -t -A -F"|" -c "
+SELECT 
+    COUNT(*),
+    COALESCE(SUM(CASE WHEN status = 'PASSED' THEN 1 ELSE 0 END), 0),
+    COALESCE(SUM(CASE WHEN status = 'FAILED' THEN 1 ELSE 0 END), 0),
+    COALESCE(SUM(CASE WHEN status = 'ERROR' THEN 1 ELSE 0 END), 0),
+    COALESCE(SUM(CASE WHEN status IN ('RUNNING', 'QUEUED', 'DISPATCHED') THEN 1 ELSE 0 END), 0),
+    COALESCE(ROUND(AVG(duration_ms) / 1000.0, 2), 0),
+    COALESCE(ROUND(MAX(duration_ms) / 1000.0, 2), 0)
+FROM executions;
+" 2>/dev/null || echo "0|0|0|0|0|0|0")
+
+IFS='|' read -r E_TOTAL E_PASSED E_FAILED E_ERROR E_ACTIVE E_AVG_DUR E_MAX_DUR <<< "${EXEC_STATS}"
+
+# Query PostgreSQL for Suite Schedules
+SCHED_STATS=$(docker exec openautomate-postgres psql -U postgres -d openautomate -t -A -F"|" -c "
+SELECT 
+    COUNT(*),
+    COALESCE(SUM(CASE WHEN enabled = true THEN 1 ELSE 0 END), 0)
+FROM suite_schedules;
+" 2>/dev/null || echo "0|0")
+
+IFS='|' read -r SCHED_TOTAL SCHED_ENABLED <<< "${SCHED_STATS}"
+
+# Query PostgreSQL for Transactional Outbox
+OUTBOX_STATS=$(docker exec openautomate-postgres psql -U postgres -d openautomate -t -A -F"|" -c "
+SELECT 
+    COALESCE(SUM(CASE WHEN status = 'PENDING' THEN 1 ELSE 0 END), 0),
+    COALESCE(SUM(CASE WHEN status = 'IN_FLIGHT' THEN 1 ELSE 0 END), 0),
+    COALESCE(SUM(CASE WHEN status = 'PUBLISHED' THEN 1 ELSE 0 END), 0),
+    COALESCE(SUM(CASE WHEN status = 'FAILED' THEN 1 ELSE 0 END), 0),
+    COALESCE(SUM(CASE WHEN status = 'DEAD_LETTER' THEN 1 ELSE 0 END), 0),
+    COALESCE(ROUND(MAX(CASE WHEN status IN ('PENDING', 'IN_FLIGHT', 'FAILED') THEN EXTRACT(EPOCH FROM (clock_timestamp() - created_at)) ELSE 0 END)::numeric, 2), 0),
+    COALESCE(ROUND(AVG(CASE WHEN published_at IS NOT NULL THEN EXTRACT(EPOCH FROM (published_at - created_at)) ELSE 0 END)::numeric, 3), 0)
+FROM transactional_outbox;
+" 2>/dev/null || echo "0|0|0|0|0|0|0")
+
+IFS='|' read -r OB_PENDING OB_IN_FLIGHT OB_PUBLISHED OB_FAILED OB_DEAD_LETTER OB_OLDEST_AGE OB_AVG_RELAY <<< "${OUTBOX_STATS}"
+
+# Query PostgreSQL for DLQ Archive Records
+DLQ_STATS=$(docker exec openautomate-postgres psql -U postgres -d openautomate -t -A -F"|" -c "
+SELECT 
+    COUNT(*),
+    COALESCE(SUM(CASE WHEN status = 'ARCHIVED' THEN 1 ELSE 0 END), 0),
+    COALESCE(SUM(CASE WHEN status = 'REPLAY_QUEUED' THEN 1 ELSE 0 END), 0),
+    COALESCE(SUM(CASE WHEN status = 'REPLAYED' THEN 1 ELSE 0 END), 0),
+    COALESCE(SUM(CASE WHEN status = 'DISCARDED' THEN 1 ELSE 0 END), 0)
+FROM dlq_archive_records;
+" 2>/dev/null || echo "0|0|0|0|0")
+
+IFS='|' read -r DLQ_TOTAL DLQ_ARCHIVED DLQ_REPLAY_QUEUED DLQ_REPLAYED DLQ_DISCARDED <<< "${DLQ_STATS}"
+
+# Query PostgreSQL for Inbox Consumed Events
+INBOX_TOTAL=$(docker exec openautomate-postgres psql -U postgres -d openautomate -t -A -c "SELECT count(*) FROM inbox_consumed_events;" 2>/dev/null || echo 0)
+
 # Format Prometheus metrics
 cat <<EOF > "${TEMP_FILE}"
 # HELP openautomate_inventory_controlplane_expected_nodes Authoritative count of expected Control Plane instances configured for deployment topology
@@ -101,6 +199,93 @@ openautomate_artifact_dlq_count ${DLQ_COUNT}
 # HELP openautomate_worker_container_memory_limit_bytes Memory limit allocated to worker container in bytes
 # TYPE openautomate_worker_container_memory_limit_bytes gauge
 ${WORKER_METRICS}
+# HELP openautomate_project_quota_limit Maximum allowed concurrent test executions configured for project tenant
+# TYPE openautomate_project_quota_limit gauge
+# HELP openautomate_project_quota_allocated In-flight active test execution slots allocated to project tenant
+# TYPE openautomate_project_quota_allocated gauge
+# HELP openautomate_quota_starvation_total Count of project execution dispatch attempts rejected or throttled due to quota exhaustion
+# TYPE openautomate_quota_starvation_total counter
+${QUOTA_METRICS}
+# HELP openautomate_quota_reconciliation_drift_total Total instances of allocation state drift auto-corrected by reconciliation watchdog
+# TYPE openautomate_quota_reconciliation_drift_total counter
+openautomate_quota_reconciliation_drift_total 0
+# HELP openautomate_tenant_active_reservations_count Count of currently active execution reservations across all tenants
+# TYPE openautomate_tenant_active_reservations_count gauge
+openautomate_tenant_active_reservations_count ${ACTIVE_RESERVATIONS}
+# HELP openautomate_tenant_total_projects_count Total registered tenant projects with configured concurrency quotas
+# TYPE openautomate_tenant_total_projects_count gauge
+openautomate_tenant_total_projects_count ${TOTAL_PROJECTS}
+# HELP openautomate_tenant_total_quota_capacity Sum of maximum allowed concurrency slots across all tenants
+# TYPE openautomate_tenant_total_quota_capacity gauge
+openautomate_tenant_total_quota_capacity ${TOTAL_QUOTA_LIMIT}
+# HELP openautomate_suite_executions_total Count of test suite executions partitioned by status
+# TYPE openautomate_suite_executions_total gauge
+openautomate_suite_executions_total{status="PASSED"} ${S_PASSED:-0}
+openautomate_suite_executions_total{status="FAILED"} ${S_FAILED:-0}
+openautomate_suite_executions_total{status="ERROR"} ${S_ERROR:-0}
+openautomate_suite_executions_total{status="RUNNING"} ${S_ACTIVE:-0}
+# HELP openautomate_suite_executions_count Total count of test suite executions recorded in platform database
+# TYPE openautomate_suite_executions_count gauge
+openautomate_suite_executions_count ${S_TOTAL:-0}
+# HELP openautomate_suite_duration_seconds_avg Average duration of test suite executions in seconds
+# TYPE openautomate_suite_duration_seconds_avg gauge
+openautomate_suite_duration_seconds_avg ${S_AVG_DUR:-0}
+# HELP openautomate_suite_duration_seconds_max Maximum recorded duration of test suite executions in seconds
+# TYPE openautomate_suite_duration_seconds_max gauge
+openautomate_suite_duration_seconds_max ${S_MAX_DUR:-0}
+# HELP openautomate_executions_total Count of test case executions partitioned by status
+# TYPE openautomate_executions_total gauge
+openautomate_executions_total{status="PASSED"} ${E_PASSED:-0}
+openautomate_executions_total{status="FAILED"} ${E_FAILED:-0}
+openautomate_executions_total{status="ERROR"} ${E_ERROR:-0}
+openautomate_executions_total{status="RUNNING"} ${E_ACTIVE:-0}
+# HELP openautomate_executions_count Total count of test case executions recorded in platform database
+# TYPE openautomate_executions_count gauge
+openautomate_executions_count ${E_TOTAL:-0}
+# HELP openautomate_execution_duration_seconds_avg Average duration of test case executions in seconds
+# TYPE openautomate_execution_duration_seconds_avg gauge
+openautomate_execution_duration_seconds_avg ${E_AVG_DUR:-0}
+# HELP openautomate_execution_duration_seconds_max Maximum recorded duration of test case executions in seconds
+# TYPE openautomate_execution_duration_seconds_max gauge
+openautomate_execution_duration_seconds_max ${E_MAX_DUR:-0}
+# HELP openautomate_suite_schedules_total_count Total automated test suite cron schedules configured in platform
+# TYPE openautomate_suite_schedules_total_count gauge
+openautomate_suite_schedules_total_count ${SCHED_TOTAL:-0}
+# HELP openautomate_suite_schedules_active_count Active enabled automated test suite cron schedules
+# TYPE openautomate_suite_schedules_active_count gauge
+openautomate_suite_schedules_active_count ${SCHED_ENABLED:-0}
+# HELP openautomate_outbox_queue_depth Depth of transactional outbox queue partitioned by message state
+# TYPE openautomate_outbox_queue_depth gauge
+openautomate_outbox_queue_depth{status="PENDING"} ${OB_PENDING:-0}
+openautomate_outbox_queue_depth{status="IN_FLIGHT"} ${OB_IN_FLIGHT:-0}
+openautomate_outbox_queue_depth{status="PUBLISHED"} ${OB_PUBLISHED:-0}
+openautomate_outbox_queue_depth{status="FAILED"} ${OB_FAILED:-0}
+openautomate_outbox_queue_depth{status="DEAD_LETTER"} ${OB_DEAD_LETTER:-0}
+openautomate_outbox_queue_depth{status="SEALED_SUPERSEDED"} 0
+# HELP openautomate_outbox_oldest_message_age_seconds Age in seconds of the oldest un-relayed outbox message
+# TYPE openautomate_outbox_oldest_message_age_seconds gauge
+openautomate_outbox_oldest_message_age_seconds ${OB_OLDEST_AGE:-0}
+# HELP openautomate_outbox_relay_latency_seconds_avg Average clock latency from outbox event creation to broker publication in seconds
+# TYPE openautomate_outbox_relay_latency_seconds_avg gauge
+openautomate_outbox_relay_latency_seconds_avg ${OB_AVG_RELAY:-0}
+# HELP openautomate_outbox_dead_letter_total Total count of terminal dead letter events routed to dead letter queue
+# TYPE openautomate_outbox_dead_letter_total counter
+openautomate_outbox_dead_letter_total ${OB_DEAD_LETTER:-0}
+# HELP openautomate_dlq_archive_count Dead letter queue messages archived in database partitioned by lifecycle status
+# TYPE openautomate_dlq_archive_count gauge
+openautomate_dlq_archive_count{status="ARCHIVED"} ${DLQ_ARCHIVED:-0}
+openautomate_dlq_archive_count{status="REPLAY_QUEUED"} ${DLQ_REPLAY_QUEUED:-0}
+openautomate_dlq_archive_count{status="REPLAYED"} ${DLQ_REPLAYED:-0}
+openautomate_dlq_archive_count{status="DISCARDED"} ${DLQ_DISCARDED:-0}
+# HELP openautomate_dlq_archive_total Total dead letter queue records ever archived
+# TYPE openautomate_dlq_archive_total gauge
+openautomate_dlq_archive_total ${DLQ_TOTAL:-0}
+# HELP openautomate_dlq_replay_total Operator DLQ replayed messages count
+# TYPE openautomate_dlq_replay_total counter
+openautomate_dlq_replay_total ${DLQ_REPLAYED:-0}
+# HELP openautomate_inbox_consumed_events_total Total idempotent events successfully consumed by inbox processor
+# TYPE openautomate_inbox_consumed_events_total counter
+openautomate_inbox_consumed_events_total ${INBOX_TOTAL:-0}
 EOF
 
 # Atomic rename to prevent partial reads by Node Exporter

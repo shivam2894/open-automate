@@ -4,7 +4,7 @@ import { ExecutionResult, StepExecutionResult, ExecutionStepSyncResponse } from 
 
 export const BUFFER_CAPACITY = 500;
 export const INACTIVITY_WATCHDOG_MS = 10_000;
-export const DEGRADED_POLL_INTERVAL_MS = 3_000;
+export const DEGRADED_POLL_INTERVAL_MS = 800;
 
 export interface ExecutionStreamOptions {
   projectId: string;
@@ -195,7 +195,13 @@ export function useExecutionStream({
     [mergeStepsIntoExecution, resetWatchdog, syncMissingSteps]
   );
 
-  // Initial Fetch & WebSocket setup
+  const processIncomingEventRef = useRef(processIncomingEvent);
+  processIncomingEventRef.current = processIncomingEvent;
+
+  const resetWatchdogRef = useRef(resetWatchdog);
+  resetWatchdogRef.current = resetWatchdog;
+
+  // Initial Fetch & Live Execution streaming/polling loop
   useEffect(() => {
     isMountedRef.current = true;
     if (!isOpen || !executionId) {
@@ -208,6 +214,115 @@ export function useExecutionStream({
     }
 
     let isDisposed = false;
+
+    const schedulePoll = (delayMs: number = DEGRADED_POLL_INTERVAL_MS) => {
+      if (!isMountedRef.current || isDisposed) return;
+      if (pollTimerRef.current) clearTimeout(pollTimerRef.current);
+
+      pollTimerRef.current = setTimeout(async () => {
+        if (!isMountedRef.current || isDisposed) return;
+        try {
+          const res = await api.getExecution(projectId, executionId);
+          if (!isMountedRef.current || isDisposed) return;
+
+          setExecution((prev) => {
+            if (!prev) return res;
+            const existingSteps = prev.stepResults || [];
+            const newSteps = res.stepResults || [];
+            const stepMap = new Map<number, StepExecutionResult>();
+            existingSteps.forEach((s) => stepMap.set(s.stepIndex, s));
+            newSteps.forEach((s) => stepMap.set(s.stepIndex, s));
+
+            const mergedSteps = Array.from(stepMap.values()).sort((a, b) => a.stepIndex - b.stepIndex);
+            const maxSeq = mergedSteps.length > 0 ? Math.max(...mergedSteps.map((s) => s.stepIndex)) : 0;
+            lastProcessedSeqRef.current = Math.max(lastProcessedSeqRef.current, maxSeq);
+
+            return {
+              ...res,
+              stepResults: mergedSteps,
+            };
+          });
+
+          if (isTerminalStatus(res.status)) {
+            setIsReconnecting(false);
+            if (onTerminalStatusReachedRef.current) {
+              onTerminalStatusReachedRef.current(res.status);
+            }
+            if (wsRef.current) {
+              try {
+                wsRef.current.close();
+              } catch (e) {}
+            }
+            return;
+          }
+
+          // Continue polling while non-terminal
+          schedulePoll(DEGRADED_POLL_INTERVAL_MS);
+        } catch (err) {
+          if (isMountedRef.current && !isDisposed) {
+            schedulePoll(DEGRADED_POLL_INTERVAL_MS);
+          }
+        }
+      }, delayMs);
+    };
+
+    const startStreaming = () => {
+      try {
+        const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+        const wsUrl = `${protocol}//${window.location.host}/ws/executions`;
+
+        const ws = webSocketFactory ? webSocketFactory(wsUrl) : new WebSocket(wsUrl);
+        wsRef.current = ws;
+
+        ws.onopen = () => {
+          if (!isMountedRef.current || isDisposed) return;
+          setIsReconnecting(false);
+          // STOMP CONNECT frame
+          ws.send('CONNECT\naccept-version:1.1,1.2\nheart-beat:10000,10000\n\n\0');
+
+          // STOMP SUBSCRIBE with receipt barrier
+          const receiptId = `sub-ready-${executionId}`;
+          ws.send(
+            `SUBSCRIBE\nid:sub-0\ndestination:/topic/executions/${executionId}\nreceipt:${receiptId}\n\n\0`
+          );
+          resetWatchdogRef.current();
+        };
+
+        ws.onmessage = (messageEvent) => {
+          if (!isMountedRef.current || isDisposed) return;
+          const data = messageEvent.data;
+          if (typeof data === 'string') {
+            if (data.startsWith('RECEIPT')) {
+              return;
+            }
+            if (data.startsWith('ERROR')) {
+              console.warn('STOMP subscription barrier error frame received:', data);
+              return;
+            }
+            const bodyIdx = data.indexOf('\n\n');
+            if (bodyIdx !== -1) {
+              const body = data.substring(bodyIdx + 2).replace(/\0$/, '');
+              try {
+                const parsed = JSON.parse(body);
+                processIncomingEventRef.current(parsed);
+              } catch (e) {
+                // not JSON body
+              }
+            }
+          }
+        };
+
+        ws.onerror = () => {
+          // WebSocket error - polling loop is already running
+        };
+
+        ws.onclose = () => {
+          // WebSocket closed - polling loop is already running
+        };
+      } catch (e) {
+        // WebSocket creation failed - polling loop is already running
+      }
+    };
 
     const initialFetch = async () => {
       setIsLoading(true);
@@ -223,112 +338,23 @@ export function useExecutionStream({
 
         // If execution already completed, stop
         if (isTerminalStatus(initialRes.status)) {
+          if (onTerminalStatusReachedRef.current) {
+            onTerminalStatusReachedRef.current(initialRes.status);
+          }
           return;
         }
 
-        // Start WebSocket streaming
+        // Start WebSocket streaming concurrently with polling
         startStreaming();
+        schedulePoll(DEGRADED_POLL_INTERVAL_MS);
       } catch (err: any) {
         if (!isDisposed) {
           setError(err.message || 'Failed to fetch execution');
           setIsLoading(false);
+          // Even on initial fetch error, attempt to poll in case the execution is being committed
+          schedulePoll(DEGRADED_POLL_INTERVAL_MS);
         }
       }
-    };
-
-    const startStreaming = () => {
-      try {
-        const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-        const wsUrl = `${protocol}//${window.location.host}/ws/executions`;
-
-        const ws = webSocketFactory ? webSocketFactory(wsUrl) : new WebSocket(wsUrl);
-        wsRef.current = ws;
-
-        ws.onopen = () => {
-          if (!isMountedRef.current) return;
-          setIsReconnecting(false);
-          // STOMP CONNECT frame
-          ws.send('CONNECT\naccept-version:1.1,1.2\nheart-beat:10000,10000\n\n\0');
-
-          // STOMP SUBSCRIBE with receipt barrier
-          const receiptId = `sub-ready-${executionId}`;
-          ws.send(
-            `SUBSCRIBE\nid:sub-0\ndestination:/topic/executions/${executionId}\nreceipt:${receiptId}\n\n\0`
-          );
-          resetWatchdog();
-        };
-
-        ws.onmessage = (messageEvent) => {
-          if (!isMountedRef.current) return;
-          const data = messageEvent.data;
-          if (typeof data === 'string') {
-            // STOMP frame parsing: look for MESSAGE body
-            if (data.startsWith('RECEIPT')) {
-              // Barrier confirmed
-              return;
-            }
-            if (data.startsWith('ERROR')) {
-              console.warn('STOMP subscription barrier error frame received:', data);
-              fallbackToPolling();
-              return;
-            }
-            // Parse STOMP body
-            const bodyIdx = data.indexOf('\n\n');
-            if (bodyIdx !== -1) {
-              const body = data.substring(bodyIdx + 2).replace(/\0$/, '');
-              try {
-                const parsed = JSON.parse(body);
-                processIncomingEvent(parsed);
-              } catch (e) {
-                // not JSON body
-              }
-            }
-          }
-        };
-
-        ws.onerror = () => {
-          fallbackToPolling();
-        };
-
-        ws.onclose = () => {
-          if (isMountedRef.current && executionRef.current && !isTerminalStatus(executionRef.current.status)) {
-            fallbackToPolling();
-          }
-        };
-      } catch (e) {
-        fallbackToPolling();
-      }
-    };
-
-    const fallbackToPolling = () => {
-      if (!isMountedRef.current) return;
-      setIsReconnecting(true);
-      if (pollTimerRef.current) clearTimeout(pollTimerRef.current);
-
-      const poll = async () => {
-        if (!isMountedRef.current) return;
-        try {
-          const res = await api.getExecution(projectId, executionId);
-          if (isMountedRef.current) {
-            setExecution(res);
-            if (res.stepResults) {
-              const maxSeq = Math.max(0, ...res.stepResults.map((s) => s.stepIndex));
-              lastProcessedSeqRef.current = Math.max(lastProcessedSeqRef.current, maxSeq);
-            }
-            if (isTerminalStatus(res.status)) {
-              setIsReconnecting(false);
-              return;
-            }
-            pollTimerRef.current = setTimeout(poll, DEGRADED_POLL_INTERVAL_MS);
-          }
-        } catch (err) {
-          if (isMountedRef.current) {
-            pollTimerRef.current = setTimeout(poll, DEGRADED_POLL_INTERVAL_MS);
-          }
-        }
-      };
-
-      pollTimerRef.current = setTimeout(poll, DEGRADED_POLL_INTERVAL_MS);
     };
 
     initialFetch();
@@ -337,7 +363,9 @@ export function useExecutionStream({
       isDisposed = true;
       isMountedRef.current = false;
       if (wsRef.current) {
-        wsRef.current.close();
+        try {
+          wsRef.current.close();
+        } catch (e) {}
       }
       if (watchdogTimerRef.current) {
         clearTimeout(watchdogTimerRef.current);
@@ -346,7 +374,7 @@ export function useExecutionStream({
         clearTimeout(pollTimerRef.current);
       }
     };
-  }, [isOpen, executionId, projectId, processIncomingEvent, resetWatchdog, webSocketFactory]);
+  }, [isOpen, executionId, projectId, webSocketFactory]);
 
   // Page Visibility API listener: instant revalidation upon tab foreground
   useEffect(() => {

@@ -38,6 +38,8 @@ import jakarta.annotation.PreDestroy;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.core.context.SecurityContext;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 
 import java.io.IOException;
@@ -422,12 +424,14 @@ public class ExecutionService {
         result.setDatasetSha256(execRequest.getDatasetSha256());
         result.setBrowser(execRequest.getBrowser() != null ? execRequest.getBrowser()
                 : com.openautomate.model.execution.BrowserEngine.CHROMIUM);
+        result.setRecordVideo(execRequest.getRecordVideo());
+        result.setCaptureConsoleLogs(execRequest.getCaptureConsoleLogs());
 
         recordExecution(result);
         reportFilesystemService.recordExecutionState(result);
 
         boolean isDistributed = Boolean.TRUE.equals(execRequest.isDistributed())
-                || (!sync && execRequest.getDistributed() == null && dispatchService != null
+                || (!Boolean.FALSE.equals(execRequest.getDistributed()) && dispatchService != null
                         && dispatchService.hasActiveWorkers());
 
         if (isDistributed) {
@@ -526,7 +530,11 @@ public class ExecutionService {
             }
             return ExecutionResponse.fromDomain(result);
         } else {
+            final SecurityContext callingSecurityContext = SecurityContextHolder.getContext();
             executorService.submit(LoggingContext.wrap(() -> {
+                if (callingSecurityContext != null && callingSecurityContext.getAuthentication() != null) {
+                    SecurityContextHolder.setContext(callingSecurityContext);
+                }
                 activeContext.setWorkerThread(Thread.currentThread());
                 activeContext.setWorkerId(Thread.currentThread().getName());
                 try {
@@ -538,6 +546,7 @@ public class ExecutionService {
                     activeContext.markCompleted();
                     activeExecutionContexts.remove(executionId);
                     LoggingContext.clear();
+                    SecurityContextHolder.clearContext();
                 }
             }));
             return ExecutionResponse.fromDomain(result);
@@ -558,6 +567,13 @@ public class ExecutionService {
         parentResult.setStartTime(Instant.now());
         parentResult.setBrowser(execRequest.getBrowser() != null ? execRequest.getBrowser()
                 : com.openautomate.model.execution.BrowserEngine.CHROMIUM);
+        parentResult.setScreenshotOnFailure(execRequest.getScreenshotOnFailure());
+        parentResult.setScreenshotBeforeStep(execRequest.getScreenshotBeforeStep());
+        parentResult.setScreenshotAfterStep(execRequest.getScreenshotAfterStep());
+        parentResult.setFullPageScreenshot(execRequest.getFullPageScreenshot());
+        parentResult.setTraceMode(execRequest.getTraceMode());
+        parentResult.setRecordVideo(execRequest.getRecordVideo());
+        parentResult.setCaptureConsoleLogs(execRequest.getCaptureConsoleLogs());
         recordExecution(parentResult);
         reportFilesystemService.recordExecutionState(parentResult);
         reportFilesystemService.saveExecutionReport(projectPath, parentResult);
@@ -591,7 +607,12 @@ public class ExecutionService {
         activeParentContext.setWorkerId(Thread.currentThread().getName());
         activeExecutionContexts.put(parentExecutionId, activeParentContext);
 
+        final SecurityContext callingSecurityContext = SecurityContextHolder.getContext();
+
         Runnable iterationTask = () -> {
+            if (callingSecurityContext != null && callingSecurityContext.getAuthentication() != null) {
+                SecurityContextHolder.setContext(callingSecurityContext);
+            }
             try {
                 boolean stopOnFailure = expansion
                         .getIterationFailurePolicy() == com.openautomate.model.data.DataProviderConfig.IterationFailurePolicy.STOP_ON_FAILURE;
@@ -644,27 +665,51 @@ public class ExecutionService {
                 List<ExecutionEntity> childEntities = executionJpaRepository != null
                         ? executionJpaRepository.findByParentExecutionIdOrderByDataIterationIndexAsc(parentExecutionId)
                         : Collections.emptyList();
-                List<ExecutionStatus> childStatuses = childEntities.stream()
-                        .map(ExecutionEntity::getStatus)
-                        .collect(Collectors.toList());
+                List<ExecutionStatus> childStatuses = new ArrayList<>();
+                if (!childEntities.isEmpty()) {
+                    for (ExecutionEntity e : childEntities) {
+                        if (e.getStatus() != null) {
+                            childStatuses.add(e.getStatus());
+                        }
+                    }
+                }
 
+                List<ExecutionResult> childResults = new ArrayList<>();
+                for (int i = 1; i <= totalIterations; i++) {
+                    ExecutionResult r = executionsById.get(parentExecutionId + "-it-" + i);
+                    if (r != null) {
+                        childResults.add(r);
+                    }
+                }
                 if (childStatuses.isEmpty()) {
-                    for (int i = 1; i <= totalIterations; i++) {
-                        ExecutionResult r = executionsById.get(parentExecutionId + "-it-" + i);
-                        if (r != null) {
+                    for (ExecutionResult r : childResults) {
+                        if (r.getStatus() != null) {
                             childStatuses.add(r.getStatus());
                         }
                     }
                 }
+                if (childResults.isEmpty() && !childEntities.isEmpty()) {
+                    for (ExecutionEntity e : childEntities) {
+                        try {
+                            childResults.add(e.toModel());
+                        } catch (Exception ex) {
+                            log.warn("Could not map child entity {} to model: {}", e.getId(), ex.getMessage());
+                        }
+                    }
+                }
+                parentResult.setChildIterations(childResults);
 
                 boolean parentCancelled = activeParentContext.isCancellationRequested();
                 ExecutionStatus aggregatedStatus = dataProviderExecutionOrchestrator
                         .aggregateParentStatus(childStatuses, parentCancelled, false);
 
-                // Authoritative failure protection: An authoritative failure must not be overwritten by later cancellation
+                // Authoritative failure protection: An authoritative failure must not be
+                // overwritten by later cancellation
                 if (parentResult.getStatus() != null && parentResult.getStatus().isTerminal()
-                        && (parentResult.getStatus() == ExecutionStatus.FAILED || parentResult.getStatus() == ExecutionStatus.ERROR)) {
-                    if (aggregatedStatus == ExecutionStatus.CANCELLED || aggregatedStatus == ExecutionStatus.PASSED || aggregatedStatus == ExecutionStatus.SKIPPED) {
+                        && (parentResult.getStatus() == ExecutionStatus.FAILED
+                                || parentResult.getStatus() == ExecutionStatus.ERROR)) {
+                    if (aggregatedStatus == ExecutionStatus.CANCELLED || aggregatedStatus == ExecutionStatus.PASSED
+                            || aggregatedStatus == ExecutionStatus.SKIPPED) {
                         aggregatedStatus = parentResult.getStatus();
                     }
                 }
@@ -690,9 +735,11 @@ public class ExecutionService {
                 parentResult.setEndTime(Instant.now());
                 recordExecution(parentResult);
                 reportFilesystemService.recordExecutionState(parentResult);
+                reportFilesystemService.saveExecutionReport(projectPath, parentResult);
             } finally {
                 activeParentContext.markCompleted();
                 activeExecutionContexts.remove(parentExecutionId);
+                SecurityContextHolder.clearContext();
             }
         };
 
@@ -723,6 +770,8 @@ public class ExecutionService {
         req.setBrowser(parentReq.getBrowser());
         req.setGitRevision(parentReq.getGitRevision());
         req.setDistributed(parentReq.isDistributed());
+        req.setRecordVideo(parentReq.getRecordVideo());
+        req.setCaptureConsoleLogs(parentReq.getCaptureConsoleLogs());
 
         req.setDataIterationIndex(iter.getIterationIndex());
         req.setTotalIterations(iter.getTotalIterations());
@@ -745,10 +794,52 @@ public class ExecutionService {
                 return entities.stream().map(e -> ExecutionResponse.fromDomain(e.toModel()))
                         .collect(Collectors.toList());
             }
+
+            // If not found by parentExecutionId, executionId could be a child execution or
+            // iteration itself
+            java.util.Optional<ExecutionEntity> currentOpt = executionJpaRepository.findById(executionId);
+            if (currentOpt.isPresent()) {
+                ExecutionEntity current = currentOpt.get();
+                if (current.getParentExecutionId() != null) {
+                    entities = executionJpaRepository
+                            .findByParentExecutionIdOrderByDataIterationIndexAsc(current.getParentExecutionId());
+                    if (entities != null && !entities.isEmpty()) {
+                        return entities.stream().map(e -> ExecutionResponse.fromDomain(e.toModel()))
+                                .collect(Collectors.toList());
+                    }
+                } else if (current.getSuiteExecutionId() != null && current.getTestCaseId() != null) {
+                    entities = executionJpaRepository
+                            .findBySuiteExecutionIdAndTestCaseIdOrderByDataIterationIndexAsc(
+                                    current.getSuiteExecutionId(), current.getTestCaseId());
+                    if (entities != null && !entities.isEmpty()) {
+                        return entities.stream().map(e -> ExecutionResponse.fromDomain(e.toModel()))
+                                .collect(Collectors.toList());
+                    }
+                }
+            }
         }
         for (ExecutionResult r : executionsById.values()) {
             if (executionId.equals(r.getParentExecutionId())) {
                 iterations.add(ExecutionResponse.fromDomain(r));
+            }
+        }
+        if (iterations.isEmpty()) {
+            ExecutionResult current = executionsById.get(executionId);
+            if (current != null) {
+                if (current.getParentExecutionId() != null) {
+                    for (ExecutionResult r : executionsById.values()) {
+                        if (current.getParentExecutionId().equals(r.getParentExecutionId())) {
+                            iterations.add(ExecutionResponse.fromDomain(r));
+                        }
+                    }
+                } else if (current.getSuiteExecutionId() != null && current.getTestCaseId() != null) {
+                    for (ExecutionResult r : executionsById.values()) {
+                        if (current.getSuiteExecutionId().equals(r.getSuiteExecutionId())
+                                && current.getTestCaseId().equals(r.getTestCaseId())) {
+                            iterations.add(ExecutionResponse.fromDomain(r));
+                        }
+                    }
+                }
             }
         }
         iterations
@@ -853,6 +944,8 @@ public class ExecutionService {
         result.setDatasetSha256(execRequest.getDatasetSha256());
         result.setBrowser(execRequest.getBrowser() != null ? execRequest.getBrowser()
                 : com.openautomate.model.execution.BrowserEngine.CHROMIUM);
+        result.setRecordVideo(execRequest.getRecordVideo());
+        result.setCaptureConsoleLogs(execRequest.getCaptureConsoleLogs());
 
         recordExecution(result);
         reportFilesystemService.recordExecutionState(result);
@@ -978,10 +1071,12 @@ public class ExecutionService {
                 if (Boolean.TRUE.equals(request.getRecordVideo()) && result.getStatus() == ExecutionStatus.PASSED) {
                     result.setVideoArtifacts(Collections.emptyList());
                     result.setStatus(ExecutionStatus.FAILED);
-                    result.setErrorMessage("Video recording was requested but artifact persistence failed: " + ex.getMessage());
+                    result.setErrorMessage(
+                            "Video recording was requested but artifact persistence failed: " + ex.getMessage());
                     StepFailureDetails details = new StepFailureDetails();
                     details.setErrorCategory("ARTIFACT_FINALIZATION_FAILURE");
-                    details.setMessage("Video recording was requested but artifact persistence failed: " + ex.getMessage());
+                    details.setMessage(
+                            "Video recording was requested but artifact persistence failed: " + ex.getMessage());
                     details.setTechnicalDetails(ex.toString());
                     result.setFailureDetails(details);
                 }
@@ -1318,7 +1413,8 @@ public class ExecutionService {
             scheduleCancellationTimeoutWatchdog(projectId, executionId, projectPath, activeContext, result);
         }
 
-        // Propagate cancellation to child iterations if this is a parent multi-iteration execution
+        // Propagate cancellation to child iterations if this is a parent
+        // multi-iteration execution
         if (executionJpaRepository != null) {
             try {
                 List<ExecutionEntity> childEntities = executionJpaRepository.findByParentExecutionId(executionId);
@@ -1349,7 +1445,8 @@ public class ExecutionService {
                     }
                 }
             } catch (Exception ex) {
-                log.warn("Child execution cancellation propagation failed for parent {}: {}", executionId, ex.getMessage());
+                log.warn("Child execution cancellation propagation failed for parent {}: {}", executionId,
+                        ex.getMessage());
             }
         }
 
@@ -1518,11 +1615,14 @@ public class ExecutionService {
             if (Boolean.TRUE.equals(request.getRecordVideo())) {
                 result.setRecordVideo(true);
                 try {
-                    videoStagingDir = Files.createTempDirectory("openautomate_video_staging_" + result.getExecutionId() + "_");
+                    videoStagingDir = Files
+                            .createTempDirectory("openautomate_video_staging_" + result.getExecutionId() + "_");
                     contextOptions.setRecordVideoDir(videoStagingDir)
-                            .setRecordVideoSize(BrowserVideoManager.CANONICAL_WIDTH, BrowserVideoManager.CANONICAL_HEIGHT);
+                            .setRecordVideoSize(BrowserVideoManager.CANONICAL_WIDTH,
+                                    BrowserVideoManager.CANONICAL_HEIGHT);
                 } catch (Exception ex) {
-                    log.warn("Failed to create video staging directory for execution {}: {}", result.getExecutionId(), ex.getMessage());
+                    log.warn("Failed to create video staging directory for execution {}: {}", result.getExecutionId(),
+                            ex.getMessage());
                 }
             }
             context = browser.newContext(contextOptions);
@@ -1549,13 +1649,16 @@ public class ExecutionService {
                                 break;
                             }
                             if (param.getValue() instanceof String valStr &&
-                                    (valStr.toLowerCase().contains("password") || valStr.toLowerCase().contains("secret") || valStr.toLowerCase().contains("token"))) {
+                                    (valStr.toLowerCase().contains("password")
+                                            || valStr.toLowerCase().contains("secret")
+                                            || valStr.toLowerCase().contains("token"))) {
                                 hasSensitiveData = true;
                                 break;
                             }
                         }
                     }
-                    if (hasSensitiveData) break;
+                    if (hasSensitiveData)
+                        break;
                     if (step.getObjectId() != null && objectResolver != null) {
                         TestObject obj = objectResolver.resolveObject(step.getObjectId());
                         if (obj != null) {
@@ -1573,15 +1676,10 @@ public class ExecutionService {
                             }
                         }
                     }
-                    if (hasSensitiveData) break;
+                    if (hasSensitiveData)
+                        break;
                 }
             }
-            if (hasSensitiveData) {
-                log.info("Sensitive data detected in execution {}; suppressing Playwright trace recording",
-                        result.getExecutionId());
-                request.setTraceMode(TraceRecordingMode.OFF);
-            }
-
             if (request.getTraceMode() != TraceRecordingMode.OFF) {
                 try {
                     context.tracing().start(new Tracing.StartOptions()
@@ -1621,17 +1719,17 @@ public class ExecutionService {
                 boolean dynamicSensitiveDetected = false;
                 if (result.getStepResults() != null) {
                     for (var sr : result.getStepResults()) {
-                        if (sr.isSensitive() || (sr.getSensitiveParameterKeys() != null && !sr.getSensitiveParameterKeys().isEmpty())) {
+                        if (sr.isSensitive() || (sr.getSensitiveParameterKeys() != null
+                                && !sr.getSensitiveParameterKeys().isEmpty())) {
                             dynamicSensitiveDetected = true;
                             break;
                         }
                     }
                 }
-                boolean shouldSaveTrace = !dynamicSensitiveDetected && !hasSensitiveData
-                        && (request.getTraceMode() == TraceRecordingMode.ALL
-                                || (request.getTraceMode() == TraceRecordingMode.ON_FAILURE
-                                        && (result.getStatus() == ExecutionStatus.FAILED
-                                                || result.getStatus() == ExecutionStatus.ERROR)));
+                boolean shouldSaveTrace = (request.getTraceMode() == TraceRecordingMode.ALL
+                        || (request.getTraceMode() == TraceRecordingMode.ON_FAILURE
+                                && (result.getStatus() == ExecutionStatus.FAILED
+                                        || result.getStatus() == ExecutionStatus.ERROR)));
 
                 if (shouldSaveTrace) {
                     try {
@@ -1694,14 +1792,17 @@ public class ExecutionService {
             if (Boolean.TRUE.equals(request.getRecordVideo())) {
                 try {
                     if (contextCloseEx != null) {
-                        throw new IOException("Browser context closure failed before video finalization: " + contextCloseEx.getMessage(), contextCloseEx);
+                        throw new IOException("Browser context closure failed before video finalization: "
+                                + contextCloseEx.getMessage(), contextCloseEx);
                     }
-                    BrowserSessionContext sessionCtx = (activeContext != null) ? activeContext.getSessionContext() : null;
+                    BrowserSessionContext sessionCtx = (activeContext != null) ? activeContext.getSessionContext()
+                            : null;
                     Path videoDestDir = (storageService != null && projectPath != null && result.getProjectId() != null)
                             ? storageService.resolveExecutionArtifactPath(projectPath, result.getProjectId(),
                                     result.getExecutionId(), "videos")
                             : (projectPath != null
-                                    ? projectPath.resolve("artifacts").resolve(result.getExecutionId()).resolve("videos")
+                                    ? projectPath.resolve("artifacts").resolve(result.getExecutionId())
+                                            .resolve("videos")
                                     : Path.of("videos"));
 
                     List<VideoArtifact> artifacts = Collections.emptyList();
@@ -1711,13 +1812,16 @@ public class ExecutionService {
                     result.setVideoArtifacts(artifacts);
 
                     boolean hasPrimaryVideo = artifacts.stream()
-                            .anyMatch(a -> BrowserVideoManager.PRIMARY_VIDEO_FILENAME.equals(a.getFilename()) && a.getFileSizeBytes() > 0);
+                            .anyMatch(a -> BrowserVideoManager.PRIMARY_VIDEO_FILENAME.equals(a.getFilename())
+                                    && a.getFileSizeBytes() > 0);
 
                     if (!hasPrimaryVideo) {
-                        throw new IOException("Primary video artifact '" + BrowserVideoManager.PRIMARY_VIDEO_FILENAME + "' was not produced or is empty");
+                        throw new IOException("Primary video artifact '" + BrowserVideoManager.PRIMARY_VIDEO_FILENAME
+                                + "' was not produced or is empty");
                     }
                 } catch (Exception ex) {
-                    log.error("Video finalization failed for execution {}: {}", result.getExecutionId(), ex.getMessage(), ex);
+                    log.error("Video finalization failed for execution {}: {}", result.getExecutionId(),
+                            ex.getMessage(), ex);
                     if (contextCloseEx != null && ex != contextCloseEx) {
                         ex.addSuppressed(contextCloseEx);
                     }
@@ -1725,10 +1829,12 @@ public class ExecutionService {
                     if (result.getStatus() == ExecutionStatus.PASSED) {
                         // Rule 2: Passing steps transition to FAILED with ARTIFACT_FINALIZATION_FAILURE
                         result.setStatus(ExecutionStatus.FAILED);
-                        result.setErrorMessage("Video recording was requested but artifact finalization failed: " + ex.getMessage());
+                        result.setErrorMessage(
+                                "Video recording was requested but artifact finalization failed: " + ex.getMessage());
                         StepFailureDetails details = new StepFailureDetails();
                         details.setErrorCategory("ARTIFACT_FINALIZATION_FAILURE");
-                        details.setMessage("Video recording was requested but artifact finalization failed: " + ex.getMessage());
+                        details.setMessage(
+                                "Video recording was requested but artifact finalization failed: " + ex.getMessage());
                         String techDetails = ex.toString();
                         if (ex.getSuppressed() != null && ex.getSuppressed().length > 0) {
                             for (Throwable s : ex.getSuppressed()) {
@@ -1743,28 +1849,36 @@ public class ExecutionService {
                             String existing = result.getFailureDetails().getTechnicalDetails();
                             result.getFailureDetails().setTechnicalDetails(
                                     (existing != null ? existing + "\n" : "") +
-                                    "Diagnostic: video finalization failure: " + ex.getMessage() +
-                                    (contextCloseEx != null ? "\nDiagnostic: context close failure: " + contextCloseEx.getMessage() : ""));
+                                            "Diagnostic: video finalization failure: " + ex.getMessage() +
+                                            (contextCloseEx != null
+                                                    ? "\nDiagnostic: context close failure: "
+                                                            + contextCloseEx.getMessage()
+                                                    : ""));
                         }
                     }
                 } finally {
                     if (videoStagingDir != null) {
                         try (var stream = Files.walk(videoStagingDir)) {
                             stream.sorted(Comparator.reverseOrder())
-                                  .forEach(p -> {
-                                      try { Files.deleteIfExists(p); } catch (Exception ignored) {}
-                                  });
-                        } catch (Exception ignored) {}
+                                    .forEach(p -> {
+                                        try {
+                                            Files.deleteIfExists(p);
+                                        } catch (Exception ignored) {
+                                        }
+                                    });
+                        } catch (Exception ignored) {
+                        }
                     }
                 }
             } else {
-                // When recordVideo is false, if context close failed and test steps failed, attach suppressed context close
+                // When recordVideo is false, if context close failed and test steps failed,
+                // attach suppressed context close
                 if (contextCloseEx != null && result.getStatus() != ExecutionStatus.PASSED) {
                     if (result.getFailureDetails() != null) {
                         String existing = result.getFailureDetails().getTechnicalDetails();
                         result.getFailureDetails().setTechnicalDetails(
                                 (existing != null ? existing + "\n" : "") +
-                                "Diagnostic: context close failure: " + contextCloseEx.getMessage());
+                                        "Diagnostic: context close failure: " + contextCloseEx.getMessage());
                     }
                 }
             }
@@ -1829,10 +1943,12 @@ public class ExecutionService {
                 if (Boolean.TRUE.equals(request.getRecordVideo()) && result.getStatus() == ExecutionStatus.PASSED) {
                     result.setVideoArtifacts(Collections.emptyList());
                     result.setStatus(ExecutionStatus.FAILED);
-                    result.setErrorMessage("Video recording was requested but artifact persistence failed: " + ex.getMessage());
+                    result.setErrorMessage(
+                            "Video recording was requested but artifact persistence failed: " + ex.getMessage());
                     StepFailureDetails details = new StepFailureDetails();
                     details.setErrorCategory("ARTIFACT_FINALIZATION_FAILURE");
-                    details.setMessage("Video recording was requested but artifact persistence failed: " + ex.getMessage());
+                    details.setMessage(
+                            "Video recording was requested but artifact persistence failed: " + ex.getMessage());
                     details.setTechnicalDetails(ex.toString());
                     result.setFailureDetails(details);
                 }

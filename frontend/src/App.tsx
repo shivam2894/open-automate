@@ -19,6 +19,7 @@ import { IncidentsPage } from './pages/admin/IncidentsPage';
 import { DlqRecordsPage } from './pages/admin/DlqRecordsPage';
 import { GrafanaConsolePage } from './pages/admin/GrafanaConsolePage';
 import { RabbitMqConsolePage } from './pages/admin/RabbitMqConsolePage';
+import { PortainerConsolePage } from './pages/admin/PortainerConsolePage';
 import { AdminRoute } from './components/auth/AdminRoute';
 import { DevAdminRoute } from './components/auth/DevAdminRoute';
 
@@ -50,6 +51,7 @@ export const App: React.FC = () => {
                 <Route path="admin/dlq" element={<DlqRecordsPage />} />
                 <Route path="admin/grafana" element={<GrafanaConsolePage />} />
                 <Route path="admin/rabbitmq" element={<RabbitMqConsolePage />} />
+                <Route path="admin/portainer" element={<PortainerConsolePage />} />
               </Route>
               <Route path="*" element={<Navigate to="/" replace />} />
             </Route>

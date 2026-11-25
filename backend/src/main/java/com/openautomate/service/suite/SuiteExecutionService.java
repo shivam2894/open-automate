@@ -790,6 +790,8 @@ public class SuiteExecutionService {
         result.setScreenshotAfterStep(execReq.getScreenshotAfterStep());
         result.setFullPageScreenshot(execReq.getFullPageScreenshot());
         result.setTraceMode(execReq.getTraceMode());
+        result.setRecordVideo(execReq.getRecordVideo());
+        result.setCaptureConsoleLogs(execReq.getCaptureConsoleLogs());
 
         if (LoggingContext.getCorrelationId() == null) {
             LoggingContext.setCorrelationId("suite-" + UUID.randomUUID().toString().substring(0, 12));
@@ -1108,6 +1110,9 @@ public class SuiteExecutionService {
                 tcExecReq.setDatasetPath(task.getDatasetPath());
                 tcExecReq.setDatasetSha256(task.getDatasetSha256());
                 tcExecReq.setIterationVariables(task.getIterationVariables());
+                tcExecReq.setDistributed(true);
+                tcExecReq.setRecordVideo(request.getRecordVideo());
+                tcExecReq.setCaptureConsoleLogs(request.getCaptureConsoleLogs());
 
                 String childExecId = "exec-" + UUID.randomUUID().toString().substring(0, 12);
                 summary.setExecutionId(childExecId);
@@ -1423,6 +1428,9 @@ public class SuiteExecutionService {
                         tcExecReq.setDatasetPath(task.getDatasetPath());
                         tcExecReq.setDatasetSha256(task.getDatasetSha256());
                         tcExecReq.setIterationVariables(task.getIterationVariables());
+                tcExecReq.setDistributed(true);
+                tcExecReq.setRecordVideo(request.getRecordVideo());
+                tcExecReq.setCaptureConsoleLogs(request.getCaptureConsoleLogs());
 
                         // 3. Execute test case synchronously on this thread with isolated Playwright
                         // session

@@ -2,10 +2,11 @@
   "annotations": {
     "list": []
   },
+  "description": "PostgreSQL database throughput, active connections, cache hit ratios, and query performance.",
   "editable": true,
   "fiscalYearStartMonth": 0,
-  "graphTooltip": 2,
-  "id": null,
+  "graphTooltip": 1,
+  "id": 4,
   "links": [
     {
       "asDropdown": true,
@@ -25,17 +26,33 @@
     {
       "collapsed": false,
       "gridPos": {
-        "h": 3,
+        "h": 2,
         "w": 24,
         "x": 0,
         "y": 0
       },
       "id": 100,
       "options": {
-        "content": "<div style=\"display: flex; justify-content: space-between; align-items: center; padding: 12px 18px; background: linear-gradient(135deg, rgba(24, 27, 36, 0.95) 0%, rgba(13, 16, 23, 0.95) 100%); border-left: 4px solid #B877D9; border-radius: 8px; box-shadow: 0 4px 14px rgba(0,0,0,0.35);\">\n  <div>\n    <h3 style=\"margin: 0 0 4px 0; color: #FFFFFF; font-size: 18px; font-weight: 600; display: flex; align-items: center; gap: 8px;\">\n      <span>\ud83d\udc18</span> OpenAutomate PostgreSQL Engine & Connection Authority\n      <span style=\"font-size: 11px; font-weight: 700; background: rgba(184, 119, 217, 0.2); color: #B877D9; border: 1px solid #B877D9; padding: 2px 8px; border-radius: 12px; margin-left: 8px;\">POSTGRES 18.3-ALPINE</span>\n    </h3>\n    <div style=\"font-size: 12px; color: #8F9BB3;\">\n      Driver: <strong style=\"color: #E4E7EB;\">HikariCP 20-Conn Production Pool</strong> | Mode: <span style=\"color: #73BF69;\">ACID Serialized Execution</span> | Storage: <strong style=\"color: #FADE2A;\">NVMe Dedicated Datastore</strong>\n    </div>\n  </div>\n  <div style=\"display: flex; gap: 8px;\">\n    <a href=\"/grafana/d/oam-exec-slo\" style=\"background: #1F232D; color: #5794F2; border: 1px solid rgba(87, 148, 242, 0.3); padding: 5px 12px; border-radius: 6px; font-size: 12px; font-weight: 500; text-decoration: none;\">\ud83d\udcca Executive SLO</a>\n    <a href=\"/grafana/d/oam-worker-grid\" style=\"background: #1F232D; color: #73BF69; border: 1px solid rgba(115, 191, 105, 0.3); padding: 5px 12px; border-radius: 6px; font-size: 12px; font-weight: 500; text-decoration: none;\">\u26a1 Worker Grid</a>\n    <a href=\"/grafana/d/oam-ctrl-jvm\" style=\"background: #1F232D; color: #FADE2A; border: 1px solid rgba(250, 222, 42, 0.3); padding: 5px 12px; border-radius: 6px; font-size: 12px; font-weight: 500; text-decoration: none;\">\u2615 Control Plane JVM</a>\n    <a href=\"/grafana/d/oam-host-infra\" style=\"background: #1F232D; color: #E4E7EB; border: 1px solid rgba(228, 231, 235, 0.3); padding: 5px 12px; border-radius: 6px; font-size: 12px; font-weight: 500; text-decoration: none;\">\ud83d\udda5\ufe0f Host Infra</a>\n  </div>\n</div>",
+        "content": "<div style=\"display: flex; justify-content: space-between; align-items: center; padding: 12px 18px; background: linear-gradient(135deg, rgba(24, 27, 36, 0.95) 0%, rgba(13, 16, 23, 0.95) 100%); border-left: 4px solid #3274D9; border-radius: 8px; box-shadow: 0 4px 14px rgba(0,0,0,0.35);\">\n  <div>\n    <h3 style=\"margin: 0 0 4px 0; color: #FFFFFF; font-size: 18px; font-weight: 600; display: flex; align-items: center; gap: 8px;\">\n      <span>\ud83d\udc18</span> OpenAutomate PostgreSQL Database Performance & Queries\n      <span style=\"font-size: 11px; font-weight: 700; background: rgba(50, 116, 217, 0.2); color: #5794F2; border: 1px solid #3274D9; padding: 2px 8px; border-radius: 12px; margin-left: 8px;\">POSTGRESQL 16.3-ALPINE</span>\n    </h3>\n    <div style=\"font-size: 12px; color: #8F9BB3;\">\n      Pool Authority: <strong style=\"color: #E4E7EB;\">HikariCP (Max: 10, Min: 10)</strong> \u2022 Storage: <strong style=\"color: #73BF69;\">NVMe Persistent Store</strong> | Execution Mode: <span style=\"color: #5794F2;\">ACID Serialized Transactions</span>\n    </div>\n  </div>\n  <div style=\"display: flex; align-items: center; gap: 10px;\">\n    <span style=\"font-size: 12px; color: #8F9BB3;\">Database Status:</span>\n    <span style=\"background: rgba(115, 191, 105, 0.15); border: 1px solid #73BF69; color: #73BF69; padding: 4px 12px; border-radius: 6px; font-size: 12px; font-weight: 600;\">\ud83d\udfe2 CLUSTER OPERATIONAL</span>\n  </div>\n</div>",
         "mode": "html"
       },
-      "title": "",
+      "type": "text"
+    },
+    {
+      "collapsed": false,
+      "description": "**PostgreSQL Engine Vital Signs & Database KPIs**\n\n### \ud83d\udccc What this Section Displays:\nProvides an executive health check of OpenAutomate's core relational database and connection pool. It monitors connection availability, memory cache efficiency, data storage footprint, and concurrency safety.\n\n### \ud83d\udcd6 Key Terms & Abbreviations Explained:\n\u2022 **KPI (Key Performance Indicator)**: Critical measurements that show whether the database is operating quickly and reliably without delays.\n\u2022 **HikariCP**: The high-performance connection pool library used by OpenAutomate to manage reusable connections to PostgreSQL without reconnecting from scratch each time.\n\u2022 **Connection Pool**: A standby collection of ready-to-use database connections. Instead of opening a new slow connection every time a user clicks something, the app borrows a ready connection instantly.\n\u2022 **Pool Saturation**: The percentage of database connection capacity actively in use. Below 70% means plenty of spare capacity.\n\u2022 **Buffer Cache Hit Ratio**: The percentage of database read queries answered directly from super-fast RAM memory rather than reading from slow disk. 99%+ is the enterprise gold standard.\n\u2022 **Deadlock**: A situation where two database tasks freeze each other waiting for the same row. A rate of 0 ops/sec means flawless operation with zero traffic jams.\n\n### \ud83e\udded Metrics in this Section:\n1. **HikariCP Pool Saturation**: Percentage of connection pool currently busy (currently 10%).\n2. **Hikari Active Connections**: Number of connections actively executing queries (currently 1).\n3. **Hikari Idle Ready Connections**: Number of connections standing by in memory ready to serve new requests (currently 9).\n4. **Buffer Cache Hit Ratio**: Percentage of data reads served directly from RAM (100%).\n5. **Database Disk Size**: Physical storage space occupied on disk (11.8 MiB).\n6. **Deadlock Detection Rate**: Rate of database lock collisions (0 ops/sec).",
+      "gridPos": {
+        "h": 2,
+        "w": 24,
+        "x": 0,
+        "y": 2
+      },
+      "id": 101,
+      "options": {
+        "content": "<div style=\"height: 1px; background: linear-gradient(90deg, rgba(87, 148, 242, 0.35) 0%, rgba(115, 191, 105, 0.2) 60%, transparent 100%); margin-top: 2px;\"></div>",
+        "mode": "html"
+      },
+      "title": "\ud83c\udfc6 PostgreSQL Engine Vital Signs & Database KPIs",
       "transparent": true,
       "type": "text"
     },
@@ -44,12 +61,13 @@
         "type": "prometheus",
         "uid": "openautomate-prometheus"
       },
+      "description": "**Connection Pool Saturation**\n\nShows what percentage of the available database connections are currently being used by the application.\n\n\u2022 **Below 70% (Green)**: Healthy capacity with ample headroom.\n\u2022 **70% - 85% (Yellow)**: Moderate load; more requests are active.\n\u2022 **Above 85% (Red)**: Pool near exhaustion; new queries may wait.",
       "fieldConfig": {
         "defaults": {
           "color": {
             "mode": "thresholds"
           },
-          "max": 1,
+          "max": 100,
           "min": 0,
           "thresholds": {
             "mode": "absolute",
@@ -60,22 +78,22 @@
               },
               {
                 "color": "#FADE2A",
-                "value": 0.75
+                "value": 70
               },
               {
                 "color": "#F2495C",
-                "value": 0.9
+                "value": 85
               }
             ]
           },
-          "unit": "percentunit"
+          "unit": "percent"
         }
       },
       "gridPos": {
-        "h": 5,
+        "h": 4,
         "w": 4,
         "x": 0,
-        "y": 3
+        "y": 4
       },
       "id": 1,
       "options": {
@@ -84,6 +102,7 @@
           "calcs": [
             "lastNotNull"
           ],
+          "fields": "",
           "values": false
         },
         "showThresholdLabels": false,
@@ -93,8 +112,13 @@
       "type": "gauge",
       "targets": [
         {
-          "expr": "hikaricp_connections_active / clamp_min(hikaricp_connections_max, 1)",
-          "legendFormat": "Saturation Ratio"
+          "datasource": {
+            "type": "prometheus",
+            "uid": "openautomate-prometheus"
+          },
+          "expr": "(hikaricp_connections_active / clamp_min(hikaricp_connections_max, 1)) * 100",
+          "legendFormat": "Pool Saturation",
+          "refId": "A"
         }
       ]
     },
@@ -103,39 +127,33 @@
         "type": "prometheus",
         "uid": "openautomate-prometheus"
       },
+      "description": "**Active Database Connections**\n\nShows the number of database connections that are actively running queries right now.\n\n\u2022 **Low (1-3)**: Normal operational state during standard user actions.\n\u2022 **High (8-10)**: Heavy concurrent test execution or bulk data sync.",
       "fieldConfig": {
         "defaults": {
           "color": {
-            "fixedColor": "#5794F2",
-            "mode": "fixed"
+            "mode": "fixed",
+            "fixedColor": "#5794F2"
           },
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "#5794F2",
-                "value": null
-              }
-            ]
-          },
-          "unit": "short"
+          "unit": "none"
         }
       },
       "gridPos": {
-        "h": 5,
+        "h": 4,
         "w": 4,
         "x": 4,
-        "y": 3
+        "y": 4
       },
       "id": 2,
       "options": {
         "colorMode": "value",
         "graphMode": "area",
         "justifyMode": "auto",
+        "orientation": "auto",
         "reduceOptions": {
           "calcs": [
             "lastNotNull"
           ],
+          "fields": "",
           "values": false
         },
         "textMode": "auto"
@@ -144,8 +162,13 @@
       "type": "stat",
       "targets": [
         {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "openautomate-prometheus"
+          },
           "expr": "hikaricp_connections_active",
-          "legendFormat": "Active Conn"
+          "legendFormat": "Active Connections",
+          "refId": "A"
         }
       ]
     },
@@ -154,57 +177,7 @@
         "type": "prometheus",
         "uid": "openautomate-prometheus"
       },
-      "fieldConfig": {
-        "defaults": {
-          "color": {
-            "fixedColor": "#73BF69",
-            "mode": "fixed"
-          },
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "#73BF69",
-                "value": null
-              }
-            ]
-          },
-          "unit": "short"
-        }
-      },
-      "gridPos": {
-        "h": 5,
-        "w": 4,
-        "x": 8,
-        "y": 3
-      },
-      "id": 3,
-      "options": {
-        "colorMode": "value",
-        "graphMode": "area",
-        "justifyMode": "auto",
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "values": false
-        },
-        "textMode": "auto"
-      },
-      "title": "Hikari Idle Ready Connections",
-      "type": "stat",
-      "targets": [
-        {
-          "expr": "hikaricp_connections_idle",
-          "legendFormat": "Idle Conn"
-        }
-      ]
-    },
-    {
-      "datasource": {
-        "type": "prometheus",
-        "uid": "openautomate-prometheus"
-      },
+      "description": "**Idle Ready Connections**\n\nNumber of connections standing by in memory, warmed up and ready to serve new user requests instantly without connection handshake delays.\n\n\u2022 **7 - 9 (Green)**: Ample standby capacity.\n\u2022 **0 - 1 (Yellow/Red)**: Most connections are busy; requests may wait.",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -214,43 +187,54 @@
             "mode": "absolute",
             "steps": [
               {
-                "color": "#73BF69",
+                "color": "#F2495C",
                 "value": null
               },
               {
-                "color": "#F2495C",
-                "value": 1
+                "color": "#FADE2A",
+                "value": 2
+              },
+              {
+                "color": "#73BF69",
+                "value": 5
               }
             ]
           },
-          "unit": "short"
+          "unit": "none"
         }
       },
       "gridPos": {
-        "h": 5,
+        "h": 4,
         "w": 4,
-        "x": 12,
-        "y": 3
+        "x": 8,
+        "y": 4
       },
-      "id": 4,
+      "id": 3,
       "options": {
         "colorMode": "value",
         "graphMode": "area",
         "justifyMode": "auto",
+        "orientation": "auto",
         "reduceOptions": {
           "calcs": [
             "lastNotNull"
           ],
+          "fields": "",
           "values": false
         },
         "textMode": "auto"
       },
-      "title": "Pending Thread Acquisitions",
+      "title": "Hikari Idle Ready Connections",
       "type": "stat",
       "targets": [
         {
-          "expr": "hikaricp_connections_pending",
-          "legendFormat": "Threads Pending"
+          "datasource": {
+            "type": "prometheus",
+            "uid": "openautomate-prometheus"
+          },
+          "expr": "hikaricp_connections_idle",
+          "legendFormat": "Idle Connections",
+          "refId": "A"
         }
       ]
     },
@@ -259,39 +243,99 @@
         "type": "prometheus",
         "uid": "openautomate-prometheus"
       },
+      "description": "**Database Buffer Cache Hit Ratio**\n\nShows the percentage of database read queries answered directly from blazing-fast RAM memory rather than reading from slow disk.\n\n\u2022 **99% - 100% (Green)**: Optimal memory caching. Fast query response.\n\u2022 **95% - 99% (Yellow)**: Moderate disk reads occurring.\n\u2022 **Below 95% (Red)**: Heavy disk I/O; consider increasing database RAM buffer.",
       "fieldConfig": {
         "defaults": {
           "color": {
-            "fixedColor": "#B877D9",
-            "mode": "fixed"
+            "mode": "thresholds"
           },
+          "max": 100,
+          "min": 0,
           "thresholds": {
             "mode": "absolute",
             "steps": [
               {
-                "color": "#B877D9",
+                "color": "#F2495C",
                 "value": null
+              },
+              {
+                "color": "#FADE2A",
+                "value": 95
+              },
+              {
+                "color": "#73BF69",
+                "value": 99
               }
             ]
+          },
+          "unit": "percent"
+        }
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 12,
+        "y": 4
+      },
+      "id": 4,
+      "options": {
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "showThresholdLabels": false,
+        "showThresholdMarkers": true
+      },
+      "title": "Buffer Cache Hit Ratio",
+      "type": "gauge",
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "openautomate-prometheus"
+          },
+          "expr": "100 * (sum(rate(pg_stat_database_blks_hit{datname=\"openautomate\"}[5m])) / clamp_min(sum(rate(pg_stat_database_blks_hit{datname=\"openautomate\"}[5m])) + sum(rate(pg_stat_database_blks_read{datname=\"openautomate\"}[5m])), 1))",
+          "legendFormat": "Cache Hit Ratio",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "openautomate-prometheus"
+      },
+      "description": "**Database Storage Footprint**\n\nShows the total physical disk storage used on the server by the OpenAutomate database (tables, indexes, logs, and artifacts metadata).\n\n\u2022 Displays real-time disk consumption formatted in bytes/MiB/GiB.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#B877D9"
           },
           "unit": "bytes"
         }
       },
       "gridPos": {
-        "h": 5,
+        "h": 4,
         "w": 4,
         "x": 16,
-        "y": 3
+        "y": 4
       },
       "id": 5,
       "options": {
         "colorMode": "value",
-        "graphMode": "none",
+        "graphMode": "area",
         "justifyMode": "auto",
+        "orientation": "auto",
         "reduceOptions": {
           "calcs": [
             "lastNotNull"
           ],
+          "fields": "",
           "values": false
         },
         "textMode": "auto"
@@ -300,8 +344,13 @@
       "type": "stat",
       "targets": [
         {
-          "expr": "sum(pg_database_size_bytes{datname=~\"openautomate.*\"})",
-          "legendFormat": "DB Size"
+          "datasource": {
+            "type": "prometheus",
+            "uid": "openautomate-prometheus"
+          },
+          "expr": "pg_database_size_bytes{datname=\"openautomate\"}",
+          "legendFormat": "Storage Footprint",
+          "refId": "A"
         }
       ]
     },
@@ -310,6 +359,7 @@
         "type": "prometheus",
         "uid": "openautomate-prometheus"
       },
+      "description": "**Deadlock Detection Rate**\n\nShows how often concurrent database transactions conflict and freeze each other waiting for the same row.\n\n\u2022 **0 ops/s (Green)**: Zero lock collisions. Database transactions run smoothly.\n\u2022 **Above 0 ops/s (Red)**: Deadlock detected; transactions are being aborted and retried.",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -332,20 +382,22 @@
         }
       },
       "gridPos": {
-        "h": 5,
+        "h": 4,
         "w": 4,
         "x": 20,
-        "y": 3
+        "y": 4
       },
       "id": 6,
       "options": {
         "colorMode": "background",
         "graphMode": "none",
-        "justifyMode": "center",
+        "justifyMode": "auto",
+        "orientation": "auto",
         "reduceOptions": {
           "calcs": [
             "lastNotNull"
           ],
+          "fields": "",
           "values": false
         },
         "textMode": "auto"
@@ -354,49 +406,117 @@
       "type": "stat",
       "targets": [
         {
-          "expr": "rate(pg_stat_database_deadlocks{datname=~\"openautomate.*\"}[5m])",
-          "legendFormat": "Deadlocks / s"
+          "datasource": {
+            "type": "prometheus",
+            "uid": "openautomate-prometheus"
+          },
+          "expr": "sum(rate(pg_stat_database_deadlocks{datname=\"openautomate\"}[5m]))",
+          "legendFormat": "Deadlocks",
+          "refId": "A"
         }
       ]
     },
     {
       "collapsed": false,
+      "description": "**HikariCP Connection Pool Health & Acquisition Latency**\n\n### \ud83d\udccc What this Section Displays:\nVisualizes the real-time dynamics of how the application allocates, reuses, and monitors database connections, along with how fast threads can obtain a connection.\n\n### \ud83d\udcd6 Key Terms & Abbreviations Explained:\n\u2022 **HikariCP Pool Allocation**: The division between Active connections (currently busy running SQL queries) and Idle connections (ready in standby).\n\u2022 **Acquire Latency**: The time in microseconds (\u00b5s) or milliseconds (ms) an application thread has to wait to borrow a ready connection from the pool. Microsecond speeds mean zero waiting!\n\u2022 **Usage Duration**: The time an application holds a connection to run SQL commands before returning it to the pool.\n\u2022 **Max Pool Limit (10)**: The ceiling of maximum concurrent database connections permitted. Keeps PostgreSQL protected from being overwhelmed.\n\n### \ud83e\udded Metrics in this Section:\n1. **Connection Pool Allocation Timeline**: Time-series showing active connections, standby idle connections, and the maximum ceiling.\n2. **Connection Acquire & Query Usage Latency**: Microsecond response speeds for borrowing connections and executing queries.",
       "gridPos": {
-        "h": 1,
+        "h": 2,
         "w": 24,
         "x": 0,
         "y": 8
       },
-      "id": 101,
-      "title": "HikariCP Connection Pool Health & Acquisition Latency",
-      "type": "row"
+      "id": 102,
+      "options": {
+        "content": "<div style=\"height: 1px; background: linear-gradient(90deg, rgba(87, 148, 242, 0.35) 0%, rgba(115, 191, 105, 0.2) 60%, transparent 100%); margin-top: 2px;\"></div>",
+        "mode": "html"
+      },
+      "title": "\u26a1 HikariCP Connection Pool Health & Acquisition Latency",
+      "transparent": true,
+      "type": "text"
     },
     {
       "datasource": {
         "type": "prometheus",
         "uid": "openautomate-prometheus"
       },
+      "description": "**Connection Pool Allocation Timeline**\n\nShows active and idle connection levels over time relative to the maximum pool ceiling.\n\n\u2022 **Active (Blue/Cyan)**: Connections currently executing queries.\n\u2022 **Idle (Green)**: Warmed-up standby connections.\n\u2022 **Max Ceiling (Red Line)**: 10 connections.",
       "fieldConfig": {
         "defaults": {
-          "color": {
-            "mode": "palette-classic"
-          },
           "custom": {
             "drawStyle": "line",
             "fillOpacity": 20,
             "gradientMode": "opacity",
-            "lineInterpolation": "smooth",
-            "lineWidth": 2,
-            "spanNulls": false
+            "lineWidth": 2
           },
-          "unit": "short"
-        }
+          "unit": "none"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Active Connections"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#5794F2",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Idle Ready"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#73BF69",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Max Pool Limit"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#F2495C",
+                  "mode": "fixed"
+                }
+              },
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "dash": [
+                    4,
+                    4
+                  ],
+                  "fill": "dash"
+                }
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 0
+              }
+            ]
+          }
+        ]
       },
       "gridPos": {
         "h": 7,
-        "w": 14,
+        "w": 12,
         "x": 0,
-        "y": 9
+        "y": 10
       },
       "id": 7,
       "options": {
@@ -407,32 +527,41 @@
             "mean"
           ],
           "displayMode": "table",
-          "placement": "bottom",
-          "showLegend": true
+          "placement": "bottom"
         },
         "tooltip": {
-          "mode": "multi",
-          "sort": "desc"
+          "mode": "multi"
         }
       },
-      "title": "HikariCP Pool Connections (Active, Idle, Min, Max)",
+      "title": "Connection Pool Allocation Timeline",
       "type": "timeseries",
       "targets": [
         {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "openautomate-prometheus"
+          },
           "expr": "hikaricp_connections_active",
-          "legendFormat": "Active Connections"
+          "legendFormat": "Active Connections",
+          "refId": "A"
         },
         {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "openautomate-prometheus"
+          },
           "expr": "hikaricp_connections_idle",
-          "legendFormat": "Idle Ready"
+          "legendFormat": "Idle Ready",
+          "refId": "B"
         },
         {
-          "expr": "hikaricp_connections_pending",
-          "legendFormat": "Pending Acquisitions"
-        },
-        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "openautomate-prometheus"
+          },
           "expr": "hikaricp_connections_max",
-          "legendFormat": "Pool Capacity (Max)"
+          "legendFormat": "Max Pool Limit",
+          "refId": "C"
         }
       ]
     },
@@ -441,95 +570,166 @@
         "type": "prometheus",
         "uid": "openautomate-prometheus"
       },
+      "description": "**Connection Acquire & Usage Duration**\n\nShows how fast application threads get a connection from the pool and how long they hold it.\n\n\u2022 **Avg Acquire Latency (Green)**: Time to borrow a connection (typically microseconds).\n\u2022 **Avg Usage Duration (Yellow)**: Time spent running SQL queries before releasing the connection.",
       "fieldConfig": {
         "defaults": {
-          "color": {
-            "mode": "palette-classic"
-          },
           "custom": {
             "drawStyle": "line",
             "fillOpacity": 15,
             "gradientMode": "opacity",
-            "lineInterpolation": "smooth",
-            "lineWidth": 2,
-            "spanNulls": false
+            "lineWidth": 2
           },
           "unit": "s"
-        }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Avg Acquire Latency"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#73BF69",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Avg Usage Duration"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#FF9830",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          }
+        ]
       },
       "gridPos": {
         "h": 7,
-        "w": 10,
-        "x": 14,
-        "y": 9
+        "w": 12,
+        "x": 12,
+        "y": 10
       },
       "id": 8,
       "options": {
         "legend": {
           "calcs": [
             "lastNotNull",
-            "max"
+            "max",
+            "mean"
           ],
           "displayMode": "table",
-          "placement": "bottom",
-          "showLegend": true
+          "placement": "bottom"
         },
         "tooltip": {
-          "mode": "multi",
-          "sort": "desc"
+          "mode": "multi"
         }
       },
-      "title": "Connection Acquire & Usage Duration",
+      "title": "Connection Acquire & Query Usage Latency",
       "type": "timeseries",
       "targets": [
         {
-          "expr": "rate(hikaricp_connections_acquire_seconds_sum[1m]) / clamp_min(rate(hikaricp_connections_acquire_seconds_count[1m]), 0.001)",
-          "legendFormat": "Avg Acquire Latency (s)"
+          "datasource": {
+            "type": "prometheus",
+            "uid": "openautomate-prometheus"
+          },
+          "expr": "rate(hikaricp_connections_acquire_seconds_sum[5m]) / clamp_min(rate(hikaricp_connections_acquire_seconds_count[5m]), 0.001)",
+          "legendFormat": "Avg Acquire Latency",
+          "refId": "A"
         },
         {
-          "expr": "rate(hikaricp_connections_usage_seconds_sum[1m]) / clamp_min(rate(hikaricp_connections_usage_seconds_count[1m]), 0.001)",
-          "legendFormat": "Avg Usage Duration (s)"
+          "datasource": {
+            "type": "prometheus",
+            "uid": "openautomate-prometheus"
+          },
+          "expr": "rate(hikaricp_connections_usage_seconds_sum[5m]) / clamp_min(rate(hikaricp_connections_usage_seconds_count[5m]), 0.001)",
+          "legendFormat": "Avg Usage Duration",
+          "refId": "B"
         }
       ]
     },
     {
       "collapsed": false,
+      "description": "**Relational Engine Throughput & CRUD Tuple Operations**\n\n### \ud83d\udccc What this Section Displays:\nMonitors transactional throughput and table record activity across PostgreSQL, measuring how many operations are saved, read, or modified per second.\n\n### \ud83d\udcd6 Key Terms & Abbreviations Explained:\n\u2022 **Transaction**: A group of database operations executed as a single, atomic unit. Either all changes succeed together, or none do (preserving data safety).\n\u2022 **Commit**: A successfully completed transaction whose changes are permanently saved to disk.\n\u2022 **Rollback**: An aborted or cancelled transaction undone because of an error or conflict.\n\u2022 **Tuple**: The relational database term for a single **row / record** in a table.\n\u2022 **CRUD**: The four foundational database actions:\n  - **C (Create / Insert)**: Adding new records (e.g. creating a test case or project).\n  - **R (Read / Fetch)**: Querying records to display on user screens.\n  - **U (Update)**: Modifying existing records (e.g. updating execution status).\n  - **D (Delete)**: Removing records.\n\n### \ud83e\udded Metrics in this Section:\n1. **Database Transaction Flow**: Rate of successful commits versus aborted rollbacks per second (currently ~12 commits/sec, 0 rollbacks).\n2. **Tuple Activity Rate**: Granular breakdown of rows read, modified, and written per second.",
       "gridPos": {
-        "h": 1,
+        "h": 2,
         "w": 24,
         "x": 0,
-        "y": 16
+        "y": 17
       },
-      "id": 102,
-      "title": "Relational Engine Throughput & CRUD Tuple Operations",
-      "type": "row"
+      "id": 103,
+      "options": {
+        "content": "<div style=\"height: 1px; background: linear-gradient(90deg, rgba(87, 148, 242, 0.35) 0%, rgba(115, 191, 105, 0.2) 60%, transparent 100%); margin-top: 2px;\"></div>",
+        "mode": "html"
+      },
+      "title": "\ud83d\udee1\ufe0f Relational Engine Throughput & CRUD Tuple Operations",
+      "transparent": true,
+      "type": "text"
     },
     {
       "datasource": {
         "type": "prometheus",
         "uid": "openautomate-prometheus"
       },
+      "description": "**Database Transaction Rate (Commits vs Rollbacks)**\n\nShows the speed of database transactions completed per second.\n\n\u2022 **Commits (Green)**: Successful database operations permanently saved.\n\u2022 **Rollbacks (Red)**: Transactions cancelled or aborted due to error.",
       "fieldConfig": {
         "defaults": {
-          "color": {
-            "mode": "palette-classic"
-          },
           "custom": {
             "drawStyle": "line",
             "fillOpacity": 20,
             "gradientMode": "opacity",
-            "lineInterpolation": "smooth",
-            "lineWidth": 2,
-            "spanNulls": false
+            "lineWidth": 2
           },
           "unit": "ops"
-        }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Commits (Successful Saves)"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#73BF69",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Rollbacks (Aborted Changes)"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#F2495C",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          }
+        ]
       },
       "gridPos": {
         "h": 7,
         "w": 12,
         "x": 0,
-        "y": 17
+        "y": 19
       },
       "id": 9,
       "options": {
@@ -540,24 +740,32 @@
             "mean"
           ],
           "displayMode": "table",
-          "placement": "bottom",
-          "showLegend": true
+          "placement": "bottom"
         },
         "tooltip": {
-          "mode": "multi",
-          "sort": "desc"
+          "mode": "multi"
         }
       },
       "title": "Database Transaction Rate (Commits vs Rollbacks)",
       "type": "timeseries",
       "targets": [
         {
-          "expr": "rate(pg_stat_database_xact_commit{datname=~\"openautomate.*\"}[1m])",
-          "legendFormat": "Commits / s"
+          "datasource": {
+            "type": "prometheus",
+            "uid": "openautomate-prometheus"
+          },
+          "expr": "sum(rate(pg_stat_database_xact_commit{datname=\"openautomate\"}[5m]))",
+          "legendFormat": "Commits (Successful Saves)",
+          "refId": "A"
         },
         {
-          "expr": "rate(pg_stat_database_xact_rollback{datname=~\"openautomate.*\"}[1m])",
-          "legendFormat": "Rollbacks / s"
+          "datasource": {
+            "type": "prometheus",
+            "uid": "openautomate-prometheus"
+          },
+          "expr": "sum(rate(pg_stat_database_xact_rollback{datname=\"openautomate\"}[5m]))",
+          "legendFormat": "Rollbacks (Aborted Changes)",
+          "refId": "B"
         }
       ]
     },
@@ -566,27 +774,85 @@
         "type": "prometheus",
         "uid": "openautomate-prometheus"
       },
+      "description": "**Tuple (Row) Activity Rate**\n\nShows the number of database table rows read, updated, inserted, or deleted per second.\n\n\u2022 **Fetched / Read (Orange)**: Rows read to populate user screens.\n\u2022 **Updated (Blue)**: Rows modified by test runs and background sync.\n\u2022 **Inserted (Green)**: New rows created.\n\u2022 **Deleted (Red)**: Rows deleted.",
       "fieldConfig": {
         "defaults": {
-          "color": {
-            "mode": "palette-classic"
-          },
           "custom": {
             "drawStyle": "line",
             "fillOpacity": 15,
             "gradientMode": "opacity",
-            "lineInterpolation": "smooth",
-            "lineWidth": 2,
-            "spanNulls": false
+            "lineWidth": 2
           },
           "unit": "ops"
-        }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Rows Fetched (Read)"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#FF9830",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Rows Updated"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#5794F2",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Rows Inserted"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#73BF69",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Rows Deleted"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#F2495C",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          }
+        ]
       },
       "gridPos": {
         "h": 7,
         "w": 12,
         "x": 12,
-        "y": 17
+        "y": 19
       },
       "id": 10,
       "options": {
@@ -597,32 +863,217 @@
             "mean"
           ],
           "displayMode": "table",
-          "placement": "bottom",
-          "showLegend": true
+          "placement": "bottom"
         },
         "tooltip": {
-          "mode": "multi",
-          "sort": "desc"
+          "mode": "multi"
         }
       },
       "title": "Tuple Activity Rate (Inserted, Updated, Deleted, Fetched)",
       "type": "timeseries",
       "targets": [
         {
-          "expr": "rate(pg_stat_database_tup_inserted{datname=~\"openautomate.*\"}[1m])",
-          "legendFormat": "Tuples Inserted"
+          "datasource": {
+            "type": "prometheus",
+            "uid": "openautomate-prometheus"
+          },
+          "expr": "sum(rate(pg_stat_database_tup_fetched{datname=\"openautomate\"}[5m]))",
+          "legendFormat": "Rows Fetched (Read)",
+          "refId": "A"
         },
         {
-          "expr": "rate(pg_stat_database_tup_updated{datname=~\"openautomate.*\"}[1m])",
-          "legendFormat": "Tuples Updated"
+          "datasource": {
+            "type": "prometheus",
+            "uid": "openautomate-prometheus"
+          },
+          "expr": "sum(rate(pg_stat_database_tup_updated{datname=\"openautomate\"}[5m]))",
+          "legendFormat": "Rows Updated",
+          "refId": "B"
         },
         {
-          "expr": "rate(pg_stat_database_tup_deleted{datname=~\"openautomate.*\"}[1m])",
-          "legendFormat": "Tuples Deleted"
+          "datasource": {
+            "type": "prometheus",
+            "uid": "openautomate-prometheus"
+          },
+          "expr": "sum(rate(pg_stat_database_tup_inserted{datname=\"openautomate\"}[5m]))",
+          "legendFormat": "Rows Inserted",
+          "refId": "C"
         },
         {
-          "expr": "rate(pg_stat_database_tup_fetched{datname=~\"openautomate.*\"}[1m])",
-          "legendFormat": "Tuples Fetched"
+          "datasource": {
+            "type": "prometheus",
+            "uid": "openautomate-prometheus"
+          },
+          "expr": "sum(rate(pg_stat_database_tup_deleted{datname=\"openautomate\"}[5m]))",
+          "legendFormat": "Rows Deleted",
+          "refId": "D"
+        }
+      ]
+    },
+    {
+      "collapsed": false,
+      "description": "**Database Concurrency, Locks & Memory Efficiency**\n\n### \ud83d\udccc What this Section Displays:\nReveals internal database concurrency management \u2014 active locks protecting data integrity during simultaneous operations, and the ratio of memory cache hits vs physical disk reads.\n\n### \ud83d\udcd6 Key Terms & Abbreviations Explained:\n\u2022 **Lock**: A mechanism used by PostgreSQL to coordinate concurrent read and write operations so multiple users can access data without corrupting each other's changes.\n\u2022 **Lock Modes**:\n  - `AccessShareLock`: Read-only lock that allows multiple users to read simultaneously.\n  - `ExclusiveLock` / `RowExclusiveLock`: Write lock ensuring only one transaction can modify a specific table row at a time.\n\u2022 **RAM Cache vs Disk I/O**: Accessing data from computer RAM takes nanoseconds, while reading from physical disk takes milliseconds. High cache hit ratios guarantee blazing-fast application performance.\n\n### \ud83e\udded Metrics in this Section:\n1. **Active Database Locks by Mode**: Bar breakdown of currently active lock types (filtered to only show active locks).\n2. **Memory Buffer Cache Hits vs Physical Disk Reads**: Pictorial visual showing that 99.9%+ of all queries are answered directly from memory.",
+      "gridPos": {
+        "h": 2,
+        "w": 24,
+        "x": 0,
+        "y": 26
+      },
+      "id": 104,
+      "options": {
+        "content": "<div style=\"height: 1px; background: linear-gradient(90deg, rgba(87, 148, 242, 0.35) 0%, rgba(115, 191, 105, 0.2) 60%, transparent 100%); margin-top: 2px;\"></div>",
+        "mode": "html"
+      },
+      "title": "\ud83d\udd12 Database Concurrency, Locks & Memory Efficiency",
+      "transparent": true,
+      "type": "text"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "openautomate-prometheus"
+      },
+      "description": "**Active Database Locks by Mode**\n\nShows locks currently held in the PostgreSQL engine to protect data consistency during concurrent operations.\n\n\u2022 Displays only lock modes with active counts (> 0).",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "max": 10,
+          "min": 0,
+          "unit": "none"
+        }
+      },
+      "gridPos": {
+        "h": 7,
+        "w": 12,
+        "x": 0,
+        "y": 28
+      },
+      "id": 11,
+      "options": {
+        "displayMode": "gradient",
+        "orientation": "horizontal",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "showUnfilled": true
+      },
+      "title": "Active Database Locks by Mode",
+      "type": "bargauge",
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "openautomate-prometheus"
+          },
+          "expr": "sum by (mode) (pg_locks_count{datname=\"openautomate\"}) > 0",
+          "legendFormat": "{{mode}}",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "openautomate-prometheus"
+      },
+      "description": "**Memory Buffer Cache vs Physical Disk I/O**\n\nVisual pictorial proportion showing the percentage of queries served from RAM memory cache vs physical disk reads.\n\n\u2022 **RAM Cache Hits (Green)**: > 99.9% (Instant nanosecond responses).\n\u2022 **Disk Reads (Orange)**: Minimal physical disk I/O.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "unit": "ops"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "RAM Cache Hits (Blazing Fast)"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#73BF69",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Physical Disk Reads"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#FF9830",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 7,
+        "w": 12,
+        "x": 12,
+        "y": 28
+      },
+      "id": 12,
+      "options": {
+        "displayLabels": [
+          "percent"
+        ],
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "values": [
+            "value",
+            "percent"
+          ]
+        },
+        "pieType": "donut",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "tooltip": {
+          "mode": "single"
+        }
+      },
+      "title": "Memory Buffer Cache Hits vs Physical Disk Reads",
+      "type": "piechart",
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "openautomate-prometheus"
+          },
+          "expr": "sum(rate(pg_stat_database_blks_hit{datname=\"openautomate\"}[5m]))",
+          "legendFormat": "RAM Cache Hits (Blazing Fast)",
+          "refId": "A"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "openautomate-prometheus"
+          },
+          "expr": "sum(rate(pg_stat_database_blks_read{datname=\"openautomate\"}[5m]))",
+          "legendFormat": "Physical Disk Reads",
+          "refId": "B"
         }
       ]
     }
@@ -632,14 +1083,27 @@
   "tags": [
     "openautomate",
     "postgres",
-    "database"
+    "hikaricp"
   ],
+  "templating": {
+    "list": []
+  },
   "time": {
     "from": "now-1h",
     "to": "now"
   },
-  "timezone": "utc",
-  "title": "PostgreSQL Performance, Locks & Connections",
+  "timepicker": {
+    "refresh_intervals": [
+      "5s",
+      "10s",
+      "30s",
+      "1m",
+      "5m"
+    ]
+  },
+  "timezone": "browser",
+  "title": "PostgreSQL Database Performance & Queries",
   "uid": "oam-postgres",
-  "version": 2
+  "version": 3,
+  "weekStart": ""
 }

@@ -396,8 +396,9 @@ export const TestCaseIterationsModal: React.FC<TestCaseIterationsModalProps> = (
                               {iter.executionId ? (
                                 <>
                                   {(iter.traceArtifact?.status === 'RECORDED' ||
-                                    iter.status === 'FAILED' ||
-                                    iter.status === 'ERROR') && (
+                                    Boolean(iter.traceArtifact?.storageKey) ||
+                                    ((iter.status === 'FAILED' || iter.status === 'ERROR') && iter.traceArtifact?.status !== 'DISABLED') ||
+                                    (group.traceMode === 'ALL' && iter.traceArtifact?.status !== 'DISABLED')) && (
                                     <button
                                       type="button"
                                       onClick={() =>

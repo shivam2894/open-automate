@@ -435,6 +435,10 @@ class TestCaseValidationServiceTest {
                                 new TestStep("u-5", "Recorded Unassociated Upload", ActionType.UPLOAD_FILE,
                                                 "obj-user-input",
                                                 Map.of("filePath", "", "recordedFileName", "local-resume.pdf",
+                                                                "unassociated", true)),
+                                new TestStep("u-6", "Associated Recorded Upload", ActionType.UPLOAD_FILE,
+                                                "obj-user-input",
+                                                Map.of("filePath", "Final_v1.csv", "recordedFileName", "Final_v1.csv",
                                                                 "unassociated", true))));
                 TestCaseValidationResult validResult = validationService.validate(validCase, knownObjects);
                 if (!validResult.isValid()) {
@@ -442,9 +446,12 @@ class TestCaseValidationServiceTest {
                 }
                 assertThat(validResult.isValid()).isTrue();
                 assertThat(validResult.getErrorCount()).isEqualTo(0);
-                assertThat(validResult.getWarningCount()).isGreaterThanOrEqualTo(1);
+                assertThat(validResult.getWarningCount()).isEqualTo(1);
                 assertThat(validResult.getIssues().stream()
-                                .anyMatch(i -> i.getMessage().contains("explicit project resource association")))
+                                .anyMatch(i -> i.getStepIndex() == 5 && i.getMessage().contains("explicit project resource association")))
+                                .isTrue();
+                assertThat(validResult.getIssues().stream()
+                                .noneMatch(i -> i.getStepIndex() == 6))
                                 .isTrue();
 
                 // 2. Invalid cases

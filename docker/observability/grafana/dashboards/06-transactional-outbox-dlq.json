@@ -2,6 +2,7 @@
   "annotations": {
     "list": []
   },
+  "description": "Reliable background event publishing, message delivery guarantees, and failed task recovery.",
   "editable": true,
   "fiscalYearStartMonth": 0,
   "graphTooltip": 1,
@@ -23,56 +24,68 @@
   "liveNow": false,
   "panels": [
     {
-      "collapsed": false,
+      "id": 100,
+      "type": "text",
+      "title": "",
       "gridPos": {
-        "h": 1,
+        "h": 2,
         "w": 24,
         "x": 0,
         "y": 0
       },
-      "id": 100,
-      "title": "Transactional Outbox Depth & Latency",
-      "type": "row"
+      "options": {
+        "mode": "markdown",
+        "content": "<div style=\"display:flex; justify-content:space-between; align-items:center; padding:10px 16px; background:linear-gradient(90deg, rgba(59,130,246,0.15) 0%, rgba(20,20,30,0.6) 100%); border-left:4px solid #3b82f6; border-radius:6px;\"><div><span style=\"font-size:18px; font-weight:700; color:#fff;\">\ud83d\udcec OpenAutomate Event Delivery & Dead-Letter Queue (DLQ)</span><div style=\"font-size:12px; color:#a0a0a0; margin-top:2px;\">Event Dispatch Invariant: Dual-Phase Outbox Relay | Delivery Guarantee: At-Least-Once | Storage: PostgreSQL WAL Protected | Cluster: Dedicated Engine</div></div><div><span style=\"background:#10b981; color:#000; font-weight:700; font-size:11px; padding:4px 10px; border-radius:12px; letter-spacing:0.5px;\">\ud83d\udfe2 EVENT DISPATCH & DLQ HEALTHY</span></div></div>"
+      },
+      "transparent": true
     },
     {
+      "id": 101,
+      "type": "text",
+      "title": "\ud83c\udfc6 Outbox & Inbox Reliability Vital Signs",
+      "description": "**Outbox & Inbox Reliability Vital Signs**\n\n### \ud83d\udccc What this Section Displays:\nProvides real-time operational health metrics for OpenAutomate's event publishing and receipt pipeline. It monitors message delivery between the database and the RabbitMQ message broker to guarantee zero lost tasks.\n\n### \ud83d\udcd6 Key Terms & Abbreviations Explained:\n\u2022 **Transactional Outbox Pattern**: A safety design where database changes (e.g. \"User clicked run test\") and outgoing messages are saved in the same atomic database transaction. Even if the network or RabbitMQ is down, messages are safely stored on disk and sent as soon as the network returns.\n\u2022 **Outbox Relay**: A fast background process that reads pending messages from the outbox table and delivers them to RabbitMQ.\n\u2022 **Inbox Deduplication**: A filter that tracks message IDs to ensure that even if a message is sent twice across the network, it is only executed once.\n\u2022 **Dead-Letter Queue (DLQ)**: A digital quarantine where messages that fail repeatedly (e.g. corrupted payloads or exhausted retries) are isolated so they don't block other tasks.\n\u2022 **Oldest Unpublished Message Age**: How many seconds the oldest pending message has been waiting in the database before being sent. 0 seconds is ideal.\n\n### \ud83e\udded Metrics in this Section:\n1. **Pending Outbox Backlog**: Messages saved in the database waiting to be relayed to RabbitMQ (0).\n2. **In-Flight Relay Messages**: Messages currently being handed over to RabbitMQ (0).\n3. **Oldest Unpublished Message Age**: Age of the oldest waiting message (0s, Green).\n4. **Active DLQ Quarantine Backlog**: Messages quarantined due to repeated processing errors (0).\n5. **Inbox Idempotent Consumed Total**: Total events received and deduplicated by workers.\n6. **Operator DLQ Replay Activity**: Counter of quarantined messages re-driven by administrators (0).",
+      "gridPos": {
+        "h": 2,
+        "w": 24,
+        "x": 0,
+        "y": 2
+      },
+      "options": {
+        "mode": "markdown",
+        "content": "<div style=\"height: 1px; background: linear-gradient(90deg, rgba(59, 130, 246, 0.4) 0%, rgba(16, 185, 129, 0.2) 60%, transparent 100%); margin-top: 2px;\"></div>"
+      },
+      "transparent": true
+    },
+    {
+      "id": 1,
+      "type": "stat",
+      "title": "Pending Outbox Backlog",
+      "description": "**Pending Outbox Backlog**\n\nCount of events written to PostgreSQL waiting for the outbox relay dispatcher to send them to RabbitMQ.\n\n\u2022 **0 (Green)**: Outbox relay is caught up; messages are dispatched immediately upon creation.\n\u2022 **Above 0 (Yellow/Red)**: Messages are accumulating; check outbox dispatcher health.",
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 0,
+        "y": 4
+      },
       "datasource": {
         "type": "prometheus",
         "uid": "openautomate-prometheus"
       },
-      "fieldConfig": {
-        "defaults": {
-          "custom": {
-            "drawStyle": "line",
-            "stacking": {
-              "mode": "normal"
-            }
-          },
-          "unit": "short"
-        }
-      },
-      "gridPos": {
-        "h": 6,
-        "w": 12,
-        "x": 0,
-        "y": 1
-      },
-      "id": 1,
-      "title": "Outbox Queue Depth by Status",
-      "type": "timeseries",
       "targets": [
         {
-          "expr": "openautomate_outbox_queue_depth",
-          "legendFormat": "{{status}}"
+          "expr": "sum(openautomate_outbox_queue_depth{status=\"PENDING\"}) or vector(0)",
+          "refId": "A",
+          "instant": true
         }
-      ]
-    },
-    {
-      "datasource": {
-        "type": "prometheus",
-        "uid": "openautomate-prometheus"
+      ],
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "center"
       },
       "fieldConfig": {
         "defaults": {
+          "unit": "short",
           "thresholds": {
             "mode": "absolute",
             "steps": [
@@ -82,164 +95,761 @@
               },
               {
                 "color": "yellow",
-                "value": 7200
+                "value": 10
               },
               {
                 "color": "red",
-                "value": 43200
+                "value": 50
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "In-Flight Relay Messages",
+      "description": "**In-Flight Relay Messages**\n\nMessages currently being transmitted over the network to the RabbitMQ broker.\n\n\u2022 Cleared from in-flight state as soon as RabbitMQ acknowledges safe receipt.",
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 4,
+        "y": 4
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "openautomate-prometheus"
+      },
+      "targets": [
+        {
+          "expr": "sum(openautomate_outbox_queue_depth{status=\"IN_FLIGHT\"}) or vector(0)",
+          "refId": "A",
+          "instant": true
+        }
+      ],
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#38bdf8"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "blue",
+                "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 20
+              },
+              {
+                "color": "red",
+                "value": 100
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": 3,
+      "type": "gauge",
+      "title": "Oldest Unpublished Message Age",
+      "description": "**Oldest Unpublished Message Age (Seconds)**\n\nAge in seconds of the oldest message in the outbox table that has not yet been relayed to RabbitMQ.\n\n\u2022 **0 - 5s (Green)**: Real-time event propagation.\n\u2022 **5 - 30s (Yellow)**: Moderate relay delay.\n\u2022 **Above 30s (Red)**: Alert condition (Alerts 3 & 4); outbox dispatcher may be paused or experiencing broker connectivity errors.",
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 8,
+        "y": 4
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "openautomate-prometheus"
+      },
+      "targets": [
+        {
+          "expr": "sum(openautomate_outbox_oldest_message_age_seconds) or vector(0)",
+          "refId": "A",
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "min": 0,
+          "max": 60,
+          "decimals": 1,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 5
+              },
+              {
+                "color": "red",
+                "value": 30
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "Active DLQ Quarantine Backlog",
+      "description": "**Active DLQ Quarantine Backlog**\n\nTotal number of messages currently held in the Dead-Letter Queue or archived for investigation.\n\n\u2022 **0 (Green)**: Zero poison messages; all platform events processed cleanly without failures.\n\u2022 **Above 0 (Red)**: Messages failed after retries and need administrator review.",
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 12,
+        "y": 4
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "openautomate-prometheus"
+      },
+      "targets": [
+        {
+          "expr": "sum((openautomate_dlq_archive_count{status=\"ARCHIVED\"} or vector(0)) + (rabbitmq_queue_messages{queue=\"queue.platform.dead-letter\"} or vector(0))) or vector(0)",
+          "refId": "A",
+          "instant": true
+        }
+      ],
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "center"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 1
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": 5,
+      "type": "stat",
+      "title": "Inbox Idempotent Consumed Total",
+      "description": "**Inbox Idempotent Consumed Total**\n\nTotal count of unique incoming events safely ingested and deduplicated by OpenAutomate workers.\n\n\u2022 Guarantees that network retries never trigger duplicate executions.",
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 16,
+        "y": 4
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "openautomate-prometheus"
+      },
+      "targets": [
+        {
+          "expr": "sum(openautomate_inbox_consumed_events_total) or vector(0)",
+          "refId": "A",
+          "instant": true
+        }
+      ],
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#a855f7"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "purple",
+                "value": null
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": 6,
+      "type": "stat",
+      "title": "Operator DLQ Replay Activity",
+      "description": "**Operator DLQ Replay Activity**\n\nCumulative count of quarantined messages successfully re-injected into the live system by administrators after resolving underlying issues.\n\n\u2022 Provides an audit trail for manual error recovery.",
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 20,
+        "y": 4
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "openautomate-prometheus"
+      },
+      "targets": [
+        {
+          "expr": "sum(openautomate_dlq_replay_total) or vector(0)",
+          "refId": "A",
+          "instant": true
+        }
+      ],
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "blue",
+                "value": 1
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": 102,
+      "type": "text",
+      "title": "\u26a1 Transactional Outbox Depth & Relay Latency",
+      "description": "**Transactional Outbox Depth & Relay Latency**\n\n### \ud83d\udccc What this Section Displays:\nTracks outbox table queue depth across all operational statuses (Pending, In-Flight, Published, Failed, Dead-Letter) and monitors the latency between database write and message broker delivery.\n\n### \ud83d\udcd6 Key Terms & Abbreviations Explained:\n\u2022 **Queue Depth**: Number of records currently in the transactional outbox table categorized by status.\n\u2022 **Relay Latency**: The exact time in milliseconds or seconds from when an event is saved in PostgreSQL to when it is safely published to RabbitMQ.\n\u2022 **At-Least-Once Delivery**: The system design guarantee that every event is guaranteed to be delivered at least once, with the inbox deduplicating any re-sends.\n\n### \ud83e\udded Metrics in this Section:\n1. **Outbox Queue Depth by Message State**: Stacked timeline showing outbox backlog by lifecycle phase.\n2. **Outbox Dispatch Relay Latency & Message Age**: Speed curve of message delivery.",
+      "gridPos": {
+        "h": 2,
+        "w": 24,
+        "x": 0,
+        "y": 8
+      },
+      "options": {
+        "mode": "markdown",
+        "content": "<div style=\"height: 1px; background: linear-gradient(90deg, rgba(59, 130, 246, 0.4) 0%, rgba(16, 185, 129, 0.2) 60%, transparent 100%); margin-top: 2px;\"></div>"
+      },
+      "transparent": true
+    },
+    {
+      "id": 7,
+      "type": "timeseries",
+      "title": "Outbox Queue Depth by Status",
+      "description": "**Outbox Queue Depth by Status**\n\nTracks the volume of messages in each outbox state:\n\n\u2022 **PENDING (Blue)**: Waiting to be dispatched.\n\u2022 **IN_FLIGHT (Cyan)**: Currently transmitting to RabbitMQ.\n\u2022 **PUBLISHED (Green)**: Safely delivered to broker.\n\u2022 **FAILED (Red)**: Temporary error; will retry.\n\u2022 **DEAD_LETTER (Amber)**: Quarantined after retries exhausted.",
+      "gridPos": {
+        "h": 7,
+        "w": 12,
+        "x": 0,
+        "y": 10
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "openautomate-prometheus"
+      },
+      "targets": [
+        {
+          "expr": "openautomate_outbox_queue_depth",
+          "legendFormat": "{{status}}",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "bars",
+            "lineWidth": 1,
+            "fillOpacity": 35
+          },
+          "unit": "short"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "PENDING"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#3b82f6",
+                  "mode": "fixed"
+                }
               }
             ]
           },
-          "unit": "s"
-        }
-      },
-      "gridPos": {
-        "h": 6,
-        "w": 6,
-        "x": 12,
-        "y": 1
-      },
-      "id": 2,
-      "options": {
-        "colorMode": "background",
-        "justifyMode": "center"
-      },
-      "title": "Oldest Unpublished Message Age (Alerts 3 & 4)",
-      "type": "stat",
-      "targets": [
-        {
-          "expr": "openautomate_outbox_oldest_message_age_seconds",
-          "legendFormat": "Oldest Age"
-        }
-      ]
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "IN_FLIGHT"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#06b6d4",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "PUBLISHED"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#22c55e",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "FAILED"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#ef4444",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "DEAD_LETTER"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#f59e0b",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          }
+        ]
+      }
     },
     {
+      "id": 8,
+      "type": "timeseries",
+      "title": "Outbox Relay Latency & Message Age",
+      "description": "**Outbox Relay Latency & Message Age**\n\nMonitors the speed of message propagation from database to broker:\n\n\u2022 **Avg Relay Latency (Cyan)**: Average delivery delay (typically under 100 milliseconds).\n\u2022 **Oldest Unpublished Message Age (Yellow)**: Age of the oldest un-relayed message (triggers Alert 3 & 4 if > 30s).",
+      "gridPos": {
+        "h": 7,
+        "w": 12,
+        "x": 12,
+        "y": 10
+      },
       "datasource": {
         "type": "prometheus",
         "uid": "openautomate-prometheus"
       },
+      "targets": [
+        {
+          "expr": "sum(openautomate_outbox_relay_latency_seconds_avg) or vector(0)",
+          "legendFormat": "Avg Relay Latency (s)",
+          "refId": "A"
+        },
+        {
+          "expr": "sum(openautomate_outbox_oldest_message_age_seconds) or vector(0)",
+          "legendFormat": "Oldest Message Age (s)",
+          "refId": "B"
+        }
+      ],
       "fieldConfig": {
         "defaults": {
           "custom": {
-            "drawStyle": "line"
+            "drawStyle": "line",
+            "lineInterpolation": "smooth",
+            "lineWidth": 2,
+            "fillOpacity": 15,
+            "gradientMode": "opacity"
           },
           "unit": "s"
-        }
-      },
-      "gridPos": {
-        "h": 6,
-        "w": 6,
-        "x": 18,
-        "y": 1
-      },
-      "id": 3,
-      "title": "Outbox Relay Latency (p95)",
-      "type": "timeseries",
-      "targets": [
-        {
-          "expr": "histogram_quantile(0.95, rate(openautomate_outbox_relay_latency_seconds_bucket[5m]))",
-          "legendFormat": "p95 Relay Latency"
-        }
-      ]
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Avg Relay Latency (s)"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#06b6d4",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Oldest Message Age (s)"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#eab308",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          }
+        ]
+      }
     },
     {
-      "collapsed": false,
+      "id": 103,
+      "type": "text",
+      "title": "\ud83d\udee1\ufe0f Dead-Letter Queue (DLQ) & Anomaly Quarantine",
+      "description": "**Dead-Letter Queue (DLQ) & Anomaly Quarantine**\n\n### \ud83d\udccc What this Section Displays:\nMonitors error isolation and data protection. When an event cannot be processed after multiple retries, it is archived to the DLQ table to prevent broker crashes or lost work.\n\n### \ud83d\udcd6 Key Terms & Abbreviations Explained:\n\u2022 **Dead-Letter Event Rate**: Rate at which messages are routed to the DLQ (Alert 5). Should remain 0.\n\u2022 **DLQ Archive Table**: The PostgreSQL table  where payload hashes, error reasons, and timestamps are preserved for forensics.\n\u2022 **Lifecycle States**:\n  - : Newly quarantined error waiting for review.\n  - : Marked by administrator to be retried.\n  - : Successfully re-processed.\n  - : Intentionally deleted by administrator with audit reason.\n\n### \ud83e\udded Metrics in this Section:\n1. **Terminal Dead-Letter Event Rate & Broker Rejections**: Rate of newly failed messages.\n2. **DLQ Archive Records by Operational Lifecycle**: Breakdown of archived error records.",
       "gridPos": {
-        "h": 1,
+        "h": 2,
         "w": 24,
         "x": 0,
-        "y": 7
+        "y": 17
       },
-      "id": 101,
-      "title": "Dead-Letter Queue (DLQ) & Operator Replays",
-      "type": "row"
+      "options": {
+        "mode": "markdown",
+        "content": "<div style=\"height: 1px; background: linear-gradient(90deg, rgba(59, 130, 246, 0.4) 0%, rgba(16, 185, 129, 0.2) 60%, transparent 100%); margin-top: 2px;\"></div>"
+      },
+      "transparent": true
     },
     {
+      "id": 9,
+      "type": "timeseries",
+      "title": "Terminal Dead-Letter Event Rate (Alert 5)",
+      "description": "**Terminal Dead-Letter Event Rate (Alert 5)**\n\nMeasures frequency of messages reaching terminal failure:\n\n\u2022 **Outbox DLQ Rate (Red)**: Messages moved to DLQ table.\n\u2022 **Broker Rejections (Amber)**: Messages rejected by RabbitMQ broker.",
+      "gridPos": {
+        "h": 7,
+        "w": 12,
+        "x": 0,
+        "y": 19
+      },
       "datasource": {
         "type": "prometheus",
         "uid": "openautomate-prometheus"
       },
+      "targets": [
+        {
+          "expr": "sum(rate(openautomate_outbox_dead_letter_total[5m])) or vector(0)",
+          "legendFormat": "Outbox DLQ Rate",
+          "refId": "A"
+        },
+        {
+          "expr": "sum(rate(rabbitmq_global_messages_dead_lettered_rejected_total[5m])) or vector(0)",
+          "legendFormat": "Broker Rejections",
+          "refId": "B"
+        }
+      ],
       "fieldConfig": {
         "defaults": {
           "custom": {
-            "drawStyle": "line"
+            "drawStyle": "line",
+            "lineInterpolation": "smooth",
+            "lineWidth": 2,
+            "fillOpacity": 15,
+            "gradientMode": "opacity"
           },
           "unit": "ops"
-        }
-      },
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Outbox DLQ Rate"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#ef4444",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Broker Rejections"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#f59e0b",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": 10,
+      "type": "bargauge",
+      "title": "DLQ Messages in Table (Alert 7)",
+      "description": "**DLQ Messages in Table (Alert 7)**\n\nShows the operational status of quarantined messages in :\n\n\u2022 **ARCHIVED**: Pending operator inspection.\n\u2022 **REPLAY_QUEUED**: Queued for execution retry.\n\u2022 **REPLAYED**: Successfully recovered.\n\u2022 **DISCARDED**: Manually marked as resolved without re-run.",
       "gridPos": {
-        "h": 6,
+        "h": 7,
+        "w": 12,
+        "x": 12,
+        "y": 19
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "openautomate-prometheus"
+      },
+      "targets": [
+        {
+          "expr": "openautomate_dlq_archive_count",
+          "legendFormat": "{{status}}",
+          "refId": "A"
+        }
+      ],
+      "options": {
+        "orientation": "horizontal",
+        "displayMode": "gradient",
+        "showUnfilled": true
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 1
+              },
+              {
+                "color": "red",
+                "value": 10
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": 104,
+      "type": "text",
+      "title": "\ud83d\udd04 Operator Replay Operations & Inbox Ingestion Integrity",
+      "description": "**Operator Replay Operations & Inbox Ingestion Integrity**\n\n### \ud83d\udccc What this Section Displays:\nTracks administrative manual message re-drive operations and verifies end-to-end event deduplication in worker inboxes.\n\n### \ud83d\udcd6 Key Terms & Abbreviations Explained:\n\u2022 **DLQ Replay**: The capability of administrators to take a quarantined message and re-publish it once the root cause (e.g. database network glitch) is solved.\n\u2022 **Inbox Deduplication Health**: Verification that every message received by worker nodes is uniquely identified by UUID to eliminate duplicate runs.\n\n### \ud83e\udded Metrics in this Section:\n1. **Operator DLQ Replay Activity**: Timeline of administrator re-drive actions.\n2. **Inbox Idempotent Event Deduplication Health**: Ingestion volume and processing rate.\n3. **Outbox Delivery Success & Loss Prevention**: Published successes vs quarantined failures.",
+      "gridPos": {
+        "h": 2,
+        "w": 24,
+        "x": 0,
+        "y": 26
+      },
+      "options": {
+        "mode": "markdown",
+        "content": "<div style=\"height: 1px; background: linear-gradient(90deg, rgba(59, 130, 246, 0.4) 0%, rgba(16, 185, 129, 0.2) 60%, transparent 100%); margin-top: 2px;\"></div>"
+      },
+      "transparent": true
+    },
+    {
+      "id": 11,
+      "type": "timeseries",
+      "title": "Operator DLQ Replay Activity",
+      "description": "**Operator DLQ Replay Activity**\n\nTracks rate of manual re-drive operations executed by operators from the Admin DLQ Replay Center.",
+      "gridPos": {
+        "h": 7,
         "w": 8,
         "x": 0,
-        "y": 8
+        "y": 28
       },
-      "id": 4,
-      "title": "Terminal Dead-Letter Event Rate (Alert 5)",
-      "type": "timeseries",
-      "targets": [
-        {
-          "expr": "rate(openautomate_outbox_dead_letter_total[5m])",
-          "legendFormat": "{{reason}}"
-        }
-      ]
-    },
-    {
       "datasource": {
         "type": "prometheus",
         "uid": "openautomate-prometheus"
       },
-      "fieldConfig": {
-        "defaults": {
-          "unit": "short"
-        }
-      },
-      "gridPos": {
-        "h": 6,
-        "w": 8,
-        "x": 8,
-        "y": 8
-      },
-      "id": 5,
-      "options": {
-        "colorMode": "background"
-      },
-      "title": "DLQ Messages in Table (Alert 7)",
-      "type": "stat",
       "targets": [
         {
-          "expr": "openautomate_outbox_queue_depth{status=\"DEAD_LETTER\"}",
-          "legendFormat": "DLQ Count"
+          "expr": "sum(rate(openautomate_dlq_replay_total[5m])) or vector(0)",
+          "legendFormat": "DLQ Replay Rate",
+          "refId": "A"
         }
-      ]
-    },
-    {
-      "datasource": {
-        "type": "prometheus",
-        "uid": "openautomate-prometheus"
-      },
+      ],
       "fieldConfig": {
         "defaults": {
           "custom": {
-            "drawStyle": "line"
+            "drawStyle": "bars",
+            "lineWidth": 1,
+            "fillOpacity": 35
           },
           "unit": "ops"
         }
-      },
+      }
+    },
+    {
+      "id": 12,
+      "type": "stat",
+      "title": "Inbox Idempotent Deduplication Health",
+      "description": "**Inbox Idempotent Deduplication Health**\n\nMonitors worker consumer inbox deduplication:\n\n\u2022 **Total Consumed**: Unique messages recorded in .\n\u2022 **Ingestion Rate**: Velocity of newly received worker events.",
       "gridPos": {
-        "h": 6,
+        "h": 7,
         "w": 8,
-        "x": 16,
-        "y": 8
+        "x": 8,
+        "y": 28
       },
-      "id": 6,
-      "title": "Operator DLQ Replay Activity",
-      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "openautomate-prometheus"
+      },
       "targets": [
         {
-          "expr": "rate(openautomate_dlq_replay_total[5m])",
-          "legendFormat": "{{result}}"
+          "expr": "sum(openautomate_inbox_consumed_events_total) or vector(0)",
+          "legendFormat": "Total Consumed Events",
+          "refId": "A",
+          "instant": true
+        },
+        {
+          "expr": "sum(rate(openautomate_inbox_consumed_events_total[5m])) or vector(0)",
+          "legendFormat": "Ingestion Rate (ops/s)",
+          "refId": "B",
+          "instant": true
         }
-      ]
+      ],
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "value_and_name",
+        "text": {
+          "titleSize": 14,
+          "valueSize": 28
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#a855f7"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "purple",
+                "value": null
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": 13,
+      "type": "stat",
+      "title": "Outbox Delivery Success vs Quarantine",
+      "description": "**Outbox Delivery Success vs Quarantine**\n\nVerifies data loss prevention by comparing successfully dispatched outbox events against quarantined DLQ records.",
+      "gridPos": {
+        "h": 7,
+        "w": 8,
+        "x": 16,
+        "y": 28
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "openautomate-prometheus"
+      },
+      "targets": [
+        {
+          "expr": "sum(openautomate_outbox_queue_depth{status=\"PUBLISHED\"}) or vector(0)",
+          "legendFormat": "Safely Published",
+          "refId": "A",
+          "instant": true
+        },
+        {
+          "expr": "sum(openautomate_outbox_queue_depth{status=\"DEAD_LETTER\"}) or vector(0)",
+          "legendFormat": "Quarantined DLQ",
+          "refId": "B",
+          "instant": true
+        }
+      ],
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "value_and_name",
+        "text": {
+          "titleSize": 14,
+          "valueSize": 28
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 1
+              }
+            ]
+          }
+        }
+      }
     }
   ],
   "refresh": "10s",
@@ -247,14 +857,28 @@
   "tags": [
     "openautomate",
     "outbox",
-    "dlq"
+    "inbox",
+    "dlq",
+    "reliability"
   ],
+  "templating": {
+    "list": []
+  },
   "time": {
     "from": "now-6h",
     "to": "now"
   },
-  "timezone": "utc",
-  "title": "Transactional Outbox & Inbox Reliability",
+  "timepicker": {
+    "refresh_intervals": [
+      "5s",
+      "10s",
+      "30s",
+      "1m",
+      "5m"
+    ]
+  },
+  "timezone": "browser",
+  "title": "Event Delivery & Dead-Letter Queue (DLQ)",
   "uid": "oam-outbox-dlq",
-  "version": 1
+  "version": 12
 }

@@ -32,7 +32,7 @@
       },
       "id": 100,
       "options": {
-        "content": "<div style=\"display: flex; justify-content: space-between; align-items: center; padding: 10px 16px; background: rgba(30, 39, 46, 0.7); border: 1px solid rgba(87, 95, 110, 0.4); border-radius: 6px;\">\n  <div>\n    <div style=\"font-size: 16px; font-weight: 700; color: #f1f2f6; display: flex; align-items: center; gap: 8px;\">\n      <span>\u2615 OpenAutomate Control Plane \u2014 Java 21 LTS High-Performance Runtime</span>\n      <span style=\"background: #2ed573; color: #1e272e; padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: 800;\">JVM 21.0.13+9 LTS</span>\n    </div>\n    <div style=\"font-size: 12px; color: #a4b0be; margin-top: 4px;\">\n      Collector: <strong>G1 Garbage Collector (-XX:+UseG1GC)</strong> &nbsp;|&nbsp; \n      Concurrency: <strong>Project Loom Virtual Threads</strong> &nbsp;|&nbsp; \n      Web Engine: <strong>Embedded Tomcat 10.1 (Spring Boot 3.3.5)</strong>\n    </div>\n  </div>\n  <div style=\"display: flex; gap: 8px;\">\n    <a href=\"/grafana/d/oam-platform-slo/platform-executive-slo-and-system-health\" style=\"background: rgba(30, 144, 255, 0.2); color: #1e90ff; border: 1px solid #1e90ff; padding: 4px 10px; border-radius: 4px; font-size: 12px; text-decoration: none; font-weight: 600;\">\ud83d\udcca Executive SLO</a>\n    <a href=\"/grafana/d/oam-host-infra/\" style=\"background: rgba(46, 213, 115, 0.2); color: #2ed573; border: 1px solid #2ed573; padding: 4px 10px; border-radius: 4px; font-size: 12px; text-decoration: none; font-weight: 600;\">\ud83d\udda5\ufe0f Host Infra</a>\n    <a href=\"/grafana/d/oam-postgres-engine/\" style=\"background: rgba(255, 165, 2, 0.2); color: #ffa502; border: 1px solid #ffa502; padding: 4px 10px; border-radius: 4px; font-size: 12px; text-decoration: none; font-weight: 600;\">\ud83d\udc18 PostgreSQL</a>\n    <a href=\"/grafana/d/oam-loki-logs/\" style=\"background: rgba(255, 71, 87, 0.2); color: #ff4757; border: 1px solid #ff4757; padding: 4px 10px; border-radius: 4px; font-size: 12px; text-decoration: none; font-weight: 600;\">\ud83d\udccb Loki Logs</a>\n  </div>\n</div>",
+        "content": "<div style=\"display: flex; justify-content: space-between; align-items: center; padding: 10px 16px; background: rgba(30, 39, 46, 0.7); border: 1px solid rgba(87, 95, 110, 0.4); border-radius: 6px;\">\n  <div>\n    <div style=\"font-size: 16px; font-weight: 700; color: #f1f2f6; display: flex; align-items: center; gap: 8px;\">\n      <span>\u2615 OpenAutomate Backend Server & JVM Performance</span>\n      <span style=\"background: #2ed573; color: #1e272e; padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: 800;\">JVM 21.0.13+9 LTS</span>\n    </div>\n    <div style=\"font-size: 12px; color: #a4b0be; margin-top: 4px;\">\n      Collector: <strong>G1 Garbage Collector (-XX:+UseG1GC)</strong> &nbsp;|&nbsp; \n      Concurrency: <strong>Project Loom Virtual Threads</strong> &nbsp;|&nbsp; \n      Web Engine: <strong>Embedded Tomcat 10.1 (Spring Boot 3.3.5)</strong>\n    </div>\n  </div>\n</div>",
         "mode": "html"
       },
       "title": "",
@@ -43,7 +43,7 @@
         "type": "prometheus",
         "uid": "openautomate-prometheus"
       },
-      "description": "Percentage of host CPU consumed by the OpenAutomate Control Plane Java Virtual Machine process. Healthy: <50% (Green), Elevated: 50-75% (Yellow), High Contention: >75% (Red).",
+      "description": "**Server CPU Usage**\n\nShows the percentage of processor power consumed by the OpenAutomate server.\n\n\u2022 **Under 50% (Green)**: Normal operating load.\n\u2022 **50% - 75% (Yellow)**: Elevated load during large test dispatches.\n\u2022 **Over 75% (Red)**: High CPU demand.",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -110,7 +110,7 @@
         "type": "prometheus",
         "uid": "openautomate-prometheus"
       },
-      "description": "Total active Java heap memory utilization as a percentage of maximum configured heap limit (-Xmx1024m = 1 GiB). Calculated as sum(jvm_memory_used_bytes{area='heap'}) / sum(jvm_memory_max_bytes{area='heap'} > 0) * 100. Healthy: <70% (Green), Warning: 70-85% (Yellow), Critical OOM Risk: >85% (Red).",
+      "description": "**Server Memory In Use %**\n\nShows what percentage of the allocated 1 GB server memory is currently active.\n\n\u2022 **Under 70% (Green)**: Healthy memory headroom.\n\u2022 **70% - 85% (Yellow)**: Moderate load; automatic memory cleanup runs periodically.\n\u2022 **Over 85% (Red)**: High memory usage.",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -177,7 +177,7 @@
         "type": "prometheus",
         "uid": "openautomate-prometheus"
       },
-      "description": "Active heap memory consumed across G1 Eden, Survivor, and Old Generation memory pools, measured against 1.0 GiB maximum heap capacity.",
+      "description": "**Active Server Memory (RAM)**\n\nShows the exact amount of computer memory currently held by active server tasks, measured against the 1.0 GB limit.",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -244,7 +244,7 @@
         "type": "prometheus",
         "uid": "openautomate-prometheus"
       },
-      "description": "Non-heap native memory consumed by JVM Metaspace (loaded classes, method metadata) and JIT CodeCache (compiled native x86 machine instructions).",
+      "description": "**System Code & Metadata Memory**\n\nMemory reserved for loaded application classes and compiled instructions (normally 100 MB - 180 MB).",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -303,7 +303,7 @@
         "type": "prometheus",
         "uid": "openautomate-prometheus"
       },
-      "description": "Fraction of elapsed wall-clock execution time spent paused inside G1 Garbage Collection cycles. Normal: <1% (Green), Elevated: 1-5% (Yellow), High Pause Overhead: >5% (Red).",
+      "description": "**Memory Cleanup Time %**\n\nShows how much time the server spends running automatic memory garbage collection.\n\n\u2022 **Under 1% (Green)**: Smooth, imperceptible cleanup.\n\u2022 **1% - 5% (Yellow)**: Moderate cleanup activity.\n\u2022 **Above 5% (Red)**: High cleanup overhead.",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -370,7 +370,7 @@
         "type": "prometheus",
         "uid": "openautomate-prometheus"
       },
-      "description": "Total live OS platform threads running within the JVM alongside Java 21 Project Loom virtual carrier thread parallelism. Demonstrates lightweight thread scaling under concurrent workloads.",
+      "description": "**Active Background Threads**\n\nShows the number of concurrent background execution threads handling web requests, websocket streams, and database queries.",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -420,7 +420,7 @@
         "type": "prometheus",
         "uid": "openautomate-prometheus"
       },
-      "description": "Inbound HTTP/REST API request rate processed per second across embedded Tomcat dispatchers, measured via Spring Boot Actuator micrometer counters.",
+      "description": "**Incoming Web Requests / Sec**\n\nShows how many web and API requests the server is processing each second from user browsers and automated runners.",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -495,7 +495,7 @@
         "type": "prometheus",
         "uid": "openautomate-prometheus"
       },
-      "description": "Continuous allocation and headroom profile of Java heap versus non-heap memory. Shows Total Heap Used, Heap Committed (allocated by OS), Heap Max (hard limit 1 GiB), and Non-Heap Used/Committed (Metaspace).",
+      "description": "**Memory Allocation Overview**\n\nVisual graph comparing total memory assigned by the operating system versus memory actively utilized by user sessions and test executions.",
       "fieldConfig": {
         "defaults": {
           "custom": {
@@ -611,7 +611,7 @@
         "type": "prometheus",
         "uid": "openautomate-prometheus"
       },
-      "description": "Granular memory pool distribution across G1 Garbage Collector regions: G1 Eden Space (young object creation), G1 Survivor Space (objects surviving young GC), G1 Old Gen (tenured long-lived objects), and Metaspace.",
+      "description": "**Memory Pools Breakdown**\n\nShows how memory is distributed between newly created temporary data (Eden), short-lived objects (Survivor), and long-lived system state (Old Gen).",
       "fieldConfig": {
         "defaults": {
           "custom": {
@@ -707,7 +707,7 @@
         "type": "prometheus",
         "uid": "openautomate-prometheus"
       },
-      "description": "Stop-the-world garbage collection pause duration metrics. Displays moving average pause duration and peak maximum pause recorded per interval in milliseconds. G1 GC targets pauses under 200ms; typical OpenAutomate pauses are under 25ms.",
+      "description": "**Memory Cleanup Pause Durations**\n\nShows the brief pause time in milliseconds when memory cleanup occurs (normally under 50ms, well below human notice).",
       "fieldConfig": {
         "defaults": {
           "custom": {
@@ -768,7 +768,7 @@
         "type": "prometheus",
         "uid": "openautomate-prometheus"
       },
-      "description": "Comparison between the rate of young-generation memory allocation and the rate of memory promoted to Old Generation. High allocation with low promotion indicates healthy ephemeral object reclamation. Surges in promotion rate signal memory retention or potential leaks.",
+      "description": "**Temporary Object Creation & Cleanup Speed**\n\nTracks how rapidly new data objects are created and cleaned up. Confirms that temporary test data is safely discarded after use.",
       "fieldConfig": {
         "defaults": {
           "custom": {
@@ -841,7 +841,7 @@
         "type": "prometheus",
         "uid": "openautomate-prometheus"
       },
-      "description": "Java 21 Project Loom virtual thread carrier ForkJoinPool executor status: Carrier Pool Size, Active Carrier Threads mounted on OS threads, Target Parallelism (2 cores), and Queued Virtual Tasks awaiting execution.",
+      "description": "**Virtual Thread Worker Pool**\n\nShows the high-performance lightweight thread pool executing asynchronous automation tasks across CPU cores.",
       "fieldConfig": {
         "defaults": {
           "custom": {
@@ -920,7 +920,7 @@
         "type": "prometheus",
         "uid": "openautomate-prometheus"
       },
-      "description": "Stacked breakdown of JVM platform thread states: RUNNABLE (actively executing on CPU), TIMED_WAITING (waiting with timeout, e.g. thread sleep/poll), WAITING (parked waiting for notification), and BLOCKED (waiting on a monitor lock). Zero BLOCKED threads confirms zero thread deadlock.",
+      "description": "**Thread Status Breakdown**\n\nShows what server threads are doing: actively running on CPU, waiting for a timer, or parked waiting for new incoming work.",
       "fieldConfig": {
         "defaults": {
           "custom": {
@@ -1004,7 +1004,7 @@
         "type": "prometheus",
         "uid": "openautomate-prometheus"
       },
-      "description": "Spring TaskExecutor concurrency metrics: Active executing worker threads, Pool size, and Task queue backlog. Queued tasks remaining at 0 confirms instantaneous async dispatch without task queueing delays.",
+      "description": "**Async Task Dispatch Queue**\n\nShows active background task workers and any queued tasks waiting to run (queue normally stays at 0).",
       "fieldConfig": {
         "defaults": {
           "custom": {
@@ -1086,7 +1086,7 @@
         "type": "prometheus",
         "uid": "openautomate-prometheus"
       },
-      "description": "Inbound HTTP request throughput segmented by HTTP response status code (e.g. 200 OK, 400 Bad Request, 401 Unauthorized, 500 Internal Error). Visualizes request velocity and instantaneous error rate spikes.",
+      "description": "**Web Request Results (Success vs Errors)**\n\nCategorizes all incoming web requests by outcome:\n\n\u2022 **Green (2xx)**: Successful requests.\n\u2022 **Blue (3xx)**: Normal redirects.\n\u2022 **Yellow (4xx)**: Client requests (e.g. invalid parameters or unauthorized).\n\u2022 **Red (5xx)**: Server errors.",
       "fieldConfig": {
         "defaults": {
           "custom": {
@@ -1142,7 +1142,7 @@
         "type": "prometheus",
         "uid": "openautomate-prometheus"
       },
-      "description": "End-to-end HTTP request processing latency percentiles: Median (p50), 95th percentile (p95), and 99th percentile (p99) response time in milliseconds. Highlights tail latency experienced by external API clients and UI frontend.",
+      "description": "**Web Server Response Time**\n\nShows how quickly the server responds to user clicks and API requests in milliseconds.\n\n\u2022 **Median (p50)**: Typical response time (normally 5ms - 20ms).\n\u2022 **95th & 99th Percentile**: Response times during heavier operations like file exports.",
       "fieldConfig": {
         "defaults": {
           "custom": {
@@ -1212,7 +1212,7 @@
         "type": "prometheus",
         "uid": "openautomate-prometheus"
       },
-      "description": "Active in-flight HTTP requests currently executing inside embedded Tomcat worker threads, alongside active user session counts. Sudden surges in active in-flight requests indicate slow downstream I/O or database contention.",
+      "description": "**Currently Active Web Sessions**\n\nShows the number of active browser user sessions and requests currently being processed at this exact second.",
       "fieldConfig": {
         "defaults": {
           "custom": {
@@ -1284,7 +1284,8 @@
     "to": "now"
   },
   "timezone": "browser",
-  "title": "Control Plane JVM & Application Runtime",
+  "title": "Backend Server & JVM Performance",
   "uid": "oam-ctrl-jvm",
-  "version": 2
+  "version": 3,
+  "description": "Backend application server health, Java memory (heap/non-heap), garbage collection, and CPU usage."
 }

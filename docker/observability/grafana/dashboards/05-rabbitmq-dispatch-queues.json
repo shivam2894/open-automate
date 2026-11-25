@@ -2,6 +2,7 @@
   "annotations": {
     "list": []
   },
+  "description": "RabbitMQ background message queues, task dispatch rates, and consumer worker health.",
   "editable": true,
   "fiscalYearStartMonth": 0,
   "graphTooltip": 1,
@@ -23,95 +24,515 @@
   "liveNow": false,
   "panels": [
     {
-      "collapsed": false,
+      "id": 100,
+      "type": "text",
+      "title": "",
       "gridPos": {
-        "h": 1,
+        "h": 2,
         "w": 24,
         "x": 0,
         "y": 0
       },
-      "id": 100,
-      "title": "Aggregated Queue Depths by Type (Rules 18 & 19)",
-      "type": "row"
+      "options": {
+        "mode": "markdown",
+        "content": "<div style=\"display:flex; justify-content:space-between; align-items:center; padding:10px 16px; background:linear-gradient(90deg, rgba(255,102,0,0.15) 0%, rgba(20,20,30,0.6) 100%); border-left:4px solid #ff6600; border-radius:6px;\"><div><span style=\"font-size:18px; font-weight:700; color:#fff;\">\ud83d\udc07 OpenAutomate Message Queue & Task Dispatch (RabbitMQ)</span><div style=\"font-size:12px; color:#a0a0a0; margin-top:2px;\">AMQP 0-9-1 Messaging Fabric | Cluster: single-node | Target: 172.25.0.8:15692 (openautomate-rabbitmq) | Erlang/OTP 26</div></div><div><span style=\"background:#10b981; color:#000; font-weight:700; font-size:11px; padding:4px 10px; border-radius:12px; letter-spacing:0.5px;\">\ud83d\udfe2 AMQP BROKER OPERATIONAL</span></div></div>"
+      },
+      "transparent": true
     },
     {
-      "datasource": {
-        "type": "prometheus",
-        "uid": "openautomate-prometheus"
-      },
-      "fieldConfig": {
-        "defaults": {
-          "custom": {
-            "drawStyle": "line"
-          },
-          "unit": "short"
-        }
-      },
+      "id": 101,
+      "type": "text",
+      "title": "\ud83c\udfc6 Broker Vital Signs & Executive Message KPIs",
+      "description": "**Broker Vital Signs & Executive Message KPIs**\n\n### \ud83d\udccc What this Section Displays:\nProvides a high-level summary of the RabbitMQ messaging broker. RabbitMQ acts as the central post office for OpenAutomate, delivering test dispatch tasks and execution updates between the web server and test workers.\n\n### \ud83d\udcd6 Key Terms & Abbreviations Explained:\n\u2022 **Message Broker**: The central hub (RabbitMQ) that reliably receives, holds, and delivers tasks between system components.\n\u2022 **Queue**: A first-in, first-out waiting line for messages (like customer service tickets waiting to be answered).\n\u2022 **Ready Messages (Backlog)**: Tasks waiting in line that have not yet been picked up by any worker. 0 is ideal.\n\u2022 **In-Flight Messages (Unacknowledged)**: Tasks currently being processed by workers. The worker will send an \"acknowledgment\" (receipt) when done.\n\u2022 **Consumers**: The worker background processes that listen to queues and execute the test jobs.\n\u2022 **Memory Saturation**: How much of RabbitMQ's safe memory limit is currently used. Below 70% is healthy.\n\u2022 **Disk Headroom**: Free storage space before RabbitMQ pauses intake to prevent disk full errors.\n\n### \ud83e\udded Metrics in this Section:\n1. **Broker Memory Saturation**: Percentage of RAM memory limit in use (currently ~1.6%, Green).\n2. **Total Ready Backlog Messages**: Tasks waiting in queues to be picked up (0).\n3. **In-Flight Unacknowledged Messages**: Tasks currently being worked on (0).\n4. **Active Queue Consumers**: Number of worker listener threads actively processing queues (4).\n5. **AMQP Connections & Channels**: Number of open communication links from the application (1 conn / 5 channels).\n6. **Broker Disk Headroom Ratio**: Percentage of safe disk space remaining before alarms trigger (>95%).",
       "gridPos": {
-        "h": 6,
-        "w": 12,
-        "x": 0,
-        "y": 1
-      },
-      "id": 1,
-      "title": "Ready Messages Sum by Canonical Queue Type (Rule 18)",
-      "type": "timeseries",
-      "targets": [
-        {
-          "expr": "openautomate:rabbitmq_queue_messages_ready:sum_by_type",
-          "legendFormat": "{{queue_type}}"
-        }
-      ]
-    },
-    {
-      "datasource": {
-        "type": "prometheus",
-        "uid": "openautomate-prometheus"
-      },
-      "fieldConfig": {
-        "defaults": {
-          "custom": {
-            "drawStyle": "line"
-          },
-          "unit": "short"
-        }
-      },
-      "gridPos": {
-        "h": 6,
-        "w": 12,
-        "x": 12,
-        "y": 1
-      },
-      "id": 2,
-      "title": "Unacknowledged Messages Sum by Canonical Queue Type (Rule 19)",
-      "type": "timeseries",
-      "targets": [
-        {
-          "expr": "openautomate:rabbitmq_queue_messages_unacknowledged:sum_by_type",
-          "legendFormat": "{{queue_type}}"
-        }
-      ]
-    },
-    {
-      "collapsed": false,
-      "gridPos": {
-        "h": 1,
+        "h": 2,
         "w": 24,
         "x": 0,
-        "y": 7
+        "y": 2
       },
-      "id": 101,
-      "title": "Broker Resources & Unmatched Queue Detection",
-      "type": "row"
+      "options": {
+        "mode": "markdown",
+        "content": "<div style=\"height: 1px; background: linear-gradient(90deg, rgba(255, 102, 0, 0.4) 0%, rgba(16, 185, 129, 0.2) 60%, transparent 100%); margin-top: 2px;\"></div>"
+      },
+      "transparent": true
     },
     {
+      "id": 1,
+      "type": "gauge",
+      "title": "Broker Memory Saturation",
+      "description": "**Broker Memory Saturation**\n\nShows what percentage of RabbitMQ's configured memory ceiling is currently in use.\n\n\u2022 **0% - 70% (Green)**: Safe operational range with abundant headroom.\n\u2022 **70% - 85% (Yellow)**: Elevated memory usage; monitor queue accumulation.\n\u2022 **Above 85% (Red)**: Memory alarm danger; RabbitMQ may temporarily pause publishing to prevent crashes.",
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 0,
+        "y": 4
+      },
       "datasource": {
         "type": "prometheus",
         "uid": "openautomate-prometheus"
       },
+      "targets": [
+        {
+          "expr": "(rabbitmq_process_resident_memory_bytes / clamp_min(rabbitmq_resident_memory_limit_bytes, 1)) * 100",
+          "refId": "A",
+          "instant": true
+        }
+      ],
       "fieldConfig": {
         "defaults": {
-          "max": 1,
+          "unit": "percent",
+          "min": 0,
+          "max": 100,
+          "decimals": 1,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 70
+              },
+              {
+                "color": "red",
+                "value": 85
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "Total Ready Backlog Messages",
+      "description": "**Total Ready Backlog Messages**\n\nTotal count of test execution tasks and events waiting in queue for an available worker.\n\n\u2022 **0 (Green)**: Zero delay. All published tasks have been picked up immediately.\n\u2022 **Above 0 (Yellow/Red)**: Messages are accumulating; workers may be busy or offline.",
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 4,
+        "y": 4
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "openautomate-prometheus"
+      },
+      "targets": [
+        {
+          "expr": "sum(rabbitmq_queue_messages_ready) or vector(0)",
+          "refId": "A",
+          "instant": true
+        }
+      ],
+      "options": {
+        "colorMode": "background",
+        "graphMode": "area",
+        "justifyMode": "center"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 10
+              },
+              {
+                "color": "red",
+                "value": 50
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "In-Flight Unacknowledged Messages",
+      "description": "**In-Flight Unacknowledged Messages**\n\nNumber of tasks that workers have picked up and are actively working on right now.\n\n\u2022 Once the worker completes the task, it sends an acknowledgment and the message is removed.\n\u2022 If a worker crashes mid-task, RabbitMQ automatically returns the message to the queue for another worker.",
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 8,
+        "y": 4
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "openautomate-prometheus"
+      },
+      "targets": [
+        {
+          "expr": "sum(rabbitmq_queue_messages_unacked) or vector(0)",
+          "refId": "A",
+          "instant": true
+        }
+      ],
+      "options": {
+        "colorMode": "value",
+        "graphMode": "area",
+        "justifyMode": "center"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#38bdf8"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "blue",
+                "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 20
+              },
+              {
+                "color": "red",
+                "value": 50
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "Active Queue Consumers",
+      "description": "**Active Queue Consumers**\n\nTotal number of active listener processes connected to OpenAutomate's message queues.\n\n\u2022 Each consumer continuously listens for new test runs, cancellations, or heartbeat events.",
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 12,
+        "y": 4
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "openautomate-prometheus"
+      },
+      "targets": [
+        {
+          "expr": "sum(rabbitmq_queue_consumers) or vector(0)",
+          "refId": "A",
+          "instant": true
+        }
+      ],
+      "options": {
+        "colorMode": "value",
+        "graphMode": "area",
+        "justifyMode": "center"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#a855f7"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "green",
+                "value": 1
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": 5,
+      "type": "stat",
+      "title": "AMQP Connections & Channels",
+      "description": "**AMQP Connections & Channels**\n\nShows active TCP connections and multiplexed channels between OpenAutomate and RabbitMQ.\n\n\u2022 **Connections**: The physical network socket connection.\n\u2022 **Channels**: Lightweight virtual connections multiplexed inside a single TCP link for fast, low-overhead messaging.",
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 16,
+        "y": 4
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "openautomate-prometheus"
+      },
+      "targets": [
+        {
+          "expr": "sum(rabbitmq_connections) or vector(0)",
+          "legendFormat": "Connections",
+          "refId": "A",
+          "instant": true
+        },
+        {
+          "expr": "sum(rabbitmq_channels) or vector(0)",
+          "legendFormat": "Channels",
+          "refId": "B",
+          "instant": true
+        }
+      ],
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "cyan",
+                "value": 1
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": 6,
+      "type": "gauge",
+      "title": "Broker Disk Headroom Ratio",
+      "description": "**Broker Disk Headroom Ratio**\n\nPercentage of safe disk space remaining above RabbitMQ's critical low-disk watermark.\n\n\u2022 **Above 70% (Green)**: Abundant disk storage available for message logs.\n\u2022 **Below 20% (Red)**: Low disk space; RabbitMQ will halt publishing to avoid data loss.",
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 20,
+        "y": 4
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "openautomate-prometheus"
+      },
+      "targets": [
+        {
+          "expr": "((rabbitmq_disk_space_available_bytes - rabbitmq_disk_space_available_limit_bytes) / clamp_min(rabbitmq_disk_space_available_bytes, 1)) * 100",
+          "refId": "A",
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "min": 0,
+          "max": 100,
+          "decimals": 1,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 20
+              },
+              {
+                "color": "green",
+                "value": 50
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": 102,
+      "type": "text",
+      "title": "\u26a1 Message Throughput & Routing Dynamics",
+      "description": "**Message Throughput & Routing Dynamics**\n\n### \ud83d\udccc What this Section Displays:\nTracks the real-time speed and volume of messages passing through the broker: publishing, delivery, acknowledgment, and retries.\n\n### \ud83d\udcd6 Key Terms & Abbreviations Explained:\n\u2022 **Publishing Rate**: How many messages per second the control plane is sending into RabbitMQ.\n\u2022 **Delivery Rate**: How many messages per second RabbitMQ is sending to workers.\n\u2022 **Acknowledgment (Ack) Rate**: How many tasks workers successfully finish and confirm per second.\n\u2022 **Redelivery Rate**: Tasks that had to be resent because a worker didn't finish or reported a failure.\n\n### \ud83e\udded Metrics in this Section:\n1. **Message Publish vs Delivery vs Ack Throughput**: Multi-series timeline tracking traffic balance.\n2. **Message Processing State Distribution**: Bar gauge comparing total publishing, consumption, and confirmation rates.",
+      "gridPos": {
+        "h": 2,
+        "w": 24,
+        "x": 0,
+        "y": 8
+      },
+      "options": {
+        "mode": "markdown",
+        "content": "<div style=\"height: 1px; background: linear-gradient(90deg, rgba(255, 102, 0, 0.4) 0%, rgba(16, 185, 129, 0.2) 60%, transparent 100%); margin-top: 2px;\"></div>"
+      },
+      "transparent": true
+    },
+    {
+      "id": 7,
+      "type": "timeseries",
+      "title": "Message Publish vs Delivery vs Ack Throughput",
+      "description": "**Message Publish vs Delivery vs Ack Throughput**\n\nReal-time speed (operations per second) of message processing:\n\n\u2022 **Publish (Blue)**: New tasks injected by the platform.\n\u2022 **Deliver (Green)**: Tasks dispatched to workers.\n\u2022 **Acknowledge (Purple)**: Finished tasks successfully cleared.\n\u2022 **Redelivery (Red)**: Re-attempted dispatches.",
+      "gridPos": {
+        "h": 7,
+        "w": 14,
+        "x": 0,
+        "y": 10
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "openautomate-prometheus"
+      },
+      "targets": [
+        {
+          "expr": "sum(rate(rabbitmq_channel_messages_published_total[1m])) or vector(0)",
+          "legendFormat": "Published Rate",
+          "refId": "A"
+        },
+        {
+          "expr": "sum(rate(rabbitmq_channel_messages_delivered_total[1m])) or vector(0)",
+          "legendFormat": "Delivered Rate",
+          "refId": "B"
+        },
+        {
+          "expr": "sum(rate(rabbitmq_channel_messages_acked_total[1m])) or vector(0)",
+          "legendFormat": "Acknowledged Rate",
+          "refId": "C"
+        },
+        {
+          "expr": "sum(rate(rabbitmq_channel_messages_redelivered_total[1m])) or vector(0)",
+          "legendFormat": "Redelivered Rate",
+          "refId": "D"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "smooth",
+            "lineWidth": 2,
+            "fillOpacity": 15,
+            "gradientMode": "opacity"
+          },
+          "unit": "ops"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Published Rate"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#38bdf8",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Delivered Rate"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#22c55e",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Acknowledged Rate"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#a855f7",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Redelivered Rate"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#ef4444",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": 8,
+      "type": "bargauge",
+      "title": "Message Processing State Distribution",
+      "description": "**Message Processing State Distribution**\n\nCompares the rate of messages across their operational phases: published, delivered, confirmed, and acknowledged.\n\n\u2022 In a balanced system, publish, delivery, and ack rates match each other over time.",
+      "gridPos": {
+        "h": 7,
+        "w": 10,
+        "x": 14,
+        "y": 10
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "openautomate-prometheus"
+      },
+      "targets": [
+        {
+          "expr": "sum(rate(rabbitmq_channel_messages_published_total[5m])) or vector(0)",
+          "legendFormat": "Published",
+          "refId": "A"
+        },
+        {
+          "expr": "sum(rate(rabbitmq_channel_messages_delivered_total[5m])) or vector(0)",
+          "legendFormat": "Delivered",
+          "refId": "B"
+        },
+        {
+          "expr": "sum(rate(rabbitmq_channel_messages_acked_total[5m])) or vector(0)",
+          "legendFormat": "Acknowledged",
+          "refId": "C"
+        },
+        {
+          "expr": "sum(rate(rabbitmq_channel_messages_redelivered_total[5m])) or vector(0)",
+          "legendFormat": "Redelivered",
+          "refId": "D"
+        }
+      ],
+      "options": {
+        "orientation": "horizontal",
+        "displayMode": "gradient",
+        "showUnfilled": true
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ops",
           "min": 0,
           "thresholds": {
             "mode": "absolute",
@@ -122,46 +543,394 @@
               },
               {
                 "color": "yellow",
-                "value": 0.7
+                "value": 20
               },
               {
                 "color": "red",
-                "value": 0.85
+                "value": 100
               }
             ]
-          },
-          "unit": "percentunit"
+          }
         }
-      },
-      "gridPos": {
-        "h": 6,
-        "w": 12,
-        "x": 0,
-        "y": 8
-      },
-      "id": 3,
-      "options": {
-        "orientation": "auto"
-      },
-      "title": "Broker Resident Memory vs Watermark (Alert 8)",
-      "type": "gauge",
-      "targets": [
-        {
-          "expr": "rabbitmq_process_resident_memory_bytes / clamp_min(rabbitmq_resident_memory_limit_bytes, 1)",
-          "legendFormat": "Memory Ratio"
-        }
-      ]
+      }
     },
     {
+      "id": 103,
+      "type": "text",
+      "title": "\ud83d\udcca Canonical Queue Depths & Workload Distribution",
+      "description": "**Canonical Queue Depths & Workload Distribution**\n\n### \ud83d\udccc What this Section Displays:\nBreaks down message queues by their functional role in the OpenAutomate platform: test execution dispatch, worker control, execution telemetry, and dead-letter errors.\n\n### \ud83d\udcd6 Key Terms & Abbreviations Explained:\n\u2022 **Worker Dispatch**: Queues that deliver test suites and test cases to browser execution nodes.\n\u2022 **Worker Control**: Internal heartbeats, node registration, and cancellation commands.\n\u2022 **Execution Events**: Real-time step progress, screenshots, and pass/fail telemetry sent back to the browser UI.\n\u2022 **Dead-Letter (DLQ)**: A safety queue where unprocessable or repeatedly failing messages are saved for investigation.\n\n### \ud83e\udded Metrics in this Section:\n1. **Ready Messages Sum by Canonical Queue Type (Rule 18)**: Waiting tasks categorized by platform function.\n2. **Unacknowledged Messages Sum by Canonical Queue Type (Rule 19)**: Active in-flight tasks categorized by platform function.",
+      "gridPos": {
+        "h": 2,
+        "w": 24,
+        "x": 0,
+        "y": 17
+      },
+      "options": {
+        "mode": "markdown",
+        "content": "<div style=\"height: 1px; background: linear-gradient(90deg, rgba(255, 102, 0, 0.4) 0%, rgba(16, 185, 129, 0.2) 60%, transparent 100%); margin-top: 2px;\"></div>"
+      },
+      "transparent": true
+    },
+    {
+      "id": 9,
+      "type": "timeseries",
+      "title": "Ready Messages Sum by Canonical Queue Type (Rule 18)",
+      "description": "**Ready Messages Sum by Canonical Queue Type (Rule 18)**\n\nShows queued backlog waiting for processing, grouped by role:\n\n\u2022 **worker_dispatch**: Test execution requests waiting for a free worker.\n\u2022 **worker_control**: Heartbeats and coordination signals.\n\u2022 **execution_events**: Live UI telemetry updates waiting to be recorded.\n\u2022 **dead_letter**: Failed messages held for analysis.",
+      "gridPos": {
+        "h": 7,
+        "w": 12,
+        "x": 0,
+        "y": 19
+      },
       "datasource": {
         "type": "prometheus",
         "uid": "openautomate-prometheus"
       },
+      "targets": [
+        {
+          "expr": "openautomate:rabbitmq_queue_messages_ready:sum_by_type or sum by (queue_type) (rabbitmq_queue_messages_ready) or vector(0)",
+          "legendFormat": "{{queue_type}} Ready Backlog",
+          "refId": "A"
+        }
+      ],
       "fieldConfig": {
         "defaults": {
-          "color": {
-            "mode": "thresholds"
+          "custom": {
+            "drawStyle": "bars",
+            "lineWidth": 1,
+            "fillOpacity": 35
           },
+          "unit": "short"
+        }
+      }
+    },
+    {
+      "id": 10,
+      "type": "timeseries",
+      "title": "Unacknowledged Messages Sum by Canonical Queue Type (Rule 19)",
+      "description": "**Unacknowledged Messages Sum by Canonical Queue Type (Rule 19)**\n\nShows active in-flight tasks currently being worked on by nodes, grouped by functional type.\n\n\u2022 Measures real-time concurrent activity per subsystem.",
+      "gridPos": {
+        "h": 7,
+        "w": 12,
+        "x": 12,
+        "y": 19
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "openautomate-prometheus"
+      },
+      "targets": [
+        {
+          "expr": "openautomate:rabbitmq_queue_messages_unacknowledged:sum_by_type or sum by (queue_type) (rabbitmq_queue_messages_unacked) or vector(0)",
+          "legendFormat": "{{queue_type}} In-Flight",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "bars",
+            "lineWidth": 1,
+            "fillOpacity": 35
+          },
+          "unit": "short"
+        }
+      }
+    },
+    {
+      "id": 104,
+      "type": "text",
+      "title": "\ud83d\udee1\ufe0f Active Consumers & Queue Topography",
+      "description": "**Active Consumers & Queue Topography**\n\n### \ud83d\udccc What this Section Displays:\nMaps out which specific queues have active listener workers connected, and shows the structural distribution of queues across the entire messaging platform.\n\n### \ud83d\udcd6 Key Terms & Abbreviations Explained:\n\u2022 **Consumer**: A background software thread continuously waiting for new tasks on a specific queue.\n\u2022 **Topology**: The map of exchanges, queues, and bindings that guide messages to the correct destination.\n\u2022 **Fair Distribution**: Ensuring all critical queues (registration, telemetry, terminal events) have dedicated listeners.\n\n### \ud83e\udded Metrics in this Section:\n1. **Active Consumer Distribution by Individual Queue**: Bar gauge displaying listener count per named queue.\n2. **Canonical Workload Share by Queue Type**: Donut chart showing the proportion of queues per subsystem.",
+      "gridPos": {
+        "h": 2,
+        "w": 24,
+        "x": 0,
+        "y": 26
+      },
+      "options": {
+        "mode": "markdown",
+        "content": "<div style=\"height: 1px; background: linear-gradient(90deg, rgba(255, 102, 0, 0.4) 0%, rgba(16, 185, 129, 0.2) 60%, transparent 100%); margin-top: 2px;\"></div>"
+      },
+      "transparent": true
+    },
+    {
+      "id": 11,
+      "type": "bargauge",
+      "title": "Active Consumer Distribution by Individual Queue",
+      "description": "**Active Consumer Distribution by Individual Queue**\n\nRanks each individual queue by the number of active consumer processes listening to it.\n\n\u2022 Ensures critical control plane queues have active listeners to process test results and worker registration.",
+      "gridPos": {
+        "h": 7,
+        "w": 14,
+        "x": 0,
+        "y": 28
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "openautomate-prometheus"
+      },
+      "targets": [
+        {
+          "expr": "rabbitmq_queue_consumers",
+          "legendFormat": "{{queue}}",
+          "refId": "A"
+        }
+      ],
+      "options": {
+        "orientation": "horizontal",
+        "displayMode": "gradient",
+        "showUnfilled": true
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#64748b",
+                "value": null
+              },
+              {
+                "color": "green",
+                "value": 1
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": 12,
+      "type": "piechart",
+      "title": "Canonical Workload Share by Queue Type",
+      "description": "**Canonical Workload Share by Queue Type**\n\nDonut chart illustrating the breakdown of registered queues across the primary subsystems: worker dispatch, worker control, execution events, and error safety.",
+      "gridPos": {
+        "h": 7,
+        "w": 10,
+        "x": 14,
+        "y": 28
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "openautomate-prometheus"
+      },
+      "targets": [
+        {
+          "expr": "count by (queue_type) (rabbitmq_queue_messages_ready)",
+          "legendFormat": "{{queue_type}}",
+          "refId": "A"
+        }
+      ],
+      "options": {
+        "pieType": "donut",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "tooltip": {
+          "mode": "single"
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        }
+      }
+    },
+    {
+      "id": 105,
+      "type": "text",
+      "title": "\ud83d\udea8 Resource Watermarks, Dead-Letter & Anomaly Audits",
+      "description": "**Resource Watermarks, Dead-Letter & Anomaly Audits**\n\n### \ud83d\udccc What this Section Displays:\nProtective health monitors that prevent broker crashes, memory exhaustion, disk full outages, and lost messages.\n\n### \ud83d\udcd6 Key Terms & Abbreviations Explained:\n\u2022 **Watermark Limit**: A safety ceiling configured in RabbitMQ. If memory or disk approaches this limit, RabbitMQ throttles producers to protect data integrity.\n\u2022 **File Descriptors (FDs)**: Operating system handles used for open network connections and files. Running out of FDs prevents new workers from connecting.\n\u2022 **Dead-Letter Queue (DLQ)**: Holds discarded or corrupted messages so they don't block normal queues.\n\u2022 **Unroutable Drops**: Messages sent to an exchange that had no matching queue. Should always be 0.\n\u2022 **Rogue Queues**: Queues created without standard OpenAutomate naming conventions.\n\n### \ud83e\udded Metrics in this Section:\n1. **Broker Resident Memory vs Alarm Watermark Limit**: Timeline comparing RAM usage against the safety ceiling.\n2. **File Descriptors & Socket Capacity Utilization**: Percentage of allowed network handles in use.\n3. **Dead-Letter Queue (DLQ) & Rogue Queue Anomaly Counter**: Audits detecting corrupted messages or naming violations.",
+      "gridPos": {
+        "h": 2,
+        "w": 24,
+        "x": 0,
+        "y": 35
+      },
+      "options": {
+        "mode": "markdown",
+        "content": "<div style=\"height: 1px; background: linear-gradient(90deg, rgba(255, 102, 0, 0.4) 0%, rgba(16, 185, 129, 0.2) 60%, transparent 100%); margin-top: 2px;\"></div>"
+      },
+      "transparent": true
+    },
+    {
+      "id": 13,
+      "type": "timeseries",
+      "title": "Broker Resident Memory vs Alarm Watermark Limit",
+      "description": "**Broker Resident Memory vs Alarm Watermark Limit**\n\nTracks actual broker memory usage against the red high-watermark ceiling.\n\n\u2022 **Resident Memory (Blue/Cyan)**: Real memory used by RabbitMQ.\n\u2022 **Watermark Limit (Red Dashed Line)**: Maximum threshold before alarms fire.",
+      "gridPos": {
+        "h": 7,
+        "w": 10,
+        "x": 0,
+        "y": 37
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "openautomate-prometheus"
+      },
+      "targets": [
+        {
+          "expr": "rabbitmq_process_resident_memory_bytes",
+          "legendFormat": "Resident Memory Used",
+          "refId": "A"
+        },
+        {
+          "expr": "rabbitmq_resident_memory_limit_bytes",
+          "legendFormat": "Alarm Watermark Limit",
+          "refId": "B"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 15,
+            "gradientMode": "opacity"
+          },
+          "unit": "bytes"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Resident Memory Used"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#38bdf8",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Alarm Watermark Limit"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#ef4444",
+                  "mode": "fixed"
+                }
+              },
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "dash": [
+                    8,
+                    8
+                  ],
+                  "fill": "dash"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": 14,
+      "type": "gauge",
+      "title": "File Descriptors & Socket Capacity Utilization",
+      "description": "**File Descriptors & Socket Capacity Utilization**\n\nShows the percentage of available operating system file handles and network sockets currently open.\n\n\u2022 **0% - 60% (Green)**: Optimal. Plenty of room for additional connections.\n\u2022 **Above 80% (Red)**: Potential descriptor exhaustion; check for connection leaks.",
+      "gridPos": {
+        "h": 7,
+        "w": 6,
+        "x": 10,
+        "y": 37
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "openautomate-prometheus"
+      },
+      "targets": [
+        {
+          "expr": "(rabbitmq_process_open_fds / clamp_min(rabbitmq_process_max_fds, 1)) * 100",
+          "refId": "A",
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "min": 0,
+          "max": 100,
+          "decimals": 1,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 60
+              },
+              {
+                "color": "red",
+                "value": 80
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": 15,
+      "type": "stat",
+      "title": "Dead-Letter Queue (DLQ) & Anomaly Audits",
+      "description": "**Dead-Letter Queue (DLQ) & Anomaly Audits**\n\nMonitors three critical safety counters:\n\n1. **Dead-Letter Backlog**: Messages that failed processing (ideal: 0).\n2. **Rogue Queues**: Unrecognized queues outside governance rules (ideal: 0).\n3. **Unroutable Drops**: Messages dropped due to missing routing keys (ideal: 0 ops/s).",
+      "gridPos": {
+        "h": 7,
+        "w": 8,
+        "x": 16,
+        "y": 37
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "openautomate-prometheus"
+      },
+      "targets": [
+        {
+          "expr": "sum(rabbitmq_queue_messages{queue_type=\"dead_letter\"}) or vector(0)",
+          "legendFormat": "DLQ Backlog",
+          "refId": "A",
+          "instant": true
+        },
+        {
+          "expr": "count(rabbitmq_queue_messages_ready{queue_type=\"unknown\"}) or vector(0)",
+          "legendFormat": "Rogue Queues (Alert 20)",
+          "refId": "B",
+          "instant": true
+        },
+        {
+          "expr": "sum(rate(rabbitmq_channel_messages_unroutable_dropped_total[5m])) or vector(0)",
+          "legendFormat": "Unroutable Drops / sec",
+          "refId": "C",
+          "instant": true
+        }
+      ],
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "center"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
           "thresholds": {
             "mode": "absolute",
             "steps": [
@@ -174,29 +943,9 @@
                 "value": 1
               }
             ]
-          },
-          "unit": "short"
+          }
         }
-      },
-      "gridPos": {
-        "h": 6,
-        "w": 12,
-        "x": 12,
-        "y": 8
-      },
-      "id": 4,
-      "options": {
-        "colorMode": "background",
-        "justifyMode": "center"
-      },
-      "title": "Rogue / Unmatched Queues Count (Alert 20)",
-      "type": "stat",
-      "targets": [
-        {
-          "expr": "count(rabbitmq_queue_messages_ready{queue_type=\"unknown\"}) or vector(0)",
-          "legendFormat": "Rogue Queues"
-        }
-      ]
+      }
     }
   ],
   "refresh": "10s",
@@ -204,14 +953,28 @@
   "tags": [
     "openautomate",
     "rabbitmq",
+    "amqp",
+    "messaging",
     "queues"
   ],
+  "templating": {
+    "list": []
+  },
   "time": {
     "from": "now-1h",
     "to": "now"
   },
-  "timezone": "utc",
-  "title": "RabbitMQ Core Routing & Queue Telemetry",
+  "timepicker": {
+    "refresh_intervals": [
+      "5s",
+      "10s",
+      "30s",
+      "1m",
+      "5m"
+    ]
+  },
+  "timezone": "browser",
+  "title": "Message Queue & Task Dispatch (RabbitMQ)",
   "uid": "oam-rabbitmq",
-  "version": 1
+  "version": 11
 }

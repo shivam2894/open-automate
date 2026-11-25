@@ -562,37 +562,63 @@ export const SuiteExecutionModal: React.FC<SuiteExecutionModalProps> = ({
             })()}
 
             {/* Effective Execution Settings */}
-            {execution && (
-              <div className="p-3 bg-slate-950/70 border border-slate-800 rounded-xl flex flex-wrap items-center justify-between gap-2 text-xs">
-                <div className="flex items-center gap-2 text-slate-300 flex-wrap">
-                  <span className="font-semibold text-slate-200">Execution Settings:</span>
-                  {execution.traceMode || execution.screenshotOnFailure !== undefined ? (
-                    <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
-                      <span className="px-2 py-0.5 rounded bg-indigo-950/70 text-indigo-300 border border-indigo-700/50 font-mono">
-                        Tracing: {execution.traceMode || 'ON_FAILURE'}
-                      </span>
-                      <span className="px-2 py-0.5 rounded bg-rose-950/60 text-rose-300 border border-rose-800/50 font-mono">
-                        Fail Shot: {execution.screenshotOnFailure !== false ? 'ON' : 'OFF'}
-                      </span>
-                      {(execution.screenshotBeforeStep || execution.screenshotAfterStep) && (
+            {execution && (() => {
+              const isVideoEffective = Boolean(
+                execution.recordVideo ||
+                (execution.testCaseResults && execution.testCaseResults.some((tc: any) => tc.recordVideo || (tc.videoArtifacts && tc.videoArtifacts.length > 0)))
+              );
+              const isConsoleEffective = Boolean(
+                execution.captureConsoleLogs ||
+                (execution.testCaseResults && execution.testCaseResults.some((tc: any) => tc.captureConsoleLogs))
+              );
+
+              return (
+                <div className="p-3 bg-slate-950/70 border border-slate-800 rounded-xl flex flex-wrap items-center justify-between gap-2 text-xs">
+                  <div className="flex items-center gap-2 text-slate-300 flex-wrap">
+                    <span className="font-semibold text-slate-200">Execution Settings:</span>
+                    {execution.traceMode || execution.screenshotOnFailure !== undefined || execution.recordVideo !== undefined ? (
+                      <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+                        <span className="px-2 py-0.5 rounded bg-sky-950/70 text-sky-300 border border-sky-700/50 font-mono">
+                          Engine: {execution.browser || 'CHROMIUM'}
+                        </span>
+                        <span className="px-2 py-0.5 rounded bg-blue-950/70 text-blue-300 border border-blue-700/50 font-mono">
+                          Dispatch: {execution.parallelWorkers && execution.parallelWorkers > 1 ? `PARALLEL (${execution.parallelWorkers})` : 'GRID'}
+                        </span>
+                        <span className="px-2 py-0.5 rounded bg-indigo-950/70 text-indigo-300 border border-indigo-700/50 font-mono">
+                          Tracing: {execution.traceMode || 'ON_FAILURE'}
+                        </span>
+                        <span className="px-2 py-0.5 rounded bg-rose-950/60 text-rose-300 border border-rose-800/50 font-mono">
+                          Fail Shot: {execution.screenshotOnFailure !== false ? 'ON' : 'OFF'}
+                        </span>
                         <span className="px-2 py-0.5 rounded bg-emerald-950/60 text-emerald-300 border border-emerald-800/50 font-mono">
-                          Step Shots: {execution.screenshotBeforeStep && execution.screenshotAfterStep ? 'Before & After' : execution.screenshotBeforeStep ? 'Before' : 'After'}
+                          Step Shots: {execution.screenshotBeforeStep && execution.screenshotAfterStep ? 'Before & After' : execution.screenshotBeforeStep ? 'Before' : execution.screenshotAfterStep ? 'After' : 'NONE'}
                         </span>
-                      )}
-                      {execution.fullPageScreenshot && (
-                        <span className="px-2 py-0.5 rounded bg-amber-950/60 text-amber-300 border border-amber-800/50 font-mono">
-                          Full Page
+                        {execution.fullPageScreenshot && (
+                          <span className="px-2 py-0.5 rounded bg-amber-950/60 text-amber-300 border border-amber-800/50 font-mono">
+                            Full Page
+                          </span>
+                        )}
+                        <span className={`px-2 py-0.5 rounded border font-mono ${isVideoEffective ? 'bg-purple-950/60 text-purple-300 border-purple-800/50' : 'bg-slate-800 text-slate-400 border-slate-700'}`}>
+                          Video: {isVideoEffective ? 'ON' : 'OFF'}
                         </span>
-                      )}
-                    </div>
-                  ) : (
-                    <span className="text-slate-400 italic text-[11px]">
-                      Historical suite execution (settings not recorded)
-                    </span>
-                  )}
+                        <span className={`px-2 py-0.5 rounded border font-mono ${isConsoleEffective ? 'bg-cyan-950/60 text-cyan-300 border-cyan-800/50' : 'bg-slate-800 text-slate-400 border-slate-700'}`}>
+                          Console: {isConsoleEffective ? 'ON' : 'OFF'}
+                        </span>
+                        {execution.gitCommitSha && (
+                          <span className="px-2 py-0.5 rounded bg-brand-950/70 text-brand-300 border border-brand-700/50 font-mono" title={`Git revision: ${execution.gitCommitSha}`}>
+                            Git: {execution.gitCommitSha.substring(0, 7)}
+                          </span>
+                        )}
+                      </div>
+                    ) : (
+                      <span className="text-slate-400 italic text-[11px]">
+                        Historical suite execution (settings not recorded)
+                      </span>
+                    )}
+                  </div>
                 </div>
-              </div>
-            )}
+              );
+            })()}
 
             {/* Test Cases List */}
             {isDataDriven && metrics ? (

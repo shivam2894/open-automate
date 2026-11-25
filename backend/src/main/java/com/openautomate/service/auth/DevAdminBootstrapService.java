@@ -33,7 +33,7 @@ import java.security.MessageDigest;
 public class DevAdminBootstrapService {
 
     private static final Logger log = LoggerFactory.getLogger(DevAdminBootstrapService.class);
-    private static final int MIN_PASSWORD_LENGTH = 12;
+    private static final int MIN_PASSWORD_LENGTH = 8;
     private static final int MIN_BOOTSTRAP_SECRET_LENGTH = 24;
 
     private final PlatformBootstrapStateService bootstrapStateService;

@@ -205,11 +205,23 @@ export const ExecutionHistorySection: React.FC<ExecutionHistorySectionProps> = (
                     <div className="flex items-center gap-3 text-[11px] text-muted-foreground mt-1 flex-wrap font-mono">
                       <span className="flex items-center gap-1">
                         <Clock className="w-3 h-3 text-muted-foreground/60" />
-                        {item.durationMs > 0 ? `${(item.durationMs / 1000).toFixed(2)}s` : 'Running...'}
+                        {item.durationMs > 0
+                          ? `${(item.durationMs / 1000).toFixed(2)}s`
+                          : (item.status === 'RUNNING' || item.status === 'QUEUED' || item.status === 'CANCEL_PENDING')
+                            ? 'Running...'
+                            : '0.00s'}
                       </span>
                       <span>•</span>
                       <span>
-                        Steps: <strong className="text-foreground">{item.passedSteps}</strong>/{item.totalSteps} passed
+                        {item.totalIterations && item.totalIterations > 1 && (item.dataIterationIndex === undefined || item.dataIterationIndex === null) ? (
+                          <>
+                            Iterations: <strong className="text-foreground">{item.passedSteps > 0 ? item.passedSteps : (item.status === 'PASSED' ? item.totalIterations : 0)}</strong>/{item.totalIterations} passed
+                          </>
+                        ) : (
+                          <>
+                            Steps: <strong className="text-foreground">{item.passedSteps}</strong>/{item.totalSteps} passed
+                          </>
+                        )}
                       </span>
                       <span>•</span>
                       <span>{formatTimestamp(item.startTime)}</span>

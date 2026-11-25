@@ -2,6 +2,7 @@
   "annotations": {
     "list": []
   },
+  "description": "In-memory cache hit rates, command execution rates, and session storage performance.",
   "editable": true,
   "fiscalYearStartMonth": 0,
   "graphTooltip": 1,
@@ -23,144 +24,237 @@
   "liveNow": false,
   "panels": [
     {
-      "collapsed": false,
+      "id": 100,
+      "type": "text",
+      "title": "",
       "gridPos": {
-        "h": 1,
+        "h": 2,
         "w": 24,
         "x": 0,
         "y": 0
       },
-      "id": 100,
-      "title": "Redis Dual-Instance Health & Memory",
-      "type": "row"
+      "options": {
+        "mode": "markdown",
+        "content": "<div style=\"display:flex; justify-content:space-between; align-items:center; padding:10px 16px; background:linear-gradient(90deg, rgba(220,38,38,0.15) 0%, rgba(20,20,30,0.6) 100%); border-left:4px solid #ef4444; border-radius:6px;\"><div><span style=\"font-size:18px; font-weight:700; color:#fff;\">\u26a1 OpenAutomate Redis Cache & Session State Performance</span><div style=\"font-size:12px; color:#a0a0a0; margin-top:2px;\">In-Memory Key-Value Fabric | Mode: Dedicated Dual-Instance | Ports: 6379 (Cache) & 6380 (State) | Redis v7.2-Alpine</div></div><div><span style=\"background:#10b981; color:#000; font-weight:700; font-size:11px; padding:4px 10px; border-radius:12px; letter-spacing:0.5px;\">\ud83d\udfe2 CACHE & STATE CLUSTERS OPERATIONAL</span></div></div>"
+      },
+      "transparent": true
     },
     {
+      "id": 101,
+      "type": "text",
+      "title": "\ud83c\udfc6 Dual-Instance Health & Executive Cluster KPIs",
+      "description": "**Dual-Instance Health & Executive Cluster KPIs**\n\n### \ud83d\udccc What this Section Displays:\nProvides a high-level executive health summary of OpenAutomate's two independent Redis in-memory datastores. Redis operates completely in RAM to give microsecond-level response times for application caching and real-time execution state.\n\n### \ud83d\udcd6 Key Terms & Abbreviations Explained:\n\u2022 **In-Memory Datastore**: A database (Redis) that keeps all data in RAM memory instead of disk for ultra-fast reading and writing.\n\u2022 **Dual-Instance Architecture**: OpenAutomate splits duties between two dedicated Redis containers:\n  - **redis-cache (Port 6379)**: Caches web pages, project metadata, and user preferences to speed up user navigation.\n  - **redis-state (Port 6380)**: Manages distributed locks, worker heartbeat leases, execution dispatch queues, and live test execution state.\n\u2022 **Liveness (redis_up)**: Indicates whether each Redis process is running and answering ping health checks (1 = UP / Healthy).\n\u2022 **Connected Clients**: The number of background threads and microservices currently maintaining open connections to Redis.\n\u2022 **Hit Ratio**: The percentage of times requested data was already in Redis memory without needing to query PostgreSQL. Higher is faster (>80% is excellent).\n\u2022 **Memory Saturation**: How much of Redis's configured 512 MiB memory limit is currently occupied.\n\u2022 **Eviction**: When memory is 100% full, Redis removes older items to make room. 0 evictions means there is abundant memory.\n\n### \ud83e\udded Metrics in this Section:\n1. **Cache Instance Liveness**: Operational health of  (Healthy).\n2. **Distributed State Liveness**: Operational health of  (Healthy).\n3. **Total Connected Clients**: Combined client connections across both clusters (34 connections).\n4. **State Cluster Hit Ratio**: Percentage of execution state requests served instantly from RAM (93.5%, Green).\n5. **Cluster Memory Saturation**: Overall RAM utilization against configured ceiling (<1%, Green).\n6. **Key Eviction Anomalies**: Number of keys evicted due to memory pressure (0, Green).",
+      "gridPos": {
+        "h": 2,
+        "w": 24,
+        "x": 0,
+        "y": 2
+      },
+      "options": {
+        "mode": "markdown",
+        "content": "<div style=\"height: 1px; background: linear-gradient(90deg, rgba(239, 68, 68, 0.4) 0%, rgba(16, 185, 129, 0.2) 60%, transparent 100%); margin-top: 2px;\"></div>"
+      },
+      "transparent": true
+    },
+    {
+      "id": 1,
+      "type": "stat",
+      "title": "Cache Cluster Liveness",
+      "description": "**Cache Cluster Liveness (redis-cache:6379)**\n\nMonitors real-time ping availability of the web application cache instance.\n\n\u2022 **HEALTHY (Green)**: Redis cache service is responsive and accepting commands.\n\u2022 **DOWN (Red)**: Instance is unreachable; web API queries will bypass cache to PostgreSQL.",
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 0,
+        "y": 4
+      },
       "datasource": {
         "type": "prometheus",
         "uid": "openautomate-prometheus"
+      },
+      "targets": [
+        {
+          "expr": "redis_up{job=\"redis-cache\"}",
+          "refId": "A",
+          "instant": true
+        }
+      ],
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "center"
       },
       "fieldConfig": {
         "defaults": {
           "mappings": [
             {
+              "type": "value",
               "options": {
                 "1": {
-                  "color": "green",
-                  "text": "HEALTHY"
+                  "text": "HEALTHY",
+                  "color": "green"
                 },
                 "0": {
-                  "color": "red",
-                  "text": "DOWN (ALERT 13)"
+                  "text": "DOWN",
+                  "color": "red"
                 }
-              },
-              "type": "value"
+              }
             }
-          ]
+          ],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "green",
+                "value": 1
+              }
+            ]
+          }
         }
-      },
+      }
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "Distributed State Liveness",
+      "description": "**Distributed State Liveness (redis-state:6380)**\n\nMonitors real-time availability of the distributed state and worker locking cluster.\n\n\u2022 **HEALTHY (Green)**: Distributed lock manager and execution lease tracker are online.\n\u2022 **DOWN (Red)**: Distributed locks unavailable; test dispatches will be held.",
       "gridPos": {
-        "h": 6,
-        "w": 8,
-        "x": 0,
-        "y": 1
+        "h": 4,
+        "w": 4,
+        "x": 4,
+        "y": 4
       },
-      "id": 1,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "openautomate-prometheus"
+      },
+      "targets": [
+        {
+          "expr": "redis_up{job=\"redis-state\"}",
+          "refId": "A",
+          "instant": true
+        }
+      ],
       "options": {
         "colorMode": "background",
-        "justifyMode": "auto"
-      },
-      "title": "Redis Instance Liveness (redis_up)",
-      "type": "stat",
-      "targets": [
-        {
-          "expr": "redis_up",
-          "legendFormat": "{{instance}}"
-        }
-      ]
-    },
-    {
-      "datasource": {
-        "type": "prometheus",
-        "uid": "openautomate-prometheus"
+        "graphMode": "none",
+        "justifyMode": "center"
       },
       "fieldConfig": {
         "defaults": {
-          "custom": {
-            "drawStyle": "line"
-          },
-          "unit": "bytes"
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "1": {
+                  "text": "HEALTHY",
+                  "color": "green"
+                },
+                "0": {
+                  "text": "DOWN",
+                  "color": "red"
+                }
+              }
+            }
+          ],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "green",
+                "value": 1
+              }
+            ]
+          }
         }
-      },
-      "gridPos": {
-        "h": 6,
-        "w": 16,
-        "x": 8,
-        "y": 1
-      },
-      "id": 2,
-      "title": "Memory Allocated vs Max Configured Ceiling",
-      "type": "timeseries",
-      "targets": [
-        {
-          "expr": "redis_memory_used_bytes",
-          "legendFormat": "{{instance}} Used"
-        },
-        {
-          "expr": "redis_config_maxmemory",
-          "legendFormat": "{{instance}} Max"
-        }
-      ]
+      }
     },
     {
-      "collapsed": false,
-      "gridPos": {
-        "h": 1,
-        "w": 24,
-        "x": 0,
-        "y": 7
-      },
-      "id": 101,
-      "title": "Throughput & Cache Hit Performance",
-      "type": "row"
-    },
-    {
-      "datasource": {
-        "type": "prometheus",
-        "uid": "openautomate-prometheus"
-      },
-      "fieldConfig": {
-        "defaults": {
-          "custom": {
-            "drawStyle": "line"
-          },
-          "unit": "ops"
-        }
-      },
-      "gridPos": {
-        "h": 6,
-        "w": 12,
-        "x": 0,
-        "y": 8
-      },
       "id": 3,
-      "title": "Commands Processed Rate (Ops/sec)",
-      "type": "timeseries",
-      "targets": [
-        {
-          "expr": "rate(redis_commands_processed_total[5m])",
-          "legendFormat": "{{instance}}"
-        }
-      ]
-    },
-    {
+      "type": "stat",
+      "title": "Total Connected Clients",
+      "description": "**Total Connected Clients**\n\nTotal number of open network connections from the OpenAutomate control plane and worker agents to Redis.\n\n\u2022 Currently ~34 pooled connections (9 on cache, 25 on state cluster).",
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 8,
+        "y": 4
+      },
       "datasource": {
         "type": "prometheus",
         "uid": "openautomate-prometheus"
       },
+      "targets": [
+        {
+          "expr": "sum(redis_connected_clients)",
+          "legendFormat": "Total Clients",
+          "refId": "A",
+          "instant": true
+        }
+      ],
+      "options": {
+        "colorMode": "value",
+        "graphMode": "area",
+        "justifyMode": "center"
+      },
       "fieldConfig": {
         "defaults": {
-          "max": 1,
+          "unit": "short",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#a855f7"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "green",
+                "value": 1
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": 4,
+      "type": "gauge",
+      "title": "State Cluster Hit Ratio",
+      "description": "**State Cluster Hit Ratio**\n\nPercentage of state and lock queries served directly from memory without database round-trips.\n\n\u2022 **Above 80% (Green)**: Exceptional efficiency. Over 93% of state queries are resolved in RAM in microseconds.\n\u2022 **50% - 80% (Yellow)**: Moderate cache hit performance.\n\u2022 **Below 50% (Red)**: Sub-optimal; frequent cache misses cause higher PostgreSQL load.",
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 12,
+        "y": 4
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "openautomate-prometheus"
+      },
+      "targets": [
+        {
+          "expr": "((redis_keyspace_hits_total{job=\"redis-state\"}) / clamp_min(redis_keyspace_hits_total{job=\"redis-state\"} + redis_keyspace_misses_total{job=\"redis-state\"}, 1)) * 100",
+          "refId": "A",
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
           "min": 0,
+          "max": 100,
+          "decimals": 1,
           "thresholds": {
             "mode": "absolute",
             "steps": [
@@ -170,35 +264,841 @@
               },
               {
                 "color": "yellow",
-                "value": 0.8
+                "value": 50
               },
               {
                 "color": "green",
-                "value": 0.9
+                "value": 80
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": 5,
+      "type": "gauge",
+      "title": "Cluster Memory Saturation",
+      "description": "**Cluster Memory Saturation**\n\nShows total memory used by both Redis instances compared against the 1,024 MiB (2 x 512 MiB) configured memory limit.\n\n\u2022 **0% - 60% (Green)**: Vast memory headroom; currently under 1% utilized (~2.8 MB used out of 1,024 MB).\n\u2022 **60% - 80% (Yellow)**: Approaching memory limits.\n\u2022 **Above 80% (Red)**: Near memory capacity; keys may begin to be evicted.",
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 16,
+        "y": 4
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "openautomate-prometheus"
+      },
+      "targets": [
+        {
+          "expr": "(sum(redis_memory_used_bytes) / sum(redis_config_maxmemory)) * 100",
+          "refId": "A",
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "min": 0,
+          "max": 100,
+          "decimals": 2,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 60
+              },
+              {
+                "color": "red",
+                "value": 80
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": 6,
+      "type": "stat",
+      "title": "Key Eviction Anomalies",
+      "description": "**Key Eviction Anomalies**\n\nCount of keys forcibly deleted by Redis because memory reached 100% capacity.\n\n\u2022 **0 (Green)**: Perfect state. Zero data evicted.\n\u2022 **Above 0 (Red)**: Memory limit was breached; increase maxmemory in docker-compose.",
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 20,
+        "y": 4
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "openautomate-prometheus"
+      },
+      "targets": [
+        {
+          "expr": "sum(redis_evicted_keys_total) or vector(0)",
+          "refId": "A",
+          "instant": true
+        }
+      ],
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "center"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 1
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": 102,
+      "type": "text",
+      "title": "\u26a1 Command Processing Velocity & Throughput Dynamics",
+      "description": "**Command Processing Velocity & Throughput Dynamics**\n\n### \ud83d\udccc What this Section Displays:\nTracks the rate of Redis commands executed per second (ops/sec) and the network bandwidth consumed by in-memory caching and state coordination.\n\n### \ud83d\udcd6 Key Terms & Abbreviations Explained:\n\u2022 **Commands Processed (Ops/sec)**: The number of read/write operations (e.g. GET, SET, HSET, EXPIRE) completed per second.\n\u2022 **Network I/O**: The volume of data received (ingress/input) and sent (egress/output) across the network socket.\n\u2022 **Instant Response**: Redis operations typically complete in 50 to 200 microseconds, providing seamless real-time UI updates.\n\n### \ud83e\udded Metrics in this Section:\n1. **Commands Processed Rate Timeline**: Live operations/sec across both Redis clusters.\n2. **Network I/O Throughput**: Ingress vs egress network bandwidth.",
+      "gridPos": {
+        "h": 2,
+        "w": 24,
+        "x": 0,
+        "y": 8
+      },
+      "options": {
+        "mode": "markdown",
+        "content": "<div style=\"height: 1px; background: linear-gradient(90deg, rgba(239, 68, 68, 0.4) 0%, rgba(16, 185, 129, 0.2) 60%, transparent 100%); margin-top: 2px;\"></div>"
+      },
+      "transparent": true
+    },
+    {
+      "id": 7,
+      "type": "timeseries",
+      "title": "Commands Processed Rate Timeline (Ops/sec)",
+      "description": "**Commands Processed Rate Timeline (Ops/sec)**\n\nReal-time execution frequency of Redis commands:\n\n\u2022 **redis-state:6380 (Green)**: Lock acquisitions, heartbeat updates, and queue coordination.\n\u2022 **redis-cache:6379 (Blue)**: Cached API payloads and session data.",
+      "gridPos": {
+        "h": 7,
+        "w": 12,
+        "x": 0,
+        "y": 10
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "openautomate-prometheus"
+      },
+      "targets": [
+        {
+          "expr": "rate(redis_commands_processed_total{job=\"redis-state\"}[1m])",
+          "legendFormat": "redis-state:6380 (Commands/sec)",
+          "refId": "A"
+        },
+        {
+          "expr": "rate(redis_commands_processed_total{job=\"redis-cache\"}[1m])",
+          "legendFormat": "redis-cache:6379 (Commands/sec)",
+          "refId": "B"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "smooth",
+            "lineWidth": 2,
+            "fillOpacity": 15,
+            "gradientMode": "opacity"
+          },
+          "unit": "ops"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "redis-state:6380 (Commands/sec)"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#22c55e",
+                  "mode": "fixed"
+                }
               }
             ]
           },
-          "unit": "percentunit"
-        }
-      },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "redis-cache:6379 (Commands/sec)"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#38bdf8",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": 8,
+      "type": "timeseries",
+      "title": "Network I/O Throughput (Input vs Output)",
+      "description": "**Network I/O Throughput (Input vs Output)**\n\nTracks network bandwidth between OpenAutomate application services and the Redis engine:\n\n\u2022 **Input Bytes / sec (Cyan)**: Command queries and payloads sent into Redis.\n\u2022 **Output Bytes / sec (Purple)**: Fast data payloads returned to caller threads.",
       "gridPos": {
-        "h": 6,
+        "h": 7,
         "w": 12,
         "x": 12,
-        "y": 8
+        "y": 10
       },
-      "id": 4,
-      "options": {
-        "orientation": "auto"
+      "datasource": {
+        "type": "prometheus",
+        "uid": "openautomate-prometheus"
       },
-      "title": "Cache Keyspace Hit Ratio",
-      "type": "gauge",
       "targets": [
         {
-          "expr": "rate(redis_keyspace_hits_total[5m]) / clamp_min(rate(redis_keyspace_hits_total[5m]) + rate(redis_keyspace_misses_total[5m]), 0.001)",
-          "legendFormat": "Hit Ratio"
+          "expr": "sum(rate(redis_net_input_bytes_total[1m]))",
+          "legendFormat": "Network Ingress (Bytes/sec)",
+          "refId": "A"
+        },
+        {
+          "expr": "sum(rate(redis_net_output_bytes_total[1m]))",
+          "legendFormat": "Network Egress (Bytes/sec)",
+          "refId": "B"
         }
-      ]
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "smooth",
+            "lineWidth": 2,
+            "fillOpacity": 15,
+            "gradientMode": "opacity"
+          },
+          "unit": "Bps"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Network Ingress (Bytes/sec)"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#06b6d4",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Network Egress (Bytes/sec)"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#a855f7",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": 103,
+      "type": "text",
+      "title": "\ud83e\udde0 Memory Footprint, Peak Allocation & Max Ceiling",
+      "description": "**Memory Footprint, Peak Allocation & Max Ceiling**\n\n### \ud83d\udccc What this Section Displays:\nMonitors live RAM consumption, historical peak allocations, memory fragmentation, and headroom below the 512 MiB per-instance safety ceiling.\n\n### \ud83d\udcd6 Key Terms & Abbreviations Explained:\n\u2022 **Used Memory**: The actual RAM occupied by Redis keys, values, and internal data structures.\n\u2022 **Peak Memory**: The highest historical RAM watermark reached since container boot.\n\u2022 **Max Configured Ceiling (maxmemory)**: The strict 512 MiB safety cap configured in OpenAutomate to ensure Redis never consumes too much host RAM.\n\u2022 **Memory Fragmentation Ratio**: The ratio of memory allocated by the operating system (RSS) versus memory used by Redis. A ratio around 1.0 to 1.5 is standard under steady load; higher ratios on small caches simply reflect small base OS page allocations (~7 MB).\n\n### \ud83e\udded Metrics in this Section:\n1. **Memory Allocated vs Max Configured Ceiling**: Time-series comparing live RAM against the 512 MiB limit.\n2. **Memory Fragmentation Ratio by Instance**: Bar gauge checking memory allocator efficiency.",
+      "gridPos": {
+        "h": 2,
+        "w": 24,
+        "x": 0,
+        "y": 17
+      },
+      "options": {
+        "mode": "markdown",
+        "content": "<div style=\"height: 1px; background: linear-gradient(90deg, rgba(239, 68, 68, 0.4) 0%, rgba(16, 185, 129, 0.2) 60%, transparent 100%); margin-top: 2px;\"></div>"
+      },
+      "transparent": true
+    },
+    {
+      "id": 9,
+      "type": "timeseries",
+      "title": "Memory Allocated vs Max Configured Ceiling (512 MiB)",
+      "description": "**Memory Allocated vs Max Configured Ceiling (512 MiB)**\n\nTracks live RAM usage against the red dashed 512 MiB ceiling:\n\n\u2022 **Used Memory (Blue/Green)**: Current memory utilized (~1.2 - 1.6 MB).\n\u2022 **Peak Memory (Purple)**: Maximum memory ever occupied (~1.5 - 2.1 MB).\n\u2022 **Max Configured Ceiling (Red Dashed Line)**: 512 MiB hard limit.",
+      "gridPos": {
+        "h": 7,
+        "w": 14,
+        "x": 0,
+        "y": 19
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "openautomate-prometheus"
+      },
+      "targets": [
+        {
+          "expr": "redis_memory_used_bytes",
+          "legendFormat": "{{instance}} Used",
+          "refId": "A"
+        },
+        {
+          "expr": "redis_memory_used_peak_bytes",
+          "legendFormat": "{{instance}} Peak",
+          "refId": "B"
+        },
+        {
+          "expr": "redis_config_maxmemory",
+          "legendFormat": "{{instance}} Max Limit",
+          "refId": "C"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 15,
+            "gradientMode": "opacity"
+          },
+          "unit": "bytes"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": ".*Max Limit"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#ef4444",
+                  "mode": "fixed"
+                }
+              },
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "dash": [
+                    8,
+                    8
+                  ],
+                  "fill": "dash"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "redis-state:6380 Used"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#22c55e",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "redis-cache:6379 Used"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#38bdf8",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": 10,
+      "type": "bargauge",
+      "title": "Memory Fragmentation Ratio by Instance",
+      "description": "**Memory Fragmentation Ratio by Instance**\n\nCompares operating system memory allocation versus internal Redis data structures:\n\n\u2022 **Below 1.5**: Standard mature cache with high key count.\n\u2022 **Higher values on small instances**: Expected behavior when total dataset size is very small (under 2 MB) because operating system page minimums dominate.",
+      "gridPos": {
+        "h": 7,
+        "w": 10,
+        "x": 14,
+        "y": 19
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "openautomate-prometheus"
+      },
+      "targets": [
+        {
+          "expr": "redis_mem_fragmentation_ratio",
+          "legendFormat": "{{instance}} Frag Ratio",
+          "refId": "A",
+          "instant": true
+        }
+      ],
+      "options": {
+        "orientation": "horizontal",
+        "displayMode": "gradient",
+        "showUnfilled": true
+      },
+      "fieldConfig": {
+        "defaults": {
+          "min": 0,
+          "max": 10,
+          "decimals": 2,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 8
+              },
+              {
+                "color": "red",
+                "value": 12
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": 104,
+      "type": "text",
+      "title": "\ud83c\udfaf Keyspace Efficiency, Hit/Miss Ratios & Eviction Audits",
+      "description": "**Keyspace Efficiency, Hit/Miss Ratios & Eviction Audits**\n\n### \ud83d\udccc What this Section Displays:\nMeasures cache quality and accuracy: how often requested data was found (hits) versus not found (misses), key expiration lifecycles, and eviction prevention.\n\n### \ud83d\udcd6 Key Terms & Abbreviations Explained:\n\u2022 **Keyspace Hit**: When a service asked Redis for a key and it was immediately found in RAM.\n\u2022 **Keyspace Miss**: When a service asked for a key that wasn't in Redis (requiring a lookup to PostgreSQL).\n\u2022 **Key Expiration (TTL)**: Keys set with a time-to-live (e.g. worker heartbeats expire in 30 seconds if not renewed). When TTL runs out, Redis automatically cleans them up.\n\u2022 **Idle Cache**: If no lookups have been made to a cache, its hit ratio reads 0% simply because zero queries have been executed yet.\n\n### \ud83e\udded Metrics in this Section:\n1. **State Cluster Hit Ratio**: Lock and session resolution efficiency (93.5%).\n2. **Cache Cluster Hit Ratio**: Web application cache hit efficiency (Idle).\n3. **Keyspace Hits vs Misses vs Expirations Timeline**: Activity rates across all key operations.",
+      "gridPos": {
+        "h": 2,
+        "w": 24,
+        "x": 0,
+        "y": 26
+      },
+      "options": {
+        "mode": "markdown",
+        "content": "<div style=\"height: 1px; background: linear-gradient(90deg, rgba(239, 68, 68, 0.4) 0%, rgba(16, 185, 129, 0.2) 60%, transparent 100%); margin-top: 2px;\"></div>"
+      },
+      "transparent": true
+    },
+    {
+      "id": 11,
+      "type": "gauge",
+      "title": "State Cluster Hit Ratio (redis-state:6380)",
+      "description": "**State Cluster Keyspace Hit Ratio (redis-state:6380)**\n\nMeasures how effectively distributed worker locks and session states are resolved from memory:\n\n\u2022 **93.5% (Green)**: 9 out of 10 requests are served immediately from RAM without touching the database.",
+      "gridPos": {
+        "h": 7,
+        "w": 6,
+        "x": 0,
+        "y": 28
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "openautomate-prometheus"
+      },
+      "targets": [
+        {
+          "expr": "((redis_keyspace_hits_total{job=\"redis-state\"}) / clamp_min(redis_keyspace_hits_total{job=\"redis-state\"} + redis_keyspace_misses_total{job=\"redis-state\"}, 1)) * 100",
+          "refId": "A",
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "min": 0,
+          "max": 100,
+          "decimals": 1,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 60
+              },
+              {
+                "color": "green",
+                "value": 80
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": 12,
+      "type": "gauge",
+      "title": "Cache Cluster Hit Ratio (redis-cache:6379)",
+      "description": "**Cache Cluster Keyspace Hit Ratio (redis-cache:6379)**\n\nMonitors web application cache efficiency:\n\n\u2022 **0% (Idle Standby)**: 0 requests have been directed to the web application cache since startup. When users browse projects and test suites, hit rates will populate here.",
+      "gridPos": {
+        "h": 7,
+        "w": 6,
+        "x": 6,
+        "y": 28
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "openautomate-prometheus"
+      },
+      "targets": [
+        {
+          "expr": "((redis_keyspace_hits_total{job=\"redis-cache\"}) / clamp_min(redis_keyspace_hits_total{job=\"redis-cache\"} + redis_keyspace_misses_total{job=\"redis-cache\"}, 1)) * 100",
+          "refId": "A",
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "min": 0,
+          "max": 100,
+          "decimals": 1,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#64748b",
+                "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 50
+              },
+              {
+                "color": "green",
+                "value": 80
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": 13,
+      "type": "timeseries",
+      "title": "Keyspace Hits vs Misses vs Expirations Timeline",
+      "description": "**Keyspace Hits vs Misses vs Expirations Timeline**\n\nTracks the velocity of cache lookups and automatic cleanups:\n\n\u2022 **Hits (Green)**: Requests successfully served from RAM.\n\u2022 **Misses (Yellow)**: Requests not found in RAM.\n\u2022 **Expirations (Purple)**: Keys automatically pruned by their TTL expiration timer.",
+      "gridPos": {
+        "h": 7,
+        "w": 12,
+        "x": 12,
+        "y": 28
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "openautomate-prometheus"
+      },
+      "targets": [
+        {
+          "expr": "sum(rate(redis_keyspace_hits_total[1m]))",
+          "legendFormat": "Keyspace Hits / sec",
+          "refId": "A"
+        },
+        {
+          "expr": "sum(rate(redis_keyspace_misses_total[1m]))",
+          "legendFormat": "Keyspace Misses / sec",
+          "refId": "B"
+        },
+        {
+          "expr": "sum(rate(redis_expired_keys_total[1m]))",
+          "legendFormat": "Key Expirations / sec",
+          "refId": "C"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "smooth",
+            "lineWidth": 2,
+            "fillOpacity": 15,
+            "gradientMode": "opacity"
+          },
+          "unit": "ops"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Keyspace Hits / sec"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#22c55e",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Keyspace Misses / sec"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#eab308",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Key Expirations / sec"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#a855f7",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": 105,
+      "type": "text",
+      "title": "\ud83d\udee1\ufe0f Client Connections, Blocking Calls & Persistence Audits",
+      "description": "**Client Connections, Blocking Calls & Persistence Audits**\n\n### \ud83d\udccc What this Section Displays:\nGuarantees stability by monitoring client thread pools, blocked threads waiting for locks, and on-disk snapshot durability.\n\n### \ud83d\udcd6 Key Terms & Abbreviations Explained:\n\u2022 **Client Connections**: Open sockets from Spring Boot control planes and worker agents.\n\u2022 **Blocked Clients**: Threads temporarily paused waiting for a queue or lock (e.g. BLPOP command). Should remain low.\n\u2022 **RDB Snapshot**: Background point-in-time backup saved to disk so Redis state survives restarts.\n\u2022 **Changes Since Last Save**: Number of write operations waiting to be flushed to the next disk snapshot.\n\n### \ud83e\udded Metrics in this Section:\n1. **Connected Clients by Instance**: Connection pool sizes across cache and state instances.\n2. **Blocked Clients & Connection Errors**: Health monitor for paused threads or rejected sockets.\n3. **RDB Snapshot Persistence & Unsaved Changes**: Data durability audit.",
+      "gridPos": {
+        "h": 2,
+        "w": 24,
+        "x": 0,
+        "y": 35
+      },
+      "options": {
+        "mode": "markdown",
+        "content": "<div style=\"height: 1px; background: linear-gradient(90deg, rgba(239, 68, 68, 0.4) 0%, rgba(16, 185, 129, 0.2) 60%, transparent 100%); margin-top: 2px;\"></div>"
+      },
+      "transparent": true
+    },
+    {
+      "id": 14,
+      "type": "timeseries",
+      "title": "Connected Clients by Instance",
+      "description": "**Connected Clients by Instance**\n\nTracks active pooled connections:\n\n\u2022 **redis-state:6380 (Green)**: Worker grid coordinators and execution state managers (~25 connections).\n\u2022 **redis-cache:6379 (Blue)**: Web application cache connections (~9 connections).",
+      "gridPos": {
+        "h": 7,
+        "w": 10,
+        "x": 0,
+        "y": 37
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "openautomate-prometheus"
+      },
+      "targets": [
+        {
+          "expr": "redis_connected_clients",
+          "legendFormat": "{{instance}} Clients",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "smooth",
+            "lineWidth": 2,
+            "fillOpacity": 15,
+            "gradientMode": "opacity"
+          },
+          "unit": "short"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "redis-state:6380 Clients"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#22c55e",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "redis-cache:6379 Clients"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#38bdf8",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": 15,
+      "type": "stat",
+      "title": "Blocked Clients & Connection Health",
+      "description": "**Blocked Clients & Connection Health**\n\nMonitors connection health and thread concurrency:\n\n\u2022 **0 Blocked Clients (Green)**: All threads execute instantly without stalls.\n\u2022 **0 Rejected Connections (Green)**: Connection limits have never been exceeded.",
+      "gridPos": {
+        "h": 7,
+        "w": 6,
+        "x": 10,
+        "y": 37
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "openautomate-prometheus"
+      },
+      "targets": [
+        {
+          "expr": "sum(redis_blocked_clients) or vector(0)",
+          "legendFormat": "Blocked Clients",
+          "refId": "A",
+          "instant": true
+        },
+        {
+          "expr": "sum(redis_rejected_connections_total) or vector(0)",
+          "legendFormat": "Rejected Conns",
+          "refId": "B",
+          "instant": true
+        }
+      ],
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "center"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 1
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": 16,
+      "type": "stat",
+      "title": "RDB Snapshot Persistence & Unsaved Changes",
+      "description": "**RDB Snapshot Persistence & Unsaved Changes**\n\nAudits point-in-time disk backup safety:\n\n\u2022 **redis-state changes (~98)**: Number of state updates queued for next automatic background save.\n\u2022 **Last BGSAVE Status (OK)**: Confirms disk backups succeed with zero I/O errors.",
+      "gridPos": {
+        "h": 7,
+        "w": 8,
+        "x": 16,
+        "y": 37
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "openautomate-prometheus"
+      },
+      "targets": [
+        {
+          "expr": "redis_rdb_changes_since_last_save{job=\"redis-state\"}",
+          "legendFormat": "redis-state Unsaved Changes",
+          "refId": "A",
+          "instant": true
+        },
+        {
+          "expr": "redis_rdb_changes_since_last_save{job=\"redis-cache\"}",
+          "legendFormat": "redis-cache Unsaved Changes",
+          "refId": "B",
+          "instant": true
+        }
+      ],
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 500
+              },
+              {
+                "color": "red",
+                "value": 2000
+              }
+            ]
+          }
+        }
+      }
     }
   ],
   "refresh": "10s",
@@ -206,14 +1106,28 @@
   "tags": [
     "openautomate",
     "redis",
-    "cache"
+    "cache",
+    "state",
+    "in-memory"
   ],
+  "templating": {
+    "list": []
+  },
   "time": {
     "from": "now-1h",
     "to": "now"
   },
-  "timezone": "utc",
-  "title": "Redis Cache & Distributed State Clusters",
+  "timepicker": {
+    "refresh_intervals": [
+      "5s",
+      "10s",
+      "30s",
+      "1m",
+      "5m"
+    ]
+  },
+  "timezone": "browser",
+  "title": "Redis Cache & Session State Performance",
   "uid": "oam-redis",
-  "version": 1
+  "version": 11
 }

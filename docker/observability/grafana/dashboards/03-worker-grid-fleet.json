@@ -32,7 +32,7 @@
       },
       "id": 100,
       "options": {
-        "content": "<div style=\"display: flex; justify-content: space-between; align-items: center; padding: 12px 18px; background: linear-gradient(135deg, rgba(24, 27, 36, 0.95) 0%, rgba(13, 16, 23, 0.95) 100%); border-left: 4px solid #73BF69; border-radius: 8px; box-shadow: 0 4px 14px rgba(0,0,0,0.35);\">\n  <div>\n    <h3 style=\"margin: 0 0 4px 0; color: #FFFFFF; font-size: 18px; font-weight: 600; display: flex; align-items: center; gap: 8px;\">\n      <span>\u26a1</span> OpenAutomate Distributed Execution Grid Fleet Overview\n      <span style=\"font-size: 11px; font-weight: 700; background: rgba(115, 191, 105, 0.2); color: #73BF69; border: 1px solid #73BF69; padding: 2px 8px; border-radius: 12px; margin-left: 8px;\">PRODUCTION OPERATIONAL</span>\n    </h3>\n    <div style=\"font-size: 12px; color: #8F9BB3;\">\n      Target Host: <strong style=\"color: #E4E7EB;\">egov-oam.pune.cdac.in</strong> | Engines: <span style=\"color: #5794F2;\">Chromium</span> \u2022 <span style=\"color: #FADE2A;\">Firefox</span> \u2022 <span style=\"color: #B877D9;\">WebKit</span> | Heartbeat Interval: <strong style=\"color: #73BF69;\">10s Active Sweep</strong>\n    </div>\n  </div>\n  <div style=\"display: flex; gap: 8px;\">\n    <a href=\"/grafana/d/oam-exec-slo\" style=\"background: #1F232D; color: #5794F2; border: 1px solid rgba(87, 148, 242, 0.3); padding: 5px 12px; border-radius: 6px; font-size: 12px; font-weight: 500; text-decoration: none;\">\ud83d\udcca Executive SLO</a>\n    <a href=\"/grafana/d/oam-ctrl-jvm\" style=\"background: #1F232D; color: #FADE2A; border: 1px solid rgba(250, 222, 42, 0.3); padding: 5px 12px; border-radius: 6px; font-size: 12px; font-weight: 500; text-decoration: none;\">\u2615 Control Plane JVM</a>\n    <a href=\"/grafana/d/oam-postgres\" style=\"background: #1F232D; color: #B877D9; border: 1px solid rgba(184, 119, 217, 0.3); padding: 5px 12px; border-radius: 6px; font-size: 12px; font-weight: 500; text-decoration: none;\">\ud83d\udc18 PostgreSQL</a>\n    <a href=\"/grafana/d/oam-host-infra\" style=\"background: #1F232D; color: #73BF69; border: 1px solid rgba(115, 191, 105, 0.3); padding: 5px 12px; border-radius: 6px; font-size: 12px; font-weight: 500; text-decoration: none;\">\ud83d\udda5\ufe0f Host Infra</a>\n    <a href=\"/grafana/d/oam-storage-auth\" style=\"background: #1F232D; color: #E4E7EB; border: 1px solid rgba(228, 231, 235, 0.3); padding: 5px 12px; border-radius: 6px; font-size: 12px; font-weight: 500; text-decoration: none;\">\ud83d\udcbe Storage Auth</a>\n  </div>\n</div>",
+        "content": "<div style=\"display: flex; justify-content: space-between; align-items: center; padding: 12px 18px; background: linear-gradient(135deg, rgba(24, 27, 36, 0.95) 0%, rgba(13, 16, 23, 0.95) 100%); border-left: 4px solid #73BF69; border-radius: 8px; box-shadow: 0 4px 14px rgba(0,0,0,0.35);\">\n  <div>\n    <h3 style=\"margin: 0 0 4px 0; color: #FFFFFF; font-size: 18px; font-weight: 600; display: flex; align-items: center; gap: 8px;\">\n      <span>\u26a1</span> OpenAutomate Test Execution Workers & Browser Fleet\n      <span style=\"font-size: 11px; font-weight: 700; background: rgba(115, 191, 105, 0.2); color: #73BF69; border: 1px solid #73BF69; padding: 2px 8px; border-radius: 12px; margin-left: 8px;\">PRODUCTION OPERATIONAL</span>\n    </h3>\n    <div style=\"font-size: 12px; color: #8F9BB3;\">\n      Target Host: <strong style=\"color: #E4E7EB;\">egov-oam.pune.cdac.in</strong> | Engines: <span style=\"color: #5794F2;\">Chromium</span> \u2022 <span style=\"color: #FADE2A;\">Firefox</span> \u2022 <span style=\"color: #B877D9;\">WebKit</span> | Heartbeat Interval: <strong style=\"color: #73BF69;\">10s Active Sweep</strong>\n    </div>\n  </div>\n</div>",
         "mode": "html"
       },
       "title": "",
@@ -56,7 +56,7 @@
         "type": "prometheus",
         "uid": "openautomate-prometheus"
       },
-      "description": "Authoritative Instantaneous Worker Fleet Availability Ratio governing Tier-1 SLO 2 (Target >= 99.50%).\n\n\u2022 Formula: openautomate:worker_fleet_effective_availability:ratio_1m\n\u2022 Normal: 1.0 (100% HEALTHY GREEN)\n\u2022 Degraded: 0.95 - 0.995 (Yellow - Budget burn alert)\n\u2022 Critical: < 0.95 (Red - Breach of Tier-1 SLA)\n\u2022 Action: If degraded, inspect individual worker heartbeat age and Control Plane quorum.",
+      "description": "**Overall Worker Availability**\n\nShows the percentage of test execution workers that are currently online and ready to run tests.\n\n\u2022 **100% (Green)**: All worker nodes are healthy and accepting test execution requests.\n\u2022 **95% - 99% (Yellow)**: A worker node experienced a brief delay in check-in.\n\u2022 **Below 95% (Red)**: One or more workers are offline. Newly triggered tests may wait in the queue.",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -122,7 +122,7 @@
         "type": "prometheus",
         "uid": "openautomate-prometheus"
       },
-      "description": "Count of registered execution workers continuously reporting healthy heartbeats within <= 30 seconds.\n\n\u2022 Source: openautomate:worker_grid:available_count\n\u2022 Normal: Matches provisioned desired capacity (3 of 3)\n\u2022 Warning: < 3 workers (Cluster capacity diminished)\n\u2022 Action: Restart dead worker container or investigate Docker daemon network.",
+      "description": "**Active Worker Count**\n\nShows how many test execution workers are currently running, healthy, and communicating with the platform.\n\n\u2022 **3 Workers (Normal)**: All worker machines are online and available.\n\u2022 **Fewer than 3 Workers (Warning)**: One or more workers have stopped or lost connection.",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -189,7 +189,7 @@
         "type": "prometheus",
         "uid": "openautomate-prometheus"
       },
-      "description": "Authoritative expected active worker capacity verified by Control Plane and independent host inventory.\n\n\u2022 Formula: openautomate:worker_grid:registered_active\n\u2022 Normal: 3 Active Provisioned Workers\n\u2022 Identifies intentional administrative commissioning / draining states.",
+      "description": "**Configured Worker Capacity**\n\nShows the target number of worker nodes configured for this cluster.\n\n\u2022 Under normal operation, this confirms that the platform expects **3** active worker nodes.",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -248,7 +248,7 @@
         "type": "prometheus",
         "uid": "openautomate-prometheus"
       },
-      "description": "Total live automated test execution sessions currently running across all worker nodes.\n\n\u2022 Source: sum(openautomate_executions_active) or vector(0)\n\u2022 Normal: 0 (Cluster Idle) up to maximum concurrent slot capacity (6 slots).\n\u2022 Concurrency Model: 2 execution slots per worker node.",
+      "description": "**Currently Running Tests**\n\nShows the total number of automated browser tests actively running across all workers right now.\n\n\u2022 **0**: The test cluster is idle and ready for new tests.\n\u2022 **1 to 6**: Tests are currently executing inside browser instances.\n\u2022 **Capacity**: Each worker can run up to 2 browser tests simultaneously (up to 6 tests across 3 workers).",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -315,7 +315,7 @@
         "type": "prometheus",
         "uid": "openautomate-prometheus"
       },
-      "description": "Grid cluster slot utilization percentage against maximum concurrent capacity.\n\n\u2022 Formula: 100 * (active_executions / (registered_workers * 2 slots))\n\u2022 Normal: 0% - 70% (Green)\n\u2022 High: 70% - 90% (Yellow)\n\u2022 Saturated: > 90% (Red - Incoming test runs will queue in RabbitMQ)",
+      "description": "**Test Capacity In Use**\n\nShows what percentage of the total test-running capacity is currently occupied.\n\n\u2022 **0% - 70% (Green)**: Ample capacity available for new test runs.\n\u2022 **70% - 90% (Yellow)**: Busy; most browser slots are currently executing tests.\n\u2022 **Above 90% (Red)**: Maximum capacity reached; newly started tests will wait briefly in the dispatch queue.",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -381,7 +381,7 @@
         "type": "prometheus",
         "uid": "openautomate-prometheus"
       },
-      "description": "Frequency of background autonomous health reconciliation sweeps performed by the Control Plane.\n\n\u2022 Source: sum(rate(openautomate_grid_recovery_sweeps_total[5m])) or vector(0)\n\u2022 Normal: ~0.1 ops/sec (One active sweep every 10 seconds).\n\u2022 Ensures orphaned executions, abandoned leases, and dead workers are cleaned automatically.",
+      "description": "**Automatic Health Inspections**\n\nShows how often the platform performs self-healing health checks in the background.\n\n\u2022 **Normal (~0.1 checks/sec)**: The system automatically scans every 10 seconds to clean up abandoned test runs and keep worker slots clear.",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -452,7 +452,7 @@
         "type": "prometheus",
         "uid": "openautomate-prometheus"
       },
-      "description": "Per-worker continuous health timeline (1.0 = Available, 0 = Heartbeat Lost).\n\n\u2022 Green Bar: Worker is actively polling and responding within the 30-second TTL window.\n\u2022 Red Bar: Heartbeat lost (Alert 1 triggers when heartbeat is missing > 30s).\n\u2022 Pinpoints intermittent network partition or host OOM killer events.",
+      "description": "**Worker Uptime Timeline**\n\nA visual timeline showing the health and responsiveness of each worker node over time.\n\n\u2022 **Solid Green Bar (1.0)**: Worker was online, healthy, and responsive during that period.\n\u2022 **Red / Gap (0.0)**: Worker was restarting or temporarily lost connection during that interval.",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -533,7 +533,7 @@
         "type": "prometheus",
         "uid": "openautomate-prometheus"
       },
-      "description": "Elapsed seconds since last successful heartbeat received by Control Plane from each worker node.\n\n\u2022 Heartbeat Interval: Workers send pulse every 10 seconds.\n\u2022 Normal: 0 - 15 seconds (Green)\n\u2022 Warning: 15 - 30 seconds (Yellow - Late heartbeat pulse)\n\u2022 Critical: > 30 seconds (Red - Alert 1 Trigger: Worker marked OFFLINE)",
+      "description": "**Seconds Since Last Check-In**\n\nShows how many seconds have passed since each worker node last sent its status ping to the platform.\n\n\u2022 **0 - 15 seconds (Green)**: Normal check-in frequency (workers check in every 10 seconds).\n\u2022 **15 - 30 seconds (Yellow)**: Slight delay, typically due to heavy page loading or high CPU usage.\n\u2022 **Over 30 seconds (Red)**: Worker is unresponsive and will be automatically marked offline for recovery.",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -613,7 +613,7 @@
         "type": "prometheus",
         "uid": "openautomate-prometheus"
       },
-      "description": "Distribution of active worker node capacity across the execution cluster.\n\n\u2022 Each active worker node contributes equal capacity slice (33.3% in a 3-worker cluster).\n\u2022 Visualizes cluster balancing and highlights single-node failure impact.",
+      "description": "**Workload Distribution**\n\nShows how execution capacity is divided among the active worker nodes.\n\n\u2022 In a balanced 3-worker cluster, each worker contributes an equal share (~33.3%) of the overall capacity.",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -681,7 +681,7 @@
         "type": "prometheus",
         "uid": "openautomate-prometheus"
       },
-      "description": "Concurrency timeline tracking active browser automated test sessions against the cluster's maximum theoretical worker capacity limit.\n\n\u2022 Active Sessions: Running browser test executions.\n\u2022 Max Slot Capacity: Provisioned fleet concurrency (3 workers * 2 slots = 6 total slots).\n\u2022 Zero-safe fallback ensures zero 'No data' states during fleet idle periods.",
+      "description": "**Running Tests vs Total Capacity Timeline**\n\nTracks the number of running test executions over time compared to the maximum capacity of the cluster.\n\n\u2022 **Active Tests (Yellow line)**: Number of tests executing at that moment.\n\u2022 **Max Capacity (Blue line)**: Maximum possible simultaneous tests (6 parallel slots).",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -813,7 +813,7 @@
         "type": "prometheus",
         "uid": "openautomate-prometheus"
       },
-      "description": "Authoritative native Linux cgroup v2 working set memory consumption for each worker container, alongside the 3 GiB container memory allocation limit.\n\n\u2022 Source: /sys/fs/cgroup/system.slice/docker-<id>.scope/memory.current\n\u2022 Normal: Baseline 180 - 250 MiB per worker container; scales up to 1.5 GiB during heavy multi-tab Chromium execution.\n\u2022 Memory Limit: 3 GiB hard limit per container.",
+      "description": "**Worker RAM Memory Usage**\n\nShows the amount of computer memory (RAM) actively used by each worker container.\n\n\u2022 **150 MB - 300 MB**: Normal baseline when idle or running lightweight API actions.\n\u2022 **500 MB - 1.5 GB**: Expected usage during heavy browser tests with multiple tabs, video recording, or screenshots.\n\u2022 **Ceiling**: Each worker has a safety limit of 3 GB RAM.",
       "fieldConfig": {
         "defaults": {
           "custom": {
@@ -968,7 +968,7 @@
         "type": "prometheus",
         "uid": "openautomate-prometheus"
       },
-      "description": "Relative memory saturation percentage of each worker container relative to its 3 GiB cgroup memory ceiling.\n\n\u2022 Formula: 100 * (container_memory_used / container_memory_limit)\n\u2022 Normal: < 50% (Healthy Headroom)\n\u2022 Warning: 70% - 85% (Heavy browser footprint)\n\u2022 Critical: > 90% (Impending Linux kernel OOM killer termination)",
+      "description": "**Worker Memory Usage Percentage**\n\nShows how much of each worker's 3 GB allocated RAM is currently in use.\n\n\u2022 **Below 50% (Green)**: Optimal memory headroom.\n\u2022 **50% - 80% (Yellow)**: Active test execution with normal browser memory consumption.\n\u2022 **Above 85% (Red)**: High memory usage; keep tests modular to prevent container restarts.",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -1047,7 +1047,7 @@
         "type": "prometheus",
         "uid": "openautomate-prometheus"
       },
-      "description": "Rate of autonomous self-healing recovery actions executed by Control Plane background sweepers.\n\n\u2022 Sweeps: Periodic inspection passes checking worker heartbeats and execution timeouts.\n\u2022 Requeued Tasks: Tasks safely returned to RabbitMQ when worker heartbeats lapsed.\n\u2022 Fenced Executions: Stalled tasks marked FENCED to prevent rogue writes.\n\u2022 Dead Lettered: Corrupted tasks permanently routed to Dead Letter Queue (DLQ).",
+      "description": "**Self-Healing Recovery Actions**\n\nShows automatic recovery operations performed by the platform to keep the test grid healthy.\n\n\u2022 **Sweeps**: Routine background health checks executed every 10 seconds.\n\u2022 **Requeued Tasks**: Tests safely rescheduled because a worker abruptly disconnected.\n\u2022 **Fenced Executions**: Stalled or abandoned test runs safely terminated to release browser memory.",
       "fieldConfig": {
         "defaults": {
           "custom": {
@@ -1226,7 +1226,7 @@
         "type": "prometheus",
         "uid": "openautomate-prometheus"
       },
-      "description": "Real-time authoritative directory of execution worker nodes registered with the OpenAutomate Control Plane.\n\n\u2022 Worker ID: Unique cluster identifier\n\u2022 Registry Status: ONLINE (1) / OFFLINE (0)\n\u2022 Heartbeat Age: Seconds since last registered ping\n\u2022 Memory Footprint: Current cgroup v2 RAM utilization",
+      "description": "**Worker Directory & Live Status**\n\nAuthoritative live table of all test execution worker machines connected to OpenAutomate.\n\n\u2022 **Worker Node**: Unique name of the worker instance (e.g. worker-node-01).\n\u2022 **Status**: Green **ONLINE** badge when ready to accept tests, or red **OFFLINE** badge if stopped.\n\u2022 **Heartbeat Age**: Number of seconds since the worker's latest check-in ping.\n\u2022 **Memory Used**: Current amount of RAM consumed by the worker container.",
       "fieldConfig": {
         "defaults": {
           "custom": {
@@ -1343,26 +1343,39 @@
       "title": "Worker Fleet Node Master Directory",
       "transformations": [
         {
-          "id": "labelsToFields",
+          "id": "joinByField",
           "options": {
-            "valueLabel": "worker_id"
+            "byField": "worker_id",
+            "mode": "outer"
           }
-        },
-        {
-          "id": "merge",
-          "options": {}
         },
         {
           "id": "organize",
           "options": {
             "excludeByName": {
               "Time": true,
+              "Time 1": true,
+              "Time 2": true,
+              "Time 3": true,
               "__name__": true,
+              "__name__ 1": true,
+              "__name__ 2": true,
               "container": true,
               "instance": true,
+              "instance 1": true,
+              "instance 2": true,
               "job": true,
+              "job 1": true,
+              "job 2": true,
               "status": true,
+              "status 1": true,
               "worker": true
+            },
+            "indexByName": {
+              "worker_id": 0,
+              "Value #Status": 1,
+              "Value #Heartbeat": 2,
+              "Value #Memory": 3
             },
             "renameByName": {
               "Value #Heartbeat": "Heartbeat Age",
@@ -1402,7 +1415,7 @@
             "type": "prometheus",
             "uid": "openautomate-prometheus"
           },
-          "expr": "openautomate_worker_container_memory_bytes",
+          "expr": "label_replace(openautomate_worker_container_memory_bytes, \"worker_id\", \"$1\", \"worker\", \"(.*)\")",
           "format": "table",
           "instant": true,
           "legendFormat": "{{worker}} Memory",
@@ -1425,7 +1438,8 @@
     "to": "now"
   },
   "timezone": "browser",
-  "title": "Distributed Execution Grid Fleet Overview",
+  "title": "Test Execution Workers & Browser Fleet",
   "uid": "oam-worker-grid",
-  "version": 3
+  "version": 4,
+  "description": "Browser test execution workers (nodes 1\u20133), active concurrency, and worker availability."
 }

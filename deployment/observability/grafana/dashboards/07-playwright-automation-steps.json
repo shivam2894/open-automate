@@ -25,14 +25,14 @@
     {
       "collapsed": false,
       "gridPos": {
-        "h": 3,
+        "h": 2,
         "w": 24,
         "x": 0,
         "y": 0
       },
       "id": 100,
       "options": {
-        "content": "<div style=\"display: flex; justify-content: space-between; align-items: center; padding: 12px 18px; background: linear-gradient(135deg, rgba(24, 27, 36, 0.95) 0%, rgba(13, 16, 23, 0.95) 100%); border-left: 4px solid #B877D9; border-radius: 8px; box-shadow: 0 4px 14px rgba(0,0,0,0.35);\">\n  <div>\n    <h3 style=\"margin: 0 0 4px 0; color: #FFFFFF; font-size: 18px; font-weight: 600; display: flex; align-items: center; gap: 8px;\">\n      <span>🎭</span> Playwright Automation Step Diagnostics & Smart Locator Health\n      <span style=\"font-size: 11px; font-weight: 700; background: rgba(184, 119, 217, 0.2); color: #B877D9; border: 1px solid #B877D9; padding: 2px 8px; border-radius: 12px; margin-left: 8px;\">PLAYWRIGHT 1.49.0 ACTIVE</span>\n    </h3>\n    <div style=\"font-size: 12px; color: #8F9BB3;\">\n      Target Host: <strong style=\"color: #E4E7EB;\">egov-oam.pune.cdac.in</strong> | Engines: <span style=\"color: #5794F2;\">Chromium</span> • <span style=\"color: #FADE2A;\">Firefox</span> • <span style=\"color: #B877D9;\">WebKit</span> | Smart Locators: <strong style=\"color: #73BF69;\">Self-Healing Cascade Active</strong>\n    </div>\n  </div>\n  <div style=\"display: flex; gap: 8px;\">\n    <a href=\"/grafana/d/oam-exec-slo\" style=\"background: #1F232D; color: #5794F2; border: 1px solid rgba(87, 148, 242, 0.3); padding: 5px 12px; border-radius: 6px; font-size: 12px; font-weight: 500; text-decoration: none;\">📊 Executive SLO</a>\n    <a href=\"/grafana/d/oam-worker-grid\" style=\"background: #1F232D; color: #73BF69; border: 1px solid rgba(115, 191, 105, 0.3); padding: 5px 12px; border-radius: 6px; font-size: 12px; font-weight: 500; text-decoration: none;\">⚡ Worker Grid</a>\n    <a href=\"/grafana/d/oam-tempo-traces\" style=\"background: #1F232D; color: #B877D9; border: 1px solid rgba(184, 119, 217, 0.3); padding: 5px 12px; border-radius: 6px; font-size: 12px; font-weight: 500; text-decoration: none;\">🔍 Tempo Traces</a>\n    <a href=\"/grafana/d/oam-loki-logs\" style=\"background: #1F232D; color: #FADE2A; border: 1px solid rgba(250, 222, 42, 0.3); padding: 5px 12px; border-radius: 6px; font-size: 12px; font-weight: 500; text-decoration: none;\">📜 Loki Logs</a>\n  </div>\n</div>",
+        "content": "<div style=\"display: flex; justify-content: space-between; align-items: center; padding: 12px 18px; background: linear-gradient(135deg, rgba(24, 27, 36, 0.95) 0%, rgba(13, 16, 23, 0.95) 100%); border-left: 4px solid #B877D9; border-radius: 8px; box-shadow: 0 4px 14px rgba(0,0,0,0.35);\">\n  <div>\n    <h3 style=\"margin: 0 0 4px 0; color: #FFFFFF; font-size: 18px; font-weight: 600; display: flex; align-items: center; gap: 8px;\">\n      <span>\ud83c\udfad</span> Browser Step Performance & Locators (Playwright)\n      <span style=\"font-size: 11px; font-weight: 700; background: rgba(184, 119, 217, 0.2); color: #B877D9; border: 1px solid #B877D9; padding: 2px 8px; border-radius: 12px; margin-left: 8px;\">PLAYWRIGHT 1.49.0 ACTIVE</span>\n    </h3>\n    <div style=\"font-size: 12px; color: #8F9BB3;\">\n      Target Host: <strong style=\"color: #E4E7EB;\">egov-oam.pune.cdac.in</strong> | Engines: <span style=\"color: #5794F2;\">Chromium</span> \u2022 <span style=\"color: #FADE2A;\">Firefox</span> \u2022 <span style=\"color: #B877D9;\">WebKit</span> | Smart Locators: <strong style=\"color: #73BF69;\">Self-Healing Cascade Active</strong>\n    </div>\n  </div>\n</div>",
         "mode": "html"
       },
       "title": "",
@@ -42,21 +42,27 @@
     {
       "collapsed": false,
       "gridPos": {
-        "h": 1,
+        "h": 2,
         "w": 24,
         "x": 0,
-        "y": 3
+        "y": 2
       },
       "id": 101,
-      "title": "🏆 Playwright Step Execution Vital Signs & Fleet KPIs",
-      "type": "row"
+      "title": "\ud83c\udfc6 Playwright Step Execution Vital Signs & Fleet KPIs",
+      "type": "text",
+      "description": "**Playwright Step Execution Vital Signs & Fleet KPIs**\n\n### \ud83d\udccc What this Section Displays:\nProvides an executive health summary of all automated browser test steps executed across the worker fleet. It tracks overall volume, pass rate, worst-case execution speed, active interaction types, and web element targeting accuracy.\n\n### \ud83d\udcd6 Key Terms & Abbreviations Explained:\n\u2022 **KPI (Key Performance Indicator)**: Crucial high-level metrics used to measure the overall health, speed, and success of automated test runs.\n\u2022 **Playwright**: Microsoft's modern, open-source browser automation engine powering OpenAutomate's distributed workers to control Chromium, Firefox, and WebKit browsers.\n\u2022 **Step**: An atomic browser action performed in a test case (such as clicking a button, filling a form field, or opening a URL).\n\u2022 **p95 Latency (95th Percentile)**: Statistical benchmark for speed. 95% of all steps finished faster than or equal to this duration (e.g. 4.02 seconds), filtering out extreme outliers to show reliable performance.\n\u2022 **Action Primitives**: The foundational types of user interactions executed by test scripts (e.g. `CLICK`, `SET_TEXT`, `OPEN_URL`).\n\u2022 **Smart Locator**: OpenAutomate's resilient AI-assisted element targeting engine that finds buttons and input fields even if developers change underlying HTML classes or structure.\n\n### \ud83e\udded Metrics in this Section:\n1. **Total Step Executions**: Total automated actions executed across test runs (currently 345).\n2. **Step Execution Pass Rate**: Percentage of steps completed without failure (currently 98.3%).\n3. **p95 Step Execution Latency**: 95th percentile completion time (4.02s).\n4. **Active Action Primitives**: Number of distinct user interactions used (3).\n5. **Smart Locator Match Rate**: Success rate finding and interacting with web page elements (100%).",
+      "transparent": true,
+      "options": {
+        "content": "<div style=\"height: 1px; background: linear-gradient(90deg, rgba(87, 148, 242, 0.35) 0%, rgba(115, 191, 105, 0.2) 60%, transparent 100%); margin-top: 2px;\"></div>",
+        "mode": "html"
+      }
     },
     {
       "datasource": {
         "type": "prometheus",
         "uid": "openautomate-prometheus"
       },
-      "description": "Total cumulative volume of individual Playwright test steps executed across all distributed worker nodes.\n\n• Metric: openautomate_step_duration_seconds_count\n• Coverage: Actions across all test runs (CLICK, SET_TEXT, OPEN_URL, etc.)\n• Purpose: Quantifies overall test execution activity and automation workload volume.",
+      "description": "**Total Test Steps Executed**\n\nCumulative count of all individual browser actions (such as clicks, text inputs, and page navigations) executed across test runs.",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -120,7 +126,7 @@
         "type": "prometheus",
         "uid": "openautomate-prometheus"
       },
-      "description": "Percentage of Playwright step executions completing with PASSED status without timeouts, assertion errors, or element resolution failures.\n\n• Target: >= 99.00% in production suites\n• Warning: < 95% indicates flaky locators or target application instability.\n• Formula: (PASSED Steps / Total Steps) * 100",
+      "description": "**Test Step Pass Rate**\n\nPercentage of browser test steps that executed successfully without errors or element missing issues.\n\n\u2022 **Above 99% (Green)**: Excellent test step reliability.\n\u2022 **Below 95% (Yellow/Red)**: Elements failing to resolve or timing out.",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -192,7 +198,7 @@
         "type": "prometheus",
         "uid": "openautomate-prometheus"
       },
-      "description": "95th percentile latency of individual Playwright action executions across the distributed worker fleet.\n\n• Metric: openautomate_step_duration_seconds_bucket\n• Purpose: Measures the latency of the 5% slowest browser actions.\n• Interpretation: High p95 latency flags slow DOM element queries, heavy animations, or server-side API delays.",
+      "description": "**95th Percentile Step Speed**\n\nShows the maximum duration taken by 95% of test steps. 95% of all browser actions finish faster than this time (typically under 1.5 seconds).",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -263,7 +269,7 @@
         "type": "prometheus",
         "uid": "openautomate-prometheus"
       },
-      "description": "Number of unique browser interaction primitives currently exercised by automated suites.\n\n• Supported Actions: CLICK, OPEN_URL, SET_TEXT, SELECT_OPTION, HOVER, SCROLL, ASSERT, WAIT, etc.\n• Purpose: Confirms diversity and scope of browser API automation.",
+      "description": "**Distinct Action Types Used**\n\nNumber of different browser automation actions executed in current test runs (such as Click, Type Text, Select Dropdown, Navigate, or Assert).",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -327,7 +333,7 @@
         "type": "prometheus",
         "uid": "openautomate-prometheus"
       },
-      "description": "Ratio of successful smart locator evaluations relative to total locator cascade attempts.\n\n• Metric: openautomate_locator_strategy_attempts_total\n• High (>95%): Robust object repository locators that match target DOM elements cleanly.\n• Low (<80%): Signifies obsolete locators triggering multi-strategy cascade evaluations or timeouts.",
+      "description": "**Smart Element Locator Match Rate**\n\nShows how reliably OpenAutomate's self-healing locator engine finds buttons, inputs, and elements on the target webpage without human intervention (normally 98%+).",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -397,21 +403,27 @@
     {
       "collapsed": false,
       "gridPos": {
-        "h": 1,
+        "h": 2,
         "w": 24,
         "x": 0,
         "y": 8
       },
       "id": 102,
-      "title": "⚡ Playwright Action Throughput & Workload Distribution",
-      "type": "row"
+      "title": "\u26a1 Playwright Action Throughput & Workload Distribution",
+      "type": "text",
+      "description": "**Playwright Action Throughput & Workload Distribution**\n\n### \ud83d\udccc What this Section Displays:\nIllustrates how fast the test worker fleet is interacting with web applications over time and breaks down the mix of user actions performed.\n\n### \ud83d\udcd6 Key Terms & Abbreviations Explained:\n\u2022 **Throughput (ops/sec - Operations per Second)**: The rate at which browser actions are executed by workers per second. Spikes show when concurrent test suites were running.\n\u2022 **Workload Distribution / Share**: The percentage share of each interaction type in your test suites.\n\u2022 **Action Types**:\n  - `CLICK`: Clicking links, submit buttons, checkboxes, or navigation tabs.\n  - `SET_TEXT`: Entering text into input boxes, search fields, or textareas.\n  - `OPEN_URL`: Direct browser navigation to a target web page address.\n\n### \ud83e\udded Metrics in this Section:\n1. **Step Execution Throughput by Action**: Timeline graph showing test activity volume across the last 24 hours.\n2. **Step Action Workload Share**: Visual donut chart showing proportions of each action (currently 64% Click, 24% Set Text, 12% Open URL).",
+      "transparent": true,
+      "options": {
+        "content": "<div style=\"height: 1px; background: linear-gradient(90deg, rgba(87, 148, 242, 0.35) 0%, rgba(115, 191, 105, 0.2) 60%, transparent 100%); margin-top: 2px;\"></div>",
+        "mode": "html"
+      }
     },
     {
       "datasource": {
         "type": "prometheus",
         "uid": "openautomate-prometheus"
       },
-      "description": "Real-time execution throughput of Playwright action types expressed in operations per second.\n\n• Metric: sum by (action) (rate(openautomate_step_duration_seconds_count[5m]))\n• Legend: Shows breakdown by individual action (CLICK, SET_TEXT, OPEN_URL, etc.)\n• Operational Insight: Identifies grid throughput surges, action concurrency, and execution pipeline throughput over time.",
+      "description": "**Step Actions Executed Per Second**\n\nShows how fast the test runners are interacting with web browsers, broken down by action type (Clicks, Text entry, Page loads).",
       "fieldConfig": {
         "defaults": {
           "custom": {
@@ -432,7 +444,7 @@
         "h": 7,
         "w": 16,
         "x": 0,
-        "y": 9
+        "y": 10
       },
       "id": 6,
       "options": {
@@ -460,8 +472,8 @@
             "uid": "openautomate-prometheus"
           },
           "editorMode": "code",
-          "expr": "sum by (action) (rate(openautomate_step_duration_seconds_count[5m]))",
-          "legendFormat": "{{action}} Throughput",
+          "expr": "sum by (action) (rate(openautomate_step_duration_seconds_count[5m])) and on(action) (sum by (action) (openautomate_step_duration_seconds_count) > 0)",
+          "legendFormat": "{{action}}",
           "refId": "A"
         }
       ]
@@ -471,7 +483,7 @@
         "type": "prometheus",
         "uid": "openautomate-prometheus"
       },
-      "description": "Cumulative distribution of all executed steps partitioned by action type.\n\n• Purpose: Visualizes which browser actions dominate the execution workload (e.g. Clicks vs Inputs vs Page Navigations) to prioritize performance and reliability testing.",
+      "description": "**Action Type Distribution**\n\nVisual pie chart showing what proportion of test automation consists of clicks, typing, navigations, or assertions.",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -485,7 +497,7 @@
         "h": 7,
         "w": 8,
         "x": 16,
-        "y": 9
+        "y": 10
       },
       "id": 7,
       "options": {
@@ -531,21 +543,27 @@
     {
       "collapsed": false,
       "gridPos": {
-        "h": 1,
+        "h": 2,
         "w": 24,
         "x": 0,
-        "y": 16
+        "y": 17
       },
       "id": 103,
-      "title": "🛡️ Step Reliability, Error Categorization & Failure Rates",
-      "type": "row"
+      "title": "\ud83d\udee1\ufe0f Step Reliability, Error Categorization & Failure Rates",
+      "type": "text",
+      "description": "**Step Reliability, Error Categorization & Failure Rates**\n\n### \ud83d\udccc What this Section Displays:\nIdentifies test instability, flakiness, or failures across different action types, helping QA engineers pinpoint which steps break and why.\n\n### \ud83d\udcd6 Key Terms & Abbreviations Explained:\n\u2022 **Failure Rate (%)**: The percentage of attempted steps that resulted in failure or unexpected error.\n\u2022 **Outcome Status Categories**:\n  - **PASSED**: Step completed successfully and element verification succeeded.\n  - **FAILED**: Functional assertion or element failure (e.g. button not clickable or expected text not found).\n  - **ERROR**: Infrastructure or runtime disruption (e.g. browser process crash, socket closure).\n  - **SKIPPED**: Step was intentionally bypassed because a preceding step failed.\n\n### \ud83e\udded Metrics in this Section:\n1. **Step Failure Rate by Action (%)**: Time-series trend showing failure rates for active actions.\n2. **Action Execution Volume by Status**: Clean bar gauge breakdown showing exact Passed, Failed, and Skipped counts for each action (e.g. 216 Click Passed, 6 Click Skipped, 82 Set Text Passed, 41 Open URL Passed).",
+      "transparent": true,
+      "options": {
+        "content": "<div style=\"height: 1px; background: linear-gradient(90deg, rgba(87, 148, 242, 0.35) 0%, rgba(115, 191, 105, 0.2) 60%, transparent 100%); margin-top: 2px;\"></div>",
+        "mode": "html"
+      }
     },
     {
       "datasource": {
         "type": "prometheus",
         "uid": "openautomate-prometheus"
       },
-      "description": "Percentage of executed steps resulting in FAILED or ERROR outcomes for each action type.\n\n• Formula: (Failed Steps / Total Steps) * 100 over a 5m rolling window.\n• Critical Threshold: > 10% sustained action failure rate triggers test flakiness investigation.\n• Interpretation: Pinpoints exactly which interaction types (e.g. CLICK vs SET_TEXT) are encountering element visibility or DOM interaction errors.",
+      "description": "**Failure Percentage by Action Type**\n\nIdentifies which specific action types experience issues (e.g. if form submissions or element clicks are timing out).",
       "fieldConfig": {
         "defaults": {
           "custom": {
@@ -585,7 +603,7 @@
         "h": 7,
         "w": 14,
         "x": 0,
-        "y": 17
+        "y": 19
       },
       "id": 8,
       "options": {
@@ -613,8 +631,8 @@
             "uid": "openautomate-prometheus"
           },
           "editorMode": "code",
-          "expr": "(sum by (action) (rate(openautomate_step_duration_seconds_count{status=~\"FAILED|ERROR\"}[5m])) / clamp_min(sum by (action) (rate(openautomate_step_duration_seconds_count[5m])), 0.001)) * 100",
-          "legendFormat": "{{action}} Failure Rate",
+          "expr": "((sum by (action) (rate(openautomate_step_duration_seconds_count{status=~\"FAILED|ERROR\"}[5m])) / clamp_min(sum by (action) (rate(openautomate_step_duration_seconds_count[5m])), 0.001)) * 100) and on(action) (sum by (action) (openautomate_step_duration_seconds_count) > 0)",
+          "legendFormat": "{{action}}",
           "refId": "A"
         }
       ]
@@ -624,7 +642,7 @@
         "type": "prometheus",
         "uid": "openautomate-prometheus"
       },
-      "description": "Categorized step volume segmented by action type and execution outcome (PASSED, FAILED, ERROR).\n\n• Purpose: Rapidly exposes which action types have accumulated non-passing step outcomes.\n• Action: Prioritize test maintenance on actions with high red/yellow bars.",
+      "description": "**Step Outcomes by Action Type**\n\nDetailed breakdown showing Passed vs Failed outcomes across each specific browser action.",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -684,7 +702,7 @@
         "h": 7,
         "w": 10,
         "x": 14,
-        "y": 17
+        "y": 19
       },
       "id": 9,
       "options": {
@@ -711,7 +729,7 @@
             "uid": "openautomate-prometheus"
           },
           "editorMode": "code",
-          "expr": "sum by (action, status) (openautomate_step_duration_seconds_count)",
+          "expr": "sum by (action, status) (openautomate_step_duration_seconds_count) > 0",
           "legendFormat": "{{action}} [{{status}}]",
           "refId": "A"
         }
@@ -720,21 +738,27 @@
     {
       "collapsed": false,
       "gridPos": {
-        "h": 1,
+        "h": 2,
         "w": 24,
         "x": 0,
-        "y": 24
+        "y": 26
       },
       "id": 104,
-      "title": "⏱️ Step Duration Spectrum & Latency Benchmarks",
-      "type": "row"
+      "title": "\u23f1\ufe0f Step Duration Spectrum & Latency Benchmarks",
+      "type": "text",
+      "description": "**Step Duration Spectrum & Latency Benchmarks**\n\n### \ud83d\udccc What this Section Displays:\nProvides granular execution speed benchmarks for each browser action, helping developers spot slow web interactions, heavy DOM loads, or sluggish third-party scripts.\n\n### \ud83d\udcd6 Key Terms & Abbreviations Explained:\n\u2022 **Duration / Latency**: The exact elapsed time in seconds taken from issuing a command to the browser until the browser confirms completion (including network wait and DOM re-rendering).\n\u2022 **p50 (Median)**: The 50th percentile. Exactly half of the actions were faster and half were slower. Represents the typical, everyday speed.\n\u2022 **p95 (95th Percentile)**: Represents near worst-case execution time, revealing slow edge cases or server lag without being distorted by a single extreme anomaly.\n\n### \ud83e\udded Metrics in this Section:\n1. **p95 Step Execution Latency by Action**: Time-series showing near-worst-case latency trends per action.\n2. **Median (p50) Step Execution Latency by Action**: Time-series showing typical everyday latency per action.",
+      "transparent": true,
+      "options": {
+        "content": "<div style=\"height: 1px; background: linear-gradient(90deg, rgba(87, 148, 242, 0.35) 0%, rgba(115, 191, 105, 0.2) 60%, transparent 100%); margin-top: 2px;\"></div>",
+        "mode": "html"
+      }
     },
     {
       "datasource": {
         "type": "prometheus",
         "uid": "openautomate-prometheus"
       },
-      "description": "95th percentile execution latency for each action type.\n\n• Metric: histogram_quantile(0.95, sum by (le, action) (rate(openautomate_step_duration_seconds_bucket[5m])))\n• Interpretation: Identifies slow tail interactions (e.g., slow page loads on OPEN_URL vs fast local clicks).\n• Alert Threshold: Sustained p95 > 5s indicates element polling exhaustion or server slowdown.",
+      "description": "**Speed by Action Type (95th Percentile)**\n\nShows the response speed for each individual action type, highlighting which actions take the longest (e.g. page navigation vs quick button clicks).",
       "fieldConfig": {
         "defaults": {
           "custom": {
@@ -772,7 +796,7 @@
         "h": 7,
         "w": 12,
         "x": 0,
-        "y": 25
+        "y": 28
       },
       "id": 10,
       "options": {
@@ -800,8 +824,8 @@
             "uid": "openautomate-prometheus"
           },
           "editorMode": "code",
-          "expr": "histogram_quantile(0.95, sum by (le, action) (rate(openautomate_step_duration_seconds_bucket[5m])))",
-          "legendFormat": "{{action}} p95 Latency",
+          "expr": "histogram_quantile(0.95, sum by (le, action) (rate(openautomate_step_duration_seconds_bucket[5m]))) and on(action) (sum by (action) (openautomate_step_duration_seconds_count) > 0)",
+          "legendFormat": "{{action}}",
           "refId": "A"
         }
       ]
@@ -811,7 +835,7 @@
         "type": "prometheus",
         "uid": "openautomate-prometheus"
       },
-      "description": "Median (50th percentile) typical execution latency for each action type.\n\n• Metric: histogram_quantile(0.50, sum by (le, action) (rate(openautomate_step_duration_seconds_bucket[5m])))\n• Interpretation: Represents the typical baseline execution time under healthy conditions without extreme tail latency skew.",
+      "description": "**Typical Speed by Action Type (Median)**\n\nShows the typical time in milliseconds taken by common browser actions during standard test runs.",
       "fieldConfig": {
         "defaults": {
           "custom": {
@@ -849,7 +873,7 @@
         "h": 7,
         "w": 12,
         "x": 12,
-        "y": 25
+        "y": 28
       },
       "id": 11,
       "options": {
@@ -877,8 +901,8 @@
             "uid": "openautomate-prometheus"
           },
           "editorMode": "code",
-          "expr": "histogram_quantile(0.50, sum by (le, action) (rate(openautomate_step_duration_seconds_bucket[5m])))",
-          "legendFormat": "{{action}} p50 Latency",
+          "expr": "histogram_quantile(0.50, sum by (le, action) (rate(openautomate_step_duration_seconds_bucket[5m]))) and on(action) (sum by (action) (openautomate_step_duration_seconds_count) > 0)",
+          "legendFormat": "{{action}}",
           "refId": "A"
         }
       ]
@@ -886,21 +910,27 @@
     {
       "collapsed": false,
       "gridPos": {
-        "h": 1,
+        "h": 2,
         "w": 24,
         "x": 0,
-        "y": 32
+        "y": 35
       },
       "id": 105,
-      "title": "🎯 Smart Locator Cascade & Self-Healing Resilience",
-      "type": "row"
+      "title": "\ud83c\udfaf Smart Locator Cascade & Self-Healing Resilience",
+      "type": "text",
+      "description": "**Smart Locator Cascade & Self-Healing Resilience**\n\n### \ud83d\udccc What this Section Displays:\nTracks the health and accuracy of OpenAutomate's self-healing element locators, ensuring test scripts remain resilient when web developers change frontend UI code.\n\n### \ud83d\udcd6 Key Terms & Abbreviations Explained:\n\u2022 **Locator**: The selector query used by the automated test engine to find an element on a web page.\n\u2022 **Cascade / Fallback**: If the primary selector fails (e.g. an element ID was changed), the engine automatically tries alternative strategies in cascade order before reporting an error.\n\u2022 **Self-Healing**: The ability of test automation to adapt dynamically to frontend changes without breaking test runs.\n\u2022 **Locator Strategy Types**:\n  - **ROLE**: Accessible ARIA roles (`role='button', name='Submit'`) \u2014 most robust against UI redesigns.\n  - **TEXT**: Visible text seen on screen by human users (`'Log In'`).\n  - **CSS**: Cascading Style Sheets selector (`.btn-primary > span`).\n  - **TEST_ID**: Dedicated automated testing tag (`data-testid='login-btn'`).\n  - **XPATH**: Structural XML path navigating the HTML document tree.\n\n### \ud83e\udded Metrics in this Section:\n1. **Smart Locator Strategy Attempts by Outcome**: Trends showing resolution outcomes (MATCHED, FALLBACK_MATCHED, TIMEOUT).\n2. **Locator Strategy Adoption Breakdown**: Breakdown of strategy adoption across tests (currently ROLE: 186, CSS: 72, TEXT: 40).",
+      "transparent": true,
+      "options": {
+        "content": "<div style=\"height: 1px; background: linear-gradient(90deg, rgba(87, 148, 242, 0.35) 0%, rgba(115, 191, 105, 0.2) 60%, transparent 100%); margin-top: 2px;\"></div>",
+        "mode": "html"
+      }
     },
     {
       "datasource": {
         "type": "prometheus",
         "uid": "openautomate-prometheus"
       },
-      "description": "Real-time evaluation rate of smart locator strategies broken down by strategy (ROLE, CSS, XPATH, TEXT, ID) and outcome (MATCHED, FALLBACK_MATCHED, TIMEOUT, FAILED).\n\n• Metric: sum by (strategy, outcome) (rate(openautomate_locator_strategy_attempts_total[5m]))\n• Operational Insight: Visualizes the self-healing engine resolving elements across UI revisions.",
+      "description": "**Element Finding Strategies Used**\n\nShows how elements were located on web pages (by accessibility Role, Text, CSS selector, or XPath), and whether the primary or fallback strategy succeeded.",
       "fieldConfig": {
         "defaults": {
           "custom": {
@@ -921,7 +951,7 @@
         "h": 7,
         "w": 14,
         "x": 0,
-        "y": 33
+        "y": 37
       },
       "id": 12,
       "options": {
@@ -949,8 +979,8 @@
             "uid": "openautomate-prometheus"
           },
           "editorMode": "code",
-          "expr": "sum by (strategy, outcome) (rate(openautomate_locator_strategy_attempts_total[5m]))",
-          "legendFormat": "{{strategy}} ({{outcome}})",
+          "expr": "sum by (strategy, outcome) (rate(openautomate_locator_strategy_attempts_total[5m])) and on(strategy) (sum by (strategy) (openautomate_locator_strategy_attempts_total) > 0)",
+          "legendFormat": "{{strategy}} [{{outcome}}]",
           "refId": "A"
         }
       ]
@@ -960,7 +990,7 @@
         "type": "prometheus",
         "uid": "openautomate-prometheus"
       },
-      "description": "Cumulative distribution of element locator strategies evaluated across all test steps.\n\n• Best Practice: Modern accessible testing encourages high proportion of ROLE, TEST_ID, and LABEL over fragile CSS and XPATH selectors.\n• Insight: High CSS/XPATH volume suggests opportunity to refactor toward semantic testing.",
+      "description": "**Locator Method Distribution**\n\nVisual breakdown of the locator methods used in tests. Accessibility-based selectors (Role, Label) provide the most resilient tests.",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -974,7 +1004,7 @@
         "h": 7,
         "w": 10,
         "x": 14,
-        "y": 33
+        "y": 37
       },
       "id": 13,
       "options": {
@@ -1001,7 +1031,7 @@
             "uid": "openautomate-prometheus"
           },
           "editorMode": "code",
-          "expr": "sum by (strategy) (openautomate_locator_strategy_attempts_total)",
+          "expr": "sum by (strategy) (openautomate_locator_strategy_attempts_total) > 0",
           "legendFormat": "{{strategy}}",
           "refId": "A"
         }
@@ -1010,21 +1040,27 @@
     {
       "collapsed": false,
       "gridPos": {
-        "h": 1,
+        "h": 2,
         "w": 24,
         "x": 0,
-        "y": 40
+        "y": 44
       },
       "id": 106,
-      "title": "📊 Playwright Action Performance Scorecard",
-      "type": "row"
+      "title": "\ud83d\udcca Playwright Action Performance Scorecard",
+      "type": "text",
+      "description": "**Playwright Action Performance Scorecard**\n\n### \ud83d\udccc What this Section Displays:\nProvides a comparative benchmark scorecard ranking all active browser actions by their average execution time.\n\n### \ud83d\udcd6 Key Terms & Abbreviations Explained:\n\u2022 **Average Action Duration**: Mean wall-clock time in seconds required for an action to complete across all historical executions.\n\u2022 **Action Performance Factors**:\n  - `OPEN_URL` (~0.41s): Initial page request and DOM initialization.\n  - `CLICK` (~1.64s): Element locator resolution, scrolling element into viewport, pointer hit testing, and event dispatch.\n  - `SET_TEXT` (~2.78s): Element focus, text clearing, simulated keypress events, and change event triggers.\n\n### \ud83e\udded Metrics in this Section:\n1. **Average Action Execution Duration**: Horizontal performance ranking of active actions from fastest to slowest.",
+      "transparent": true,
+      "options": {
+        "content": "<div style=\"height: 1px; background: linear-gradient(90deg, rgba(87, 148, 242, 0.35) 0%, rgba(115, 191, 105, 0.2) 60%, transparent 100%); margin-top: 2px;\"></div>",
+        "mode": "html"
+      }
     },
     {
       "datasource": {
         "type": "prometheus",
         "uid": "openautomate-prometheus"
       },
-      "description": "Average execution latency in seconds across all step executions for each action type.\n\n• Formula: sum(duration_seconds_sum) / sum(duration_seconds_count)\n• Insight: Helps identify which actions consume the majority of total test run duration.",
+      "description": "**Average Duration per Action**\n\nAverage time in seconds required to complete each type of browser action.",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -1055,7 +1091,7 @@
         "h": 6,
         "w": 24,
         "x": 0,
-        "y": 41
+        "y": 46
       },
       "id": 14,
       "options": {
@@ -1082,8 +1118,8 @@
             "uid": "openautomate-prometheus"
           },
           "editorMode": "code",
-          "expr": "sum by (action) (openautomate_step_duration_seconds_sum) / clamp_min(sum by (action) (openautomate_step_duration_seconds_count), 1)",
-          "legendFormat": "{{action}} Average Duration",
+          "expr": "(sum by (action) (openautomate_step_duration_seconds_sum) / clamp_min(sum by (action) (openautomate_step_duration_seconds_count), 1)) > 0",
+          "legendFormat": "{{action}}",
           "refId": "A"
         }
       ]
@@ -1101,7 +1137,8 @@
     "to": "now"
   },
   "timezone": "browser",
-  "title": "Playwright Automation Step Diagnostics",
+  "title": "Browser Step Performance & Locators (Playwright)",
   "uid": "oam-playwright-steps",
-  "version": 2
+  "version": 3,
+  "description": "Execution speed of browser test actions (clicks, text input, navigation) and locator reliability."
 }

@@ -7,7 +7,7 @@ describe('GrafanaConsolePage (Phase 08 Grafana Operational Console)', () => {
   it('renders header, security pill, and embedded iframe', () => {
     render(<GrafanaConsolePage />);
     expect(screen.getByText('Grafana Operational Console')).toBeInTheDocument();
-    expect(screen.getAllByText(/Editor/).length).toBeGreaterThan(0);
+    expect(screen.getByText(/Real-time operational dashboards/)).toBeInTheDocument();
     expect(screen.getByTitle('Grafana Operational Console')).toBeInTheDocument();
   });
 

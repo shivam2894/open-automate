@@ -610,7 +610,7 @@ export const TestSuiteListSection: React.FC<TestSuiteListSectionProps> = ({ proj
             const currentSuite = suites.find((s) => s.id === activeSuiteId);
             if (currentSuite) {
               let rerunSettings = executionSettings;
-              if (prevExec && (prevExec.traceMode || prevExec.screenshotOnFailure !== undefined)) {
+              if (prevExec && (prevExec.traceMode || prevExec.screenshotOnFailure !== undefined || prevExec.recordVideo !== undefined)) {
                 rerunSettings = {
                   captureScreenshotsOnFailure: prevExec.screenshotOnFailure !== false,
                   captureScreenshotsBeforeStep: Boolean(prevExec.screenshotBeforeStep),
@@ -618,6 +618,10 @@ export const TestSuiteListSection: React.FC<TestSuiteListSectionProps> = ({ proj
                   captureFullPageScreenshots: Boolean(prevExec.fullPageScreenshot),
                   traceRecordingMode: prevExec.traceMode || 'ON_FAILURE',
                   browserEngine: prevExec.browser || executionSettings.browserEngine || 'CHROMIUM',
+                  recordVideo: prevExec.recordVideo !== undefined ? Boolean(prevExec.recordVideo) : Boolean(executionSettings.recordVideo),
+                  captureConsoleLogs: prevExec.captureConsoleLogs !== undefined ? Boolean(prevExec.captureConsoleLogs) : Boolean(executionSettings.captureConsoleLogs),
+                  distributed: executionSettings.distributed,
+                  gitRevision: prevExec.gitCommitSha || executionSettings.gitRevision,
                 };
               }
               handleExecuteSuite(currentSuite, rerunSettings);

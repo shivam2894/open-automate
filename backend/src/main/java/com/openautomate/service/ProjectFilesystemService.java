@@ -258,10 +258,7 @@ public class ProjectFilesystemService {
             canonicalPath = projectPath.toAbsolutePath().normalize();
         }
 
-        if (!Files.exists(canonicalPath)) {
-            throw new ProjectValidationException("Project directory does not exist: " + canonicalPath);
-        }
-        if (!Files.isDirectory(canonicalPath)) {
+        if (Files.exists(canonicalPath) && !Files.isDirectory(canonicalPath)) {
             throw new ProjectValidationException("Project path is not a directory: " + canonicalPath);
         }
 
@@ -311,9 +308,11 @@ public class ProjectFilesystemService {
     public void deleteProjectDirectory(Path projectPath) {
         Path validated = validateProjectDirectoryForDeletion(projectPath);
         try {
-            boolean deleted = FileSystemUtils.deleteRecursively(validated.toFile());
-            if (!deleted || Files.exists(validated)) {
-                throw new FilesystemOperationException("Failed to completely delete project directory from disk: " + validated);
+            if (Files.exists(validated)) {
+                boolean deleted = FileSystemUtils.deleteRecursively(validated.toFile());
+                if (!deleted || Files.exists(validated)) {
+                    throw new FilesystemOperationException("Failed to completely delete project directory from disk: " + validated);
+                }
             }
             log.info("Permanently deleted project directory from disk: {}", validated);
         } catch (Exception e) {

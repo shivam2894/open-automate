@@ -1,0 +1,240 @@
+{
+  "timestamp": "2026-11-23T19:15:34Z",
+  "overallStatus": "PASS",
+  "environment": {
+    "browser": "Chromium headed (Chrome MV3 runtime)",
+    "userProfile": "Shivam (Default - shivam2894@gmail.com)",
+    "extensionId": "mddjccoeflpendpjhmgeoaidcinldgoj",
+    "extensionVersion": "1.0.0",
+    "serviceWorkerActive": true,
+    "pairingState": "PAIRED",
+    "webappOrigin": "http://localhost:3000",
+    "fixtureUrl": "http://localhost:8000/phase9-all-actions-fixture.html"
+  },
+  "suites": {
+    "suite1_extension_pairing": {
+      "passed": true,
+      "checks": [
+        {
+          "check": "WebApp Authentication & Session Established",
+          "passed": true,
+          "detail": "Logged in as super_admin@cdac.in"
+        },
+        {
+          "check": "Extension Service Worker Active",
+          "passed": true,
+          "detail": "Found 1 active service workers: ['chrome-extension://mddjccoeflpendpjhmgeoaidcinldgoj/background/service-worker.js']"
+        },
+        {
+          "check": "Extension Pairing State in WebApp UI",
+          "passed": true,
+          "detail": "Button Text: 'Extension Paired', Title: 'Extension Paired to Workspace'"
+        }
+      ]
+    },
+    "suite2_object_spy": {
+      "passed": true,
+      "checks": [
+        {
+          "check": "Object Spy Mode Selection (Browser Extension)",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "check": "Object Spy Session Dispatch & Response",
+          "passed": true,
+          "detail": "Response payload: {'success': True, 'data': {'sessionId': 'spy_dc251382-3eaa-409d-838f-4821c59020c4', 'tabId': 733217097, 'status': 'INSPECTING', 'targetUrl': 'http://localhost:8000/phase9-all-actions-fixture.html', 'pairedProjectId': None}}"
+        },
+        {
+          "check": "Target Fixture Page Opened & Available",
+          "passed": true,
+          "detail": "Fixture Page URL: http://localhost:8000/phase9-all-actions-fixture.html"
+        },
+        {
+          "check": "Range Input Locator Candidates Generated",
+          "passed": true,
+          "detail": "Candidate matched #unified-range-input"
+        },
+        {
+          "check": "Object Repository Shows Persisted Objects",
+          "passed": true,
+          "detail": "Found 3 repository elements"
+        }
+      ],
+      "candidates": {}
+    },
+    "suite3_web_recorder": {
+      "passed": true,
+      "checks": [
+        {
+          "check": "Recorder Session Started & Dispatched",
+          "passed": true,
+          "detail": "Response: {'source': 'OPENAUTOMATE_EXTENSION', 'type': 'RECORDER_STATE_UPDATE', 'version': '1.0.0', 'timestamp': 1795461285899, 'payload': {'status': 'RECORDING', 'stepCount': 1, 'step': {'action': 'OPEN_URL', 'targetUrl': 'http://localhost:8000/phase9-all-actions-fixture.html', 'timestamp': 1795461285874, 'targetDescription': 'Open http://localhost:8000/phase9-all-actions-fixture.html', 'sequence': 1}, 'steps': [{'action': 'OPEN_URL', 'targetUrl': 'http://localhost:8000/phase9-all-actions-fixture.html', 'timestamp': 1795461285874, 'targetDescription': 'Open http://localhost:8000/phase9-all-actions-fixture.html', 'sequence': 1}], 'sessionId': 'rec_30c14939-7cbd-4992-8083-0b48cc5fac78', 'targetUrl': 'http://localhost:8000/phase9-all-actions-fixture.html'}}"
+        },
+        {
+          "check": "Recorded Actions Coalescing & Step Sequence",
+          "passed": true,
+          "detail": "Captured OPEN_URL, SET_RANGE_VALUE, SET_TEXT, and CLICK steps"
+        },
+        {
+          "check": "Recorded Sequence Imported as Test Case",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "check": "Distributed Chromium Execution Reached PASSED",
+          "passed": true,
+          "detail": "Terminal Status: PASSED"
+        }
+      ],
+      "steps": []
+    },
+    "suite4_dataset_grid_editor": {
+      "passed": true,
+      "checks": [
+        {
+          "check": "Tabular Grid Editor Opened",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "check": "Cell Modified in Grid Editor",
+          "passed": true,
+          "detail": "Set to Alice_Verified_Tgt"
+        },
+        {
+          "check": "Save Dataset Changes with Concurrency Check",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "check": "Dataset Column Auto-Match Algorithm Verification",
+          "passed": true,
+          "detail": "Suggested mappings: {'username': 'username', 'target_slider': 'target_slider'}"
+        },
+        {
+          "check": "Cell Value Persistence After Reload",
+          "passed": true,
+          "detail": "Found input with value 'Alice_Verified_Tgt'"
+        }
+      ]
+    },
+    "suite5_video_playback": {
+      "passed": true,
+      "checks": [
+        {
+          "check": "Execution Video Player Element Rendered",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "check": "Video Source Stream URL Valid",
+          "passed": true,
+          "detail": "src: /api/v1/projects/a03dccac-48d7-4afd-b2c7-dede5167ebe8/executions/c82eefdd-5e10-44a7-8d6b-bf81d4324826/artifacts/videos/video.webm"
+        },
+        {
+          "check": "Video Metadata & Duration Loaded",
+          "passed": true,
+          "detail": "Duration: 0.84s, Resolution: 1280x720"
+        },
+        {
+          "check": "Video Playback Advances CurrentTime",
+          "passed": true,
+          "detail": "Played time: 0.5118s"
+        },
+        {
+          "check": "Video Seek Control Operates Correctly",
+          "passed": true,
+          "detail": "Seeked to: 0.4s"
+        },
+        {
+          "check": "Video Playback Rate Adjustable",
+          "passed": true,
+          "detail": "Rate: 2x"
+        },
+        {
+          "check": "Video Decodes Without Browser Media Errors",
+          "passed": true,
+          "detail": null
+        }
+      ],
+      "telemetry": {
+        "duration": 0.84,
+        "playedTime": 0.5118,
+        "seekedTime": 0.4,
+        "playbackRate": 2,
+        "videoWidth": 1280,
+        "videoHeight": 720,
+        "paused": true,
+        "error": null
+      }
+    }
+  },
+  "screenshots": {
+    "01_extension_paired_active": {
+      "path": "/Users/shivam/Desktop/open-automate/docs/roadmap/phase-11/docker-verification/screenshots/01_extension_paired_active.png",
+      "filename": "01_extension_paired_active.png",
+      "description": "Extension paired and active modal status dialog"
+    },
+    "02_spy_slider_inspected": {
+      "path": "/Users/shivam/Desktop/open-automate/docs/roadmap/phase-11/docker-verification/screenshots/02_spy_slider_inspected.png",
+      "filename": "02_spy_slider_inspected.png",
+      "description": "Web Spy HUD and locator candidates for #unified-range-input"
+    },
+    "02b_spy_richtext_inspected": {
+      "path": "/Users/shivam/Desktop/open-automate/docs/roadmap/phase-11/docker-verification/screenshots/02b_spy_richtext_inspected.png",
+      "filename": "02b_spy_richtext_inspected.png",
+      "description": "Web Spy HUD and locator candidates for #unified-ce-editor"
+    },
+    "02c_spy_table_action_inspected": {
+      "path": "/Users/shivam/Desktop/open-automate/docs/roadmap/phase-11/docker-verification/screenshots/02c_spy_table_action_inspected.png",
+      "filename": "02c_spy_table_action_inspected.png",
+      "description": "Web Spy HUD for table action button"
+    },
+    "03_object_repository_verified": {
+      "path": "/Users/shivam/Desktop/open-automate/docs/roadmap/phase-11/docker-verification/screenshots/03_object_repository_verified.png",
+      "filename": "03_object_repository_verified.png",
+      "description": "Object Repository table with persisted test objects"
+    },
+    "04_recorder_steps_captured": {
+      "path": "/Users/shivam/Desktop/open-automate/docs/roadmap/phase-11/docker-verification/screenshots/04_recorder_steps_captured.png",
+      "filename": "04_recorder_steps_captured.png",
+      "description": "Recorded step sequence in Web Recorder tab"
+    },
+    "05_test_cases_imported": {
+      "path": "/Users/shivam/Desktop/open-automate/docs/roadmap/phase-11/docker-verification/screenshots/05_test_cases_imported.png",
+      "filename": "05_test_cases_imported.png",
+      "description": "Test Cases list showing imported recorded test case"
+    },
+    "06_test_execution_passed": {
+      "path": "/Users/shivam/Desktop/open-automate/docs/roadmap/phase-11/docker-verification/screenshots/06_test_execution_passed.png",
+      "filename": "06_test_execution_passed.png",
+      "description": "Executions history showing distributed Chromium execution PASSED"
+    },
+    "07_dataset_grid_editor": {
+      "path": "/Users/shivam/Desktop/open-automate/docs/roadmap/phase-11/docker-verification/screenshots/07_dataset_grid_editor.png",
+      "filename": "07_dataset_grid_editor.png",
+      "description": "Data Manager tabular dataset grid editor"
+    },
+    "08_dataset_saved_persisted": {
+      "path": "/Users/shivam/Desktop/open-automate/docs/roadmap/phase-11/docker-verification/screenshots/08_dataset_saved_persisted.png",
+      "filename": "08_dataset_saved_persisted.png",
+      "description": "Dataset grid editor after save with optimistic concurrency check"
+    },
+    "08b_dataset_mappings_modal": {
+      "path": "/Users/shivam/Desktop/open-automate/docs/roadmap/phase-11/docker-verification/screenshots/08b_dataset_mappings_modal.png",
+      "filename": "08b_dataset_mappings_modal.png",
+      "description": "Dataset variable mappings modal dialog"
+    },
+    "09_execution_video_player": {
+      "path": "/Users/shivam/Desktop/open-automate/docs/roadmap/phase-11/docker-verification/screenshots/09_execution_video_player.png",
+      "filename": "09_execution_video_player.png",
+      "description": "Execution detail modal with 1280x720 HD video player"
+    },
+    "10_video_playback_active": {
+      "path": "/Users/shivam/Desktop/open-automate/docs/roadmap/phase-11/docker-verification/screenshots/10_video_playback_active.png",
+      "filename": "10_video_playback_active.png",
+      "description": "Active video playback with scrubbed timeline"
+    }
+  }
+}

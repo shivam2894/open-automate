@@ -239,6 +239,7 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
         durationMs: execution.durationMs,
         errorMessage: execution.errorMessage,
         executionId: parentId,
+        traceMode: execution.traceMode,
         iterations: mapped,
       };
       setIterationsGroup(groupSummary);
@@ -250,12 +251,14 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
   };
 
   useEffect(() => {
-    if (!execution || (execution.status !== 'RUNNING' && execution.status !== 'CANCEL_PENDING') || !execution.startTime) {
+    const status = execution?.status?.toUpperCase();
+    const isActivelyExecuting = status === 'RUNNING' || status === 'DISPATCHED' || status === 'CANCEL_PENDING';
+    if (!execution || !isActivelyExecuting) {
       setLiveElapsedSec(null);
       return;
     }
 
-    const startTimeMs = new Date(execution.startTime).getTime();
+    const startTimeMs = execution.startTime ? new Date(execution.startTime).getTime() : Date.now();
     const updateTimer = () => {
       const elapsed = Math.max(0, Math.floor((Date.now() - startTimeMs) / 1000));
       setLiveElapsedSec(elapsed);
@@ -447,6 +450,21 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
   const isPassed = execution?.status === 'PASSED';
   const isFailed = execution?.status === 'FAILED';
   const isError = execution?.status === 'ERROR';
+  const isTerminal = isPassed || isFailed || isError || isCancelled;
+  const isDataDrivenParent = Boolean(
+    execution &&
+    execution.totalIterations &&
+    execution.totalIterations > 0 &&
+    (execution.dataIterationIndex === undefined || execution.dataIterationIndex === null)
+  );
+
+  useEffect(() => {
+    if (!iterationsGroup || !isRunning) return;
+    const interval = setInterval(() => {
+      handleViewIterations();
+    }, 2000);
+    return () => clearInterval(interval);
+  }, [Boolean(iterationsGroup), isRunning]);
 
   // Authoritative total step count: preserves original plan count even while running or when failed
   const totalSteps = execution?.totalSteps ?? execution?.stepResults?.length ?? 0;
@@ -540,17 +558,16 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
         <div className="p-5 border-b border-slate-800 flex items-center justify-between gap-4 bg-slate-900/90 shrink-0">
           <div className="flex items-center gap-3">
             <div
-              className={`p-2 rounded-xl border ${
-                isRunning
-                  ? 'bg-brand-500/10 border-brand-500/30 text-brand-400'
-                  : isQueued
+              className={`p-2 rounded-xl border ${isRunning
+                ? 'bg-brand-500/10 border-brand-500/30 text-brand-400'
+                : isQueued
                   ? 'bg-amber-500/10 border-amber-500/30 text-amber-400'
                   : isPassed
-                  ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-400'
-                  : isFailed
-                  ? 'bg-rose-500/10 border-rose-500/30 text-rose-400'
-                  : 'bg-amber-500/10 border-amber-500/30 text-amber-400'
-              }`}
+                    ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-400'
+                    : isFailed
+                      ? 'bg-rose-500/10 border-rose-500/30 text-rose-400'
+                      : 'bg-amber-500/10 border-amber-500/30 text-amber-400'
+                }`}
             >
               {isRunning && <RefreshCw className="w-5 h-5 animate-spin" />}
               {isQueued && <Clock className="w-5 h-5 animate-pulse" />}
@@ -565,21 +582,20 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
                 </h3>
                 {execution && (
                   <span
-                    className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold ${
-                      isRunning
-                        ? 'bg-blue-500/20 text-blue-300 border border-blue-500/30 animate-pulse'
-                        : isQueued
+                    className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold ${isRunning
+                      ? 'bg-blue-500/20 text-blue-300 border border-blue-500/30 animate-pulse'
+                      : isQueued
                         ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
                         : isCancelPending
-                        ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30 animate-pulse'
-                        : isCancelled
-                        ? 'bg-slate-500/20 text-slate-300 border border-slate-500/30'
-                        : isPassed
-                        ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
-                        : isFailed
-                        ? 'bg-rose-500/20 text-rose-300 border border-rose-500/30'
-                        : 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
-                    }`}
+                          ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30 animate-pulse'
+                          : isCancelled
+                            ? 'bg-slate-500/20 text-slate-300 border border-slate-500/30'
+                            : isPassed
+                              ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
+                              : isFailed
+                                ? 'bg-rose-500/20 text-rose-300 border border-rose-500/30'
+                                : 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
+                      }`}
                   >
                     {isRunning && `Running in ${formatBrowserEngineName(execution?.browser)}`}
                     {isQueued && 'QUEUED'}
@@ -598,7 +614,7 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
               </div>
               <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-slate-400 mt-0.5">
                 <span>
-                  Execution ID: <span className="font-mono text-slate-300">{executionId}</span>
+                  Execution ID: <span className="font-mono text-slate-300">{execution?.executionId || currentExecutionId || executionId}</span>
                 </span>
                 {execution?.claimGeneration && (
                   <span className="text-slate-400">
@@ -611,11 +627,10 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
                   </span>
                 )}
                 {execution?.cleanupStatus && execution.cleanupStatus !== 'NOT_APPLICABLE' && (
-                  <span className={`text-[10px] px-1.5 py-0.5 rounded font-mono ${
-                    execution.cleanupStatus === 'CLEAN_EXIT' ? 'bg-emerald-950/60 text-emerald-400 border border-emerald-800/40' :
+                  <span className={`text-[10px] px-1.5 py-0.5 rounded font-mono ${execution.cleanupStatus === 'CLEAN_EXIT' ? 'bg-emerald-950/60 text-emerald-400 border border-emerald-800/40' :
                     execution.cleanupStatus === 'UNCONFIRMED_TIMEOUT' ? 'bg-rose-950/60 text-rose-400 border border-rose-800/40' :
-                    'bg-slate-800 text-slate-400 border border-slate-700'
-                  }`}>
+                      'bg-slate-800 text-slate-400 border border-slate-700'
+                    }`}>
                     {execution.cleanupStatus}
                   </span>
                 )}
@@ -694,11 +709,11 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
           )}
 
           {/* Data-Driven Iteration Context */}
-          {execution && (execution.dataIterationIndex !== undefined || execution.iterationDataSummary || execution.datasetPath || (execution.totalIterations && execution.totalIterations > 1)) && (
+          {execution && (Boolean(execution.dataIterationIndex != null) || execution.iterationDataSummary || execution.datasetPath || (execution.totalIterations && execution.totalIterations > 1)) && (
             <div className="p-3.5 rounded-xl bg-purple-950/30 border border-purple-800/60 text-purple-200 text-xs flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-2 flex-wrap">
                 <span className="px-2 py-0.5 rounded bg-purple-900/60 border border-purple-700 font-bold text-[11px] text-purple-200">
-                  {execution.dataIterationIndex !== undefined
+                  {execution.dataIterationIndex != null
                     ? `Iteration ${execution.dataIterationIndex}${execution.totalIterations ? ` / ${execution.totalIterations}` : ''}`
                     : `Data-Driven Execution (${execution.totalIterations || 1} Iterations)`}
                 </span>
@@ -762,12 +777,12 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
                     {execution.durationMs > 0
                       ? `${(execution.durationMs / 1000).toFixed(2)}s`
                       : liveElapsedSec !== null
-                      ? `${liveElapsedSec}s`
-                      : isRunning
-                      ? 'In progress...'
-                      : isQueued
-                      ? 'Queued...'
-                      : '0.00s'}
+                        ? `${liveElapsedSec}s`
+                        : isRunning
+                          ? 'In progress...'
+                          : isQueued
+                            ? 'Queued...'
+                            : '0.00s'}
                   </span>
                 </div>
               </div>
@@ -871,65 +886,60 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
           )}
 
           {/* Effective Execution Settings Bar */}
-          {execution && (
-            <div className="p-3 rounded-xl bg-slate-800/40 border border-slate-700/60 flex flex-wrap items-center justify-between gap-2 text-xs">
-              <div className="flex items-center gap-2 text-slate-300 flex-wrap">
-                <Sliders className="w-3.5 h-3.5 text-brand-400 shrink-0" />
-                <span className="font-semibold text-slate-200">Execution Settings:</span>
-                {execution.browser && (
+          {execution && (() => {
+            const isVideoEffective = Boolean(
+              execution.recordVideo ||
+              (execution.videoArtifacts && execution.videoArtifacts.length > 0) ||
+              allVideoArtifacts.length > 0
+            );
+            const isConsoleEffective = Boolean(
+              execution.captureConsoleLogs ||
+              consoleLogs.length > 0
+            );
+
+            return (
+              <div className="p-3 rounded-xl bg-slate-800/40 border border-slate-700/60 flex flex-wrap items-center justify-between gap-2 text-xs">
+                <div className="flex items-center gap-2 text-slate-300 flex-wrap">
+                  <Sliders className="w-3.5 h-3.5 text-brand-400 shrink-0" />
+                  <span className="font-semibold text-slate-200">Execution Settings:</span>
                   <span className="px-2 py-0.5 rounded bg-sky-950/70 text-sky-300 border border-sky-700/50 font-mono text-[11px]">
-                    Engine: {execution.browser}
+                    Engine: {execution.browser || 'CHROMIUM'}
                   </span>
-                )}
-                {execution.traceMode || execution.screenshotOnFailure !== undefined || execution.recordVideo !== undefined || execution.captureConsoleLogs !== undefined ? (
-                  <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
-                    <span className="px-2 py-0.5 rounded bg-indigo-950/70 text-indigo-300 border border-indigo-700/50 font-mono">
-                      Tracing: {execution.traceMode || 'ON_FAILURE'}
-                    </span>
-                    <span className="px-2 py-0.5 rounded bg-rose-950/60 text-rose-300 border border-rose-800/50 font-mono">
-                      Fail Shot: {execution.screenshotOnFailure !== false ? 'ON' : 'OFF'}
-                    </span>
-                    {(execution.screenshotBeforeStep || execution.screenshotAfterStep) && (
-                      <span className="px-2 py-0.5 rounded bg-emerald-950/60 text-emerald-300 border border-emerald-800/50 font-mono">
-                        Step Shots: {execution.screenshotBeforeStep && execution.screenshotAfterStep ? 'Before & After' : execution.screenshotBeforeStep ? 'Before' : 'After'}
-                      </span>
-                    )}
-                    {execution.fullPageScreenshot && (
-                      <span className="px-2 py-0.5 rounded bg-amber-950/60 text-amber-300 border border-amber-800/50 font-mono">
-                        Full Page
-                      </span>
-                    )}
-                    {execution.recordVideo !== undefined && (
-                      <span className={`px-2 py-0.5 rounded border font-mono ${
-                        execution.recordVideo ? 'bg-purple-950/60 text-purple-300 border-purple-800/50' : 'bg-slate-800 text-slate-400 border-slate-700'
-                      }`}>
-                        Video: {execution.recordVideo ? 'ON' : 'OFF'}
-                      </span>
-                    )}
-                    {execution.captureConsoleLogs !== undefined && (
-                      <span className={`px-2 py-0.5 rounded border font-mono ${
-                        execution.captureConsoleLogs ? 'bg-cyan-950/60 text-cyan-300 border-cyan-800/50' : 'bg-slate-800 text-slate-400 border-slate-700'
-                      }`}>
-                        Console: {execution.captureConsoleLogs ? 'ON' : 'OFF'}
-                      </span>
-                    )}
-                    {execution.gitCommitSha && (
-                      <span className="px-2 py-0.5 rounded bg-brand-950/70 text-brand-300 border border-brand-700/50 font-mono" title={`Git revision: ${execution.gitCommitSha}`}>
-                        Git: {execution.gitCommitSha.substring(0, 7)}
-                      </span>
-                    )}
-                  </div>
-                ) : (
-                  <span className="text-slate-400 italic text-[11px]">
-                    Historical execution (settings not recorded)
+                  <span className="px-2 py-0.5 rounded bg-blue-950/70 text-blue-300 border border-blue-700/50 font-mono text-[11px]">
+                    Dispatch: {execution.distributed ? 'GRID' : 'LOCAL'}
                   </span>
-                )}
+                  <span className="px-2 py-0.5 rounded bg-indigo-950/70 text-indigo-300 border border-indigo-700/50 font-mono text-[11px]">
+                    Tracing: {execution.traceMode || 'ON_FAILURE'}
+                  </span>
+                  <span className="px-2 py-0.5 rounded bg-rose-950/60 text-rose-300 border border-rose-800/50 font-mono text-[11px]">
+                    Fail Shot: {execution.screenshotOnFailure !== false ? 'ON' : 'OFF'}
+                  </span>
+                  <span className="px-2 py-0.5 rounded bg-emerald-950/60 text-emerald-300 border border-emerald-800/50 font-mono text-[11px]">
+                    Step Shots: {execution.screenshotBeforeStep && execution.screenshotAfterStep ? 'Before & After' : execution.screenshotBeforeStep ? 'Before' : execution.screenshotAfterStep ? 'After' : 'NONE'}
+                  </span>
+                  {execution.fullPageScreenshot && (
+                    <span className="px-2 py-0.5 rounded bg-amber-950/60 text-amber-300 border border-amber-800/50 font-mono text-[11px]">
+                      Full Page
+                    </span>
+                  )}
+                  <span className={`px-2 py-0.5 rounded border font-mono text-[11px] ${isVideoEffective ? 'bg-purple-950/60 text-purple-300 border-purple-800/50' : 'bg-slate-800 text-slate-400 border-slate-700'}`}>
+                    Video: {isVideoEffective ? 'ON' : 'OFF'}
+                  </span>
+                  <span className={`px-2 py-0.5 rounded border font-mono text-[11px] ${isConsoleEffective ? 'bg-cyan-950/60 text-cyan-300 border-cyan-800/50' : 'bg-slate-800 text-slate-400 border-slate-700'}`}>
+                    Console: {isConsoleEffective ? 'ON' : 'OFF'}
+                  </span>
+                  {execution.gitCommitSha && (
+                    <span className="px-2 py-0.5 rounded bg-brand-950/70 text-brand-300 border border-brand-700/50 font-mono text-[11px]" title={`Git revision: ${execution.gitCommitSha}`}>
+                      Git: {execution.gitCommitSha.substring(0, 7)}
+                    </span>
+                  )}
+                </div>
               </div>
-            </div>
-          )}
+            );
+          })()}
 
           {/* Stage 8 Evidence Artifacts & Downloads Bar */}
-          {execution && !isRunning && (() => {
+          {execution && isTerminal && (() => {
             const currentExecId = execution.executionId || (execution as any).id || executionId || '';
             const screenshotList = execution.screenshotArtifacts || execution.screenshots || [];
 
@@ -965,6 +975,19 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
                         <span>JSON Report</span>
                       </a>
 
+                      {isDataDrivenParent && (execution.traceMode === 'ALL' || ((execution.traceMode === 'ON_FAILURE' || !execution.traceMode) && (failedSteps > 0 || execution.status === 'FAILED' || execution.status === 'ERROR'))) && (
+                        <button
+                          type="button"
+                          onClick={handleViewIterations}
+                          disabled={isLoadingIterations}
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold shadow-md shadow-indigo-500/20 transition-colors cursor-pointer disabled:opacity-50"
+                          title="View all data-driven iterations and inspect their Playwright traces"
+                        >
+                          <Database className="w-3.5 h-3.5" />
+                          <span>{isLoadingIterations ? 'Loading...' : 'Iteration Traces'}</span>
+                        </button>
+                      )}
+
                       {execution.traceArtifact?.status === 'RECORDED' && (
                         <>
                           <button
@@ -992,11 +1015,10 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
                       <button
                         type="button"
                         onClick={() => setShowConsoleDrawer(!showConsoleDrawer)}
-                        className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium border transition-colors ${
-                          showConsoleDrawer
-                            ? 'bg-cyan-900/60 text-cyan-200 border-cyan-500 shadow-sm'
-                            : 'bg-slate-800 hover:bg-slate-700 text-slate-200 border-slate-700'
-                        }`}
+                        className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium border transition-colors ${showConsoleDrawer
+                          ? 'bg-cyan-900/60 text-cyan-200 border-cyan-500 shadow-sm'
+                          : 'bg-slate-800 hover:bg-slate-700 text-slate-200 border-slate-700'
+                          }`}
                         title="Toggle Browser Console Telemetry Logs"
                       >
                         <Terminal className="w-3 h-3 text-cyan-400" />
@@ -1006,7 +1028,38 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
                   </div>
 
                   {/* Playwright Tracing Status Card */}
-                  {execution.traceArtifact && (
+                  {isDataDrivenParent ? (
+                    <div className="p-3 rounded-xl bg-slate-900/90 border border-slate-800">
+                      <div className="flex items-center justify-between gap-2 flex-wrap text-xs">
+                        <div className="flex items-center gap-2">
+                          <Film className="w-3.5 h-3.5 text-indigo-400 shrink-0" />
+                          <span className="text-slate-400 font-medium">Playwright Tracing:</span>
+                          {execution.traceMode === 'OFF' ? (
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-semibold bg-slate-800 text-slate-400 border border-slate-700">
+                              DISABLED (Tracing switched off)
+                            </span>
+                          ) : execution.traceMode === 'ALL' ? (
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-semibold bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">
+                              <Check className="w-2.5 h-2.5" /> CAPTURED PER ITERATION ({execution.totalIterations} Iterations)
+                            </span>
+                          ) : (
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-semibold bg-amber-500/20 text-amber-300 border border-amber-500/30">
+                              RETAINED ON FAILURE ({execution.totalIterations} Iterations)
+                            </span>
+                          )}
+                        </div>
+                        <button
+                          type="button"
+                          onClick={handleViewIterations}
+                          disabled={isLoadingIterations}
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-indigo-600/30 hover:bg-indigo-600/50 text-indigo-200 border border-indigo-500/40 text-xs font-medium transition-colors cursor-pointer disabled:opacity-50"
+                        >
+                          <Database className="w-3 h-3 text-indigo-400" />
+                          <span>{isLoadingIterations ? 'Loading...' : 'View Iterations'}</span>
+                        </button>
+                      </div>
+                    </div>
+                  ) : execution.traceArtifact ? (
                     <div className="p-3 rounded-xl bg-slate-900/90 border border-slate-800">
                       <div className="flex items-center gap-2 flex-wrap text-xs">
                         <Film className="w-3.5 h-3.5 text-indigo-400 shrink-0" />
@@ -1033,7 +1086,7 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
                         )}
                       </div>
                     </div>
-                  )}
+                  ) : null}
                 </div>
 
                 {/* Phase 10: Execution Video Player */}
@@ -1059,11 +1112,10 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
                                   setSelectedVideoFilename(vid.filename);
                                   setVideoError(null);
                                 }}
-                                className={`px-2 py-1 rounded text-[11px] font-semibold transition-colors ${
-                                  selectedVideoFilename === vid.filename
-                                    ? 'bg-purple-600 text-white shadow-sm'
-                                    : 'text-slate-400 hover:text-white'
-                                }`}
+                                className={`px-2 py-1 rounded text-[11px] font-semibold transition-colors ${selectedVideoFilename === vid.filename
+                                  ? 'bg-purple-600 text-white shadow-sm'
+                                  : 'text-slate-400 hover:text-white'
+                                  }`}
                               >
                                 {vid.label}
                               </button>
@@ -1159,15 +1211,14 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
                               key={lvl}
                               type="button"
                               onClick={() => setConsoleLogLevel(lvl)}
-                              className={`px-2 py-0.5 rounded text-[10px] font-semibold border transition-colors ${
-                                consoleLogLevel === lvl
-                                  ? lvl === 'ERROR'
-                                    ? 'bg-rose-950/80 text-rose-300 border-rose-500 ring-1 ring-rose-500'
-                                    : lvl === 'WARN'
+                              className={`px-2 py-0.5 rounded text-[10px] font-semibold border transition-colors ${consoleLogLevel === lvl
+                                ? lvl === 'ERROR'
+                                  ? 'bg-rose-950/80 text-rose-300 border-rose-500 ring-1 ring-rose-500'
+                                  : lvl === 'WARN'
                                     ? 'bg-amber-950/80 text-amber-300 border-amber-500 ring-1 ring-amber-500'
                                     : 'bg-cyan-950/80 text-cyan-300 border-cyan-500 ring-1 ring-cyan-500'
-                                  : 'bg-slate-800 text-slate-400 border-slate-700 hover:text-white'
-                              }`}
+                                : 'bg-slate-800 text-slate-400 border-slate-700 hover:text-white'
+                                }`}
                             >
                               {lvl} ({count})
                             </button>
@@ -1221,26 +1272,24 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
                         filteredLogs.map((log, lIdx) => (
                           <div
                             key={lIdx}
-                            className={`p-1.5 rounded flex items-start gap-2 border leading-relaxed ${
-                              log.level === 'ERROR'
-                                ? 'bg-rose-950/30 border-rose-900/50 text-rose-200'
-                                : log.level === 'WARN'
+                            className={`p-1.5 rounded flex items-start gap-2 border leading-relaxed ${log.level === 'ERROR'
+                              ? 'bg-rose-950/30 border-rose-900/50 text-rose-200'
+                              : log.level === 'WARN'
                                 ? 'bg-amber-950/20 border-amber-900/40 text-amber-200'
                                 : log.level === 'DEBUG'
-                                ? 'bg-slate-900/40 border-slate-800 text-slate-400'
-                                : 'bg-slate-900/60 border-slate-800 text-slate-300'
-                            }`}
+                                  ? 'bg-slate-900/40 border-slate-800 text-slate-400'
+                                  : 'bg-slate-900/60 border-slate-800 text-slate-300'
+                              }`}
                           >
                             <span
-                              className={`px-1 rounded text-[9px] font-bold uppercase shrink-0 ${
-                                log.level === 'ERROR'
-                                  ? 'bg-rose-900/80 text-rose-200 border border-rose-700'
-                                  : log.level === 'WARN'
+                              className={`px-1 rounded text-[9px] font-bold uppercase shrink-0 ${log.level === 'ERROR'
+                                ? 'bg-rose-900/80 text-rose-200 border border-rose-700'
+                                : log.level === 'WARN'
                                   ? 'bg-amber-900/80 text-amber-200 border border-amber-700'
                                   : log.level === 'DEBUG'
-                                  ? 'bg-slate-800 text-slate-400 border border-slate-700'
-                                  : 'bg-sky-900/80 text-sky-200 border border-sky-700'
-                              }`}
+                                    ? 'bg-slate-800 text-slate-400 border border-slate-700'
+                                    : 'bg-sky-900/80 text-sky-200 border border-sky-700'
+                                }`}
                             >
                               {log.level}
                             </span>
@@ -1317,11 +1366,10 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
                             <div className="p-2 text-[10px] flex items-center justify-between border-t border-slate-800 bg-slate-900/90">
                               <span className="font-semibold text-slate-300">Step #{shot.stepIndex}</span>
                               <span
-                                className={`px-1.5 py-0.2 rounded font-semibold text-[9px] uppercase ${
-                                  isFailPhase
-                                    ? 'bg-rose-500/20 text-rose-300 border border-rose-500/30'
-                                    : 'bg-blue-500/20 text-blue-300 border border-blue-500/30'
-                                }`}
+                                className={`px-1.5 py-0.2 rounded font-semibold text-[9px] uppercase ${isFailPhase
+                                  ? 'bg-rose-500/20 text-rose-300 border border-rose-500/30'
+                                  : 'bg-blue-500/20 text-blue-300 border border-blue-500/30'
+                                  }`}
                               >
                                 {shot.phase}
                               </span>
@@ -1339,11 +1387,10 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
           {/* Enterprise Failure Summary & Diagnostics Banner */}
           {errorInfo && (
             <div
-              className={`rounded-xl border text-xs p-4 space-y-3 ${
-                isFailed
-                  ? 'bg-rose-950/25 border-rose-800/60 text-rose-200'
-                  : 'bg-amber-950/25 border-amber-800/60 text-amber-200'
-              }`}
+              className={`rounded-xl border text-xs p-4 space-y-3 ${isFailed
+                ? 'bg-rose-950/25 border-rose-800/60 text-rose-200'
+                : 'bg-amber-950/25 border-amber-800/60 text-amber-200'
+                }`}
             >
               {/* Top Failure Header */}
               <div className="flex items-start justify-between gap-3">
@@ -1353,14 +1400,30 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
                   </div>
                   <div>
                     <span className="text-xs font-bold uppercase tracking-wider text-rose-400 block mb-0.5">
-                      {isFailed ? 'Test Execution Failed' : 'Infrastructure / Browser Error'}
+                      {isDataDrivenParent
+                        ? 'Data-Driven Test Execution Failed'
+                        : isFailed
+                          ? 'Test Execution Failed'
+                          : 'Infrastructure / Browser Error'}
                     </span>
                     <h4 className="text-sm font-bold text-white tracking-tight">
-                      <span>Step {errorInfo.failedStepIndex} of {totalSteps} failed</span>
+                      {isDataDrivenParent ? (
+                        <span>One or more data iterations failed</span>
+                      ) : (
+                        <span>Step {errorInfo.failedStepIndex} of {totalSteps} failed</span>
+                      )}
                     </h4>
                     <p className="text-xs text-rose-300/90 font-medium mt-0.5">
-                      {errorInfo.stepName ? `Step ${errorInfo.failedStepIndex} ('${errorInfo.stepName}') failed: ` : ''}
-                      {errorInfo.actionName} {errorInfo.targetObjectName ? `— ${errorInfo.targetObjectName}` : ''}
+                      {isDataDrivenParent ? (
+                        <span>
+                          Dataset: {execution?.datasetPath || 'data source'} &bull; Detailed step progression and failures are recorded per iteration.
+                        </span>
+                      ) : (
+                        <>
+                          {errorInfo.stepName ? `Step ${errorInfo.failedStepIndex} ('${errorInfo.stepName}') failed: ` : ''}
+                          {errorInfo.actionName} {errorInfo.targetObjectName ? `— ${errorInfo.targetObjectName}` : ''}
+                        </>
+                      )}
                     </p>
                   </div>
                 </div>
@@ -1372,7 +1435,9 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
 
               {/* Human-Readable Message */}
               <div className="p-3 rounded-lg bg-slate-900/80 border border-rose-900/40 text-slate-200 text-xs leading-relaxed">
-                {errorInfo.humanMessage}
+                {isDataDrivenParent && (!errorInfo.humanMessage || errorInfo.humanMessage === 'An error occurred during step execution.')
+                  ? 'One or more iterations in this dataset failed. Click "Inspect All Iterations" or "View Iteration Traces" below to review each iteration’s steps, diagnostics, and Playwright traces.'
+                  : errorInfo.humanMessage}
               </div>
 
               {/* Assertion Mismatch Comparison */}
@@ -1498,6 +1563,74 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
             </div>
           )}
 
+          {/* Pending / Active Execution Placeholder */}
+          {execution && (!execution.stepResults || execution.stepResults.length === 0) && isQueued && (
+            <div className="p-8 text-center border border-dashed border-amber-800/40 rounded-xl bg-amber-950/10 space-y-2">
+              <RefreshCw className="w-6 h-6 animate-spin text-amber-400 mx-auto" />
+              <div className="text-sm font-semibold text-amber-200">Execution Queued in Worker Fleet</div>
+              <p className="text-xs text-slate-400 max-w-md mx-auto">
+                Waiting for an available browser worker to claim and dispatch the test. Steps will appear live as each action executes.
+              </p>
+            </div>
+          )}
+
+          {execution && (!execution.stepResults || execution.stepResults.length === 0) && isRunning && (
+            <div className={`p-8 text-center border border-dashed rounded-xl space-y-3 ${execution.totalIterations && execution.totalIterations > 1
+              ? 'border-purple-800/40 bg-purple-950/10'
+              : 'border-brand-800/40 bg-brand-950/10'
+              }`}>
+              <RefreshCw className={`w-6 h-6 animate-spin mx-auto ${execution.totalIterations && execution.totalIterations > 1 ? 'text-purple-400' : 'text-brand-400'
+                }`} />
+              <div className={`text-sm font-semibold ${execution.totalIterations && execution.totalIterations > 1 ? 'text-purple-200' : 'text-brand-200'
+                }`}>
+                {execution.totalIterations && execution.totalIterations > 1
+                  ? `Executing Data-Driven Iterations (${execution.totalIterations} Total)...`
+                  : `Executing Steps in ${formatBrowserEngineName(execution?.browser)}...`}
+              </div>
+              <p className="text-xs text-slate-400 max-w-md mx-auto">
+                {execution.totalIterations && execution.totalIterations > 1
+                  ? 'Browser workers are executing iterations across dataset rows in sequence. You can inspect individual iterations and their live progression.'
+                  : 'Browser worker has launched the Playwright engine. Step progression will update automatically.'}
+              </p>
+              {execution.totalIterations && execution.totalIterations > 1 && (
+                <div className="pt-1">
+                  <button
+                    type="button"
+                    onClick={handleViewIterations}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-purple-200 bg-purple-900/80 hover:bg-purple-800 border border-purple-600 transition-colors shadow-sm"
+                  >
+                    <Layers className="w-4 h-4 text-purple-400" />
+                    <span>View All Iterations</span>
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
+
+          {execution && (!execution.stepResults || execution.stepResults.length === 0) && !isRunning && !isQueued && execution.totalIterations && execution.totalIterations > 1 && execution.dataIterationIndex == null && (
+            <div className="p-8 text-center border border-slate-800 rounded-xl bg-slate-900/60 space-y-3">
+              <div className="p-3 bg-purple-500/10 text-purple-400 rounded-full w-12 h-12 flex items-center justify-center mx-auto border border-purple-500/20">
+                <Layers className="w-6 h-6" />
+              </div>
+              <div className="text-sm font-semibold text-slate-200">
+                Data-Driven Execution ({execution.totalIterations} Iterations)
+              </div>
+              <p className="text-xs text-slate-400 max-w-md mx-auto">
+                Detailed step executions, logs, and screenshots are organized per data iteration. Click below to inspect each iteration.
+              </p>
+              <div className="pt-1">
+                <button
+                  type="button"
+                  onClick={handleViewIterations}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-purple-200 bg-purple-900/80 hover:bg-purple-800 border border-purple-600 transition-colors shadow-sm"
+                >
+                  <Layers className="w-4 h-4 text-purple-400" />
+                  <span>Inspect All Iterations</span>
+                </button>
+              </div>
+            </div>
+          )}
+
           {/* Ordered Steps Execution List */}
           {execution && execution.stepResults && execution.stepResults.length > 0 && (
             <div className="space-y-2">
@@ -1529,15 +1662,14 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
                   return (
                     <div
                       key={step.stepId || idx}
-                      className={`p-3 transition-colors ${
-                        isStepFailed
-                          ? 'bg-rose-950/20 border-l-4 border-rose-500'
-                          : isStepError
+                      className={`p-3 transition-colors ${isStepFailed
+                        ? 'bg-rose-950/20 border-l-4 border-rose-500'
+                        : isStepError
                           ? 'bg-amber-950/20 border-l-4 border-amber-500'
                           : isStepSkipped
-                          ? 'opacity-60 hover:opacity-85'
-                          : 'hover:bg-slate-850'
-                      }`}
+                            ? 'opacity-60 hover:opacity-85'
+                            : 'hover:bg-slate-850'
+                        }`}
                     >
                       <div className="flex items-start justify-between gap-3">
                         <div className="flex items-start gap-2.5 min-w-0">
@@ -1558,22 +1690,20 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
                           <div className="min-w-0">
                             <div className="flex items-center gap-2 flex-wrap">
                               <span
-                                className={`px-2 py-0.5 rounded text-[10px] font-mono font-semibold border ${
-                                  isStepFailed
-                                    ? 'bg-rose-950/60 text-rose-300 border-rose-800/60'
-                                    : isStepError
+                                className={`px-2 py-0.5 rounded text-[10px] font-mono font-semibold border ${isStepFailed
+                                  ? 'bg-rose-950/60 text-rose-300 border-rose-800/60'
+                                  : isStepError
                                     ? 'bg-amber-950/60 text-amber-300 border-amber-800/60'
                                     : isStepSkipped
-                                    ? 'bg-slate-800/50 text-slate-400 border-slate-700/50'
-                                    : 'bg-slate-800 text-slate-200 border-slate-700'
-                                }`}
+                                      ? 'bg-slate-800/50 text-slate-400 border-slate-700/50'
+                                      : 'bg-slate-800 text-slate-200 border-slate-700'
+                                  }`}
                               >
                                 {step.action}
                               </span>
                               <span
-                                className={`text-xs truncate ${
-                                  isStepSkipped ? 'text-slate-400 font-normal' : 'text-white font-semibold'
-                                }`}
+                                className={`text-xs truncate ${isStepSkipped ? 'text-slate-400 font-normal' : 'text-white font-semibold'
+                                  }`}
                               >
                                 {step.stepName || `Step ${step.stepIndex}`}
                               </span>
@@ -1765,9 +1895,25 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
         {/* Footer Actions */}
         <div className="p-4 border-t border-slate-800 bg-slate-900/90 flex items-center justify-between gap-3 shrink-0">
           <div className="text-xs text-slate-400">
-            {isRunning ? (
+            {isQueued ? (
+              <span className="flex items-center gap-1.5 text-amber-400">
+                <RefreshCw className="w-3 h-3 animate-spin" /> Queued • Waiting for worker...
+              </span>
+            ) : isRunning ? (
               <span className="flex items-center gap-1.5 text-brand-400">
-                <RefreshCw className="w-3 h-3 animate-spin" /> Polling execution status...
+                <RefreshCw className="w-3 h-3 animate-spin" /> Executing steps live...
+              </span>
+            ) : isPassed ? (
+              <span className="flex items-center gap-1.5 text-emerald-400 font-medium">
+                <CheckCircle2 className="w-3.5 h-3.5" /> Execution passed ({passedSteps}/{totalSteps} steps)
+              </span>
+            ) : isFailed || isError ? (
+              <span className="flex items-center gap-1.5 text-rose-400 font-medium">
+                <AlertCircle className="w-3.5 h-3.5" /> Execution failed
+              </span>
+            ) : isCancelled ? (
+              <span className="flex items-center gap-1.5 text-slate-400 font-medium">
+                <X className="w-3.5 h-3.5" /> Execution cancelled
               </span>
             ) : (
               <span>Execution finished</span>
@@ -1775,7 +1921,7 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
           </div>
 
           <div className="flex items-center gap-2">
-            {(isRunning || isCancelPending) && (
+            {!isTerminal && (
               <button
                 type="button"
                 onClick={handleCancel}
@@ -1795,7 +1941,7 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
                 )}
               </button>
             )}
-            {!isRunning && !isCancelPending && onReRun && execution && (
+            {isTerminal && onReRun && execution && (
               <button
                 type="button"
                 onClick={() => onReRun(execution.testCaseId, execution)}

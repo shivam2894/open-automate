@@ -165,15 +165,19 @@ public class StepExecutionResultEntity {
             model.getFailureDetails().setComparisonMode(this.comparisonMode);
         }
 
-        if (this.locatorAttempts != null && !this.locatorAttempts.isEmpty()) {
-            if (model.getFailureDetails() == null) {
-                model.setFailureDetails(new StepFailureDetails());
+        try {
+            if (this.locatorAttempts != null && org.hibernate.Hibernate.isInitialized(this.locatorAttempts) && !this.locatorAttempts.isEmpty()) {
+                if (model.getFailureDetails() == null) {
+                    model.setFailureDetails(new StepFailureDetails());
+                }
+                List<LocatorAttempt> attempts = this.locatorAttempts.stream()
+                        .map(StepLocatorAttemptEntity::toModel)
+                        .collect(Collectors.toList());
+                model.getFailureDetails().setLocatorAttempts(attempts);
+                model.getFailureDetails().setAttemptedLocatorCount(attempts.size());
             }
-            List<LocatorAttempt> attempts = this.locatorAttempts.stream()
-                    .map(StepLocatorAttemptEntity::toModel)
-                    .collect(Collectors.toList());
-            model.getFailureDetails().setLocatorAttempts(attempts);
-            model.getFailureDetails().setAttemptedLocatorCount(attempts.size());
+        } catch (Exception ignored) {
+            // Prevent LazyInitializationException if Hibernate session is closed
         }
 
         return model;

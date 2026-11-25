@@ -14,7 +14,7 @@
       }
     ]
   },
-  "description": "Centralized Application Logging & LogQL Analytics Console with per-container and severity filtering mirroring OpenAutomate Application Log Explorer",
+  "description": "Live centralized container logs with instant filtering by service, error level, and text.",
   "editable": true,
   "fiscalYearStartMonth": 0,
   "graphTooltip": 1,
@@ -45,7 +45,7 @@
       },
       "id": 100,
       "options": {
-        "content": "<div style=\"background: linear-gradient(135deg, rgba(20, 24, 35, 0.98) 0%, rgba(11, 14, 22, 0.98) 100%); border-left: 4px solid #00D2D3; border-radius: 8px; padding: 12px 20px; box-shadow: 0 4px 20px rgba(0,0,0,0.45); display: flex; justify-content: space-between; align-items: center;\">\n  <div>\n    <div style=\"display: flex; align-items: center; gap: 10px;\">\n      <span style=\"font-size: 22px;\">\ud83d\udcdc</span>\n      <h2 style=\"margin: 0; color: #FFFFFF; font-size: 20px; font-weight: 700; letter-spacing: -0.3px;\">\n        Application Log Explorer & LogQL Intelligence\n      </h2>\n      <span style=\"font-size: 11px; font-weight: 700; background: rgba(0, 210, 211, 0.15); color: #00D2D3; border: 1px solid rgba(0, 210, 211, 0.4); padding: 2px 10px; border-radius: 12px; letter-spacing: 0.5px;\">\n        \u25cf ALL SOURCES\n      </span>\n      <span style=\"font-size: 11px; font-weight: 700; background: rgba(87, 148, 242, 0.15); color: #5794F2; border: 1px solid rgba(87, 148, 242, 0.4); padding: 2px 10px; border-radius: 12px;\">\n        LOKI v3.2.0 + ALLOY\n      </span>\n    </div>\n    <div style=\"margin-top: 5px; font-size: 12px; color: #8F9BB3; display: flex; gap: 16px;\">\n      <span>Target Container: <strong style=\"color: #00D2D3;\">$container</strong></span>\n      <span>Severity Filter: <strong style=\"color: #FADE2A;\">$level</strong></span>\n      <span>Text Query: <strong style=\"color: #E4E7EB;\">${search:-none}</strong></span>\n      <span>Ingest Pipeline: <strong style=\"color: #73BF69;\">OTLP \u2192 Alloy \u2192 Loki</strong></span>\n    </div>\n  </div>\n  <div style=\"display: flex; align-items: center; gap: 8px;\">\n    <div style=\"font-size: 12px; color: #6E798E;\">\n      Fleet Telemetry Window: <strong style=\"color: #E4E7EB;\">Last 6 Hours</strong>\n    </div>\n  </div>\n</div>",
+        "content": "<div style=\"background: linear-gradient(135deg, rgba(20, 24, 35, 0.98) 0%, rgba(11, 14, 22, 0.98) 100%); border-left: 4px solid #00D2D3; border-radius: 8px; padding: 12px 20px; box-shadow: 0 4px 20px rgba(0,0,0,0.45); display: flex; justify-content: space-between; align-items: center;\">\n  <div>\n    <div style=\"display: flex; align-items: center; gap: 10px;\">\n      <span style=\"font-size: 22px;\">\ud83d\udcdc</span>\n      <h2 style=\"margin: 0; color: #FFFFFF; font-size: 20px; font-weight: 700; letter-spacing: -0.3px;\">\n        Application Logs & Search Explorer (Loki)\n      </h2>\n      <span style=\"font-size: 11px; font-weight: 700; background: rgba(0, 210, 211, 0.15); color: #00D2D3; border: 1px solid rgba(0, 210, 211, 0.4); padding: 2px 10px; border-radius: 12px; letter-spacing: 0.5px;\">\n        \u25cf ALL SOURCES\n      </span>\n      <span style=\"font-size: 11px; font-weight: 700; background: rgba(87, 148, 242, 0.15); color: #5794F2; border: 1px solid rgba(87, 148, 242, 0.4); padding: 2px 10px; border-radius: 12px;\">\n        LOKI v3.2.0 + ALLOY\n      </span>\n    </div>\n    <div style=\"margin-top: 5px; font-size: 12px; color: #8F9BB3; display: flex; gap: 16px;\">\n      <span>Target Container: <strong style=\"color: #00D2D3;\">$container</strong></span>\n      <span>Severity Filter: <strong style=\"color: #FADE2A;\">$level</strong></span>\n      <span>Text Query: <strong style=\"color: #E4E7EB;\">${search:-none}</strong></span>\n      <span>Ingest Pipeline: <strong style=\"color: #73BF69;\">OTLP \u2192 Alloy \u2192 Loki</strong></span>\n    </div>\n  </div>\n  <div style=\"display: flex; align-items: center; gap: 8px;\">\n    <div style=\"font-size: 12px; color: #6E798E;\">\n      Fleet Telemetry Window: <strong style=\"color: #E4E7EB;\">Last 6 Hours</strong>\n    </div>\n  </div>\n</div>",
         "mode": "html"
       },
       "title": "",
@@ -519,7 +519,7 @@
         "type": "loki",
         "uid": "openautomate-loki"
       },
-      "description": "Real-time event throughput (ops/sec) tracking error bursts and warning intensity against total platform log ingestion.",
+      "description": "**Application Log Stream Rate**\n\nShows the volume of log messages written per second, highlighting any sudden bursts in error or warning logs.",
       "fieldConfig": {
         "defaults": {
           "custom": {
@@ -687,7 +687,7 @@
         "type": "loki",
         "uid": "openautomate-loki"
       },
-      "description": "SRE reliability index measuring the percentage of total log traffic representing errors and warnings over time.",
+      "description": "**Error & Warning Ratio**\n\nPercentage of system log entries that represent warnings or errors (normally below 2%).",
       "fieldConfig": {
         "defaults": {
           "custom": {
@@ -841,7 +841,7 @@
         "type": "loki",
         "uid": "openautomate-loki"
       },
-      "description": "Full-width clear log stream. Every message is fully displayed with natural wrapping, clean service/logger tags, and in-place multi-line error stack traces.",
+      "description": "**Live Application Log Stream**\n\nLive real-time feed of system events and diagnostic messages from all OpenAutomate backend services.",
       "gridPos": {
         "h": 26,
         "w": 24,
@@ -892,7 +892,7 @@
         "type": "loki",
         "uid": "openautomate-loki"
       },
-      "description": "Isolated critical errors, unhandled exceptions, and full multi-line tracebacks for deep root-cause diagnosis.",
+      "description": "**Error & Exception Inspector**\n\nFocused view showing only errors, unexpected exceptions, and stack traces for quick troubleshooting.",
       "gridPos": {
         "h": 22,
         "w": 24,
@@ -1101,7 +1101,7 @@
     "to": "now"
   },
   "timezone": "browser",
-  "title": "Centralized Structured Logging & LogQL Search",
+  "title": "Application Logs & Search Explorer (Loki)",
   "uid": "oam-loki-logs",
-  "version": 7
+  "version": 8
 }

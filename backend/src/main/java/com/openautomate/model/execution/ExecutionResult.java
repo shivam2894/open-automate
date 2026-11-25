@@ -152,6 +152,7 @@ public class ExecutionResult {
     private List<ScreenshotArtifact> screenshots = new ArrayList<>();
     private List<VideoArtifact> videoArtifacts = new ArrayList<>();
     private Boolean recordVideo = false;
+    private Boolean captureConsoleLogs = false;
     private String jsonReportPath;
     private String htmlReportPath;
 
@@ -167,8 +168,24 @@ public class ExecutionResult {
         return recordVideo != null ? recordVideo : false;
     }
 
+    public boolean isRecordVideo() {
+        return Boolean.TRUE.equals(recordVideo);
+    }
+
     public void setRecordVideo(Boolean recordVideo) {
         this.recordVideo = recordVideo;
+    }
+
+    public Boolean getCaptureConsoleLogs() {
+        return captureConsoleLogs != null ? captureConsoleLogs : false;
+    }
+
+    public boolean isCaptureConsoleLogs() {
+        return Boolean.TRUE.equals(captureConsoleLogs);
+    }
+
+    public void setCaptureConsoleLogs(Boolean captureConsoleLogs) {
+        this.captureConsoleLogs = captureConsoleLogs;
     }
 
     public TraceArtifact getTraceArtifact() {
@@ -417,5 +434,15 @@ public class ExecutionResult {
 
     public void setParentExecutionId(String parentExecutionId) {
         this.parentExecutionId = parentExecutionId;
+    }
+
+    private List<ExecutionResult> childIterations = new ArrayList<>();
+
+    public List<ExecutionResult> getChildIterations() {
+        return childIterations != null ? childIterations : (childIterations = new ArrayList<>());
+    }
+
+    public void setChildIterations(List<ExecutionResult> childIterations) {
+        this.childIterations = childIterations != null ? childIterations : new ArrayList<>();
     }
 }

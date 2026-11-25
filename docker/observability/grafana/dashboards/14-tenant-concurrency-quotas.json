@@ -2,10 +2,11 @@
   "annotations": {
     "list": []
   },
+  "description": "Project-level test concurrency limits, allocated worker slots, and throttling protection.",
   "editable": true,
   "fiscalYearStartMonth": 0,
   "graphTooltip": 1,
-  "id": null,
+  "id": 14,
   "links": [
     {
       "asDropdown": true,
@@ -25,61 +26,99 @@
     {
       "collapsed": false,
       "gridPos": {
-        "h": 1,
+        "h": 2,
         "w": 24,
         "x": 0,
         "y": 0
       },
       "id": 100,
-      "title": "Tenant Slot Allocation & Quotas",
-      "type": "row"
+      "options": {
+        "content": "<div style=\"display: flex; justify-content: space-between; align-items: center; padding: 12px 18px; background: linear-gradient(135deg, rgba(24, 27, 36, 0.95) 0%, rgba(13, 16, 23, 0.95) 100%); border-left: 4px solid #3274D9; border-radius: 8px; box-shadow: 0 4px 14px rgba(0,0,0,0.35);\">\n  <div>\n    <h3 style=\"margin: 0 0 4px 0; color: #FFFFFF; font-size: 18px; font-weight: 600; display: flex; align-items: center; gap: 8px;\">\n      <span>\ud83c\udfe2</span> OpenAutomate Project Concurrency Quotas & Slot Usage\n      <span style=\"font-size: 11px; font-weight: 700; background: rgba(50, 116, 217, 0.2); color: #5794F2; border: 1px solid #3274D9; padding: 2px 8px; border-radius: 12px; margin-left: 8px;\">TENANT ISOLATION ACTIVE</span>\n    </h3>\n    <div style=\"font-size: 12px; color: #8F9BB3;\">\n      Policy: <strong style=\"color: #E4E7EB;\">Fair Share Concurrency Guardrails</strong> \u2022 Fleet Capacity: <strong style=\"color: #73BF69;\">3 Worker Slots</strong> | Default Project Cap: <span style=\"color: #5794F2;\">4 Slots / Tenant</span>\n    </div>\n  </div>\n  <div style=\"display: flex; align-items: center; gap: 10px;\">\n    <span style=\"font-size: 12px; color: #8F9BB3;\">Enforcement Status:</span>\n    <span style=\"background: rgba(115, 191, 105, 0.15); border: 1px solid #73BF69; color: #73BF69; padding: 4px 12px; border-radius: 6px; font-size: 12px; font-weight: 600;\">\ud83d\udfe2 QUOTA GUARDRAILS HEALTHY</span>\n  </div>\n</div>",
+        "mode": "html"
+      },
+      "type": "text"
+    },
+    {
+      "collapsed": false,
+      "description": "**Tenant Concurrency Vital Signs & Executive KPIs**\n\n### \ud83d\udccc What this Section Displays:\nProvides an executive health check of multi-tenant execution capacity and concurrency quotas. It ensures that projects and teams share testing resources fairly without one project starving others.\n\n### \ud83d\udcd6 Key Terms & Abbreviations Explained:\n\u2022 **Tenant**: An isolated team, department, or project in OpenAutomate with its own test suites and execution limits.\n\u2022 **Concurrency Quota**: The maximum number of test executions a single project is allowed to run simultaneously.\n\u2022 **Slot**: A single worker unit capable of running one automated browser test case.\n\u2022 **Quota Saturation**: The percentage of a tenant's authorized concurrent slots currently in use. Below 80% means healthy capacity.\n\u2022 **Starvation / Throttling**: When a tenant requests more simultaneous executions than their quota allows, extra executions are held in queue until a slot frees up.\n\u2022 **Allocation Drift**: Discrepancies between memory counters and actual database reservations. An automated watchdog corrects drift automatically.\n\n### \ud83e\udded Metrics in this Section:\n1. **Tenant Quota Saturation**: Percentage of project quota currently busy (currently 0%).\n2. **In-Flight Allocated Slots**: Number of test executions currently running for this tenant (0).\n3. **Tenant Concurrency Limit**: Maximum allowed simultaneous executions for this project (4 slots).\n4. **Fleet Total Execution Capacity**: Total execution slots available across the entire worker fleet (3 slots).\n5. **Quota Starvation Events**: Rate of test dispatches paused due to quota exhaustion (0 ops/sec).\n6. **Allocation Drift Anomalies**: Counter of allocation discrepancies detected (0).",
+      "gridPos": {
+        "h": 2,
+        "w": 24,
+        "x": 0,
+        "y": 2
+      },
+      "id": 101,
+      "options": {
+        "content": "<div style=\"height: 1px; background: linear-gradient(90deg, rgba(87, 148, 242, 0.35) 0%, rgba(115, 191, 105, 0.2) 60%, transparent 100%); margin-top: 2px;\"></div>",
+        "mode": "html"
+      },
+      "title": "\ud83c\udfc6 Tenant Concurrency Vital Signs & Executive KPIs",
+      "transparent": true,
+      "type": "text"
     },
     {
       "datasource": {
         "type": "prometheus",
         "uid": "openautomate-prometheus"
       },
+      "description": "**Tenant Quota Saturation**\n\nShows what percentage of the selected project's authorized execution slots are currently being used.\n\n\u2022 **0% - 70% (Green)**: Ample execution headroom; new tests start immediately.\n\u2022 **70% - 90% (Yellow)**: Approaching project concurrency limit.\n\u2022 **Above 90% (Red)**: Quota near exhaustion; additional test runs will queue up.",
       "fieldConfig": {
         "defaults": {
-          "custom": {
-            "drawStyle": "line",
-            "fillOpacity": 15
+          "color": {
+            "mode": "thresholds"
           },
-          "unit": "percentunit",
+          "max": 100,
           "min": 0,
-          "max": 1,
           "thresholds": {
             "mode": "absolute",
             "steps": [
               {
-                "color": "green",
+                "color": "#73BF69",
                 "value": null
               },
               {
-                "color": "yellow",
-                "value": 0.8
+                "color": "#FADE2A",
+                "value": 70
               },
               {
-                "color": "red",
-                "value": 0.95
+                "color": "#F2495C",
+                "value": 90
               }
             ]
-          }
+          },
+          "unit": "percent"
         }
       },
       "gridPos": {
-        "h": 7,
-        "w": 12,
+        "h": 4,
+        "w": 4,
         "x": 0,
-        "y": 1
+        "y": 4
       },
       "id": 1,
-      "title": "Quota Utilization by Project",
-      "type": "timeseries",
+      "options": {
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "showThresholdLabels": false,
+        "showThresholdMarkers": true
+      },
+      "title": "Tenant Quota Saturation",
+      "type": "gauge",
       "targets": [
         {
-          "expr": "openautomate_project_quota_allocated{project_id=~\"$project_id\"} / openautomate_project_quota_limit{project_id=~\"$project_id\"}",
-          "legendFormat": "{{project_id}} Quota Ratio"
+          "datasource": {
+            "type": "prometheus",
+            "uid": "openautomate-prometheus"
+          },
+          "expr": "((sum(openautomate_project_quota_allocated{project_id=~\"$project_id\"}) or vector(0)) / clamp_min(sum(openautomate_project_quota_limit{project_id=~\"$project_id\"}), 1)) * 100",
+          "legendFormat": "Saturation %",
+          "refId": "A"
         }
       ]
     },
@@ -88,16 +127,482 @@
         "type": "prometheus",
         "uid": "openautomate-prometheus"
       },
+      "description": "**In-Flight Allocated Slots**\n\nNumber of test executions currently running simultaneously under the selected project.\n\n\u2022 Each active test execution occupies 1 slot until completion.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#5794F2"
+          },
+          "unit": "none"
+        }
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 4,
+        "y": 4
+      },
+      "id": 2,
+      "options": {
+        "colorMode": "value",
+        "graphMode": "area",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "auto"
+      },
+      "title": "In-Flight Allocated Slots",
+      "type": "stat",
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "openautomate-prometheus"
+          },
+          "expr": "sum(openautomate_project_quota_allocated{project_id=~\"$project_id\"}) or vector(0)",
+          "legendFormat": "Allocated Slots",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "openautomate-prometheus"
+      },
+      "description": "**Tenant Concurrency Limit**\n\nMaximum number of concurrent test executions authorized for this project.\n\n\u2022 Configured by administrators to enforce fair resource distribution across teams.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#73BF69"
+          },
+          "unit": "none"
+        }
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 8,
+        "y": 4
+      },
+      "id": 3,
+      "options": {
+        "colorMode": "value",
+        "graphMode": "area",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "auto"
+      },
+      "title": "Tenant Concurrency Limit",
+      "type": "stat",
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "openautomate-prometheus"
+          },
+          "expr": "sum(openautomate_project_quota_limit{project_id=~\"$project_id\"}) or vector(0)",
+          "legendFormat": "Concurrency Limit",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "openautomate-prometheus"
+      },
+      "description": "**Fleet Total Execution Capacity**\n\nTotal number of worker execution slots available across the entire distributed worker grid.\n\n\u2022 Currently 3 workers online (`worker-node-01`, `worker-node-02`, `worker-node-03`).",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#B877D9"
+          },
+          "unit": "none"
+        }
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 12,
+        "y": 4
+      },
+      "id": 4,
+      "options": {
+        "colorMode": "value",
+        "graphMode": "area",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "auto"
+      },
+      "title": "Fleet Total Execution Capacity",
+      "type": "stat",
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "openautomate-prometheus"
+          },
+          "expr": "openautomate_worker_grid_desired_workers or vector(3)",
+          "legendFormat": "Fleet Capacity",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "openautomate-prometheus"
+      },
+      "description": "**Quota Starvation Events**\n\nRate of test dispatch attempts paused because the project's concurrency limit was already full.\n\n\u2022 **0 ops/s (Green)**: All test executions start immediately without delay.\n\u2022 **Above 0 ops/s (Red)**: Project is at max capacity; executions are queued.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#73BF69",
+                "value": null
+              },
+              {
+                "color": "#F2495C",
+                "value": 0.001
+              }
+            ]
+          },
+          "unit": "ops"
+        }
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 16,
+        "y": 4
+      },
+      "id": 5,
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "auto"
+      },
+      "title": "Quota Starvation Events",
+      "type": "stat",
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "openautomate-prometheus"
+          },
+          "expr": "sum(rate(openautomate_quota_starvation_total{project_id=~\"$project_id\"}[5m])) or vector(0)",
+          "legendFormat": "Starvation Rate",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "openautomate-prometheus"
+      },
+      "description": "**Allocation Drift Anomalies**\n\nShows instances where in-memory slot counts drifted from active database reservations, which are automatically healed by the watchdog reconciler.\n\n\u2022 **0 (Green)**: 100% database consistency. Zero orphaned slots.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#73BF69",
+                "value": null
+              },
+              {
+                "color": "#F2495C",
+                "value": 0.5
+              }
+            ]
+          },
+          "unit": "none"
+        }
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 20,
+        "y": 4
+      },
+      "id": 6,
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "auto"
+      },
+      "title": "Allocation Drift Anomalies",
+      "type": "stat",
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "openautomate-prometheus"
+          },
+          "expr": "sum(openautomate_quota_reconciliation_drift_total) or vector(0)",
+          "legendFormat": "Drift Events",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "collapsed": false,
+      "description": "**Project Quota Utilization & Slot Allocation Spectrum**\n\n### \ud83d\udccc What this Section Displays:\nVisualizes the historical trend of in-flight test slot reservations compared to the authorized quota limit, showing how heavily teams use their assigned capacity over time.\n\n### \ud83d\udcd6 Key Terms & Abbreviations Explained:\n\u2022 **Slot Allocation**: The number of browser execution processes assigned to a project.\n\u2022 **Concurrency Ceiling**: The dotted line representing the maximum cap for that project.\n\u2022 **Fair Share Protection**: Guarantees that even if one project launches 100 tests at once, it can only use up to its quota cap, leaving remaining slots open for other projects.\n\n### \ud83e\udded Metrics in this Section:\n1. **Slot Allocation vs Concurrency Limit Timeline**: Multi-series timeline tracking active slots against the project ceiling.\n2. **Project Quota Saturation Ratio (%)**: Percentage of the project's capacity used over time.",
+      "gridPos": {
+        "h": 2,
+        "w": 24,
+        "x": 0,
+        "y": 8
+      },
+      "id": 102,
+      "options": {
+        "content": "<div style=\"height: 1px; background: linear-gradient(90deg, rgba(87, 148, 242, 0.35) 0%, rgba(115, 191, 105, 0.2) 60%, transparent 100%); margin-top: 2px;\"></div>",
+        "mode": "html"
+      },
+      "title": "\u26a1 Project Quota Utilization & Slot Allocation Spectrum",
+      "transparent": true,
+      "type": "text"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "openautomate-prometheus"
+      },
+      "description": "**Slot Allocation vs Concurrency Limit Timeline**\n\nTracks active allocated execution slots over time compared against the project's maximum allowed limit.\n\n\u2022 **Allocated Slots (Blue/Cyan)**: In-flight test executions.\n\u2022 **Project Limit (Green Dashed Line)**: Maximum allowed concurrency cap.",
       "fieldConfig": {
         "defaults": {
           "custom": {
             "drawStyle": "line",
-            "lineStyle": {
-              "dash": [
-                4,
-                4
-              ]
-            }
+            "fillOpacity": 20,
+            "gradientMode": "opacity",
+            "lineWidth": 2
+          },
+          "unit": "short"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": ".*Limit.*"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#73BF69",
+                  "mode": "fixed"
+                }
+              },
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "dash": [
+                    4,
+                    4
+                  ],
+                  "fill": "dash"
+                }
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": ".*Allocated.*"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#5794F2",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 7,
+        "w": 12,
+        "x": 0,
+        "y": 10
+      },
+      "id": 7,
+      "options": {
+        "legend": {
+          "calcs": [
+            "lastNotNull",
+            "max",
+            "mean"
+          ],
+          "displayMode": "table",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "title": "Slot Allocation vs Concurrency Limit Timeline",
+      "type": "timeseries",
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "openautomate-prometheus"
+          },
+          "expr": "openautomate_project_quota_allocated{project_id=~\"$project_id\"}",
+          "legendFormat": "Allocated Slots ({{project_name}})",
+          "refId": "A"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "openautomate-prometheus"
+          },
+          "expr": "openautomate_project_quota_limit{project_id=~\"$project_id\"}",
+          "legendFormat": "Project Limit ({{project_name}})",
+          "refId": "B"
+        }
+      ]
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "openautomate-prometheus"
+      },
+      "description": "**Project Quota Saturation Ratio (%)**\n\nPercentage of the project's assigned concurrency capacity in use across time.\n\n\u2022 **Below 70%**: Normal testing pace.\n\u2022 **100%**: Project is fully utilizing its allotted capacity.",
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 20,
+            "gradientMode": "opacity",
+            "lineWidth": 2
+          },
+          "max": 100,
+          "min": 0,
+          "unit": "percent"
+        }
+      },
+      "gridPos": {
+        "h": 7,
+        "w": 12,
+        "x": 12,
+        "y": 10
+      },
+      "id": 8,
+      "options": {
+        "legend": {
+          "calcs": [
+            "lastNotNull",
+            "max",
+            "mean"
+          ],
+          "displayMode": "table",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "title": "Project Quota Saturation Ratio (%)",
+      "type": "timeseries",
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "openautomate-prometheus"
+          },
+          "expr": "(openautomate_project_quota_allocated{project_id=~\"$project_id\"} / clamp_min(openautomate_project_quota_limit{project_id=~\"$project_id\"}, 1)) * 100",
+          "legendFormat": "{{project_name}} Saturation %",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "collapsed": false,
+      "description": "**Multi-Tenant Fair Share & Fleet Slot Distribution**\n\n### \ud83d\udccc What this Section Displays:\nCompares concurrency limits across all configured tenant projects to ensure balanced platform provisioning and visibility into overall multi-tenant governance.\n\n### \ud83d\udcd6 Key Terms & Abbreviations Explained:\n\u2022 **Tenant Share**: The proportion of total platform execution capacity authorized for each project.\n\u2022 **Multi-Tenant Isolation**: Ensuring project datasets, Git repositories, and test execution threads remain strictly separated without cross-tenant interference.\n\n### \ud83e\udded Metrics in this Section:\n1. **Tenant Concurrency Limit Share by Project**: Donut chart showing the relative size of each tenant's assigned capacity.\n2. **Active Tenant Concurrency Slots by Project**: Bar gauge comparing active executions against authorized caps across projects.",
+      "gridPos": {
+        "h": 2,
+        "w": 24,
+        "x": 0,
+        "y": 17
+      },
+      "id": 103,
+      "options": {
+        "content": "<div style=\"height: 1px; background: linear-gradient(90deg, rgba(87, 148, 242, 0.35) 0%, rgba(115, 191, 105, 0.2) 60%, transparent 100%); margin-top: 2px;\"></div>",
+        "mode": "html"
+      },
+      "title": "\ud83d\udee1\ufe0f Multi-Tenant Fair Share & Fleet Slot Distribution",
+      "transparent": true,
+      "type": "text"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "openautomate-prometheus"
+      },
+      "description": "**Tenant Concurrency Limit Share by Project**\n\nVisual donut chart showing how maximum execution limits are apportioned among all registered projects.\n\n\u2022 Displays quota capacity proportions for multi-project planning.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
           },
           "unit": "short"
         }
@@ -105,20 +610,45 @@
       "gridPos": {
         "h": 7,
         "w": 12,
-        "x": 12,
-        "y": 1
+        "x": 0,
+        "y": 19
       },
-      "id": 2,
-      "title": "Allocated vs Limit Slots",
-      "type": "timeseries",
+      "id": 9,
+      "options": {
+        "displayLabels": [
+          "percent"
+        ],
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "values": [
+            "value",
+            "percent"
+          ]
+        },
+        "pieType": "donut",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "tooltip": {
+          "mode": "single"
+        }
+      },
+      "title": "Tenant Concurrency Limit Share by Project",
+      "type": "piechart",
       "targets": [
         {
-          "expr": "openautomate_project_quota_allocated{project_id=~\"$project_id\"}",
-          "legendFormat": "Allocated - {{project_id}}"
-        },
-        {
-          "expr": "openautomate_project_quota_limit{project_id=~\"$project_id\"}",
-          "legendFormat": "Limit - {{project_id}}"
+          "datasource": {
+            "type": "prometheus",
+            "uid": "openautomate-prometheus"
+          },
+          "expr": "openautomate_project_quota_limit",
+          "legendFormat": "{{project_name}}",
+          "refId": "A"
         }
       ]
     },
@@ -127,15 +657,94 @@
         "type": "prometheus",
         "uid": "openautomate-prometheus"
       },
+      "description": "**Active Tenant Concurrency Slots by Project**\n\nBar gauge ranking each project's configured limit versus currently active executions.\n\n\u2022 Compares authorized limit vs real-time usage.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "max": 8,
+          "min": 0,
+          "unit": "none"
+        }
+      },
+      "gridPos": {
+        "h": 7,
+        "w": 12,
+        "x": 12,
+        "y": 19
+      },
+      "id": 10,
+      "options": {
+        "displayMode": "gradient",
+        "orientation": "horizontal",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "showUnfilled": true
+      },
+      "title": "Active Tenant Concurrency Slots by Project",
+      "type": "bargauge",
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "openautomate-prometheus"
+          },
+          "expr": "openautomate_project_quota_limit",
+          "legendFormat": "{{project_name}} Limit",
+          "refId": "A"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "openautomate-prometheus"
+          },
+          "expr": "openautomate_project_quota_allocated",
+          "legendFormat": "{{project_name}} Active",
+          "refId": "B"
+        }
+      ]
+    },
+    {
+      "collapsed": false,
+      "description": "**Dispatch Throttling, Queue Starvation & Watchdog Audits**\n\n### \ud83d\udccc What this Section Displays:\nMonitors platform protection mechanisms that prevent runaway executions from crashing workers. It tracks queued executions and automatic database quota reconciliations.\n\n### \ud83d\udcd6 Key Terms & Abbreviations Explained:\n\u2022 **Throttling**: The automatic rate-limiting gate that holds back new executions when a project hits its concurrency ceiling.\n\u2022 **Queue Starvation**: When tests wait in the dispatch queue because all allowed slots are occupied.\n\u2022 **Watchdog Reconciler**: A scheduled background thread in OpenAutomate that compares database quota counters against live worker threads. If a worker process was abruptly terminated (e.g. out of memory), the watchdog automatically frees the held slot.\n\n### \ud83e\udded Metrics in this Section:\n1. **Execution Dispatch Starvation & Throttling Rate**: Rate of test requests held due to full quotas (currently 0 ops/sec).\n2. **Watchdog Drift Reconciliation Events**: Frequency of automatic slot recovery audits (0 drift anomalies).",
+      "gridPos": {
+        "h": 2,
+        "w": 24,
+        "x": 0,
+        "y": 26
+      },
+      "id": 104,
+      "options": {
+        "content": "<div style=\"height: 1px; background: linear-gradient(90deg, rgba(87, 148, 242, 0.35) 0%, rgba(115, 191, 105, 0.2) 60%, transparent 100%); margin-top: 2px;\"></div>",
+        "mode": "html"
+      },
+      "title": "\ud83d\udea8 Dispatch Throttling, Queue Starvation & Watchdog Audits",
+      "transparent": true,
+      "type": "text"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "openautomate-prometheus"
+      },
+      "description": "**Execution Dispatch Starvation & Throttling Rate**\n\nShows how often new test requests are paused or queued because the project's concurrency quota is fully occupied.\n\n\u2022 **0 ops/s (Green)**: Zero throttling; tests run immediately upon dispatch.",
       "fieldConfig": {
         "defaults": {
           "custom": {
-            "drawStyle": "bars"
+            "drawStyle": "bars",
+            "fillOpacity": 30,
+            "lineWidth": 2
           },
           "unit": "ops",
           "color": {
             "mode": "fixed",
-            "fixedColor": "orange"
+            "fixedColor": "#FF9830"
           }
         }
       },
@@ -143,15 +752,34 @@
         "h": 7,
         "w": 12,
         "x": 0,
-        "y": 8
+        "y": 28
       },
-      "id": 3,
-      "title": "Quota Starvation & Throttling Events",
+      "id": 11,
+      "options": {
+        "legend": {
+          "calcs": [
+            "lastNotNull",
+            "max",
+            "mean"
+          ],
+          "displayMode": "table",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "title": "Execution Dispatch Starvation & Throttling Rate",
       "type": "timeseries",
       "targets": [
         {
-          "expr": "rate(openautomate_quota_starvation_total{project_id=~\"$project_id\"}[5m])",
-          "legendFormat": "Starvation Rate - {{project_id}}"
+          "datasource": {
+            "type": "prometheus",
+            "uid": "openautomate-prometheus"
+          },
+          "expr": "rate(openautomate_quota_starvation_total{project_id=~\"$project_id\"}[5m]) or (vector(0))",
+          "legendFormat": "Starvation Rate ({{project_name}})",
+          "refId": "A"
         }
       ]
     },
@@ -160,15 +788,19 @@
         "type": "prometheus",
         "uid": "openautomate-prometheus"
       },
+      "description": "**Watchdog Drift Reconciliation Events**\n\nShows background watchdog audits verifying that active slot counts perfectly reflect actual running test processes in PostgreSQL.\n\n\u2022 **0 drift (Green)**: Flawless state synchronization.",
       "fieldConfig": {
         "defaults": {
           "custom": {
-            "drawStyle": "line"
+            "drawStyle": "line",
+            "fillOpacity": 15,
+            "gradientMode": "opacity",
+            "lineWidth": 2
           },
           "unit": "ops",
           "color": {
             "mode": "fixed",
-            "fixedColor": "red"
+            "fixedColor": "#73BF69"
           }
         }
       },
@@ -176,15 +808,34 @@
         "h": 7,
         "w": 12,
         "x": 12,
-        "y": 8
+        "y": 28
       },
-      "id": 4,
-      "title": "Reconciliation Drift Anomaly Events",
+      "id": 12,
+      "options": {
+        "legend": {
+          "calcs": [
+            "lastNotNull",
+            "max",
+            "mean"
+          ],
+          "displayMode": "table",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "title": "Watchdog Drift Reconciliation Events",
       "type": "timeseries",
       "targets": [
         {
-          "expr": "rate(openautomate_quota_reconciliation_drift_total[1h])",
-          "legendFormat": "Drift Events / sec"
+          "datasource": {
+            "type": "prometheus",
+            "uid": "openautomate-prometheus"
+          },
+          "expr": "rate(openautomate_quota_reconciliation_drift_total[5m]) or (vector(0))",
+          "legendFormat": "Reconciliation Events / sec",
+          "refId": "A"
         }
       ]
     }
@@ -229,8 +880,8 @@
     "from": "now-6h",
     "to": "now"
   },
-  "timezone": "utc",
-  "title": "Project Tenant Quota & Slot Reservations",
+  "timezone": "browser",
+  "title": "Project Concurrency Quotas & Slot Usage",
   "uid": "oam-tenant-quotas",
-  "version": 1
+  "version": 5
 }

@@ -392,11 +392,20 @@ public class RecordedTestCaseImportService {
                 .collect(Collectors.toSet());
         TestCaseValidationResult valResult = validationService.validate(testCase, existingObjectIds);
         if (!valResult.isValid()) {
-            String errorMsg = valResult.getIssues().stream()
+            boolean onlyUnassociatedFileUpload = valResult.getIssues().stream()
                     .filter(i -> i.getSeverity() == ValidationSeverity.ERROR)
-                    .map(ValidationIssue::getMessage)
-                    .collect(Collectors.joining("; "));
-            throw new IllegalArgumentException("Test case validation failed: " + errorMsg);
+                    .allMatch(i -> (i.getField() != null && i.getField().startsWith("parameters.filePath"))
+                            || (i.getMessage() != null && (i.getMessage().contains("File upload step requires") || i.getMessage().contains("Action UPLOAD_FILE requires"))));
+            if (!onlyUnassociatedFileUpload) {
+                String errorMsg = valResult.getIssues().stream()
+                        .filter(i -> i.getSeverity() == ValidationSeverity.ERROR)
+                        .map(ValidationIssue::getMessage)
+                        .collect(Collectors.joining("; "));
+                throw new IllegalArgumentException("Test case validation failed: " + errorMsg);
+            }
+            for (ValidationIssue issue : valResult.getIssues()) {
+                warnings.add(issue.getMessage());
+            }
         }
 
         // 4. Persist TestCase YAML
@@ -1055,6 +1064,15 @@ public class RecordedTestCaseImportService {
                 }
                 if (source.containsKey("unassociated")) {
                     params.put("unassociated", Boolean.parseBoolean(String.valueOf(source.get("unassociated"))));
+                }
+                boolean hasFp = params.containsKey("filePath") && !String.valueOf(params.get("filePath")).isBlank();
+                boolean hasFps = params.containsKey("filePaths") && params.get("filePaths") instanceof List<?> fl && !fl.isEmpty();
+                boolean isClr = Boolean.TRUE.equals(params.get("clear"));
+                if (!hasFp && !hasFps && !isClr) {
+                    params.put("unassociated", true);
+                    if (!params.containsKey("filePath")) {
+                        params.put("filePath", "");
+                    }
                 }
                 break;
 

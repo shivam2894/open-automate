@@ -7,7 +7,7 @@ describe('RabbitMqConsolePage (Phase 08 RabbitMQ Management Console)', () => {
   it('renders header, security badge, and embedded iframe', () => {
     render(<RabbitMqConsolePage />);
     expect(screen.getByText('RabbitMQ Cluster Management')).toBeInTheDocument();
-    expect(screen.getAllByText(/Cluster Administrator/).length).toBeGreaterThan(0);
+    expect(screen.getByText(/Cluster message broker operations/)).toBeInTheDocument();
     expect(screen.getByTitle('RabbitMQ Management Console')).toBeInTheDocument();
     expect(screen.getByText('Open Tab')).toHaveAttribute('href', '/rabbitmq/');
   });

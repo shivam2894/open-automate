@@ -66,7 +66,7 @@ public class StompSubscriptionBarrierManager {
     @Autowired
     public StompSubscriptionBarrierManager(
             ActiveExecutionHeartbeatSweeper sweeper,
-            ExecutionPubSubBridge pubSubBridge,
+            @Lazy ExecutionPubSubBridge pubSubBridge,
             @Lazy @Qualifier("clientOutboundChannel") MessageChannel clientOutboundChannel,
             @Autowired(required = false) @Lazy org.springframework.messaging.simp.broker.SimpleBrokerMessageHandler brokerMessageHandler) {
         this.sweeper = java.util.Objects.requireNonNull(sweeper, "ActiveExecutionHeartbeatSweeper is mandatory for Redis subscription barrier");

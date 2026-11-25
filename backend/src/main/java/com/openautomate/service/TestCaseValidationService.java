@@ -383,7 +383,9 @@ public class TestCaseValidationService {
                         boolean hasUpFp = upFp != null && !String.valueOf(upFp).isBlank();
                         boolean hasUpFps = upFps instanceof List<?> upList && !upList.isEmpty();
 
-                        if (isUnassociated || (recFile != null && !String.valueOf(recFile).isBlank() && !hasUpFp && !hasUpFps)) {
+                        boolean hasFile = hasUpFp || hasUpFps || isClear;
+                        boolean needsAssociation = !hasFile && (isUnassociated || (recFile != null && !String.valueOf(recFile).isBlank()));
+                        if (needsAssociation) {
                             issues.add(ValidationIssue.warning(stepId, stepIndex, "parameters.filePath",
                                     "File upload step requires explicit project resource association before execution"));
                         }
@@ -391,17 +393,15 @@ public class TestCaseValidationService {
                         if (isClear && (hasUpFp || hasUpFps)) {
                             issues.add(ValidationIssue.error(stepId, stepIndex, "parameters",
                                     "Action UPLOAD_FILE parameters are mutually exclusive: specify either 'clear' or 'filePath'/'filePaths', not both"));
-                        } else if (!isClear && !isUnassociated && (recFile == null || String.valueOf(recFile).isBlank())) {
-                            if (!hasUpFp && !hasUpFps && !params.containsKey("filePaths")) {
-                                issues.add(ValidationIssue.error(stepId, stepIndex, "parameters",
-                                        "Action UPLOAD_FILE requires 'filePath', 'filePaths', or 'clear' parameter"));
-                            } else if (hasUpFp && hasUpFps) {
-                                issues.add(ValidationIssue.error(stepId, stepIndex, "parameters",
-                                        "Action UPLOAD_FILE parameters are mutually exclusive: specify either 'filePath' or 'filePaths', not both"));
-                            }
+                        } else if (hasUpFp && hasUpFps) {
+                            issues.add(ValidationIssue.error(stepId, stepIndex, "parameters",
+                                    "Action UPLOAD_FILE parameters are mutually exclusive: specify either 'filePath' or 'filePaths', not both"));
+                        } else if (!isClear && !hasUpFp && !hasUpFps && !needsAssociation) {
+                            issues.add(ValidationIssue.error(stepId, stepIndex, "parameters",
+                                    "Action UPLOAD_FILE requires 'filePath', 'filePaths', or 'clear' parameter"));
                         }
 
-                        if (!isUnassociated && params.containsKey("filePaths") && params.get("filePaths") instanceof List<?> emptyList && emptyList.isEmpty()) {
+                        if (!needsAssociation && params.containsKey("filePaths") && params.get("filePaths") instanceof List<?> emptyList && emptyList.isEmpty()) {
                             issues.add(ValidationIssue.error(stepId, stepIndex, "parameters.filePaths",
                                     "Parameter 'filePaths' must not be empty"));
                         }

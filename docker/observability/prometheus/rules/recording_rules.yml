@@ -479,5 +479,5 @@ groups:
 
       # Rule 19: RabbitMQ Unacknowledged Messages Sum by Queue Type (Label Set: {queue_type})
       - record: openautomate:rabbitmq_queue_messages_unacknowledged:sum_by_type
-        expr: sum by (queue_type) (rabbitmq_queue_messages_unacknowledged)
+        expr: sum by (queue_type) (rabbitmq_queue_messages_unacked)
 

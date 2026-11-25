@@ -278,15 +278,12 @@ public class RichTextFormattingHandler implements AdvancedElementStrategy {
             switch (command) {
                 case "BOLD" -> {
                     page.keyboard().press(primary + "+b");
-                    page.keyboard().press("Control+b");
                 }
                 case "ITALIC" -> {
                     page.keyboard().press(primary + "+i");
-                    page.keyboard().press("Control+i");
                 }
                 case "UNDERLINE" -> {
                     page.keyboard().press(primary + "+u");
-                    page.keyboard().press("Control+u");
                 }
                 default -> {
                     return false;

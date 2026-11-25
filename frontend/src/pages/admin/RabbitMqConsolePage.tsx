@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Layers, ExternalLink, Maximize2, Minimize2, ShieldCheck, RefreshCw } from 'lucide-react';
+import { Layers, ExternalLink, Maximize2, Minimize2, RefreshCw } from 'lucide-react';
 
 const RABBITMQ_CREDS = 'b3BlbmF1dG9tYXRlX3JtcV9hZG1pbjo2S3pSZlFSU0IzREdNOUEwazZjUGx1TVM=';
 
@@ -56,7 +56,7 @@ export const RabbitMqConsolePage: React.FC = () => {
             RabbitMQ Cluster Management
           </h1>
           <p className="text-sm text-muted-foreground mt-1">
-            Cluster broker telemetry, quorum queues, exchange topologies, and in-flight socket statistics.
+            Cluster message broker operations: monitors real-time test execution queues, job dispatching throughput, active worker channel connections, and message consumption across all distributed nodes.
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -87,13 +87,6 @@ export const RabbitMqConsolePage: React.FC = () => {
         </div>
       </div>
 
-      <div className="flex items-center gap-2 px-3 py-2 rounded-lg border border-amber-500/30 bg-amber-500/10 text-amber-300 text-xs">
-        <ShieldCheck className="w-4 h-4 shrink-0 text-amber-400" />
-        <span>
-          Authenticated via internal subrequest <code className="font-mono text-[11px]">/api/v1/auth/verify-dev-admin</code>.
-          Access enforced with <strong className="font-semibold text-white">Cluster Administrator</strong> identity.
-        </span>
-      </div>
 
       <div className="rounded-xl border border-border bg-surface overflow-hidden shadow-sm h-[720px] relative">
         <iframe

@@ -21,6 +21,10 @@ public class ExecutionSummaryResponse {
     private String errorMessage;
     private String claimedByWorker;
     private com.openautomate.model.execution.BrowserEngine browser;
+    private Integer dataIterationIndex;
+    private Integer totalIterations;
+    private String datasetPath;
+    private String parentExecutionId;
 
     public ExecutionSummaryResponse() {
     }
@@ -50,7 +54,53 @@ public class ExecutionSummaryResponse {
         resp.setGitCommitSha(result.getGitCommitSha());
         resp.setClaimedByWorker(result.getClaimedByWorker());
         resp.setBrowser(result.getBrowser());
+        resp.setDataIterationIndex(result.getDataIterationIndex());
+        resp.setTotalIterations(result.getTotalIterations());
+        resp.setDatasetPath(result.getDatasetPath());
+        resp.setParentExecutionId(result.getParentExecutionId());
+
+        if (result.getTotalIterations() != null && result.getTotalIterations() > 0 && result.getDataIterationIndex() == null) {
+            if (result.getChildIterations() != null && !result.getChildIterations().isEmpty()) {
+                long passedIters = result.getChildIterations().stream()
+                        .filter(c -> c.getStatus() == ExecutionStatus.PASSED)
+                        .count();
+                resp.setPassedSteps((int) passedIters);
+                resp.setTotalSteps(result.getTotalIterations());
+            }
+        }
         return resp;
+    }
+
+    public Integer getDataIterationIndex() {
+        return dataIterationIndex;
+    }
+
+    public void setDataIterationIndex(Integer dataIterationIndex) {
+        this.dataIterationIndex = dataIterationIndex;
+    }
+
+    public Integer getTotalIterations() {
+        return totalIterations;
+    }
+
+    public void setTotalIterations(Integer totalIterations) {
+        this.totalIterations = totalIterations;
+    }
+
+    public String getDatasetPath() {
+        return datasetPath;
+    }
+
+    public void setDatasetPath(String datasetPath) {
+        this.datasetPath = datasetPath;
+    }
+
+    public String getParentExecutionId() {
+        return parentExecutionId;
+    }
+
+    public void setParentExecutionId(String parentExecutionId) {
+        this.parentExecutionId = parentExecutionId;
     }
 
     private String gitCommitSha;
