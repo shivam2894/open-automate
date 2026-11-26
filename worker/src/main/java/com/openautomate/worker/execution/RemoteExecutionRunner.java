@@ -533,7 +533,10 @@ public class RemoteExecutionRunner {
             try (BrowserSessionContext sessionContext = new BrowserSessionContext(browserContext, page,
                     assignmentDownloadsDir, executionId, recordVideo)) {
                 activeSessionContextRef.set(sessionContext);
-                long testCaseDeadlineNano = System.nanoTime() + ((long) timeoutMs * 1_000_000L);
+                long overallTestCaseTimeoutMs = Math.min(
+                        Math.max((long) timeoutMs * Math.max(nodes.size(), 10), 300_000L),
+                        3_600_000L);
+                long testCaseDeadlineNano = System.nanoTime() + (overallTestCaseTimeoutMs * 1_000_000L);
                 sessionContext.setTestCaseDeadlineNano(testCaseDeadlineNano);
 
                 int iterationIndex = pkg.getDataIterationIndex() > 0 ? pkg.getDataIterationIndex() : 1;

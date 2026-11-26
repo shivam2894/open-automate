@@ -117,6 +117,14 @@ public class ActionNodeExecutor implements NodeExecutor {
             terminalResult.setStatus(StepExecutionStatus.ERROR);
             terminalResult.setErrorCode("EXECUTION_EXCEPTION");
             terminalResult.setErrorMessage(ex.getMessage());
+            if (flowContext.getStepPostProcessor() != null) {
+                try {
+                    flowContext.getStepPostProcessor().postProcess(interpolatedStep, terminalResult, nodeContext);
+                } catch (Exception postEx) {
+                    log.warn("Post-processor failed after ActionNode exception for '{}' (invocation {}): {}",
+                            actionNode.getId(), invocationId, postEx.getMessage());
+                }
+            }
         } finally {
             if (collector != null) {
                 collector.clearCurrentInvocationContext();
