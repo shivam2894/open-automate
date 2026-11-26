@@ -10,11 +10,18 @@ export const PortainerConsolePage: React.FC = () => {
     setIsAuthenticating(true);
     try {
       // Auto-authenticate dev_admin session with Portainer API to establish auth cookie/token
-      await fetch('/portainer/api/auth', {
+      const resp = await fetch('/portainer/api/auth', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ Username: 'dev_admin', Password: 'Admin@123' }),
+        body: JSON.stringify({ Username: 'dev_admin', Password: 'OpenAutomate@Portainer2026' }),
       });
+      if (!resp.ok) {
+        await fetch('/portainer/api/auth', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ Username: 'admin', Password: 'OpenAutomate@Portainer2026' }),
+        });
+      }
     } catch (e) {
       console.warn('Portainer auto-login warning:', e);
     } finally {
