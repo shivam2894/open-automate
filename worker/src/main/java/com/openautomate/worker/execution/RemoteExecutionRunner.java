@@ -534,7 +534,7 @@ public class RemoteExecutionRunner {
                     assignmentDownloadsDir, executionId, recordVideo)) {
                 activeSessionContextRef.set(sessionContext);
                 long overallTestCaseTimeoutMs = Math.min(
-                        Math.max((long) timeoutMs * Math.max(nodes.size(), 10), 300_000L),
+                        Math.max((long) timeoutMs * Math.max(flowNodes.size(), 10), 300_000L),
                         3_600_000L);
                 long testCaseDeadlineNano = System.nanoTime() + (overallTestCaseTimeoutMs * 1_000_000L);
                 sessionContext.setTestCaseDeadlineNano(testCaseDeadlineNano);
