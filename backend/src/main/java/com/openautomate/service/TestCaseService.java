@@ -6,6 +6,9 @@ import com.openautomate.exception.TestCaseConflictException;
 import com.openautomate.exception.TestCaseNotFoundException;
 import com.openautomate.exception.TestCaseValidationException;
 import com.openautomate.model.*;
+import com.openautomate.model.flow.ActionNode;
+import com.openautomate.model.flow.TestNode;
+import com.openautomate.model.flow.TestNodeTreeWalker;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
@@ -29,6 +32,21 @@ public class TestCaseService {
     private final TestCaseValidationService validationService;
     private final com.openautomate.service.git.GitRepositoryService gitRepositoryService;
     private final com.openautomate.service.auth.ProjectSecurityService securityService;
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private FlowComponentFilesystemService componentFilesystemService;
+
+    private Map<String, com.openautomate.model.flow.FlowComponent> getComponentsById(Path projectPath) {
+        if (componentFilesystemService == null || projectPath == null) {
+            return null;
+        }
+        Map<String, com.openautomate.model.flow.FlowComponent> map = new LinkedHashMap<>();
+        for (com.openautomate.model.flow.FlowComponent c : componentFilesystemService.listAllComponents(projectPath)) {
+            if (c != null && c.getId() != null) {
+                map.put(c.getId(), c);
+            }
+        }
+        return map;
+    }
 
     @org.springframework.beans.factory.annotation.Autowired
     public TestCaseService(ProjectRegistryService registryService,
@@ -78,15 +96,15 @@ public class TestCaseService {
         String testCaseId = UUID.randomUUID().toString();
         String now = Instant.now().toString();
 
-        List<TestStep> steps = mapDtoStepsToModel(request.getSteps());
+        List<TestNode> nodes = sanitizeNodes(request.getNodes());
 
         TestCase testCase = new TestCase();
-        testCase.setSchemaVersion("1.0");
+        testCase.setSchemaVersion("2.0");
         testCase.setId(testCaseId);
         testCase.setName(trimmedName);
         testCase.setDescription(request.getDescription() != null ? request.getDescription().trim() : null);
         testCase.setTags(request.getTags() != null ? cleanTags(request.getTags()) : new ArrayList<>());
-        testCase.setSteps(steps);
+        testCase.setNodes(nodes);
         testCase.setDataProvider(request.getDataProvider());
         testCase.setCreatedAt(now);
         testCase.setUpdatedAt(now);
@@ -186,12 +204,13 @@ public class TestCaseService {
             }
         }
 
-        List<TestStep> updatedSteps = mapDtoStepsToModel(request.getSteps());
+        List<TestNode> updatedNodes = sanitizeNodes(request.getNodes());
 
+        existing.setSchemaVersion("2.0");
         existing.setName(trimmedName);
         existing.setDescription(request.getDescription() != null ? request.getDescription().trim() : null);
         existing.setTags(request.getTags() != null ? cleanTags(request.getTags()) : new ArrayList<>());
-        existing.setSteps(updatedSteps);
+        existing.setNodes(updatedNodes);
         existing.setDataProvider(request.getDataProvider());
         existing.setUpdatedAt(Instant.now().toString());
 
@@ -279,28 +298,16 @@ public class TestCaseService {
         String newId = UUID.randomUUID().toString();
         String now = Instant.now().toString();
 
-        // Deep copy steps with new step IDs
-        List<TestStep> clonedSteps = new ArrayList<>();
-        if (original.getSteps() != null) {
-            int idx = 1;
-            for (TestStep step : original.getSteps()) {
-                TestStep clone = new TestStep();
-                clone.setId("step-" + idx++);
-                clone.setName(step.getName());
-                clone.setAction(step.getAction());
-                clone.setObjectId(step.getObjectId());
-                clone.setParameters(step.getParameters() != null ? new LinkedHashMap<>(step.getParameters()) : new LinkedHashMap<>());
-                clonedSteps.add(clone);
-            }
-        }
+        // Deep copy nodes with new IDs
+        List<TestNode> clonedNodes = deepCloneNodes(original.getNodes(), new int[]{1});
 
         TestCase duplicated = new TestCase();
-        duplicated.setSchemaVersion("1.0");
+        duplicated.setSchemaVersion("2.0");
         duplicated.setId(newId);
         duplicated.setName(desiredName);
         duplicated.setDescription(original.getDescription());
         duplicated.setTags(original.getTags() != null ? new ArrayList<>(original.getTags()) : new ArrayList<>());
-        duplicated.setSteps(clonedSteps);
+        duplicated.setNodes(clonedNodes);
         duplicated.setCreatedAt(now);
         duplicated.setUpdatedAt(now);
 
@@ -334,7 +341,7 @@ public class TestCaseService {
                 .orElseThrow(() -> new TestCaseNotFoundException(projectId, testCaseId));
 
         Set<String> objectIds = getExistingObjectIds(projectPath);
-        return validationService.validate(testCase, objectIds);
+        return validationService.validate(testCase, objectIds, getComponentsById(projectPath));
     }
 
     /**
@@ -345,35 +352,53 @@ public class TestCaseService {
         Path projectPath = resolveProjectPath(projectId);
 
         TestCase draft = new TestCase();
-        draft.setSchemaVersion("1.0");
+        draft.setSchemaVersion("2.0");
         draft.setName(request.getName());
         draft.setDescription(request.getDescription());
         draft.setTags(request.getTags());
-        draft.setSteps(mapDtoStepsToModel(request.getSteps()));
+        draft.setNodes(sanitizeNodes(request.getNodes()));
 
         Set<String> objectIds = getExistingObjectIds(projectPath);
-        return validationService.validate(draft, objectIds);
+        return validationService.validate(draft, objectIds, getComponentsById(projectPath));
     }
 
     // --- Helpers ---
 
-    private List<TestStep> mapDtoStepsToModel(List<TestStepDto> dtos) {
-        if (dtos == null) {
+    private List<TestNode> sanitizeNodes(List<TestNode> rawNodes) {
+        if (rawNodes == null) {
             return new ArrayList<>();
         }
-        List<TestStep> steps = new ArrayList<>();
-        for (int i = 0; i < dtos.size(); i++) {
-            TestStepDto dto = dtos.get(i);
-            String stepId = (dto.getId() != null && !dto.getId().isBlank()) ? dto.getId() : "step-" + (i + 1);
-            steps.add(new TestStep(
-                    stepId,
-                    dto.getName() != null ? dto.getName().trim() : null,
-                    dto.getAction(),
-                    dto.getObjectId() != null ? dto.getObjectId().trim() : null,
-                    dto.getParameters()
-            ));
+        int[] seq = {1};
+        return deepCloneNodes(rawNodes, seq);
+    }
+
+    private List<TestNode> deepCloneNodes(List<TestNode> sourceNodes, int[] seqCounter) {
+        if (sourceNodes == null) {
+            return new ArrayList<>();
         }
-        return steps;
+        List<TestNode> result = new ArrayList<>();
+        for (TestNode node : sourceNodes) {
+            if (node == null) continue;
+            if (node instanceof ActionNode src) {
+                int idx = seqCounter[0]++;
+                String nodeId = (src.getId() != null && !src.getId().isBlank()) ? src.getId().trim() : ("node-" + idx);
+                ActionNode copy = new ActionNode(
+                        nodeId,
+                        src.getName() != null ? src.getName().trim() : null,
+                        src.getAction(),
+                        src.getObjectId() != null ? src.getObjectId().trim() : null,
+                        src.getParameters()
+                );
+                copy.setDescription(src.getDescription());
+                copy.setDisabled(src.isDisabled());
+                copy.setSensitiveParameterKeys(src.getSensitiveParameterKeys());
+                copy.setNonSensitiveParameterKeys(src.getNonSensitiveParameterKeys());
+                result.add(copy);
+            } else {
+                result.add(node);
+            }
+        }
+        return result;
     }
 
     private List<String> cleanTags(List<String> raw) {
@@ -406,19 +431,17 @@ public class TestCaseService {
         boolean isValid = false;
         try {
             boolean hasUnassociatedUpload = false;
-            if (tc.getSteps() != null) {
-                for (TestStep step : tc.getSteps()) {
-                    if (step.getAction() == com.openautomate.model.ActionType.UPLOAD_FILE) {
-                        Map<String, Object> p = step.getParameters() != null ? step.getParameters() : Collections.emptyMap();
-                        boolean isClear = Boolean.parseBoolean(String.valueOf(p.get("clear")));
-                        Object upFp = p.get("filePath");
-                        Object upFps = p.get("filePaths");
-                        boolean hasUpFp = upFp != null && !String.valueOf(upFp).isBlank();
-                        boolean hasUpFps = upFps instanceof List<?> upList && !upList.isEmpty();
-                        if (!isClear && (!hasUpFp && !hasUpFps)) {
-                            hasUnassociatedUpload = true;
-                            break;
-                        }
+            for (ActionNode step : TestNodeTreeWalker.collectActionNodes(tc.getNodes())) {
+                if (step.getAction() == com.openautomate.model.ActionType.UPLOAD_FILE) {
+                    Map<String, Object> p = step.getParameters() != null ? step.getParameters() : Collections.emptyMap();
+                    boolean isClear = Boolean.parseBoolean(String.valueOf(p.get("clear")));
+                    Object upFp = p.get("filePath");
+                    Object upFps = p.get("filePaths");
+                    boolean hasUpFp = upFp != null && !String.valueOf(upFp).isBlank();
+                    boolean hasUpFps = upFps instanceof List<?> upList && !upList.isEmpty();
+                    if (!isClear && (!hasUpFp && !hasUpFps)) {
+                        hasUnassociatedUpload = true;
+                        break;
                     }
                 }
             }
@@ -426,12 +449,15 @@ public class TestCaseService {
         } catch (Exception e) {
             log.warn("Failed to validate test case {} for summary view: {}", tc.getId(), e.getMessage());
         }
+        int actionCount = TestNodeTreeWalker.countActionNodes(tc.getNodes());
+        int totalNodes = TestNodeTreeWalker.countTotalNodes(tc.getNodes());
         return new TestCaseSummaryResponse(
                 tc.getId(),
                 tc.getName(),
                 tc.getDescription(),
                 tc.getTags(),
-                tc.getSteps() != null ? tc.getSteps().size() : 0,
+                actionCount,
+                totalNodes,
                 tc.getCreatedAt(),
                 tc.getUpdatedAt(),
                 isValid
@@ -439,25 +465,13 @@ public class TestCaseService {
     }
 
     private TestCaseResponse toResponse(TestCase tc) {
-        List<TestStepDto> stepDtos = new ArrayList<>();
-        if (tc.getSteps() != null) {
-            for (TestStep step : tc.getSteps()) {
-                stepDtos.add(new TestStepDto(
-                        step.getId(),
-                        step.getName(),
-                        step.getAction(),
-                        step.getObjectId(),
-                        step.getParameters()
-                ));
-            }
-        }
         TestCaseResponse res = new TestCaseResponse(
-                tc.getSchemaVersion(),
+                tc.getSchemaVersion() != null ? tc.getSchemaVersion() : "2.0",
                 tc.getId(),
                 tc.getName(),
                 tc.getDescription(),
                 tc.getTags(),
-                stepDtos,
+                tc.getNodes(),
                 tc.getCreatedAt(),
                 tc.getUpdatedAt()
         );

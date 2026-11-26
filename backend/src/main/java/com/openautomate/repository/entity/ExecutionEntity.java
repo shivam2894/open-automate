@@ -50,6 +50,9 @@ public class ExecutionEntity {
     @Column(name = "failed_step_index")
     private Integer failedStepIndex;
 
+    @Column(name = "failed_invocation_id", length = 64)
+    private String failedInvocationId;
+
     @Column(name = "error_message", columnDefinition = "TEXT")
     private String errorMessage;
 
@@ -142,13 +145,21 @@ public class ExecutionEntity {
     private String parentExecutionId;
 
     @OneToMany(mappedBy = "execution", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
-    @OrderBy("stepIndex ASC")
+    @OrderBy("executionSeq ASC")
     private List<StepExecutionResultEntity> stepResults = new ArrayList<>();
 
     @OneToMany(mappedBy = "execution", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
     private Set<ExecutionArtifactEntity> artifacts = new LinkedHashSet<>();
 
     public ExecutionEntity() {
+    }
+
+    public String getFailedInvocationId() {
+        return failedInvocationId;
+    }
+
+    public void setFailedInvocationId(String failedInvocationId) {
+        this.failedInvocationId = failedInvocationId;
     }
 
     public static ExecutionEntity fromModel(ExecutionResult model, ProjectEntity project) {
@@ -173,6 +184,7 @@ public class ExecutionEntity {
         entity.setDurationMs(model.getDurationMs());
         entity.setTotalSteps(model.getTotalSteps());
         entity.setFailedStepIndex(model.getFailedStepIndex());
+        entity.setFailedInvocationId(model.getFailedInvocationId());
         entity.setErrorMessage(model.getErrorMessage());
 
         if (model.getFailureDetails() != null) {
@@ -217,6 +229,7 @@ public class ExecutionEntity {
         this.durationMs = model.getDurationMs();
         this.totalSteps = model.getTotalSteps();
         this.failedStepIndex = model.getFailedStepIndex();
+        this.failedInvocationId = model.getFailedInvocationId();
         this.errorMessage = model.getErrorMessage();
 
         if (model.getFailureDetails() != null) {
@@ -288,6 +301,7 @@ public class ExecutionEntity {
         model.setDurationMs(this.durationMs);
         model.setTotalSteps(this.totalSteps);
         model.setFailedStepIndex(this.failedStepIndex);
+        model.setFailedInvocationId(this.failedInvocationId);
         model.setErrorMessage(this.errorMessage);
         model.setCancellationRequestedAt(this.cancellationRequestedAt);
         model.setCancellationReason(this.cancellationReason);
@@ -330,22 +344,24 @@ public class ExecutionEntity {
         model.setJsonReportPath(this.jsonReportPath);
         model.setHtmlReportPath(this.htmlReportPath);
 
-        // Map step results - deduplicate by keeping highest claimGeneration per
-        // (dataIterationIndex, stepIndex)
+        // Map step results - deduplicate by keeping highest claimGeneration and invocationRevision per (dataIterationIndex, executionSeq)
         try {
             if (this.stepResults != null && org.hibernate.Hibernate.isInitialized(this.stepResults)) {
                 Map<String, StepExecutionResultEntity> latestStepsByKey = new LinkedHashMap<>();
                 for (StepExecutionResultEntity stepEntity : this.stepResults) {
                     int iter = stepEntity.getDataIterationIndex();
-                    int stepIdx = stepEntity.getStepIndex();
-                    String key = iter + ":" + stepIdx;
+                    int seq = stepEntity.getExecutionSeq() > 0 ? stepEntity.getExecutionSeq() : stepEntity.getStepIndex();
+                    String key = iter + ":" + seq;
                     StepExecutionResultEntity existing = latestStepsByKey.get(key);
-                    if (existing == null || stepEntity.getClaimGeneration() > existing.getClaimGeneration()) {
+                    if (existing == null
+                            || stepEntity.getClaimGeneration() > existing.getClaimGeneration()
+                            || (stepEntity.getClaimGeneration() == existing.getClaimGeneration()
+                                && stepEntity.getInvocationRevision() > existing.getInvocationRevision())) {
                         latestStepsByKey.put(key, stepEntity);
                     }
                 }
                 List<StepExecutionResult> steps = latestStepsByKey.values().stream()
-                        .sorted(Comparator.comparingInt(StepExecutionResultEntity::getStepIndex))
+                        .sorted(Comparator.comparingInt(s -> s.getExecutionSeq() > 0 ? s.getExecutionSeq() : s.getStepIndex()))
                         .map(StepExecutionResultEntity::toModel)
                         .collect(Collectors.toList());
                 model.setStepResults(steps);

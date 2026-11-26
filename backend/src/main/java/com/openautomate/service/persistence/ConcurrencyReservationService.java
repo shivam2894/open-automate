@@ -41,6 +41,8 @@ public class ConcurrencyReservationService {
     @Lazy
     @Autowired(required = false)
     private ConcurrencyReservationService self;
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.openautomate.service.telemetry.PlatformExecutionMetricsService platformExecutionMetricsService;
 
     public ConcurrencyReservationService(JdbcTemplate jdbcTemplate,
                                          ConcurrencyReservationJpaRepository reservationRepository,
@@ -159,6 +161,9 @@ public class ConcurrencyReservationService {
               AND q.allocated_executions != a.actual_active
         """);
 
+        if (updated > 0 && platformExecutionMetricsService != null) {
+            platformExecutionMetricsService.recordQuotaReconciliationDrift(updated);
+        }
         log.info("Zero-Active-Safe Quota Reconciliation completed: {} project quotas updated", updated);
     }
 

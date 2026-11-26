@@ -48,6 +48,9 @@ public class ExecutionArtifactEntity {
     @Column(name = "step_index")
     private Integer stepIndex;
 
+    @Column(name = "invocation_id", length = 64)
+    private String invocationId;
+
     @Enumerated(EnumType.STRING)
     @Column(name = "screenshot_phase", length = 32)
     private ScreenshotPhase screenshotPhase;
@@ -101,6 +104,7 @@ public class ExecutionArtifactEntity {
         entity.setFileSizeBytes(screenshot.getFileSizeBytes());
         entity.setSha256Hash(screenshot.getSha256Hash());
         entity.setStepIndex(screenshot.getStepIndex());
+        entity.setInvocationId(screenshot.getInvocationId());
         entity.setScreenshotPhase(screenshot.getPhase());
         entity.setCapturedAt(screenshot.getCapturedAt() != null ? screenshot.getCapturedAt() : Instant.now());
         entity.setClaimGeneration(parent != null ? parent.getClaimGeneration() : 1L);
@@ -152,6 +156,7 @@ public class ExecutionArtifactEntity {
         entity.setFileSizeBytes(download.getFileSizeBytes());
         entity.setSha256Hash(download.getSha256Hash());
         entity.setStepIndex(download.getStepIndex());
+        entity.setInvocationId(download.getInvocationId());
         entity.setCapturedAt(download.getCapturedAt() != null ? download.getCapturedAt() : Instant.now());
         entity.setClaimGeneration(parent != null ? parent.getClaimGeneration() : 1L);
         entity.setUploadStatus("COMPLETED");
@@ -246,6 +251,14 @@ public class ExecutionArtifactEntity {
 
     public void setId(String id) {
         this.id = id;
+    }
+
+    public String getInvocationId() {
+        return invocationId;
+    }
+
+    public void setInvocationId(String invocationId) {
+        this.invocationId = invocationId;
     }
 
     public ExecutionEntity getExecution() {

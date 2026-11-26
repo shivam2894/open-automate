@@ -145,6 +145,30 @@ class VariableInterpolatorTest {
 
         java.util.Set<String> extracted = VariableInterpolator.extractVariableNames(java.util.List.of(s1, s2, s3));
         assertThat(extracted).containsExactlyInAnyOrder("username", "password", "tenant", "env");
+
+        com.openautomate.model.flow.ActionNode n1 = new com.openautomate.model.flow.ActionNode(
+                "n1", "Set User", com.openautomate.model.ActionType.SET_TEXT, "obj", Map.of("text", "${username}"));
+        com.openautomate.model.flow.ActionNode n2 = new com.openautomate.model.flow.ActionNode(
+                "n2", "Set Pass", com.openautomate.model.ActionType.SET_TEXT, "obj", Map.of("text", "{password}"));
+        com.openautomate.model.flow.ConditionClause clause = new com.openautomate.model.flow.ConditionClause();
+        clause.setVariableName("flag");
+        clause.setExpectedValue("${expectedFlag}");
+        com.openautomate.model.flow.ConditionGroup group = new com.openautomate.model.flow.ConditionGroup();
+        group.setOperator(com.openautomate.model.flow.LogicalOperator.AND);
+        group.setClauses(java.util.List.of(clause));
+        com.openautomate.model.flow.ConditionalBranch branch = new com.openautomate.model.flow.ConditionalBranch();
+        branch.setBranchKey("THEN");
+        branch.setCondition(group);
+        branch.setNodes(java.util.List.of(new com.openautomate.model.flow.ActionNode(
+                "n3", "Open", com.openautomate.model.ActionType.OPEN_URL, null,
+                Map.of("url", "https://example.com/{data.tenant}/${env}"))));
+        com.openautomate.model.flow.ConditionalNode cond = new com.openautomate.model.flow.ConditionalNode();
+        cond.setId("c1");
+        cond.setName("Branch");
+        cond.setBranches(java.util.List.of(branch));
+
+        java.util.Set<String> fromNodes = VariableInterpolator.extractVariableNamesFromNodes(java.util.List.of(n1, n2, cond));
+        assertThat(fromNodes).containsExactlyInAnyOrder("username", "password", "expectedFlag", "flag", "tenant", "env");
     }
 
     @Test

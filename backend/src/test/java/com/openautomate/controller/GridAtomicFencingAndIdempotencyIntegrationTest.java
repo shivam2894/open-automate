@@ -672,20 +672,20 @@ class GridAtomicFencingAndIdempotencyIntegrationTest {
 
         // Direct insert 1
         jdbcTemplate.update("""
-            INSERT INTO step_execution_results (id, execution_id, claim_generation, data_iteration_index, step_index, step_name, action, status)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+            INSERT INTO step_execution_results (invocation_id, execution_id, claim_generation, data_iteration_index, execution_seq, step_index, authored_node_id, step_name, action, status)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
-                id1, testExecutionId, 2L, 1, 99, "Direct Step", "CLICK", "PASSED"
+                id1, testExecutionId, 2L, 1, 99, 99, "node-99", "Direct Step", "CLICK", "PASSED"
         );
 
-        // Direct duplicate insert with different id but same (execution_id, claim_generation, data_iteration_index, step_index)
+        // Direct duplicate insert with different invocation_id but same (execution_id, claim_generation, data_iteration_index, execution_seq)
         org.junit.jupiter.api.Assertions.assertThrows(
                 DataIntegrityViolationException.class,
                 () -> jdbcTemplate.update("""
-                INSERT INTO step_execution_results (id, execution_id, claim_generation, data_iteration_index, step_index, step_name, action, status)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                INSERT INTO step_execution_results (invocation_id, execution_id, claim_generation, data_iteration_index, execution_seq, step_index, authored_node_id, step_name, action, status)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
-                        id2, testExecutionId, 2L, 1, 99, "Direct Step Duplicate", "CLICK", "PASSED"
+                        id2, testExecutionId, 2L, 1, 99, 99, "node-99", "Direct Step Duplicate", "CLICK", "PASSED"
                 )
         );
     }

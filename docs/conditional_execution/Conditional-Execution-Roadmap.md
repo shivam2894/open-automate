@@ -1,41 +1,40 @@
-# OpenAutomate — Conditional Execution Capability: Scope Definition & Phased Implementation Roadmap
+# OpenAutomate — Conditional Execution Capability: Corrected Clean-Slate Roadmap (Phases 1–9)
 
-> **Status:** Scope Definition & Phased Roadmap Only (No Code Implemented)  
-> **Scope Boundary:** Excludes native JavaScript dialog capture (`window.alert()`, `window.confirm()`, `window.prompt()`) and Chrome extension Web Recorder dialog capture changes.  
-> **Target Location:** `docs/conditional_execution/Conditional-Execution-Roadmap.md`  
-> **Companion Document:** [Conditional-Execution-Architecture-Assessment.md](./Conditional-Execution-Architecture-Assessment.md)
-
----
-
-## 1. Complete Initiative Scope Mapping
-
-| Domain | Included Capabilities Across Full Initiative | Target Phase |
-|---|---|---|
-| **A. Basic Conditional Branching** | `IF` / `ELSE IF` / `ELSE` / `END IF` semantics via structured block containers, nested blocks (up to depth 5), exclusive single-branch execution, continuation after block, structural validation | Phases 1, 2, 3 |
-| **B. Runtime Condition Evaluation** | Element exists/not exists, visible/hidden, enabled/disabled, text equals/contains/regex, attribute equals/contains, input value equals, URL/title/page-state, runtime variable comparison | Phases 1, 2, 4 |
-| **C. Dynamic & Optional UI Handling** | Optional cookie banners, onboarding modals, role-dependent flows, optional `ELSE` omission, `ELEMENT_EXISTS` / `ELEMENT_VISIBLE` tri-safe checks (`count == 0` -> `false`), optional `waitTimeoutMs` | Phases 2, 5 |
-| **D. Wait & Timeout Integration** | `WAIT_UNTIL` predicate checks integrated into conditions, configurable short wait grace windows on `IF`, deadline enforcement (`testCaseDeadlineNano`) | Phase 5 |
-| **E. Loops & Iteration** | Bounded `WHILE`, `REPEAT_UNTIL`, `FOR_EACH` (over lists/table rows/elements), `BREAK`, `CONTINUE`, strict `maxIterations` circuit breakers, DB telemetry identity evolution | Phase 6 |
-| **F. Variables & Expressions** | Scoped runtime variables (`SET_VARIABLE`), DOM capture (`GET_TEXT`, `GET_ATTRIBUTE`, `GET_VALUE`, `COUNT_ELEMENTS`), compound boolean logic (`AND`/`OR`/`NOT`/grouping), typed string/number/boolean comparisons | Phase 4 |
-| **G. Data-Driven Integration** | Conditional branches driven by `${data.var}` / `${var}` dataset columns, strict per-row variable scope isolation in parallel Grid Workers | Phase 4 |
-| **H. Failure Handling & Recovery** | `TRY` / `CATCH` / `FINALLY` recovery blocks, bounded retry-step/retry-block policies, soft/optional assertions (`continueOnFailure`), diagnostic capture without masking fatal infrastructure errors | Phase 5 |
-| **I. Authoring, Reusability & Visualization** | Visual nested block editor in `TestCaseEditor.tsx`, YAML/JSON import-export round-trip, hierarchical execution & branch visualization in `ExecutionResultsModal.tsx`, parameterized reusable components/keywords | Phases 3, 7, 8 |
-| **Explicit Exclusion** | **Native JS Dialog Recording (`alert`/`confirm`/`prompt`)** — Chrome extension & Web Recorder dialog interception are explicitly out of scope for this initiative | Excluded |
+> **Status:** Revised Architecture & Roadmap Only (No Source Code Modified, No DB Container Reset Executed)  
+> **Scope Boundary:** Excludes native JavaScript dialog capture (`window.alert()`, `window.confirm()`, `window.prompt()`) and Web Recorder extension dialog capture.  
+> **Companion Documents:**  
+> - [Conditional-Execution-Architecture-Assessment.md](./Conditional-Execution-Architecture-Assessment.md)  
+> - [Conditional-Execution-Greenfield-Design-Decisions.md](./Conditional-Execution-Greenfield-Design-Decisions.md)  
+> - [Legacy-Flyway-V1-V18-History.md](./Legacy-Flyway-V1-V18-History.md)
 
 ---
 
-## 2. Phase Dependency Graph
+## 1. Fresh Database Initialization Sequence
+
+All existing AlmaLinux PostgreSQL data is disposable and will be recreated manually prior to / alongside Phase 1 deployment:
+1. Manually stop & delete old PostgreSQL container and persistent volume data.
+2. Create fresh PostgreSQL container, empty database, and user.
+3. At the start of Phase 1 implementation, ensure `backend/src/main/resources/db/migration/` contains **exclusively** one consolidated `V1__init_openautomate_platform.sql` (replacing old `V1` and removing `V2`–`V18` from the active Flyway classpath; legacy history remains in Git and [Legacy-Flyway-V1-V18-History.md](./Legacy-Flyway-V1-V18-History.md)).
+4. Start Spring Boot Control Plane (`ddl-auto=validate`, Flyway enabled loading `V1__init_openautomate_platform.sql`).
+5. Flyway initializes schema from `V1`; Hibernate validates entity mappings; application boots cleanly.
+
+*(No dual migrations, historical data backfills, duplicate active SQL chains, multi-env coordination scripts, or startup drop logic exist in application code.)*
+
+---
+
+## 2. Roadmap Dependency Graph
 
 ```mermaid
 flowchart TD
-    P1["Phase 1: Core Flow Engine, AST Schema 2.0 & Condition Contracts"]
-    P2["Phase 2: Runtime Condition Evaluator & Basic IF / ELSE Execution Parity"]
-    P3["Phase 3: Visual Nested Block Authoring UI & YAML Round-Trip"]
-    P4["Phase 4: Runtime Variables, Compound Expressions & Data-Driven Isolation"]
-    P5["Phase 5: Wait-Integrated Conditions, Retries & Try/Catch Recovery"]
-    P6["Phase 6: Bounded Loops (WHILE / FOR_EACH), Break/Continue & Telemetry Migration"]
-    P7["Phase 7: Reusable Parameterized Components with Conditional Flows"]
-    P8["Phase 8: Hierarchical Branch Visualization, Trace Correlation & Reporting"]
+    P1["Phase 1: Consolidated V1 DB, Canonical TestNode Model, FlowExecutionEngine & Usable Sequential UI"]
+    P2["Phase 2: ConditionEvaluator, Tri-State Error Semantics & IF / ELSE IF / ELSE Parity"]
+    P3["Phase 3: Visual Hierarchical Block Editor, Drag/Nesting & Tree Results Explorer"]
+    P4["Phase 4: Runtime Variables, Value Capture, Compound Conditions & Data-Driven Isolation"]
+    P5["Phase 5: WAIT_UNTIL Conditions, Bounded Retries & TRY / CATCH / FINALLY Recovery"]
+    P6["Phase 6: Bounded Loops (WHILE / REPEAT_UNTIL / FOR_EACH) & BREAK / CONTINUE"]
+    P7["Phase 7: Parameterized Reusable Components (CALL_COMPONENT)"]
+    P8["Phase 8: Trace, Video, Screenshot & Hierarchical Execution Report Correlation"]
+    P9["Phase 9: Telemetry Observability & Grafana Dashboard Reconciliation"]
 
     P1 --> P2
     P2 --> P3
@@ -50,277 +49,192 @@ flowchart TD
     P2 --> P8
     P3 --> P8
     P6 --> P8
+    P7 --> P8
+    P1 --> P9
+    P6 --> P9
+    P8 --> P9
 ```
 
+**Dependency Ordering Notes:**
+- **Phase 1 -> Phase 9 (via Phase 6 & Phase 8):** Prometheus/Grafana reconciliation is placed at **Phase 9** once the invocation-centric schema, conditional skips (`BRANCH_NOT_TAKEN`), loop iterations, retries, and correlation fields have stabilized so dashboards and `PlaywrightStepMetricsService` metrics match the final telemetry model cleanly without intermediate metric churn.
+- **Phase 3 & Phase 4 Can Proceed Incrementally After Phase 2:** Visual tree authoring (Phase 3) and variable/expression runtime (Phase 4) share Phase 2 as their hard prerequisite; Phase 4's compound condition UI extends Phase 3's editor cleanly.
+
 ---
 
-## 3. Detailed Phased Roadmap
+## 3. Detailed Phased Plan (Phases 1–9)
 
 ---
 
-### Phase 1: Shared Flow Engine, Structured AST Schema `2.0`, & Validation Foundation
+### Phase 1: Consolidated V1 Baseline, Canonical `TestNode` Model, Shared `FlowExecutionEngine` & Sequential ActionNode UI
 
-- **Phase ID & Title:** Phase 1 — Core Flow Engine, AST Schema `2.0`, & Condition Contracts
-- **Objective:** Replace duplicated flat step loops with a shared `execution-core` flow orchestrator and establish the backward-compatible structured AST and condition schema before adding runtime predicates or UI builders.
-- **Exact Scope:**
-  - Extract linear step-loop orchestration from `ExecutionService` and `RemoteExecutionRunner` into a shared `FlowExecutionEngine` in `execution-core` (zero behavioral change for existing `1.0` tests).
-  - Extend `TestStep`, `TestStepDto`, `TestCasePayloadDto`, and `TestStepPayloadDto` with backward-compatible branch fields (`branches` / `thenSteps` / `elseSteps` / `conditionGroup`) and `IF_BLOCK` `ActionType` metadata ($\le 32$ chars).
-  - Introduce `TestStepTreeWalker` to recursively traverse steps for validation, variable extraction, and object repository packaging.
-  - Upgrade `TestCaseValidationService` to accept `schemaVersion` `"1.0"` and `"2.0"` with recursive validation and nesting depth limit enforcement (`MAX_NESTING_DEPTH = 5`).
-- **Included Capabilities:** Architectural parity refactor, Schema `2.0` AST & Condition DTO contracts, recursive tree walker, recursive validation, Grid Worker payload serialization of tree steps.
-- **Excluded Capabilities:** Live Playwright DOM condition evaluation, `TestCaseEditor` nested UI controls, loops, retries, `SET_VARIABLE`, `TRY`/`CATCH`.
-- **Dependencies:** None (Entry Phase).
-- **Backend Changes Required:**
-  - Update `TestCase.java`, `TestStepDto.java`, `TestCaseService.java` mapping.
-  - Update `TestCaseValidationService.java` (`"1.0"` & `"2.0"` support, recursive branch & depth validation, unique step ID check across entire tree).
-  - Update `ExecutionService.runExecutionOnPage` to delegate loop iteration to `FlowExecutionEngine`; update `mapTestCaseToPayload` and `mapObjectsToPayload` to use `TestStepTreeWalker`.
-- **Execution Core Changes Required:**
-  - Add `FlowExecutionEngine`, `FlowStepCallbacks`, `TestStepTreeWalker`, `ConditionGroup`, `ConditionClause`, `ConditionType`, `ConditionOperator`, and `ConditionEvaluationResult` (`TRUE`/`FALSE`/`EVALUATION_ERROR`).
-  - Update `TestStep`, `ActionType` (`IF_BLOCK`), `TestStepPayloadDto`, `VariableInterpolator.extractVariableNames` (recursive walk), and `StepExecutionResult` optional branch/path metadata.
-- **Worker Changes Required:**
-  - Refactor `RemoteExecutionRunner.executeAssignmentInternal` loop to invoke `FlowExecutionEngine` with Grid streaming/heartbeat callbacks.
-- **Frontend / Test Case Editor Changes Required:** None in Phase 1 (backend/core parity and contract lock-in first; schema `"1.0"` tests unaffected).
-- **Data Model / Persistence Changes:** YAML AST fields in `<project>/tests/<id>.yaml` (`@JsonInclude(NON_NULL)` keeps `"1.0"` files clean). No SQL migration required yet.
-- **Validation & Backward Compatibility Considerations:** All existing `"1.0"` YAML test cases must deserialize, validate, execute locally, and execute on Grid Workers identically with zero schema migration needed.
-- **Testing & Verification Strategy:**
-  - `ExecutionCoreParityTest` parity suite verifying identical step results between `ExecutionService` and `RemoteExecutionRunner` on `"1.0"` tests.
-  - Unit tests for `TestCaseValidationService` (`"1.0"`, `"2.0"`, duplicate nested step IDs, nesting depth > 5 rejected), `TestStepTreeWalker`, `VariableInterpolator`, and Jackson YAML round-trip serialization.
+- **Objective:** Establish the complete clean-slate foundation across database, `execution-core`, backend, worker, and frontend while activating sequential `ActionNode` execution end-to-end (including Distributed Grid execution and live streaming UI).
+- **Dependencies:** None (Entry Phase; requires manual fresh PostgreSQL DB before boot).
+- **Backend Deliverables:**
+  - Replace `TestCase` (`steps`) / `TestStep` / `TestStepDto` with canonical hierarchical `TestCase` (`nodes: List<TestNode>`), polymorphic `TestNode` subtypes, and recursive `TestNodeTreeWalker`.
+  - Replace old active `V1` and delete `V2`–`V18` from `backend/src/main/resources/db/migration/` so no duplicate legacy SQL files or secondary chains remain in the active Flyway classpath (retaining `Legacy-Flyway-V1-V18-History.md` as historical documentation only); replace `TestCaseValidationService` with recursive node validator; update `TestCaseService`, `TestCaseFilesystemService`, and `RecordedTestCaseImportService` (keeping native JS dialog exclusion).
+  - Replace linear `ExecutionService.runExecutionOnPage` loop with call to `FlowExecutionEngine`; update `mapTestCaseToPayload` & `mapObjectsToPayload` recursively via `TestNodeTreeWalker`.
+  - Replace `StepExecutionResultEntity`, `StepExecutionResultJpaRepository`, and `ExecutionDispatchService` `(execution_id, step_index)` lookup with `invocation_id` + `invocation_revision` + `last_event_id` lifecycle ingestion: claim-generation fencing check, valid lifecycle progressions (`QUEUED`/`PENDING` -> `RUNNING`/`STARTED` -> terminal `PASSED`/`FAILED`/`SKIPPED`/`CANCELLED`/`ERROR`), exact duplicate no-op (`200 OK`), stale out-of-order rejection/ignore without state regression, and `409 CONFLICT` on conflicting terminal updates.
+  - Update `ExecutionEntity`, `ExecutionArtifactEntity`, `ExecutionResponse`, `StepExecutionResponse`, `ExecutionStepSyncResponseDto`, and `ExecutionReportExporter` for invocation-centric fields.
+- **Execution Core Deliverables:**
+  - Implement `FlowExecutionEngine`, `FlowExecutionContext`, `ExecutionVariableStack` (wrapping env + immutable row variables with runtime push/pop interfaces), `ExecutionGuard` (cancel/fence/deadline), `NodeExecutor` registry, `ActionNodeExecutor` (wrapping `StepExecutor`), `FlowControlSignal`, and `FlowTelemetrySink` (emitting monotonic `invocation_revision` + `event_id` per telemetry update).
+  - Reserve typed AST contracts & interfaces for `ConditionalNode`, `LoopNode`, `LoopControlNode`, `TryCatchNode`, `RetryNode`, `VariableNode`, `WaitNode`, `CallComponentNode`, `ConditionGroup`, `ConditionClause`, `ConditionEvaluator`, and `ComponentResolver` (failing with `UNSUPPORTED_NODE_TYPE` if invoked prior to their activation phases).
+  - Replace flat `TestCasePayloadDto` / `TestStepPayloadDto` in `ExecutionAssignmentPackage` with hierarchical `FlowNodePayloadDto` trees + recursive `testObjects`.
+- **Worker/Grid Parity:** Replace `RemoteExecutionRunner.executeAssignmentInternal` linear `for` loop with `FlowExecutionEngine` wired to Worker heartbeat, fencing, cancellation, and `invocation_id` + `invocation_revision` + `event_id` progress streaming.
+- **Database / Schema Deliverables:**
+  - Single consolidated `backend/src/main/resources/db/migration/V1__init_openautomate_platform.sql` (**only** migration file in active Flyway classpath; `V2`–`V18` removed) incorporating valid `V1`–`V18` structures + invocation-centric `step_execution_results` (`invocation_id` PK, `invocation_revision`, `last_event_id`, `authored_node_id`, `parent_invocation_id ON DELETE SET NULL`, `execution_path`, `execution_seq`, `node_type`, `action VARCHAR(64)`, `uq_invocation_exec_seq`) + `step_locator_attempts` FK + `execution_artifacts.invocation_id ON DELETE SET NULL` + `executions` summary updates (`total_authored_nodes`, `total_invocations`, `failed_invocation_id`).
+- **Frontend Deliverables (Phase 1 Minimum Usable UI):**
+  - Update `frontend/src/types/index.ts` (`TestNode`, `ActionNode`, canonical `TestCase.nodes`, `StepExecutionResult` with `invocationId`/`invocationRevision`/`authoredNodeId`/`executionSeq`, `ValidationIssue` with `authoredNodeId`/`nodePath`).
+  - Update `TestCaseEditor.tsx`, `TestCaseListSection.tsx`, `ValidationResultsPanel.tsx`, and `WebRecorderSection.tsx` so users can create tests, add/edit/reorder/delete/save/reload sequential `ActionNode`s, validate cleanly, and trigger local or Grid runs.
+  - Update `hooks/useExecutionStream.ts` (key by `invocationId`, guard monotonically with `invocationRevision`/lifecycle rank, and sort by `executionSeq` instead of `stepIndex`), `ExecutionResultsModal.tsx`, and frontend unit test fixtures (`Execution.test.tsx`, `ExecutionStreamRecovery.test.tsx`, `TestCaseEditor.test.tsx`, etc.) to display invocation-centric sequential results and failure diagnostics clearly.
+- **Automated Tests:**
+  - Backend unit/integration tests: single-`V1` clean Flyway initialization + `hibernate.ddl-auto=validate`, canonical YAML round-trip, recursive validator, updated fencing & lifecycle telemetry ingestion tests (valid `QUEUED -> RUNNING -> PASSED` transitions accepted, exact duplicate retry `200 OK`, stale out-of-order `RUNNING` after `PASSED` ignored cleanly without regression, conflicting terminal status rejected with `409 CONFLICT`, distinct `invocation_id` accepted for repeated invocations).
+  - `execution-core`: re-pointed `ExecutionCoreParityTest` covering sequential `ActionNode`s + rejecting unactivated future node types.
+  - Worker/Grid parity test (`Phase10DistributedParityIntegrationTest`) + updated Vitest/React Testing Library frontend test suite.
+- **Documentation:** Schema & consolidated `V1` alignment verification notes.
 - **Acceptance Criteria:**
-  1. Control Plane and Grid Worker both run existing tests exclusively through `FlowExecutionEngine`.
-  2. Valid `"2.0"` YAML containing an `IF_BLOCK` validates, serializes into `ExecutionAssignmentPackage`, and gathers nested `testObjects` and `${vars}`.
-  3. All existing `"1.0"` unit and integration tests pass unmodified.
-- **Documentation Deliverables:** Schema `2.0` YAML contract specification & validation rule matrix.
-- **Risks & Open Decisions:** Confirm whether `ConditionOperator` enums should separate string vs. numeric operators upfront (recommended: typed operator enum from Phase 1).
-- **Estimated Complexity:** **Medium**
+  1. `backend/src/main/resources/db/migration/` contains exclusively `V1__init_openautomate_platform.sql` (`V2`–`V18` removed), initializes cleanly on an empty PostgreSQL DB, and passes `ddl-auto=validate`.
+  2. Telemetry ingestion deterministically handles valid lifecycle progressions (`QUEUED -> RUNNING -> PASSED`), exact duplicates (`200 OK`), stale out-of-order updates (ignored without state regression), conflicting terminal updates (`409 CONFLICT`), distinct retries/iterations (new `invocation_id`), and stale claim generations (rejected by fencing).
+  3. User creates a sequential `ActionNode` test in UI, saves & reloads cleanly, validates it, runs it both locally and on a Distributed Grid Worker, and inspects invocation-centric results & failure diagnostics with passing backend, `execution-core`, worker, and frontend tests.
 
 ---
 
-### Phase 2: Runtime Condition Evaluator & Basic `IF` / `ELSE IF` / `ELSE` Execution Parity
+### Phase 2: Condition Evaluation & `IF` / `ELSE IF` / `ELSE` Branch Execution
 
-- **Phase ID & Title:** Phase 2 — Runtime Condition Evaluator & Core `IF` / `ELSE IF` / `ELSE` Execution
-- **Objective:** Deliver end-to-end executable `IF` / `ELSE IF` / `ELSE` branching across Chromium, Firefox, and WebKit for both Control Plane and Grid Worker executions using essential browser-state conditions.
-- **Exact Scope:**
-  - Implement `ConditionEvaluator` in `execution-core` using Playwright `PlaywrightLocatorResolver` + `BrowserFrameManager` + `Page` checks.
-  - Essential Phase 2 Condition Types: `ELEMENT_EXISTS`, `ELEMENT_NOT_EXISTS`, `ELEMENT_VISIBLE`, `ELEMENT_NOT_VISIBLE`, `ELEMENT_ENABLED`, `ELEMENT_DISABLED`, `ELEMENT_TEXT_EQUALS`, `ELEMENT_TEXT_CONTAINS`, `ELEMENT_VALUE_EQUALS`, `ELEMENT_ATTRIBUTE_EQUALS`, `URL_CONTAINS`, `URL_EQUALS`.
-  - Implement `FlowExecutionEngine` branch selection: evaluate `IF` and ordered `ELSE IF` clauses sequentially, execute **only** the winning branch (or `ELSE` if present), mark unexecuted branch steps cleanly (`SKIPPED` with non-failure branch-skip diagnostic) or record winning branch path without falsely triggering `hadFailure`, then resume normal execution after the block.
-  - Support nested `IF_BLOCK` execution inside winning branches.
-- **Included Capabilities:** Runtime DOM/URL condition evaluation, tri-state (`TRUE`/`FALSE`/`EVALUATION_ERROR`) handling, optional element tolerance (`count == 0` -> `false` for visibility/state checks), strict vs. any-match multi-element policy, optional short `timeoutMs` grace window, nested `IF` execution, local & Grid parity, flat telemetry compatibility.
-- **Excluded Capabilities:** Compound `AND`/`OR` UI grouping, `SET_VARIABLE`, `WHILE`/`FOR_EACH` loops, `TRY`/`CATCH`, rich visual nested editor (Phase 3 handles full visual UI; Phase 2 includes minimal JSON/API + basic execution report support).
+- **Objective:** Deliver deterministic Playwright condition evaluation and single-branch `IF` / `ELSE IF` / `ELSE` execution parity locally and on Grid Workers using bounded branch-level telemetry for skipped branches.
 - **Dependencies:** **Phase 1**
-- **Backend Changes Required:**
-  - Extend `TestCaseValidationService` with semantic validation for Phase 2 `ConditionType`s (object required for element conditions, expected value required for text/attribute/URL checks).
-  - Ensure `StepExecutionResultEntity` persistence cleanly handles conditional header step (`IF_BLOCK`) + executed/skipped child steps with unique `step_index` values inside `uq_step_results_event_identity`.
-- **Execution Core Changes Required:**
-  - Implement `ConditionEvaluator` + modular predicate handlers reusing locator/frame resolution from `StepExecutor` / `WaitCondition`.
-  - Extend `FlowExecutionEngine` to evaluate `IF_BLOCK` branches, emit condition evaluation diagnostics (`matchedBranchIndex`, `actualValue`), propagate inner `FAILED`/`ERROR` statuses cleanly to abort remaining steps identically to linear execution.
-- **Worker Changes Required:** Forward `IF_BLOCK` & branch `StepExecutionResult` telemetry events via existing `streamStepProgress`. (No custom loop code needed thanks to Phase 1 `FlowExecutionEngine`.)
-- **Frontend / Test Case Editor Changes Required:** Display `IF_BLOCK` / branch metadata clearly in `ExecutionResultsModal.tsx` status badges without breaking flat step sorting (full interactive block authoring lands in Phase 3).
-- **Data Model / Persistence Changes:** Additive diagnostic metadata inside `StepExecutionResult.diagnostic` / `StepExecutionResponse` (no PostgreSQL DDL migration required).
-- **Validation & Backward Compatibility Considerations:** Missing object reference in Object Repository (`EVALUATION_ERROR`) fails fast instead of falling through to `ELSE`.
-- **Testing & Verification Strategy:**
-  - Integration tests against live HTML fixture pages (optional cookie banner present vs. absent, login vs. already logged in, `ELSE IF` chain, 3-level nested `IF`, `count == 0` on `ELEMENT_ENABLED` evaluating cleanly to `false`).
-  - Cross-engine Playwright verification (Chromium, Firefox, WebKit) and `ExecutionCoreParityTest` local-vs-Grid parity verification.
+- **Backend Deliverables:** Semantic condition validation in `TestCaseValidationService` (`MAX_NESTING_DEPTH = 5`, Object Repository requirements, expected value validation); persist conditional invocation outcome (`condition_outcome`, `condition_summary`, selected `branch_key`) and bounded branch-level `BRANCH_NOT_TAKEN` skip markers.
+- **Database / Schema Deliverables:** None (already provisioned in Phase 1 consolidated `V1`).
+- **Worker / Grid Parity:** Exact parity via shared `FlowExecutionEngine` (`ConditionalNodeExecutor` + `ConditionEvaluator`):
+  - Persist the `CONDITIONAL` invocation with its evaluation outcome and selected `branch_key`.
+  - Execute only the selected branch's evaluated/executed child nodes under its parent invocation.
+  - Persist **one bounded branch-level `BRANCH` skip marker** (`status = SKIPPED`, `skip_reason = BRANCH_NOT_TAKEN`) per non-selected branch — **never** creating invocation rows for unexecuted descendant `ActionNode`s or nested blocks inside skipped branches.
+  - Post-block sibling nodes continue cleanly; `EVALUATION_ERROR` records `status = ERROR` + `condition_outcome = EVALUATION_ERROR` and halts sibling continuation without ever entering `ELSE`.
+- **Frontend Deliverables:** Render `CONDITIONAL` decision badges (`TRUE`/`FALSE`/`EVALUATION_ERROR`), `Condition Evaluation Error` diagnostic banners (distinct from `FALSE`), and combine authored `TestCase.nodes` definition with branch-level `BRANCH_NOT_TAKEN` markers inside `ExecutionResultsModal.tsx` to display skipped branches cleanly.
+- **Automated Tests:** Live Playwright condition suite (`ELEMENT_EXISTS`, `ELEMENT_NOT_EXISTS`, `ELEMENT_VISIBLE`, `ELEMENT_NOT_VISIBLE`, `ELEMENT_ENABLED`, `ELEMENT_DISABLED`, `TEXT_EQUALS/CONTAINS`, `VALUE_EQUALS`, `ATTRIBUTE_EQUALS`, `URL_EQUALS/CONTAINS`) across Chromium/Firefox/WebKit; verify zero descendant invocation rows are persisted for skipped `BRANCH_NOT_TAKEN` subtrees while branch-level skip markers are emitted; verify tri-state `EVALUATION_ERROR` never enters `ELSE`; verify local vs. Grid parity.
+- **Documentation:** Condition Predicate Reference & Tri-State Evaluation Error Semantics guide.
 - **Acceptance Criteria:**
-  1. `IF` / `ELSE IF` / `ELSE` workflows (login branch, cookie banner, nested `IF`) execute identically locally and on distributed Grid Workers across Chromium, Firefox, and WebKit.
-  2. Absent optional element produces `FALSE` and enters `ELSE` cleanly; invalid locator/missing Object ID produces `ERROR`.
-  3. Post-`IF` steps always execute when the active branch succeeds.
-- **Documentation Deliverables:** Supported Condition Predicates Reference & Tri-State Evaluation Semantics guide.
-- **Risks & Open Decisions:** Decide whether skipped non-taken branch steps emit `SKIPPED` rows or are excluded by config flag (Recommended: emit `SKIPPED` with `BRANCH_NOT_TAKEN` diagnostic so `step_index` stays predictable and auditable).
-- **Estimated Complexity:** **High**
+  1. Nested `IF`/`ELSE IF`/`ELSE` flows execute identically locally and on Grid Workers across all 3 browser engines.
+  2. Non-selected branches emit only branch-level `BRANCH_NOT_TAKEN` skip markers (zero unexecuted descendant `ActionNode` rows), frontend renders skipped branches cleanly from `TestCase.nodes` + branch markers, and evaluation errors fail deterministically with `EVALUATION_ERROR` without entering `ELSE`.
 
 ---
 
-### Phase 3: Test Case Editor Visual Conditional Block Authoring & YAML/JSON Tooling
+### Phase 3: Hierarchical Visual Editor & Execution Tree Viewer
 
-- **Phase ID & Title:** Phase 3 — Visual Nested Conditional Block Authoring & Round-Trip Compatibility
-- **Objective:** Empower test authors to create, reorder, nest, inspect, and validate `IF` / `ELSE IF` / `ELSE` blocks safely in `TestCaseEditor.tsx` without manually editing YAML.
-- **Exact Scope:**
-  - Replace/augment flat `steps.map(...)` in `TestCaseEditor.tsx` with a recursive `StepNodeList` component supporting indentation, collapsible `IF` / `ELSE IF` / `ELSE` containers, `"Add Step Inside Branch"`, `"Add Else If Branch"`, `"Toggle Else Branch"`, and atomic block move/delete/duplicate.
-  - Condition builder UI inside `IF` / `ELSE IF` headers (Condition Type picker, Object Repository dropdown auto-filtering, operator & expected value inputs, optional short wait `timeoutMs`).
-  - Inline validation highlighting mapped directly to `TestCaseValidationService` recursive paths (e.g., `steps[2].elseIfBranches[0].condition`).
-  - JSON/YAML Import & Export support in existing test case import/export flows preserving Schema `2.0` trees.
-- **Included Capabilities:** Visual nested tree editor, safe atomic reorder within/across compatible scopes, nesting depth guardrails in UI (disabling nested `IF` creation at depth 5), inline validation errors, import/export round-trip.
-- **Excluded Capabilities:** Compound `AND`/`OR` visual pills (added in Phase 4), loop/try-catch block widgets (added in Phases 5–6), Web Recorder automatic conditional generation.
-- **Dependencies:** **Phase 2** (executable backend/worker behavior must exist so saved blocks run immediately).
-- **Backend Changes Required:** Verify `TestCaseImportExportService` / DTOs preserve nested step structures and `schemaVersion = "2.0"`.
-- **Execution Core Changes Required:** None (reuses Phase 1–2 AST).
-- **Worker Changes Required:** None.
-- **Frontend / Test Case Editor Changes Required:**
-  - Update `frontend/src/types/index.ts` (`TestStep` tree types, `ConditionGroup`, `ConditionClause`, `ActionType` extensions).
-  - Refactor `TestCaseEditor.tsx` into modular recursive components (`StepCard`, `ConditionalBlockCard`, `ConditionBuilder`).
-  - Prevent accidental orphan deletion or illegal depth > 5 nesting in UI move/add handlers.
-- **Data Model / Persistence Changes:** None beyond Schema `2.0` AST.
-- **Validation & Backward Compatibility Considerations:** Opening any `"1.0"` test case works unchanged; adding a conditional block automatically sets/saves `schemaVersion: "2.0"` with clear editor confirmation.
-- **Testing & Verification Strategy:** Frontend React component unit/UI tests (adding/reordering/deleting nested blocks, validation error placement) + Playwright end-to-end UI authoring -> save -> execute -> inspect results test.
-- **Acceptance Criteria:** Authors can build a nested `IF` / `ELSE IF` / `ELSE` test entirely in UI, save to Git YAML, reload cleanly, and run it end-to-end.
-- **Documentation Deliverables:** User Authoring Guide for Conditional Test Cases.
-- **Risks & Open Decisions:** Ensure large nested trees remain responsive and keyboard-accessible inside `TestCaseEditor.tsx`.
-- **Estimated Complexity:** **Medium**
+- **Objective:** Upgrade authoring and reporting UI into full visual nested block editors and collapsible decision-tree viewers.
+- **Dependencies:** **Phase 2**
+- **Backend Deliverables:** Verify `TestCaseValidationResult` returns recursive structural node paths (`nodes[1].elseIfBranches[0].nodes[0]`) for nested UI focus.
+- **Database / Schema Deliverables:** None.
+- **Worker / Grid Parity:** Unchanged (executes AST authored by UI identically).
+- **Frontend Deliverables:**
+  - Modular recursive components in `TestCaseEditor.tsx` (`TestNodeTreeEditor`, `ConditionalBlockCard`, `ConditionClauseBuilder`): add/collapse/nest/reorder/delete conditional blocks atomically, add `ELSE IF` / toggle `ELSE`, enforce `depth <= 5` in UI, map nested validation issues to exact cards.
+  - Hierarchical tree view in `ExecutionResultsModal.tsx` combining authored `TestCase.nodes` structure with invocation records and branch-level `BRANCH_NOT_TAKEN` markers so skipped branches display their authored subtree cleanly in a collapsed/dimmed state.
+- **Automated Tests:** Frontend component tests (nested block CRUD, atomic block move/delete, validation focus); E2E browser test creating, saving, running, and inspecting a nested `IF`/`ELSE IF`/`ELSE` test.
+- **Documentation:** Conditional Test Authoring UI Guide.
+- **Acceptance Criteria:** Non-technical test authors construct, edit, validate, execute, and review nested conditional workflows completely inside the UI without manual JSON/YAML edits.
 
 ---
 
-### Phase 4: Runtime Variables, Compound Expressions & Data-Driven Execution Isolation
+### Phase 4: Runtime Variables, Value Capture, Compound Conditions & Data-Driven Execution
 
-- **Phase ID & Title:** Phase 4 — Runtime Variables, Compound Boolean Expressions & Data-Provider Isolation
-- **Objective:** Enable tests to capture runtime values from the browser, combine conditions with `AND` / `OR` / `NOT`, evaluate numeric/string/regex expressions, and execute conditional branches reliably across parallel Data Provider rows.
-- **Exact Scope:**
-  - Promote `BrowserSessionContext.iterationVariables` into a structured `ExecutionVariableScope` (Layer 1: Project/Env -> Layer 2: Immutable Data Provider Row -> Layer 3: Per-Execution Mutable Runtime Variables).
-  - Add runtime variable & capture actions (`SET_VARIABLE`, `CAPTURE_TEXT`, `CAPTURE_ATTRIBUTE`, `CAPTURE_VALUE`, `COUNT_ELEMENTS`).
-  - Enable `ConditionGroup` logical combinators (`ALL` = `AND`, `ANY` = `OR`, `negated` = `NOT`, nested sub-groups) with short-circuit evaluation (`AND` stops on first `FALSE`; `OR` stops on first `TRUE`).
-  - Add variable & expression conditions (`VAR_EQUALS`, `VAR_CONTAINS`, `VAR_MATCHES_REGEX`, `NUMERIC_GT`/`LT`/`EQ`, `URL_MATCHES_REGEX`, `TITLE_CONTAINS`, `ELEMENT_COUNT_COMPARE`, `JS_EXPRESSION_TRUTHY` sandboxed/guarded).
-  - Integrate with `DataProviderExecutionOrchestrator` so `${data.userType}` or row parameters drive `IF` branches with strict per-row isolation across Grid Workers.
-- **Included Capabilities:** Scoped mutable runtime variables, DOM value extraction, compound `AND`/`OR`/`NOT` conditions, numeric/regex predicates, variable-driven branching with Data Providers, sensitive variable masking in condition diagnostics (`VariableInterpolator.isSensitiveKey`).
-- **Excluded Capabilities:** Cross-test global variable sharing (prohibited to protect parallel isolation), unbounded loops.
-- **Dependencies:** **Phase 2** (core evaluator) + benefits from **Phase 3** (for compound condition UI builder).
-- **Backend Changes Required:** Update `TestCaseValidationService` for variable actions, compound condition groups, and regex syntax pre-validation; verify `DataProviderExecutionOrchestrator` collects variables inside condition clauses & nested blocks via `TestStepTreeWalker`.
-- **Execution Core Changes Required:**
-  - Implement `ExecutionVariableScope` + short-circuit compound `ConditionGroup` evaluation in `ConditionEvaluator`.
-  - Support dynamic late interpolation inside `FlowExecutionEngine` right before each step/condition runs (so a variable set in Step 2 is visible to an `IF` in Step 3!).
-- **Worker Changes Required:** Verify `RemoteExecutionRunner` uses dynamic per-step variable context rather than pre-interpolating the entire test case up front before runtime variables exist. *(Critical parity fix!)*
-- **Frontend / Test Case Editor Changes Required:** Multi-clause `AND` / `OR` group editor inside `ConditionBuilder` + new variable/capture step forms.
-- **Data Model / Persistence Changes:** New `ActionType` constants (all $\le 32$ chars) and `ConditionGroup` multi-clause YAML serialization.
-- **Validation & Backward Compatibility Considerations:** Preserve sensitive parameter masking so passwords/tokens never appear in condition `actualSummary` logs.
-- **Testing & Verification Strategy:** Multi-row CSV/JSON DataProvider Grid tests proving zero variable leakage between concurrent row iterations; unit tests for `AND`/`OR`/`NOT` short-circuiting and sensitive masking.
+- **Objective:** Enable mutable runtime variables, DOM value extraction, short-circuit `AND`/`OR`/`NOT` conditions, and row-isolated Data-Driven conditional execution.
+- **Dependencies:** **Phase 2** (engine & evaluator) and **Phase 3** (authoring UI extended for compound groups & variables).
+- **Backend Deliverables:** Update `TestCaseValidationService` for `VariableNode`, compound `ConditionGroup` (`ALL`/`ANY`/`negated`), and regex validation/ReDoS length bounds; update `DataProviderExecutionOrchestrator` & `VariableInterpolator` to inspect nested reads/writes cleanly via `TestNodeTreeWalker`.
+- **Database / Schema Deliverables:** None (already supported by consolidated `V1`).
+- **Worker / Grid Parity:** Activate `ExecutionVariableStack` mutable runtime layer (`Env -> Immutable Row -> Runtime/Block`) evaluated per node in `FlowExecutionEngine`, guaranteeing dynamic runtime variables work on remote Grid Workers without upfront static interpolation; mask sensitive variables in `condition_summary` & `actual_value`/`expected_value`.
+- **Frontend Deliverables:** Visual `AND`/`OR`/`NOT` group builder inside `ConditionClauseBuilder` + `VariableNode` (`SET_VARIABLE`, `CAPTURE_TEXT`, `CAPTURE_ATTRIBUTE`, `CAPTURE_VALUE`, `COUNT_ELEMENTS`) forms.
+- **Automated Tests:** Multi-row CSV/JSON Data Provider parallel Grid runs routing rows dynamically across `IF`/`ELSE` with zero cross-row variable contamination; short-circuit `AND`/`OR`/`NOT` unit tests; sensitive masking telemetry tests.
+- **Documentation:** Variable Scoping & Compound Condition Expressions guide.
+- **Acceptance Criteria:** Captured runtime variables and dataset columns drive compound conditional branches identically locally and across parallel Grid Workers with sensitive values redacted.
+
+---
+
+### Phase 5: `WAIT_UNTIL`, Bounded Retries & `TRY` / `CATCH` / `FINALLY` Recovery
+
+- **Objective:** Integrate bounded wait polling, deterministic step/block retries, and failure recovery without ever swallowing fatal cancellations or timeouts.
+- **Dependencies:** **Phase 2** and **Phase 4** (for error context variables like `${_error}`).
+- **Backend Deliverables:** Validate `maxAttempts`, `backoffMs`, and wait ceilings in `TestCaseValidationService`; persist `attempt_number`, soft failure warnings, and `TRY`/`CATCH`/`FINALLY` branch invocations via `invocation_id`.
+- **Database / Schema Deliverables:** None beyond consolidated `V1` (already includes `attempt_number`, `TRY_CATCH`/`RETRY`/`WAIT` `node_type`s, and `execution_artifacts.invocation_id`).
+- **Worker / Grid Parity:** Activate `WaitNodeExecutor` / bounded `ConditionClause.waitTimeoutMs` via `WaitConditionEvaluator`, `RetryNodeExecutor` (per-node `retryPolicy` & block retries capped by `testCaseDeadlineNano`), and `TryCatchNodeExecutor`; ensure `USER_CANCELLED`, `WORKER_FENCED`, `DEADLINE_EXCEEDED`, and `BROWSER_CRASHED` bypass retries and `CATCH` immediately.
+- **Frontend Deliverables:** `WaitNode`, `RetryNode`, and `TryCatchNode` editor blocks + retry attempt expansion & diagnostic badges in `ExecutionResultsModal.tsx`.
+- **Automated Tests:** Flaky DOM recovery tests (`attempt 1 FAILED`, `attempt 2 PASSED` persisted without constraint collisions); `WAIT_UNTIL` timeout fallback tests; cancellation & deadline interruption tests proving `TRY/CATCH` never swallows user cancel or fencing.
+- **Documentation:** Recovery, Retry & Timeout Guardrails guide.
+- **Acceptance Criteria:** Async wait-before-branch and transient retry scenarios pass deterministically with full per-attempt telemetry & screenshot correlation and fail-fast cancellation behavior.
+
+---
+
+### Phase 6: Bounded Loops (`WHILE`, `REPEAT_UNTIL`, `FOR_EACH`) & `BREAK` / `CONTINUE`
+
+- **Objective:** Execute bounded iterative workflows safely with mandatory infinite-loop circuit breakers and per-iteration telemetry isolation.
+- **Dependencies:** **Phase 4** (variables/lists) and **Phase 5** (retry/deadline/cancellation patterns).
+- **Backend Deliverables:** Validate `maxIterations` limits and static invariant that `BREAK`/`CONTINUE` appear only inside enclosing `LoopNode`; aggregate loop invocation summaries cleanly.
+- **Database / Schema Deliverables:** None beyond consolidated `V1` (`loop_iteration`, `LOOP`/`LOOP_CONTROL`, unique `(execution_id, claim_generation, data_iteration_index, execution_seq)`).
+- **Worker / Grid Parity:** Activate `LoopNodeExecutor` & `LoopControlNodeExecutor` (`WHILE`, `REPEAT_UNTIL`, `FOR_EACH` over lists or Playwright element collections) in `FlowExecutionEngine`; trigger Grid Worker heartbeat and cancellation checks on every iteration boundary; enforce `maxIterations` circuit breaker.
+- **Frontend Deliverables:** Loop block & `Break`/`Continue` controls in `TestCaseEditor.tsx`; grouped loop iteration accordion view in `ExecutionResultsModal.tsx`.
+- **Automated Tests:** Pagination (`WHILE Next enabled`), table-row scan (`FOR_EACH` + `BREAK` on match), infinite-loop circuit breaker test (`WHILE true` aborts at `maxIterations`), Grid cancellation mid-loop, multi-iteration artifact correlation test.
+- **Documentation:** Loop Construct & Infinite-Loop Circuit Breaker specification.
+- **Acceptance Criteria:** Multi-iteration loops execute identically locally and on Grid Workers, emit conflict-free per-iteration invocations/artifacts, and abort deterministically on `maxIterations` or cancellation.
+
+---
+
+### Phase 7: Parameterized Reusable Components (`CALL_COMPONENT`)
+
+- **Objective:** Enable project-level reusable conditional sub-flows callable across multiple test cases with isolated parameter frames.
+- **Dependencies:** **Phase 3** (authoring), **Phase 4** (variable stack isolation), and **Phase 5** (recovery boundaries).
+- **Backend Deliverables:** Project component YAML CRUD under `<project>/components/<componentId>.yaml`, cycle detection (`A -> B -> A`), Object Repository deletion guard across components, and transitive bundling of `components` + `testObjects` inside `ExecutionAssignmentPackage`.
+- **Database / Schema Deliverables:** None beyond consolidated `V1` (`component_id` column on `step_execution_results`).
+- **Worker / Grid Parity:** Activate `CallComponentNodeExecutor` in `FlowExecutionEngine` pushing/popping isolated parameter scopes on `ExecutionVariableStack`; Grid Workers execute bundled components with zero extra Control Plane DB calls.
+- **Frontend Deliverables:** Component Library section/editor + `CALL_COMPONENT` step card with input/output parameter mapping & tree drill-down in `ExecutionResultsModal.tsx`.
+- **Automated Tests:** Component reuse across 2 test cases locally & on Grid Workers, circular dependency validation tests, parameter scope isolation tests.
+- **Documentation:** Reusable Components & Parameter Binding guide.
+- **Acceptance Criteria:** Parameterized conditional components run offline inside Grid Workers identically to Control Plane runs and prevent circular dependencies.
+
+---
+
+### Phase 8: Trace, Video & Execution Reporting Correlation
+
+- **Objective:** Achieve rich end-to-end observability linking hierarchical invocations (`invocation_id`, `execution_seq`, `execution_path`) to screenshots, Playwright traces, console logs, video timestamps, and exported reports.
+- **Dependencies:** **Phase 2**, **Phase 3**, **Phase 6**, and **Phase 7**.
+- **Backend Deliverables:** Correlate console logs, screenshots (`execution_artifacts.invocation_id`), and `ExecutionReportExporter` (HTML/JSON hierarchical tree reports, retry/loop expansion, filterable `BRANCH_NOT_TAKEN` views).
+- **Database / Schema Deliverables:** None beyond consolidated `V1` (`started_at`, `completed_at`, `execution_artifacts.invocation_id`).
+- **Worker / Grid Parity:** Stream enriched artifact-to-invocation links cleanly over existing Grid artifact upload APIs.
+- **Frontend Deliverables:** Synchronized `invocation_id` screenshot lightbox, console error filter by `invocationId` (replacing old `l.stepIndex === step.stepIndex`), loop iteration pagination for high-count loops, and `"Hide Branch-Not-Taken"` / `"Show Failure Path"` filters in `ExecutionResultsModal.tsx`.
+- **Automated Tests:** Report export schema/HTML snapshot tests + large multi-iteration nested report rendering & console/screenshot correlation tests.
+- **Documentation:** Execution Trace, Evidence & Reporting Guide.
+- **Acceptance Criteria:** Operators trace any failed branch evaluation, retry attempt, or loop iteration directly to its exact screenshot, console error, and Playwright trace window in both UI and downloadable reports.
+
+---
+
+### Phase 9: Telemetry Observability & Grafana Dashboard Reconciliation
+
+- **Objective:** Reconcile Prometheus metrics, Micrometer instrumentation, alerting/recording rules, and all Grafana dashboards (`docker/observability/` and `deployment/observability/`) with the finalized invocation-centric telemetry model.
+- **Dependencies:** **Phase 1** (new schema/entities), **Phase 6** (stable loop/retry invocation semantics), and **Phase 8** (stabilized reporting/correlation).
+- **Scope Inspected in Repository:**
+  - `backend/src/main/java/com/openautomate/service/telemetry/PlaywrightStepMetricsService.java`
+  - `docker/observability/grafana/datasources/datasources.yml` (Prometheus, Loki, Tempo, Alertmanager) & `provisioning/`
+  - `docker/observability/grafana/dashboards/07-playwright-automation-steps.json`, `13-suite-reliability-analytics.json`, `01-platform-executive-slo.json`, `04-postgres-engine.json` (and mirrored files in `deployment/observability/`)
+  - `docker/observability/prometheus/rules/alert_rules.yml` & `recording_rules.yml` (and mirrored files in `deployment/observability/prometheus/`)
+- **Backend Deliverables:**
+  - Fix `PlaywrightStepMetricsService` `@PostConstruct` startup scan to handle nullable `action` on container nodes (`CONDITIONAL`, `LOOP`, `TRY_CATCH`, `RETRY`, `COMPONENT`) safely and record invocation metrics with bounded tags (`node_type`, `action_or_node`, `status`, `skip_reason` — e.g. distinguishing `BRANCH_NOT_TAKEN` from failure skips — plus condition error / retry / loop outcome counters without high-cardinality label leaks).
+- **Database / Schema Deliverables:** Validate no dashboard, SQL exporter, or script references dropped legacy columns (`step_index` identity, obsolete status literals).
+- **Worker / Grid Parity:** Ensure Control Plane and Grid worker step telemetry both feed updated `PlaywrightStepMetricsService` invocation metrics consistently.
+- **Frontend / Observability Deliverables:**
+  - Update dashboards `07-playwright-automation-steps.json` and `13-suite-reliability-analytics.json` and `01-platform-executive-slo.json` across **both** `docker/observability/` and `deployment/observability/` (preserving existing valid panels, removing misleading hardcoded fallbacks where inappropriate or updating PromQL selectors to exclude `BRANCH_NOT_TAKEN` skips from failure/pass-rate distortion, and adding visualizations for conditional branch evaluations, condition evaluation errors, retry attempts, and loop invocations).
+  - Verify Prometheus `recording_rules.yml` / `alert_rules.yml` compatibility and Grafana provisioning sync (`diff` clean between `docker/observability` and `deployment/observability` dashboard sets).
+- **Automated Tests & Validation:**
+  - Backend unit/integration tests for `PlaywrightStepMetricsService` with mixed `ActionNode`, `ConditionalNode` (`TRUE`/`FALSE`/`EVALUATION_ERROR`), `BRANCH_NOT_TAKEN`, `RetryNode`, and `LoopNode` invocation records + startup null-`action` safety.
+  - PromQL JSON schema / rule validation checks (`promtool check rules` if available in environment or automated metric-name consistency test checking dashboard PromQL queries against emitted Micrometer meter names) + live provisioned Grafana inspection on AlmaLinux VM.
+- **Documentation:** Updated Observability Metrics & Dashboard Catalog (explicitly documenting which metrics are emitted at Phase 9 vs. deferred if future extensions are added).
 - **Acceptance Criteria:**
-  1. Runtime variable captured from DOM drives downstream `IF` / `ELSE` branch both locally and on Grid Workers.
-  2. Parallel DataProvider execution cleanly routes row 1 through `IF` and row 2 through `ELSE` with zero cross-row variable contamination.
-  3. Sensitive keys referenced in conditions remain masked (`***`) in telemetry/logs.
-- **Documentation Deliverables:** Variable Scoping & Expression Reference.
-- **Risks & Open Decisions:** ReDoS safety for user regexes (enforce length limits / safe timeout matching).
-- **Estimated Complexity:** **High**
+  1. Application startup pre-population on mixed hierarchical invocation rows succeeds without errors.
+  2. Dashboards `01`, `07`, and `13` load cleanly in Grafana with valid PromQL queries, accurate pass rates unaffected by `BRANCH_NOT_TAKEN` skips, and working panels for condition evaluations, condition errors, retries, and loops.
+  3. `docker/observability` and `deployment/observability` dashboard definitions are synchronized cleanly.
 
 ---
 
-### Phase 5: Wait-Integrated Conditions, Bounded Retries & Failure/Recovery Handling
+## 4. Recommended First Implementation Phase
 
-- **Phase ID & Title:** Phase 5 — Wait-Until Conditions, Bounded Retries & `TRY` / `CATCH` Recovery
-- **Objective:** Unify Playwright wait primitives with conditional execution so tests handle asynchronous UI transitions cleanly, retry flaky blocks safely, and execute deterministic diagnostic/cleanup recovery flows without masking genuine failures.
-- **Exact Scope:**
-  - Integrate `WaitCondition` polling into conditional flows (`WAIT_UNTIL` condition or `ConditionClause.waitTimeoutMs` backed by `WaitActionHandler` polling architecture).
-  - Add bounded recovery blocks (`TRY` / `CATCH` / `FINALLY` or `ON_FAILURE` recovery handler) and bounded `RETRY_BLOCK` (`maxRetries`, `backoffMs`, capped by platform ceiling and `testCaseDeadlineNano`).
-  - Add soft/optional failure mode (`continueOnFailure` / optional assertion vs. hard test failure) and explicit diagnostic actions (e.g., capture screenshot/log inside `ELSE` or `CATCH`).
-  - Distinguish recoverable step/assertion errors from unrecoverable session aborts (e.g., `USER_CANCELLED`, `TEST_TIMEOUT_EXCEEDED`, `BROWSER_CRASHED` bypass `CATCH` and abort immediately).
-- **Included Capabilities:** Dynamic `WAIT UNTIL ...` + `IF` workflows, bounded step/block retries, `TRY` / `CATCH` / `FINALLY`, failure metadata preservation (so `CATCH` recovery can still report root-cause warnings or explicit `FAIL_TEST` / `MARK_FAILURE`).
-- **Excluded Capabilities:** Unlimited retries, swallowing user cancellations or deadline timeouts.
-- **Dependencies:** **Phase 2**, **Phase 4** (optional runtime error metadata variables like `${_lastError}`).
-- **Backend Changes Required:** Validation rules capping `maxRetries` (e.g., $\le 5$) and wait ceilings; telemetry updates if retry attempts emit multiple step rows (requires either Phase 6's `execution_seq` migration pulled forward or summary-attempt attachment on the first release — **recommend executing the Flyway `execution_seq` migration cleanly at the start of Phase 5** if per-attempt rows are persisted).
-- **Execution Core Changes Required:**
-  - Bridge `WaitConditionEvaluator` polling into `ConditionEvaluator` when `waitTimeoutMs > 0`.
-  - Add `TRY_CATCH` / `RETRY_BLOCK` handlers in `FlowExecutionEngine` with strict deadline checks (`testCaseDeadlineNano`) and non-catchable fatal error classification.
-- **Worker Changes Required:** Ensure retry/recovery steps respect worker heartbeat and cancellation checks identically to Control Plane runs.
-- **Frontend / Test Case Editor Changes Required:** `TRY` / `CATCH` / `FINALLY` visual container, retry count/backoff inputs, `ExecutionResultsModal.tsx` display of recovered vs. retried steps.
-- **Data Model / Persistence Changes:** Recommended Flyway migration adding `execution_seq` (and `attempt_number` / `loop_iteration` nullable metadata) to `step_execution_results`, updating `uq_step_results_event_identity` to `(execution_id, claim_generation, data_iteration_index, execution_seq)` so retries and upcoming loops share one unified telemetry model.
-- **Validation & Backward Compatibility Considerations:** Legacy `execution_seq` backfilled cleanly for existing historical rows (`execution_seq = step_index`).
-- **Testing & Verification Strategy:** Simulated flaky DOM element test (appears on attempt 2), `WAIT_UNTIL` timeout fallback to `ELSE` diagnostic capture, cancellation test proving `TRY/CATCH` never swallows user cancel or test timeout.
-- **Acceptance Criteria:**
-  1. Async UI example (`WAIT UNTIL Submit visible` -> `IF visible Click ELSE Capture & Fail`) runs deterministically with zero arbitrary `Thread.sleep`.
-  2. Cancellation/timeout interrupts `RETRY` and `TRY/CATCH` cleanly within seconds.
-- **Documentation Deliverables:** Failure Recovery & Retry Guardrails Specification.
-- **Risks & Open Decisions:** Migrating `uq_step_results_event_identity` cleanly with zero downtime on existing `step_execution_results` rows (backfill `execution_seq = step_index` in Flyway migration).
-- **Estimated Complexity:** **High**
+**Start with Phase 1 (Consolidated V1 Baseline, Canonical `TestNode` Model, Shared `FlowExecutionEngine` & Sequential `ActionNode` UI).**
 
----
-
-### Phase 6: Bounded Loops & Iteration Controls
-
-- **Phase ID & Title:** Phase 6 — Bounded Loops (`WHILE`, `REPEAT_UNTIL`, `FOR_EACH`) & Loop Controls
-- **Objective:** Support controlled repetitive flows (pagination, table scanning, multi-item processing, retry polling) with strict infinite-loop protection.
-- **Exact Scope:**
-  - Loop constructs: `WHILE` (pre-condition using `ConditionGroup`), `REPEAT_UNTIL` (post-condition), `FOR_EACH` (iterating a resolved list variable, dataset subset, or matched Playwright locator collection via index variable e.g., `${item}`, `${_index}`).
-  - Loop control steps: `BREAK`, `CONTINUE`.
-  - Mandatory guardrails: required `maxIterations` (default e.g. `10`, hard platform cap e.g. `100`), per-iteration `testCaseDeadlineNano` + cancellation check, configurable `onMaxIterationsExceeded` (`FAIL` by default).
-- **Included Capabilities:** Bounded loops, element-list/variable iteration, `BREAK`/`CONTINUE`, nested loop + `IF` support (within overall depth cap), iteration-indexed telemetry via `execution_seq` + `loop_iteration`.
-- **Excluded Capabilities:** Unbounded `while(true)` loops, recursion.
-- **Dependencies:** **Phase 4** (variables/lists), **Phase 5** (`execution_seq` telemetry identity migration & deadline/cancellation patterns).
-- **Backend Changes Required:** Validate `maxIterations` bounds, validate `BREAK`/`CONTINUE` are only placed inside an enclosing loop ancestor (`TestCaseValidationService`), update report aggregation queries for multi-iteration step sequences.
-- **Execution Core Changes Required:** Loop execution state machine in `FlowExecutionEngine` with `BreakSignal` / `ContinueSignal` scoped strictly to innermost loop and iteration-local variable binding.
-- **Worker Changes Required:** Ensure long loops emit incremental `StepExecutionResult` progress without overflowing memory or missing worker lease heartbeats.
-- **Frontend / Test Case Editor Changes Required:** Loop block container in `TestCaseEditor.tsx`, `maxIterations` required field, visual `Break` / `Continue` step pills.
-- **Data Model / Persistence Changes:** Populate `loop_iteration` and `execution_seq` fields on `StepExecutionResultEntity` (migrated in Phase 5).
-- **Validation & Backward Compatibility Considerations:** Non-loop tests retain identical reporting counts and summary metrics.
-- **Testing & Verification Strategy:** Pagination test (`WHILE Next button enabled` with `maxIterations = 5`), infinite-loop circuit breaker test (`WHILE true` aborts cleanly at `maxIterations`), `FOR_EACH` table row scan + `BREAK` on match.
-- **Acceptance Criteria:**
-  1. Unbounded condition hits `maxIterations` circuit breaker cleanly and marks failure with clear diagnostic.
-  2. Multi-iteration steps persist and render cleanly in execution reports without unique constraint collisions.
-- **Documentation Deliverables:** Loop & Iteration Authoring Guide + Circuit Breaker Policy.
-- **Risks & Open Decisions:** Defining summary step pass/fail counts (`totalSteps` = unique authored steps vs. executed step invocations — recommend showing both clearly in UI).
-- **Estimated Complexity:** **High**
-
----
-
-### Phase 7: Reusable Parameterized Components / Keywords with Conditional Flows
-
-- **Phase ID & Title:** Phase 7 — Reusable Conditional Components & Shared Sub-Flows
-- **Objective:** Allow teams to extract common conditional workflows (e.g., `"Ensure Logged In"`, `"Dismiss Optional Modals"`, `"Navigate To Tab If Not Active"`) into parameterized reusable components shared across multiple test cases.
-- **Exact Scope:**
-  - Introduce reusable `TestComponent` / `CALL_COMPONENT` step referencing a project-scoped sub-flow YAML (`<project>/components/<componentId>.yaml`) with declared input/output parameters and referenced `testObjects`.
-  - Resolve component graphs at validation & dispatch time: cycle detection (`A -> B -> A` rejected), flattening/bundling all transitive components + `testObjects` into `ExecutionAssignmentPackage` so Grid Workers need zero extra DB calls.
-- **Included Capabilities:** Parameterized input/output binding, conditional logic inside reusable components, circular dependency validation, Grid Worker static bundling.
-- **Excluded Capabilities:** Cross-project shared component registries (project-scoped Git first).
-- **Dependencies:** **Phase 3** (authoring), **Phase 4** (variable scoping), **Phase 5** (recovery/diagnostics).
-- **Backend Changes Required:** Component CRUD + Git storage service, transitive object/variable dependency collector, cycle detector in `TestCaseValidationService`.
-- **Execution Core Changes Required:** Scoped component frame push/pop in `FlowExecutionEngine` + `ExecutionVariableScope` (isolated local parameters + explicit output mapping).
-- **Worker Changes Required:** Deserialize bundled `components` map inside `ExecutionAssignmentPackage`.
-- **Frontend / Test Case Editor Changes Required:** Component library editor + `CALL_COMPONENT` step selector with parameter mapping inputs.
-- **Data Model / Persistence Changes:** `<project>/components/*.yaml` in project Git repo; `ExecutionAssignmentPackage` additive `components` map.
-- **Validation & Backward Compatibility Considerations:** Deleting a component used by a test case triggers dependency guard warning just like Object Repository deletions.
-- **Testing & Verification Strategy:** Transitive component resolution tests, cycle detection tests, Grid Worker execution with nested conditional component.
-- **Acceptance Criteria:** Two test cases reuse one conditional `"Login If Needed"` component across both local and Grid execution, overriding inputs cleanly.
-- **Documentation Deliverables:** Reusable Components & Parameter Contract Guide.
-- **Risks & Open Decisions:** Versioning / Git commit pinning (`executionGitRevision` already supported in OpenAutomate handles component consistency cleanly).
-- **Estimated Complexity:** **High**
-
----
-
-### Phase 8: Hierarchical Execution Tree Reporting, Video/Trace Correlation & Analytics
-
-- **Phase ID & Title:** Phase 8 — Hierarchical Branch Visualization, Trace Correlation & Analytics
-- **Objective:** Upgrade reporting, Playwright trace/video alignment, and analytics dashboards from flat lists into clear visual decision trees showing why branches were taken, what predicates evaluated to, and how loops/retries unfolded.
-- **Exact Scope:**
-  - Upgrade `ExecutionResultsModal.tsx`, HTML/JSON report exports, and telemetry DTOs with hierarchical `stepPath` / `parentStepId` tree rendering, collapsible `IF` / `ELSE` / Loop containers, dimmed `"Not Taken"` skipped branches, condition evaluation badges (`TRUE` / `FALSE`, expected vs. actual, evaluation duration), and iteration tabs for loops/retries.
-  - Ensure Playwright trace/screenshot/console-log correlation links cleanly to nested `execution_seq` steps.
-  - Ensure Grafana / Execution Analytics step metrics distinguish executed steps from `BRANCH_NOT_TAKEN` skips so pass-rate KPIs are not skewed.
-- **Included Capabilities:** Tree execution viewer, predicate audit trail (`actual` vs. `expected`), HTML/JSON report parity, accurate analytics pass-rate filtering.
-- **Excluded Capabilities:** Live step-through debugger / breakpoints (separate future initiative).
-- **Dependencies:** **Phase 2**, **Phase 3**, **Phase 6** (for loop iteration rendering). *(Incremental UI improvements can begin right after Phase 2 and expand after Phase 6.)*
-- **Backend Changes Required:** Extend `StepExecutionResponse` and HTML/JSON report generators with hierarchy/condition metadata (`parentStepId`, `branchLabel`, `skipReason`, `executionSeq`, `loopIteration`, `conditionResult`).
-- **Execution Core Changes Required:** Populate structured tree metadata on `StepExecutionResult`.
-- **Worker Changes Required:** Stream enriched `StepExecutionResult` fields via existing progress channel.
-- **Frontend / Test Case Editor Changes Required:** Tree view mode + filter toggles (`Hide Not-Taken Branches`, `Expand All Loops`) in `ExecutionResultsModal.tsx`.
-- **Data Model / Persistence Changes:** Read new metadata columns (`parent_step_id`, `branch_key`, `skip_reason`, `condition_summary`) added with/alongside Phase 5/6 telemetry migration.
-- **Validation & Backward Compatibility Considerations:** Flat `"1.0"` test results render cleanly in flat or single-level view with zero regression.
-- **Testing & Verification Strategy:** UI snapshot/Playwright tests on nested `IF` + loop execution reports + HTML/JSON export schema checks.
-- **Acceptance Criteria:** Reviewers can inspect any failed or passed conditional run and immediately see which condition evaluated true/false, its actual DOM/variable value, and every executed vs. skipped branch.
-- **Documentation Deliverables:** Conditional Execution Reporting & Telemetry Guide.
-- **Risks & Open Decisions:** Keep large loop reports (e.g., 100 iterations) paginated/virtualized in `ExecutionResultsModal.tsx`.
-- **Estimated Complexity:** **Medium**
-
----
-
-## 4. Initial Implementation Recommendation (Next Actionable Phase)
-
-### Recommended First Phase
-Execute **Phase 1 (Shared Flow Engine, AST Schema `2.0`, & Validation Foundation)** as a tight, non-breaking architectural prerequisite, immediately followed by **Phase 2 (Runtime Condition Evaluator & Basic `IF` / `ELSE IF` / `ELSE` Execution Parity)** — or deliver them as sequential milestones (`Milestone 1A -> 1B`) before opening visual drag-and-drop editing in Phase 3.
-
-If a single starting slice must be chosen first to kick off engineering work immediately: **Start with Phase 1.**
-
-### Why Phase 1 Must Come First
-1. **Unblocks Distributed Parity:** Today, `ExecutionService.java` and `RemoteExecutionRunner.java` own *two separate copies* of the step execution loop. Building `IF`/`ELSE` before unifying that loop inside `execution-core`'s `FlowExecutionEngine` would mean writing branching logic twice and breaking `ExecutionCoreParityTest`.
-2. **Prevents Data Model Rewrites:** Locking in the structured AST (`TestStep` tree + Schema `"2.0"` dual validation alongside `"1.0"`) and `TestStepTreeWalker` guarantees that object repository packaging (`ExecutionAssignmentPackage.testObjects`), variable scanning (`VariableInterpolator`), and YAML Git persistence do not silently miss nested steps later.
-3. **Zero Risk to Production Users:** Phase 1 keeps all `"1.0"` tests running identically while proving out the shared flow orchestrator under full regression coverage.
-
-### Prerequisites Before Starting Phase 1
-1. Sign off on the 5 Pre-Phase-1 architectural lock-ins in [Conditional-Execution-Architecture-Assessment.md](./Conditional-Execution-Architecture-Assessment.md) (Structured AST vs. Flat Markers, Tri-State Condition Policy, `FlowExecutionEngine` in `execution-core`, Schema `"1.0"`/`"2.0"` compatibility, and `MAX_NESTING_DEPTH`).
-2. Confirm naming & $\le 32$-character budget for initial flow `ActionType` constants so `StepExecutionResultEntity.action` (`length = 32`) remains compatible until Phase 5/6 DDL changes.
-
-### What Must Strictly Be Excluded From Phase 1
-- **No** native JS dialog capture (`alert` / `confirm` / `prompt`) or Chrome extension recorder modifications.
-- **No** `WHILE` / `FOR_EACH` loops, `TRY` / `CATCH`, or database schema migrations (`step_execution_results` DDL waits for Phase 5).
-- **No** compound `AND` / `OR` expression engines, `SET_VARIABLE`, or reusable sub-components.
-- **No** major `TestCaseEditor.tsx` visual tree rewrite in Phase 1 (deferred cleanly to Phase 3 once backend + worker execution parity is verified).
-
-### Definition of Done for Phase 1
-1. `FlowExecutionEngine` exists in `execution-core`, and both `ExecutionService.runExecutionOnPage` and `RemoteExecutionRunner.executeAssignmentInternal` delegate step traversal to it with zero behavioral regression on all `"1.0"` tests.
-2. `TestStepTreeWalker` recursively traverses conditional AST nodes for validation (`TestCaseValidationService`), variable extraction (`VariableInterpolator`), and Grid Worker payload packaging (`mapObjectsToPayload`).
-3. `TestCaseValidationService` accepts `"1.0"` and `"2.0"`, enforces `MAX_NESTING_DEPTH`, and validates unique step IDs across nested trees.
-4. `ExecutionCoreParityTest` and existing backend/worker/execution-core Maven test suites pass 100%.
+Why:
+1. Putting the clean `V1` PostgreSQL schema, `TestNode` AST, `FlowExecutionEngine`, and `invocation_id`-keyed frontend/streaming pipeline in place immediately eliminates every legacy flat-step assumption in one coordinated slice.
+2. Limiting Phase 1 runtime activation strictly to sequential `ActionNode`s lets engineering validate end-to-end UI creation -> YAML Git persistence -> Control Plane & Grid Worker execution -> live WebSocket streaming -> database & artifact correlation cleanly before turning on branching predicates in Phase 2.

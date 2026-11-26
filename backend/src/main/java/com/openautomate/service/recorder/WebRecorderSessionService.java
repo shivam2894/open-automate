@@ -7,8 +7,9 @@ import com.openautomate.dto.CreateTestObjectRequest;
 import com.openautomate.dto.TestCaseResponse;
 import com.openautomate.dto.TestObjectLocatorDto;
 import com.openautomate.dto.TestObjectResponse;
-import com.openautomate.dto.TestStepDto;
 import com.openautomate.dto.recorder.*;
+import com.openautomate.model.flow.ActionNode;
+import com.openautomate.model.flow.TestNode;
 import com.openautomate.exception.ProjectNotFoundException;
 import com.openautomate.exception.WebRecorderException;
 import com.openautomate.exception.WebRecorderSessionNotFoundException;
@@ -440,8 +441,8 @@ public class WebRecorderSessionService {
                 }
             }
 
-            // 3. Map session steps to TestStepDto list
-            List<TestStepDto> testSteps = new ArrayList<>();
+            // 3. Map session steps to canonical ActionNode list
+            List<TestNode> testNodes = new ArrayList<>();
             List<RecordedStep> sessionSteps;
             synchronized (session.getStateLock()) {
                 sessionSteps = new ArrayList<>(session.getSteps());
@@ -463,13 +464,13 @@ public class WebRecorderSessionService {
                     }
                 }
 
-                TestStepDto stepDto = new TestStepDto(
+                ActionNode actionNode = new ActionNode(
                         String.valueOf(recStep.getSequence()),
                         recStep.getName(),
                         recStep.getActionType(),
                         mappedObjectId,
                         cleanParams);
-                testSteps.add(stepDto);
+                testNodes.add(actionNode);
             }
 
             // 4. Create and persist test case via TestCaseService
@@ -477,7 +478,7 @@ public class WebRecorderSessionService {
                     request.getName().trim(),
                     request.getDescription() != null ? request.getDescription().trim() : "Recorded in Web Recorder",
                     request.getTags() != null ? request.getTags() : Collections.emptyList(),
-                    testSteps);
+                    testNodes);
 
             TestCaseResponse created = testCaseService.createTestCase(projectId, createTcReq);
             log.info("Successfully saved recorded test case '{}' ({}) in project {}", created.getName(),

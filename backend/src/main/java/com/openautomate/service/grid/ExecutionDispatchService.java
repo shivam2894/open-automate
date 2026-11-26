@@ -74,6 +74,11 @@ public class ExecutionDispatchService {
 
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private com.openautomate.service.telemetry.PlaywrightStepMetricsService stepMetricsService;
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.openautomate.service.telemetry.PlatformExecutionMetricsService platformExecutionMetricsService;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.openautomate.service.websocket.ExecutionPubSubBridge executionPubSubBridge;
 
     public ExecutionDispatchService(ExecutionDispatchQueueJpaRepository queueRepository,
                                     ExecutionWorkerAssignmentJpaRepository assignmentRepository,
@@ -99,6 +104,9 @@ public class ExecutionDispatchService {
      * Checks if there are active (ONLINE or BUSY) workers currently connected to the cluster.
      */
     public boolean hasActiveWorkers() {
+        if (properties != null && properties.getGrid() != null && !properties.getGrid().isEnabled()) {
+            return false;
+        }
         if (workerRepository == null) {
             return false;
         }
@@ -669,60 +677,205 @@ public class ExecutionDispatchService {
                 ? request.getDataIterationIndex()
                 : (execution.getDataIterationIndex() != null ? execution.getDataIterationIndex() : 1);
 
-        // Persist step result with idempotency check
+        int executionSeq = (request.getExecutionSeq() != null && request.getExecutionSeq() > 0)
+                ? request.getExecutionSeq()
+                : request.getStepIndex();
+        String invocationId = (request.getInvocationId() != null && !request.getInvocationId().isBlank())
+                ? request.getInvocationId().trim()
+                : (execution.getId() + ":" + request.getClaimGeneration() + ":" + iterationIndex + ":" + executionSeq);
+        long incomingRev = (request.getInvocationRevision() != null && request.getInvocationRevision() >= 1L)
+                ? request.getInvocationRevision()
+                : 1L;
+        StepExecutionStatus incomingStatus = request.getStatus() != null
+                ? StepExecutionStatus.valueOf(request.getStatus().trim().toUpperCase(Locale.ROOT))
+                : StepExecutionStatus.PASSED;
+        ActionType incomingAction = (request.getAction() != null && !request.getAction().isBlank())
+                ? ActionType.valueOf(request.getAction().trim().toUpperCase(Locale.ROOT))
+                : null;
+        com.openautomate.model.flow.NodeType incomingNodeType = com.openautomate.model.flow.NodeType.ACTION;
+        if (request.getNodeType() != null && !request.getNodeType().isBlank()) {
+            incomingNodeType = com.openautomate.model.flow.NodeType.valueOf(request.getNodeType().trim().toUpperCase(Locale.ROOT));
+        }
+
+        boolean persistedChange = true;
+
+        // Deterministic invocation-centric lifecycle & idempotency state machine
         if (stepResultRepository != null) {
-            Optional<StepExecutionResultEntity> existingOpt = stepResultRepository.findByExecutionAndStep(
-                    execution.getId(), request.getClaimGeneration(), iterationIndex, request.getStepIndex());
+            Optional<StepExecutionResultEntity> existingOpt = stepResultRepository.findByInvocationId(invocationId);
+            if (existingOpt.isEmpty()) {
+                existingOpt = stepResultRepository
+                        .findByExecutionIdAndClaimGenerationAndDataIterationIndexAndExecutionSeq(
+                                execution.getId(), request.getClaimGeneration(), iterationIndex, executionSeq);
+            }
 
             if (existingOpt.isPresent()) {
                 StepExecutionResultEntity existing = existingOpt.get();
-                boolean sameStatus = request.getStatus() != null && existing.getStatus().name().equalsIgnoreCase(request.getStatus());
-                boolean sameAction = request.getAction() == null || existing.getAction().name().equalsIgnoreCase(request.getAction());
+                long existingRev = existing.getInvocationRevision();
+                int existingRank = existing.getStatus() != null ? existing.getStatus().lifecycleRank() : 0;
+                int incomingRank = incomingStatus.lifecycleRank();
 
-                if (sameStatus && sameAction) {
-                    log.info("Idempotent step progress detected for execution [{}] step {} (gen {}). Skipping duplicate insert.",
-                            execution.getId(), request.getStepIndex(), request.getClaimGeneration());
+                boolean sameEventId = request.getEventId() != null
+                        && request.getEventId().equals(existing.getLastEventId());
+                boolean sameStatus = existing.getStatus() == incomingStatus;
+                boolean sameAction = incomingAction == null || Objects.equals(existing.getAction(), incomingAction);
+
+                if (incomingRev == existingRev) {
+                    if (sameEventId || (sameStatus && sameAction)) {
+                        log.info("Idempotent progress event for execution [{}] invocation [{}] rev {} (status={}). Ignoring duplicate.",
+                                execution.getId(), invocationId, incomingRev, incomingStatus);
+                        persistedChange = false;
+                    } else {
+                        log.warn("Conflicting duplicate progress event at same revision {} for execution [{}] invocation [{}]: existing=({}, {}) vs incoming=({}, {})",
+                                incomingRev, execution.getId(), invocationId, existing.getStatus(), existing.getAction(), incomingStatus, incomingAction);
+                        throw new ResponseStatusException(HttpStatus.CONFLICT,
+                                "Conflicting invocation telemetry for invocation " + invocationId + " at revision " + incomingRev);
+                    }
+                } else if (incomingRev < existingRev || incomingRank < existingRank) {
+                    log.info("Ignoring stale out-of-order progress event for execution [{}] invocation [{}]: incoming (rev={}, status={}) behind existing (rev={}, status={})",
+                            execution.getId(), invocationId, incomingRev, incomingStatus, existingRev, existing.getStatus());
+                    persistedChange = false;
+                } else if (existing.getStatus() != null && existing.getStatus().isTerminal()) {
+                    if (existing.getStatus() == incomingStatus && sameAction) {
+                        log.info("Duplicate terminal telemetry for invocation [{}] (rev {} -> {}); treating as idempotent.",
+                                invocationId, existingRev, incomingRev);
+                        persistedChange = false;
+                    } else {
+                        log.warn("Conflicting transition after terminal state for execution [{}] invocation [{}]: existing={} vs incoming={}",
+                                execution.getId(), invocationId, existing.getStatus(), incomingStatus);
+                        throw new ResponseStatusException(HttpStatus.CONFLICT,
+                                "Conflicting transition on already terminal invocation " + invocationId);
+                    }
                 } else {
-                    log.warn("Conflicting duplicate step progress for execution [{}] step {}: existing (status={}, action={}) vs incoming (status={}, action={})",
-                            execution.getId(), request.getStepIndex(), existing.getStatus(), existing.getAction(), request.getStatus(), request.getAction());
-                    throw new ResponseStatusException(HttpStatus.CONFLICT,
-                            "Conflicting duplicate step result for step index " + request.getStepIndex());
+                    // Valid monotonic forward lifecycle transition (e.g. QUEUED -> RUNNING -> PASSED)
+                    existing.setStatus(incomingStatus);
+                    existing.setInvocationRevision(incomingRev);
+                    existing.setLastEventId(request.getEventId());
+                    existing.setDurationMs(request.getDurationMs());
+                    if (incomingAction != null) {
+                        existing.setAction(incomingAction);
+                    }
+                    if (request.getResolvedObjectId() != null) {
+                        existing.setResolvedObjectId(request.getResolvedObjectId());
+                    }
+                    if (request.getResolvedObjectName() != null) {
+                        existing.setResolvedObjectName(request.getResolvedObjectName());
+                    }
+                    if (request.getMatchedLocatorStrategy() != null && !request.getMatchedLocatorStrategy().isBlank()) {
+                        try {
+                            existing.setMatchedLocatorStrategy(LocatorStrategy.valueOf(request.getMatchedLocatorStrategy()));
+                        } catch (Exception ignored) {
+                        }
+                    }
+                    if (request.getMatchedLocatorValue() != null) {
+                        existing.setMatchedLocatorValue(request.getMatchedLocatorValue());
+                    }
+                    existing.setErrorCode(request.getErrorCode());
+                    existing.setErrorMessage(request.getErrorMessage());
+                    existing.setDiagnostic(request.getDiagnostic());
+                    existing.setSkipReason(request.getSkipReason());
+                    if (request.getBranchKey() != null) {
+                        existing.setBranchKey(request.getBranchKey());
+                    }
+                    if (request.getLoopIteration() != null) {
+                        existing.setLoopIteration(request.getLoopIteration());
+                    }
+                    if (request.getAttemptNumber() != null) {
+                        existing.setAttemptNumber(request.getAttemptNumber());
+                    }
+                    existing.setConditionOutcome(request.getConditionOutcome());
+                    existing.setConditionSummary(request.getConditionSummary());
+                    existing.setUpdatedAt(dbNow);
+                    stepResultRepository.save(existing);
                 }
             } else {
                 StepExecutionResultEntity stepEntity = new StepExecutionResultEntity();
-                stepEntity.setId(request.getEventId() != null && !request.getEventId().isBlank()
-                        ? request.getEventId()
-                        : UUID.randomUUID().toString());
+                stepEntity.setInvocationId(invocationId);
                 stepEntity.setExecution(execution);
-                stepEntity.setStepId(request.getStepId());
-                stepEntity.setStepIndex(request.getStepIndex());
-                stepEntity.setStepName(request.getStepName() != null ? request.getStepName() : "Step " + request.getStepIndex());
-                stepEntity.setAction(request.getAction() != null ? ActionType.valueOf(request.getAction()) : ActionType.CLICK);
-                stepEntity.setStatus(request.getStatus() != null ? StepExecutionStatus.valueOf(request.getStatus()) : StepExecutionStatus.PASSED);
+                stepEntity.setAuthoredNodeId(request.getAuthoredNodeId() != null ? request.getAuthoredNodeId() : request.getStepId());
+                stepEntity.setParentInvocationId(request.getParentInvocationId());
+                stepEntity.setComponentId(request.getComponentId());
+                stepEntity.setExecutionPath(request.getExecutionPath());
+                stepEntity.setDepth(request.getDepth() != null ? request.getDepth() : 0);
+                stepEntity.setNodeType(incomingNodeType);
+                stepEntity.setBranchKey(request.getBranchKey());
+                stepEntity.setLoopIteration(request.getLoopIteration());
+                stepEntity.setAttemptNumber(request.getAttemptNumber());
+                stepEntity.setExecutionSeq(executionSeq);
+                stepEntity.setStepIndex(executionSeq);
+                stepEntity.setStepId(request.getStepId() != null ? request.getStepId() : stepEntity.getAuthoredNodeId());
+                stepEntity.setStepName(request.getStepName() != null ? request.getStepName() : ("Step " + executionSeq));
+                stepEntity.setAction(incomingAction);
+                stepEntity.setStatus(incomingStatus);
+                stepEntity.setSkipReason(request.getSkipReason());
+                stepEntity.setConditionOutcome(request.getConditionOutcome());
+                stepEntity.setConditionSummary(request.getConditionSummary());
+                stepEntity.setInvocationRevision(incomingRev);
+                stepEntity.setLastEventId(request.getEventId());
                 stepEntity.setDurationMs(request.getDurationMs());
                 stepEntity.setResolvedObjectId(request.getResolvedObjectId());
                 stepEntity.setResolvedObjectName(request.getResolvedObjectName());
                 if (request.getMatchedLocatorStrategy() != null && !request.getMatchedLocatorStrategy().isBlank()) {
                     try {
                         stepEntity.setMatchedLocatorStrategy(LocatorStrategy.valueOf(request.getMatchedLocatorStrategy()));
-                    } catch (Exception ignored) {}
+                    } catch (Exception ignored) {
+                    }
                 }
                 stepEntity.setMatchedLocatorValue(request.getMatchedLocatorValue());
+                stepEntity.setErrorCode(request.getErrorCode());
                 stepEntity.setErrorMessage(request.getErrorMessage());
                 stepEntity.setDiagnostic(request.getDiagnostic());
                 stepEntity.setClaimGeneration(request.getClaimGeneration());
                 stepEntity.setDataIterationIndex(iterationIndex);
+                stepEntity.setCreatedAt(dbNow);
+                stepEntity.setUpdatedAt(dbNow);
                 stepResultRepository.save(stepEntity);
             }
         }
 
-        if (stepMetricsService != null) {
-            stepMetricsService.recordStep(
-                    request.getAction(),
-                    request.getStatus(),
+        if (persistedChange && stepMetricsService != null && incomingStatus.isTerminal()) {
+            LocatorStrategy matchedStrat = null;
+            if (request.getMatchedLocatorStrategy() != null && !request.getMatchedLocatorStrategy().isBlank()) {
+                try {
+                    matchedStrat = LocatorStrategy.valueOf(request.getMatchedLocatorStrategy());
+                } catch (Exception ignored) {
+                }
+            }
+            stepMetricsService.recordInvocation(
+                    incomingNodeType,
+                    incomingAction,
+                    incomingStatus,
                     request.getDurationMs(),
-                    request.getMatchedLocatorStrategy()
+                    matchedStrat != null ? matchedStrat.name() : null,
+                    request.getSkipReason(),
+                    request.getConditionOutcome(),
+                    request.getAttemptNumber(),
+                    request.getLoopIteration()
             );
+        }
+
+        if (persistedChange && executionPubSubBridge != null) {
+            Map<String, Object> wsEvent = new LinkedHashMap<>();
+            wsEvent.put("type", "STEP_PROGRESS");
+            wsEvent.put("executionId", execution.getId());
+            wsEvent.put("invocationId", invocationId);
+            wsEvent.put("invocationRevision", incomingRev);
+            wsEvent.put("eventId", request.getEventId());
+            wsEvent.put("authoredNodeId", request.getAuthoredNodeId() != null ? request.getAuthoredNodeId() : request.getStepId());
+            wsEvent.put("parentInvocationId", request.getParentInvocationId());
+            wsEvent.put("executionPath", request.getExecutionPath());
+            wsEvent.put("nodeType", incomingNodeType.name());
+            wsEvent.put("executionSeq", executionSeq);
+            wsEvent.put("stepIndex", executionSeq);
+            wsEvent.put("stepId", request.getStepId());
+            wsEvent.put("stepName", request.getStepName());
+            wsEvent.put("action", incomingAction != null ? incomingAction.name() : null);
+            wsEvent.put("status", incomingStatus.name());
+            wsEvent.put("durationMs", request.getDurationMs());
+            wsEvent.put("skipReason", request.getSkipReason());
+            wsEvent.put("errorCode", request.getErrorCode());
+            wsEvent.put("errorMessage", request.getErrorMessage());
+            wsEvent.put("diagnostic", request.getDiagnostic());
+            executionPubSubBridge.publishEvent(execution.getId(), wsEvent);
         }
 
         boolean cancellationRequested = execution.getCancellationRequestedAt() != null ||
@@ -819,17 +972,28 @@ public class ExecutionDispatchService {
         Instant completedTime = request.getEndTime() != null ? request.getEndTime() : now;
 
         // TOCTOU defense: atomically complete execution conditional on generation and non-expired lease at mutation time
-        int updatedRows = executionRepository.completeExecutionAtomic(
-                execution.getId(),
-                request.getClaimGeneration(),
-                expectedWorkerIdentity,
-                finalStatus.name(),
-                cleanupStatus,
-                completedTime,
-                request.getDurationMs(),
-                request.getErrorMessage(),
-                request.getFailedStepIndex()
-        );
+        int updatedRows = (request.getFailedInvocationId() != null && !request.getFailedInvocationId().isBlank())
+                ? executionRepository.completeExecutionAtomicWithInvocation(
+                        execution.getId(),
+                        request.getClaimGeneration(),
+                        expectedWorkerIdentity,
+                        finalStatus.name(),
+                        cleanupStatus,
+                        completedTime,
+                        request.getDurationMs(),
+                        request.getErrorMessage(),
+                        request.getFailedStepIndex(),
+                        request.getFailedInvocationId())
+                : executionRepository.completeExecutionAtomic(
+                        execution.getId(),
+                        request.getClaimGeneration(),
+                        expectedWorkerIdentity,
+                        finalStatus.name(),
+                        cleanupStatus,
+                        completedTime,
+                        request.getDurationMs(),
+                        request.getErrorMessage(),
+                        request.getFailedStepIndex());
         if (updatedRows == 0) {
             log.warn("Completion atomic mutation updated 0 rows: execution [{}] claim lease expired, fenced, or already terminal at mutation time.",
                     execution.getId());
@@ -846,6 +1010,7 @@ public class ExecutionDispatchService {
         execution.setDurationMs(request.getDurationMs());
         execution.setErrorMessage(request.getErrorMessage());
         execution.setFailedStepIndex(request.getFailedStepIndex());
+        execution.setFailedInvocationId(request.getFailedInvocationId());
 
         // Update Assignment status
         AssignmentStatus assignStatus = (finalStatus == ExecutionStatus.PASSED)
@@ -876,28 +1041,58 @@ public class ExecutionDispatchService {
         // Save any final step results if present and not already recorded for this generation
         if (stepResultRepository != null && request.getStepResults() != null && !request.getStepResults().isEmpty()) {
             int iterationIndex = execution.getDataIterationIndex() != null ? execution.getDataIterationIndex() : 1;
-            List<StepExecutionResultEntity> existing = stepResultRepository.findByExecutionIdOrderByStepIndexAsc(execution.getId());
-            Set<Integer> existingIndexes = existing.stream()
-                    .filter(s -> s.getClaimGeneration() == request.getClaimGeneration()
-                            && Objects.equals(s.getDataIterationIndex(), iterationIndex))
-                    .map(StepExecutionResultEntity::getStepIndex)
-                    .collect(Collectors.toSet());
+            List<StepExecutionResultEntity> existing = stepResultRepository.findByExecutionIdOrderByExecutionSeqAsc(execution.getId());
+            Map<Integer, StepExecutionResultEntity> existingBySeq = new HashMap<>();
+            Map<String, StepExecutionResultEntity> existingByInv = new HashMap<>();
+            for (StepExecutionResultEntity s : existing) {
+                if (s.getClaimGeneration() == request.getClaimGeneration()
+                        && Objects.equals(s.getDataIterationIndex(), iterationIndex)) {
+                    int sSeq = s.getExecutionSeq() > 0 ? s.getExecutionSeq() : s.getStepIndex();
+                    existingBySeq.put(sSeq, s);
+                    existingByInv.put(s.getInvocationId(), s);
+                }
+            }
             for (StepExecutionResult r : request.getStepResults()) {
-                if (!existingIndexes.contains(r.getStepIndex())) {
+                int rSeq = r.getExecutionSeq() > 0 ? r.getExecutionSeq() : r.getStepIndex();
+                StepExecutionResultEntity existingEntity = r.getInvocationId() != null
+                        ? existingByInv.get(r.getInvocationId())
+                        : existingBySeq.get(rSeq);
+                if (existingEntity == null) {
                     StepExecutionResultEntity se = StepExecutionResultEntity.fromModel(r, execution);
                     se.setClaimGeneration(request.getClaimGeneration());
                     se.setDataIterationIndex(iterationIndex);
                     stepResultRepository.save(se);
-                }
-                if (stepMetricsService != null) {
-                    stepMetricsService.recordStep(
-                            r.getAction() != null ? r.getAction().name() : "CLICK",
-                            r.getStatus() != null ? r.getStatus().name() : "PASSED",
-                            r.getDurationMs(),
-                            r.getMatchedLocatorStrategy() != null ? r.getMatchedLocatorStrategy().name() : null
-                    );
+                    if (stepMetricsService != null && r.getStatus() != null && r.getStatus().isTerminal()) {
+                        stepMetricsService.recordInvocation(r);
+                    }
+                } else if (existingEntity.getStatus() != null && existingEntity.getStatus().isNonTerminal()
+                        && r.getStatus() != null && r.getStatus().isTerminal()) {
+                    existingEntity.setStatus(r.getStatus());
+                    existingEntity.setInvocationRevision(Math.max(existingEntity.getInvocationRevision() + 1, r.getInvocationRevision()));
+                    existingEntity.setLastEventId(r.getEventId());
+                    existingEntity.setDurationMs(r.getDurationMs());
+                    existingEntity.setErrorCode(r.getErrorCode());
+                    existingEntity.setErrorMessage(r.getErrorMessage());
+                    existingEntity.setDiagnostic(r.getDiagnostic());
+                    existingEntity.setUpdatedAt(now);
+                    stepResultRepository.save(existingEntity);
+                    if (stepMetricsService != null) {
+                        stepMetricsService.recordInvocation(r);
+                    }
                 }
             }
+        }
+
+        if (executionPubSubBridge != null) {
+            Map<String, Object> completionEvent = new LinkedHashMap<>();
+            completionEvent.put("type", "EXECUTION_COMPLETED");
+            completionEvent.put("executionId", execution.getId());
+            completionEvent.put("status", finalStatus.name());
+            completionEvent.put("durationMs", request.getDurationMs());
+            completionEvent.put("errorMessage", request.getErrorMessage());
+            completionEvent.put("failedStepIndex", request.getFailedStepIndex());
+            completionEvent.put("failedInvocationId", request.getFailedInvocationId());
+            executionPubSubBridge.publishEvent(execution.getId(), completionEvent);
         }
 
         // Re-export terminal execution reports (report.html, report.json, report.yaml)
@@ -911,6 +1106,9 @@ public class ExecutionDispatchService {
             }
         }
 
+        if (platformExecutionMetricsService != null) {
+            platformExecutionMetricsService.recordTerminalExecution(finalStatus);
+        }
         log.info("Assignment [{}] completed by worker [{}] with final status: {}", assignmentId, expectedWorkerIdentity, finalStatus);
         return new AssignmentCompleteResponseDto(true, execution.getId(), finalStatus.name());
     }

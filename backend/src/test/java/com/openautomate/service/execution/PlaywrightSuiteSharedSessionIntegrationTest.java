@@ -7,7 +7,8 @@ import com.openautomate.dto.ProjectSummaryResponse;
 import com.openautomate.dto.TestCaseResponse;
 import com.openautomate.dto.TestObjectLocatorDto;
 import com.openautomate.dto.TestObjectResponse;
-import com.openautomate.dto.TestStepDto;
+import com.openautomate.model.flow.ActionNode;
+import com.openautomate.model.flow.TestNode;
 import com.openautomate.dto.suite.CreateTestSuiteRequest;
 import com.openautomate.dto.suite.StartSuiteExecutionRequest;
 import com.openautomate.dto.suite.SuiteExecutionResponse;
@@ -51,7 +52,8 @@ import static org.awaitility.Awaitility.await;
 @SpringBootTest
 @ActiveProfiles("test")
 @TestPropertySource(properties = {
-        "openautomate.execution.allow-local-navigation=true"
+        "openautomate.execution.allow-local-navigation=true",
+        "openautomate.grid.enabled=false"
 })
 class PlaywrightSuiteSharedSessionIntegrationTest {
 
@@ -346,12 +348,12 @@ class PlaywrightSuiteSharedSessionIntegrationTest {
                 "Logs into application and verifies dashboard",
                 List.of("auth"),
                 List.of(
-                        new TestStepDto("s-1", "Open login URL", ActionType.OPEN_URL, null, Map.of("url", loginUrl)),
-                        new TestStepDto("s-2", "Enter username", ActionType.SET_TEXT, objs.get("username").getId(), Map.of("text", "standard_user")),
-                        new TestStepDto("s-3", "Enter password", ActionType.SET_TEXT, objs.get("password").getId(), Map.of("text", "secret_pass")),
-                        new TestStepDto("s-4", "Click login button", ActionType.CLICK, objs.get("loginBtn").getId(), Map.of()),
-                        new TestStepDto("s-5", "Verify dashboard title visible", ActionType.VERIFY_ELEMENT_VISIBLE, objs.get("dashboardTitle").getId(), Map.of()),
-                        new TestStepDto("s-6", "Verify auth status text", ActionType.VERIFY_TEXT, objs.get("authStatus").getId(), Map.of("expectedText", "Authenticated"))
+                        new ActionNode("s-1", "Open login URL", ActionType.OPEN_URL, null, Map.of("url", loginUrl)),
+                        new ActionNode("s-2", "Enter username", ActionType.SET_TEXT, objs.get("username").getId(), Map.of("text", "standard_user")),
+                        new ActionNode("s-3", "Enter password", ActionType.SET_TEXT, objs.get("password").getId(), Map.of("text", "secret_pass")),
+                        new ActionNode("s-4", "Click login button", ActionType.CLICK, objs.get("loginBtn").getId(), Map.of()),
+                        new ActionNode("s-5", "Verify dashboard title visible", ActionType.VERIFY_ELEMENT_VISIBLE, objs.get("dashboardTitle").getId(), Map.of()),
+                        new ActionNode("s-6", "Verify auth status text", ActionType.VERIFY_TEXT, objs.get("authStatus").getId(), Map.of("expectedText", "Authenticated"))
                 )
         ));
 
@@ -361,10 +363,10 @@ class PlaywrightSuiteSharedSessionIntegrationTest {
                 "Adds item and navigates to cart using shared session",
                 List.of("cart"),
                 List.of(
-                        new TestStepDto("s-7", "Click add to cart", ActionType.CLICK, objs.get("addCartBtn").getId(), Map.of()),
-                        new TestStepDto("s-8", "Verify cart count is 1", ActionType.VERIFY_TEXT, objs.get("cartCount").getId(), Map.of("expectedText", "1")),
-                        new TestStepDto("s-9", "Click cart link", ActionType.CLICK, objs.get("cartLink").getId(), Map.of()),
-                        new TestStepDto("s-10", "Verify cart title visible", ActionType.VERIFY_ELEMENT_VISIBLE, objs.get("cartTitle").getId(), Map.of())
+                        new ActionNode("s-7", "Click add to cart", ActionType.CLICK, objs.get("addCartBtn").getId(), Map.of()),
+                        new ActionNode("s-8", "Verify cart count is 1", ActionType.VERIFY_TEXT, objs.get("cartCount").getId(), Map.of("expectedText", "1")),
+                        new ActionNode("s-9", "Click cart link", ActionType.CLICK, objs.get("cartLink").getId(), Map.of()),
+                        new ActionNode("s-10", "Verify cart title visible", ActionType.VERIFY_ELEMENT_VISIBLE, objs.get("cartTitle").getId(), Map.of())
                 )
         ));
 
@@ -413,11 +415,11 @@ class PlaywrightSuiteSharedSessionIntegrationTest {
                 "Logs into application and finishes",
                 List.of("isolated"),
                 List.of(
-                        new TestStepDto("s-1", "Open login URL", ActionType.OPEN_URL, null, Map.of("url", loginUrl)),
-                        new TestStepDto("s-2", "Enter username", ActionType.SET_TEXT, objs.get("username").getId(), Map.of("text", "standard_user")),
-                        new TestStepDto("s-3", "Enter password", ActionType.SET_TEXT, objs.get("password").getId(), Map.of("text", "secret_pass")),
-                        new TestStepDto("s-4", "Click login button", ActionType.CLICK, objs.get("loginBtn").getId(), Map.of()),
-                        new TestStepDto("s-5", "Verify dashboard title visible", ActionType.VERIFY_ELEMENT_VISIBLE, objs.get("dashboardTitle").getId(), Map.of())
+                        new ActionNode("s-1", "Open login URL", ActionType.OPEN_URL, null, Map.of("url", loginUrl)),
+                        new ActionNode("s-2", "Enter username", ActionType.SET_TEXT, objs.get("username").getId(), Map.of("text", "standard_user")),
+                        new ActionNode("s-3", "Enter password", ActionType.SET_TEXT, objs.get("password").getId(), Map.of("text", "secret_pass")),
+                        new ActionNode("s-4", "Click login button", ActionType.CLICK, objs.get("loginBtn").getId(), Map.of()),
+                        new ActionNode("s-5", "Verify dashboard title visible", ActionType.VERIFY_ELEMENT_VISIBLE, objs.get("dashboardTitle").getId(), Map.of())
                 )
         ));
 
@@ -428,8 +430,8 @@ class PlaywrightSuiteSharedSessionIntegrationTest {
                 "Attempts to access cart directly without session",
                 List.of("isolated"),
                 List.of(
-                        new TestStepDto("s-6", "Navigate to cart", ActionType.OPEN_URL, null, Map.of("url", cartUrl)),
-                        new TestStepDto("s-7", "Verify cart title (should fail because unauthorized)", ActionType.VERIFY_ELEMENT_VISIBLE, objs.get("cartTitle").getId(), Map.of())
+                        new ActionNode("s-6", "Navigate to cart", ActionType.OPEN_URL, null, Map.of("url", cartUrl)),
+                        new ActionNode("s-7", "Verify cart title (should fail because unauthorized)", ActionType.VERIFY_ELEMENT_VISIBLE, objs.get("cartTitle").getId(), Map.of())
                 )
         ));
 
@@ -473,8 +475,8 @@ class PlaywrightSuiteSharedSessionIntegrationTest {
                 "Passes login page check",
                 List.of(),
                 List.of(
-                        new TestStepDto("s-1", "Open login URL", ActionType.OPEN_URL, null, Map.of("url", loginUrl)),
-                        new TestStepDto("s-2", "Verify login button visible", ActionType.VERIFY_ELEMENT_VISIBLE, objs.get("loginBtn").getId(), Map.of())
+                        new ActionNode("s-1", "Open login URL", ActionType.OPEN_URL, null, Map.of("url", loginUrl)),
+                        new ActionNode("s-2", "Verify login button visible", ActionType.VERIFY_ELEMENT_VISIBLE, objs.get("loginBtn").getId(), Map.of())
                 )
         ));
 
@@ -484,7 +486,7 @@ class PlaywrightSuiteSharedSessionIntegrationTest {
                 "Fails on bad assertion",
                 List.of(),
                 List.of(
-                        new TestStepDto("s-3", "Verify wrong button text", ActionType.VERIFY_TEXT, objs.get("loginBtn").getId(), Map.of("expectedText", "NonExistentButtonLabel"))
+                        new ActionNode("s-3", "Verify wrong button text", ActionType.VERIFY_TEXT, objs.get("loginBtn").getId(), Map.of("expectedText", "NonExistentButtonLabel"))
                 )
         ));
 
@@ -494,7 +496,7 @@ class PlaywrightSuiteSharedSessionIntegrationTest {
                 "Should not run",
                 List.of(),
                 List.of(
-                        new TestStepDto("s-4", "Click button", ActionType.CLICK, objs.get("loginBtn").getId(), Map.of())
+                        new ActionNode("s-4", "Click button", ActionType.CLICK, objs.get("loginBtn").getId(), Map.of())
                 )
         ));
 
@@ -537,8 +539,8 @@ class PlaywrightSuiteSharedSessionIntegrationTest {
                 "Quick login verification",
                 List.of(),
                 List.of(
-                        new TestStepDto("s-1", "Open login URL", ActionType.OPEN_URL, null, Map.of("url", loginUrl)),
-                        new TestStepDto("s-2", "Verify button visible", ActionType.VERIFY_ELEMENT_VISIBLE, objs.get("loginBtn").getId(), Map.of())
+                        new ActionNode("s-1", "Open login URL", ActionType.OPEN_URL, null, Map.of("url", loginUrl)),
+                        new ActionNode("s-2", "Verify button visible", ActionType.VERIFY_ELEMENT_VISIBLE, objs.get("loginBtn").getId(), Map.of())
                 )
         ));
 

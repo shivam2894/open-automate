@@ -7,7 +7,7 @@ import com.openautomate.exception.TestSuiteValidationException;
 import com.openautomate.model.ActionType;
 import com.openautomate.model.Project;
 import com.openautomate.model.TestCase;
-import com.openautomate.model.TestStep;
+import com.openautomate.model.flow.ActionNode;
 import com.openautomate.model.auth.ProjectPermission;
 import com.openautomate.model.data.DataProviderConfig;
 import com.openautomate.model.execution.ExecutionStatus;
@@ -114,11 +114,9 @@ class DatasetSnapshotExecutionTest {
         TestCase tc = new TestCase();
         tc.setId("tc-1");
         tc.setName("Login Test");
-        TestStep step = new TestStep();
-        step.setId("s1");
-        step.setAction(ActionType.SET_TEXT);
-        step.setParameters(Map.of("text", "${username}", "secret", "${unmappedVar}"));
-        tc.setSteps(List.of(step));
+        ActionNode step = new ActionNode("s1", "Set Credentials", ActionType.SET_TEXT, null,
+                Map.of("text", "${username}", "secret", "${unmappedVar}"));
+        tc.setNodes(List.of(step));
 
         when(testCaseFilesystemService.readTestCase(any(), eq("tc-1"))).thenReturn(Optional.of(tc));
 
@@ -171,11 +169,9 @@ class DatasetSnapshotExecutionTest {
         TestCase tc = new TestCase();
         tc.setId("tc-1");
         tc.setName("Param Test");
-        TestStep step = new TestStep();
-        step.setId("s1");
-        step.setAction(ActionType.SET_TEXT);
-        step.setParameters(Map.of("u", "${user}", "p", "${pass}", "r", "${role}"));
-        tc.setSteps(List.of(step));
+        ActionNode step = new ActionNode("s1", "Param Step", ActionType.SET_TEXT, null,
+                Map.of("u", "${user}", "p", "${pass}", "r", "${role}"));
+        tc.setNodes(List.of(step));
 
         when(testCaseFilesystemService.readTestCase(any(), eq("tc-1"))).thenReturn(Optional.of(tc));
 

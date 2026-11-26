@@ -2,7 +2,7 @@ package com.openautomate.service.suite;
 
 import com.openautomate.dto.CreateProjectRequest;
 import com.openautomate.dto.CreateTestCaseRequest;
-import com.openautomate.dto.TestStepDto;
+import com.openautomate.model.flow.ActionNode;
 import com.openautomate.dto.suite.CreateTestSuiteRequest;
 import com.openautomate.dto.suite.StartSuiteExecutionRequest;
 import com.openautomate.dto.suite.SuiteExecutionResponse;
@@ -53,7 +53,8 @@ import static org.junit.jupiter.api.Assertions.*;
 @SpringBootTest
 @ActiveProfiles("test")
 @TestPropertySource(properties = {
-        "openautomate.execution.allow-local-navigation=true"
+        "openautomate.execution.allow-local-navigation=true",
+        "openautomate.grid.enabled=false"
 })
 @DisplayName("Suite Data Provider Full Integration & Snapshot Invariant Tests")
 public class SuiteDataProviderExecutionIntegrationTest {
@@ -164,15 +165,10 @@ public class SuiteDataProviderExecutionIntegrationTest {
         dataset = datasetRepository.saveAndFlush(dataset);
 
         // 2. Create Test Case with URL interpolation
-        TestStepDto step1 = new TestStepDto();
-        step1.setName("Open User Profile");
-        step1.setAction(ActionType.OPEN_URL);
-        step1.setParameters(Map.of("url", "https://example.com/?user=${user}"));
-
-        TestStepDto step2 = new TestStepDto();
-        step2.setName("Verify Page URL");
-        step2.setAction(ActionType.VERIFY_URL);
-        step2.setParameters(Map.of("expectedUrl", "https://example.com/?user=${user}", "comparisonMode", "EQUALS"));
+        ActionNode step1 = new ActionNode(null, "Open User Profile", ActionType.OPEN_URL, null,
+                Map.of("url", "https://example.com/?user=${user}"));
+        ActionNode step2 = new ActionNode(null, "Verify Page URL", ActionType.VERIFY_URL, null,
+                Map.of("expectedUrl", "https://example.com/?user=${user}", "comparisonMode", "EQUALS"));
 
         DataProviderConfig dpConfig = new DataProviderConfig();
         dpConfig.setDatasetId(dataset.getId());
@@ -259,10 +255,8 @@ public class SuiteDataProviderExecutionIntegrationTest {
         dataset = datasetRepository.saveAndFlush(dataset);
 
         // 2. Create Test Case
-        TestStepDto step1 = new TestStepDto();
-        step1.setName("Open Concurrency URL");
-        step1.setAction(ActionType.OPEN_URL);
-        step1.setParameters(Map.of("url", "https://example.com/?user=${user}"));
+        ActionNode step1 = new ActionNode(null, "Open Concurrency URL", ActionType.OPEN_URL, null,
+                Map.of("url", "https://example.com/?user=${user}"));
 
         DataProviderConfig dpConfig = new DataProviderConfig();
         dpConfig.setDatasetId(dataset.getId());

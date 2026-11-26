@@ -35,9 +35,18 @@ public class ClusterTestHarness {
 
     private static final Logger log = LoggerFactory.getLogger(ClusterTestHarness.class);
 
-    public static final String DB_URL = System.getProperty("spring.datasource.url", "jdbc:postgresql://localhost:5432/openautomate_test");
-    public static final String DB_USER = System.getProperty("spring.datasource.username", "postgres");
-    public static final String DB_PASS = System.getProperty("spring.datasource.password", "postgres");
+    public static final String DB_URL = System.getProperty("spring.datasource.url",
+            System.getenv("SPRING_DATASOURCE_URL") != null && !System.getenv("SPRING_DATASOURCE_URL").isBlank()
+                    ? System.getenv("SPRING_DATASOURCE_URL")
+                    : "jdbc:postgresql://localhost:5432/openautomate_test");
+    public static final String DB_USER = System.getProperty("spring.datasource.username",
+            System.getenv("SPRING_DATASOURCE_USERNAME") != null && !System.getenv("SPRING_DATASOURCE_USERNAME").isBlank()
+                    ? System.getenv("SPRING_DATASOURCE_USERNAME")
+                    : "postgres");
+    public static final String DB_PASS = System.getProperty("spring.datasource.password",
+            System.getenv("SPRING_DATASOURCE_PASSWORD") != null && !System.getenv("SPRING_DATASOURCE_PASSWORD").isBlank()
+                    ? System.getenv("SPRING_DATASOURCE_PASSWORD")
+                    : "postgres");
 
     private static final List<ClusterTestNode> runningNodes = Collections.synchronizedList(new ArrayList<>());
 

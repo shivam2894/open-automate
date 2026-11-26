@@ -9,6 +9,7 @@ public class ExecutionArtifactResponse {
 
     private String id;
     private String executionId;
+    private String invocationId;
     private String artifactType;
     private String filename;
     private String storageKey;
@@ -61,6 +62,14 @@ public class ExecutionArtifactResponse {
 
     public void setId(String id) {
         this.id = id;
+    }
+
+    public String getInvocationId() {
+        return invocationId;
+    }
+
+    public void setInvocationId(String invocationId) {
+        this.invocationId = invocationId;
     }
 
     public String getExecutionId() {

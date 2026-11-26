@@ -18,6 +18,8 @@ public class ConsoleMessageDto {
     private String text;
     private String location;
     private Integer stepIndex;
+    private String invocationId;
+    private Integer executionSeq;
 
     public ConsoleMessageDto() {
     }
@@ -28,6 +30,13 @@ public class ConsoleMessageDto {
         this.text = text;
         this.location = location;
         this.stepIndex = stepIndex;
+    }
+
+    public ConsoleMessageDto(Instant timestamp, String level, String text, String location,
+                             Integer stepIndex, String invocationId, Integer executionSeq) {
+        this(timestamp, level, text, location, stepIndex);
+        this.invocationId = invocationId;
+        this.executionSeq = executionSeq;
     }
 
     public Instant getTimestamp() {
@@ -68,5 +77,21 @@ public class ConsoleMessageDto {
 
     public void setStepIndex(Integer stepIndex) {
         this.stepIndex = stepIndex;
+    }
+
+    public String getInvocationId() {
+        return invocationId;
+    }
+
+    public void setInvocationId(String invocationId) {
+        this.invocationId = invocationId;
+    }
+
+    public Integer getExecutionSeq() {
+        return executionSeq;
+    }
+
+    public void setExecutionSeq(Integer executionSeq) {
+        this.executionSeq = executionSeq;
     }
 }

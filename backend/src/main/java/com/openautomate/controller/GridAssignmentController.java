@@ -340,6 +340,7 @@ public class GridAssignmentController {
             @RequestParam(value = "stepIndex", required = false) Integer stepIndex,
             @RequestParam(value = "dataIterationIndex", required = false) Integer dataIterationIndex,
             @RequestParam(value = "phase", required = false) String phase,
+            @RequestParam(value = "invocationId", required = false) String invocationId,
             @AuthenticationPrincipal GridWorkerPrincipal principal) throws IOException {
 
         validateWorkerIdentity(principal, workerId);
@@ -366,6 +367,7 @@ public class GridAssignmentController {
                 stepIndex,
                 dataIterationIndex,
                 phase,
+                invocationId,
                 file.getInputStream());
 
         if (response.isIdempotentRetry()) {

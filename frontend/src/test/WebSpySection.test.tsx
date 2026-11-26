@@ -1,20 +1,17 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, act, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { vi, describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { WebSpySection } from '../components/spy/WebSpySection';
 import { api } from '../api/client';
-import { WebSpySessionResponse } from '../types';
 
 vi.mock('../api/client', () => ({
   api: {
     startSpySession: vi.fn(),
     getSpySession: vi.fn(),
-    navigateSpySession: vi.fn(),
-    toggleInspectMode: vi.fn(),
-    selectSpyElement: vi.fn(),
-    validateSpyLocator: vi.fn(),
-    saveInspectedObject: vi.fn(),
+    toggleSpyInspect: vi.fn(),
+    testSpyLocator: vi.fn(),
     closeSpySession: vi.fn(),
+    createObject: vi.fn(),
   },
   ApiClientError: class extends Error {
     status: number;
@@ -28,99 +25,132 @@ vi.mock('../api/client', () => ({
 describe('WebSpySection Component', () => {
   const projectId = 'proj-spy-test';
 
+  function simulateExtensionMessage(type: string, payload: any, requestId?: string) {
+    act(() => {
+      window.dispatchEvent(
+        new MessageEvent('message', {
+          source: window,
+          origin: window.location.origin,
+          data: {
+            source: 'OPENAUTOMATE_EXTENSION',
+            type,
+            version: '1.0.0',
+            requestId: requestId || 'req_spy_mock',
+            timestamp: Date.now(),
+            payload,
+          },
+        })
+      );
+    });
+  }
+
+  function pairExtension() {
+    simulateExtensionMessage('PONG_EXTENSION', {
+      version: '1.0.0',
+      status: 'PAIRED',
+      paired: true,
+      pairedProjectId: projectId,
+      pairedOrigin: window.location.origin,
+    });
+  }
+
   beforeEach(() => {
     vi.clearAllMocks();
-    vi.mocked(api.closeSpySession).mockResolvedValue(undefined);
-    vi.mocked(api.getSpySession).mockImplementation(async () => ({
-      sessionId: 'sess-active-poll',
-      projectId,
-      status: 'ACTIVE',
-      currentUrl: 'https://example.com',
-      pageTitle: 'Test Page',
-      inspectModeActive: true,
-      selectedElement: null,
-      locatorCandidates: [],
-      createdAt: '2026-10-20T00:00:00Z',
-      lastActivityAt: '2026-10-20T00:00:00Z',
-    }));
+    sessionStorage.clear();
   });
 
-  it('renders launcher view when no active session exists', () => {
+  afterEach(() => {
+    sessionStorage.clear();
+    vi.restoreAllMocks();
+  });
+
+  it('renders extension setup guide when extension is not paired', () => {
     render(<WebSpySection projectId={projectId} />);
 
     expect(screen.getByText('Web Spy / Object Spy')).toBeInTheDocument();
-    expect(screen.getByPlaceholderText('https://example.com')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Launch Web Spy/i })).toBeInTheDocument();
+    expect(screen.getByText('OpenAutomate Browser Extension Required')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Open Extension Setup Guide/i })).toBeInTheDocument();
   });
 
-  it('launches a new session and renders live page status', async () => {
-    const user = userEvent.setup();
-    const mockSession: WebSpySessionResponse = {
-      sessionId: 'sess-active-1',
-      projectId,
-      status: 'ACTIVE',
-      currentUrl: 'https://example.com/login',
-      pageTitle: 'Customer Portal Login',
-      inspectModeActive: true,
-      selectedElement: null,
-      locatorCandidates: [],
-      createdAt: '2026-10-20T00:00:00Z',
-      lastActivityAt: '2026-10-20T00:00:00Z',
-    };
-
-    vi.mocked(api.startSpySession).mockResolvedValue(mockSession);
-
+  it('renders launcher view when extension is paired and no active session exists', async () => {
     render(<WebSpySection projectId={projectId} />);
-
-    const launchBtn = screen.getByRole('button', { name: /Launch Web Spy/i });
-    await user.click(launchBtn);
+    pairExtension();
 
     await waitFor(() => {
-      expect(api.startSpySession).toHaveBeenCalledWith(projectId, {
-        url: 'https://example.com',
-        headless: false,
-      });
-      expect(screen.getByText('Customer Portal Login')).toBeInTheDocument();
-      expect(screen.getByText(/Inspect Mode: ON/i)).toBeInTheDocument();
-      expect(screen.getByRole('button', { name: /End Session/i })).toBeInTheDocument();
+      expect(screen.getByText('Launch Object Spy via Browser Extension')).toBeInTheDocument();
+    });
+    expect(screen.getByPlaceholderText('https://example.com')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Start Object Spy/i })).toBeInTheDocument();
+  });
+
+  it('launches a new extension spy session and renders live status', async () => {
+    const user = userEvent.setup();
+    const postMessageSpy = vi.spyOn(window, 'postMessage');
+
+    render(<WebSpySection projectId={projectId} />);
+    pairExtension();
+
+    const startBtn = await screen.findByRole('button', { name: /Start Object Spy/i });
+    await user.click(startBtn);
+
+    const startCall = postMessageSpy.mock.calls.find((c) => c[0]?.type === 'SPY_START');
+    expect(startCall).toBeDefined();
+
+    simulateExtensionMessage(
+      'SPY_START_RESPONSE',
+      { success: true, data: { tabId: 401, targetUrl: 'https://example.com' } },
+      startCall![0].requestId
+    );
+    simulateExtensionMessage('SPY_STATE_UPDATE', {
+      status: 'INSPECTING',
+      tabId: 401,
+      targetUrl: 'https://example.com',
+    });
+
+    await waitFor(() => {
+      expect(screen.getByText('Live Chrome/Edge Browser')).toBeInTheDocument();
+      expect(screen.getByText('https://example.com')).toBeInTheDocument();
     });
   });
 
   it('displays selected element properties and generated locator candidates', async () => {
     const user = userEvent.setup();
-    const mockSessionWithElement: WebSpySessionResponse = {
-      sessionId: 'sess-active-2',
-      projectId,
-      status: 'ELEMENT_SELECTED',
-      currentUrl: 'https://example.com/checkout',
-      pageTitle: 'Checkout Page',
-      inspectModeActive: true,
-      selectedElement: {
+    const postMessageSpy = vi.spyOn(window, 'postMessage');
+
+    render(<WebSpySection projectId={projectId} />);
+    pairExtension();
+
+    const startBtn = await screen.findByRole('button', { name: /Start Object Spy/i });
+    await user.click(startBtn);
+
+    const startCall = postMessageSpy.mock.calls.find((c) => c[0]?.type === 'SPY_START');
+    simulateExtensionMessage(
+      'SPY_START_RESPONSE',
+      { success: true, data: { tabId: 402, targetUrl: 'https://example.com/checkout' } },
+      startCall![0].requestId
+    );
+    simulateExtensionMessage('SPY_STATE_UPDATE', {
+      status: 'INSPECTING',
+      tabId: 402,
+      targetUrl: 'https://example.com/checkout',
+    });
+
+    simulateExtensionMessage('SPY_ELEMENT_SELECTED', {
+      suggestedName: 'btn_submit_order',
+      metadata: {
         tagName: 'button',
         id: 'checkout-submit',
         name: 'submit',
         type: 'submit',
-        value: '',
-        placeholder: '',
-        title: '',
-        alt: '',
         testId: 'submit-order-btn',
         role: 'button',
-        ariaLabel: '',
-        ariaLabelledBy: '',
-        labelText: '',
-        innerText: 'Complete Purchase',
-        className: 'btn btn-primary',
         visible: true,
         enabled: true,
-        xpath: "//button[@id='checkout-submit']",
-        cssSelector: '#checkout-submit',
       },
-      locatorCandidates: [
+      candidates: [
         {
           strategy: 'TEST_ID',
-          value: 'submit-order-btn',
-          exact: false,
+          value: '[data-testid="submit-order-btn"]',
           priority: 1,
           enabled: true,
           matchCount: 1,
@@ -128,9 +158,8 @@ describe('WebSpySection Component', () => {
           valid: true,
         },
         {
-          strategy: 'CSS',
-          value: '#checkout-submit',
-          exact: false,
+          strategy: 'ID',
+          value: 'checkout-submit',
           priority: 2,
           enabled: true,
           matchCount: 1,
@@ -138,63 +167,55 @@ describe('WebSpySection Component', () => {
           valid: true,
         },
       ],
-      createdAt: '2026-10-20T00:00:00Z',
-      lastActivityAt: '2026-10-20T00:00:00Z',
-    };
-
-    vi.mocked(api.startSpySession).mockResolvedValue(mockSessionWithElement);
-    vi.mocked(api.getSpySession).mockResolvedValue(mockSessionWithElement);
-
-    render(<WebSpySection projectId={projectId} />);
-
-    await user.click(screen.getByRole('button', { name: /Launch Web Spy/i }));
+    });
 
     await waitFor(() => {
-      expect(screen.getByText('Checkout Page')).toBeInTheDocument();
+      expect(screen.getByDisplayValue('btn_submit_order')).toBeInTheDocument();
+      expect(screen.getByDisplayValue('checkout-submit')).toBeInTheDocument();
     });
-    expect(screen.getByText('submit-order-btn')).toBeInTheDocument();
-    expect(screen.getByText('"Complete Purchase"')).toBeInTheDocument();
-    expect(screen.getAllByText(/Unique \(1 match\)/i)).toHaveLength(2);
-    expect(screen.getByRole('button', { name: /Save to Object Repository/i })).toBeInTheDocument();
   });
 
-  it('saves inspected element to Object Repository and displays feedback', async () => {
+  it('stages inspected element and saves it to Object Repository', async () => {
     const user = userEvent.setup();
+    const postMessageSpy = vi.spyOn(window, 'postMessage');
     const onObjectSaved = vi.fn();
 
-    const mockSessionWithElement: WebSpySessionResponse = {
-      sessionId: 'sess-active-3',
-      projectId,
-      status: 'ELEMENT_SELECTED',
-      currentUrl: 'https://example.com/checkout',
-      pageTitle: 'Checkout Page',
-      inspectModeActive: true,
-      selectedElement: {
-        tagName: 'button',
-        id: 'btn-order',
-        name: 'order',
-        type: 'submit',
-        value: '',
-        placeholder: '',
-        title: '',
-        alt: '',
-        testId: 'order-btn',
-        role: 'button',
-        ariaLabel: '',
-        ariaLabelledBy: '',
-        labelText: '',
-        innerText: 'Place Order',
-        className: 'btn',
-        visible: true,
-        enabled: true,
-        xpath: "//button[@id='btn-order']",
-        cssSelector: '#btn-order',
-      },
-      locatorCandidates: [
+    vi.mocked(api.createObject).mockResolvedValue({
+      schemaVersion: '1.0',
+      id: 'obj-saved-1',
+      name: 'btn_submit_order',
+      description: '',
+      category: 'DEFAULT',
+      locators: [{ strategy: 'ID', value: 'checkout-submit', priority: 1, enabled: true }],
+      createdAt: '2026-10-20T00:00:00Z',
+      updatedAt: '2026-10-20T00:00:00Z',
+    });
+
+    render(<WebSpySection projectId={projectId} onObjectSaved={onObjectSaved} />);
+    pairExtension();
+
+    const startBtn = await screen.findByRole('button', { name: /Start Object Spy/i });
+    await user.click(startBtn);
+
+    const startCall = postMessageSpy.mock.calls.find((c) => c[0]?.type === 'SPY_START');
+    simulateExtensionMessage(
+      'SPY_START_RESPONSE',
+      { success: true, data: { tabId: 403, targetUrl: 'https://example.com/checkout' } },
+      startCall![0].requestId
+    );
+    simulateExtensionMessage('SPY_STATE_UPDATE', {
+      status: 'INSPECTING',
+      tabId: 403,
+      targetUrl: 'https://example.com/checkout',
+    });
+
+    simulateExtensionMessage('SPY_ELEMENT_SELECTED', {
+      suggestedName: 'btn_submit_order',
+      metadata: { tagName: 'button', id: 'checkout-submit', visible: true, enabled: true },
+      candidates: [
         {
-          strategy: 'TEST_ID',
-          value: 'order-btn',
-          exact: false,
+          strategy: 'ID',
+          value: 'checkout-submit',
           priority: 1,
           enabled: true,
           matchCount: 1,
@@ -202,107 +223,22 @@ describe('WebSpySection Component', () => {
           valid: true,
         },
       ],
-      createdAt: '2026-10-20T00:00:00Z',
-      lastActivityAt: '2026-10-20T00:00:00Z',
-    };
-
-    vi.mocked(api.startSpySession).mockResolvedValue(mockSessionWithElement);
-    vi.mocked(api.getSpySession).mockResolvedValue(mockSessionWithElement);
-    vi.mocked(api.saveInspectedObject).mockResolvedValue({
-      schemaVersion: '1.0',
-      id: 'obj-saved-1',
-      name: 'btn_order_btn',
-      description: 'Saved test object',
-      category: 'Checkout',
-      locators: [
-        {
-          id: 'loc-1',
-          strategy: 'TEST_ID',
-          value: 'order-btn',
-          priority: 1,
-          enabled: true,
-          exact: false,
-        },
-      ],
-      createdAt: '2026-10-20T00:00:00Z',
-      updatedAt: '2026-10-20T00:00:00Z',
     });
 
-    render(<WebSpySection projectId={projectId} onObjectSaved={onObjectSaved} />);
+    const stageBtn = await screen.findByRole('button', { name: /Stage Object Locally/i });
+    await user.click(stageBtn);
 
-    await user.click(screen.getByRole('button', { name: /Launch Web Spy/i }));
-
-    await waitFor(() => {
-      expect(screen.getByDisplayValue('btn_order_btn')).toBeInTheDocument();
-    });
-
-    const saveBtn = screen.getByRole('button', { name: /Save to Object Repository/i });
+    const saveBtn = await screen.findByRole('button', { name: /^Save$/i });
     await user.click(saveBtn);
 
     await waitFor(() => {
-      expect(api.saveInspectedObject).toHaveBeenCalledWith(projectId, 'sess-active-3', {
-        name: 'btn_order_btn',
-        description: expect.any(String),
-        category: undefined,
-        locators: [
-          {
-            strategy: 'TEST_ID',
-            value: 'order-btn',
-            exact: false,
-            priority: 1,
-            enabled: true,
-          },
-        ],
-      });
-      expect(screen.getByText(/successfully saved to Object Repository/i)).toBeInTheDocument();
+      expect(api.createObject).toHaveBeenCalledWith(
+        projectId,
+        expect.objectContaining({
+          name: 'btn_submit_order',
+        })
+      );
       expect(onObjectSaved).toHaveBeenCalled();
-    });
-  });
-
-  it('allows live testing of custom locator expressions', async () => {
-    const user = userEvent.setup();
-    const mockSession: WebSpySessionResponse = {
-      sessionId: 'sess-active-4',
-      projectId,
-      status: 'ACTIVE',
-      currentUrl: 'https://example.com',
-      pageTitle: 'Test Page',
-      inspectModeActive: true,
-      selectedElement: null,
-      locatorCandidates: [],
-      createdAt: '2026-10-20T00:00:00Z',
-      lastActivityAt: '2026-10-20T00:00:00Z',
-    };
-
-    vi.mocked(api.startSpySession).mockResolvedValue(mockSession);
-    vi.mocked(api.validateSpyLocator).mockResolvedValue({
-      strategy: 'CSS',
-      value: 'h1.title',
-      matchCount: 1,
-      unique: true,
-      valid: true,
-    });
-
-    render(<WebSpySection projectId={projectId} />);
-
-    await user.click(screen.getByRole('button', { name: /Launch Web Spy/i }));
-
-    await waitFor(() => {
-      expect(screen.getByText('Test Custom Locator Expression')).toBeInTheDocument();
-    });
-
-    const testInput = screen.getByPlaceholderText('Locator expression...');
-    await user.type(testInput, 'h1.title');
-
-    const testBtn = screen.getByRole('button', { name: 'Test' });
-    await user.click(testBtn);
-
-    await waitFor(() => {
-      expect(api.validateSpyLocator).toHaveBeenCalledWith(projectId, 'sess-active-4', {
-        strategy: 'CSS',
-        value: 'h1.title',
-      });
-      expect(screen.getByText(/Exactly 1 Unique Element/i)).toBeInTheDocument();
     });
   });
 });

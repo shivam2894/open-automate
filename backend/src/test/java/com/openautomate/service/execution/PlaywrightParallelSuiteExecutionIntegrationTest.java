@@ -5,6 +5,8 @@ import com.openautomate.dto.execution.ExecutionRequest;
 import com.openautomate.dto.suite.StartSuiteExecutionRequest;
 import com.openautomate.dto.suite.SuiteExecutionResponse;
 import com.openautomate.model.ActionType;
+import com.openautomate.model.flow.ActionNode;
+import com.openautomate.model.flow.TestNode;
 import com.openautomate.model.LocatorStrategy;
 import com.openautomate.model.ProjectType;
 import com.openautomate.model.execution.ExecutionStatus;
@@ -174,8 +176,8 @@ class PlaywrightParallelSuiteExecutionIntegrationTest {
                     "Test Page 1",
                     List.of("parallel"),
                     List.of(
-                            new TestStepDto("s1", "Open Page 1", ActionType.OPEN_URL, null, Map.of("url", page1Url)),
-                            new TestStepDto("s2", "Verify Text", ActionType.VERIFY_TEXT, obj1.getId(), Map.of("expectedText", "Page 1 Alpha", "comparisonMode", "EQUALS"))
+                            new ActionNode("s1", "Open Page 1", ActionType.OPEN_URL, null, Map.of("url", page1Url)),
+                            new ActionNode("s2", "Verify Text", ActionType.VERIFY_TEXT, obj1.getId(), Map.of("expectedText", "Page 1 Alpha", "comparisonMode", "EQUALS"))
                     )
             ));
 
@@ -185,8 +187,8 @@ class PlaywrightParallelSuiteExecutionIntegrationTest {
                     "Test Page 2",
                     List.of("parallel"),
                     List.of(
-                            new TestStepDto("s1", "Open Page 2", ActionType.OPEN_URL, null, Map.of("url", page2Url)),
-                            new TestStepDto("s2", "Verify Text", ActionType.VERIFY_TEXT, obj2.getId(), Map.of("expectedText", "Page 2 Beta", "comparisonMode", "EQUALS"))
+                            new ActionNode("s1", "Open Page 2", ActionType.OPEN_URL, null, Map.of("url", page2Url)),
+                            new ActionNode("s2", "Verify Text", ActionType.VERIFY_TEXT, obj2.getId(), Map.of("expectedText", "Page 2 Beta", "comparisonMode", "EQUALS"))
                     )
             ));
 

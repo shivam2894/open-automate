@@ -13,6 +13,7 @@ public class TestCaseSummaryResponse {
     private String description;
     private List<String> tags = new ArrayList<>();
     private int stepCount;
+    private int nodeCount;
     private String createdAt;
     private String updatedAt;
     private Boolean valid;
@@ -32,9 +33,15 @@ public class TestCaseSummaryResponse {
             this.tags = new ArrayList<>(tags);
         }
         this.stepCount = stepCount;
+        this.nodeCount = stepCount;
         this.createdAt = createdAt;
         this.updatedAt = updatedAt;
         this.valid = valid;
+    }
+
+    public TestCaseSummaryResponse(String id, String name, String description, List<String> tags, int stepCount, int nodeCount, String createdAt, String updatedAt, Boolean valid) {
+        this(id, name, description, tags, stepCount, createdAt, updatedAt, valid);
+        this.nodeCount = nodeCount;
     }
 
     public String getId() {
@@ -75,6 +82,14 @@ public class TestCaseSummaryResponse {
 
     public void setStepCount(int stepCount) {
         this.stepCount = stepCount;
+    }
+
+    public int getNodeCount() {
+        return nodeCount;
+    }
+
+    public void setNodeCount(int nodeCount) {
+        this.nodeCount = nodeCount;
     }
 
     public String getCreatedAt() {

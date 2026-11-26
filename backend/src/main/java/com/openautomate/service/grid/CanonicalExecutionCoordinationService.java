@@ -46,6 +46,8 @@ public class CanonicalExecutionCoordinationService {
     private final SuiteExecutionJpaRepository suiteExecutionRepository;
     private final ExecutionJpaRepository executionRepository;
     private final ConcurrencyReservationJpaRepository reservationRepository;
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.openautomate.service.telemetry.PlatformExecutionMetricsService platformExecutionMetricsService;
     private final ExecutionWorkerAssignmentJpaRepository assignmentRepository;
     private final ExecutionWorkerJpaRepository workerRepository;
     private final OutboxInboxPersistenceService outboxService;
@@ -93,6 +95,9 @@ public class CanonicalExecutionCoordinationService {
                 .orElseThrow(() -> new IllegalArgumentException("Project concurrency quota not found: " + projectId));
 
         if (quota.getAllocatedExecutions() >= quota.getMaxConcurrentExecutions()) {
+            if (platformExecutionMetricsService != null) {
+                platformExecutionMetricsService.recordQuotaStarvation("PROJECT_QUOTA_EXCEEDED");
+            }
             throw new CapacityExceededException("Project concurrency quota exceeded: " +
                     quota.getAllocatedExecutions() + " / " + quota.getMaxConcurrentExecutions());
         }

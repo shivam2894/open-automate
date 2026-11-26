@@ -21,6 +21,7 @@ public class AssignmentCompleteRequestDto {
     private Instant endTime;
     private long durationMs;
     private Integer failedStepIndex;
+    private String failedInvocationId;
     private String errorMessage;
     private String cleanupStatus; // CLEAN_EXIT, UNCONFIRMED_TIMEOUT
     private List<StepExecutionResult> stepResults = new ArrayList<>();
@@ -90,6 +91,14 @@ public class AssignmentCompleteRequestDto {
 
     public void setFailedStepIndex(Integer failedStepIndex) {
         this.failedStepIndex = failedStepIndex;
+    }
+
+    public String getFailedInvocationId() {
+        return failedInvocationId;
+    }
+
+    public void setFailedInvocationId(String failedInvocationId) {
+        this.failedInvocationId = failedInvocationId;
     }
 
     public String getErrorMessage() {

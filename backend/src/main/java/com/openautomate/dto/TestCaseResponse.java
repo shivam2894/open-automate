@@ -1,10 +1,12 @@
 package com.openautomate.dto;
 
+import com.openautomate.model.flow.TestNode;
+
 import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Detailed representation of a test case including all ordered steps.
+ * Detailed representation of a canonical hierarchical test case including all ordered AST nodes.
  */
 public class TestCaseResponse {
 
@@ -13,15 +15,16 @@ public class TestCaseResponse {
     private String name;
     private String description;
     private List<String> tags = new ArrayList<>();
-    private List<TestStepDto> steps = new ArrayList<>();
+    private List<TestNode> nodes = new ArrayList<>();
     private String createdAt;
     private String updatedAt;
     private com.openautomate.model.ImportReceipt importReceipt;
+    private com.openautomate.model.data.DataProviderConfig dataProvider;
 
     public TestCaseResponse() {
     }
 
-    public TestCaseResponse(String schemaVersion, String id, String name, String description, List<String> tags, List<TestStepDto> steps, String createdAt, String updatedAt) {
+    public TestCaseResponse(String schemaVersion, String id, String name, String description, List<String> tags, List<TestNode> nodes, String createdAt, String updatedAt) {
         this.schemaVersion = schemaVersion;
         this.id = id;
         this.name = name;
@@ -29,8 +32,8 @@ public class TestCaseResponse {
         if (tags != null) {
             this.tags = new ArrayList<>(tags);
         }
-        if (steps != null) {
-            this.steps = new ArrayList<>(steps);
+        if (nodes != null) {
+            this.nodes = new ArrayList<>(nodes);
         }
         this.createdAt = createdAt;
         this.updatedAt = updatedAt;
@@ -76,12 +79,12 @@ public class TestCaseResponse {
         this.tags = tags != null ? new ArrayList<>(tags) : new ArrayList<>();
     }
 
-    public List<TestStepDto> getSteps() {
-        return steps;
+    public List<TestNode> getNodes() {
+        return nodes;
     }
 
-    public void setSteps(List<TestStepDto> steps) {
-        this.steps = steps != null ? new ArrayList<>(steps) : new ArrayList<>();
+    public void setNodes(List<TestNode> nodes) {
+        this.nodes = nodes != null ? new ArrayList<>(nodes) : new ArrayList<>();
     }
 
     public String getCreatedAt() {
@@ -107,8 +110,6 @@ public class TestCaseResponse {
     public void setImportReceipt(com.openautomate.model.ImportReceipt importReceipt) {
         this.importReceipt = importReceipt;
     }
-
-    private com.openautomate.model.data.DataProviderConfig dataProvider;
 
     public com.openautomate.model.data.DataProviderConfig getDataProvider() {
         return dataProvider;

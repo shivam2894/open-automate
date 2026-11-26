@@ -134,24 +134,30 @@ public class ExecutionReportFilesystemService {
                 entity = ExecutionEntity.fromModel(result, project);
             }
 
-            // Step results and locator attempts: add only steps not already attached to entity to prevent duplicate key violations
+            // Step results and locator attempts: upsert cleanly by invocationId or executionSeq
             if (result.getStepResults() != null) {
-                Set<Integer> existingStepIndexes = entity.getStepResults() != null
+                Map<Integer, StepExecutionResultEntity> existingBySeq = entity.getStepResults() != null
                         ? entity.getStepResults().stream()
-                                .map(StepExecutionResultEntity::getStepIndex)
-                                .collect(Collectors.toSet())
-                        : new HashSet<>();
-                for (StepExecutionResult step : result.getStepResults()) {
-                    if (!existingStepIndexes.contains(step.getStepIndex())) {
+                                .collect(Collectors.toMap(
+                                        s -> s.getExecutionSeq() > 0 ? s.getExecutionSeq() : s.getStepIndex(),
+                                        s -> s,
+                                        (a, b) -> b))
+                        : new HashMap<>();
+                List<StepExecutionResult> orderedSteps = new ArrayList<>(result.getStepResults());
+                orderedSteps.sort(Comparator.comparingInt(s -> s.getExecutionSeq() > 0 ? s.getExecutionSeq() : s.getStepIndex()));
+                for (StepExecutionResult step : orderedSteps) {
+                    int seq = step.getExecutionSeq() > 0 ? step.getExecutionSeq() : step.getStepIndex();
+                    if (!existingBySeq.containsKey(seq)) {
                         if (step.getClaimGeneration() <= 0 && result.getClaimGeneration() > 0) {
                             step.setClaimGeneration(result.getClaimGeneration());
                         }
                         StepExecutionResultEntity stepEntity = StepExecutionResultEntity.fromModel(step, entity);
                         entity.getStepResults().add(stepEntity);
-                        existingStepIndexes.add(step.getStepIndex());
+                        existingBySeq.put(seq, stepEntity);
                     }
                 }
             }
+            executionRepository.saveAndFlush(entity);
 
             // Artifact metadata (Screenshots & Traces): add only if not already attached
             if (result.getScreenshots() != null && entity.getArtifacts() != null) {

@@ -32,6 +32,43 @@ export function isTerminalStatus(status?: string): boolean {
   return s === 'PASSED' || s === 'FAILED' || s === 'ERROR' || s === 'CANCELLED';
 }
 
+export function getInvocationLifecycleRank(status?: string): number {
+  if (!status) return 0;
+  const s = status.toUpperCase();
+  if (s === 'QUEUED' || s === 'PENDING') return 1;
+  if (s === 'STARTED' || s === 'RUNNING') return 2;
+  if (s === 'PASSED' || s === 'FAILED' || s === 'SKIPPED' || s === 'CANCELLED' || s === 'ERROR') return 3;
+  return 0;
+}
+
+function getInvocationKey(s: Partial<StepExecutionResult>): string {
+  if (s.invocationId) return s.invocationId;
+  const seq = s.executionSeq ?? s.stepIndex ?? 0;
+  const iter = s.dataIterationIndex ?? 1;
+  return `${iter}:${seq}`;
+}
+
+function getInvocationSeq(s: Partial<StepExecutionResult>): number {
+  return s.executionSeq ?? s.stepIndex ?? 0;
+}
+
+function shouldAdvanceInvocation(
+  existing: StepExecutionResult | undefined,
+  incoming: StepExecutionResult
+): boolean {
+  if (!existing) return true;
+  const existingRev = existing.invocationRevision ?? 1;
+  const incomingRev = incoming.invocationRevision ?? 1;
+  if (incomingRev < existingRev) return false;
+  const existingRank = getInvocationLifecycleRank(existing.status);
+  const incomingRank = getInvocationLifecycleRank(incoming.status);
+  if (incomingRank < existingRank) return false;
+  if (incomingRev === existingRev && existingRank === 3 && incomingRank === 3) {
+    return false;
+  }
+  return true;
+}
+
 export function useExecutionStream({
   projectId,
   executionId,
@@ -59,17 +96,25 @@ export function useExecutionStream({
   const executionRef = useRef<ExecutionResult | null>(null);
   executionRef.current = execution;
 
-  // Helper to merge steps into execution deduplicating by stepIndex
+  // Helper to merge invocation telemetry deduplicating by invocationId/sequence and advancing monotonically
   const mergeStepsIntoExecution = useCallback((newSteps: StepExecutionResult[], newStatus?: string) => {
     setExecution((prev) => {
       if (!prev) return prev;
       const existingSteps = prev.stepResults || [];
-      const stepMap = new Map<number, StepExecutionResult>();
-      existingSteps.forEach((s) => stepMap.set(s.stepIndex, s));
-      newSteps.forEach((s) => stepMap.set(s.stepIndex, s));
+      const stepMap = new Map<string, StepExecutionResult>();
+      existingSteps.forEach((s) => stepMap.set(getInvocationKey(s), s));
+      newSteps.forEach((s) => {
+        const key = getInvocationKey(s);
+        const existing = stepMap.get(key);
+        if (shouldAdvanceInvocation(existing, s)) {
+          stepMap.set(key, existing ? { ...existing, ...s } : s);
+        }
+      });
 
-      const mergedSteps = Array.from(stepMap.values()).sort((a, b) => a.stepIndex - b.stepIndex);
-      const maxSeq = mergedSteps.length > 0 ? Math.max(...mergedSteps.map((s) => s.stepIndex)) : 0;
+      const mergedSteps = Array.from(stepMap.values()).sort(
+        (a, b) => getInvocationSeq(a) - getInvocationSeq(b)
+      );
+      const maxSeq = mergedSteps.length > 0 ? Math.max(...mergedSteps.map((s) => getInvocationSeq(s))) : 0;
       lastProcessedSeqRef.current = Math.max(lastProcessedSeqRef.current, maxSeq);
 
       return {
@@ -170,10 +215,17 @@ export function useExecutionStream({
         return;
       }
 
-      // 3. Handle Step Progress Event
-      if (event.stepIndex !== undefined) {
-        const eventSeq = event.stepIndex;
-        // Sequence-gap detection
+      // 3. Handle Step/Invocation Progress Event
+      // Must NOT terminate execution when an individual step/invocation transitions to PASSED/FAILED/ERROR!
+      const isStepOrInvocationEvent =
+        event.type === 'STEP_PROGRESS' ||
+        event.invocationId !== undefined ||
+        event.authoredNodeId !== undefined ||
+        event.executionSeq !== undefined ||
+        event.stepIndex !== undefined;
+
+      if (isStepOrInvocationEvent) {
+        const eventSeq = event.executionSeq ?? event.stepIndex ?? 0;
         if (eventSeq > lastProcessedSeqRef.current + 1) {
           console.info(`Sequence gap detected: eventSeq=${eventSeq}, lastProcessed=${lastProcessedSeqRef.current}`);
           syncMissingSteps(lastProcessedSeqRef.current);
@@ -181,11 +233,27 @@ export function useExecutionStream({
           mergeStepsIntoExecution([event]);
           lastProcessedSeqRef.current = Math.max(lastProcessedSeqRef.current, eventSeq);
         }
+        return;
       }
 
-      // 4. Handle Terminal Execution Completion Frame
-      if (event.status && isTerminalStatus(event.status)) {
-        setExecution((prev) => (prev ? { ...prev, status: event.status as any } : prev));
+      // 4. Handle Explicit Terminal Execution Completion Frame
+      const isExplicitExecutionCompletion =
+        event.type === 'EXECUTION_COMPLETED' ||
+        (event.status !== undefined && isTerminalStatus(event.status));
+
+      if (isExplicitExecutionCompletion && event.status && isTerminalStatus(event.status)) {
+        setExecution((prev) =>
+          prev
+            ? {
+                ...prev,
+                status: event.status as any,
+                durationMs: event.durationMs ?? prev.durationMs,
+                errorMessage: event.errorMessage ?? prev.errorMessage,
+                failedStepIndex: event.failedStepIndex ?? prev.failedStepIndex,
+                failedInvocationId: event.failedInvocationId ?? prev.failedInvocationId,
+              }
+            : prev
+        );
         syncMissingSteps(lastProcessedSeqRef.current, event.status);
         if (onTerminalStatusReachedRef.current) {
           onTerminalStatusReachedRef.current(event.status);
@@ -229,12 +297,20 @@ export function useExecutionStream({
             if (!prev) return res;
             const existingSteps = prev.stepResults || [];
             const newSteps = res.stepResults || [];
-            const stepMap = new Map<number, StepExecutionResult>();
-            existingSteps.forEach((s) => stepMap.set(s.stepIndex, s));
-            newSteps.forEach((s) => stepMap.set(s.stepIndex, s));
+            const stepMap = new Map<string, StepExecutionResult>();
+            existingSteps.forEach((s) => stepMap.set(getInvocationKey(s), s));
+            newSteps.forEach((s) => {
+              const key = getInvocationKey(s);
+              const existing = stepMap.get(key);
+              if (shouldAdvanceInvocation(existing, s)) {
+                stepMap.set(key, existing ? { ...existing, ...s } : s);
+              }
+            });
 
-            const mergedSteps = Array.from(stepMap.values()).sort((a, b) => a.stepIndex - b.stepIndex);
-            const maxSeq = mergedSteps.length > 0 ? Math.max(...mergedSteps.map((s) => s.stepIndex)) : 0;
+            const mergedSteps = Array.from(stepMap.values()).sort(
+              (a, b) => getInvocationSeq(a) - getInvocationSeq(b)
+            );
+            const maxSeq = mergedSteps.length > 0 ? Math.max(...mergedSteps.map((s) => getInvocationSeq(s))) : 0;
             lastProcessedSeqRef.current = Math.max(lastProcessedSeqRef.current, maxSeq);
 
             return {
@@ -317,7 +393,10 @@ export function useExecutionStream({
         };
 
         ws.onclose = () => {
-          // WebSocket closed - polling loop is already running
+          // WebSocket closed - activate degraded reconnection indicator & fallback polling continues
+          if (!isDisposed && isMountedRef.current && (!executionRef.current || !isTerminalStatus(executionRef.current.status))) {
+            setIsReconnecting(true);
+          }
         };
       } catch (e) {
         // WebSocket creation failed - polling loop is already running
@@ -332,7 +411,7 @@ export function useExecutionStream({
         if (isDisposed) return;
         setExecution(initialRes);
         const steps = initialRes.stepResults || [];
-        const maxSeq = steps.length > 0 ? Math.max(...steps.map((s) => s.stepIndex)) : 0;
+        const maxSeq = steps.length > 0 ? Math.max(...steps.map((s) => getInvocationSeq(s))) : 0;
         lastProcessedSeqRef.current = maxSeq;
         setIsLoading(false);
 

@@ -8,6 +8,8 @@ import com.openautomate.dto.suite.StartSuiteExecutionRequest;
 import com.openautomate.dto.suite.SuiteExecutionResponse;
 import com.openautomate.dto.suite.TestSuiteResponse;
 import com.openautomate.model.ActionType;
+import com.openautomate.model.flow.ActionNode;
+import com.openautomate.model.flow.TestNode;
 import com.openautomate.model.LocatorStrategy;
 import com.openautomate.model.ProjectType;
 import com.openautomate.model.execution.ExecutionStatus;
@@ -177,8 +179,8 @@ class PlaywrightStage8EvidenceIntegrationTest {
         // Test Case: step 1 navigates, step 2 clicks missing element
         TestCaseResponse tc = testCaseService.createTestCase(project.getId(), new CreateTestCaseRequest(
                 "Failing Evidence Test", "Should fail and capture artifacts", List.of("evidence"), List.of(
-                new TestStepDto("s-1", "Open Page", ActionType.OPEN_URL, null, Map.of("url", getTestUrl())),
-                new TestStepDto("s-2", "Click Non-Existent", ActionType.CLICK, missingObj.getId(), Map.of())
+                new ActionNode("s-1", "Open Page", ActionType.OPEN_URL, null, Map.of("url", getTestUrl())),
+                new ActionNode("s-2", "Click Non-Existent", ActionType.CLICK, missingObj.getId(), Map.of())
         )));
 
         ExecutionRequest request = new ExecutionRequest();
@@ -250,7 +252,7 @@ class PlaywrightStage8EvidenceIntegrationTest {
 
         TestCaseResponse tc = testCaseService.createTestCase(project.getId(), new CreateTestCaseRequest(
                 "Passing Test", "Desc", List.of(), List.of(
-                new TestStepDto("s-1", "Open Page", ActionType.OPEN_URL, null, Map.of("url", getTestUrl()))
+                new ActionNode("s-1", "Open Page", ActionType.OPEN_URL, null, Map.of("url", getTestUrl()))
         )));
 
         ExecutionRequest request = new ExecutionRequest();
@@ -277,7 +279,7 @@ class PlaywrightStage8EvidenceIntegrationTest {
 
         TestCaseResponse tc = testCaseService.createTestCase(project.getId(), new CreateTestCaseRequest(
                 "Passing All Trace Test", "Desc", List.of(), List.of(
-                new TestStepDto("s-1", "Open Page", ActionType.OPEN_URL, null, Map.of("url", getTestUrl()))
+                new ActionNode("s-1", "Open Page", ActionType.OPEN_URL, null, Map.of("url", getTestUrl()))
         )));
 
         ExecutionRequest request = new ExecutionRequest();
@@ -337,7 +339,7 @@ class PlaywrightStage8EvidenceIntegrationTest {
         // TC1: Navigates to page
         TestCaseResponse tc1 = testCaseService.createTestCase(project.getId(), new CreateTestCaseRequest(
                 "TC1_Open", "Navigates to test page", List.of(), List.of(
-                new TestStepDto("s-1", "Open Page", ActionType.OPEN_URL, null, Map.of("url", getTestUrl()))
+                new ActionNode("s-1", "Open Page", ActionType.OPEN_URL, null, Map.of("url", getTestUrl()))
         )));
 
         // TC2: Enters text on the already-opened page
@@ -347,7 +349,7 @@ class PlaywrightStage8EvidenceIntegrationTest {
 
         TestCaseResponse tc2 = testCaseService.createTestCase(project.getId(), new CreateTestCaseRequest(
                 "TC2_Fill", "Fills input on existing page", List.of(), List.of(
-                new TestStepDto("s-2", "Fill Input", ActionType.SET_TEXT, userObj.getId(), Map.of("text", "shared-session-user"))
+                new ActionNode("s-2", "Fill Input", ActionType.SET_TEXT, userObj.getId(), Map.of("text", "shared-session-user"))
         )));
 
         // Create Suite with SHARED_SESSION

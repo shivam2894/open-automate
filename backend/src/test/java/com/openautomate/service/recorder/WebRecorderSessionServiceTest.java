@@ -337,8 +337,8 @@ class WebRecorderSessionServiceTest {
         // Verify test case was persisted with the real persisted object ID, not the temporary session ID
         ArgumentCaptor<CreateTestCaseRequest> captor = ArgumentCaptor.forClass(CreateTestCaseRequest.class);
         verify(testCaseService).createTestCase(eq(projectId), captor.capture());
-        assertThat(captor.getValue().getSteps().get(0).getObjectId()).isEqualTo("persisted-real-id-99");
-        assertThat(captor.getValue().getSteps().get(0).getObjectId()).isNotEqualTo(tempObjId);
+        assertThat(((com.openautomate.model.flow.ActionNode) captor.getValue().getNodes().get(0)).getObjectId()).isEqualTo("persisted-real-id-99");
+        assertThat(((com.openautomate.model.flow.ActionNode) captor.getValue().getNodes().get(0)).getObjectId()).isNotEqualTo(tempObjId);
     }
 
     @Test

@@ -3,6 +3,7 @@ package com.openautomate.controller;
 import tools.jackson.databind.ObjectMapper;
 import com.openautomate.dto.*;
 import com.openautomate.model.*;
+import com.openautomate.model.flow.ActionNode;
 import com.openautomate.service.TestCaseService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -55,16 +56,16 @@ class TestCaseControllerTest {
                 "Login_Flow",
                 "Tests successful user login",
                 List.of("auth"),
-                List.of(new TestStepDto("s-1", "Open Page", ActionType.OPEN_URL, null, Map.of("url", "https://example.com")))
+                List.of(new ActionNode("s-1", "Open Page", ActionType.OPEN_URL, null, Map.of("url", "https://example.com")))
         );
 
         TestCaseResponse response = new TestCaseResponse(
-                "1.0",
+                "2.0",
                 "tc-1",
                 "Login_Flow",
                 "Tests successful user login",
                 List.of("auth"),
-                List.of(new TestStepDto("s-1", "Open Page", ActionType.OPEN_URL, null, Map.of("url", "https://example.com"))),
+                List.of(new ActionNode("s-1", "Open Page", ActionType.OPEN_URL, null, Map.of("url", "https://example.com"))),
                 "2026-10-19T10:00:00Z",
                 "2026-10-19T10:00:00Z"
         );
@@ -77,7 +78,7 @@ class TestCaseControllerTest {
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.id").value("tc-1"))
                 .andExpect(jsonPath("$.name").value("Login_Flow"))
-                .andExpect(jsonPath("$.steps[0].action").value("OPEN_URL"));
+                .andExpect(jsonPath("$.nodes[0].action").value("OPEN_URL"));
     }
 
     @Test
@@ -98,13 +99,13 @@ class TestCaseControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(1))
                 .andExpect(jsonPath("$[0].name").value("Login_Flow"))
-                .andExpect(jsonPath("$[0].stepCount").value(2));
+                .andExpect(jsonPath("$[0].nodeCount").value(2));
     }
 
     @Test
     void shouldGetTestCaseDetails() throws Exception {
         TestCaseResponse response = new TestCaseResponse(
-                "1.0",
+                "2.0",
                 "tc-1",
                 "Login_Flow",
                 null,
@@ -132,7 +133,7 @@ class TestCaseControllerTest {
         );
 
         TestCaseResponse response = new TestCaseResponse(
-                "1.0",
+                "2.0",
                 "tc-1",
                 "Updated_Name",
                 "Updated Description",
@@ -163,7 +164,7 @@ class TestCaseControllerTest {
     @Test
     void shouldDuplicateTestCase() throws Exception {
         TestCaseResponse response = new TestCaseResponse(
-                "1.0",
+                "2.0",
                 "tc-clone",
                 "Copy of Login_Flow",
                 null,
@@ -212,7 +213,7 @@ class TestCaseControllerTest {
         req.setSteps(List.of(step));
 
         var tcResp = new TestCaseResponse(
-                "1.0", "tc-rec-1", "Recorded Login", "Recorded from extension",
+                "2.0", "tc-rec-1", "Recorded Login", "Recorded from extension",
                 List.of("recorded"), List.of(), "2026-10-29T10:00:00Z", "2026-10-29T10:00:00Z"
         );
         var receipt = new com.openautomate.model.ImportReceipt(
@@ -248,7 +249,7 @@ class TestCaseControllerTest {
         req.setSteps(List.of(step));
 
         var tcResp = new TestCaseResponse(
-                "1.0", "tc-rec-1", "Recorded Login", null,
+                "2.0", "tc-rec-1", "Recorded Login", null,
                 List.of(), List.of(), "2026-10-29T10:00:00Z", "2026-10-29T10:00:00Z"
         );
         var receipt = new com.openautomate.model.ImportReceipt(

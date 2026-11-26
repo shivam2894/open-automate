@@ -32,6 +32,8 @@ public class OpenAutomateConcurrencyGatekeeper {
     private final Semaphore globalSemaphore;
     private final ConcurrentHashMap<String, AtomicInteger> activeProjectWorkers = new ConcurrentHashMap<>();
     private final ExecutorService workerPool;
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.openautomate.service.telemetry.PlatformExecutionMetricsService platformExecutionMetricsService;
 
     @Autowired
     public OpenAutomateConcurrencyGatekeeper(@Autowired(required = false) OpenAutomateProperties properties) {
@@ -183,6 +185,9 @@ public class OpenAutomateConcurrencyGatekeeper {
         }
 
         if (!projectAcquired) {
+            if (platformExecutionMetricsService != null) {
+                platformExecutionMetricsService.recordQuotaStarvation("PROJECT_PERMIT_TIMEOUT");
+            }
             throw new CapacityExceededException(
                     "Project worker ceiling (" + maxProjectWorkers + ") reached for project '" + projectId + "'; timed out waiting for permit"
             );
@@ -194,6 +199,9 @@ public class OpenAutomateConcurrencyGatekeeper {
         try {
             globalAcquired = globalSemaphore.tryAcquire(remainingMs, TimeUnit.MILLISECONDS);
             if (!globalAcquired) {
+                if (platformExecutionMetricsService != null) {
+                    platformExecutionMetricsService.recordQuotaStarvation("GLOBAL_PERMIT_TIMEOUT");
+                }
                 throw new CapacityExceededException(
                         "Global worker capacity (" + maxGlobalWorkers + ") reached; timed out waiting for permit"
                 );

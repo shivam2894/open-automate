@@ -826,6 +826,22 @@ public class WorkerControlPlaneClient {
             Integer stepIndex,
             Integer dataIterationIndex,
             String phase) {
+        return uploadArtifact(assignmentId, uploadToken, artifactType, idempotencyKey, filename,
+                contentType, file, expectedSha256, stepIndex, dataIterationIndex, phase, null);
+    }
+
+    public ArtifactUploadResponseDto uploadArtifact(String assignmentId,
+            String uploadToken,
+            String artifactType,
+            String idempotencyKey,
+            String filename,
+            String contentType,
+            java.nio.file.Path file,
+            String expectedSha256,
+            Integer stepIndex,
+            Integer dataIterationIndex,
+            String phase,
+            String invocationId) {
         if (uploadToken == null || uploadToken.isBlank()) {
             log.warn("Cannot upload artifact for assignment [{}]: upload token is missing", assignmentId);
             ArtifactUploadResponseDto res = new ArtifactUploadResponseDto();
@@ -873,6 +889,10 @@ public class WorkerControlPlaneClient {
         if (phase != null && !phase.isBlank()) {
             uriBuilder.append("&phase=")
                     .append(java.net.URLEncoder.encode(phase, java.nio.charset.StandardCharsets.UTF_8));
+        }
+        if (invocationId != null && !invocationId.isBlank()) {
+            uriBuilder.append("&invocationId=")
+                    .append(java.net.URLEncoder.encode(invocationId, java.nio.charset.StandardCharsets.UTF_8));
         }
 
         URI uploadUri = URI.create(uriBuilder.toString());

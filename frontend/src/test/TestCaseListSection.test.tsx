@@ -104,12 +104,12 @@ describe('TestCaseListSection', () => {
 
   it('handles duplicate test case flow', async () => {
     vi.mocked(api.duplicateTestCase).mockResolvedValue({
-      schemaVersion: '1.0',
+      schemaVersion: '2.0',
       id: 'tc-001-copy',
       name: 'Verify Login Flow (Copy)',
       description: 'Verify successful user authentication',
       tags: ['smoke', 'auth'],
-      steps: [],
+      nodes: [],
       createdAt: '2026-10-19T12:00:00Z',
       updatedAt: '2026-10-19T12:00:00Z',
     });

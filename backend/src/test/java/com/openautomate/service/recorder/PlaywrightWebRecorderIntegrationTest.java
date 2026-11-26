@@ -439,12 +439,13 @@ class PlaywrightWebRecorderIntegrationTest {
 
         assertThat(savedTestCase.getId()).isNotNull();
         assertThat(savedTestCase.getName()).isEqualTo("Recorded Auth Flow");
-        assertThat(savedTestCase.getSteps()).hasSize(4);
+        assertThat(savedTestCase.getNodes()).hasSize(4);
 
         // 6. Test I — Persistence and restart: Reopen test case and verify all referenced objects exist in repository
         TestCaseResponse reloadedTestCase = testCaseService.getTestCase(projectId, savedTestCase.getId());
-        assertThat(reloadedTestCase.getSteps()).hasSize(4);
-        for (var step : reloadedTestCase.getSteps()) {
+        assertThat(reloadedTestCase.getNodes()).hasSize(4);
+        for (var node : reloadedTestCase.getNodes()) {
+            var step = (com.openautomate.model.flow.ActionNode) node;
             if (step.getObjectId() != null) {
                 var obj = objectRepositoryService.getObject(projectId, step.getObjectId());
                 assertThat(obj).isNotNull();
@@ -602,10 +603,11 @@ class PlaywrightWebRecorderIntegrationTest {
                 List.of("recorder", "e2e")
         );
         TestCaseResponse savedTestCase = recorderSessionService.saveAsTestCase(projectId, sessionId, saveReq);
-        assertThat(savedTestCase.getSteps()).hasSize(6);
+        assertThat(savedTestCase.getNodes()).hasSize(6);
 
         // 8. Verify all objects exist in repository
-        for (var step : savedTestCase.getSteps()) {
+        for (var node : savedTestCase.getNodes()) {
+            var step = (com.openautomate.model.flow.ActionNode) node;
             if (step.getObjectId() != null) {
                 var obj = objectRepositoryService.getObject(projectId, step.getObjectId());
                 assertThat(obj).isNotNull();
@@ -1062,7 +1064,7 @@ class PlaywrightWebRecorderIntegrationTest {
                 "SauceDemo No Phantom Journey", "Testing fix for duplicate login clicks", List.of("regression")
         );
         TestCaseResponse savedTestCase = recorderSessionService.saveAsTestCase(projectId, sessionId, saveReq);
-        assertThat(savedTestCase.getSteps()).hasSize(9);
+        assertThat(savedTestCase.getNodes()).hasSize(9);
 
         ExecutionResponse execution = executionService.startExecution(projectId, savedTestCase.getId(), new ExecutionRequest(), true);
         assertThat(execution.getStatus()).isEqualTo(ExecutionStatus.PASSED);
@@ -1228,7 +1230,7 @@ class PlaywrightWebRecorderIntegrationTest {
         assertThat(savedTestCase).isNotNull();
 
         // 5. Inspect the generated TestObject for the Fleece Jacket button
-        String targetObjectId = savedTestCase.getSteps().get(1).getObjectId();
+        String targetObjectId = ((com.openautomate.model.flow.ActionNode) savedTestCase.getNodes().get(1)).getObjectId();
         assertThat(targetObjectId).isNotNull();
         var savedObj = objectRepositoryService.getObject(projectId, targetObjectId);
         assertThat(savedObj.getName()).contains("add_to_cart_sauce_labs_fleece_jacket");
@@ -1323,7 +1325,7 @@ class PlaywrightWebRecorderIntegrationTest {
         );
         TestCaseResponse savedTestCase = recorderSessionService.saveAsTestCase(projectId, sessionId, saveReq);
         assertThat(savedTestCase).isNotNull();
-        assertThat(savedTestCase.getSteps()).hasSize(100);
+        assertThat(savedTestCase.getNodes()).hasSize(100);
 
         // Verify all 100 objects are persisted in repository
         var allObjects = objectRepositoryService.getAllObjects(projectId);

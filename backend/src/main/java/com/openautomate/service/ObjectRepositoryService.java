@@ -223,6 +223,9 @@ public class ObjectRepositoryService {
         return TestObjectResponse.from(existing);
     }
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private FlowComponentService flowComponentService;
+
     public void deleteObject(String projectId, String objectId) {
         deleteObject(projectId, objectId, null);
     }
@@ -230,6 +233,11 @@ public class ObjectRepositoryService {
     public void deleteObject(String projectId, String objectId, String ifMatch) {
         securityService.requirePermission(projectId, com.openautomate.model.auth.ProjectPermission.OBJECT_WRITE);
         Project project = getProjectOrThrow(projectId);
+        if (flowComponentService != null && flowComponentService.isObjectReferencedByAnyComponent(Paths.get(project.getPath()), objectId)) {
+            throw new org.springframework.web.server.ResponseStatusException(
+                    org.springframework.http.HttpStatus.CONFLICT,
+                    "Object '" + objectId + "' cannot be deleted because it is referenced by a reusable component");
+        }
         Path objectsDir = filesystemService.getObjectsDirectory(Paths.get(project.getPath()));
 
         if (gitRepositoryService != null) {

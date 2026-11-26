@@ -4,7 +4,8 @@ import com.openautomate.dto.CreateProjectRequest;
 import com.openautomate.dto.CreateTestCaseRequest;
 import com.openautomate.dto.CreateTestObjectRequest;
 import com.openautomate.dto.TestObjectLocatorDto;
-import com.openautomate.dto.TestStepDto;
+import com.openautomate.model.flow.ActionNode;
+import com.openautomate.model.flow.TestNode;
 import com.openautomate.dto.execution.ExecutionRequest;
 import com.openautomate.dto.execution.ExecutionResponse;
 import com.openautomate.dto.suite.CreateTestSuiteRequest;
@@ -51,7 +52,8 @@ import static org.junit.jupiter.api.Assertions.*;
 @SpringBootTest
 @org.springframework.test.context.ActiveProfiles("test")
 @TestPropertySource(properties = {
-        "openautomate.execution.allow-local-navigation=true"
+        "openautomate.execution.allow-local-navigation=true",
+        "openautomate.grid.enabled=false"
 })
 class PlaywrightBrowserMatrixIntegrationTest {
 
@@ -211,10 +213,10 @@ class PlaywrightBrowserMatrixIntegrationTest {
                 "Multi-browser test case for " + engineName,
                 List.of("matrix", engineName.toLowerCase()),
                 List.of(
-                        new TestStepDto("s1", "Open matrix page", ActionType.OPEN_URL, null, Map.of("url", testUrl)),
-                        new TestStepDto("s2", "Type engine name", ActionType.SET_TEXT, objs.inputId(), Map.of("text", engineName)),
-                        new TestStepDto("s3", "Click confirm", ActionType.CLICK, objs.btnId(), Map.of()),
-                        new TestStepDto("s4", "Verify status updated", ActionType.VERIFY_TEXT, objs.statusId(), Map.of("expectedText", "Verified: " + engineName))
+                        new ActionNode("s1", "Open matrix page", ActionType.OPEN_URL, null, Map.of("url", testUrl)),
+                        new ActionNode("s2", "Type engine name", ActionType.SET_TEXT, objs.inputId(), Map.of("text", engineName)),
+                        new ActionNode("s3", "Click confirm", ActionType.CLICK, objs.btnId(), Map.of()),
+                        new ActionNode("s4", "Verify status updated", ActionType.VERIFY_TEXT, objs.statusId(), Map.of("expectedText", "Verified: " + engineName))
                 )
         ));
         return tc.getId();

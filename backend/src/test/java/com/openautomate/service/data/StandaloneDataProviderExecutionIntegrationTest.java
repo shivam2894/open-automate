@@ -2,7 +2,8 @@ package com.openautomate.service.data;
 
 import com.openautomate.dto.CreateProjectRequest;
 import com.openautomate.dto.CreateTestCaseRequest;
-import com.openautomate.dto.TestStepDto;
+import com.openautomate.model.flow.ActionNode;
+import com.openautomate.model.flow.TestNode;
 import com.openautomate.dto.execution.ExecutionRequest;
 import com.openautomate.dto.execution.ExecutionResponse;
 import com.openautomate.model.ActionType;
@@ -184,8 +185,8 @@ public class StandaloneDataProviderExecutionIntegrationTest {
                 "Tests multi-iteration execution with data provider",
                 List.of("data-driven"),
                 List.of(
-                        new TestStepDto("s1", "Navigate to page", ActionType.OPEN_URL, null, Map.of("url", "https://example.com/?user=${user_param}")),
-                        new TestStepDto("s2", "Verify parameter value", ActionType.VERIFY_URL, null, Map.of("expectedUrl", "${target_val}", "comparisonMode", "CONTAINS"))
+                        new ActionNode("s1", "Navigate to page", ActionType.OPEN_URL, null, Map.of("url", "https://example.com/?user=${user_param}")),
+                        new ActionNode("s2", "Verify parameter value", ActionType.VERIFY_URL, null, Map.of("expectedUrl", "${target_val}", "comparisonMode", "CONTAINS"))
                 )
         );
         createReq.setDataProvider(dpConfig);
@@ -281,8 +282,8 @@ public class StandaloneDataProviderExecutionIntegrationTest {
                 "Tests early termination on failure",
                 List.of("data-driven"),
                 List.of(
-                        new TestStepDto("s1", "Navigate to page", ActionType.OPEN_URL, null, Map.of("url", "https://example.com/?user=${user_param}")),
-                        new TestStepDto("s2", "Verify content", ActionType.VERIFY_URL, null, Map.of("expectedUrl", "${target_val}", "comparisonMode", "CONTAINS"))
+                        new ActionNode("s1", "Navigate to page", ActionType.OPEN_URL, null, Map.of("url", "https://example.com/?user=${user_param}")),
+                        new ActionNode("s2", "Verify content", ActionType.VERIFY_URL, null, Map.of("expectedUrl", "${target_val}", "comparisonMode", "CONTAINS"))
                 )
         );
         createReq.setDataProvider(dpConfig);
@@ -360,7 +361,7 @@ public class StandaloneDataProviderExecutionIntegrationTest {
                 "Tests sensitive data trace suppression",
                 List.of("auth"),
                 List.of(
-                        new TestStepDto("s1", "Navigate", ActionType.OPEN_URL, null, Map.of("url", "https://example.com/?user=${username}&token=${password}"))
+                        new ActionNode("s1", "Navigate", ActionType.OPEN_URL, null, Map.of("url", "https://example.com/?user=${username}&token=${password}"))
                 )
         );
         createReq.setDataProvider(dpConfig);

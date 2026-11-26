@@ -9,5 +9,5 @@ import java.util.List;
 @Repository
 public interface StepLocatorAttemptJpaRepository extends JpaRepository<StepLocatorAttemptEntity, String> {
 
-    List<StepLocatorAttemptEntity> findByStepResultIdOrderByPriorityAsc(String stepResultId);
+    List<StepLocatorAttemptEntity> findByStepResultInvocationIdOrderByPriorityAsc(String invocationId);
 }

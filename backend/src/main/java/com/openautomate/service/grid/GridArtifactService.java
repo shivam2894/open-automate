@@ -15,6 +15,7 @@ import com.openautomate.model.storage.StoredArtifactMetadata;
 import com.openautomate.repository.ExecutionArtifactJpaRepository;
 import com.openautomate.repository.ExecutionJpaRepository;
 import com.openautomate.repository.ExecutionWorkerAssignmentJpaRepository;
+import com.openautomate.repository.StepExecutionResultJpaRepository;
 import com.openautomate.repository.entity.ExecutionArtifactEntity;
 import com.openautomate.repository.entity.ExecutionEntity;
 import com.openautomate.repository.entity.ExecutionWorkerAssignmentEntity;
@@ -22,6 +23,7 @@ import com.openautomate.service.storage.ArtifactStorageService;
 import com.openautomate.util.BoundedInputStream;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
@@ -56,17 +58,29 @@ public class GridArtifactService {
     private final ExecutionArtifactJpaRepository artifactRepository;
     private final ArtifactStorageService storageService;
     private final OpenAutomateProperties properties;
+    private final StepExecutionResultJpaRepository stepResultRepository;
 
     public GridArtifactService(ExecutionJpaRepository executionRepository,
                                ExecutionWorkerAssignmentJpaRepository assignmentRepository,
                                ExecutionArtifactJpaRepository artifactRepository,
                                ArtifactStorageService storageService,
                                OpenAutomateProperties properties) {
+        this(executionRepository, assignmentRepository, artifactRepository, storageService, properties, null);
+    }
+
+    @Autowired
+    public GridArtifactService(ExecutionJpaRepository executionRepository,
+                               ExecutionWorkerAssignmentJpaRepository assignmentRepository,
+                               ExecutionArtifactJpaRepository artifactRepository,
+                               ArtifactStorageService storageService,
+                               OpenAutomateProperties properties,
+                               StepExecutionResultJpaRepository stepResultRepository) {
         this.executionRepository = executionRepository;
         this.assignmentRepository = assignmentRepository;
         this.artifactRepository = artifactRepository;
         this.storageService = storageService;
         this.properties = properties;
+        this.stepResultRepository = stepResultRepository;
     }
 
     /**
@@ -84,6 +98,29 @@ public class GridArtifactService {
                                                     Integer stepIndex,
                                                     Integer dataIterationIndex,
                                                     String phase,
+                                                    InputStream stream) {
+        return uploadArtifact(workerId, workerIncarnationId, assignmentId, artifactUploadToken,
+                artifactType, idempotencyKey, originalFilename, expectedSha256,
+                stepIndex, dataIterationIndex, phase, null, stream);
+    }
+
+    /**
+     * Streams and persists an execution artifact uploaded by a remote execution worker,
+     * preserving optional invocationId correlation.
+     */
+    @Transactional
+    public ArtifactUploadResponseDto uploadArtifact(String workerId,
+                                                    String workerIncarnationId,
+                                                    String assignmentId,
+                                                    String artifactUploadToken,
+                                                    String artifactType,
+                                                    String idempotencyKey,
+                                                    String originalFilename,
+                                                    String expectedSha256,
+                                                    Integer stepIndex,
+                                                    Integer dataIterationIndex,
+                                                    String phase,
+                                                    String invocationId,
                                                     InputStream stream) {
         if (artifactUploadToken == null || artifactUploadToken.isBlank()) {
             throw new AccessDeniedException("Artifact upload token is required.");
@@ -249,6 +286,13 @@ public class GridArtifactService {
         entity.setClaimGeneration(assignment.getClaimGeneration());
         entity.setDataIterationIndex(iteration);
         entity.setStepIndex(stepIndex);
+        if (invocationId != null && !invocationId.isBlank()) {
+            entity.setInvocationId(invocationId.trim());
+        } else if (stepIndex != null && stepResultRepository != null) {
+            stepResultRepository.findByExecutionIdAndClaimGenerationAndDataIterationIndexAndStepIndex(
+                    execution.getId(), assignment.getClaimGeneration(), iteration, stepIndex)
+                    .ifPresent(stepResult -> entity.setInvocationId(stepResult.getInvocationId()));
+        }
         entity.setArtifactType(normType);
         entity.setFilename(safeFilename);
         entity.setStorageKey(safeStorageKey);

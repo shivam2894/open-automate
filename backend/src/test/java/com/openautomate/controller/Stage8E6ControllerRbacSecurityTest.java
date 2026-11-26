@@ -197,7 +197,7 @@ class Stage8E6ControllerRbacSecurityTest {
         void createTestCase_forbiddenForViewer() throws Exception {
             CreateTestCaseRequest request = new CreateTestCaseRequest(
                     "NewCase", "Desc", List.of(),
-                    List.of(new TestStepDto("s-1", "Step", ActionType.OPEN_URL, null, Map.of("url", "https://test.com")))
+                    List.of(new com.openautomate.model.flow.ActionNode("s-1", "Step", ActionType.OPEN_URL, null, Map.of("url", "https://test.com")))
             );
 
             doThrow(new AccessDeniedException("Role VIEWER lacks permission TEST_CASE_WRITE"))
@@ -217,10 +217,10 @@ class Stage8E6ControllerRbacSecurityTest {
         void createTestCase_successWhenAuthorized() throws Exception {
             CreateTestCaseRequest request = new CreateTestCaseRequest(
                     "NewCase", "Desc", List.of(),
-                    List.of(new TestStepDto("s-1", "Step", ActionType.OPEN_URL, null, Map.of("url", "https://test.com")))
+                    List.of(new com.openautomate.model.flow.ActionNode("s-1", "Step", ActionType.OPEN_URL, null, Map.of("url", "https://test.com")))
             );
             TestCaseResponse response = new TestCaseResponse(
-                    "1.0", testCaseId, "NewCase", "Desc", List.of(), List.of(), "now", "now"
+                    "2.0", testCaseId, "NewCase", "Desc", List.of(), List.of(), "now", "now"
             );
             when(testCaseService.createTestCase(eq(projectId), any())).thenReturn(response);
 
@@ -238,7 +238,7 @@ class Stage8E6ControllerRbacSecurityTest {
         void updateTestCase_forbiddenWhenUnauthorized() throws Exception {
             UpdateTestCaseRequest request = new UpdateTestCaseRequest(
                     "UpdatedCase", "Desc", List.of(),
-                    List.of(new TestStepDto("s-1", "Step", ActionType.OPEN_URL, null, Map.of("url", "https://test.com")))
+                    List.of(new com.openautomate.model.flow.ActionNode("s-1", "Step", ActionType.OPEN_URL, null, Map.of("url", "https://test.com")))
             );
 
             doThrow(new AccessDeniedException("Role VIEWER lacks permission TEST_CASE_WRITE"))

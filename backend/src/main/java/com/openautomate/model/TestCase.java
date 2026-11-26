@@ -1,23 +1,24 @@
 package com.openautomate.model;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
+import com.openautomate.model.flow.TestNode;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
 /**
- * Domain entity representing a test case stored in a project's tests/ directory as YAML.
+ * Domain entity representing a canonical hierarchical test case stored in a project's tests/ directory as YAML.
  */
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public class TestCase {
 
-    private String schemaVersion = "1.0";
+    private String schemaVersion = "2.0";
     private String id;
     private String name;
     private String description;
     private List<String> tags = new ArrayList<>();
-    private List<TestStep> steps = new ArrayList<>();
+    private List<TestNode> nodes = new ArrayList<>();
     private com.openautomate.model.data.DataProviderConfig dataProvider;
     private ImportReceipt importReceipt;
     private String createdAt;
@@ -26,16 +27,16 @@ public class TestCase {
     public TestCase() {
     }
 
-    public TestCase(String id, String name, String description, List<String> tags, List<TestStep> steps, String createdAt, String updatedAt) {
-        this.schemaVersion = "1.0";
+    public TestCase(String id, String name, String description, List<String> tags, List<TestNode> nodes, String createdAt, String updatedAt) {
+        this.schemaVersion = "2.0";
         this.id = id;
         this.name = name;
         this.description = description;
         if (tags != null) {
             this.tags = new ArrayList<>(tags);
         }
-        if (steps != null) {
-            this.steps = new ArrayList<>(steps);
+        if (nodes != null) {
+            this.nodes = new ArrayList<>(nodes);
         }
         this.createdAt = createdAt;
         this.updatedAt = updatedAt;
@@ -81,12 +82,12 @@ public class TestCase {
         this.tags = tags != null ? new ArrayList<>(tags) : new ArrayList<>();
     }
 
-    public List<TestStep> getSteps() {
-        return steps;
+    public List<TestNode> getNodes() {
+        return nodes;
     }
 
-    public void setSteps(List<TestStep> steps) {
-        this.steps = steps != null ? new ArrayList<>(steps) : new ArrayList<>();
+    public void setNodes(List<TestNode> nodes) {
+        this.nodes = nodes != null ? new ArrayList<>(nodes) : new ArrayList<>();
     }
 
     public String getCreatedAt() {
@@ -131,12 +132,12 @@ public class TestCase {
                 Objects.equals(name, testCase.name) &&
                 Objects.equals(description, testCase.description) &&
                 Objects.equals(tags, testCase.tags) &&
-                Objects.equals(steps, testCase.steps);
+                Objects.equals(nodes, testCase.nodes);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(schemaVersion, id, name, description, tags, steps);
+        return Objects.hash(schemaVersion, id, name, description, tags, nodes);
     }
 
     @Override
@@ -144,7 +145,7 @@ public class TestCase {
         return "TestCase{" +
                 "id='" + id + '\'' +
                 ", name='" + name + '\'' +
-                ", stepsCount=" + (steps != null ? steps.size() : 0) +
+                ", nodesCount=" + (nodes != null ? nodes.size() : 0) +
                 '}';
     }
 }

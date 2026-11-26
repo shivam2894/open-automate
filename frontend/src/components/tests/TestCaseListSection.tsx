@@ -404,7 +404,7 @@ export const TestCaseListSection: React.FC<TestCaseListSectionProps> = ({ projec
                 <span className="text-[11px] font-mono text-muted-foreground flex items-center gap-1.5">
                   <Layers className="w-3.5 h-3.5 text-muted-foreground/60" />
                   <span>
-                    {tc.stepCount} {tc.stepCount === 1 ? 'step' : 'steps'}
+                    {(tc.nodeCount ?? tc.stepCount)} {(tc.nodeCount ?? tc.stepCount) === 1 ? 'step' : 'steps'}
                   </span>
                 </span>
 

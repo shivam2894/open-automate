@@ -12,6 +12,10 @@ import com.openautomate.model.LocatorStrategy;
 import com.openautomate.model.TestObject;
 import com.openautomate.model.TestObjectLocator;
 import com.openautomate.model.TestStep;
+import com.openautomate.model.flow.ActionNode;
+import com.openautomate.model.flow.TestNode;
+import com.openautomate.model.flow.ActionNode;
+import com.openautomate.model.flow.TestNode;
 import com.openautomate.model.grid.BrowserEngine;
 import com.openautomate.model.execution.ExecutionStatus;
 import com.openautomate.model.execution.StepExecutionResult;
@@ -514,29 +518,29 @@ class GridRemoteExecutionEndToEndIntegrationTest {
         configDto.setTimeoutMs(10000);
         pkg.setExecutionConfiguration(configDto);
 
-        ExecutionAssignmentPackage.TestStepPayloadDto step1 = new ExecutionAssignmentPackage.TestStepPayloadDto();
+        ActionNode step1 = new ActionNode();
         step1.setId("step-nav-1");
         step1.setName("Navigate to Test Page");
-        step1.setAction("OPEN_URL");
-        step1.setTargetUrl(targetTestUrl);
+        step1.setAction(ActionType.OPEN_URL);
+        step1.setParameters(Map.of("url", targetTestUrl));
 
-        ExecutionAssignmentPackage.TestStepPayloadDto step2 = new ExecutionAssignmentPackage.TestStepPayloadDto();
+        ActionNode step2 = new ActionNode();
         step2.setId("step-text-2");
         step2.setName("Enter Username");
-        step2.setAction("SET_TEXT");
-        step2.setTargetObjectId("obj-username");
-        step2.setInputText("Alice Grid");
+        step2.setAction(ActionType.SET_TEXT);
+        step2.setObjectId("obj-username");
+        step2.setParameters(Map.of("text", "Alice Grid"));
 
-        ExecutionAssignmentPackage.TestStepPayloadDto step3 = new ExecutionAssignmentPackage.TestStepPayloadDto();
+        ActionNode step3 = new ActionNode();
         step3.setId("step-click-3");
         step3.setName("Click Submit Button");
-        step3.setAction("CLICK");
-        step3.setTargetObjectId("obj-submit");
+        step3.setAction(ActionType.CLICK);
+        step3.setObjectId("obj-submit");
 
         ExecutionAssignmentPackage.TestCasePayloadDto testCaseDto = new ExecutionAssignmentPackage.TestCasePayloadDto();
         testCaseDto.setId("tc-remote-1");
         testCaseDto.setName("Remote Browser Execution Test");
-        testCaseDto.setSteps(List.of(step1, step2, step3));
+        testCaseDto.setNodes(List.of(step1, step2, step3));
         pkg.setTestCase(testCaseDto);
 
         // Locators payload
@@ -621,15 +625,11 @@ class GridRemoteExecutionEndToEndIntegrationTest {
                 return obj;
             };
 
-            List<ExecutionAssignmentPackage.TestStepPayloadDto> steps = claimed.getTestCase().getSteps();
+            List<TestNode> steps = claimed.getTestCase().getNodes();
             for (int i = 0; i < steps.size(); i++) {
-                ExecutionAssignmentPackage.TestStepPayloadDto s = steps.get(i);
+                ActionNode s = (ActionNode) steps.get(i);
                 int stepIdx = i + 1;
-                Map<String, Object> params = new HashMap<>();
-                if (s.getTargetUrl() != null) params.put("url", s.getTargetUrl());
-                if (s.getInputText() != null) params.put("text", s.getInputText());
-
-                TestStep step = new TestStep(s.getId(), s.getName(), ActionType.valueOf(s.getAction()), s.getTargetObjectId(), params);
+                TestStep step = s.toTestStep();
                 StepExecutionResult result = stepExecutor.executeStep(new BrowserSessionContext(page), projectId, step, stepIdx, 10000, objectResolver, null);
                 result.setClaimGeneration(2L);
                 recordedStepResults.add(result);
@@ -817,22 +817,22 @@ class GridRemoteExecutionEndToEndIntegrationTest {
         configDto.setTimeoutMs(10000);
         pkg.setExecutionConfiguration(configDto);
 
-        ExecutionAssignmentPackage.TestStepPayloadDto step1 = new ExecutionAssignmentPackage.TestStepPayloadDto();
+        ActionNode step1 = new ActionNode();
         step1.setId("step-nav-drop");
         step1.setName("Navigate to Dropdown Page");
-        step1.setAction("OPEN_URL");
-        step1.setTargetUrl(targetTestUrl);
+        step1.setAction(ActionType.OPEN_URL);
+        step1.setParameters(Map.of("url", targetTestUrl));
 
-        ExecutionAssignmentPackage.TestStepPayloadDto step2 = new ExecutionAssignmentPackage.TestStepPayloadDto();
+        ActionNode step2 = new ActionNode();
         step2.setId("step-select-custom");
         step2.setName("Select India Option");
-        step2.setAction("SELECT_CUSTOM_OPTION");
+        step2.setAction(ActionType.SELECT_CUSTOM_OPTION);
         step2.setParameters(Map.of("triggerObjectId", "obj-grid-cust-trig", "optionObjectId", "obj-grid-cust-opt-india"));
 
         ExecutionAssignmentPackage.TestCasePayloadDto testCaseDto = new ExecutionAssignmentPackage.TestCasePayloadDto();
         testCaseDto.setId("tc-dropdown-1");
         testCaseDto.setName("Distributed Custom Dropdown Test");
-        testCaseDto.setSteps(List.of(step1, step2));
+        testCaseDto.setNodes(List.of(step1, step2));
         pkg.setTestCase(testCaseDto);
 
         // Test Objects payload containing trigger and option
@@ -914,15 +914,11 @@ class GridRemoteExecutionEndToEndIntegrationTest {
                 return obj;
             };
 
-            List<ExecutionAssignmentPackage.TestStepPayloadDto> steps = claimed.getTestCase().getSteps();
+            List<TestNode> steps = claimed.getTestCase().getNodes();
             for (int i = 0; i < steps.size(); i++) {
-                ExecutionAssignmentPackage.TestStepPayloadDto s = steps.get(i);
+                ActionNode s = (ActionNode) steps.get(i);
                 int stepIdx = i + 1;
-                Map<String, Object> params = new HashMap<>();
-                if (s.getTargetUrl() != null) params.put("url", s.getTargetUrl());
-                if (s.getParameters() != null) params.putAll(s.getParameters());
-
-                TestStep step = new TestStep(s.getId(), s.getName(), ActionType.valueOf(s.getAction()), s.getTargetObjectId(), params);
+                TestStep step = s.toTestStep();
                 StepExecutionResult result = stepExecutor.executeStep(new BrowserSessionContext(page), projectId, step, stepIdx, 10000, objectResolver, null);
                 result.setClaimGeneration(2L);
                 recordedStepResults.add(result);
@@ -1009,22 +1005,22 @@ class GridRemoteExecutionEndToEndIntegrationTest {
         failPkg.setProjectId(projectId);
         failPkg.setExecutionConfiguration(configDto);
 
-        ExecutionAssignmentPackage.TestStepPayloadDto failStep1 = new ExecutionAssignmentPackage.TestStepPayloadDto();
+        ActionNode failStep1 = new ActionNode();
         failStep1.setId("step-nav-fail");
         failStep1.setName("Navigate to Dropdown Page");
-        failStep1.setAction("OPEN_URL");
-        failStep1.setTargetUrl(targetTestUrl);
+        failStep1.setAction(ActionType.OPEN_URL);
+        failStep1.setParameters(Map.of("url", targetTestUrl));
 
-        ExecutionAssignmentPackage.TestStepPayloadDto failStep2 = new ExecutionAssignmentPackage.TestStepPayloadDto();
+        ActionNode failStep2 = new ActionNode();
         failStep2.setId("step-select-missing");
         failStep2.setName("Select Missing Option");
-        failStep2.setAction("SELECT_CUSTOM_OPTION");
+        failStep2.setAction(ActionType.SELECT_CUSTOM_OPTION);
         failStep2.setParameters(Map.of("triggerObjectId", "obj-grid-cust-trig", "optionObjectId", "obj-missing-opt"));
 
         ExecutionAssignmentPackage.TestCasePayloadDto failTestCaseDto = new ExecutionAssignmentPackage.TestCasePayloadDto();
         failTestCaseDto.setId("tc-dropdown-fail");
         failTestCaseDto.setName("Custom Dropdown Failure Test");
-        failTestCaseDto.setSteps(List.of(failStep1, failStep2));
+        failTestCaseDto.setNodes(List.of(failStep1, failStep2));
         failPkg.setTestCase(failTestCaseDto);
         failPkg.setTestObjects(Map.of("obj-grid-cust-trig", objTrigger)); // obj-missing-opt is deliberately omitted
 
@@ -1122,56 +1118,56 @@ class GridRemoteExecutionEndToEndIntegrationTest {
         configDto.setTimeoutMs(10000);
         pkg.setExecutionConfiguration(configDto);
 
-        List<ExecutionAssignmentPackage.TestStepPayloadDto> steps = new ArrayList<>();
+        List<TestNode> steps = new ArrayList<>();
 
         // Category 0: Navigation
-        ExecutionAssignmentPackage.TestStepPayloadDto step1 = new ExecutionAssignmentPackage.TestStepPayloadDto();
+        ActionNode step1 = new ActionNode();
         step1.setId("step-nav");
         step1.setName("Navigate to Form Controls Page");
-        step1.setAction("OPEN_URL");
-        step1.setTargetUrl(targetTestUrl);
+        step1.setAction(ActionType.OPEN_URL);
+        step1.setParameters(Map.of("url", targetTestUrl));
         steps.add(step1);
 
         // Category 1: Text replacement mode
-        ExecutionAssignmentPackage.TestStepPayloadDto step2 = new ExecutionAssignmentPackage.TestStepPayloadDto();
+        ActionNode step2 = new ActionNode();
         step2.setId("step-text-replace");
         step2.setName("Set Text Replacement Mode");
-        step2.setAction("SET_TEXT");
-        step2.setTargetObjectId("obj-grid-user");
+        step2.setAction(ActionType.SET_TEXT);
+        step2.setObjectId("obj-grid-user");
         step2.setParameters(Map.of("text", "GridReplaced", "append", false, "typingDelayMs", 0));
         steps.add(step2);
 
         // Category 1b: Text append mode with typing delay
-        ExecutionAssignmentPackage.TestStepPayloadDto step3 = new ExecutionAssignmentPackage.TestStepPayloadDto();
+        ActionNode step3 = new ActionNode();
         step3.setId("step-text-append");
         step3.setName("Set Text Append Mode with Delay");
-        step3.setAction("SET_TEXT");
-        step3.setTargetObjectId("obj-grid-user");
+        step3.setAction(ActionType.SET_TEXT);
+        step3.setObjectId("obj-grid-user");
         step3.setParameters(Map.of("text", "_Appended", "append", true, "typingDelayMs", 15));
         steps.add(step3);
 
         // Category 2: Native single-select & multi-select
-        ExecutionAssignmentPackage.TestStepPayloadDto step4 = new ExecutionAssignmentPackage.TestStepPayloadDto();
+        ActionNode step4 = new ActionNode();
         step4.setId("step-sel-single");
         step4.setName("Native Single-Select Canada");
-        step4.setAction("SELECT_OPTION");
-        step4.setTargetObjectId("obj-grid-country");
+        step4.setAction(ActionType.SELECT_OPTION);
+        step4.setObjectId("obj-grid-country");
         step4.setParameters(Map.of("optionLabel", "Canada"));
         steps.add(step4);
 
-        ExecutionAssignmentPackage.TestStepPayloadDto step5 = new ExecutionAssignmentPackage.TestStepPayloadDto();
+        ActionNode step5 = new ActionNode();
         step5.setId("step-sel-multi");
         step5.setName("Native Multi-Select Java and TS");
-        step5.setAction("SELECT_OPTION");
-        step5.setTargetObjectId("obj-grid-skills");
+        step5.setAction(ActionType.SELECT_OPTION);
+        step5.setObjectId("obj-grid-skills");
         step5.setParameters(Map.of("optionValues", List.of("java", "ts")));
         steps.add(step5);
 
         // Category 3: Custom Dropdown
-        ExecutionAssignmentPackage.TestStepPayloadDto step6 = new ExecutionAssignmentPackage.TestStepPayloadDto();
+        ActionNode step6 = new ActionNode();
         step6.setId("step-sel-custom");
         step6.setName("Custom Dropdown Select India");
-        step6.setAction("SELECT_CUSTOM_OPTION");
+        step6.setAction(ActionType.SELECT_CUSTOM_OPTION);
         step6.setParameters(Map.of(
                 "triggerObjectId", "obj-grid-cust-trigger",
                 "optionObjectId", "obj-grid-cust-opt-india"
@@ -1179,119 +1175,119 @@ class GridRemoteExecutionEndToEndIntegrationTest {
         steps.add(step6);
 
         // Category 4: Checkbox check & explicit set_checked
-        ExecutionAssignmentPackage.TestStepPayloadDto step7 = new ExecutionAssignmentPackage.TestStepPayloadDto();
+        ActionNode step7 = new ActionNode();
         step7.setId("step-chk");
         step7.setName("Check Terms Checkbox");
-        step7.setAction("CHECK");
-        step7.setTargetObjectId("obj-grid-terms");
+        step7.setAction(ActionType.CHECK);
+        step7.setObjectId("obj-grid-terms");
         steps.add(step7);
 
-        ExecutionAssignmentPackage.TestStepPayloadDto step8 = new ExecutionAssignmentPackage.TestStepPayloadDto();
+        ActionNode step8 = new ActionNode();
         step8.setId("step-set-checked-false");
         step8.setName("Set Checked False Newsletter");
-        step8.setAction("SET_CHECKED");
-        step8.setTargetObjectId("obj-grid-newsletter");
+        step8.setAction(ActionType.SET_CHECKED);
+        step8.setObjectId("obj-grid-newsletter");
         step8.setParameters(Map.of("checked", false));
         steps.add(step8);
 
         // Category 5: Radio button
-        ExecutionAssignmentPackage.TestStepPayloadDto step9 = new ExecutionAssignmentPackage.TestStepPayloadDto();
+        ActionNode step9 = new ActionNode();
         step9.setId("step-radio");
         step9.setName("Select Pro Radio");
-        step9.setAction("SELECT_RADIO");
-        step9.setTargetObjectId("obj-grid-radio-pro");
+        step9.setAction(ActionType.SELECT_RADIO);
+        step9.setObjectId("obj-grid-radio-pro");
         steps.add(step9);
 
         // Category 6: HTML5 extended controls
-        ExecutionAssignmentPackage.TestStepPayloadDto step10 = new ExecutionAssignmentPackage.TestStepPayloadDto();
+        ActionNode step10 = new ActionNode();
         step10.setId("step-slider");
         step10.setName("Set Slider 75");
-        step10.setAction("SET_RANGE_VALUE");
-        step10.setTargetObjectId("obj-grid-slider");
+        step10.setAction(ActionType.SET_RANGE_VALUE);
+        step10.setObjectId("obj-grid-slider");
         step10.setParameters(Map.of("value", 75));
         steps.add(step10);
 
-        ExecutionAssignmentPackage.TestStepPayloadDto step11 = new ExecutionAssignmentPackage.TestStepPayloadDto();
+        ActionNode step11 = new ActionNode();
         step11.setId("step-color");
         step11.setName("Set Color #10b981");
-        step11.setAction("SET_COLOR");
-        step11.setTargetObjectId("obj-grid-color");
+        step11.setAction(ActionType.SET_COLOR);
+        step11.setObjectId("obj-grid-color");
         step11.setParameters(Map.of("value", "#10b981"));
         steps.add(step11);
 
-        ExecutionAssignmentPackage.TestStepPayloadDto step12 = new ExecutionAssignmentPackage.TestStepPayloadDto();
+        ActionNode step12 = new ActionNode();
         step12.setId("step-date");
         step12.setName("Set Date 2026-11-18");
-        step12.setAction("SET_DATE_TIME");
-        step12.setTargetObjectId("obj-grid-date");
+        step12.setAction(ActionType.SET_DATE_TIME);
+        step12.setObjectId("obj-grid-date");
         step12.setParameters(Map.of("value", "2026-11-18"));
         steps.add(step12);
 
-        ExecutionAssignmentPackage.TestStepPayloadDto step13 = new ExecutionAssignmentPackage.TestStepPayloadDto();
+        ActionNode step13 = new ActionNode();
         step13.setId("step-time");
         step13.setName("Set Time 14:30");
-        step13.setAction("SET_DATE_TIME");
-        step13.setTargetObjectId("obj-grid-time");
+        step13.setAction(ActionType.SET_DATE_TIME);
+        step13.setObjectId("obj-grid-time");
         step13.setParameters(Map.of("value", "14:30", "controlType", "time"));
         steps.add(step13);
 
-        ExecutionAssignmentPackage.TestStepPayloadDto step14 = new ExecutionAssignmentPackage.TestStepPayloadDto();
+        ActionNode step14 = new ActionNode();
         step14.setId("step-datetime");
         step14.setName("Set DateTime 2026-11-18T14:30");
-        step14.setAction("SET_DATE_TIME");
-        step14.setTargetObjectId("obj-grid-datetime");
+        step14.setAction(ActionType.SET_DATE_TIME);
+        step14.setObjectId("obj-grid-datetime");
         step14.setParameters(Map.of("value", "2026-11-18T14:30", "controlType", "datetime-local"));
         steps.add(step14);
 
         // Category 7: Assertions
-        ExecutionAssignmentPackage.TestStepPayloadDto step15 = new ExecutionAssignmentPackage.TestStepPayloadDto();
+        ActionNode step15 = new ActionNode();
         step15.setId("step-ver-chk");
         step15.setName("Verify Terms Checked");
-        step15.setAction("VERIFY_CHECKED");
-        step15.setTargetObjectId("obj-grid-terms");
+        step15.setAction(ActionType.VERIFY_CHECKED);
+        step15.setObjectId("obj-grid-terms");
         steps.add(step15);
 
-        ExecutionAssignmentPackage.TestStepPayloadDto step16 = new ExecutionAssignmentPackage.TestStepPayloadDto();
+        ActionNode step16 = new ActionNode();
         step16.setId("step-ver-not-chk");
         step16.setName("Verify Newsletter Not Checked");
-        step16.setAction("VERIFY_NOT_CHECKED");
-        step16.setTargetObjectId("obj-grid-newsletter");
+        step16.setAction(ActionType.VERIFY_NOT_CHECKED);
+        step16.setObjectId("obj-grid-newsletter");
         steps.add(step16);
 
-        ExecutionAssignmentPackage.TestStepPayloadDto step17 = new ExecutionAssignmentPackage.TestStepPayloadDto();
+        ActionNode step17 = new ActionNode();
         step17.setId("step-ver-radio-sel");
         step17.setName("Verify Pro Radio Selected");
-        step17.setAction("VERIFY_RADIO_SELECTED");
-        step17.setTargetObjectId("obj-grid-radio-pro");
+        step17.setAction(ActionType.VERIFY_RADIO_SELECTED);
+        step17.setObjectId("obj-grid-radio-pro");
         steps.add(step17);
 
-        ExecutionAssignmentPackage.TestStepPayloadDto step18 = new ExecutionAssignmentPackage.TestStepPayloadDto();
+        ActionNode step18 = new ActionNode();
         step18.setId("step-ver-radio-not-sel");
         step18.setName("Verify Free Radio Not Selected");
-        step18.setAction("VERIFY_RADIO_NOT_SELECTED");
-        step18.setTargetObjectId("obj-grid-radio-free");
+        step18.setAction(ActionType.VERIFY_RADIO_NOT_SELECTED);
+        step18.setObjectId("obj-grid-radio-free");
         steps.add(step18);
 
-        ExecutionAssignmentPackage.TestStepPayloadDto step19 = new ExecutionAssignmentPackage.TestStepPayloadDto();
+        ActionNode step19 = new ActionNode();
         step19.setId("step-ver-sel-single");
         step19.setName("Verify Country Selected CA");
-        step19.setAction("VERIFY_SELECTED_OPTION");
-        step19.setTargetObjectId("obj-grid-country");
+        step19.setAction(ActionType.VERIFY_SELECTED_OPTION);
+        step19.setObjectId("obj-grid-country");
         step19.setParameters(Map.of("expectedValue", "CA"));
         steps.add(step19);
 
-        ExecutionAssignmentPackage.TestStepPayloadDto step20 = new ExecutionAssignmentPackage.TestStepPayloadDto();
+        ActionNode step20 = new ActionNode();
         step20.setId("step-ver-sel-multi");
         step20.setName("Verify Skills Selected Java and TS");
-        step20.setAction("VERIFY_SELECTED_OPTION");
-        step20.setTargetObjectId("obj-grid-skills");
+        step20.setAction(ActionType.VERIFY_SELECTED_OPTION);
+        step20.setObjectId("obj-grid-skills");
         step20.setParameters(Map.of("expectedValues", List.of("java", "ts"), "matchExactOrder", false));
         steps.add(step20);
 
         ExecutionAssignmentPackage.TestCasePayloadDto testCaseDto = new ExecutionAssignmentPackage.TestCasePayloadDto();
         testCaseDto.setId("tc-form-grid-1");
         testCaseDto.setName("Distributed Form Controls Matrix Test");
-        testCaseDto.setSteps(steps);
+        testCaseDto.setNodes(steps);
         pkg.setTestCase(testCaseDto);
 
         // Build Test Objects Map
@@ -1394,15 +1390,11 @@ class GridRemoteExecutionEndToEndIntegrationTest {
                 return obj;
             };
 
-            List<ExecutionAssignmentPackage.TestStepPayloadDto> claimedSteps = claimed.getTestCase().getSteps();
+            List<TestNode> claimedSteps = claimed.getTestCase().getNodes();
             for (int i = 0; i < claimedSteps.size(); i++) {
-                ExecutionAssignmentPackage.TestStepPayloadDto s = claimedSteps.get(i);
+                ActionNode s = (ActionNode) claimedSteps.get(i);
                 int stepIdx = i + 1;
-                Map<String, Object> params = new HashMap<>();
-                if (s.getTargetUrl() != null) params.put("url", s.getTargetUrl());
-                if (s.getParameters() != null) params.putAll(s.getParameters());
-
-                TestStep step = new TestStep(s.getId(), s.getName(), ActionType.valueOf(s.getAction()), s.getTargetObjectId(), params);
+                TestStep step = s.toTestStep();
                 StepExecutionResult result = stepExecutor.executeStep(new BrowserSessionContext(page), projectId, step, stepIdx, 10000, objectResolver, null);
                 result.setClaimGeneration(2L);
                 recordedStepResults.add(result);
@@ -1518,17 +1510,17 @@ class GridRemoteExecutionEndToEndIntegrationTest {
         failPkg.setProjectId(projectId);
         failPkg.setExecutionConfiguration(configDto);
 
-        ExecutionAssignmentPackage.TestStepPayloadDto failStep = new ExecutionAssignmentPackage.TestStepPayloadDto();
+        ActionNode failStep = new ActionNode();
         failStep.setId("step-ver-fail");
         failStep.setName("Verify Country Mismatch");
-        failStep.setAction("VERIFY_SELECTED_OPTION");
-        failStep.setTargetObjectId("obj-grid-country");
+        failStep.setAction(ActionType.VERIFY_SELECTED_OPTION);
+        failStep.setObjectId("obj-grid-country");
         failStep.setParameters(Map.of("expectedValue", "FR")); // country is CA
 
         ExecutionAssignmentPackage.TestCasePayloadDto failTestCaseDto = new ExecutionAssignmentPackage.TestCasePayloadDto();
         failTestCaseDto.setId("tc-form-fail");
         failTestCaseDto.setName("Assertion Failure Grid Test");
-        failTestCaseDto.setSteps(List.of(failStep));
+        failTestCaseDto.setNodes(List.of(failStep));
         failPkg.setTestCase(failTestCaseDto);
         failPkg.setTestObjects(Map.of("obj-grid-country", objectMap.get("obj-grid-country")));
 
@@ -1643,43 +1635,43 @@ class GridRemoteExecutionEndToEndIntegrationTest {
         configDto.setTimeoutMs(15000);
         pkg.setExecutionConfiguration(configDto);
 
-        List<ExecutionAssignmentPackage.TestStepPayloadDto> steps = new ArrayList<>();
+        List<TestNode> steps = new ArrayList<>();
 
-        ExecutionAssignmentPackage.TestStepPayloadDto step1 = new ExecutionAssignmentPackage.TestStepPayloadDto();
+        ActionNode step1 = new ActionNode();
         step1.setId("s-nav");
         step1.setName("Open Upload Page");
-        step1.setAction("OPEN_URL");
-        step1.setTargetUrl(targetTestUrl);
+        step1.setAction(ActionType.OPEN_URL);
+        step1.setParameters(Map.of("url", targetTestUrl));
         steps.add(step1);
 
-        ExecutionAssignmentPackage.TestStepPayloadDto step2 = new ExecutionAssignmentPackage.TestStepPayloadDto();
+        ActionNode step2 = new ActionNode();
         step2.setId("s-up1");
         step2.setName("Single File Upload");
-        step2.setAction("UPLOAD_FILE");
-        step2.setTargetObjectId("obj-single-file");
+        step2.setAction(ActionType.UPLOAD_FILE);
+        step2.setObjectId("obj-single-file");
         step2.setParameters(Map.of("filePath", "documents/sample-report.pdf"));
         steps.add(step2);
 
-        ExecutionAssignmentPackage.TestStepPayloadDto step3 = new ExecutionAssignmentPackage.TestStepPayloadDto();
+        ActionNode step3 = new ActionNode();
         step3.setId("s-up2");
         step3.setName("Clear Selection");
-        step3.setAction("UPLOAD_FILE");
-        step3.setTargetObjectId("obj-single-file");
+        step3.setAction(ActionType.UPLOAD_FILE);
+        step3.setObjectId("obj-single-file");
         step3.setParameters(Map.of("clear", true));
         steps.add(step3);
 
-        ExecutionAssignmentPackage.TestStepPayloadDto step4 = new ExecutionAssignmentPackage.TestStepPayloadDto();
+        ActionNode step4 = new ActionNode();
         step4.setId("s-up3");
         step4.setName("Multi File Upload");
-        step4.setAction("UPLOAD_FILE");
-        step4.setTargetObjectId("obj-multi-file");
+        step4.setAction(ActionType.UPLOAD_FILE);
+        step4.setObjectId("obj-multi-file");
         step4.setParameters(Map.of("filePaths", List.of("documents/sample-report.pdf", "documents/sample-image.png")));
         steps.add(step4);
 
         ExecutionAssignmentPackage.TestCasePayloadDto testCaseDto = new ExecutionAssignmentPackage.TestCasePayloadDto();
         testCaseDto.setId("tc-upload-grid-1");
         testCaseDto.setName("Distributed File Upload Test");
-        testCaseDto.setSteps(steps);
+        testCaseDto.setNodes(steps);
         pkg.setTestCase(testCaseDto);
 
         Map<String, ExecutionAssignmentPackage.TestObjectPayloadDto> objectMap = new HashMap<>();
@@ -1824,15 +1816,11 @@ class GridRemoteExecutionEndToEndIntegrationTest {
                 return obj;
             };
 
-            List<ExecutionAssignmentPackage.TestStepPayloadDto> claimedSteps = claimed.getTestCase().getSteps();
+            List<TestNode> claimedSteps = claimed.getTestCase().getNodes();
             for (int i = 0; i < claimedSteps.size(); i++) {
-                ExecutionAssignmentPackage.TestStepPayloadDto s = claimedSteps.get(i);
+                ActionNode s = (ActionNode) claimedSteps.get(i);
                 int stepIdx = i + 1;
-                Map<String, Object> params = new HashMap<>();
-                if (s.getTargetUrl() != null) params.put("url", s.getTargetUrl());
-                if (s.getParameters() != null) params.putAll(s.getParameters());
-
-                TestStep step = new TestStep(s.getId(), s.getName(), ActionType.valueOf(s.getAction()), s.getTargetObjectId(), params);
+                TestStep step = s.toTestStep();
                 StepExecutionResult result = stepExecutor.executeStep(new BrowserSessionContext(page), projectId, step, stepIdx, 10000, objectResolver, workerStageDir);
                 result.setClaimGeneration(2L);
                 recordedStepResults.add(result);
@@ -1988,19 +1976,19 @@ class GridRemoteExecutionEndToEndIntegrationTest {
         cfg.setTimeoutMs(15000);
         pkg1.setExecutionConfiguration(cfg);
 
-        List<ExecutionAssignmentPackage.TestStepPayloadDto> steps1 = new ArrayList<>();
-        ExecutionAssignmentPackage.TestStepPayloadDto s1 = new ExecutionAssignmentPackage.TestStepPayloadDto();
+        List<TestNode> steps1 = new ArrayList<>();
+        ActionNode s1 = new ActionNode();
         s1.setId("s-nav");
         s1.setName("Open Upload Page");
-        s1.setAction("OPEN_URL");
-        s1.setTargetUrl(targetTestUrl);
+        s1.setAction(ActionType.OPEN_URL);
+        s1.setParameters(Map.of("url", targetTestUrl));
         steps1.add(s1);
 
-        ExecutionAssignmentPackage.TestStepPayloadDto s2 = new ExecutionAssignmentPackage.TestStepPayloadDto();
+        ActionNode s2 = new ActionNode();
         s2.setId("s-up");
         s2.setName("Dynamic Upload");
-        s2.setAction("UPLOAD_FILE");
-        s2.setTargetObjectId("obj-single-file");
+        s2.setAction(ActionType.UPLOAD_FILE);
+        s2.setObjectId("obj-single-file");
         s2.setParameters(Map.of("filePath", "${docPath}"));
         steps1.add(s2);
 
@@ -2239,34 +2227,34 @@ class GridRemoteExecutionEndToEndIntegrationTest {
         pkg.setExecutionConfiguration(cfg);
 
         // Step 1: Open URL
-        ExecutionAssignmentPackage.TestStepPayloadDto step1 = new ExecutionAssignmentPackage.TestStepPayloadDto();
+        ActionNode step1 = new ActionNode();
         step1.setId("step-b3-1");
         step1.setName("Open Fixture URL");
-        step1.setAction("OPEN_URL");
-        step1.setTargetUrl(targetTestUrl);
+        step1.setAction(ActionType.OPEN_URL);
+        step1.setParameters(Map.of("url", targetTestUrl));
 
         // Step 2: Contenteditable text replace
-        ExecutionAssignmentPackage.TestStepPayloadDto step2 = new ExecutionAssignmentPackage.TestStepPayloadDto();
+        ActionNode step2 = new ActionNode();
         step2.setId("step-b3-2");
         step2.setName("Set Contenteditable Text");
-        step2.setAction("SET_CONTENTEDITABLE_TEXT");
-        step2.setTargetObjectId("obj-grid-ce");
+        step2.setAction(ActionType.SET_CONTENTEDITABLE_TEXT);
+        step2.setObjectId("obj-grid-ce");
         step2.setParameters(Map.of("mode", "REPLACE", "text", "Distributed Worker Content"));
 
         // Step 3: Format Rich Text
-        ExecutionAssignmentPackage.TestStepPayloadDto step3 = new ExecutionAssignmentPackage.TestStepPayloadDto();
+        ActionNode step3 = new ActionNode();
         step3.setId("step-b3-3");
         step3.setName("Format Bold Rich Text");
-        step3.setAction("FORMAT_RICH_TEXT");
-        step3.setTargetObjectId("obj-grid-tb");
+        step3.setAction(ActionType.FORMAT_RICH_TEXT);
+        step3.setObjectId("obj-grid-tb");
         step3.setParameters(Map.of("command", "BOLD", "selectAll", true));
 
         // Step 4: Select Calendar Date
-        ExecutionAssignmentPackage.TestStepPayloadDto step4 = new ExecutionAssignmentPackage.TestStepPayloadDto();
+        ActionNode step4 = new ActionNode();
         step4.setId("step-b3-4");
         step4.setName("Select Calendar Date");
-        step4.setAction("SELECT_CALENDAR_DATE");
-        step4.setTargetObjectId("obj-grid-cal");
+        step4.setAction(ActionType.SELECT_CALENDAR_DATE);
+        step4.setObjectId("obj-grid-cal");
         step4.setParameters(Map.of("date", "2026-11-25", "interactionMode", "AUTO"));
 
         pkg.setTestCase(new ExecutionAssignmentPackage.TestCasePayloadDto("tc-b3-1", "B3 TestCase", List.of(step1, step2, step3, step4)));
@@ -2422,12 +2410,12 @@ class GridRemoteExecutionEndToEndIntegrationTest {
         failPkg.setProjectId(projectId);
         failPkg.setExecutionConfiguration(cfg);
 
-        ExecutionAssignmentPackage.TestStepPayloadDto failStep1 = step1;
-        ExecutionAssignmentPackage.TestStepPayloadDto failStep2 = new ExecutionAssignmentPackage.TestStepPayloadDto();
+        ActionNode failStep1 = step1;
+        ActionNode failStep2 = new ActionNode();
         failStep2.setId("step-b3-fail-2");
         failStep2.setName("Select Disabled Date Cell");
-        failStep2.setAction("SELECT_CALENDAR_DATE");
-        failStep2.setTargetObjectId("obj-grid-cal");
+        failStep2.setAction(ActionType.SELECT_CALENDAR_DATE);
+        failStep2.setObjectId("obj-grid-cal");
         failStep2.setParameters(Map.of("date", "2026-11-15", "interactionMode", "AUTO")); // Disabled date!
 
         failPkg.setTestCase(new ExecutionAssignmentPackage.TestCasePayloadDto("tc-b3-fail", "Fail TC", List.of(failStep1, failStep2)));
@@ -2547,42 +2535,42 @@ class GridRemoteExecutionEndToEndIntegrationTest {
         pkg.setExecutionConfiguration(cfg);
 
         // Step 1: Open URL
-        ExecutionAssignmentPackage.TestStepPayloadDto step1 = new ExecutionAssignmentPackage.TestStepPayloadDto();
+        ActionNode step1 = new ActionNode();
         step1.setId("step-b4-1");
         step1.setName("Open Fixture URL");
-        step1.setAction("OPEN_URL");
-        step1.setTargetUrl(targetTestUrl);
+        step1.setAction(ActionType.OPEN_URL);
+        step1.setParameters(Map.of("url", targetTestUrl));
 
         // Step 2: Table Cell Inline Edit and Commit
-        ExecutionAssignmentPackage.TestStepPayloadDto step2 = new ExecutionAssignmentPackage.TestStepPayloadDto();
+        ActionNode step2 = new ActionNode();
         step2.setId("step-b4-2");
         step2.setName("Edit and Commit Table Cell");
-        step2.setAction("INTERACT_TABLE_CELL");
-        step2.setTargetObjectId("obj-grid-tbl");
+        step2.setAction(ActionType.INTERACT_TABLE_CELL);
+        step2.setObjectId("obj-grid-tbl");
         step2.setParameters(Map.of("rowIndex", 0, "columnHeader", "Role", "operation", "SET_VALUE", "cellValue", "SuperAdmin", "commitMode", "ENTER"));
 
         // Step 3: Expand Tree Node
-        ExecutionAssignmentPackage.TestStepPayloadDto step3 = new ExecutionAssignmentPackage.TestStepPayloadDto();
+        ActionNode step3 = new ActionNode();
         step3.setId("step-b4-3");
         step3.setName("Expand Tree Node");
-        step3.setAction("EXPAND_TREE_NODE");
-        step3.setTargetObjectId("obj-grid-tree");
+        step3.setAction(ActionType.EXPAND_TREE_NODE);
+        step3.setObjectId("obj-grid-tree");
         step3.setParameters(Map.of("nodePath", "Engineering", "desiredState", "EXPAND"));
 
         // Step 4: Select Tree Node
-        ExecutionAssignmentPackage.TestStepPayloadDto step4 = new ExecutionAssignmentPackage.TestStepPayloadDto();
+        ActionNode step4 = new ActionNode();
         step4.setId("step-b4-4");
         step4.setName("Select Tree Node");
-        step4.setAction("SELECT_TREE_NODE");
-        step4.setTargetObjectId("obj-grid-tree");
+        step4.setAction(ActionType.SELECT_TREE_NODE);
+        step4.setObjectId("obj-grid-tree");
         step4.setParameters(Map.of("nodePath", "Engineering > Backend Platform", "selectionMode", "SINGLE"));
 
         // Step 5: Scroll To Virtual Item
-        ExecutionAssignmentPackage.TestStepPayloadDto step5 = new ExecutionAssignmentPackage.TestStepPayloadDto();
+        ActionNode step5 = new ActionNode();
         step5.setId("step-b4-5");
         step5.setName("Scroll To Virtual Item");
-        step5.setAction("SCROLL_TO_VIRTUAL_ITEM");
-        step5.setTargetObjectId("obj-grid-vlist");
+        step5.setAction(ActionType.SCROLL_TO_VIRTUAL_ITEM);
+        step5.setObjectId("obj-grid-vlist");
         step5.setParameters(Map.of("targetText", "Item #45", "direction", "DOWN", "alignment", "CENTER"));
 
         pkg.setTestCase(new ExecutionAssignmentPackage.TestCasePayloadDto("tc-b4-1", "B4 TestCase", List.of(step1, step2, step3, step4, step5)));
@@ -2746,12 +2734,12 @@ class GridRemoteExecutionEndToEndIntegrationTest {
         failPkg.setProjectId(projectId);
         failPkg.setExecutionConfiguration(cfg);
 
-        ExecutionAssignmentPackage.TestStepPayloadDto failStep1 = step1;
-        ExecutionAssignmentPackage.TestStepPayloadDto failStep2 = new ExecutionAssignmentPackage.TestStepPayloadDto();
+        ActionNode failStep1 = step1;
+        ActionNode failStep2 = new ActionNode();
         failStep2.setId("step-b4-fail-2");
         failStep2.setName("Interact Nonexistent Table Row");
-        failStep2.setAction("INTERACT_TABLE_CELL");
-        failStep2.setTargetObjectId("obj-grid-tbl");
+        failStep2.setAction(ActionType.INTERACT_TABLE_CELL);
+        failStep2.setObjectId("obj-grid-tbl");
         failStep2.setParameters(Map.of("rowIndex", 99, "columnHeader", "Role", "operation", "CLICK"));
 
         failPkg.setTestCase(new ExecutionAssignmentPackage.TestCasePayloadDto("tc-b4-fail", "Fail TC", List.of(failStep1, failStep2)));

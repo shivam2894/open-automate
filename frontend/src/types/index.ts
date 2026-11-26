@@ -225,13 +225,211 @@ export type ActionType =
   | 'GRANT_PERMISSIONS'
   | 'CLEAR_PERMISSIONS';
 
-export interface TestStep {
+export type NodeType =
+  | 'ACTION'
+  | 'CONDITIONAL'
+  | 'VARIABLE'
+  | 'WAIT'
+  | 'RETRY'
+  | 'TRY_CATCH'
+  | 'LOOP'
+  | 'LOOP_CONTROL'
+  | 'CALL_COMPONENT';
+
+export type LogicalOperator = 'AND' | 'OR';
+
+export type ConditionType =
+  | 'ELEMENT_EXISTS'
+  | 'ELEMENT_NOT_EXISTS'
+  | 'ELEMENT_VISIBLE'
+  | 'ELEMENT_NOT_VISIBLE'
+  | 'ELEMENT_HIDDEN'
+  | 'ELEMENT_ENABLED'
+  | 'ELEMENT_DISABLED'
+  | 'ELEMENT_CHECKED'
+  | 'ELEMENT_TEXT_EQUALS'
+  | 'ELEMENT_TEXT_CONTAINS'
+  | 'ELEMENT_VALUE_EQUALS'
+  | 'ELEMENT_ATTRIBUTE_EQUALS'
+  | 'TEXT_EQUALS'
+  | 'TEXT_CONTAINS'
+  | 'TEXT_MATCHES_REGEX'
+  | 'VARIABLE_COMPARE'
+  | 'URL_EQUALS'
+  | 'URL_CONTAINS'
+  | 'URL_MATCHES_REGEX'
+  | 'TITLE_CONTAINS'
+  | 'ATTRIBUTE_EQUALS'
+  | 'COUNT_COMPARE';
+
+export type ComparisonOperator =
+  | 'EQUALS'
+  | 'NOT_EQUALS'
+  | 'CONTAINS'
+  | 'NOT_CONTAINS'
+  | 'MATCHES_REGEX'
+  | 'GREATER_THAN'
+  | 'GREATER_THAN_OR_EQUAL'
+  | 'LESS_THAN'
+  | 'LESS_THAN_OR_EQUAL'
+  | 'IS_EMPTY'
+  | 'IS_NOT_EMPTY';
+
+export interface ConditionClause {
+  id?: string;
+  conditionType: ConditionType;
+  objectId?: string;
+  variableName?: string;
+  attributeName?: string;
+  operator?: ComparisonOperator;
+  expectedValue?: string;
+  timeoutMs?: number;
+  caseSensitive?: boolean;
+  negated?: boolean;
+}
+
+export interface ConditionGroup {
+  operator?: LogicalOperator;
+  negated?: boolean;
+  clauses?: ConditionClause[];
+  nestedGroups?: ConditionGroup[];
+}
+
+export interface ConditionalBranch {
+  branchKey: string;
+  label?: string;
+  condition?: ConditionGroup;
+  nodes: TestNode[];
+}
+
+export interface TestNodeBase {
   id: string;
+  nodeType: NodeType;
   name?: string;
+  description?: string;
+  disabled?: boolean;
+}
+
+export interface ActionNode extends TestNodeBase {
+  nodeType: 'ACTION';
   action: ActionType;
   objectId?: string;
   parameters: Record<string, any>;
 }
+
+export interface ConditionalNode extends TestNodeBase {
+  nodeType: 'CONDITIONAL';
+  branches: ConditionalBranch[];
+  elseNodes?: TestNode[];
+}
+
+export type VariableOperation =
+  | 'SET'
+  | 'SET_VARIABLE'
+  | 'EXTRACT_TEXT'
+  | 'CAPTURE_TEXT'
+  | 'EXTRACT_ATTRIBUTE'
+  | 'CAPTURE_ATTRIBUTE'
+  | 'EXTRACT_VALUE'
+  | 'CAPTURE_VALUE'
+  | 'EXTRACT_COUNT'
+  | 'COUNT_ELEMENTS'
+  | 'INCREMENT'
+  | 'DECREMENT'
+  | 'CLEAR';
+
+export interface VariableNode extends TestNodeBase {
+  nodeType: 'VARIABLE';
+  variableName: string;
+  operation: VariableOperation | string;
+  value?: string;
+  objectId?: string;
+  attributeName?: string;
+  scope?: 'LOCAL' | 'FLOW' | 'ITERATION';
+  sensitive?: boolean;
+}
+
+export interface WaitNode extends TestNodeBase {
+  nodeType: 'WAIT';
+  condition?: ConditionGroup;
+  timeoutMs?: number;
+  pollIntervalMs?: number;
+}
+
+export interface RetryNode extends TestNodeBase {
+  nodeType: 'RETRY';
+  policy?: { maxAttempts?: number; backoffMs?: number; exponentialBackoff?: boolean; retryOnReasons?: string[] };
+  nodes: TestNode[];
+}
+
+export interface TryCatchNode extends TestNodeBase {
+  nodeType: 'TRY_CATCH';
+  errorVariableName?: string;
+  tryNodes: TestNode[];
+  catchNodes?: TestNode[];
+  finallyNodes?: TestNode[];
+}
+
+export interface LoopNode extends TestNodeBase {
+  nodeType: 'LOOP';
+  loopType: 'WHILE' | 'REPEAT_UNTIL' | 'FOR_COUNT' | 'FOR_EACH';
+  condition?: ConditionGroup;
+  maxIterations?: number;
+  count?: number;
+  collectionVariable?: string;
+  itemVariable?: string;
+  indexVariable?: string;
+  bodyNodes: TestNode[];
+}
+
+export interface LoopControlNode extends TestNodeBase {
+  nodeType: 'LOOP_CONTROL';
+  controlType: 'BREAK' | 'CONTINUE';
+}
+
+export interface CallComponentNode extends TestNodeBase {
+  nodeType: 'CALL_COMPONENT';
+  componentId: string;
+  componentName?: string;
+  inputBindings?: Record<string, any>;
+  outputBindings?: Record<string, string>;
+}
+
+export type ComponentParameterType = 'STRING' | 'NUMBER' | 'BOOLEAN' | 'JSON' | 'SECRET';
+
+export interface ComponentParameterDefinition {
+  name: string;
+  type: ComponentParameterType;
+  required: boolean;
+  defaultValue?: string;
+  description?: string;
+}
+
+export interface FlowComponent {
+  schemaVersion: string;
+  id: string;
+  projectId?: string;
+  name: string;
+  description?: string;
+  inputParameters: ComponentParameterDefinition[];
+  outputParameters: ComponentParameterDefinition[];
+  nodes: TestNode[];
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export type TestNode =
+  | ActionNode
+  | ConditionalNode
+  | VariableNode
+  | WaitNode
+  | RetryNode
+  | TryCatchNode
+  | LoopNode
+  | LoopControlNode
+  | CallComponentNode;
+
+export type TestStep = ActionNode;
 
 export interface TestCase {
   schemaVersion: string;
@@ -239,7 +437,7 @@ export interface TestCase {
   name: string;
   description?: string;
   tags: string[];
-  steps: TestStep[];
+  nodes: TestNode[];
   createdAt: string;
   updatedAt: string;
   importReceipt?: ImportReceipt;
@@ -254,6 +452,7 @@ export interface TestCaseSummary {
   description?: string;
   tags: string[];
   stepCount: number;
+  nodeCount?: number;
   createdAt: string;
   updatedAt: string;
   valid?: boolean;
@@ -263,7 +462,7 @@ export interface CreateTestCasePayload {
   name: string;
   description?: string;
   tags?: string[];
-  steps?: TestStep[];
+  nodes?: TestNode[];
   dataProvider?: DataProviderConfig;
   recordVideo?: boolean;
   captureConsoleLogs?: boolean;
@@ -273,7 +472,7 @@ export interface UpdateTestCasePayload {
   name: string;
   description?: string;
   tags?: string[];
-  steps?: TestStep[];
+  nodes?: TestNode[];
   dataProvider?: DataProviderConfig;
   recordVideo?: boolean;
   captureConsoleLogs?: boolean;
@@ -282,6 +481,8 @@ export interface UpdateTestCasePayload {
 export type ValidationSeverity = 'ERROR' | 'WARNING';
 
 export interface ValidationIssue {
+  authoredNodeId?: string;
+  nodePath?: string;
   stepId?: string;
   stepIndex?: number;
   field?: string;
@@ -296,8 +497,8 @@ export interface TestCaseValidationResult {
   issues: ValidationIssue[];
 }
 
-export type ExecutionStatus = 'QUEUED' | 'RUNNING' | 'PASSED' | 'FAILED' | 'ERROR' | 'CANCEL_PENDING' | 'CANCELLED';
-export type StepExecutionStatus = 'PASSED' | 'FAILED' | 'SKIPPED' | 'ERROR' | 'CANCELLED';
+export type ExecutionStatus = 'QUEUED' | 'DISPATCHED' | 'RUNNING' | 'PASSED' | 'FAILED' | 'ERROR' | 'CANCEL_PENDING' | 'CANCELLED' | 'SKIPPED';
+export type StepExecutionStatus = 'QUEUED' | 'PENDING' | 'STARTED' | 'RUNNING' | 'PASSED' | 'FAILED' | 'SKIPPED' | 'ERROR' | 'CANCELLED';
 
 export interface LocatorAttempt {
   priority: number;
@@ -327,10 +528,27 @@ export interface StepFailureDetails {
 }
 
 export interface StepExecutionResult {
+  invocationId?: string;
+  invocationRevision?: number;
+  eventId?: string;
+  authoredNodeId?: string;
+  parentInvocationId?: string;
+  componentId?: string;
+  executionPath?: string;
+  depth?: number;
+  nodeType?: NodeType;
+  branchKey?: string;
+  loopIteration?: number;
+  attemptNumber?: number;
+  skipReason?: string;
+  conditionOutcome?: boolean;
+  conditionSummary?: string;
+  executionSeq?: number;
+  errorCode?: string;
   stepId: string;
   stepIndex: number;
   stepName: string;
-  action: ActionType;
+  action?: ActionType;
   status: StepExecutionStatus;
   resolvedObjectId?: string;
   resolvedObjectName?: string;
@@ -350,6 +568,8 @@ export interface StepExecutionResult {
 
 export interface ScreenshotArtifact {
   id?: string;
+  invocationId?: string;
+  executionSeq?: number;
   stepIndex: number;
   phase: 'FAILURE' | 'BEFORE_STEP' | 'AFTER_STEP';
   filename: string;
@@ -386,6 +606,7 @@ export interface ConsoleMessageDto {
   text: string;
   location?: string;
   stepIndex?: number;
+  invocationId?: string;
 }
 
 export interface ExecutionArtifactResponse {
@@ -446,6 +667,7 @@ export interface ExecutionResult {
   totalSteps?: number;
   errorMessage?: string;
   failedStepIndex?: number;
+  failedInvocationId?: string;
   failureDetails?: StepFailureDetails;
   stepResults: StepExecutionResult[];
   traceArtifact?: TraceArtifact;

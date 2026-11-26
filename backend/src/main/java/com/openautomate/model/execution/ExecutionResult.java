@@ -20,6 +20,7 @@ public class ExecutionResult {
     private int totalSteps;
     private String errorMessage;
     private Integer failedStepIndex;
+    private String failedInvocationId;
     private StepFailureDetails failureDetails;
     private List<StepExecutionResult> stepResults = new ArrayList<>();
     private List<DownloadArtifact> downloads = new ArrayList<>();
@@ -114,6 +115,14 @@ public class ExecutionResult {
 
     public void setFailedStepIndex(Integer failedStepIndex) {
         this.failedStepIndex = failedStepIndex;
+    }
+
+    public String getFailedInvocationId() {
+        return failedInvocationId;
+    }
+
+    public void setFailedInvocationId(String failedInvocationId) {
+        this.failedInvocationId = failedInvocationId;
     }
 
     public int getTotalSteps() {

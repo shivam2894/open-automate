@@ -62,12 +62,12 @@ class MultiNodeClusterResilienceTest {
         ClusterTestNode initialLeader = nodeA.getLeaderService().isLeader() ? nodeA : nodeB;
         ClusterTestNode initialFollower = (initialLeader == nodeA) ? nodeB : nodeA;
 
-        // Sever all active client connections to openautomate_test on PostgreSQL
+        // Sever all active client connections to the active test database on PostgreSQL
         try (Connection adminConn = ClusterTestHarness.getAdminConnection();
              Statement stmt = adminConn.createStatement()) {
             stmt.execute(
                     "SELECT pg_terminate_backend(pid) FROM pg_stat_activity " +
-                    "WHERE datname = 'openautomate_test' AND pid <> pg_backend_pid()"
+                    "WHERE datname = current_database() AND pid <> pg_backend_pid()"
             );
         }
 

@@ -5,8 +5,9 @@ import tools.jackson.databind.ObjectMapper;
 import tools.jackson.dataformat.yaml.YAMLMapper;
 import com.openautomate.dto.TestCaseResponse;
 import com.openautomate.dto.TestObjectSummaryResponse;
-import com.openautomate.dto.TestStepDto;
 import com.openautomate.dto.recorder.*;
+import com.openautomate.model.flow.ActionNode;
+import com.openautomate.model.flow.TestNode;
 import com.openautomate.exception.GitConflictException;
 import com.openautomate.exception.ProjectNotFoundException;
 import com.openautomate.exception.TestCaseConflictException;
@@ -275,7 +276,7 @@ public class RecordedTestCaseImportService {
         // 1. Normalize Event Stream (Disambiguate submit vs click vs Enter keypress)
         List<ImportRecordedTestStepDto> normalizedSteps = normalizeStepStream(request.getSteps(), warnings);
 
-        List<TestStep> testSteps = new ArrayList<>();
+        List<TestNode> testNodes = new ArrayList<>();
         int importedStepCount = 0;
         int omittedStepCount = request.getSteps().size() - normalizedSteps.size();
 
@@ -346,13 +347,13 @@ public class RecordedTestCaseImportService {
                 }
             }
 
-            // Build TestStep
+            // Build canonical ActionNode
             String stepId = UUID.randomUUID().toString();
             String stepName = buildStepName(action, stepDto, targetObjectId, existingObjects);
             Map<String, Object> params = buildStepParameters(action, stepDto);
 
-            TestStep step = new TestStep(stepId, stepName, action, targetObjectId, params);
-            testSteps.add(step);
+            ActionNode node = new ActionNode(stepId, stepName, action, targetObjectId, params);
+            testNodes.add(node);
             importedStepCount++;
         }
 
@@ -377,11 +378,12 @@ public class RecordedTestCaseImportService {
                 warnings);
 
         TestCase testCase = new TestCase();
+        testCase.setSchemaVersion("2.0");
         testCase.setId(testCaseId);
         testCase.setName(request.getName().trim());
         testCase.setDescription(request.getDescription() != null ? request.getDescription().trim() : null);
         testCase.setTags(request.getTags() != null ? cleanTags(request.getTags()) : new ArrayList<>());
-        testCase.setSteps(testSteps);
+        testCase.setNodes(testNodes);
         testCase.setCreatedAt(now);
         testCase.setUpdatedAt(now);
         testCase.setImportReceipt(receipt);
@@ -1512,23 +1514,17 @@ public class RecordedTestCaseImportService {
     }
 
     private TestCaseResponse toResponse(TestCase tc) {
-        List<TestStepDto> stepDtos = new ArrayList<>();
-        if (tc.getSteps() != null) {
-            for (TestStep s : tc.getSteps()) {
-                stepDtos.add(
-                        new TestStepDto(s.getId(), s.getName(), s.getAction(), s.getObjectId(), s.getParameters()));
-            }
-        }
         TestCaseResponse res = new TestCaseResponse(
-                tc.getSchemaVersion(),
+                tc.getSchemaVersion() != null ? tc.getSchemaVersion() : "2.0",
                 tc.getId(),
                 tc.getName(),
                 tc.getDescription(),
                 tc.getTags(),
-                stepDtos,
+                tc.getNodes(),
                 tc.getCreatedAt(),
                 tc.getUpdatedAt());
         res.setImportReceipt(tc.getImportReceipt());
+        res.setDataProvider(tc.getDataProvider());
         return res;
     }
 

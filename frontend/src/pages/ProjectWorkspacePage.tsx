@@ -28,6 +28,7 @@ import { api, ApiClientError } from '../api/client';
 import { ProjectDetails } from '../types';
 import { ObjectRepositorySection } from '../components/objects/ObjectRepositorySection';
 import { TestCaseListSection } from '../components/tests/TestCaseListSection';
+import { ComponentLibrarySection } from '../components/tests/ComponentLibrarySection';
 import { ExecutionHistorySection } from '../components/execution/ExecutionHistorySection';
 import { WebSpySection } from '../components/spy/WebSpySection';
 import { WebRecorderSection } from '../components/recorder/WebRecorderSection';
@@ -42,7 +43,7 @@ import { ExecutionAnalyticsSection } from '../components/analytics/ExecutionAnal
 import { InAppLayoutContext } from '../components/layout/AppLayout';
 import { ds, TopCardHighlight } from '../styles/design-system';
 
-type TabType = 'overview' | 'objects' | 'spy' | 'recorder' | 'tests' | 'suites' | 'data' | 'resources' | 'executions' | 'analytics' | 'traces' | 'git' | 'structure' | 'members' | 'service-accounts';
+type TabType = 'overview' | 'objects' | 'spy' | 'recorder' | 'tests' | 'components' | 'suites' | 'data' | 'resources' | 'executions' | 'analytics' | 'traces' | 'git' | 'structure' | 'members' | 'service-accounts';
 
 export const ProjectWorkspacePage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
@@ -252,6 +253,17 @@ export const ProjectWorkspacePage: React.FC = () => {
             >
               <ListChecks className="w-3.5 h-3.5" />
               <span>Test Cases</span>
+            </button>
+            <button
+              onClick={() => setActiveTab('components')}
+              className={`flex items-center gap-2 px-3.5 py-2 text-xs font-mono font-medium rounded-t-lg transition-all border-b-2 -mb-px ${
+                activeTab === 'components'
+                  ? 'text-sky-400 border-sky-500 bg-card/80 shadow-sm'
+                  : 'text-muted-foreground border-transparent hover:text-foreground hover:bg-card/40'
+              }`}
+            >
+              <Layers className="w-3.5 h-3.5" />
+              <span>Components</span>
             </button>
             <button
               onClick={() => setActiveTab('suites')}
@@ -512,6 +524,10 @@ export const ProjectWorkspacePage: React.FC = () => {
           projectId={project.id}
           onOpenWebRecorder={() => setActiveTab('recorder')}
         />
+      )}
+
+      {activeTab === 'components' && (
+        <ComponentLibrarySection projectId={project.id} />
       )}
 
       {activeTab === 'suites' && (

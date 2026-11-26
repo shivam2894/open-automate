@@ -133,13 +133,13 @@ groups:
         expr: |
           (
             (
-              sum(rate(openautomate_executions_total{status=~"FAILED|ERROR"}[10m]))
+              sum(rate(openautomate_execution_terminal_outcomes_total{status=~"FAILED|ERROR"}[10m]))
               /
-              clamp_min(sum(rate(openautomate_executions_total[10m])), 0.001)
+              clamp_min(sum(rate(openautomate_execution_terminal_outcomes_total[10m])), 0.001)
             ) > 0.30
           )
           and
-          (sum(rate(openautomate_executions_total[10m])) > 0.05)
+          (sum(rate(openautomate_execution_terminal_outcomes_total[10m])) > 0.05)
         for: 5m
         labels:
           severity: WARNING

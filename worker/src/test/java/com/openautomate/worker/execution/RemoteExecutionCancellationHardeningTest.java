@@ -5,6 +5,7 @@ import com.openautomate.dto.grid.AssignmentProgressResponseDto;
 import com.openautomate.dto.grid.ExecutionAssignmentPackage;
 import com.openautomate.dto.grid.ExecutionAssignmentPackage.*;
 import com.openautomate.model.ActionType;
+import com.openautomate.model.flow.ActionNode;
 import com.openautomate.service.execution.NetworkSafetyValidator;
 import com.openautomate.service.execution.PlaywrightLocatorResolver;
 import com.openautomate.service.execution.ProjectResourcePathValidator;
@@ -122,23 +123,10 @@ class RemoteExecutionCancellationHardeningTest {
         config.setTimeoutMs(30000); // 30-second timeout
         pkg.setExecutionConfiguration(config);
 
-        TestStepPayloadDto step1 = new TestStepPayloadDto();
-        step1.setId("s1");
-        step1.setName("Open Test Page");
-        step1.setAction(ActionType.OPEN_URL.name());
-        step1.setTargetUrl("http://127.0.0.1:" + localWebPort + "/test-page.html");
-
-        TestStepPayloadDto step2 = new TestStepPayloadDto();
-        step2.setId("s2");
-        step2.setName("Click Non-Existent Element");
-        step2.setAction(ActionType.CLICK.name());
-        step2.setTargetObjectId("obj-missing");
-
-        TestStepPayloadDto step3 = new TestStepPayloadDto();
-        step3.setId("s3");
-        step3.setName("Subsequent Step");
-        step3.setAction(ActionType.CLEAR_TEXT.name());
-        step3.setTargetObjectId("obj-missing");
+        ActionNode step1 = new ActionNode("s1", "Open Test Page", ActionType.OPEN_URL, null,
+                Map.of("url", "http://127.0.0.1:" + localWebPort + "/test-page.html"));
+        ActionNode step2 = new ActionNode("s2", "Click Non-Existent Element", ActionType.CLICK, "obj-missing", Map.of());
+        ActionNode step3 = new ActionNode("s3", "Subsequent Step", ActionType.CLEAR_TEXT, "obj-missing", Map.of());
 
         TestCasePayloadDto testCase = new TestCasePayloadDto("tc-1", "Cancellation TestCase",
                 List.of(step1, step2, step3));
@@ -215,16 +203,9 @@ class RemoteExecutionCancellationHardeningTest {
         config.setTimeoutMs(30000);
         pkg.setExecutionConfiguration(config);
 
-        TestStepPayloadDto step1 = new TestStepPayloadDto();
-        step1.setId("s-nav");
-        step1.setName("Slow Navigation");
-        step1.setAction(ActionType.OPEN_URL.name());
-        step1.setTargetUrl("http://127.0.0.1:" + localWebPort + "/slow-navigation");
-
-        TestStepPayloadDto step2 = new TestStepPayloadDto();
-        step2.setId("s-sub");
-        step2.setName("Subsequent Step");
-        step2.setAction(ActionType.CLICK.name());
+        ActionNode step1 = new ActionNode("s-nav", "Slow Navigation", ActionType.OPEN_URL, null,
+                Map.of("url", "http://127.0.0.1:" + localWebPort + "/slow-navigation"));
+        ActionNode step2 = new ActionNode("s-sub", "Subsequent Step", ActionType.CLICK, null, Map.of());
 
         pkg.setTestCase(new TestCasePayloadDto("tc-nav", "Nav Cancel TestCase", List.of(step1, step2)));
 
@@ -280,17 +261,9 @@ class RemoteExecutionCancellationHardeningTest {
         config.setTimeoutMs(30000);
         pkg1.setExecutionConfiguration(config);
 
-        TestStepPayloadDto stepA = new TestStepPayloadDto();
-        stepA.setId("sa");
-        stepA.setName("Open Test Page");
-        stepA.setAction(ActionType.OPEN_URL.name());
-        stepA.setTargetUrl("http://127.0.0.1:" + localWebPort + "/test-page.html");
-
-        TestStepPayloadDto stepB = new TestStepPayloadDto();
-        stepB.setId("sb");
-        stepB.setName("Missing Wait");
-        stepB.setAction(ActionType.CLICK.name());
-        stepB.setTargetObjectId("obj-missing");
+        ActionNode stepA = new ActionNode("sa", "Open Test Page", ActionType.OPEN_URL, null,
+                Map.of("url", "http://127.0.0.1:" + localWebPort + "/test-page.html"));
+        ActionNode stepB = new ActionNode("sb", "Missing Wait", ActionType.CLICK, "obj-missing", Map.of());
 
         pkg1.setTestCase(new TestCasePayloadDto("tc-1", "TC 1", List.of(stepA, stepB)));
         pkg1.setTestObjects(Map.of("obj-missing", new TestObjectPayloadDto("obj-missing", "Missing",
@@ -311,17 +284,9 @@ class RemoteExecutionCancellationHardeningTest {
         pkg2.setClaimGeneration(1L);
         pkg2.setExecutionConfiguration(config);
 
-        TestStepPayloadDto step2A = new TestStepPayloadDto();
-        step2A.setId("s2a");
-        step2A.setName("Open Test Page");
-        step2A.setAction(ActionType.OPEN_URL.name());
-        step2A.setTargetUrl("http://127.0.0.1:" + localWebPort + "/test-page.html");
-
-        TestStepPayloadDto step2B = new TestStepPayloadDto();
-        step2B.setId("s2b");
-        step2B.setName("Click OK Button");
-        step2B.setAction(ActionType.CLICK.name());
-        step2B.setTargetObjectId("obj-btn");
+        ActionNode step2A = new ActionNode("s2a", "Open Test Page", ActionType.OPEN_URL, null,
+                Map.of("url", "http://127.0.0.1:" + localWebPort + "/test-page.html"));
+        ActionNode step2B = new ActionNode("s2b", "Click OK Button", ActionType.CLICK, "obj-btn", Map.of());
 
         pkg2.setTestCase(new TestCasePayloadDto("tc-2", "TC 2", List.of(step2A, step2B)));
         pkg2.setTestObjects(Map.of("obj-btn", new TestObjectPayloadDto("obj-btn", "OK Button",

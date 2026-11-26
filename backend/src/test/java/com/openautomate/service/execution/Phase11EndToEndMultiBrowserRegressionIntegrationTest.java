@@ -14,6 +14,8 @@ import com.openautomate.dto.spy.WebSpySessionResponse;
 import com.openautomate.model.*;
 import com.openautomate.model.data.DataProviderConfig;
 import com.openautomate.model.execution.*;
+import com.openautomate.model.flow.ActionNode;
+import com.openautomate.model.flow.TestNode;
 import com.openautomate.model.recorder.WebRecorderSessionStatus;
 import com.openautomate.model.spy.WebSpySessionStatus;
 import com.openautomate.repository.*;
@@ -414,13 +416,13 @@ class Phase11EndToEndMultiBrowserRegressionIntegrationTest {
         // ---------------------------------------------------------------------
         // Step 7: Edit the recorded steps (Add parameterization & assertions)
         // ---------------------------------------------------------------------
-        List<TestStepDto> editedSteps = List.of(
-                new TestStepDto("s-1", "Navigate to playground", ActionType.OPEN_URL, null, Map.of("url", playgroundUrl)),
-                new TestStepDto("s-2", "Verify input visible", ActionType.VERIFY_ELEMENT_VISIBLE, usernameObj.getId(), Map.of()),
-                new TestStepDto("s-3", "Enter username from dataset", ActionType.SET_TEXT, usernameObj.getId(), Map.of("text", "${data_user}")),
-                new TestStepDto("s-4", "Click process button", ActionType.CLICK, savedButtonObj.getId(), Map.of()),
-                new TestStepDto("s-5", "Verify status badge changed", ActionType.VERIFY_TEXT, statusBadgeObj.getId(), Map.of("expectedText", "PROCESSED", "comparisonMode", "EQUALS")),
-                new TestStepDto("s-6", "Verify output panel contains user", ActionType.VERIFY_TEXT, outputPanelObj.getId(), Map.of("expectedText", "${data_user}", "comparisonMode", "CONTAINS"))
+        List<TestNode> editedSteps = List.of(
+                new ActionNode("s-1", "Navigate to playground", ActionType.OPEN_URL, null, Map.of("url", playgroundUrl)),
+                new ActionNode("s-2", "Verify input visible", ActionType.VERIFY_ELEMENT_VISIBLE, usernameObj.getId(), Map.of()),
+                new ActionNode("s-3", "Enter username from dataset", ActionType.SET_TEXT, usernameObj.getId(), Map.of("text", "${data_user}")),
+                new ActionNode("s-4", "Click process button", ActionType.CLICK, savedButtonObj.getId(), Map.of()),
+                new ActionNode("s-5", "Verify status badge changed", ActionType.VERIFY_TEXT, statusBadgeObj.getId(), Map.of("expectedText", "PROCESSED", "comparisonMode", "EQUALS")),
+                new ActionNode("s-6", "Verify output panel contains user", ActionType.VERIFY_TEXT, outputPanelObj.getId(), Map.of("expectedText", "${data_user}", "comparisonMode", "CONTAINS"))
         );
 
         // ---------------------------------------------------------------------
@@ -472,9 +474,9 @@ class Phase11EndToEndMultiBrowserRegressionIntegrationTest {
 
         TestCaseResponse reloadedTc = testCaseService.getTestCase(projectId, testCaseId);
         assertThat(reloadedTc.getName()).isEqualTo("Edited_Test_" + testRunId);
-        assertThat(reloadedTc.getSteps()).hasSize(6);
-        assertThat(reloadedTc.getSteps().get(2).getAction()).isEqualTo(ActionType.SET_TEXT);
-        assertThat(reloadedTc.getSteps().get(2).getObjectId()).isEqualTo(usernameObj.getId());
+        assertThat(reloadedTc.getNodes()).hasSize(6);
+        assertThat(((ActionNode) reloadedTc.getNodes().get(2)).getAction()).isEqualTo(ActionType.SET_TEXT);
+        assertThat(((ActionNode) reloadedTc.getNodes().get(2)).getObjectId()).isEqualTo(usernameObj.getId());
         assertThat(reloadedTc.getDataProvider()).isNotNull();
         assertThat(reloadedTc.getDataProvider().getDatasetId()).isEqualTo(dataset.getId());
 
@@ -538,9 +540,9 @@ class Phase11EndToEndMultiBrowserRegressionIntegrationTest {
                 "Direct execution for video and trace verification on " + engine.name(),
                 List.of("artifact", "direct"),
                 List.of(
-                        new TestStepDto("d-1", "Navigate to playground", ActionType.OPEN_URL, null, Map.of("url", playgroundUrl)),
-                        new TestStepDto("d-2", "Click process button", ActionType.CLICK, savedButtonObj.getId(), Map.of()),
-                        new TestStepDto("d-3", "Verify status badge", ActionType.VERIFY_TEXT, statusBadgeObj.getId(), Map.of("expectedText", "PROCESSED", "comparisonMode", "EQUALS"))
+                        new ActionNode("d-1", "Navigate to playground", ActionType.OPEN_URL, null, Map.of("url", playgroundUrl)),
+                        new ActionNode("d-2", "Click process button", ActionType.CLICK, savedButtonObj.getId(), Map.of()),
+                        new ActionNode("d-3", "Verify status badge", ActionType.VERIFY_TEXT, statusBadgeObj.getId(), Map.of("expectedText", "PROCESSED", "comparisonMode", "EQUALS"))
                 )
         ));
 
@@ -631,8 +633,8 @@ class Phase11EndToEndMultiBrowserRegressionIntegrationTest {
                     "Intentional assertion failure on " + engine.name(),
                     List.of("diagnosability"),
                     List.of(
-                            new TestStepDto("s1", "Open playground", ActionType.OPEN_URL, null, Map.of("url", getPlaygroundUrl())),
-                            new TestStepDto("s2", "Assert impossible text", ActionType.VERIFY_TEXT, statusObj.getId(),
+                            new ActionNode("s1", "Open playground", ActionType.OPEN_URL, null, Map.of("url", getPlaygroundUrl())),
+                            new ActionNode("s2", "Assert impossible text", ActionType.VERIFY_TEXT, statusObj.getId(),
                                     Map.of("expectedText", "NON_EXISTENT_VALUE", "comparisonMode", "EQUALS"))
                     )
             ));
@@ -676,19 +678,19 @@ class Phase11EndToEndMultiBrowserRegressionIntegrationTest {
             String projectId = proj.getId();
             createdProjectIds.add(projectId);
 
-            List<TestStepDto> steps = new ArrayList<>();
-            steps.add(new TestStepDto("s1", "Mock API endpoint", ActionType.MOCK_NETWORK_RESPONSE, null, Map.of(
+            List<TestNode> steps = new ArrayList<>();
+            steps.add(new ActionNode("s1", "Mock API endpoint", ActionType.MOCK_NETWORK_RESPONSE, null, Map.of(
                     "urlPattern", "**/api/v1/user-info",
                     "httpMethod", "GET",
                     "statusCode", 200,
                     "contentType", "application/json",
                     "responseBody", "{\"mocked\": true, \"engine\": \"" + engine.name() + "\"}"
             )));
-            steps.add(new TestStepDto("s2", "Grant permissions", ActionType.GRANT_PERMISSIONS, null, Map.of(
+            steps.add(new ActionNode("s2", "Grant permissions", ActionType.GRANT_PERMISSIONS, null, Map.of(
                     "permissions", List.of("geolocation")
             )));
-            steps.add(new TestStepDto("s3", "Navigate to playground", ActionType.OPEN_URL, null, Map.of("url", getPlaygroundUrl())));
-            steps.add(new TestStepDto("s4", "Clear network mocks", ActionType.CLEAR_NETWORK_MOCKS, null, Map.of()));
+            steps.add(new ActionNode("s3", "Navigate to playground", ActionType.OPEN_URL, null, Map.of("url", getPlaygroundUrl())));
+            steps.add(new ActionNode("s4", "Clear network mocks", ActionType.CLEAR_NETWORK_MOCKS, null, Map.of()));
 
             TestCaseResponse tc = testCaseService.createTestCase(projectId, new CreateTestCaseRequest(
                     "Phase10_Legacy_Test_" + testId,

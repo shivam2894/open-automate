@@ -2,6 +2,8 @@ package com.openautomate.service;
 
 import com.openautomate.dto.*;
 import com.openautomate.model.*;
+import com.openautomate.model.flow.ActionNode;
+import com.openautomate.model.flow.TestNode;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -88,19 +90,19 @@ class TestCaseAuthoringLifecycleIntegrationTest {
     @Test
     @DisplayName("Complete Authoring Lifecycle: Create, Persist, Validate, Reload and Mutate all 9 Phase 9 actions")
     void shouldPersistAndReloadAllNinePhase9ActionsWithFullParameterFidelity() {
-        List<TestStepDto> steps = List.of(
-                new TestStepDto("s-1", "Set Contenteditable", ActionType.SET_CONTENTEDITABLE_TEXT, "obj-editor", Map.of(
+        List<TestNode> steps = List.of(
+                new ActionNode("s-1", "Set Contenteditable", ActionType.SET_CONTENTEDITABLE_TEXT, "obj-editor", Map.of(
                         "text", "Canonical content editable text",
                         "clearFirst", true,
                         "useInputEvents", true,
                         "timeoutMs", 3500
                 )),
-                new TestStepDto("s-2", "Format Rich Text", ActionType.FORMAT_RICH_TEXT, "obj-editor", Map.of(
+                new ActionNode("s-2", "Format Rich Text", ActionType.FORMAT_RICH_TEXT, "obj-editor", Map.of(
                         "command", "BOLD",
                         "selectAll", true,
                         "timeoutMs", 3000
                 )),
-                new TestStepDto("s-3", "Select Combobox", ActionType.SELECT_COMBOBOX_OPTION, "obj-combobox", Map.of(
+                new ActionNode("s-3", "Select Combobox", ActionType.SELECT_COMBOBOX_OPTION, "obj-combobox", Map.of(
                         "optionText", "United States",
                         "optionValue", "US",
                         "optionIndex", 0,
@@ -108,13 +110,13 @@ class TestCaseAuthoringLifecycleIntegrationTest {
                         "closeAfterSelect", true,
                         "timeoutMs", 4000
                 )),
-                new TestStepDto("s-4", "Select Calendar Date", ActionType.SELECT_CALENDAR_DATE, "obj-calendar", Map.of(
+                new ActionNode("s-4", "Select Calendar Date", ActionType.SELECT_CALENDAR_DATE, "obj-calendar", Map.of(
                         "date", "2026-11-25",
                         "selectionMode", "SINGLE",
                         "format", "yyyy-MM-dd",
                         "timeoutMs", 3000
                 )),
-                new TestStepDto("s-5", "Set Slider Value", ActionType.SET_SLIDER_VALUE, "obj-slider", Map.of(
+                new ActionNode("s-5", "Set Slider Value", ActionType.SET_SLIDER_VALUE, "obj-slider", Map.of(
                         "value", 82.5,
                         "handle", "PRIMARY",
                         "interactionMode", "DRAG",
@@ -122,7 +124,7 @@ class TestCaseAuthoringLifecycleIntegrationTest {
                         "relative", false,
                         "timeoutMs", 4500
                 )),
-                new TestStepDto("s-6", "Interact Table Cell", ActionType.INTERACT_TABLE_CELL, "obj-grid", Map.of(
+                new ActionNode("s-6", "Interact Table Cell", ActionType.INTERACT_TABLE_CELL, "obj-grid", Map.of(
                         "operation", "SET_VALUE",
                         "rowIndex", 3,
                         "columnIndex", 2,
@@ -131,18 +133,18 @@ class TestCaseAuthoringLifecycleIntegrationTest {
                         "commitMode", "ENTER",
                         "timeoutMs", 5000
                 )),
-                new TestStepDto("s-7", "Expand Tree Node", ActionType.EXPAND_TREE_NODE, "obj-tree", Map.of(
+                new ActionNode("s-7", "Expand Tree Node", ActionType.EXPAND_TREE_NODE, "obj-tree", Map.of(
                         "nodePath", List.of("Company", "Departments", "QA"),
                         "desiredState", "EXPAND",
                         "lazyLoadTimeoutMs", 6000,
                         "timeoutMs", 4000
                 )),
-                new TestStepDto("s-8", "Select Tree Node", ActionType.SELECT_TREE_NODE, "obj-tree", Map.of(
+                new ActionNode("s-8", "Select Tree Node", ActionType.SELECT_TREE_NODE, "obj-tree", Map.of(
                         "nodePath", List.of("Company", "Departments", "QA", "Automation"),
                         "selectionMode", "CHECK",
                         "timeoutMs", 3500
                 )),
-                new TestStepDto("s-9", "Scroll to Virtual Item", ActionType.SCROLL_TO_VIRTUAL_ITEM, "obj-vscroll", Map.of(
+                new ActionNode("s-9", "Scroll to Virtual Item", ActionType.SCROLL_TO_VIRTUAL_ITEM, "obj-vscroll", Map.of(
                         "targetText", "Account #1500",
                         "direction", "DOWN",
                         "scrollDelta", 350,
@@ -164,7 +166,7 @@ class TestCaseAuthoringLifecycleIntegrationTest {
                 createRequest.getName(),
                 createRequest.getDescription(),
                 createRequest.getTags(),
-                createRequest.getSteps()
+                createRequest.getNodes()
         );
         TestCaseValidationResult draftValidation = testCaseService.validateDraft("p-auth", draftRequest);
         assertThat(draftValidation.isValid()).isTrue();
@@ -173,37 +175,37 @@ class TestCaseAuthoringLifecycleIntegrationTest {
         // 2. Creation & persistence
         TestCaseResponse created = testCaseService.createTestCase("p-auth", createRequest);
         assertThat(created.getId()).isNotBlank();
-        assertThat(created.getSteps()).hasSize(9);
+        assertThat(created.getNodes()).hasSize(9);
 
         // 3. Retrieval & exact parameter fidelity
         TestCaseResponse loaded = testCaseService.getTestCase("p-auth", created.getId());
         assertThat(loaded.getName()).isEqualTo("Phase 9 Complete Lifecycle Test");
         assertThat(loaded.getTags()).containsExactly("phase9", "canonical", "authoring");
-        assertThat(loaded.getSteps()).hasSize(9);
+        assertThat(loaded.getNodes()).hasSize(9);
 
         // Validate individual step fidelity
-        TestStepDto s1 = loaded.getSteps().get(0);
+        ActionNode s1 = (ActionNode) loaded.getNodes().get(0);
         assertThat(s1.getAction()).isEqualTo(ActionType.SET_CONTENTEDITABLE_TEXT);
         assertThat(s1.getObjectId()).isEqualTo("obj-editor");
         assertThat(s1.getParameters()).containsEntry("text", "Canonical content editable text");
         assertThat(s1.getParameters()).containsEntry("clearFirst", true);
 
-        TestStepDto s5 = loaded.getSteps().get(4);
+        ActionNode s5 = (ActionNode) loaded.getNodes().get(4);
         assertThat(s5.getAction()).isEqualTo(ActionType.SET_SLIDER_VALUE);
         assertThat(s5.getObjectId()).isEqualTo("obj-slider");
         assertThat(s5.getParameters().get("value")).isEqualTo(82.5);
         assertThat(s5.getParameters().get("handle")).isEqualTo("PRIMARY");
 
-        TestStepDto s6 = loaded.getSteps().get(5);
+        ActionNode s6 = (ActionNode) loaded.getNodes().get(5);
         assertThat(s6.getAction()).isEqualTo(ActionType.INTERACT_TABLE_CELL);
         assertThat(s6.getParameters().get("commitMode")).isEqualTo("ENTER");
         assertThat(s6.getParameters().get("cellValue")).isEqualTo("Active");
 
-        TestStepDto s7 = loaded.getSteps().get(6);
+        ActionNode s7 = (ActionNode) loaded.getNodes().get(6);
         assertThat(s7.getAction()).isEqualTo(ActionType.EXPAND_TREE_NODE);
         assertThat(s7.getParameters().get("nodePath")).isEqualTo(List.of("Company", "Departments", "QA"));
 
-        TestStepDto s9 = loaded.getSteps().get(8);
+        ActionNode s9 = (ActionNode) loaded.getNodes().get(8);
         assertThat(s9.getAction()).isEqualTo(ActionType.SCROLL_TO_VIRTUAL_ITEM);
         assertThat(s9.getParameters().get("direction")).isEqualTo("DOWN");
         assertThat(s9.getParameters().get("targetText")).isEqualTo("Account #1500");
@@ -214,14 +216,14 @@ class TestCaseAuthoringLifecycleIntegrationTest {
         assertThat(savedValidation.getErrorCount()).isZero();
 
         // 5. Update / Mutate step parameters and verify roundtrip fidelity
-        List<TestStepDto> updatedSteps = List.of(
-                new TestStepDto("s-2", "Format Rich Text as Link", ActionType.FORMAT_RICH_TEXT, "obj-editor", Map.of(
+        List<TestNode> updatedSteps = List.of(
+                new ActionNode("s-2", "Format Rich Text as Link", ActionType.FORMAT_RICH_TEXT, "obj-editor", Map.of(
                         "command", "LINK",
                         "linkUrl", "https://example.com/spec",
                         "selectAll", false,
                         "timeoutMs", 2500
                 )),
-                new TestStepDto("s-6", "Interact Cell via RowKey", ActionType.INTERACT_TABLE_CELL, "obj-grid", Map.of(
+                new ActionNode("s-6", "Interact Cell via RowKey", ActionType.INTERACT_TABLE_CELL, "obj-grid", Map.of(
                         "operation", "CLICK",
                         "rowKey", "row-uuid-99",
                         "columnHeader", "Actions",
@@ -235,9 +237,9 @@ class TestCaseAuthoringLifecycleIntegrationTest {
                 updatedSteps
         );
         TestCaseResponse updated = testCaseService.updateTestCase("p-auth", created.getId(), updateReq);
-        assertThat(updated.getSteps()).hasSize(2);
-        assertThat(updated.getSteps().get(0).getParameters().get("linkUrl")).isEqualTo("https://example.com/spec");
-        assertThat(updated.getSteps().get(1).getParameters().get("rowKey")).isEqualTo("row-uuid-99");
+        assertThat(updated.getNodes()).hasSize(2);
+        assertThat(((ActionNode) updated.getNodes().get(0)).getParameters().get("linkUrl")).isEqualTo("https://example.com/spec");
+        assertThat(((ActionNode) updated.getNodes().get(1)).getParameters().get("rowKey")).isEqualTo("row-uuid-99");
     }
 
     @Test
@@ -258,7 +260,7 @@ class TestCaseAuthoringLifecycleIntegrationTest {
                     "Missing Object Test",
                     null,
                     null,
-                    List.of(new TestStepDto("s-1", "Step", action, "non-existent-obj-id", Map.of()))
+                    List.of(new ActionNode("s-1", "Step", action, "non-existent-obj-id", Map.of()))
             );
 
             TestCaseValidationResult result = testCaseService.validateDraft("p-auth", missingObjectDraft);
@@ -276,7 +278,7 @@ class TestCaseAuthoringLifecycleIntegrationTest {
                 "Invalid Date Draft",
                 null,
                 null,
-                List.of(new TestStepDto("s-1", "Invalid Date", ActionType.SELECT_CALENDAR_DATE, "obj-calendar", Map.of(
+                List.of(new ActionNode("s-1", "Invalid Date", ActionType.SELECT_CALENDAR_DATE, "obj-calendar", Map.of(
                         "date", "2026-02-31"
                 )))
         );
@@ -289,7 +291,7 @@ class TestCaseAuthoringLifecycleIntegrationTest {
                 "Invalid Commit Draft",
                 null,
                 null,
-                List.of(new TestStepDto("s-1", "Invalid Commit", ActionType.INTERACT_TABLE_CELL, "obj-grid", Map.of(
+                List.of(new ActionNode("s-1", "Invalid Commit", ActionType.INTERACT_TABLE_CELL, "obj-grid", Map.of(
                         "rowIndex", 0,
                         "columnHeader", "Col",
                         "commitMode", "INVALID_MODE"
@@ -304,7 +306,7 @@ class TestCaseAuthoringLifecycleIntegrationTest {
                 "Negative Row Draft",
                 null,
                 null,
-                List.of(new TestStepDto("s-1", "Negative Row", ActionType.INTERACT_TABLE_CELL, "obj-grid", Map.of(
+                List.of(new ActionNode("s-1", "Negative Row", ActionType.INTERACT_TABLE_CELL, "obj-grid", Map.of(
                         "rowIndex", -1,
                         "columnHeader", "Col"
                 )))

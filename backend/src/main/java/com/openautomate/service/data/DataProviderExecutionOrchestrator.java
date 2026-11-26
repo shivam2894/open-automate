@@ -4,7 +4,6 @@ import com.openautomate.dto.execution.ExecutionRequest;
 import com.openautomate.exception.TestCaseValidationException;
 import com.openautomate.exception.TestSuiteValidationException;
 import com.openautomate.model.TestCase;
-import com.openautomate.model.TestStep;
 import com.openautomate.model.data.DataProviderConfig;
 import com.openautomate.model.data.TabularDataset;
 import com.openautomate.model.execution.ExecutionStatus;
@@ -179,9 +178,10 @@ public class DataProviderExecutionOrchestrator {
         String snapshotId = captureSnapshotAtomic(dataset, parsed, ownerId, isSuite);
 
         // Resolve 4-tier variable mapping hierarchy
-        List<TestStep> steps = testCase != null && testCase.getSteps() != null ? testCase.getSteps()
+        List<com.openautomate.model.flow.TestNode> nodes = testCase != null && testCase.getNodes() != null
+                ? testCase.getNodes()
                 : Collections.emptyList();
-        Set<String> requiredVars = VariableInterpolator.extractVariableNames(steps);
+        Set<String> requiredVars = VariableInterpolator.extractRequiredDatasetVariableNamesFromNodes(nodes);
         Map<String, String> resolvedMapping = resolveMappingHierarchy(dataset, config, requiredVars,
                 parsed.getColumns(), isSuite);
 

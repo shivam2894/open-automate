@@ -304,7 +304,7 @@
             "type": "prometheus",
             "uid": "openautomate-prometheus"
           },
-          "expr": "sum(openautomate_executions_active) or vector(0)",
+          "expr": "sum(openautomate_executions_active)",
           "legendFormat": "Running Automations",
           "refId": "A"
         }
@@ -370,7 +370,7 @@
             "type": "prometheus",
             "uid": "openautomate-prometheus"
           },
-          "expr": "100 * ((sum(openautomate_executions_active) or vector(0)) / clamp_min(openautomate:worker_grid:registered_active * 2, 1))",
+          "expr": "100 * (sum(openautomate_executions_active) / clamp_min(openautomate:worker_grid:registered_active * 2, 1))",
           "legendFormat": "Cluster Saturation %",
           "refId": "A"
         }
@@ -429,7 +429,7 @@
             "type": "prometheus",
             "uid": "openautomate-prometheus"
           },
-          "expr": "sum(rate(openautomate_grid_recovery_sweeps_total[5m])) or vector(0)",
+          "expr": "sum(rate(openautomate_grid_recovery_sweeps_total[5m]))",
           "legendFormat": "Sweeps / sec",
           "refId": "A"
         }
@@ -781,7 +781,7 @@
             "type": "prometheus",
             "uid": "openautomate-prometheus"
           },
-          "expr": "(sum(openautomate_executions_active) or vector(0))",
+          "expr": "sum(openautomate_executions_active)",
           "legendFormat": "Active Test Executions",
           "refId": "A"
         },

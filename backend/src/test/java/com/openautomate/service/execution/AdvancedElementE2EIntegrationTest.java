@@ -11,6 +11,8 @@ import com.openautomate.dto.execution.ExecutionResponse;
 import com.openautomate.dto.grid.*;
 import com.openautomate.exception.TestCaseValidationException;
 import com.openautomate.model.*;
+import com.openautomate.model.flow.ActionNode;
+import com.openautomate.model.flow.TestNode;
 import com.openautomate.model.execution.BrowserEngine;
 import com.openautomate.model.execution.ExecutionStatus;
 import com.openautomate.model.execution.StepExecutionResult;
@@ -247,45 +249,45 @@ public class AdvancedElementE2EIntegrationTest {
         return objects;
     }
 
-    private List<TestStepDto> buildNineActionSteps(String fixtureUrl, Map<String, String> objIds) {
+    private List<TestNode> buildNineActionSteps(String fixtureUrl, Map<String, String> objIds) {
         return List.of(
                 // 0. OPEN_URL
-                new TestStepDto("s-0", "Navigate to Unified Fixture", ActionType.OPEN_URL, null, Map.of("url", fixtureUrl)),
+                new ActionNode("s-0", "Navigate to Unified Fixture", ActionType.OPEN_URL, null, Map.of("url", fixtureUrl)),
 
                 // 1. SET_CONTENTEDITABLE_TEXT
-                new TestStepDto("s-1", "Set Contenteditable Text", ActionType.SET_CONTENTEDITABLE_TEXT, objIds.get("CE"),
+                new ActionNode("s-1", "Set Contenteditable Text", ActionType.SET_CONTENTEDITABLE_TEXT, objIds.get("CE"),
                         Map.of("text", "Automated E2E Content", "clearFirst", true)),
 
                 // 2. FORMAT_RICH_TEXT
-                new TestStepDto("s-2", "Format Rich Text Bold", ActionType.FORMAT_RICH_TEXT, objIds.get("RICH"),
+                new ActionNode("s-2", "Format Rich Text Bold", ActionType.FORMAT_RICH_TEXT, objIds.get("RICH"),
                         Map.of("command", "BOLD")),
 
                 // 3. SELECT_COMBOBOX_OPTION
-                new TestStepDto("s-3", "Select Enterprise Tier Combobox Option", ActionType.SELECT_COMBOBOX_OPTION, objIds.get("COMBOBOX"),
+                new ActionNode("s-3", "Select Enterprise Tier Combobox Option", ActionType.SELECT_COMBOBOX_OPTION, objIds.get("COMBOBOX"),
                         Map.of("optionText", "Enterprise Tier")),
 
                 // 4. SELECT_CALENDAR_DATE
-                new TestStepDto("s-4", "Select Target Calendar Date", ActionType.SELECT_CALENDAR_DATE, objIds.get("DATE"),
+                new ActionNode("s-4", "Select Target Calendar Date", ActionType.SELECT_CALENDAR_DATE, objIds.get("DATE"),
                         Map.of("date", "2026-11-28")),
 
                 // 5. SET_SLIDER_VALUE
-                new TestStepDto("s-5", "Set Slider to 80", ActionType.SET_SLIDER_VALUE, objIds.get("SLIDER"),
+                new ActionNode("s-5", "Set Slider to 80", ActionType.SET_SLIDER_VALUE, objIds.get("SLIDER"),
                         Map.of("value", 80, "tolerance", 0.0)),
 
                 // 6. INTERACT_TABLE_CELL
-                new TestStepDto("s-6", "Edit and Commit Table Cell", ActionType.INTERACT_TABLE_CELL, objIds.get("TABLE"),
+                new ActionNode("s-6", "Edit and Commit Table Cell", ActionType.INTERACT_TABLE_CELL, objIds.get("TABLE"),
                         Map.of("rowIndex", 0, "columnHeader", "Role", "operation", "SET_VALUE", "cellValue", "Lead Architect", "commitMode", "ENTER")),
 
                 // 7. EXPAND_TREE_NODE
-                new TestStepDto("s-7", "Expand Engineering Tree Node", ActionType.EXPAND_TREE_NODE, objIds.get("TREE"),
+                new ActionNode("s-7", "Expand Engineering Tree Node", ActionType.EXPAND_TREE_NODE, objIds.get("TREE"),
                         Map.of("nodePath", "Engineering", "desiredState", "EXPAND")),
 
                 // 8. SELECT_TREE_NODE
-                new TestStepDto("s-8", "Select Platform Team Tree Node", ActionType.SELECT_TREE_NODE, objIds.get("TREE"),
+                new ActionNode("s-8", "Select Platform Team Tree Node", ActionType.SELECT_TREE_NODE, objIds.get("TREE"),
                         Map.of("nodePath", "Engineering > Quality Automation", "selectionMode", "SINGLE")),
 
                 // 9. SCROLL_TO_VIRTUAL_ITEM
-                new TestStepDto("s-9", "Scroll to Virtual Item #50", ActionType.SCROLL_TO_VIRTUAL_ITEM, objIds.get("VLIST"),
+                new ActionNode("s-9", "Scroll to Virtual Item #50", ActionType.SCROLL_TO_VIRTUAL_ITEM, objIds.get("VLIST"),
                         Map.of("targetText", "Item #50: Target Scroll Checkpoint", "direction", "DOWN", "alignment", "CENTER"))
         );
     }
@@ -309,7 +311,7 @@ public class AdvancedElementE2EIntegrationTest {
 
         // 3. Validate Draft Step Payload in-flight via TestCaseService
         String fixtureUrl = "http://127.0.0.1:" + localWebPort + "/fixtures/phase9-all-actions-fixture.html";
-        List<TestStepDto> steps = buildNineActionSteps(fixtureUrl, objIds);
+        List<TestNode> steps = buildNineActionSteps(fixtureUrl, objIds);
 
         UpdateTestCaseRequest draftRequest = new UpdateTestCaseRequest(
                 "Draft TC", "Draft Description", List.of("draft"), steps
@@ -326,15 +328,15 @@ public class AdvancedElementE2EIntegrationTest {
                 steps
         ));
         assertThat(createdTestCase.getId()).isNotBlank();
-        assertThat(createdTestCase.getSteps()).hasSize(10);
+        assertThat(createdTestCase.getNodes()).hasSize(10);
 
         // 5. Reload from YAML and verify parameter fidelity
         TestCaseResponse reloaded = testCaseService.getTestCase(projectId, createdTestCase.getId());
-        assertThat(reloaded.getSteps()).hasSize(10);
+        assertThat(reloaded.getNodes()).hasSize(10);
         for (int i = 0; i < steps.size(); i++) {
-            assertThat(reloaded.getSteps().get(i).getAction()).isEqualTo(steps.get(i).getAction());
-            assertThat(reloaded.getSteps().get(i).getObjectId()).isEqualTo(steps.get(i).getObjectId());
-            assertThat(reloaded.getSteps().get(i).getParameters()).containsAllEntriesOf(steps.get(i).getParameters());
+            assertThat(((ActionNode) reloaded.getNodes().get(i)).getAction()).isEqualTo(((ActionNode) steps.get(i)).getAction());
+            assertThat(((ActionNode) reloaded.getNodes().get(i)).getObjectId()).isEqualTo(((ActionNode) steps.get(i)).getObjectId());
+            assertThat(((ActionNode) reloaded.getNodes().get(i)).getParameters()).containsAllEntriesOf(((ActionNode) steps.get(i)).getParameters());
         }
 
         // 6. Execute Test Case synchronously via Control Plane
@@ -438,7 +440,7 @@ public class AdvancedElementE2EIntegrationTest {
         pkg.setTestObjects(objectPayloads);
 
         // Steps
-        List<ExecutionAssignmentPackage.TestStepPayloadDto> stepDtos = new ArrayList<>();
+        List<com.openautomate.model.flow.TestNode> stepDtos = new ArrayList<>();
         stepDtos.add(createStepDto("s-0", "Navigate", "OPEN_URL", null, Map.of("url", fixtureUrl)));
         stepDtos.add(createStepDto("s-1", "Set CE Text", "SET_CONTENTEDITABLE_TEXT", "obj-ce", Map.of("text", "Automated E2E Content", "clearFirst", true)));
         stepDtos.add(createStepDto("s-2", "Format Bold", "FORMAT_RICH_TEXT", "obj-rich", Map.of("command", "BOLD")));
@@ -510,9 +512,8 @@ public class AdvancedElementE2EIntegrationTest {
             BrowserSessionContext sessionContext = new BrowserSessionContext(page);
 
             for (int i = 0; i < stepDtos.size(); i++) {
-                var sDto = stepDtos.get(i);
-                ActionType actionType = ActionType.valueOf(sDto.getAction());
-                TestStep tStep = new TestStep(sDto.getId(), sDto.getName(), actionType, sDto.getTargetObjectId(), sDto.getParameters());
+                var sDto = (com.openautomate.model.flow.ActionNode) stepDtos.get(i);
+                TestStep tStep = new TestStep(sDto.getId(), sDto.getName(), sDto.getAction(), sDto.getObjectId(), sDto.getParameters());
 
                 StepExecutionResult r = stepExecutor.executeStep(sessionContext, projectId, tStep, i + 1, 15000, objResolver, null);
                 assertThat(r.getStatus()).as("Distributed step " + sDto.getName() + " failed: " + r.getErrorMessage()).isEqualTo(StepExecutionStatus.PASSED);
@@ -571,8 +572,8 @@ public class AdvancedElementE2EIntegrationTest {
                 "Executes action referencing missing objectId",
                 List.of("error-handling"),
                 List.of(
-                        new TestStepDto("s-0", "Open Page", ActionType.OPEN_URL, null, Map.of("url", fixtureUrl)),
-                        new TestStepDto("s-1", "Set Slider Missing Obj", ActionType.SET_SLIDER_VALUE, "non-existent-obj-id", Map.of("value", 50))
+                        new ActionNode("s-0", "Open Page", ActionType.OPEN_URL, null, Map.of("url", fixtureUrl)),
+                        new ActionNode("s-1", "Set Slider Missing Obj", ActionType.SET_SLIDER_VALUE, "non-existent-obj-id", Map.of("value", 50))
                 )
         ));
 
@@ -608,8 +609,8 @@ public class AdvancedElementE2EIntegrationTest {
                 "Executes action against non-existent element with short timeout",
                 List.of("timeout"),
                 List.of(
-                        new TestStepDto("s-0", "Open Page", ActionType.OPEN_URL, null, Map.of("url", fixtureUrl)),
-                        new TestStepDto("s-1", "Click Ghost Element", ActionType.CLICK, ghostObj.getId(), Map.of("timeoutMs", 500))
+                        new ActionNode("s-0", "Open Page", ActionType.OPEN_URL, null, Map.of("url", fixtureUrl)),
+                        new ActionNode("s-1", "Click Ghost Element", ActionType.CLICK, ghostObj.getId(), Map.of("timeoutMs", 500))
                 )
         ));
 
@@ -641,10 +642,10 @@ public class AdvancedElementE2EIntegrationTest {
                 "Executes Phase 9 actions on Firefox and WebKit",
                 List.of("cross-browser"),
                 List.of(
-                        new TestStepDto("s-0", "Open Page", ActionType.OPEN_URL, null, Map.of("url", fixtureUrl)),
-                        new TestStepDto("s-1", "Set Slider", ActionType.SET_SLIDER_VALUE, objIds.get("SLIDER"), Map.of("value", 60, "tolerance", 0.0)),
-                        new TestStepDto("s-2", "Select Combobox", ActionType.SELECT_COMBOBOX_OPTION, objIds.get("COMBOBOX"), Map.of("optionText", "Starter Tier")),
-                        new TestStepDto("s-3", "Expand Tree", ActionType.EXPAND_TREE_NODE, objIds.get("TREE"), Map.of("nodePath", "Engineering", "desiredState", "EXPAND"))
+                        new ActionNode("s-0", "Open Page", ActionType.OPEN_URL, null, Map.of("url", fixtureUrl)),
+                        new ActionNode("s-1", "Set Slider", ActionType.SET_SLIDER_VALUE, objIds.get("SLIDER"), Map.of("value", 60, "tolerance", 0.0)),
+                        new ActionNode("s-2", "Select Combobox", ActionType.SELECT_COMBOBOX_OPTION, objIds.get("COMBOBOX"), Map.of("optionText", "Starter Tier")),
+                        new ActionNode("s-3", "Expand Tree", ActionType.EXPAND_TREE_NODE, objIds.get("TREE"), Map.of("nodePath", "Engineering", "desiredState", "EXPAND"))
                 )
         ));
 
@@ -715,14 +716,8 @@ public class AdvancedElementE2EIntegrationTest {
         return dto;
     }
 
-    private ExecutionAssignmentPackage.TestStepPayloadDto createStepDto(String id, String name, String action, String targetObjectId, Map<String, Object> params) {
-        ExecutionAssignmentPackage.TestStepPayloadDto dto = new ExecutionAssignmentPackage.TestStepPayloadDto();
-        dto.setId(id);
-        dto.setName(name);
-        dto.setAction(action);
-        dto.setTargetObjectId(targetObjectId);
-        dto.setParameters(params);
-        return dto;
+    private com.openautomate.model.flow.ActionNode createStepDto(String id, String name, String action, String targetObjectId, Map<String, Object> params) {
+        return new com.openautomate.model.flow.ActionNode(id, name, ActionType.valueOf(action), targetObjectId, params);
     }
 
     private void sendProgress(String baseUrl, String workerId, String sessionToken, String assignmentId,

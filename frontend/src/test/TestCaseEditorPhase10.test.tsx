@@ -58,16 +58,17 @@ describe('TestCaseEditor Phase 10 - Advanced Browser Capabilities', () => {
 
   it('authors MOCK_NETWORK_RESPONSE step with custom parameters and serializes correctly on save', async () => {
     const existingTc: TestCase = {
+      schemaVersion: '2.0',
       id: 'tc-phase10-1',
-      projectId: 'proj-p10',
       name: 'Network Mocking Suite',
       description: 'Tests network stubbing',
       tags: ['phase10', 'mock'],
       createdAt: '2026-11-20T10:00:00Z',
       updatedAt: '2026-11-20T10:00:00Z',
-      steps: [
+      nodes: [
         {
           id: 'step-1',
+          nodeType: 'ACTION',
           name: 'Intercept User Profile API',
           action: 'MOCK_NETWORK_RESPONSE',
           parameters: {
@@ -133,8 +134,9 @@ describe('TestCaseEditor Phase 10 - Advanced Browser Capabilities', () => {
         'proj-p10',
         'tc-phase10-1',
         expect.objectContaining({
-          steps: expect.arrayContaining([
+          nodes: expect.arrayContaining([
             expect.objectContaining({
+              nodeType: 'ACTION',
               action: 'MOCK_NETWORK_RESPONSE',
               parameters: expect.objectContaining({
                 urlPattern: '**/api/v2/user/*',
@@ -152,15 +154,16 @@ describe('TestCaseEditor Phase 10 - Advanced Browser Capabilities', () => {
 
   it('authors GRANT_PERMISSIONS step with permission checkboxes and origin scope', async () => {
     const existingTc: TestCase = {
+      schemaVersion: '2.0',
       id: 'tc-phase10-2',
-      projectId: 'proj-p10',
       name: 'Permissions Suite',
       tags: ['phase10'],
       createdAt: '2026-11-20T10:00:00Z',
       updatedAt: '2026-11-20T10:00:00Z',
-      steps: [
+      nodes: [
         {
           id: 'step-1',
+          nodeType: 'ACTION',
           name: 'Grant Location and Notification Permissions',
           action: 'GRANT_PERMISSIONS',
           parameters: {
@@ -221,8 +224,9 @@ describe('TestCaseEditor Phase 10 - Advanced Browser Capabilities', () => {
         'proj-p10',
         'tc-phase10-2',
         expect.objectContaining({
-          steps: expect.arrayContaining([
+          nodes: expect.arrayContaining([
             expect.objectContaining({
+              nodeType: 'ACTION',
               action: 'GRANT_PERMISSIONS',
               parameters: expect.objectContaining({
                 permissions: expect.arrayContaining(['geolocation', 'notifications', 'camera']),
@@ -237,15 +241,16 @@ describe('TestCaseEditor Phase 10 - Advanced Browser Capabilities', () => {
 
   it('authors CLEAR_NETWORK_MOCKS and CLEAR_PERMISSIONS without requiring target web object selector', async () => {
     const existingTc: TestCase = {
+      schemaVersion: '2.0',
       id: 'tc-phase10-3',
-      projectId: 'proj-p10',
       name: 'Reset Capabilities Suite',
       tags: ['phase10'],
       createdAt: '2026-11-20T10:00:00Z',
       updatedAt: '2026-11-20T10:00:00Z',
-      steps: [
+      nodes: [
         {
           id: 'step-1',
+          nodeType: 'ACTION',
           name: 'Clear Active Mocks',
           action: 'CLEAR_NETWORK_MOCKS',
           parameters: {
@@ -254,6 +259,7 @@ describe('TestCaseEditor Phase 10 - Advanced Browser Capabilities', () => {
         },
         {
           id: 'step-2',
+          nodeType: 'ACTION',
           name: 'Clear All Granted Permissions',
           action: 'CLEAR_PERMISSIONS',
           parameters: {},
@@ -295,12 +301,14 @@ describe('TestCaseEditor Phase 10 - Advanced Browser Capabilities', () => {
         'proj-p10',
         'tc-phase10-3',
         expect.objectContaining({
-          steps: expect.arrayContaining([
+          nodes: expect.arrayContaining([
             expect.objectContaining({
+              nodeType: 'ACTION',
               action: 'CLEAR_NETWORK_MOCKS',
               parameters: expect.objectContaining({ urlPattern: '**/api/**' }),
             }),
             expect.objectContaining({
+              nodeType: 'ACTION',
               action: 'CLEAR_PERMISSIONS',
             }),
           ]),

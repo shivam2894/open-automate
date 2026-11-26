@@ -3,7 +3,7 @@ package com.openautomate.service.suite;
 import tools.jackson.databind.ObjectMapper;
 import com.openautomate.dto.CreateProjectRequest;
 import com.openautomate.dto.CreateTestCaseRequest;
-import com.openautomate.dto.TestStepDto;
+import com.openautomate.model.flow.ActionNode;
 import com.openautomate.dto.suite.CreateTestSuiteRequest;
 import com.openautomate.dto.suite.StartSuiteExecutionRequest;
 import com.openautomate.dto.suite.SuiteExecutionResponse;
@@ -145,7 +145,7 @@ class DatasetSnapshotDatabaseIntegrationTest {
                 "Iterates over data",
                 List.of("data"),
                 List.of(
-                        new TestStepDto("s1", "Open page", ActionType.OPEN_URL, null,
+                        new ActionNode("s1", "Open page", ActionType.OPEN_URL, null,
                                 Map.of("url", "data:text/html,<h1>Hello ${user}</h1>")))));
         String testCaseId = tcDto.getId();
 

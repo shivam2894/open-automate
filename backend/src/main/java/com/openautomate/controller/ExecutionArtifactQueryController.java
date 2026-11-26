@@ -78,7 +78,7 @@ public class ExecutionArtifactQueryController {
                 integrityValid = storageService.verifyArtifactIntegrity(projectPath, projectId, executionId, entity.getStorageKey(), entity.getSha256Hash());
             }
 
-            responses.add(new ExecutionArtifactResponse(
+            ExecutionArtifactResponse artResp = new ExecutionArtifactResponse(
                     entity.getId(),
                     executionId,
                     entity.getArtifactType(),
@@ -93,7 +93,9 @@ public class ExecutionArtifactQueryController {
                     entity.getCapturedAt(),
                     existsOnDisk,
                     integrityValid
-            ));
+            );
+            artResp.setInvocationId(entity.getInvocationId());
+            responses.add(artResp);
         }
 
         return ResponseEntity.ok(responses);

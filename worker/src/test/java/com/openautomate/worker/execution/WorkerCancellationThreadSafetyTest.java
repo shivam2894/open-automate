@@ -84,19 +84,12 @@ public class WorkerCancellationThreadSafetyTest {
         testCase.setId("tc-1");
         testCase.setName("Worker Cancellation TC");
 
-        ExecutionAssignmentPackage.TestStepPayloadDto step1 = new ExecutionAssignmentPackage.TestStepPayloadDto();
-        step1.setId("step-1");
-        step1.setName("Test Step 1");
-        step1.setAction(actionType.name());
-        step1.setParameters(Map.of());
+        com.openautomate.model.flow.ActionNode step1 = new com.openautomate.model.flow.ActionNode(
+                "step-1", "Test Step 1", actionType, null, Map.of());
+        com.openautomate.model.flow.ActionNode step2 = new com.openautomate.model.flow.ActionNode(
+                "step-2", "Test Step 2", ActionType.CLICK, null, Map.of());
 
-        ExecutionAssignmentPackage.TestStepPayloadDto step2 = new ExecutionAssignmentPackage.TestStepPayloadDto();
-        step2.setId("step-2");
-        step2.setName("Test Step 2");
-        step2.setAction(ActionType.CLICK.name());
-        step2.setParameters(Map.of());
-
-        testCase.setSteps(List.of(step1, step2));
+        testCase.setNodes(List.of(step1, step2));
         pkg.setTestCase(testCase);
 
         return pkg;

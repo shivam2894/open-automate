@@ -10,9 +10,9 @@ import com.openautomate.model.ActionType;
 import com.openautomate.model.Project;
 import com.openautomate.model.TestCase;
 import com.openautomate.model.TestCaseValidationResult;
-import com.openautomate.model.TestStep;
 import com.openautomate.model.ValidationIssue;
 import com.openautomate.model.ValidationSeverity;
+import com.openautomate.model.flow.ActionNode;
 import com.openautomate.service.ObjectRepositoryFilesystemService;
 import com.openautomate.service.ProjectRegistryService;
 import com.openautomate.service.TestCaseService;
@@ -80,7 +80,7 @@ class ExecutionServiceTest {
                 "Sample Test",
                 "Desc",
                 List.of("smoke"),
-                List.of(new TestStep("step-1", "Open Page", ActionType.OPEN_URL, null, Map.of("url", "https://example.com"))),
+                List.of(new ActionNode("step-1", "Open Page", ActionType.OPEN_URL, null, Map.of("url", "https://example.com"))),
                 "2026-10-20T00:00:00Z",
                 "2026-10-20T00:00:00Z"
         );

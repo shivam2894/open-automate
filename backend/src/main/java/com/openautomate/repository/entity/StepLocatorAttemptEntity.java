@@ -16,7 +16,7 @@ public class StepLocatorAttemptEntity {
     private String id;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "step_result_id", nullable = false)
+    @JoinColumn(name = "invocation_id", nullable = false)
     private StepExecutionResultEntity stepResult;
 
     @Column(name = "priority", nullable = false)

@@ -12,12 +12,14 @@ interface ValidationResultsPanelProps {
   result: TestCaseValidationResult;
   onClose?: () => void;
   onSelectStep?: (stepIndex: number) => void;
+  onSelectIssue?: (issue: ValidationIssue) => void;
 }
 
 export const ValidationResultsPanel: React.FC<ValidationResultsPanelProps> = ({
   result,
   onClose,
   onSelectStep,
+  onSelectIssue,
 }) => {
   return (
     <div
@@ -63,16 +65,23 @@ export const ValidationResultsPanel: React.FC<ValidationResultsPanelProps> = ({
         <div className="mt-3 space-y-2 max-h-56 overflow-y-auto pr-1">
           {result.issues.map((issue: ValidationIssue, idx: number) => {
             const isError = issue.severity === 'ERROR';
+            const isNavigable = Boolean(issue.authoredNodeId || issue.nodePath || issue.stepIndex);
             return (
               <div
                 key={idx}
-                onClick={() => issue.stepIndex && onSelectStep && onSelectStep(issue.stepIndex)}
+                onClick={() => {
+                  if (onSelectIssue && isNavigable) {
+                    onSelectIssue(issue);
+                  } else if (issue.stepIndex && onSelectStep) {
+                    onSelectStep(issue.stepIndex);
+                  }
+                }}
                 className={`p-2.5 rounded-lg border text-xs flex items-start gap-2.5 transition-colors ${
                   isError
                     ? 'bg-red-900/30 border-red-700/50 text-red-100 hover:bg-red-900/50'
                     : 'bg-amber-900/30 border-amber-700/50 text-amber-100 hover:bg-amber-900/50'
-                } ${issue.stepIndex ? 'cursor-pointer' : ''}`}
-                title={issue.stepIndex ? 'Click to jump to this step' : undefined}
+                } ${isNavigable ? 'cursor-pointer' : ''}`}
+                title={isNavigable ? 'Click to jump to this node' : undefined}
               >
                 {isError ? (
                   <AlertCircle className="w-4 h-4 text-red-400 flex-shrink-0 mt-0.5" />
@@ -81,10 +90,15 @@ export const ValidationResultsPanel: React.FC<ValidationResultsPanelProps> = ({
                 )}
 
                 <div className="flex-1">
-                  <div className="flex items-center gap-2 font-mono text-[11px] mb-0.5">
+                  <div className="flex items-center gap-2 font-mono text-[11px] mb-0.5 flex-wrap">
                     {issue.stepIndex && (
                       <span className="px-1.5 py-0.5 rounded bg-black/40 font-bold">
                         Step #{issue.stepIndex}
+                      </span>
+                    )}
+                    {issue.nodePath && (
+                      <span className="px-1.5 py-0.5 rounded bg-slate-900/70 text-slate-300 border border-white/10">
+                        {issue.nodePath}
                       </span>
                     )}
                     {issue.field && (
@@ -94,7 +108,7 @@ export const ValidationResultsPanel: React.FC<ValidationResultsPanelProps> = ({
                   <p className="text-xs text-white/90">{issue.message}</p>
                 </div>
 
-                {issue.stepIndex && (
+                {isNavigable && (
                   <span className="text-[10px] text-slate-400 flex items-center gap-1 self-center bg-black/30 px-2 py-0.5 rounded">
                     <Target className="w-3 h-3 text-slate-400" />
                     <span>Focus</span>

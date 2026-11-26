@@ -11,6 +11,8 @@ import java.time.Instant;
 public class ScreenshotArtifact {
 
     private String id;
+    private String invocationId;
+    private Integer executionSeq;
     private int stepIndex;
     private ScreenshotPhase phase;
     private String filename;
@@ -45,6 +47,22 @@ public class ScreenshotArtifact {
 
     public void setId(String id) {
         this.id = id;
+    }
+
+    public String getInvocationId() {
+        return invocationId;
+    }
+
+    public void setInvocationId(String invocationId) {
+        this.invocationId = invocationId;
+    }
+
+    public Integer getExecutionSeq() {
+        return executionSeq;
+    }
+
+    public void setExecutionSeq(Integer executionSeq) {
+        this.executionSeq = executionSeq;
     }
 
     public int getStepIndex() {

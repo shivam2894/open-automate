@@ -45,6 +45,8 @@ public class ConsoleMessageCollector {
     private final LinkedList<ConsoleMessageDto> buffer = new LinkedList<>();
     private final AtomicBoolean truncated = new AtomicBoolean(false);
     private final AtomicReference<Integer> currentStepIndex = new AtomicReference<>(null);
+    private final AtomicReference<String> currentInvocationId = new AtomicReference<>(null);
+    private final AtomicReference<Integer> currentExecutionSeq = new AtomicReference<>(null);
     private final ReentrantLock lock = new ReentrantLock();
 
     private final Map<BrowserContext, ContextListeners> attachedContexts = new ConcurrentHashMap<>();
@@ -95,6 +97,26 @@ public class ConsoleMessageCollector {
 
     public Integer getCurrentStepIndex() {
         return this.currentStepIndex.get();
+    }
+
+    public void setCurrentInvocationContext(String invocationId, Integer executionSeq) {
+        this.currentInvocationId.set(invocationId);
+        this.currentExecutionSeq.set(executionSeq);
+        this.currentStepIndex.set(executionSeq);
+    }
+
+    public void clearCurrentInvocationContext() {
+        this.currentInvocationId.set(null);
+        this.currentExecutionSeq.set(null);
+        this.currentStepIndex.set(null);
+    }
+
+    public String getCurrentInvocationId() {
+        return this.currentInvocationId.get();
+    }
+
+    public Integer getCurrentExecutionSeq() {
+        return this.currentExecutionSeq.get();
     }
 
     /**
@@ -301,8 +323,11 @@ public class ConsoleMessageCollector {
         String maskedText = ConsoleLogMasker.mask(text != null ? text : "");
         String maskedLocation = location != null ? ConsoleLogMasker.mask(location) : null;
         Integer stepIdx = this.currentStepIndex.get();
+        String invocationId = this.currentInvocationId.get();
+        Integer executionSeq = this.currentExecutionSeq.get();
 
-        ConsoleMessageDto dto = new ConsoleMessageDto(ts, lvl, maskedText, maskedLocation, stepIdx);
+        ConsoleMessageDto dto = new ConsoleMessageDto(
+                ts, lvl, maskedText, maskedLocation, stepIdx, invocationId, executionSeq);
         addMessage(dto);
     }
 

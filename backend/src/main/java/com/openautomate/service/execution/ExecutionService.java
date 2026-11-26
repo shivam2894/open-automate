@@ -21,8 +21,16 @@ import com.openautomate.model.Project;
 import com.openautomate.model.TestCase;
 import com.openautomate.model.TestCaseValidationResult;
 import com.openautomate.model.TestObject;
-import com.openautomate.model.TestStep;
 import com.openautomate.model.execution.*;
+import com.openautomate.model.flow.ActionNode;
+import com.openautomate.model.flow.ConditionClause;
+import com.openautomate.model.flow.ConditionalNode;
+import com.openautomate.model.flow.LoopNode;
+import com.openautomate.model.flow.TestNode;
+import com.openautomate.model.flow.TestNodeTreeWalker;
+import com.openautomate.model.flow.VariableNode;
+import com.openautomate.model.flow.WaitNode;
+import com.openautomate.service.execution.flow.*;
 import com.openautomate.repository.entity.ExecutionEntity;
 import com.openautomate.logging.LoggingContext;
 import com.openautomate.service.ObjectRepositoryFilesystemService;
@@ -85,13 +93,26 @@ public class ExecutionService {
     private final ExecutionHeartbeatService heartbeatService;
     private final com.openautomate.service.data.VariableInterpolator variableInterpolator;
     private final com.openautomate.service.data.ProjectDataFileReader dataFileReader;
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.openautomate.service.FlowComponentService flowComponentService;
     private final com.openautomate.service.grid.ExecutionDispatchService dispatchService;
     private com.openautomate.service.data.DataProviderExecutionOrchestrator dataProviderExecutionOrchestrator;
+    private com.openautomate.service.websocket.ExecutionPubSubBridge executionPubSubBridge;
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.openautomate.service.telemetry.PlaywrightStepMetricsService stepMetricsService;
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.openautomate.service.telemetry.PlatformExecutionMetricsService platformExecutionMetricsService;
 
     @Autowired(required = false)
     public void setDataProviderExecutionOrchestrator(
             com.openautomate.service.data.DataProviderExecutionOrchestrator dataProviderExecutionOrchestrator) {
         this.dataProviderExecutionOrchestrator = dataProviderExecutionOrchestrator;
+    }
+
+    @Autowired(required = false)
+    public void setExecutionPubSubBridge(
+            com.openautomate.service.websocket.ExecutionPubSubBridge executionPubSubBridge) {
+        this.executionPubSubBridge = executionPubSubBridge;
     }
 
     private final ExecutorService executorService = Executors.newCachedThreadPool();
@@ -408,7 +429,7 @@ public class ExecutionService {
         result.setClaimedByWorker(Thread.currentThread().getName());
         result.setClaimExpiresAt(Instant.now().plusSeconds(300));
         result.setLastHeartbeatAt(Instant.now());
-        int totalSteps = testCase.getSteps() != null ? testCase.getSteps().size() : 0;
+        int totalSteps = TestNodeTreeWalker.countTotalNodes(testCase.getNodes());
         result.setTotalSteps(totalSteps);
         result.setScreenshotOnFailure(execRequest.getScreenshotOnFailure());
         result.setScreenshotBeforeStep(execRequest.getScreenshotBeforeStep());
@@ -460,7 +481,31 @@ public class ExecutionService {
                 pkg.setIterationVariables(execRequest.getIterationVariables());
             }
             pkg.setTestCase(mapTestCaseToPayload(testCase));
-            pkg.setTestObjects(mapObjectsToPayload(testCase, objectResolver));
+            Map<String, com.openautomate.model.flow.FlowComponent> bundledComponents = flowComponentService != null
+                    ? flowComponentService.collectTransitiveComponents(projectId, testCase.getNodes())
+                    : Collections.emptyMap();
+            if (!bundledComponents.isEmpty()) {
+                Map<String, com.openautomate.dto.grid.ExecutionAssignmentPackage.FlowComponentPayloadDto> compDtos = new LinkedHashMap<>();
+                for (Map.Entry<String, com.openautomate.model.flow.FlowComponent> entry : bundledComponents.entrySet()) {
+                    com.openautomate.model.flow.FlowComponent fc = entry.getValue();
+                    var dto = new com.openautomate.dto.grid.ExecutionAssignmentPackage.FlowComponentPayloadDto();
+                    dto.setId(fc.getId());
+                    dto.setName(fc.getName());
+                    dto.setDescription(fc.getDescription());
+                    dto.setSchemaVersion(fc.getSchemaVersion());
+                    dto.setInputParameters(fc.getInputParameters());
+                    dto.setOutputParameters(fc.getOutputParameters());
+                    dto.setNodes(fc.getNodes());
+                    compDtos.put(entry.getKey(), dto);
+                }
+                pkg.setComponents(compDtos);
+            }
+            java.util.Map<String, com.openautomate.dto.grid.ExecutionAssignmentPackage.TestObjectPayloadDto> bundledObjects =
+                    new java.util.HashMap<>(mapObjectsToPayload(testCase.getNodes(), objectResolver));
+            for (com.openautomate.model.flow.FlowComponent fc : bundledComponents.values()) {
+                bundledObjects.putAll(mapObjectsToPayload(fc.getNodes(), objectResolver));
+            }
+            pkg.setTestObjects(bundledObjects);
 
             com.openautomate.dto.grid.ExecutionAssignmentPackage.ExecutionConfigurationDto configDto = new com.openautomate.dto.grid.ExecutionAssignmentPackage.ExecutionConfigurationDto();
             configDto.setBrowserEngine(result.getBrowser().name());
@@ -929,7 +974,7 @@ public class ExecutionService {
         result.setClaimedByWorker(Thread.currentThread().getName());
         result.setClaimExpiresAt(Instant.now().plusSeconds(300));
         result.setLastHeartbeatAt(Instant.now());
-        int totalSteps = testCase.getSteps() != null ? testCase.getSteps().size() : 0;
+        int totalSteps = TestNodeTreeWalker.countTotalNodes(testCase.getNodes());
         result.setTotalSteps(totalSteps);
         result.setScreenshotOnFailure(execRequest.getScreenshotOnFailure());
         result.setScreenshotBeforeStep(execRequest.getScreenshotBeforeStep());
@@ -1101,16 +1146,28 @@ public class ExecutionService {
                                     result.getExecutionId());
                         }
                     } else {
-                        int updated = executionJpaRepository.finalizeExecutionFenced(
-                                result.getExecutionId(),
-                                activeContext.getClaimGeneration(),
-                                ExecutionStatus.RUNNING,
-                                result.getStatus(),
-                                result.getCleanupStatus(),
-                                result.getEndTime(),
-                                result.getDurationMs(),
-                                result.getErrorMessage(),
-                                result.getFailedStepIndex());
+                        int updated = result.getFailedInvocationId() != null
+                                ? executionJpaRepository.finalizeExecutionFencedWithInvocation(
+                                        result.getExecutionId(),
+                                        activeContext.getClaimGeneration(),
+                                        ExecutionStatus.RUNNING,
+                                        result.getStatus(),
+                                        result.getCleanupStatus(),
+                                        result.getEndTime(),
+                                        result.getDurationMs(),
+                                        result.getErrorMessage(),
+                                        result.getFailedStepIndex(),
+                                        result.getFailedInvocationId())
+                                : executionJpaRepository.finalizeExecutionFenced(
+                                        result.getExecutionId(),
+                                        activeContext.getClaimGeneration(),
+                                        ExecutionStatus.RUNNING,
+                                        result.getStatus(),
+                                        result.getCleanupStatus(),
+                                        result.getEndTime(),
+                                        result.getDurationMs(),
+                                        result.getErrorMessage(),
+                                        result.getFailedStepIndex());
                         if (updated == 0) {
                             log.warn(
                                     "Database status finalization: zero rows updated in finalizeExecutionFenced for {}. Worker is fenced.",
@@ -1122,6 +1179,7 @@ public class ExecutionService {
                             ex.getMessage());
                 }
             }
+            publishExecutionCompletedEvent(result);
 
             if (heartbeatService != null) {
                 heartbeatService.unregister(result.getExecutionId());
@@ -1266,21 +1324,23 @@ public class ExecutionService {
         List<StepExecutionResult> allSteps = null;
         if (stepExecutionResultJpaRepository != null) {
             List<com.openautomate.repository.entity.StepExecutionResultEntity> entities = stepExecutionResultJpaRepository
-                    .findByExecutionIdOrderByStepIndexAsc(executionId);
+                    .findByExecutionIdOrderByExecutionSeqAsc(executionId);
             if (entities != null && !entities.isEmpty()) {
                 Map<String, com.openautomate.repository.entity.StepExecutionResultEntity> latestStepsByKey = new LinkedHashMap<>();
                 for (com.openautomate.repository.entity.StepExecutionResultEntity se : entities) {
                     int iter = se.getDataIterationIndex();
-                    int stepIdx = se.getStepIndex();
-                    String key = iter + ":" + stepIdx;
+                    int seq = se.getExecutionSeq() > 0 ? se.getExecutionSeq() : se.getStepIndex();
+                    String key = iter + ":" + seq;
                     com.openautomate.repository.entity.StepExecutionResultEntity existing = latestStepsByKey.get(key);
-                    if (existing == null || se.getClaimGeneration() > existing.getClaimGeneration()) {
+                    if (existing == null
+                            || se.getClaimGeneration() > existing.getClaimGeneration()
+                            || (se.getClaimGeneration() == existing.getClaimGeneration()
+                                && se.getInvocationRevision() > existing.getInvocationRevision())) {
                         latestStepsByKey.put(key, se);
                     }
                 }
                 allSteps = latestStepsByKey.values().stream()
-                        .sorted(Comparator.comparingInt(
-                                com.openautomate.repository.entity.StepExecutionResultEntity::getStepIndex))
+                        .sorted(Comparator.comparingInt(se -> se.getExecutionSeq() > 0 ? se.getExecutionSeq() : se.getStepIndex()))
                         .map(com.openautomate.repository.entity.StepExecutionResultEntity::toModel)
                         .toList();
             }
@@ -1300,16 +1360,22 @@ public class ExecutionService {
             }
         }
 
-        long latestCommittedSequence = allSteps.isEmpty() ? 0 : allSteps.size();
+        long latestCommittedSequence = allSteps.isEmpty() ? 0 : allSteps.stream()
+                .mapToLong(s -> s.getExecutionSeq() > 0 ? s.getExecutionSeq() : s.getStepIndex())
+                .max()
+                .orElse(0);
         List<StepExecutionResult> filtered = allSteps.stream()
-                .filter(s -> s.getStepIndex() > sinceSequence)
+                .filter(s -> (s.getExecutionSeq() > 0 ? s.getExecutionSeq() : s.getStepIndex()) > sinceSequence)
                 .toList();
 
         boolean hasMore = filtered.size() > boundedPageSize;
         List<StepExecutionResult> paged = hasMore ? filtered.subList(0, boundedPageSize) : filtered;
 
         long fromSequence = sinceSequence;
-        long toSequence = paged.isEmpty() ? sinceSequence : paged.get(paged.size() - 1).getStepIndex();
+        long toSequence = paged.isEmpty() ? sinceSequence : paged.stream()
+                .mapToLong(s -> s.getExecutionSeq() > 0 ? s.getExecutionSeq() : s.getStepIndex())
+                .max()
+                .orElse(sinceSequence);
 
         return new com.openautomate.dto.execution.ExecutionStepSyncResponseDto(
                 paged, fromSequence, toSequence, hasMore, latestCommittedSequence);
@@ -1560,15 +1626,26 @@ public class ExecutionService {
 
         // Fast-path: If cancellation was requested before execution actually started
         if (activeContext != null && activeContext.isCancellationRequested()) {
-            log.info("Execution {} was cancelled before start. Skipping all steps.", result.getExecutionId());
-            List<TestStep> steps = testCase.getSteps() != null ? testCase.getSteps() : List.of();
-            for (int i = 0; i < steps.size(); i++) {
-                TestStep step = steps.get(i);
-                StepExecutionResult skipped = new StepExecutionResult(step.getId(), i + 1, step.getName(),
-                        step.getAction());
+            log.info("Execution {} was cancelled before start. Skipping all nodes.", result.getExecutionId());
+            List<TestNodeTreeWalker.WalkedNode> walked = TestNodeTreeWalker.collectAllNodes(testCase.getNodes());
+            int seq = 1;
+            for (TestNodeTreeWalker.WalkedNode w : walked) {
+                TestNode n = w.node();
+                ActionType act = (n instanceof ActionNode an) ? an.getAction() : null;
+                StepExecutionResult skipped = new StepExecutionResult(n.getId(), seq, n.getName(), act);
+                skipped.setInvocationId(UUID.randomUUID().toString());
+                skipped.setInvocationRevision(1L);
+                skipped.setEventId(UUID.randomUUID().toString());
+                skipped.setAuthoredNodeId(n.getId());
+                skipped.setExecutionPath(w.path());
+                skipped.setDepth(w.depth());
+                skipped.setNodeType(n.getNodeType());
+                skipped.setExecutionSeq(seq);
+                skipped.setSkipReason("EXECUTION_CANCELLED");
                 skipped.setStatus(StepExecutionStatus.SKIPPED);
                 skipped.setDurationMs(0);
                 result.getStepResults().add(skipped);
+                seq++;
             }
             result.setStatus(ExecutionStatus.CANCELLED);
             result.setCleanupStatus("CLEAN_EXIT");
@@ -1636,8 +1713,8 @@ public class ExecutionService {
                     }
                 }
             }
-            if (!hasSensitiveData && testCase.getSteps() != null) {
-                for (TestStep step : testCase.getSteps()) {
+            if (!hasSensitiveData && testCase.getNodes() != null) {
+                for (ActionNode step : TestNodeTreeWalker.collectActionNodes(testCase.getNodes())) {
                     if (step.getSensitiveParameterKeys() != null && !step.getSensitiveParameterKeys().isEmpty()) {
                         hasSensitiveData = true;
                         break;
@@ -1972,16 +2049,28 @@ public class ExecutionService {
                                     result.getExecutionId());
                         }
                     } else {
-                        int updated = executionJpaRepository.finalizeExecutionFenced(
-                                result.getExecutionId(),
-                                activeContext.getClaimGeneration(),
-                                ExecutionStatus.RUNNING,
-                                result.getStatus(),
-                                result.getCleanupStatus(),
-                                result.getEndTime(),
-                                result.getDurationMs(),
-                                result.getErrorMessage(),
-                                result.getFailedStepIndex());
+                        int updated = result.getFailedInvocationId() != null
+                                ? executionJpaRepository.finalizeExecutionFencedWithInvocation(
+                                        result.getExecutionId(),
+                                        activeContext.getClaimGeneration(),
+                                        ExecutionStatus.RUNNING,
+                                        result.getStatus(),
+                                        result.getCleanupStatus(),
+                                        result.getEndTime(),
+                                        result.getDurationMs(),
+                                        result.getErrorMessage(),
+                                        result.getFailedStepIndex(),
+                                        result.getFailedInvocationId())
+                                : executionJpaRepository.finalizeExecutionFenced(
+                                        result.getExecutionId(),
+                                        activeContext.getClaimGeneration(),
+                                        ExecutionStatus.RUNNING,
+                                        result.getStatus(),
+                                        result.getCleanupStatus(),
+                                        result.getEndTime(),
+                                        result.getDurationMs(),
+                                        result.getErrorMessage(),
+                                        result.getFailedStepIndex());
                         if (updated == 0) {
                             log.warn(
                                     "Database status finalization: zero rows updated in finalizeExecutionFenced for {}. Worker is fenced.",
@@ -1993,6 +2082,7 @@ public class ExecutionService {
                             ex.getMessage());
                 }
             }
+            publishExecutionCompletedEvent(result);
 
             if (heartbeatService != null) {
                 heartbeatService.unregister(result.getExecutionId());
@@ -2007,11 +2097,10 @@ public class ExecutionService {
             ExecutionRequest request, Page page, TestObjectResolver objectResolver,
             ActiveExecutionContext activeContext) {
         int timeoutMs = request.getTimeoutMs();
-        List<TestStep> steps = testCase.getSteps() != null ? testCase.getSteps() : List.of();
-        boolean hadFailure = false;
-
-        java.util.Map<String, String> rowVariables = request.getIterationVariables();
+        List<TestNode> nodes = testCase.getNodes() != null ? testCase.getNodes() : List.of();
+        Map<String, String> rowVariables = request.getIterationVariables();
         int currentIteration = request.getDataIterationIndex() != null ? request.getDataIterationIndex() : 1;
+        long claimGen = activeContext != null ? activeContext.getClaimGeneration() : 1L;
 
         Path executionArtifactDir = projectPath.resolve("artifacts").resolve(result.getExecutionId());
         try (BrowserSessionContext sessionContext = new BrowserSessionContext(page.context(), page,
@@ -2021,119 +2110,169 @@ public class ExecutionService {
             }
             long testCaseDeadlineNano = System.nanoTime() + ((long) timeoutMs * 1_000_000L);
             sessionContext.setTestCaseDeadlineNano(testCaseDeadlineNano);
-            for (int i = 0; i < steps.size(); i++) {
-                TestStep rawStep = steps.get(i);
-                int stepIndex = i + 1;
 
-                TestStep step = (rowVariables != null && !rowVariables.isEmpty() && variableInterpolator != null)
-                        ? variableInterpolator.interpolateStep(rawStep, rowVariables, null)
-                        : rawStep;
-
-                if (hadFailure) {
-                    StepExecutionResult skipped = new StepExecutionResult(step.getId(), stepIndex, step.getName(),
-                            step.getAction());
-                    skipped.setStatus(StepExecutionStatus.SKIPPED);
-                    skipped.setDurationMs(0);
-                    skipped.setClaimGeneration(activeContext != null ? activeContext.getClaimGeneration() : 1L);
-                    skipped.setDataIterationIndex(currentIteration);
-                    result.getStepResults().add(skipped);
-                    continue;
-                }
-
-                // Fencing check before starting step
-                if (activeContext != null && (activeContext.isFenced()
-                        || (heartbeatService != null && heartbeatService.isFenced(result.getExecutionId())))) {
-                    log.warn("Execution {} worker is fenced out. Halting before step {} ('{}')",
-                            result.getExecutionId(), stepIndex, step.getName());
-                    throw new StaleWorkerFencedException(result.getExecutionId(), activeContext.getClaimGeneration(),
-                            null);
-                }
-
-                // Cooperative cancellation check before starting the step
-                if (activeContext != null && activeContext.isCancellationRequested()) {
-                    sessionContext.setCancelled(true);
-                    log.info("Execution {} was cancelled. Halting before step {} ('{}')",
-                            result.getExecutionId(), stepIndex, step.getName());
-                    for (int j = i; j < steps.size(); j++) {
-                        TestStep remStep = steps.get(j);
-                        StepExecutionResult skipped = new StepExecutionResult(remStep.getId(), j + 1, remStep.getName(),
-                                remStep.getAction());
-                        skipped.setStatus(StepExecutionStatus.SKIPPED);
-                        skipped.setDurationMs(0);
-                        skipped.setClaimGeneration(activeContext != null ? activeContext.getClaimGeneration() : 1L);
-                        skipped.setDataIterationIndex(currentIteration);
-                        result.getStepResults().add(skipped);
+            ExecutionVariableStack variableStack = new ExecutionVariableStack(rowVariables);
+            ExecutionGuard guard = new ExecutionGuard() {
+                @Override
+                public boolean isCancelled() {
+                    if (activeContext != null && activeContext.isCancellationRequested()) {
+                        sessionContext.setCancelled(true);
+                        return true;
                     }
-                    result.setStatus(ExecutionStatus.CANCEL_PENDING);
-                    break;
+                    return false;
                 }
 
-                // Pre-step screenshot if requested
-                if (request.getScreenshotBeforeStep()) {
+                @Override
+                public Optional<String> cancellationReason() {
+                    return activeContext != null
+                            ? Optional.ofNullable(activeContext.getCancellationReason())
+                            : Optional.empty();
+                }
+
+                @Override
+                public boolean isFenced() {
+                    return activeContext != null && (activeContext.isFenced()
+                            || (heartbeatService != null && heartbeatService.isFenced(result.getExecutionId())));
+                }
+            };
+
+            ActionStepPreparer preparer = (interpolatedStep, nodeCtx) -> {
+                if (guard.isFenced()) {
+                    throw new StaleWorkerFencedException(result.getExecutionId(), claimGen, null);
+                }
+                if (Boolean.TRUE.equals(request.getScreenshotBeforeStep())) {
                     Page activePage = sessionContext.getActivePage();
-                    captureStepScreenshot(activePage, projectPath, result, stepIndex, ScreenshotPhase.BEFORE_STEP,
-                            request.getFullPageScreenshot());
+                    captureStepScreenshot(activePage, projectPath, result, nodeCtx.getExecutionSeq(),
+                            nodeCtx.getInvocationId(), ScreenshotPhase.BEFORE_STEP,
+                            Boolean.TRUE.equals(request.getFullPageScreenshot()));
                 }
+                return null;
+            };
 
-                Path resourceBaseDir = projectPath.resolve("resources");
-                StepExecutionResult stepResult = stepExecutor.executeStep(
-                        sessionContext,
-                        result.getProjectId(),
-                        step,
-                        stepIndex,
-                        timeoutMs,
-                        objectResolver,
-                        resourceBaseDir);
-                stepResult.setClaimGeneration(activeContext != null ? activeContext.getClaimGeneration() : 1L);
-                stepResult.setDataIterationIndex(currentIteration);
-                result.getStepResults().add(stepResult);
-
+            ActionStepPostProcessor postProcessor = (interpolatedStep, stepResult, nodeCtx) -> {
                 if (stepResult.getDownloadArtifact() != null) {
                     DownloadArtifact dl = stepResult.getDownloadArtifact();
+                    dl.setInvocationId(nodeCtx.getInvocationId());
+                    dl.setExecutionSeq(nodeCtx.getExecutionSeq());
                     result.getDownloads().add(dl);
                 }
-
-                if (stepResult.getStatus() == StepExecutionStatus.FAILED) {
-                    hadFailure = true;
-                    result.setStatus(ExecutionStatus.FAILED);
-                    result.setFailedStepIndex(stepIndex);
-                    result.setErrorMessage(String.format("Step %d ('%s') failed: %s",
-                            stepIndex, step.getName(), stepResult.getErrorMessage()));
-                    result.setFailureDetails(stepResult.getFailureDetails());
-
-                    if (request.getScreenshotOnFailure()) {
+                if (stepResult.getStatus() == StepExecutionStatus.FAILED
+                        || stepResult.getStatus() == StepExecutionStatus.ERROR) {
+                    if (Boolean.TRUE.equals(request.getScreenshotOnFailure())) {
                         Page activePage = sessionContext.getActivePage();
-                        captureStepScreenshot(activePage, projectPath, result, stepIndex, ScreenshotPhase.FAILURE,
-                                request.getFullPageScreenshot());
+                        captureStepScreenshot(activePage, projectPath, result, nodeCtx.getExecutionSeq(),
+                                nodeCtx.getInvocationId(), ScreenshotPhase.FAILURE,
+                                Boolean.TRUE.equals(request.getFullPageScreenshot()));
                     }
-                } else if (stepResult.getStatus() == StepExecutionStatus.ERROR) {
-                    hadFailure = true;
-                    result.setStatus(ExecutionStatus.ERROR);
-                    result.setFailedStepIndex(stepIndex);
-                    result.setErrorMessage(String.format("Step %d ('%s') encountered error: %s",
-                            stepIndex, step.getName(), stepResult.getErrorMessage()));
-                    result.setFailureDetails(stepResult.getFailureDetails());
-
-                    if (request.getScreenshotOnFailure()) {
-                        Page activePage = sessionContext.getActivePage();
-                        captureStepScreenshot(activePage, projectPath, result, stepIndex, ScreenshotPhase.FAILURE,
-                                request.getFullPageScreenshot());
-                    }
-                } else {
-                    // Post-step screenshot if requested
-                    if (request.getScreenshotAfterStep()) {
-                        Page activePage = sessionContext.getActivePage();
-                        captureStepScreenshot(activePage, projectPath, result, stepIndex, ScreenshotPhase.AFTER_STEP,
-                                request.getFullPageScreenshot());
-                    }
+                } else if (Boolean.TRUE.equals(request.getScreenshotAfterStep())) {
+                    Page activePage = sessionContext.getActivePage();
+                    captureStepScreenshot(activePage, projectPath, result, nodeCtx.getExecutionSeq(),
+                            nodeCtx.getInvocationId(), ScreenshotPhase.AFTER_STEP,
+                            Boolean.TRUE.equals(request.getFullPageScreenshot()));
                 }
+            };
+
+            FlowTelemetrySink telemetrySink = new FlowTelemetrySink() {
+                @Override
+                public void onInvocationStarted(StepExecutionResult startedEvent) {
+                    if (guard.isFenced()) {
+                        throw new StaleWorkerFencedException(result.getExecutionId(), claimGen, null);
+                    }
+                    publishStepProgressEvent(result.getExecutionId(), startedEvent);
+                }
+
+                @Override
+                public void onInvocationCompleted(StepExecutionResult terminalEvent) {
+                    result.getStepResults().add(terminalEvent);
+                    publishStepProgressEvent(result.getExecutionId(), terminalEvent);
+                }
+            };
+
+            FlowExecutionContext flowContext = new FlowExecutionContext(
+                    result.getExecutionId(),
+                    result.getProjectId(),
+                    currentIteration,
+                    claimGen,
+                    sessionContext,
+                    objectResolver,
+                    projectPath.resolve("resources"),
+                    timeoutMs,
+                    variableStack,
+                    null,
+                    guard,
+                    telemetrySink,
+                    preparer,
+                    postProcessor,
+                    Collections.emptyMap()
+            );
+            if (flowComponentService != null) {
+                flowContext.setComponentResolver(flowComponentService);
             }
 
-            if (!hadFailure) {
-                if (activeContext != null && activeContext.isCancellationRequested()) {
-                    result.setStatus(ExecutionStatus.CANCEL_PENDING);
-                } else {
-                    result.setStatus(ExecutionStatus.PASSED);
+            FlowExecutionEngine flowEngine = new FlowExecutionEngine(stepExecutor, variableInterpolator);
+            FlowExecutionResult flowResult = flowEngine.execute(nodes, flowContext);
+
+            if (guard.isFenced()) {
+                throw new StaleWorkerFencedException(result.getExecutionId(), claimGen, null);
+            }
+
+            if (stepMetricsService != null && flowResult.getInvocationResults() != null) {
+                flowResult.getInvocationResults().forEach(stepMetricsService::recordInvocation);
+            }
+            if (platformExecutionMetricsService != null) {
+                ExecutionStatus mappedStatus = switch (flowResult.getStatus()) {
+                    case PASSED -> ExecutionStatus.PASSED;
+                    case FAILED -> ExecutionStatus.FAILED;
+                    case ERROR -> ExecutionStatus.ERROR;
+                    case CANCELLED -> ExecutionStatus.CANCELLED;
+                };
+                platformExecutionMetricsService.recordTerminalExecution(mappedStatus);
+            }
+
+            result.setFailedInvocationId(flowResult.getFailedInvocationId());
+            result.setFailedStepIndex(flowResult.getFailedExecutionSeq());
+
+            switch (flowResult.getStatus()) {
+                case CANCELLED -> result.setStatus(
+                        (activeContext != null && activeContext.isCancellationRequested())
+                                ? ExecutionStatus.CANCEL_PENDING
+                                : ExecutionStatus.CANCELLED);
+                case ERROR -> {
+                    result.setStatus(ExecutionStatus.ERROR);
+                    StepExecutionResult failedStep = flowResult.getInvocationResults().stream()
+                            .filter(r -> r.getStatus() == StepExecutionStatus.ERROR)
+                            .findFirst()
+                            .orElse(null);
+                    int seq = failedStep != null ? failedStep.getExecutionSeq()
+                            : (flowResult.getFailedExecutionSeq() != null ? flowResult.getFailedExecutionSeq() : 1);
+                    String stepName = failedStep != null ? failedStep.getStepName() : "Node";
+                    result.setErrorMessage(String.format("Step %d ('%s') encountered error: %s",
+                            seq, stepName, flowResult.getErrorMessage()));
+                    if (failedStep != null) {
+                        result.setFailureDetails(failedStep.getFailureDetails());
+                    }
+                }
+                case FAILED -> {
+                    result.setStatus(ExecutionStatus.FAILED);
+                    StepExecutionResult failedStep = flowResult.getInvocationResults().stream()
+                            .filter(r -> r.getStatus() == StepExecutionStatus.FAILED)
+                            .findFirst()
+                            .orElse(null);
+                    int seq = failedStep != null ? failedStep.getExecutionSeq()
+                            : (flowResult.getFailedExecutionSeq() != null ? flowResult.getFailedExecutionSeq() : 1);
+                    String stepName = failedStep != null ? failedStep.getStepName() : "Node";
+                    result.setErrorMessage(String.format("Step %d ('%s') failed: %s",
+                            seq, stepName, flowResult.getErrorMessage()));
+                    if (failedStep != null) {
+                        result.setFailureDetails(failedStep.getFailureDetails());
+                    }
+                }
+                case PASSED -> {
+                    if (activeContext != null && activeContext.isCancellationRequested()) {
+                        result.setStatus(ExecutionStatus.CANCEL_PENDING);
+                    } else {
+                        result.setStatus(ExecutionStatus.PASSED);
+                    }
                 }
             }
         }
@@ -2141,6 +2280,11 @@ public class ExecutionService {
 
     private void captureStepScreenshot(Page page, Path projectPath, ExecutionResult result, int stepIndex,
             ScreenshotPhase phase, boolean fullPage) {
+        captureStepScreenshot(page, projectPath, result, stepIndex, null, phase, fullPage);
+    }
+
+    private void captureStepScreenshot(Page page, Path projectPath, ExecutionResult result, int stepIndex,
+            String invocationId, ScreenshotPhase phase, boolean fullPage) {
         if (page == null)
             return;
         try {
@@ -2164,11 +2308,14 @@ public class ExecutionService {
                     meta.getFileSizeBytes(),
                     meta.getSha256Hash(),
                     meta.getContentType());
+            artifact.setInvocationId(invocationId);
+            artifact.setExecutionSeq(stepIndex);
             result.getScreenshots().add(artifact);
 
             // Associate with the corresponding step result
             for (StepExecutionResult stepRes : result.getStepResults()) {
-                if (stepRes.getStepIndex() == stepIndex) {
+                if ((invocationId != null && invocationId.equals(stepRes.getInvocationId()))
+                        || stepRes.getStepIndex() == stepIndex) {
                     stepRes.setScreenshotFilename(filename);
                     break;
                 }
@@ -2178,6 +2325,54 @@ public class ExecutionService {
             log.warn("Failed to capture {} screenshot for step {} in execution {}: {}",
                     phase, stepIndex, result.getExecutionId(), ex.getMessage());
         }
+    }
+
+    private void publishStepProgressEvent(String executionId, StepExecutionResult stepResult) {
+        if (executionPubSubBridge == null || stepResult == null) {
+            return;
+        }
+        Map<String, Object> wsEvent = new LinkedHashMap<>();
+        wsEvent.put("type", "STEP_PROGRESS");
+        wsEvent.put("executionId", executionId);
+        wsEvent.put("invocationId", stepResult.getInvocationId());
+        wsEvent.put("invocationRevision", stepResult.getInvocationRevision());
+        wsEvent.put("eventId", stepResult.getEventId());
+        wsEvent.put("authoredNodeId", stepResult.getAuthoredNodeId());
+        wsEvent.put("parentInvocationId", stepResult.getParentInvocationId());
+        wsEvent.put("executionPath", stepResult.getExecutionPath());
+        wsEvent.put("nodeType", stepResult.getNodeType() != null ? stepResult.getNodeType().name() : "ACTION");
+        wsEvent.put("executionSeq", stepResult.getExecutionSeq());
+        wsEvent.put("stepIndex", stepResult.getExecutionSeq() > 0 ? stepResult.getExecutionSeq() : stepResult.getStepIndex());
+        wsEvent.put("stepId", stepResult.getStepId());
+        wsEvent.put("stepName", stepResult.getStepName());
+        wsEvent.put("action", stepResult.getAction() != null ? stepResult.getAction().name() : null);
+        wsEvent.put("status", stepResult.getStatus() != null ? stepResult.getStatus().name() : "RUNNING");
+        wsEvent.put("durationMs", stepResult.getDurationMs());
+        wsEvent.put("skipReason", stepResult.getSkipReason());
+        wsEvent.put("errorCode", stepResult.getErrorCode());
+        wsEvent.put("errorMessage", stepResult.getErrorMessage());
+        wsEvent.put("diagnostic", stepResult.getDiagnostic());
+        executionPubSubBridge.publishEvent(executionId, wsEvent);
+    }
+
+    private void publishExecutionCompletedEvent(ExecutionResult result) {
+        if (executionPubSubBridge == null || result == null || result.getStatus() == null) {
+            return;
+        }
+        if (result.getStatus() == ExecutionStatus.QUEUED
+                || result.getStatus() == ExecutionStatus.RUNNING
+                || result.getStatus() == ExecutionStatus.CANCEL_PENDING) {
+            return;
+        }
+        Map<String, Object> completionEvent = new LinkedHashMap<>();
+        completionEvent.put("type", "EXECUTION_COMPLETED");
+        completionEvent.put("executionId", result.getExecutionId());
+        completionEvent.put("status", result.getStatus().name());
+        completionEvent.put("durationMs", result.getDurationMs());
+        completionEvent.put("errorMessage", result.getErrorMessage());
+        completionEvent.put("failedStepIndex", result.getFailedStepIndex());
+        completionEvent.put("failedInvocationId", result.getFailedInvocationId());
+        executionPubSubBridge.publishEvent(result.getExecutionId(), completionEvent);
     }
 
     private void recordExecution(ExecutionResult result) {
@@ -2245,59 +2440,64 @@ public class ExecutionService {
     }
 
     private com.openautomate.dto.grid.ExecutionAssignmentPackage.TestCasePayloadDto mapTestCaseToPayload(TestCase tc) {
-        List<com.openautomate.dto.grid.ExecutionAssignmentPackage.TestStepPayloadDto> stepDtos = new ArrayList<>();
-        if (tc.getSteps() != null) {
-            for (int i = 0; i < tc.getSteps().size(); i++) {
-                TestStep s = tc.getSteps().get(i);
-                com.openautomate.dto.grid.ExecutionAssignmentPackage.TestStepPayloadDto dto = new com.openautomate.dto.grid.ExecutionAssignmentPackage.TestStepPayloadDto();
-                dto.setId(s.getId());
-                dto.setStepIndex(i);
-                dto.setName(s.getName());
-                dto.setAction(s.getAction() != null ? s.getAction().name() : null);
-                if (s.getParameters() != null) {
-                    dto.setParameters(s.getParameters());
-                    Object url = s.getParameters().get("url");
-                    if (url != null)
-                        dto.setTargetUrl(url.toString());
-                    Object text = s.getParameters().get("text");
-                    if (text != null)
-                        dto.setInputText(text.toString());
-                }
-                dto.setTargetObjectId(s.getObjectId());
-                if (s.getSensitiveParameterKeys() != null) {
-                    dto.setSensitiveParameterKeys(s.getSensitiveParameterKeys());
-                }
-                if (s.getNonSensitiveParameterKeys() != null) {
-                    dto.setNonSensitiveParameterKeys(s.getNonSensitiveParameterKeys());
-                }
-                stepDtos.add(dto);
-            }
-        }
-        return new com.openautomate.dto.grid.ExecutionAssignmentPackage.TestCasePayloadDto(tc.getId(), tc.getName(),
-                stepDtos);
+        return new com.openautomate.dto.grid.ExecutionAssignmentPackage.TestCasePayloadDto(
+                tc.getId(), tc.getName(), tc.getNodes());
     }
 
     private java.util.Map<String, com.openautomate.dto.grid.ExecutionAssignmentPackage.TestObjectPayloadDto> mapObjectsToPayload(
             TestCase tc, TestObjectResolver resolver) {
+        return mapObjectsToPayload(tc != null ? tc.getNodes() : null, resolver);
+    }
+
+    private java.util.Map<String, com.openautomate.dto.grid.ExecutionAssignmentPackage.TestObjectPayloadDto> mapObjectsToPayload(
+            List<TestNode> nodes, TestObjectResolver resolver) {
         java.util.Map<String, com.openautomate.dto.grid.ExecutionAssignmentPackage.TestObjectPayloadDto> map = new java.util.HashMap<>();
-        if (tc.getSteps() != null && resolver != null) {
-            for (TestStep s : tc.getSteps()) {
-                if (s.getObjectId() != null && !s.getObjectId().isBlank()) {
-                    collectObjectPayload(s.getObjectId(), resolver, map);
-                }
-                if (s.getParameters() != null) {
-                    Object triggerObj = s.getParameters().get("triggerObjectId");
-                    if (triggerObj != null && !triggerObj.toString().isBlank()) {
-                        collectObjectPayload(triggerObj.toString().trim(), resolver, map);
+        if (nodes != null && resolver != null) {
+            for (TestNodeTreeWalker.WalkedNode walked : TestNodeTreeWalker.collectAllNodes(nodes)) {
+                TestNode node = walked.node();
+                if (node instanceof ActionNode s) {
+                    if (s.getObjectId() != null && !s.getObjectId().isBlank()) {
+                        collectObjectPayload(s.getObjectId(), resolver, map);
                     }
-                    Object optionObj = s.getParameters().get("optionObjectId");
-                    if (optionObj != null && !optionObj.toString().isBlank()) {
-                        collectObjectPayload(optionObj.toString().trim(), resolver, map);
+                    if (s.getParameters() != null) {
+                        Object triggerObj = s.getParameters().get("triggerObjectId");
+                        if (triggerObj != null && !triggerObj.toString().isBlank()) {
+                            collectObjectPayload(triggerObj.toString().trim(), resolver, map);
+                        }
+                        Object optionObj = s.getParameters().get("optionObjectId");
+                        if (optionObj != null && !optionObj.toString().isBlank()) {
+                            collectObjectPayload(optionObj.toString().trim(), resolver, map);
+                        }
                     }
+                } else if (node instanceof VariableNode v && v.getObjectId() != null && !v.getObjectId().isBlank()) {
+                    collectObjectPayload(v.getObjectId(), resolver, map);
+                } else if (node instanceof ConditionalNode c) {
+                    for (var b : c.getBranches()) {
+                        if (b != null) collectConditionObjects(b.getCondition(), resolver, map);
+                    }
+                } else if (node instanceof WaitNode w) {
+                    collectConditionObjects(w.getCondition(), resolver, map);
+                } else if (node instanceof LoopNode l) {
+                    collectConditionObjects(l.getCondition(), resolver, map);
                 }
             }
         }
         return map;
+    }
+
+    private void collectConditionObjects(
+            com.openautomate.model.flow.ConditionGroup group,
+            TestObjectResolver resolver,
+            java.util.Map<String, com.openautomate.dto.grid.ExecutionAssignmentPackage.TestObjectPayloadDto> map) {
+        if (group == null) return;
+        for (ConditionClause clause : group.getClauses()) {
+            if (clause != null && clause.getObjectId() != null && !clause.getObjectId().isBlank()) {
+                collectObjectPayload(clause.getObjectId(), resolver, map);
+            }
+        }
+        for (var nested : group.getNestedGroups()) {
+            collectConditionObjects(nested, resolver, map);
+        }
     }
 
     private void collectObjectPayload(String objId, TestObjectResolver resolver,

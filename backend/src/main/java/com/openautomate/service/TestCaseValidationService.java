@@ -1,6 +1,28 @@
 package com.openautomate.service;
 
 import com.openautomate.model.*;
+import com.openautomate.model.flow.ActionNode;
+import com.openautomate.model.flow.CallComponentNode;
+import com.openautomate.model.flow.ComparisonOperator;
+import com.openautomate.model.flow.ComponentParameterDefinition;
+import com.openautomate.model.flow.ConditionClause;
+import com.openautomate.model.flow.ConditionGroup;
+import com.openautomate.model.flow.ConditionType;
+import com.openautomate.model.flow.ConditionalBranch;
+import com.openautomate.model.flow.ConditionalNode;
+import com.openautomate.model.flow.FlowComponent;
+import com.openautomate.model.flow.LoopControlNode;
+import com.openautomate.model.flow.LoopNode;
+import com.openautomate.model.flow.LoopType;
+import com.openautomate.model.flow.NodeType;
+import com.openautomate.model.flow.RetryNode;
+import com.openautomate.model.flow.RetryPolicy;
+import com.openautomate.model.flow.TestNode;
+import com.openautomate.model.flow.TestNodeTreeWalker;
+import com.openautomate.model.flow.TryCatchNode;
+import com.openautomate.model.flow.VariableNode;
+import com.openautomate.model.flow.VariableOperation;
+import com.openautomate.model.flow.WaitNode;
 import com.openautomate.service.execution.KeyboardKeyValidator;
 import com.openautomate.service.execution.ProjectResourcePathValidator;
 import com.openautomate.service.execution.ResourceSecurityException;
@@ -49,13 +71,24 @@ public class TestCaseValidationService {
      * Validates a test case against rules and a provided set of valid Object Repository IDs.
      */
     public TestCaseValidationResult validate(TestCase testCase, Set<String> existingObjectIds) {
+        return validate(testCase, existingObjectIds, null);
+    }
+
+    /**
+     * Validates a test case against rules, Object Repository IDs, and optional project reusable components.
+     */
+    public TestCaseValidationResult validate(
+            TestCase testCase,
+            Set<String> existingObjectIds,
+            Map<String, FlowComponent> componentsById
+    ) {
         List<ValidationIssue> issues = new ArrayList<>();
         Set<String> knownObjects = existingObjectIds != null ? existingObjectIds : Collections.emptySet();
 
         // 1. Validate Schema Version
         if (testCase.getSchemaVersion() == null || testCase.getSchemaVersion().isBlank()) {
             issues.add(ValidationIssue.error(null, null, "schemaVersion", "Schema version is required"));
-        } else if (!"1.0".equals(testCase.getSchemaVersion())) {
+        } else if (!"2.0".equals(testCase.getSchemaVersion())) {
             issues.add(ValidationIssue.error(null, null, "schemaVersion", "Unsupported schema version: " + testCase.getSchemaVersion()));
         }
 
@@ -72,33 +105,95 @@ public class TestCaseValidationService {
             }
         }
 
-        // 3. Validate Steps
-        List<TestStep> steps = testCase.getSteps();
-        if (steps == null || steps.isEmpty()) {
-            issues.add(ValidationIssue.warning(null, null, "steps", "Test case currently contains no steps (draft mode)"));
+        // 3. Validate Canonical Nodes recursively
+        List<TestNode> rootNodes = testCase.getNodes();
+        if (rootNodes == null || rootNodes.isEmpty()) {
+            issues.add(ValidationIssue.warning(null, null, "nodes", "Test case currently contains no nodes (draft mode)"));
         } else {
-            Set<String> seenStepIds = new HashSet<>();
+            Set<String> seenNodeIds = new HashSet<>();
+            List<TestNodeTreeWalker.WalkedNode> walkedNodes = TestNodeTreeWalker.collectAllNodes(rootNodes);
 
-            for (int i = 0; i < steps.size(); i++) {
-                TestStep step = steps.get(i);
+            for (int i = 0; i < walkedNodes.size(); i++) {
+                TestNodeTreeWalker.WalkedNode walked = walkedNodes.get(i);
+                TestNode node = walked.node();
                 int stepIndex = i + 1;
-                String stepId = step.getId();
+                String stepId = node.getId();
+                List<ValidationIssue> nodeIssues = new ArrayList<>();
 
-                // Step ID validation
+                // Node ID validation
                 if (stepId == null || stepId.isBlank()) {
-                    issues.add(ValidationIssue.error(null, stepIndex, "id", "Step #" + stepIndex + " is missing a unique step ID"));
-                } else {
-                    if (!seenStepIds.add(stepId)) {
-                        issues.add(ValidationIssue.error(stepId, stepIndex, "id", "Duplicate step ID '" + stepId + "' found in step #" + stepIndex));
+                    nodeIssues.add(ValidationIssue.error(null, stepIndex, "id", "Node #" + stepIndex + " is missing a unique node ID"));
+                } else if (!seenNodeIds.add(stepId)) {
+                    nodeIssues.add(ValidationIssue.error(stepId, stepIndex, "id", "Duplicate node ID '" + stepId + "' found at " + walked.path()));
+                }
+
+                if (node instanceof ConditionalNode conditional) {
+                    validateConditionalNode(conditional, walked, stepIndex, knownObjects, issues);
+                    continue;
+                }
+
+                if (node instanceof VariableNode variableNode) {
+                    validateVariableNode(variableNode, walked, stepIndex, knownObjects, issues);
+                    continue;
+                }
+
+                if (node instanceof WaitNode waitNode) {
+                    validateWaitNode(waitNode, walked, stepIndex, knownObjects, issues);
+                    continue;
+                }
+
+                if (node instanceof RetryNode retryNode) {
+                    validateRetryNode(retryNode, walked, stepIndex, issues);
+                    continue;
+                }
+
+                if (node instanceof TryCatchNode tryCatchNode) {
+                    validateTryCatchNode(tryCatchNode, walked, stepIndex, issues);
+                    continue;
+                }
+
+                if (node instanceof LoopNode loopNode) {
+                    validateLoopNode(loopNode, walked, stepIndex, knownObjects, issues);
+                    continue;
+                }
+
+                if (node instanceof LoopControlNode loopControlNode) {
+                    validateLoopControlNode(loopControlNode, walked, stepIndex, issues);
+                    continue;
+                }
+
+                if (node instanceof CallComponentNode callComponentNode) {
+                    validateCallComponentNode(callComponentNode, walked, stepIndex, componentsById, issues);
+                    continue;
+                }
+
+                if (!(node instanceof ActionNode step)) {
+                    nodeIssues.add(ValidationIssue.error(
+                            stepId,
+                            walked.path(),
+                            stepIndex,
+                            "nodeType",
+                            "Node type '" + node.getNodeType() + "' is reserved and not yet supported (UNSUPPORTED_NODE_TYPE)"
+                    ));
+                    for (ValidationIssue ni : nodeIssues) {
+                        if (ni.getNodePath() == null) ni.setNodePath(walked.path());
+                        issues.add(ni);
                     }
+                    continue;
                 }
 
                 // Action type validation
                 ActionType action = step.getAction();
                 if (action == null) {
-                    issues.add(ValidationIssue.error(stepId, stepIndex, "action", "Action type is required for step #" + stepIndex));
+                    nodeIssues.add(ValidationIssue.error(stepId, stepIndex, "action", "Action type is required for step #" + stepIndex));
+                    for (ValidationIssue ni : nodeIssues) {
+                        if (ni.getNodePath() == null) ni.setNodePath(walked.path());
+                        issues.add(ni);
+                    }
                     continue;
                 }
+
+                int issuesStartIdx = issues.size();
 
                 Map<String, Object> params = step.getParameters() != null ? step.getParameters() : Collections.emptyMap();
                 String objectId = step.getObjectId();
@@ -1366,6 +1461,15 @@ public class TestCaseValidationService {
                     case CLEAR_PERMISSIONS:
                         break;
                 }
+                for (ValidationIssue ni : nodeIssues) {
+                    if (ni.getNodePath() == null) ni.setNodePath(walked.path());
+                    issues.add(ni);
+                }
+                for (int idx = issuesStartIdx; idx < issues.size(); idx++) {
+                    if (issues.get(idx).getNodePath() == null) {
+                        issues.get(idx).setNodePath(walked.path());
+                    }
+                }
             }
         }
 
@@ -1414,5 +1518,569 @@ public class TestCaseValidationService {
         } catch (ResourceSecurityException rse) {
             issues.add(ValidationIssue.error(stepId, stepIndex, field, rse.getMessage()));
         }
+    }
+
+    private void validateConditionalNode(
+            ConditionalNode conditional,
+            TestNodeTreeWalker.WalkedNode walked,
+            int stepIndex,
+            Set<String> knownObjects,
+            List<ValidationIssue> issues
+    ) {
+        String nodeId = conditional.getId();
+        String basePath = walked.path();
+
+        if (walked.depth() > 5) {
+            issues.add(ValidationIssue.error(nodeId, basePath, stepIndex, "nodeType",
+                    "Conditional nesting depth " + walked.depth() + " exceeds maximum allowed depth of 5"));
+        }
+
+        List<ConditionalBranch> branches = conditional.getBranches();
+        if (branches == null || branches.isEmpty()) {
+            issues.add(ValidationIssue.error(nodeId, basePath + ".branches", stepIndex, "branches",
+                    "Conditional node must contain at least one IF branch"));
+            return;
+        }
+
+        Set<String> seenBranchKeys = new HashSet<>();
+        for (int b = 0; b < branches.size(); b++) {
+            ConditionalBranch branch = branches.get(b);
+            String branchPath = basePath + ".branches[" + b + "]";
+            if (branch == null) {
+                issues.add(ValidationIssue.error(nodeId, branchPath, stepIndex, "branches",
+                        "Conditional branch at index " + b + " cannot be null"));
+                continue;
+            }
+            String bKey = branch.getBranchKey() != null && !branch.getBranchKey().isBlank()
+                    ? branch.getBranchKey().trim()
+                    : (b == 0 ? "if" : "else_if_" + b);
+            if ("else".equalsIgnoreCase(bKey)) {
+                issues.add(ValidationIssue.error(nodeId, branchPath + ".branchKey", stepIndex, "branchKey",
+                        "Branch key 'else' is reserved for the ELSE block"));
+            } else if (!seenBranchKeys.add(bKey)) {
+                issues.add(ValidationIssue.error(nodeId, branchPath + ".branchKey", stepIndex, "branchKey",
+                        "Duplicate branch key '" + bKey + "' in conditional node"));
+            }
+
+            ConditionGroup group = branch.getCondition();
+            String condPath = branchPath + ".condition";
+            if (group == null) {
+                issues.add(ValidationIssue.error(nodeId, condPath, stepIndex, "condition",
+                        "Branch '" + bKey + "' is missing a condition"));
+                continue;
+            }
+            validateConditionGroup(group, condPath, bKey, nodeId, stepIndex, knownObjects, issues, 0);
+        }
+    }
+
+    private void validateConditionGroup(
+            ConditionGroup group,
+            String groupPath,
+            String branchKey,
+            String nodeId,
+            int stepIndex,
+            Set<String> knownObjects,
+            List<ValidationIssue> issues,
+            int groupDepth
+    ) {
+        if (groupDepth > com.openautomate.service.execution.flow.PlaywrightConditionEvaluator.MAX_GROUP_DEPTH) {
+            issues.add(ValidationIssue.error(nodeId, groupPath, stepIndex, "condition",
+                    "Condition group nesting depth exceeds maximum of "
+                            + com.openautomate.service.execution.flow.PlaywrightConditionEvaluator.MAX_GROUP_DEPTH));
+            return;
+        }
+        List<ConditionClause> clauses = group.getClauses();
+        List<ConditionGroup> nestedGroups = group.getNestedGroups();
+        boolean hasClauses = clauses != null && !clauses.isEmpty();
+        boolean hasNested = nestedGroups != null && !nestedGroups.isEmpty();
+        if (!hasClauses && !hasNested) {
+            issues.add(ValidationIssue.error(nodeId, groupPath + ".clauses", stepIndex, "condition.clauses",
+                    "Branch '" + branchKey + "' condition group must contain at least one clause or nested group"));
+            return;
+        }
+
+        if (hasClauses) {
+            for (int c = 0; c < clauses.size(); c++) {
+                validateConditionClause(clauses.get(c), groupPath + ".clauses[" + c + "]", nodeId, stepIndex, knownObjects, issues);
+            }
+        }
+        if (hasNested) {
+            for (int g = 0; g < nestedGroups.size(); g++) {
+                ConditionGroup nested = nestedGroups.get(g);
+                String nestedPath = groupPath + ".nestedGroups[" + g + "]";
+                if (nested == null) {
+                    issues.add(ValidationIssue.error(nodeId, nestedPath, stepIndex, "condition.nestedGroups",
+                            "Nested condition group at index " + g + " cannot be null"));
+                } else {
+                    validateConditionGroup(nested, nestedPath, branchKey, nodeId, stepIndex, knownObjects, issues, groupDepth + 1);
+                }
+            }
+        }
+    }
+
+    private void validateConditionClause(
+            ConditionClause clause,
+            String clausePath,
+            String nodeId,
+            int stepIndex,
+            Set<String> knownObjects,
+            List<ValidationIssue> issues
+    ) {
+        if (clause == null || clause.getConditionType() == null) {
+            issues.add(ValidationIssue.error(nodeId, clausePath, stepIndex, "conditionType",
+                    "Condition type is required"));
+            return;
+        }
+
+        ConditionType type = clause.getConditionType();
+        switch (type) {
+            case ELEMENT_EXISTS,
+                    ELEMENT_NOT_EXISTS,
+                    ELEMENT_VISIBLE,
+                    ELEMENT_NOT_VISIBLE,
+                    ELEMENT_HIDDEN,
+                    ELEMENT_ENABLED,
+                    ELEMENT_DISABLED,
+                    ELEMENT_CHECKED -> requireKnownObjectId(clause.getObjectId(), nodeId, clausePath, stepIndex, knownObjects, issues);
+            case ELEMENT_TEXT_EQUALS,
+                    TEXT_EQUALS,
+                    ELEMENT_VALUE_EQUALS -> {
+                requireKnownObjectId(clause.getObjectId(), nodeId, clausePath, stepIndex, knownObjects, issues);
+                if (clause.getExpectedValue() == null) {
+                    issues.add(ValidationIssue.error(nodeId, clausePath + ".expectedValue", stepIndex, "expectedValue",
+                            type + " requires an expectedValue"));
+                }
+            }
+            case ELEMENT_TEXT_CONTAINS,
+                    TEXT_CONTAINS -> {
+                requireKnownObjectId(clause.getObjectId(), nodeId, clausePath, stepIndex, knownObjects, issues);
+                if (clause.getExpectedValue() == null || clause.getExpectedValue().isEmpty()) {
+                    issues.add(ValidationIssue.error(nodeId, clausePath + ".expectedValue", stepIndex, "expectedValue",
+                            type + " requires a non-empty expectedValue"));
+                }
+            }
+            case TEXT_MATCHES_REGEX -> {
+                requireKnownObjectId(clause.getObjectId(), nodeId, clausePath, stepIndex, knownObjects, issues);
+                validateRegexPattern(clause.getExpectedValue(), nodeId, clausePath, stepIndex, issues);
+            }
+            case ELEMENT_ATTRIBUTE_EQUALS,
+                    ATTRIBUTE_EQUALS -> {
+                requireKnownObjectId(clause.getObjectId(), nodeId, clausePath, stepIndex, knownObjects, issues);
+                if (clause.getAttributeName() == null || clause.getAttributeName().isBlank()) {
+                    issues.add(ValidationIssue.error(nodeId, clausePath + ".attributeName", stepIndex, "attributeName",
+                            type + " requires an attributeName"));
+                }
+                if (clause.getExpectedValue() == null) {
+                    issues.add(ValidationIssue.error(nodeId, clausePath + ".expectedValue", stepIndex, "expectedValue",
+                            type + " requires an expectedValue"));
+                }
+            }
+            case COUNT_COMPARE -> {
+                requireKnownObjectId(clause.getObjectId(), nodeId, clausePath, stepIndex, knownObjects, issues);
+                validateNumericExpectedValue(clause.getExpectedValue(), nodeId, clausePath, stepIndex, issues);
+            }
+            case URL_EQUALS -> {
+                if (clause.getExpectedValue() == null || clause.getExpectedValue().isBlank()) {
+                    issues.add(ValidationIssue.error(nodeId, clausePath + ".expectedValue", stepIndex, "expectedValue",
+                            "URL_EQUALS requires an expectedValue"));
+                }
+            }
+            case URL_CONTAINS, TITLE_CONTAINS -> {
+                if (clause.getExpectedValue() == null || clause.getExpectedValue().isEmpty()) {
+                    issues.add(ValidationIssue.error(nodeId, clausePath + ".expectedValue", stepIndex, "expectedValue",
+                            type + " requires a non-empty expectedValue"));
+                }
+            }
+            case URL_MATCHES_REGEX -> validateRegexPattern(clause.getExpectedValue(), nodeId, clausePath, stepIndex, issues);
+            case VARIABLE_COMPARE -> {
+                if (clause.getVariableName() == null || clause.getVariableName().isBlank()) {
+                    issues.add(ValidationIssue.error(nodeId, clausePath + ".variableName", stepIndex, "variableName",
+                            "VARIABLE_COMPARE requires a variableName"));
+                }
+                ComparisonOperator op = clause.getOperator() != null ? clause.getOperator() : ComparisonOperator.EQUALS;
+                if (op != ComparisonOperator.IS_EMPTY && op != ComparisonOperator.IS_NOT_EMPTY) {
+                    if (clause.getExpectedValue() == null) {
+                        issues.add(ValidationIssue.error(nodeId, clausePath + ".expectedValue", stepIndex, "expectedValue",
+                                "VARIABLE_COMPARE with operator " + op + " requires an expectedValue"));
+                    } else if (op == ComparisonOperator.MATCHES_REGEX) {
+                        validateRegexPattern(clause.getExpectedValue(), nodeId, clausePath, stepIndex, issues);
+                    } else if (op == ComparisonOperator.GREATER_THAN
+                            || op == ComparisonOperator.GREATER_THAN_OR_EQUAL
+                            || op == ComparisonOperator.LESS_THAN
+                            || op == ComparisonOperator.LESS_THAN_OR_EQUAL) {
+                        validateNumericExpectedValue(clause.getExpectedValue(), nodeId, clausePath, stepIndex, issues);
+                    }
+                }
+            }
+        }
+    }
+
+    private void validateRegexPattern(
+            String pattern,
+            String nodeId,
+            String clausePath,
+            int stepIndex,
+            List<ValidationIssue> issues
+    ) {
+        if (pattern == null || pattern.isEmpty()) {
+            issues.add(ValidationIssue.error(nodeId, clausePath + ".expectedValue", stepIndex, "expectedValue",
+                    "Regex condition requires a non-empty pattern"));
+            return;
+        }
+        if (pattern.contains("${")) {
+            return;
+        }
+        try {
+            com.openautomate.service.execution.flow.PlaywrightConditionEvaluator.compileSafeRegex(pattern, true);
+        } catch (IllegalArgumentException ex) {
+            issues.add(ValidationIssue.error(nodeId, clausePath + ".expectedValue", stepIndex, "expectedValue",
+                    ex.getMessage()));
+        }
+    }
+
+    private void validateNumericExpectedValue(
+            String val,
+            String nodeId,
+            String clausePath,
+            int stepIndex,
+            List<ValidationIssue> issues
+    ) {
+        if (val == null || val.isBlank()) {
+            issues.add(ValidationIssue.error(nodeId, clausePath + ".expectedValue", stepIndex, "expectedValue",
+                    "Numeric comparison requires a non-blank expectedValue"));
+            return;
+        }
+        if (val.contains("${")) {
+            return;
+        }
+        try {
+            new java.math.BigDecimal(val.trim());
+        } catch (NumberFormatException ex) {
+            issues.add(ValidationIssue.error(nodeId, clausePath + ".expectedValue", stepIndex, "expectedValue",
+                    "Expected value must be a valid number, got: '" + val + "'"));
+        }
+    }
+
+    private void validateVariableNode(
+            VariableNode variableNode,
+            TestNodeTreeWalker.WalkedNode walked,
+            int stepIndex,
+            Set<String> knownObjects,
+            List<ValidationIssue> issues
+    ) {
+        String nodeId = variableNode.getId();
+        String basePath = walked.path();
+        if (variableNode.getVariableName() == null || variableNode.getVariableName().isBlank()) {
+            issues.add(ValidationIssue.error(nodeId, basePath + ".variableName", stepIndex, "variableName",
+                    "Variable name is required"));
+        }
+        VariableOperation op = variableNode.getOperation();
+        if (op == null) {
+            issues.add(ValidationIssue.error(nodeId, basePath + ".operation", stepIndex, "operation",
+                    "Variable operation is required"));
+            return;
+        }
+        switch (op) {
+            case SET, SET_VARIABLE -> {
+                if (variableNode.getValue() == null) {
+                    issues.add(ValidationIssue.error(nodeId, basePath + ".value", stepIndex, "value",
+                            "SET_VARIABLE requires a value"));
+                }
+            }
+            case EXTRACT_TEXT, CAPTURE_TEXT, EXTRACT_VALUE, CAPTURE_VALUE, EXTRACT_COUNT, COUNT_ELEMENTS ->
+                    requireKnownObjectId(variableNode.getObjectId(), nodeId, basePath, stepIndex, knownObjects, issues);
+            case EXTRACT_ATTRIBUTE, CAPTURE_ATTRIBUTE -> {
+                requireKnownObjectId(variableNode.getObjectId(), nodeId, basePath, stepIndex, knownObjects, issues);
+                if (variableNode.getAttributeName() == null || variableNode.getAttributeName().isBlank()) {
+                    issues.add(ValidationIssue.error(nodeId, basePath + ".attributeName", stepIndex, "attributeName",
+                            op.name() + " requires an attributeName"));
+                }
+            }
+            case INCREMENT, DECREMENT -> {
+                if (variableNode.getValue() != null && !variableNode.getValue().isBlank() && !variableNode.getValue().contains("${")) {
+                    try {
+                        new java.math.BigDecimal(variableNode.getValue().trim());
+                    } catch (NumberFormatException ex) {
+                        issues.add(ValidationIssue.error(nodeId, basePath + ".value", stepIndex, "value",
+                                "Numeric delta must be a valid number: '" + variableNode.getValue() + "'"));
+                    }
+                }
+            }
+            case CLEAR -> {
+                // Only variableName required
+            }
+        }
+    }
+
+    private void validateWaitNode(
+            WaitNode waitNode,
+            TestNodeTreeWalker.WalkedNode walked,
+            int stepIndex,
+            Set<String> knownObjects,
+            List<ValidationIssue> issues
+    ) {
+        String nodeId = waitNode.getId();
+        String basePath = walked.path();
+        if (waitNode.getTimeoutMs() != null
+                && (waitNode.getTimeoutMs() <= 0
+                        || waitNode.getTimeoutMs() > com.openautomate.service.execution.flow.WaitNodeExecutor.MAX_TIMEOUT_MS)) {
+            issues.add(ValidationIssue.error(nodeId, basePath + ".timeoutMs", stepIndex, "timeoutMs",
+                    "WaitNode timeoutMs must be between 1 and "
+                            + com.openautomate.service.execution.flow.WaitNodeExecutor.MAX_TIMEOUT_MS));
+        }
+        if (waitNode.getPollIntervalMs() != null
+                && (waitNode.getPollIntervalMs() < com.openautomate.service.execution.flow.WaitNodeExecutor.MIN_POLL_INTERVAL_MS
+                        || waitNode.getPollIntervalMs() > com.openautomate.service.execution.flow.WaitNodeExecutor.MAX_POLL_INTERVAL_MS)) {
+            issues.add(ValidationIssue.error(nodeId, basePath + ".pollIntervalMs", stepIndex, "pollIntervalMs",
+                    "WaitNode pollIntervalMs must be between "
+                            + com.openautomate.service.execution.flow.WaitNodeExecutor.MIN_POLL_INTERVAL_MS
+                            + " and "
+                            + com.openautomate.service.execution.flow.WaitNodeExecutor.MAX_POLL_INTERVAL_MS));
+        }
+        if (waitNode.getCondition() == null) {
+            issues.add(ValidationIssue.error(nodeId, basePath + ".condition", stepIndex, "condition",
+                    "WaitNode requires a condition"));
+        } else {
+            validateConditionGroup(waitNode.getCondition(), basePath + ".condition", "wait", nodeId, stepIndex, knownObjects, issues, 0);
+        }
+    }
+
+    private void validateRetryNode(
+            RetryNode retryNode,
+            TestNodeTreeWalker.WalkedNode walked,
+            int stepIndex,
+            List<ValidationIssue> issues
+    ) {
+        String nodeId = retryNode.getId();
+        String basePath = walked.path();
+        RetryPolicy policy = retryNode.getPolicy();
+        if (policy != null) {
+            if (policy.getMaxAttempts() < 1
+                    || policy.getMaxAttempts() > com.openautomate.service.execution.flow.RetryNodeExecutor.MAX_ATTEMPTS_LIMIT) {
+                issues.add(ValidationIssue.error(nodeId, basePath + ".policy.maxAttempts", stepIndex, "policy.maxAttempts",
+                        "Retry maxAttempts must be between 1 and "
+                                + com.openautomate.service.execution.flow.RetryNodeExecutor.MAX_ATTEMPTS_LIMIT));
+            }
+            if (policy.getBackoffMs() < 0
+                    || policy.getBackoffMs() > com.openautomate.service.execution.flow.RetryNodeExecutor.MAX_BACKOFF_MS) {
+                issues.add(ValidationIssue.error(nodeId, basePath + ".policy.backoffMs", stepIndex, "policy.backoffMs",
+                        "Retry backoffMs must be between 0 and "
+                                + com.openautomate.service.execution.flow.RetryNodeExecutor.MAX_BACKOFF_MS));
+            }
+        }
+        if (retryNode.getNodes() == null || retryNode.getNodes().isEmpty()) {
+            issues.add(ValidationIssue.warning(nodeId, basePath + ".nodes", stepIndex, "nodes",
+                    "RetryNode currently has no child nodes"));
+        }
+    }
+
+    private void validateTryCatchNode(
+            TryCatchNode tryCatchNode,
+            TestNodeTreeWalker.WalkedNode walked,
+            int stepIndex,
+            List<ValidationIssue> issues
+    ) {
+        String nodeId = tryCatchNode.getId();
+        String basePath = walked.path();
+        if (tryCatchNode.getTryNodes() == null || tryCatchNode.getTryNodes().isEmpty()) {
+            issues.add(ValidationIssue.error(nodeId, basePath + ".tryNodes", stepIndex, "tryNodes",
+                    "TryCatchNode requires at least one node in TRY block"));
+        }
+        String errVar = tryCatchNode.getErrorVariableName();
+        if (errVar != null && !errVar.isBlank() && !errVar.matches("^[a-zA-Z_][a-zA-Z0-9_]*$")) {
+            issues.add(ValidationIssue.error(nodeId, basePath + ".errorVariableName", stepIndex, "errorVariableName",
+                    "Invalid errorVariableName '" + errVar + "': must be a valid identifier"));
+        }
+    }
+
+    private void requireKnownObjectId(
+            String objectId,
+            String nodeId,
+            String clausePath,
+            int stepIndex,
+            Set<String> knownObjects,
+            List<ValidationIssue> issues
+    ) {
+        if (objectId == null || objectId.isBlank()) {
+            issues.add(ValidationIssue.error(nodeId, clausePath + ".objectId", stepIndex, "objectId",
+                    "Element condition requires a target Object Repository ID"));
+        } else if (!knownObjects.contains(objectId)) {
+            issues.add(ValidationIssue.error(nodeId, clausePath + ".objectId", stepIndex, "objectId",
+                    "Condition references unknown or deleted Object Repository ID: " + objectId));
+        }
+    }
+
+    private void validateLoopNode(
+            LoopNode loopNode,
+            TestNodeTreeWalker.WalkedNode walked,
+            int stepIndex,
+            Set<String> knownObjects,
+            List<ValidationIssue> issues
+    ) {
+        String nodeId = loopNode.getId();
+        String basePath = walked.path();
+        if (loopNode.getLoopType() == null) {
+            issues.add(ValidationIssue.error(nodeId, basePath + ".loopType", stepIndex, "loopType",
+                    "LoopNode requires a loopType (WHILE, REPEAT_UNTIL, FOR_EACH, or FOR_COUNT)"));
+        }
+        if (loopNode.getMaxIterations() != null
+                && (loopNode.getMaxIterations() < 1
+                || loopNode.getMaxIterations() > com.openautomate.service.execution.flow.LoopNodeExecutor.HARD_MAX_ITERATIONS)) {
+            issues.add(ValidationIssue.error(nodeId, basePath + ".maxIterations", stepIndex, "maxIterations",
+                    "Loop maxIterations must be between 1 and "
+                            + com.openautomate.service.execution.flow.LoopNodeExecutor.HARD_MAX_ITERATIONS));
+        }
+        if (loopNode.getLoopType() == LoopType.WHILE || loopNode.getLoopType() == LoopType.REPEAT_UNTIL) {
+            if (loopNode.getCondition() == null) {
+                issues.add(ValidationIssue.error(nodeId, basePath + ".condition", stepIndex, "condition",
+                        loopNode.getLoopType() + " loop requires a condition"));
+            } else {
+                validateConditionGroup(loopNode.getCondition(), basePath + ".condition", "loop", nodeId, stepIndex, knownObjects, issues, 0);
+            }
+        } else if (loopNode.getLoopType() == LoopType.FOR_EACH) {
+            if (loopNode.getCollectionVariable() == null || loopNode.getCollectionVariable().isBlank()) {
+                issues.add(ValidationIssue.error(nodeId, basePath + ".collectionVariable", stepIndex, "collectionVariable",
+                        "FOR_EACH loop requires a collectionVariable"));
+            }
+            if (loopNode.getItemVariable() == null || loopNode.getItemVariable().isBlank()) {
+                issues.add(ValidationIssue.error(nodeId, basePath + ".itemVariable", stepIndex, "itemVariable",
+                        "FOR_EACH loop requires an itemVariable"));
+            } else if (!loopNode.getItemVariable().trim().matches("[a-zA-Z_][a-zA-Z0-9_]*")) {
+                issues.add(ValidationIssue.error(nodeId, basePath + ".itemVariable", stepIndex, "itemVariable",
+                        "itemVariable must be a valid identifier"));
+            }
+            if (loopNode.getIndexVariable() != null && !loopNode.getIndexVariable().isBlank()
+                    && !loopNode.getIndexVariable().trim().matches("[a-zA-Z_][a-zA-Z0-9_]*")) {
+                issues.add(ValidationIssue.error(nodeId, basePath + ".indexVariable", stepIndex, "indexVariable",
+                        "indexVariable must be a valid identifier"));
+            }
+        } else if (loopNode.getLoopType() == LoopType.FOR_COUNT) {
+            if (loopNode.getCount() == null || loopNode.getCount() < 0) {
+                issues.add(ValidationIssue.error(nodeId, basePath + ".count", stepIndex, "count",
+                        "FOR_COUNT loop requires a non-negative count"));
+            }
+        }
+        if (loopNode.getBodyNodes() == null || loopNode.getBodyNodes().isEmpty()) {
+            issues.add(ValidationIssue.error(nodeId, basePath + ".bodyNodes", stepIndex, "bodyNodes",
+                    "LoopNode must contain at least one body step"));
+        }
+    }
+
+    private void validateLoopControlNode(
+            LoopControlNode loopControlNode,
+            TestNodeTreeWalker.WalkedNode walked,
+            int stepIndex,
+            List<ValidationIssue> issues
+    ) {
+        String nodeId = loopControlNode.getId();
+        String basePath = walked.path();
+        if (loopControlNode.getControlType() == null) {
+            issues.add(ValidationIssue.error(nodeId, basePath + ".controlType", stepIndex, "controlType",
+                    "LoopControlNode requires controlType (BREAK or CONTINUE)"));
+        }
+        if (!basePath.contains(".bodyNodes[")) {
+            issues.add(ValidationIssue.error(nodeId, basePath, stepIndex, "nodeType",
+                    "BREAK/CONTINUE (LOOP_CONTROL) can only appear inside an enclosing LoopNode"));
+        }
+    }
+
+    private void validateCallComponentNode(
+            CallComponentNode callNode,
+            TestNodeTreeWalker.WalkedNode walked,
+            int stepIndex,
+            Map<String, FlowComponent> componentsById,
+            List<ValidationIssue> issues
+    ) {
+        String nodeId = callNode.getId();
+        String basePath = walked.path();
+        String compId = callNode.getComponentId();
+        if (compId == null || compId.isBlank()) {
+            issues.add(ValidationIssue.error(nodeId, basePath + ".componentId", stepIndex, "componentId",
+                    "CallComponentNode requires a componentId"));
+            return;
+        }
+        if (componentsById != null) {
+            FlowComponent comp = componentsById.get(compId);
+            if (comp == null) {
+                issues.add(ValidationIssue.error(nodeId, basePath + ".componentId", stepIndex, "componentId",
+                        "Referenced reusable component does not exist: " + compId));
+                return;
+            }
+            Map<String, ComponentParameterDefinition> declaredInputs = new LinkedHashMap<>();
+            for (ComponentParameterDefinition p : comp.getInputParameters()) {
+                if (p != null && p.getName() != null && !p.getName().isBlank()) {
+                    declaredInputs.put(p.getName().trim(), p);
+                }
+            }
+            Map<String, Object> rawIn = callNode.getInputBindings();
+            if (!declaredInputs.isEmpty()) {
+                for (String key : rawIn.keySet()) {
+                    if (!declaredInputs.containsKey(key)) {
+                        issues.add(ValidationIssue.error(nodeId, basePath + ".inputBindings." + key, stepIndex, "inputBindings",
+                                "Unknown input argument '" + key + "' for component '" + comp.getName() + "'"));
+                    }
+                }
+                for (ComponentParameterDefinition p : declaredInputs.values()) {
+                    Object provided = rawIn.get(p.getName());
+                    boolean missingVal = provided == null || String.valueOf(provided).isBlank();
+                    boolean hasDefault = p.getDefaultValue() != null && !p.getDefaultValue().isBlank();
+                    if (p.isRequired() && missingVal && !hasDefault) {
+                        issues.add(ValidationIssue.error(nodeId, basePath + ".inputBindings." + p.getName(), stepIndex, "inputBindings",
+                                "Missing required input parameter '" + p.getName() + "' for component '" + comp.getName() + "'"));
+                    }
+                }
+            }
+            if (!callNode.getOutputBindings().isEmpty() && !comp.getOutputParameters().isEmpty()) {
+                Set<String> declaredOut = new HashSet<>();
+                for (ComponentParameterDefinition p : comp.getOutputParameters()) {
+                    if (p != null && p.getName() != null) declaredOut.add(p.getName().trim());
+                }
+                for (String key : callNode.getOutputBindings().keySet()) {
+                    if (!declaredOut.contains(key)) {
+                        issues.add(ValidationIssue.error(nodeId, basePath + ".outputBindings." + key, stepIndex, "outputBindings",
+                                "Unknown output parameter '" + key + "' for component '" + comp.getName() + "'"));
+                    }
+                }
+            }
+        }
+    }
+
+    public boolean referencesObjectId(List<TestNode> nodes, String objectId) {
+        if (nodes == null || objectId == null || objectId.isBlank()) return false;
+        for (TestNodeTreeWalker.WalkedNode walked : TestNodeTreeWalker.collectAllNodes(nodes)) {
+            TestNode node = walked.node();
+            if (node instanceof ActionNode a) {
+                if (objectId.equals(a.getObjectId())) return true;
+                if (a.getParameters() != null) {
+                    Object t = a.getParameters().get("triggerObjectId");
+                    Object o = a.getParameters().get("optionObjectId");
+                    if ((t != null && objectId.equals(t.toString())) || (o != null && objectId.equals(o.toString()))) {
+                        return true;
+                    }
+                }
+            } else if (node instanceof VariableNode v && objectId.equals(v.getObjectId())) {
+                return true;
+            } else if (node instanceof ConditionalNode c) {
+                for (ConditionalBranch b : c.getBranches()) {
+                    if (b != null && conditionReferencesObject(b.getCondition(), objectId)) return true;
+                }
+            } else if (node instanceof WaitNode w && conditionReferencesObject(w.getCondition(), objectId)) {
+                return true;
+            } else if (node instanceof LoopNode l && conditionReferencesObject(l.getCondition(), objectId)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private boolean conditionReferencesObject(ConditionGroup group, String objectId) {
+        if (group == null) return false;
+        for (ConditionClause c : group.getClauses()) {
+            if (c != null && objectId.equals(c.getObjectId())) return true;
+        }
+        for (ConditionGroup nested : group.getNestedGroups()) {
+            if (conditionReferencesObject(nested, objectId)) return true;
+        }
+        return false;
     }
 }

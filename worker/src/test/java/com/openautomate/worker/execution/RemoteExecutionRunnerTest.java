@@ -2,6 +2,7 @@ package com.openautomate.worker.execution;
 
 import com.openautomate.dto.grid.*;
 import com.openautomate.model.ActionType;
+import com.openautomate.model.flow.ActionNode;
 import com.openautomate.model.execution.DownloadArtifact;
 import com.openautomate.model.execution.StepExecutionResult;
 import com.openautomate.model.execution.StepExecutionStatus;
@@ -129,7 +130,7 @@ class RemoteExecutionRunnerTest {
         ExecutionAssignmentPackage.TestCasePayloadDto tc = new ExecutionAssignmentPackage.TestCasePayloadDto();
         tc.setId("tc-1");
         tc.setName("TC 1");
-        tc.setSteps(List.of());
+        tc.setNodes(List.of());
         pkg.setTestCase(tc);
 
         ExecutionAssignmentPackage.ExecutionConfigurationDto cfg = new ExecutionAssignmentPackage.ExecutionConfigurationDto();
@@ -169,22 +170,14 @@ class RemoteExecutionRunnerTest {
         cfg.setTimeoutMs(5000);
         pkg.setExecutionConfiguration(cfg);
 
-        ExecutionAssignmentPackage.TestStepPayloadDto step1 = new ExecutionAssignmentPackage.TestStepPayloadDto();
-        step1.setId("step-1");
-        step1.setName("Open Home");
-        step1.setAction("OPEN_URL");
-        step1.setTargetUrl("about:blank");
-
-        ExecutionAssignmentPackage.TestStepPayloadDto step2 = new ExecutionAssignmentPackage.TestStepPayloadDto();
-        step2.setId("step-2");
-        step2.setName("Click Login");
-        step2.setAction("CLICK");
-        step2.setTargetObjectId("obj-login");
+        ActionNode step1 = new ActionNode("step-1", "Open Home", ActionType.OPEN_URL, null,
+                Map.of("url", "about:blank"));
+        ActionNode step2 = new ActionNode("step-2", "Click Login", ActionType.CLICK, "obj-login", Map.of());
 
         ExecutionAssignmentPackage.TestCasePayloadDto tc = new ExecutionAssignmentPackage.TestCasePayloadDto();
         tc.setId("tc-1");
         tc.setName("Simple Test Case");
-        tc.setSteps(List.of(step1, step2));
+        tc.setNodes(List.of(step1, step2));
         pkg.setTestCase(tc);
 
         // Object repository mapping
@@ -225,15 +218,23 @@ class RemoteExecutionRunnerTest {
 
         assertThat(finishedRan.get()).isTrue();
 
-        // Verify progress called twice (once per step)
+        // Verify progress called 4 times (RUNNING rev 1 then PASSED rev 2 for each of the 2 invocations)
         ArgumentCaptor<AssignmentProgressRequestDto> progCaptor = ArgumentCaptor.forClass(AssignmentProgressRequestDto.class);
-        verify(client, times(2)).reportAssignmentProgress(eq("assign-success-1"), progCaptor.capture());
+        verify(client, times(4)).reportAssignmentProgress(eq("assign-success-1"), progCaptor.capture());
 
         List<AssignmentProgressRequestDto> capturedProgress = progCaptor.getAllValues();
         assertThat(capturedProgress.get(0).getStepIndex()).isEqualTo(1);
-        assertThat(capturedProgress.get(0).getStatus()).isEqualTo("PASSED");
-        assertThat(capturedProgress.get(1).getStepIndex()).isEqualTo(2);
+        assertThat(capturedProgress.get(0).getStatus()).isEqualTo("RUNNING");
+        assertThat(capturedProgress.get(0).getInvocationRevision()).isEqualTo(1L);
+        assertThat(capturedProgress.get(1).getStepIndex()).isEqualTo(1);
         assertThat(capturedProgress.get(1).getStatus()).isEqualTo("PASSED");
+        assertThat(capturedProgress.get(1).getInvocationRevision()).isEqualTo(2L);
+        assertThat(capturedProgress.get(2).getStepIndex()).isEqualTo(2);
+        assertThat(capturedProgress.get(2).getStatus()).isEqualTo("RUNNING");
+        assertThat(capturedProgress.get(2).getInvocationRevision()).isEqualTo(1L);
+        assertThat(capturedProgress.get(3).getStepIndex()).isEqualTo(2);
+        assertThat(capturedProgress.get(3).getStatus()).isEqualTo("PASSED");
+        assertThat(capturedProgress.get(3).getInvocationRevision()).isEqualTo(2L);
 
         // Verify complete called once with PASSED
         ArgumentCaptor<AssignmentCompleteRequestDto> compCaptor = ArgumentCaptor.forClass(AssignmentCompleteRequestDto.class);
@@ -260,21 +261,12 @@ class RemoteExecutionRunnerTest {
         cfg.setHeadless(true);
         pkg.setExecutionConfiguration(cfg);
 
-        ExecutionAssignmentPackage.TestStepPayloadDto step1 = new ExecutionAssignmentPackage.TestStepPayloadDto();
-        step1.setId("step-1");
-        step1.setName("Step 1");
-        step1.setAction("OPEN_URL");
-        step1.setTargetUrl("about:blank");
-
-        ExecutionAssignmentPackage.TestStepPayloadDto step2 = new ExecutionAssignmentPackage.TestStepPayloadDto();
-        step2.setId("step-2");
-        step2.setName("Step 2");
-        step2.setAction("OPEN_URL");
-        step2.setTargetUrl("about:blank");
+        ActionNode step1 = new ActionNode("step-1", "Step 1", ActionType.OPEN_URL, null, Map.of("url", "about:blank"));
+        ActionNode step2 = new ActionNode("step-2", "Step 2", ActionType.OPEN_URL, null, Map.of("url", "about:blank"));
 
         ExecutionAssignmentPackage.TestCasePayloadDto tc = new ExecutionAssignmentPackage.TestCasePayloadDto();
         tc.setId("tc-1");
-        tc.setSteps(List.of(step1, step2));
+        tc.setNodes(List.of(step1, step2));
         pkg.setTestCase(tc);
 
         ActiveAssignmentContext context = new ActiveAssignmentContext(
@@ -315,21 +307,12 @@ class RemoteExecutionRunnerTest {
         cfg.setHeadless(true);
         pkg.setExecutionConfiguration(cfg);
 
-        ExecutionAssignmentPackage.TestStepPayloadDto step1 = new ExecutionAssignmentPackage.TestStepPayloadDto();
-        step1.setId("step-1");
-        step1.setName("Step 1");
-        step1.setAction("OPEN_URL");
-        step1.setTargetUrl("about:blank");
-
-        ExecutionAssignmentPackage.TestStepPayloadDto step2 = new ExecutionAssignmentPackage.TestStepPayloadDto();
-        step2.setId("step-2");
-        step2.setName("Step 2");
-        step2.setAction("OPEN_URL");
-        step2.setTargetUrl("about:blank");
+        ActionNode step1 = new ActionNode("step-1", "Step 1", ActionType.OPEN_URL, null, Map.of("url", "about:blank"));
+        ActionNode step2 = new ActionNode("step-2", "Step 2", ActionType.OPEN_URL, null, Map.of("url", "about:blank"));
 
         ExecutionAssignmentPackage.TestCasePayloadDto tc = new ExecutionAssignmentPackage.TestCasePayloadDto();
         tc.setId("tc-1");
-        tc.setSteps(List.of(step1, step2));
+        tc.setNodes(List.of(step1, step2));
         pkg.setTestCase(tc);
 
         ActiveAssignmentContext context = new ActiveAssignmentContext(
@@ -376,18 +359,12 @@ class RemoteExecutionRunnerTest {
         cfg.setHeadless(true);
         pkg.setExecutionConfiguration(cfg);
 
-        ExecutionAssignmentPackage.TestStepPayloadDto step1 = new ExecutionAssignmentPackage.TestStepPayloadDto();
-        step1.setId("step-1");
-        step1.setName("Select Custom Option");
-        step1.setAction("SELECT_CUSTOM_OPTION");
-        step1.setParameters(Map.of(
-                "triggerObjectId", "obj-trig-1",
-                "optionObjectId", "obj-opt-1"
-        ));
+        ActionNode step1 = new ActionNode("step-1", "Select Custom Option", ActionType.SELECT_CUSTOM_OPTION, null,
+                Map.of("triggerObjectId", "obj-trig-1", "optionObjectId", "obj-opt-1"));
 
         ExecutionAssignmentPackage.TestCasePayloadDto tc = new ExecutionAssignmentPackage.TestCasePayloadDto();
         tc.setId("tc-custom-1");
-        tc.setSteps(List.of(step1));
+        tc.setNodes(List.of(step1));
         pkg.setTestCase(tc);
 
         // Map both trigger and option objects in testObjects payload
@@ -446,15 +423,11 @@ class RemoteExecutionRunnerTest {
         cfg.setHeadless(true);
         pkg.setExecutionConfiguration(cfg);
 
-        ExecutionAssignmentPackage.TestStepPayloadDto step1 = new ExecutionAssignmentPackage.TestStepPayloadDto();
-        step1.setId("step-dl-1");
-        step1.setName("Download Report");
-        step1.setAction("DOWNLOAD_FILE");
-        step1.setParameters(Map.of());
+        ActionNode step1 = new ActionNode("step-dl-1", "Download Report", ActionType.DOWNLOAD_FILE, null, Map.of());
 
         ExecutionAssignmentPackage.TestCasePayloadDto tc = new ExecutionAssignmentPackage.TestCasePayloadDto();
         tc.setId("tc-dl-1");
-        tc.setSteps(List.of(step1));
+        tc.setNodes(List.of(step1));
         pkg.setTestCase(tc);
 
         ActiveAssignmentContext context = new ActiveAssignmentContext(
@@ -516,15 +489,12 @@ class RemoteExecutionRunnerTest {
         cfg.setCaptureConsoleLogs(true);
         pkg.setExecutionConfiguration(cfg);
 
-        ExecutionAssignmentPackage.TestStepPayloadDto step1 = new ExecutionAssignmentPackage.TestStepPayloadDto();
-        step1.setId("step-vid-1");
-        step1.setName("Open Target Page");
-        step1.setAction("OPEN_URL");
-        step1.setParameters(Map.of("url", "about:blank"));
+        ActionNode step1 = new ActionNode("step-vid-1", "Open Target Page", ActionType.OPEN_URL, null,
+                Map.of("url", "about:blank"));
 
         ExecutionAssignmentPackage.TestCasePayloadDto tc = new ExecutionAssignmentPackage.TestCasePayloadDto();
         tc.setId("tc-vid-1");
-        tc.setSteps(List.of(step1));
+        tc.setNodes(List.of(step1));
         pkg.setTestCase(tc);
 
         ActiveAssignmentContext context = new ActiveAssignmentContext(
@@ -606,15 +576,11 @@ class RemoteExecutionRunnerTest {
         cfg.setRecordVideo(true);
         pkg.setExecutionConfiguration(cfg);
 
-        ExecutionAssignmentPackage.TestStepPayloadDto step1 = new ExecutionAssignmentPackage.TestStepPayloadDto();
-        step1.setId("step-vid-1");
-        step1.setName("Passing Step");
-        step1.setAction("CLICK");
-        step1.setParameters(Map.of());
+        ActionNode step1 = new ActionNode("step-vid-1", "Passing Step", ActionType.CLICK, null, Map.of());
 
         ExecutionAssignmentPackage.TestCasePayloadDto tc = new ExecutionAssignmentPackage.TestCasePayloadDto();
         tc.setId("tc-vid-2");
-        tc.setSteps(List.of(step1));
+        tc.setNodes(List.of(step1));
         pkg.setTestCase(tc);
 
         ActiveAssignmentContext context = new ActiveAssignmentContext(
@@ -669,15 +635,11 @@ class RemoteExecutionRunnerTest {
         cfg.setRecordVideo(true);
         pkg.setExecutionConfiguration(cfg);
 
-        ExecutionAssignmentPackage.TestStepPayloadDto step1 = new ExecutionAssignmentPackage.TestStepPayloadDto();
-        step1.setId("step-vid-1");
-        step1.setName("Failing Step");
-        step1.setAction("CLICK");
-        step1.setParameters(Map.of());
+        ActionNode step1 = new ActionNode("step-vid-1", "Failing Step", ActionType.CLICK, null, Map.of());
 
         ExecutionAssignmentPackage.TestCasePayloadDto tc = new ExecutionAssignmentPackage.TestCasePayloadDto();
         tc.setId("tc-vid-3");
-        tc.setSteps(List.of(step1));
+        tc.setNodes(List.of(step1));
         pkg.setTestCase(tc);
 
         ActiveAssignmentContext context = new ActiveAssignmentContext(
@@ -736,15 +698,11 @@ class RemoteExecutionRunnerTest {
         cfg.setRecordVideo(true);
         pkg.setExecutionConfiguration(cfg);
 
-        ExecutionAssignmentPackage.TestStepPayloadDto step1 = new ExecutionAssignmentPackage.TestStepPayloadDto();
-        step1.setId("step-1");
-        step1.setName("Step 1");
-        step1.setAction("OPEN_URL");
-        step1.setParameters(Map.of("url", "about:blank"));
+        ActionNode step1 = new ActionNode("step-1", "Step 1", ActionType.OPEN_URL, null, Map.of("url", "about:blank"));
 
         ExecutionAssignmentPackage.TestCasePayloadDto tc = new ExecutionAssignmentPackage.TestCasePayloadDto();
         tc.setId("tc-fence");
-        tc.setSteps(List.of(step1));
+        tc.setNodes(List.of(step1));
         pkg.setTestCase(tc);
 
         ActiveAssignmentContext context = new ActiveAssignmentContext(

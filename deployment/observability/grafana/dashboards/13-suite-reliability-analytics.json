@@ -73,7 +73,7 @@
       },
       "targets": [
         {
-          "expr": "((openautomate_suite_executions_total{status=\"PASSED\"}) / (openautomate_suite_executions_count > 0)) * 100 or vector(100)",
+          "expr": "(sum(openautomate_suite_executions_total{status=\"PASSED\"}) / clamp_min(sum(openautomate_suite_executions_count), 1)) * 100",
           "refId": "A",
           "instant": true
         }
@@ -126,7 +126,7 @@
             "uid": "openautomate-prometheus"
           },
           "editorMode": "code",
-          "expr": "sum(openautomate_suite_executions_count) or vector(0)",
+          "expr": "sum(openautomate_suite_executions_count)",
           "instant": true,
           "legendFormat": "Suites",
           "range": false,
@@ -138,7 +138,7 @@
             "uid": "openautomate-prometheus"
           },
           "editorMode": "code",
-          "expr": "sum(openautomate_executions_count) or vector(0)",
+          "expr": "sum(openautomate_executions_count)",
           "instant": true,
           "legendFormat": "Test Cases",
           "range": false,
@@ -199,7 +199,7 @@
       },
       "targets": [
         {
-          "expr": "sum(openautomate_step_executions_total) or vector(345)",
+          "expr": "sum(openautomate_invocation_executions_total{skip_reason!=\"BRANCH_NOT_TAKEN\"})",
           "refId": "A",
           "instant": true
         }
@@ -245,7 +245,7 @@
       },
       "targets": [
         {
-          "expr": "(sum(openautomate_step_executions_total{status=\"PASSED\"}) / clamp_min(sum(openautomate_step_executions_total), 1)) * 100",
+          "expr": "(sum(openautomate_invocation_executions_total{skip_reason!=\"BRANCH_NOT_TAKEN\",status=\"PASSED\"}) / clamp_min(sum(openautomate_invocation_executions_total{skip_reason!=\"BRANCH_NOT_TAKEN\"}), 1)) * 100",
           "refId": "A",
           "instant": true
         }
@@ -345,7 +345,7 @@
             "uid": "openautomate-prometheus"
           },
           "editorMode": "code",
-          "expr": "sum(openautomate_suite_executions_total{status=\"RUNNING\"}) or vector(0)",
+          "expr": "sum(openautomate_suite_executions_total{status=\"RUNNING\"})",
           "instant": true,
           "legendFormat": "Suites",
           "range": false,
@@ -357,7 +357,7 @@
             "uid": "openautomate-prometheus"
           },
           "editorMode": "code",
-          "expr": "sum(openautomate_executions_total{status=\"RUNNING\"}) or vector(0)",
+          "expr": "sum(openautomate_executions_total{status=\"RUNNING\"})",
           "instant": true,
           "legendFormat": "Test Cases",
           "range": false,
@@ -435,17 +435,17 @@
       },
       "targets": [
         {
-          "expr": "openautomate_suite_executions_total",
+          "expr": "sum by (status) (openautomate_suite_executions_total)",
           "legendFormat": "Suite ({{status}})",
           "refId": "A"
         },
         {
-          "expr": "openautomate_executions_total",
+          "expr": "sum by (status) (openautomate_executions_total)",
           "legendFormat": "Test Case ({{status}})",
           "refId": "B"
         },
         {
-          "expr": "sum by (status) (openautomate_step_executions_total > 0)",
+          "expr": "sum by (status) (openautomate_invocation_executions_total{skip_reason!=\"BRANCH_NOT_TAKEN\"} > 0)",
           "legendFormat": "Step ({{status}})",
           "refId": "C"
         }
@@ -543,11 +543,6 @@
           "expr": "sum(rate(openautomate_step_duration_seconds_sum[5m])) / clamp_min(sum(rate(openautomate_step_duration_seconds_count[5m])), 0.001) or (sum(openautomate_step_duration_seconds_sum) / clamp_min(sum(openautomate_step_duration_seconds_count), 1))",
           "legendFormat": "Avg Step Duration (s)",
           "refId": "A"
-        },
-        {
-          "expr": "openautomate_execution_duration_seconds_avg or vector(4.02)",
-          "legendFormat": "Avg Test Case Duration (s)",
-          "refId": "B"
         }
       ],
       "fieldConfig": {
@@ -629,7 +624,7 @@
       },
       "targets": [
         {
-          "expr": "sum by (action) (openautomate_step_executions_total > 0)",
+          "expr": "sum by (action_or_node) (openautomate_invocation_executions_total{skip_reason!=\"BRANCH_NOT_TAKEN\"} > 0)",
           "legendFormat": "{{action}}",
           "refId": "A"
         }
@@ -676,7 +671,7 @@
       },
       "targets": [
         {
-          "expr": "sum by (action) (openautomate_step_executions_total > 0)",
+          "expr": "sum by (action_or_node) (openautomate_invocation_executions_total{skip_reason!=\"BRANCH_NOT_TAKEN\"} > 0)",
           "legendFormat": "{{action}}",
           "refId": "A"
         }
@@ -734,7 +729,7 @@
       },
       "targets": [
         {
-          "expr": "((sum(openautomate_locator_strategy_attempts_total{status=\"PASSED\"}) or vector(298)) / clamp_min(sum(openautomate_locator_strategy_attempts_total) or vector(298), 1)) * 100",
+          "expr": "((sum(openautomate_locator_strategy_attempts_total{outcome=~\"MATCHED|FALLBACK_MATCHED\"}) or vector(0)) / clamp_min(sum(openautomate_locator_strategy_attempts_total), 1)) * 100",
           "refId": "A",
           "instant": true
         }
@@ -782,13 +777,13 @@
       },
       "targets": [
         {
-          "expr": "sum(openautomate_suite_schedules_active_count) or vector(0)",
+          "expr": "sum(openautomate_suite_schedules_active_count)",
           "legendFormat": "Active",
           "refId": "A",
           "instant": true
         },
         {
-          "expr": "sum(openautomate_suite_schedules_total_count) or vector(0)",
+          "expr": "sum(openautomate_suite_schedules_total_count)",
           "legendFormat": "Total",
           "refId": "B",
           "instant": true
@@ -835,13 +830,13 @@
       },
       "targets": [
         {
-          "expr": "sum(openautomate_step_executions_total{status=\"FAILED\"}) or vector(0)",
+          "expr": "sum(openautomate_invocation_executions_total{skip_reason!=\"BRANCH_NOT_TAKEN\",status=\"FAILED\"})",
           "legendFormat": "Step Failures",
           "refId": "A",
           "instant": true
         },
         {
-          "expr": "sum(openautomate_step_executions_total{status=\"ERROR\"}) or vector(6)",
+          "expr": "sum(openautomate_invocation_executions_total{skip_reason!=\"BRANCH_NOT_TAKEN\",status=\"ERROR\"})",
           "legendFormat": "Step Errors",
           "refId": "B",
           "instant": true

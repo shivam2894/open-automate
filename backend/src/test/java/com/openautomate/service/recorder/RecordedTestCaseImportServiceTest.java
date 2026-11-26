@@ -336,7 +336,7 @@ class RecordedTestCaseImportServiceTest {
                 // step2 (SUBMIT) should be omitted, yielding 1 step
                 assertThat(outcome.response().getImportedStepCount()).isEqualTo(1);
                 assertThat(outcome.response().getOmittedStepCount()).isEqualTo(1);
-                assertThat(outcome.response().getTestCase().getSteps().get(0).getAction()).isEqualTo(ActionType.CLICK);
+                assertThat(((com.openautomate.model.flow.ActionNode) outcome.response().getTestCase().getNodes().get(0)).getAction()).isEqualTo(ActionType.CLICK);
         }
 
         @Test
@@ -354,9 +354,9 @@ class RecordedTestCaseImportServiceTest {
                 var outcome = importService.importRecording(projectId, req);
 
                 assertThat(outcome.response().getImportedStepCount()).isEqualTo(1);
-                assertThat(outcome.response().getTestCase().getSteps().get(0).getAction())
+                assertThat(((com.openautomate.model.flow.ActionNode) outcome.response().getTestCase().getNodes().get(0)).getAction())
                                 .isEqualTo(ActionType.PRESS_KEY);
-                assertThat(outcome.response().getTestCase().getSteps().get(0).getParameters().get("key"))
+                assertThat(((com.openautomate.model.flow.ActionNode) outcome.response().getTestCase().getNodes().get(0)).getParameters().get("key"))
                                 .isEqualTo("Enter");
         }
 
@@ -379,7 +379,7 @@ class RecordedTestCaseImportServiceTest {
                 var outcome = importService.importRecording(projectId, req);
 
                 assertThat(outcome.response().getImportedStepCount()).isEqualTo(1);
-                var step = outcome.response().getTestCase().getSteps().get(0);
+                var step = ((com.openautomate.model.flow.ActionNode) outcome.response().getTestCase().getNodes().get(0));
                 assertThat(step.getAction()).isEqualTo(ActionType.SELECT_OPTION);
                 assertThat(step.getParameters().get("optionValue")).isEqualTo("us");
                 assertThat(step.getParameters().get("optionLabel")).isEqualTo("United States");
@@ -742,9 +742,9 @@ class RecordedTestCaseImportServiceTest {
 
                 var outcome = importService.importRecording(projectId, req);
                 var testCase = outcome.response().getTestCase();
-                assertThat(testCase.getSteps()).hasSize(1);
+                assertThat(testCase.getNodes()).hasSize(1);
 
-                var step = testCase.getSteps().get(0);
+                var step = (com.openautomate.model.flow.ActionNode) testCase.getNodes().get(0);
                 assertThat(step.getAction()).isEqualTo(ActionType.SET_TEXT);
                 assertThat(step.getParameters()).containsKey("text");
                 assertThat(step.getParameters().get("text")).isEqualTo("");
@@ -770,8 +770,8 @@ class RecordedTestCaseImportServiceTest {
                 var outcome = importService.importRecording(projectId, req);
                 var testCase = outcome.response().getTestCase();
                 // Redundant OPEN_URL step must be discarded, leaving only the CLICK step
-                assertThat(testCase.getSteps()).hasSize(1);
-                assertThat(testCase.getSteps().get(0).getAction()).isEqualTo(ActionType.CLICK);
+                assertThat(testCase.getNodes()).hasSize(1);
+                assertThat(((com.openautomate.model.flow.ActionNode) testCase.getNodes().get(0)).getAction()).isEqualTo(ActionType.CLICK);
         }
 
         @Test
@@ -793,15 +793,15 @@ class RecordedTestCaseImportServiceTest {
 
                 var outcome = importService.importRecording(projectId, req);
                 var testCase = outcome.response().getTestCase();
-                assertThat(testCase.getSteps()).hasSize(2);
+                assertThat(testCase.getNodes()).hasSize(2);
 
                 // Username retains actual value
-                assertThat(testCase.getSteps().get(0).getAction()).isEqualTo(ActionType.SET_TEXT);
-                assertThat(testCase.getSteps().get(0).getParameters().get("text")).isEqualTo("standard_user");
+                assertThat(((com.openautomate.model.flow.ActionNode) testCase.getNodes().get(0)).getAction()).isEqualTo(ActionType.SET_TEXT);
+                assertThat(((com.openautomate.model.flow.ActionNode) testCase.getNodes().get(0)).getParameters().get("text")).isEqualTo("standard_user");
 
                 // Password is fully redacted to empty string
-                assertThat(testCase.getSteps().get(1).getAction()).isEqualTo(ActionType.SET_TEXT);
-                assertThat(testCase.getSteps().get(1).getParameters().get("text")).isEqualTo("");
+                assertThat(((com.openautomate.model.flow.ActionNode) testCase.getNodes().get(1)).getAction()).isEqualTo(ActionType.SET_TEXT);
+                assertThat(((com.openautomate.model.flow.ActionNode) testCase.getNodes().get(1)).getParameters().get("text")).isEqualTo("");
         }
 
         @Test
@@ -877,8 +877,8 @@ class RecordedTestCaseImportServiceTest {
 
                 // Exactly 9 meaningful user actions must survive (12 steps - 3 redundant
                 // OPEN_URLs = 9 steps)
-                assertThat(testCase.getSteps()).hasSize(9);
-                List<ActionType> actions = testCase.getSteps().stream().map(s -> s.getAction()).toList();
+                assertThat(testCase.getNodes()).hasSize(9);
+                List<ActionType> actions = testCase.getNodes().stream().map(s -> ((com.openautomate.model.flow.ActionNode) s).getAction()).toList();
                 assertThat(actions).containsExactly(
                                 ActionType.OPEN_URL,
                                 ActionType.SET_TEXT,
@@ -891,10 +891,10 @@ class RecordedTestCaseImportServiceTest {
                                 ActionType.CLICK);
 
                 // Password must be redacted to empty string
-                assertThat(testCase.getSteps().get(2).getParameters().get("text")).isEqualTo("");
+                assertThat(((com.openautomate.model.flow.ActionNode) testCase.getNodes().get(2)).getParameters().get("text")).isEqualTo("");
 
                 // Username must retain actual value
-                assertThat(testCase.getSteps().get(1).getParameters().get("text")).isEqualTo("standard_user");
+                assertThat(((com.openautomate.model.flow.ActionNode) testCase.getNodes().get(1)).getParameters().get("text")).isEqualTo("standard_user");
 
                 // Secret password must never exist in the test case YAML
                 Path testCaseFile = tempDir.resolve("tests/" + testCase.getId() + ".yaml");
@@ -978,17 +978,17 @@ class RecordedTestCaseImportServiceTest {
                 var testCase = outcome.response().getTestCase();
                 assertThat(testCase.getName()).isEqualTo("Phase 1 Recorded Flow");
                 // The chkClick step should be deduplicated away, so 7 steps remain instead of 8
-                assertThat(testCase.getSteps()).hasSize(7);
-                assertThat(testCase.getSteps().get(0).getAction()).isEqualTo(ActionType.CHECK);
-                assertThat(testCase.getSteps().get(1).getAction()).isEqualTo(ActionType.SELECT_OPTION);
-                assertThat(testCase.getSteps().get(2).getAction()).isEqualTo(ActionType.SELECT_RADIO);
-                assertThat(testCase.getSteps().get(3).getAction()).isEqualTo(ActionType.SET_RANGE_VALUE);
-                assertThat(testCase.getSteps().get(4).getAction()).isEqualTo(ActionType.SET_COLOR);
-                assertThat(testCase.getSteps().get(5).getAction()).isEqualTo(ActionType.SET_DATE_TIME);
-                assertThat(testCase.getSteps().get(6).getAction()).isEqualTo(ActionType.SELECT_CUSTOM_OPTION);
+                assertThat(testCase.getNodes()).hasSize(7);
+                assertThat(((com.openautomate.model.flow.ActionNode) testCase.getNodes().get(0)).getAction()).isEqualTo(ActionType.CHECK);
+                assertThat(((com.openautomate.model.flow.ActionNode) testCase.getNodes().get(1)).getAction()).isEqualTo(ActionType.SELECT_OPTION);
+                assertThat(((com.openautomate.model.flow.ActionNode) testCase.getNodes().get(2)).getAction()).isEqualTo(ActionType.SELECT_RADIO);
+                assertThat(((com.openautomate.model.flow.ActionNode) testCase.getNodes().get(3)).getAction()).isEqualTo(ActionType.SET_RANGE_VALUE);
+                assertThat(((com.openautomate.model.flow.ActionNode) testCase.getNodes().get(4)).getAction()).isEqualTo(ActionType.SET_COLOR);
+                assertThat(((com.openautomate.model.flow.ActionNode) testCase.getNodes().get(5)).getAction()).isEqualTo(ActionType.SET_DATE_TIME);
+                assertThat(((com.openautomate.model.flow.ActionNode) testCase.getNodes().get(6)).getAction()).isEqualTo(ActionType.SELECT_CUSTOM_OPTION);
 
                 // Verify custom dropdown trigger object was registered and bound
-                var customStep = testCase.getSteps().get(6);
+                var customStep = (com.openautomate.model.flow.ActionNode) testCase.getNodes().get(6);
                 assertThat(customStep.getParameters()).containsKey("triggerObjectId");
                 String triggerObjId = (String) customStep.getParameters().get("triggerObjectId");
                 assertThat(triggerObjId).isNotBlank();
@@ -1030,16 +1030,16 @@ class RecordedTestCaseImportServiceTest {
 
                 var testCase = outcome.response().getTestCase();
                 assertThat(testCase.getName()).isEqualTo("Phase 2 Recorded Upload Flow");
-                assertThat(testCase.getSteps()).hasSize(3);
+                assertThat(testCase.getNodes()).hasSize(3);
 
                 // Verify Step 1: Clear
-                var s1 = testCase.getSteps().get(0);
+                var s1 = (com.openautomate.model.flow.ActionNode) testCase.getNodes().get(0);
                 assertThat(s1.getAction()).isEqualTo(ActionType.UPLOAD_FILE);
                 assertThat(s1.getName()).isEqualTo("Clear file selection on Clear_Upload");
                 assertThat(s1.getParameters().get("clear")).isEqualTo(true);
 
                 // Verify Step 2: Unassociated single upload with recorded filename preserved
-                var s2 = testCase.getSteps().get(1);
+                var s2 = (com.openautomate.model.flow.ActionNode) testCase.getNodes().get(1);
                 assertThat(s2.getAction()).isEqualTo(ActionType.UPLOAD_FILE);
                 assertThat(s2.getName()).isEqualTo("Upload file (candidate-resume.pdf) to Clear_Upload");
                 assertThat(s2.getParameters().get("filePath")).isEqualTo("");
@@ -1047,7 +1047,7 @@ class RecordedTestCaseImportServiceTest {
                 assertThat(s2.getParameters().get("unassociated")).isEqualTo(true);
 
                 // Verify Step 3: Unassociated multi upload
-                var s3 = testCase.getSteps().get(2);
+                var s3 = (com.openautomate.model.flow.ActionNode) testCase.getNodes().get(2);
                 assertThat(s3.getAction()).isEqualTo(ActionType.UPLOAD_FILE);
                 assertThat(s3.getParameters().get("recordedFileNames")).isNotNull();
 
@@ -1145,9 +1145,9 @@ class RecordedTestCaseImportServiceTest {
                 var testCase = outcome.response().getTestCase();
 
                 // Exactly 16 meaningful steps should survive (the 2 clicks before check/uncheck are deduplicated)
-                assertThat(testCase.getSteps()).hasSize(16);
+                assertThat(testCase.getNodes()).hasSize(16);
 
-                List<ActionType> actions = testCase.getSteps().stream().map(s -> s.getAction()).toList();
+                List<ActionType> actions = testCase.getNodes().stream().map(s -> ((com.openautomate.model.flow.ActionNode) s).getAction()).toList();
                 assertThat(actions).containsExactly(
                                 ActionType.SET_TEXT,
                                 ActionType.SET_TEXT,
@@ -1168,11 +1168,11 @@ class RecordedTestCaseImportServiceTest {
                 );
 
                 // Sensitive password value must be redacted to empty string
-                assertThat(testCase.getSteps().get(3).getParameters().get("text")).isEqualTo("");
+                assertThat(((com.openautomate.model.flow.ActionNode) testCase.getNodes().get(3)).getParameters().get("text")).isEqualTo("");
 
                 // Custom dropdown trigger objects must be registered and bound
-                assertThat(testCase.getSteps().get(7).getParameters()).containsKey("triggerObjectId");
-                assertThat(testCase.getSteps().get(8).getParameters()).containsKey("triggerObjectId");
+                assertThat(((com.openautomate.model.flow.ActionNode) testCase.getNodes().get(7)).getParameters()).containsKey("triggerObjectId");
+                assertThat(((com.openautomate.model.flow.ActionNode) testCase.getNodes().get(8)).getParameters()).containsKey("triggerObjectId");
 
                 // Verify YAML file exists on disk and is readable via TestCaseFilesystemService
                 Path yamlPath = tempDir.resolve("tests/" + testCase.getId() + ".yaml");
@@ -1184,8 +1184,8 @@ class RecordedTestCaseImportServiceTest {
                 assertThat(reloadedOpt).isPresent();
                 TestCase reloaded = reloadedOpt.get();
                 assertThat(reloaded.getName()).isEqualTo("All 16 Phase 1 Scenarios Flow");
-                assertThat(reloaded.getSteps()).hasSize(16);
-                List<ActionType> reloadedActions = reloaded.getSteps().stream().map(TestStep::getAction).toList();
+                assertThat(reloaded.getNodes()).hasSize(16);
+                List<ActionType> reloadedActions = reloaded.getNodes().stream().map(n -> ((com.openautomate.model.flow.ActionNode) n).getAction()).toList();
                 assertThat(reloadedActions).isEqualTo(actions);
         }
 
@@ -1220,25 +1220,25 @@ class RecordedTestCaseImportServiceTest {
                 var testCase = outcome.response().getTestCase();
 
                 // Assert exactly 3 steps remain (s1, s4, s5)
-                assertThat(testCase.getSteps()).hasSize(3);
+                assertThat(testCase.getNodes()).hasSize(3);
 
                 // Step 0: unrelated click preserved
-                var importedS1 = testCase.getSteps().get(0);
+                var importedS1 = (com.openautomate.model.flow.ActionNode) testCase.getNodes().get(0);
                 assertThat(importedS1.getAction()).isEqualTo(ActionType.CLICK);
                 assertThat(importedS1.getName()).contains("unrelated");
 
                 // Step 1: exactly ONE DOUBLE_CLICK exists
-                var importedDblClick = testCase.getSteps().get(1);
+                var importedDblClick = (com.openautomate.model.flow.ActionNode) testCase.getNodes().get(1);
                 assertThat(importedDblClick.getAction()).isEqualTo(ActionType.DOUBLE_CLICK);
                 assertThat(importedDblClick.getName()).containsIgnoringCase("item_card");
 
                 // Step 2: follow-up click preserved
-                var importedS5 = testCase.getSteps().get(2);
+                var importedS5 = (com.openautomate.model.flow.ActionNode) testCase.getNodes().get(2);
                 assertThat(importedS5.getAction()).isEqualTo(ActionType.CLICK);
                 assertThat(importedS5.getName()).contains("save");
 
                 // Assert no unintended CLICK remains on target element
-                long targetClicks = testCase.getSteps().stream()
+                long targetClicks = testCase.getNodes().stream().map(n -> (com.openautomate.model.flow.ActionNode) n)
                         .filter(s -> s.getAction() == ActionType.CLICK && s.getObjectId().equals(importedDblClick.getObjectId()))
                         .count();
                 assertThat(targetClicks).isEqualTo(0L);
@@ -1250,7 +1250,7 @@ class RecordedTestCaseImportServiceTest {
                 assertThat(targetObj.get().getLocators().get(0).getValue()).isEqualTo("#item-card-edit");
 
                 // Action ordering relative to surrounding steps is preserved
-                assertThat(testCase.getSteps().stream().map(s -> s.getAction()).toList())
+                assertThat(testCase.getNodes().stream().map(s -> ((com.openautomate.model.flow.ActionNode) s).getAction()).toList())
                         .containsExactly(ActionType.CLICK, ActionType.DOUBLE_CLICK, ActionType.CLICK);
         }
 
@@ -1271,8 +1271,8 @@ class RecordedTestCaseImportServiceTest {
 
                 assertThat(outcome).isNotNull();
                 var testCase = outcome.response().getTestCase();
-                assertThat(testCase.getSteps()).hasSize(1);
-                assertThat(testCase.getSteps().get(0).getAction()).isEqualTo(ActionType.CLICK);
+                assertThat(testCase.getNodes()).hasSize(1);
+                assertThat(((com.openautomate.model.flow.ActionNode) testCase.getNodes().get(0)).getAction()).isEqualTo(ActionType.CLICK);
         }
 
         @Test
@@ -1293,8 +1293,8 @@ class RecordedTestCaseImportServiceTest {
 
                 assertThat(outcome).isNotNull();
                 var testCase = outcome.response().getTestCase();
-                assertThat(testCase.getSteps()).hasSize(1);
-                var step = testCase.getSteps().get(0);
+                assertThat(testCase.getNodes()).hasSize(1);
+                var step = (com.openautomate.model.flow.ActionNode) testCase.getNodes().get(0);
                 assertThat(step.getAction()).isEqualTo(ActionType.DOUBLE_CLICK);
                 assertThat(step.getObjectId()).isNotNull();
 
@@ -1325,8 +1325,8 @@ class RecordedTestCaseImportServiceTest {
 
                 assertThat(outcome).isNotNull();
                 var testCase = outcome.response().getTestCase();
-                assertThat(testCase.getSteps()).hasSize(1);
-                var step = testCase.getSteps().get(0);
+                assertThat(testCase.getNodes()).hasSize(1);
+                var step = (com.openautomate.model.flow.ActionNode) testCase.getNodes().get(0);
                 assertThat(step.getAction()).isEqualTo(ActionType.DRAG_TO);
                 assertThat(step.getObjectId()).isNotNull();
                 assertThat(step.getParameters()).containsKey("destinationObjectId");
@@ -1348,8 +1348,8 @@ class RecordedTestCaseImportServiceTest {
                 Optional<TestCase> reloadedOpt = testCaseFilesystemService.readTestCase(tempDir, testCase.getId());
                 assertThat(reloadedOpt).isPresent();
                 TestCase reloaded = reloadedOpt.get();
-                assertThat(reloaded.getSteps().get(0).getParameters().get("destinationObjectId")).isEqualTo(destObjectId);
-                assertThat(reloaded.getSteps().get(0).getParameters().get("force")).isEqualTo(true);
+                assertThat(((com.openautomate.model.flow.ActionNode) reloaded.getNodes().get(0)).getParameters().get("destinationObjectId")).isEqualTo(destObjectId);
+                assertThat(((com.openautomate.model.flow.ActionNode) reloaded.getNodes().get(0)).getParameters().get("force")).isEqualTo(true);
         }
 
         @Test
@@ -1375,25 +1375,25 @@ class RecordedTestCaseImportServiceTest {
 
                 assertThat(outcome).isNotNull();
                 var testCase = outcome.response().getTestCase();
-                assertThat(testCase.getSteps()).hasSize(4);
+                assertThat(testCase.getNodes()).hasSize(4);
 
-                assertThat(testCase.getSteps().get(0).getAction()).isEqualTo(ActionType.RIGHT_CLICK);
-                assertThat(testCase.getSteps().get(0).getObjectId()).isNotNull();
+                assertThat(((com.openautomate.model.flow.ActionNode) testCase.getNodes().get(0)).getAction()).isEqualTo(ActionType.RIGHT_CLICK);
+                assertThat(((com.openautomate.model.flow.ActionNode) testCase.getNodes().get(0)).getObjectId()).isNotNull();
 
-                assertThat(testCase.getSteps().get(1).getAction()).isEqualTo(ActionType.HOVER);
-                assertThat(testCase.getSteps().get(1).getObjectId()).isNotNull();
+                assertThat(((com.openautomate.model.flow.ActionNode) testCase.getNodes().get(1)).getAction()).isEqualTo(ActionType.HOVER);
+                assertThat(((com.openautomate.model.flow.ActionNode) testCase.getNodes().get(1)).getObjectId()).isNotNull();
 
-                assertThat(testCase.getSteps().get(2).getAction()).isEqualTo(ActionType.PRESS_KEY);
-                assertThat(testCase.getSteps().get(2).getParameters().get("key")).isEqualTo("Control+A");
+                assertThat(((com.openautomate.model.flow.ActionNode) testCase.getNodes().get(2)).getAction()).isEqualTo(ActionType.PRESS_KEY);
+                assertThat(((com.openautomate.model.flow.ActionNode) testCase.getNodes().get(2)).getParameters().get("key")).isEqualTo("Control+A");
 
-                assertThat(testCase.getSteps().get(3).getAction()).isEqualTo(ActionType.SCROLL_PAGE);
-                assertThat(testCase.getSteps().get(3).getParameters().get("direction")).isEqualTo("DOWN");
-                assertThat(testCase.getSteps().get(3).getParameters().get("amount")).isEqualTo(400);
+                assertThat(((com.openautomate.model.flow.ActionNode) testCase.getNodes().get(3)).getAction()).isEqualTo(ActionType.SCROLL_PAGE);
+                assertThat(((com.openautomate.model.flow.ActionNode) testCase.getNodes().get(3)).getParameters().get("direction")).isEqualTo("DOWN");
+                assertThat(((com.openautomate.model.flow.ActionNode) testCase.getNodes().get(3)).getParameters().get("amount")).isEqualTo(400);
 
                 // Reload and verify
                 Optional<TestCase> reloadedOpt = testCaseFilesystemService.readTestCase(tempDir, testCase.getId());
                 assertThat(reloadedOpt).isPresent();
-                assertThat(reloadedOpt.get().getSteps()).hasSize(4);
+                assertThat(reloadedOpt.get().getNodes()).hasSize(4);
         }
 
         @Test
@@ -1457,62 +1457,62 @@ class RecordedTestCaseImportServiceTest {
                 var testCase = outcome.response().getTestCase();
 
                 // Step 1 (redundant CLICK) must be pruned by normalization, leaving 9 semantic steps
-                assertThat(testCase.getSteps()).hasSize(9);
+                assertThat(testCase.getNodes()).hasSize(9);
 
                 // Step 1 -> SELECT_COMBOBOX_OPTION
-                assertThat(testCase.getSteps().get(0).getAction()).isEqualTo(ActionType.SELECT_COMBOBOX_OPTION);
-                assertThat(testCase.getSteps().get(0).getName()).contains("Select combobox option 'Canada'");
-                assertThat(testCase.getSteps().get(0).getParameters().get("searchQuery")).isEqualTo("Canada");
-                assertThat(testCase.getSteps().get(0).getParameters().get("optionText")).isEqualTo("Canada");
-                assertThat(testCase.getSteps().get(0).getObjectId()).isNotNull();
+                assertThat(((com.openautomate.model.flow.ActionNode) testCase.getNodes().get(0)).getAction()).isEqualTo(ActionType.SELECT_COMBOBOX_OPTION);
+                assertThat(((com.openautomate.model.flow.ActionNode) testCase.getNodes().get(0)).getName()).contains("Select combobox option 'Canada'");
+                assertThat(((com.openautomate.model.flow.ActionNode) testCase.getNodes().get(0)).getParameters().get("searchQuery")).isEqualTo("Canada");
+                assertThat(((com.openautomate.model.flow.ActionNode) testCase.getNodes().get(0)).getParameters().get("optionText")).isEqualTo("Canada");
+                assertThat(((com.openautomate.model.flow.ActionNode) testCase.getNodes().get(0)).getObjectId()).isNotNull();
 
                 // Step 2 -> SET_CONTENTEDITABLE_TEXT
-                assertThat(testCase.getSteps().get(1).getAction()).isEqualTo(ActionType.SET_CONTENTEDITABLE_TEXT);
-                assertThat(testCase.getSteps().get(1).getName()).contains("Set rich text on");
-                assertThat(testCase.getSteps().get(1).getParameters().get("text")).isEqualTo("Automated Bio");
+                assertThat(((com.openautomate.model.flow.ActionNode) testCase.getNodes().get(1)).getAction()).isEqualTo(ActionType.SET_CONTENTEDITABLE_TEXT);
+                assertThat(((com.openautomate.model.flow.ActionNode) testCase.getNodes().get(1)).getName()).contains("Set rich text on");
+                assertThat(((com.openautomate.model.flow.ActionNode) testCase.getNodes().get(1)).getParameters().get("text")).isEqualTo("Automated Bio");
 
                 // Step 3 -> FORMAT_RICH_TEXT
-                assertThat(testCase.getSteps().get(2).getAction()).isEqualTo(ActionType.FORMAT_RICH_TEXT);
-                assertThat(testCase.getSteps().get(2).getName()).contains("Format rich text (bold)");
-                assertThat(testCase.getSteps().get(2).getParameters().get("command")).isEqualTo("bold");
+                assertThat(((com.openautomate.model.flow.ActionNode) testCase.getNodes().get(2)).getAction()).isEqualTo(ActionType.FORMAT_RICH_TEXT);
+                assertThat(((com.openautomate.model.flow.ActionNode) testCase.getNodes().get(2)).getName()).contains("Format rich text (bold)");
+                assertThat(((com.openautomate.model.flow.ActionNode) testCase.getNodes().get(2)).getParameters().get("command")).isEqualTo("bold");
 
                 // Step 4 -> SELECT_CALENDAR_DATE
-                assertThat(testCase.getSteps().get(3).getAction()).isEqualTo(ActionType.SELECT_CALENDAR_DATE);
-                assertThat(testCase.getSteps().get(3).getName()).contains("Select calendar date (2026-11-21)");
-                assertThat(testCase.getSteps().get(3).getParameters().get("date")).isEqualTo("2026-11-21");
+                assertThat(((com.openautomate.model.flow.ActionNode) testCase.getNodes().get(3)).getAction()).isEqualTo(ActionType.SELECT_CALENDAR_DATE);
+                assertThat(((com.openautomate.model.flow.ActionNode) testCase.getNodes().get(3)).getName()).contains("Select calendar date (2026-11-21)");
+                assertThat(((com.openautomate.model.flow.ActionNode) testCase.getNodes().get(3)).getParameters().get("date")).isEqualTo("2026-11-21");
 
                 // Step 5 -> SET_SLIDER_VALUE
-                assertThat(testCase.getSteps().get(4).getAction()).isEqualTo(ActionType.SET_SLIDER_VALUE);
-                assertThat(testCase.getSteps().get(4).getName()).contains("Set slider value to 85");
-                assertThat(testCase.getSteps().get(4).getParameters().get("targetValue")).isEqualTo(85);
-                assertThat(testCase.getSteps().get(4).getParameters().get("value")).isEqualTo(85);
+                assertThat(((com.openautomate.model.flow.ActionNode) testCase.getNodes().get(4)).getAction()).isEqualTo(ActionType.SET_SLIDER_VALUE);
+                assertThat(((com.openautomate.model.flow.ActionNode) testCase.getNodes().get(4)).getName()).contains("Set slider value to 85");
+                assertThat(((com.openautomate.model.flow.ActionNode) testCase.getNodes().get(4)).getParameters().get("targetValue")).isEqualTo(85);
+                assertThat(((com.openautomate.model.flow.ActionNode) testCase.getNodes().get(4)).getParameters().get("value")).isEqualTo(85);
 
                 // Step 6 -> INTERACT_TABLE_CELL
-                assertThat(testCase.getSteps().get(5).getAction()).isEqualTo(ActionType.INTERACT_TABLE_CELL);
-                assertThat(testCase.getSteps().get(5).getName()).contains("Interact with table cell (CLICK)");
-                assertThat(testCase.getSteps().get(5).getParameters().get("rowIndex")).isEqualTo(2);
-                assertThat(testCase.getSteps().get(5).getParameters().get("columnIndex")).isEqualTo(3);
-                assertThat(testCase.getSteps().get(5).getParameters().get("columnHeader")).isEqualTo("Price");
+                assertThat(((com.openautomate.model.flow.ActionNode) testCase.getNodes().get(5)).getAction()).isEqualTo(ActionType.INTERACT_TABLE_CELL);
+                assertThat(((com.openautomate.model.flow.ActionNode) testCase.getNodes().get(5)).getName()).contains("Interact with table cell (CLICK)");
+                assertThat(((com.openautomate.model.flow.ActionNode) testCase.getNodes().get(5)).getParameters().get("rowIndex")).isEqualTo(2);
+                assertThat(((com.openautomate.model.flow.ActionNode) testCase.getNodes().get(5)).getParameters().get("columnIndex")).isEqualTo(3);
+                assertThat(((com.openautomate.model.flow.ActionNode) testCase.getNodes().get(5)).getParameters().get("columnHeader")).isEqualTo("Price");
 
                 // Step 7 -> EXPAND_TREE_NODE
-                assertThat(testCase.getSteps().get(6).getAction()).isEqualTo(ActionType.EXPAND_TREE_NODE);
-                assertThat(testCase.getSteps().get(6).getName()).contains("Expand tree node on");
-                assertThat(testCase.getSteps().get(6).getParameters().get("desiredState")).isEqualTo("EXPAND");
+                assertThat(((com.openautomate.model.flow.ActionNode) testCase.getNodes().get(6)).getAction()).isEqualTo(ActionType.EXPAND_TREE_NODE);
+                assertThat(((com.openautomate.model.flow.ActionNode) testCase.getNodes().get(6)).getName()).contains("Expand tree node on");
+                assertThat(((com.openautomate.model.flow.ActionNode) testCase.getNodes().get(6)).getParameters().get("desiredState")).isEqualTo("EXPAND");
 
                 // Step 8 -> SELECT_TREE_NODE
-                assertThat(testCase.getSteps().get(7).getAction()).isEqualTo(ActionType.SELECT_TREE_NODE);
-                assertThat(testCase.getSteps().get(7).getName()).contains("Select tree node on");
-                assertThat(testCase.getSteps().get(7).getParameters().get("selectionMode")).isEqualTo("SINGLE");
+                assertThat(((com.openautomate.model.flow.ActionNode) testCase.getNodes().get(7)).getAction()).isEqualTo(ActionType.SELECT_TREE_NODE);
+                assertThat(((com.openautomate.model.flow.ActionNode) testCase.getNodes().get(7)).getName()).contains("Select tree node on");
+                assertThat(((com.openautomate.model.flow.ActionNode) testCase.getNodes().get(7)).getParameters().get("selectionMode")).isEqualTo("SINGLE");
 
                 // Step 9 -> SCROLL_TO_VIRTUAL_ITEM
-                assertThat(testCase.getSteps().get(8).getAction()).isEqualTo(ActionType.SCROLL_TO_VIRTUAL_ITEM);
-                assertThat(testCase.getSteps().get(8).getName()).contains("Scroll to virtual item on");
-                assertThat(testCase.getSteps().get(8).getParameters().get("targetText")).isEqualTo("Row 50");
-                assertThat(testCase.getSteps().get(8).getParameters().get("maxScrollIterations")).isEqualTo(10);
+                assertThat(((com.openautomate.model.flow.ActionNode) testCase.getNodes().get(8)).getAction()).isEqualTo(ActionType.SCROLL_TO_VIRTUAL_ITEM);
+                assertThat(((com.openautomate.model.flow.ActionNode) testCase.getNodes().get(8)).getName()).contains("Scroll to virtual item on");
+                assertThat(((com.openautomate.model.flow.ActionNode) testCase.getNodes().get(8)).getParameters().get("targetText")).isEqualTo("Row 50");
+                assertThat(((com.openautomate.model.flow.ActionNode) testCase.getNodes().get(8)).getParameters().get("maxScrollIterations")).isEqualTo(10);
 
                 // Reload from disk and verify persistence
                 Optional<TestCase> reloadedOpt = testCaseFilesystemService.readTestCase(tempDir, testCase.getId());
                 assertThat(reloadedOpt).isPresent();
-                assertThat(reloadedOpt.get().getSteps()).hasSize(9);
+                assertThat(reloadedOpt.get().getNodes()).hasSize(9);
         }
 }

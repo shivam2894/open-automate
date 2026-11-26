@@ -3,7 +3,7 @@ package com.openautomate.service;
 import com.openautomate.exception.TestCaseValidationException;
 import com.openautomate.model.ActionType;
 import com.openautomate.model.TestCase;
-import com.openautomate.model.TestStep;
+import com.openautomate.model.flow.ActionNode;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -37,8 +37,8 @@ class TestCaseFilesystemServiceTest {
                 "Basic smoke login test",
                 List.of("smoke", "auth"),
                 List.of(
-                        new TestStep("step-1", "Open URL", ActionType.OPEN_URL, null, Map.of("url", "https://example.com")),
-                        new TestStep("step-2", "Click button", ActionType.CLICK, "btn-submit-id", Map.of())
+                        new ActionNode("step-1", "Open URL", ActionType.OPEN_URL, null, Map.of("url", "https://example.com")),
+                        new ActionNode("step-2", "Click button", ActionType.CLICK, "btn-submit-id", Map.of())
                 ),
                 Instant.now().toString(),
                 Instant.now().toString()
@@ -53,8 +53,8 @@ class TestCaseFilesystemServiceTest {
         assertThat(loaded).isPresent();
         assertThat(loaded.get().getName()).isEqualTo("Login Test");
         assertThat(loaded.get().getTags()).containsExactly("smoke", "auth");
-        assertThat(loaded.get().getSteps()).hasSize(2);
-        assertThat(loaded.get().getSteps().get(0).getAction()).isEqualTo(ActionType.OPEN_URL);
+        assertThat(loaded.get().getNodes()).hasSize(2);
+        assertThat(((ActionNode) loaded.get().getNodes().get(0)).getAction()).isEqualTo(ActionType.OPEN_URL);
     }
 
     @Test

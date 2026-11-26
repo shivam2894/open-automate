@@ -192,12 +192,9 @@ class GitOperationalPersistenceIntegrationTest {
         // 2. Create a Test Case referencing the object
         CreateTestCaseRequest createTcReq = new CreateTestCaseRequest();
         createTcReq.setName("Valid Login Test");
-        TestStepDto step = new TestStepDto();
-        step.setId("step-1");
-        step.setName("Click Login");
-        step.setAction(ActionType.CLICK);
-        step.setObjectId(createdObj.getId());
-        createTcReq.setSteps(List.of(step));
+        com.openautomate.model.flow.ActionNode step = new com.openautomate.model.flow.ActionNode(
+                "step-1", "Click Login", ActionType.CLICK, createdObj.getId(), java.util.Map.of());
+        createTcReq.setNodes(List.of(step));
 
         TestCaseResponse createdTc = testCaseService.createTestCase(testProject.getId(), createTcReq);
         assertThat(createdTc.getId()).isNotNull();
@@ -284,12 +281,9 @@ class GitOperationalPersistenceIntegrationTest {
         // 2. Create a Test Case: Step referencing Button V1
         CreateTestCaseRequest tcReq = new CreateTestCaseRequest();
         tcReq.setName("Button Click Flow");
-        TestStepDto step = new TestStepDto();
-        step.setId("step-1");
-        step.setName("Click Target Button");
-        step.setAction(ActionType.CLICK);
-        step.setObjectId(obj.getId());
-        tcReq.setSteps(List.of(step));
+        com.openautomate.model.flow.ActionNode step = new com.openautomate.model.flow.ActionNode(
+                "step-1", "Click Target Button", ActionType.CLICK, obj.getId(), java.util.Map.of());
+        tcReq.setNodes(List.of(step));
         TestCaseResponse tc = testCaseService.createTestCase(testProject.getId(), tcReq);
 
         // 3. Capture Snapshot Commit SHA V1
@@ -449,12 +443,9 @@ class GitOperationalPersistenceIntegrationTest {
         // 2. Create Test Case referencing Object V1
         CreateTestCaseRequest tcReq = new CreateTestCaseRequest();
         tcReq.setName("Checkout Flow V1");
-        TestStepDto step = new TestStepDto();
-        step.setId("step-1");
-        step.setName("Click Checkout");
-        step.setAction(ActionType.CLICK);
-        step.setObjectId(obj.getId());
-        tcReq.setSteps(List.of(step));
+        com.openautomate.model.flow.ActionNode step = new com.openautomate.model.flow.ActionNode(
+                "step-1", "Click Checkout", ActionType.CLICK, obj.getId(), java.util.Map.of());
+        tcReq.setNodes(List.of(step));
         TestCaseResponse tc = testCaseService.createTestCase(testProject.getId(), tcReq);
 
         // 3. Create Test Suite referencing Test Case
@@ -474,7 +465,7 @@ class GitOperationalPersistenceIntegrationTest {
 
         UpdateTestCaseRequest updateTc = new UpdateTestCaseRequest();
         updateTc.setName("Checkout Flow V2 MUTATED");
-        updateTc.setSteps(List.of());
+        updateTc.setNodes(List.of());
         testCaseService.updateTestCase(testProject.getId(), tc.getId(), updateTc);
 
         String commitV2 = gitRepositoryService.getCurrentRevision(projectPath);
@@ -488,8 +479,8 @@ class GitOperationalPersistenceIntegrationTest {
 
         TestCase resolvedTcAtV1 = gitRevisionDefinitionResolver.readTestCaseAtRevision(projectPath, suiteCommitV1, tc.getId());
         assertThat(resolvedTcAtV1.getName()).isEqualTo("Checkout Flow V1");
-        assertThat(resolvedTcAtV1.getSteps()).hasSize(1);
-        assertThat(resolvedTcAtV1.getSteps().get(0).getObjectId()).isEqualTo(obj.getId());
+        assertThat(resolvedTcAtV1.getNodes()).hasSize(1);
+        assertThat(((com.openautomate.model.flow.ActionNode) resolvedTcAtV1.getNodes().get(0)).getObjectId()).isEqualTo(obj.getId());
 
         TestObject resolvedObjAtV1 = gitRevisionDefinitionResolver.readObjectAtRevision(projectPath, suiteCommitV1, obj.getId());
         assertThat(resolvedObjAtV1.getName()).isEqualTo("Checkout Button V1");

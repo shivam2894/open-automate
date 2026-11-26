@@ -107,6 +107,7 @@ import {
   ExecutionArtifactResponse,
   ConsoleMessageDto,
   ProjectResource,
+  FlowComponent,
 } from '../types';
 
 export class ApiClientError extends Error {
@@ -466,6 +467,54 @@ export const api = {
       body: JSON.stringify(payload),
     });
     return handleResponse<TestCaseValidationResult>(res);
+  },
+
+  async listComponents(projectId: string): Promise<FlowComponent[]> {
+    const res = await fetch(`${BASE_URL}/projects/${encodeURIComponent(projectId)}/components`, {
+      headers: { Accept: 'application/json' },
+    });
+    return handleResponse<FlowComponent[]>(res);
+  },
+
+  async getComponent(projectId: string, componentId: string): Promise<FlowComponent> {
+    const res = await fetch(
+      `${BASE_URL}/projects/${encodeURIComponent(projectId)}/components/${encodeURIComponent(componentId)}`,
+      { headers: { Accept: 'application/json' } }
+    );
+    return handleResponse<FlowComponent>(res);
+  },
+
+  async createComponent(projectId: string, payload: Partial<FlowComponent>): Promise<FlowComponent> {
+    const res = await fetch(`${BASE_URL}/projects/${encodeURIComponent(projectId)}/components`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    return handleResponse<FlowComponent>(res);
+  },
+
+  async updateComponent(
+    projectId: string,
+    componentId: string,
+    payload: Partial<FlowComponent>
+  ): Promise<FlowComponent> {
+    const res = await fetch(
+      `${BASE_URL}/projects/${encodeURIComponent(projectId)}/components/${encodeURIComponent(componentId)}`,
+      {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify(payload),
+      }
+    );
+    return handleResponse<FlowComponent>(res);
+  },
+
+  async deleteComponent(projectId: string, componentId: string): Promise<void> {
+    const res = await fetch(
+      `${BASE_URL}/projects/${encodeURIComponent(projectId)}/components/${encodeURIComponent(componentId)}`,
+      { method: 'DELETE' }
+    );
+    await handleResponse<void>(res);
   },
 
   async importRecordedTestCase(

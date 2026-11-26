@@ -186,7 +186,7 @@
             "uid": "openautomate-prometheus"
           },
           "editorMode": "code",
-          "expr": "((sum(openautomate_step_duration_seconds_count{status=\"PASSED\"}) or vector(0)) / clamp_min(sum(openautomate_step_duration_seconds_count), 1)) * 100",
+          "expr": "((sum(openautomate_invocation_executions_total{skip_reason!=\"BRANCH_NOT_TAKEN\",status=\"PASSED\"}) or vector(0)) / clamp_min(sum(openautomate_invocation_executions_total{skip_reason!=\"BRANCH_NOT_TAKEN\"}), 1)) * 100",
           "instant": true,
           "range": false,
           "refId": "A"

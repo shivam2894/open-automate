@@ -6,7 +6,8 @@ import com.openautomate.dto.CreateTestObjectRequest;
 import com.openautomate.dto.ProjectDetailsResponse;
 import com.openautomate.dto.TestCaseResponse;
 import com.openautomate.dto.TestObjectLocatorDto;
-import com.openautomate.dto.TestStepDto;
+import com.openautomate.model.flow.ActionNode;
+import com.openautomate.model.flow.TestNode;
 import com.openautomate.dto.execution.ExecutionRequest;
 import com.openautomate.dto.execution.ExecutionResponse;
 import com.openautomate.model.ActionType;
@@ -230,14 +231,14 @@ class PlaywrightBrowserExecutionIntegrationTest {
                 "Verifies open, fill, clear, click, and text assertions",
                 List.of("integration", "playwright"),
                 List.of(
-                        new TestStepDto("s-1", "Navigate to sandbox", ActionType.OPEN_URL, null, Map.of("url", targetUrl)),
-                        new TestStepDto("s-2", "Verify input is visible", ActionType.VERIFY_ELEMENT_VISIBLE, inputObj.getId(), Map.of()),
-                        new TestStepDto("s-3", "Enter draft text", ActionType.SET_TEXT, inputObj.getId(), Map.of("text", "To be cleared")),
-                        new TestStepDto("s-4", "Clear input field", ActionType.CLEAR_TEXT, inputObj.getId(), Map.of()),
-                        new TestStepDto("s-5", "Enter final username", ActionType.SET_TEXT, inputObj.getId(), Map.of("text", "OpenAutomate_Tester")),
-                        new TestStepDto("s-6", "Click submit button", ActionType.CLICK, buttonObj.getId(), Map.of()),
-                        new TestStepDto("s-7", "Verify status text contains", ActionType.VERIFY_TEXT, statusObj.getId(), Map.of("expectedText", "Submitted")),
-                        new TestStepDto("s-8", "Verify status exact match", ActionType.VERIFY_TEXT, statusObj.getId(), Map.of("expectedText", "Submitted: OpenAutomate_Tester", "comparisonMode", "EQUALS"))
+                        new ActionNode("s-1", "Navigate to sandbox", ActionType.OPEN_URL, null, Map.of("url", targetUrl)),
+                        new ActionNode("s-2", "Verify input is visible", ActionType.VERIFY_ELEMENT_VISIBLE, inputObj.getId(), Map.of()),
+                        new ActionNode("s-3", "Enter draft text", ActionType.SET_TEXT, inputObj.getId(), Map.of("text", "To be cleared")),
+                        new ActionNode("s-4", "Clear input field", ActionType.CLEAR_TEXT, inputObj.getId(), Map.of()),
+                        new ActionNode("s-5", "Enter final username", ActionType.SET_TEXT, inputObj.getId(), Map.of("text", "OpenAutomate_Tester")),
+                        new ActionNode("s-6", "Click submit button", ActionType.CLICK, buttonObj.getId(), Map.of()),
+                        new ActionNode("s-7", "Verify status text contains", ActionType.VERIFY_TEXT, statusObj.getId(), Map.of("expectedText", "Submitted")),
+                        new ActionNode("s-8", "Verify status exact match", ActionType.VERIFY_TEXT, statusObj.getId(), Map.of("expectedText", "Submitted: OpenAutomate_Tester", "comparisonMode", "EQUALS"))
                 )
         ));
 
@@ -294,9 +295,9 @@ class PlaywrightBrowserExecutionIntegrationTest {
                 "Fails at step 2",
                 List.of("negative"),
                 List.of(
-                        new TestStepDto("s-1", "Navigate to page", ActionType.OPEN_URL, null, Map.of("url", targetUrl)),
-                        new TestStepDto("s-2", "Assert non-matching text", ActionType.VERIFY_TEXT, statusObj.getId(), Map.of("expectedText", "NonExistentValue", "comparisonMode", "EQUALS")),
-                        new TestStepDto("s-3", "Follow-up step should be skipped", ActionType.OPEN_URL, null, Map.of("url", targetUrl))
+                        new ActionNode("s-1", "Navigate to page", ActionType.OPEN_URL, null, Map.of("url", targetUrl)),
+                        new ActionNode("s-2", "Assert non-matching text", ActionType.VERIFY_TEXT, statusObj.getId(), Map.of("expectedText", "NonExistentValue", "comparisonMode", "EQUALS")),
+                        new ActionNode("s-3", "Follow-up step should be skipped", ActionType.OPEN_URL, null, Map.of("url", targetUrl))
                 )
         ));
 
@@ -353,9 +354,9 @@ class PlaywrightBrowserExecutionIntegrationTest {
                 "Clicks backpack with data-test and verifies indicator",
                 List.of("regression"),
                 List.of(
-                        new TestStepDto("s-1", "Navigate to fixture", ActionType.OPEN_URL, null, Map.of("url", fixtureUrl)),
-                        new TestStepDto("s-2", "Click backpack link", ActionType.CLICK, backpackObj.getId(), Map.of()),
-                        new TestStepDto("s-3", "Verify clicked product indicator", ActionType.VERIFY_TEXT, clickedObj.getId(), Map.of("expectedText", "backpack", "comparisonMode", "EQUALS"))
+                        new ActionNode("s-1", "Navigate to fixture", ActionType.OPEN_URL, null, Map.of("url", fixtureUrl)),
+                        new ActionNode("s-2", "Click backpack link", ActionType.CLICK, backpackObj.getId(), Map.of()),
+                        new ActionNode("s-3", "Verify clicked product indicator", ActionType.VERIFY_TEXT, clickedObj.getId(), Map.of("expectedText", "backpack", "comparisonMode", "EQUALS"))
                 )
         ));
 
@@ -403,8 +404,8 @@ class PlaywrightBrowserExecutionIntegrationTest {
                 "Falls back from broken selector to valid TEST_ID",
                 List.of("regression"),
                 List.of(
-                        new TestStepDto("s-1", "Navigate to fixture", ActionType.OPEN_URL, null, Map.of("url", fixtureUrl)),
-                        new TestStepDto("s-2", "Click backpack link via fallback", ActionType.CLICK, fallbackBackpackObj.getId(), Map.of())
+                        new ActionNode("s-1", "Navigate to fixture", ActionType.OPEN_URL, null, Map.of("url", fixtureUrl)),
+                        new ActionNode("s-2", "Click backpack link via fallback", ActionType.CLICK, fallbackBackpackObj.getId(), Map.of())
                 )
         ));
 
@@ -455,9 +456,9 @@ class PlaywrightBrowserExecutionIntegrationTest {
                 "Clicks bike light and asserts bikelight was clicked",
                 List.of("regression"),
                 List.of(
-                        new TestStepDto("s-1", "Navigate to fixture", ActionType.OPEN_URL, null, Map.of("url", fixtureUrl)),
-                        new TestStepDto("s-2", "Click bike light", ActionType.CLICK, bikeLightObj.getId(), Map.of()),
-                        new TestStepDto("s-3", "Verify bikelight clicked", ActionType.VERIFY_TEXT, clickedObj.getId(), Map.of("expectedText", "bikelight", "comparisonMode", "EQUALS"))
+                        new ActionNode("s-1", "Navigate to fixture", ActionType.OPEN_URL, null, Map.of("url", fixtureUrl)),
+                        new ActionNode("s-2", "Click bike light", ActionType.CLICK, bikeLightObj.getId(), Map.of()),
+                        new ActionNode("s-3", "Verify bikelight clicked", ActionType.VERIFY_TEXT, clickedObj.getId(), Map.of("expectedText", "bikelight", "comparisonMode", "EQUALS"))
                 )
         ));
 
@@ -513,14 +514,14 @@ class PlaywrightBrowserExecutionIntegrationTest {
                 "Verifies select option by value, by label, and press key enter",
                 List.of("e5b"),
                 List.of(
-                        new TestStepDto("s-1", "Navigate to sandbox", ActionType.OPEN_URL, null, Map.of("url", targetUrl)),
-                        new TestStepDto("s-2", "Select Canada by Value", ActionType.SELECT_OPTION, countryObj.getId(), Map.of("optionValue", "ca")),
-                        new TestStepDto("s-3", "Verify status Selected:ca", ActionType.VERIFY_TEXT, statusObj.getId(), Map.of("expectedText", "Selected:ca", "comparisonMode", "EQUALS")),
-                        new TestStepDto("s-4", "Select Mexico by Label", ActionType.SELECT_OPTION, countryObj.getId(), Map.of("optionLabel", "Mexico")),
-                        new TestStepDto("s-5", "Verify status Selected:mx", ActionType.VERIFY_TEXT, statusObj.getId(), Map.of("expectedText", "Selected:mx", "comparisonMode", "EQUALS")),
-                        new TestStepDto("s-6", "Type in search box", ActionType.SET_TEXT, searchObj.getId(), Map.of("text", "MyQuery")),
-                        new TestStepDto("s-7", "Press Enter key", ActionType.PRESS_KEY, searchObj.getId(), Map.of("key", "Enter")),
-                        new TestStepDto("s-8", "Verify status Key:Enter:MyQuery", ActionType.VERIFY_TEXT, statusObj.getId(), Map.of("expectedText", "Key:Enter:MyQuery", "comparisonMode", "EQUALS"))
+                        new ActionNode("s-1", "Navigate to sandbox", ActionType.OPEN_URL, null, Map.of("url", targetUrl)),
+                        new ActionNode("s-2", "Select Canada by Value", ActionType.SELECT_OPTION, countryObj.getId(), Map.of("optionValue", "ca")),
+                        new ActionNode("s-3", "Verify status Selected:ca", ActionType.VERIFY_TEXT, statusObj.getId(), Map.of("expectedText", "Selected:ca", "comparisonMode", "EQUALS")),
+                        new ActionNode("s-4", "Select Mexico by Label", ActionType.SELECT_OPTION, countryObj.getId(), Map.of("optionLabel", "Mexico")),
+                        new ActionNode("s-5", "Verify status Selected:mx", ActionType.VERIFY_TEXT, statusObj.getId(), Map.of("expectedText", "Selected:mx", "comparisonMode", "EQUALS")),
+                        new ActionNode("s-6", "Type in search box", ActionType.SET_TEXT, searchObj.getId(), Map.of("text", "MyQuery")),
+                        new ActionNode("s-7", "Press Enter key", ActionType.PRESS_KEY, searchObj.getId(), Map.of("key", "Enter")),
+                        new ActionNode("s-8", "Verify status Key:Enter:MyQuery", ActionType.VERIFY_TEXT, statusObj.getId(), Map.of("expectedText", "Key:Enter:MyQuery", "comparisonMode", "EQUALS"))
                 )
         ));
 

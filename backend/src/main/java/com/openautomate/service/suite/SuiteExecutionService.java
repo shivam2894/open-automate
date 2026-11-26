@@ -121,6 +121,9 @@ public class SuiteExecutionService {
 
     private volatile long cleanupTimeoutMs = 15000; // 15s default
 
+    @org.springframework.beans.factory.annotation.Value("${openautomate.grid.enabled:true}")
+    private boolean gridEnabled = true;
+
     // Track active runs to prevent concurrent execution of the same suite:
     // projectId:suiteId -> suiteExecutionId
     private final ConcurrentHashMap<String, String> activeSuiteExecutions = new ConcurrentHashMap<>();
@@ -632,7 +635,7 @@ public class SuiteExecutionService {
 
             for (TestSuiteTestCaseLink link : snapshotLinks) {
                 String tcName = link.getTestCaseId();
-                List<com.openautomate.model.TestStep> tcSteps = Collections.emptyList();
+                List<com.openautomate.model.flow.ActionNode> tcSteps = Collections.emptyList();
                 TestCase loadedTestCase = null;
                 if (commitSha != null && gitRevisionDefinitionResolver != null) {
                     try {
@@ -643,8 +646,8 @@ public class SuiteExecutionService {
                             if (tcAtRev.getName() != null) {
                                 tcName = tcAtRev.getName();
                             }
-                            if (tcAtRev.getSteps() != null) {
-                                tcSteps = tcAtRev.getSteps();
+                            if (tcAtRev.getNodes() != null) {
+                                tcSteps = com.openautomate.model.flow.TestNodeTreeWalker.collectActionNodes(tcAtRev.getNodes());
                             }
                         }
                     } catch (Exception ex) {
@@ -659,8 +662,8 @@ public class SuiteExecutionService {
                         if (tcOpt.get().getName() != null) {
                             tcName = tcOpt.get().getName();
                         }
-                        if (tcOpt.get().getSteps() != null) {
-                            tcSteps = tcOpt.get().getSteps();
+                        if (tcOpt.get().getNodes() != null) {
+                            tcSteps = com.openautomate.model.flow.TestNodeTreeWalker.collectActionNodes(tcOpt.get().getNodes());
                         }
                     }
                 }
@@ -1110,7 +1113,7 @@ public class SuiteExecutionService {
                 tcExecReq.setDatasetPath(task.getDatasetPath());
                 tcExecReq.setDatasetSha256(task.getDatasetSha256());
                 tcExecReq.setIterationVariables(task.getIterationVariables());
-                tcExecReq.setDistributed(true);
+                tcExecReq.setDistributed(gridEnabled);
                 tcExecReq.setRecordVideo(request.getRecordVideo());
                 tcExecReq.setCaptureConsoleLogs(request.getCaptureConsoleLogs());
 
@@ -1428,7 +1431,7 @@ public class SuiteExecutionService {
                         tcExecReq.setDatasetPath(task.getDatasetPath());
                         tcExecReq.setDatasetSha256(task.getDatasetSha256());
                         tcExecReq.setIterationVariables(task.getIterationVariables());
-                tcExecReq.setDistributed(true);
+                tcExecReq.setDistributed(gridEnabled);
                 tcExecReq.setRecordVideo(request.getRecordVideo());
                 tcExecReq.setCaptureConsoleLogs(request.getCaptureConsoleLogs());
 

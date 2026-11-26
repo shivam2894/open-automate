@@ -19,14 +19,31 @@ import {
   Wand2,
   Table,
   Upload,
+  GitBranch,
+  Clock,
+  Layers,
+  Repeat,
+  RotateCcw,
+  ShieldAlert,
 } from 'lucide-react';
 import { api, ApiClientError } from '../../api/client';
 import {
+  ActionNode,
+  CallComponentNode,
+  ConditionalNode,
+  FlowComponent,
+  LoopControlNode,
+  LoopNode,
+  RetryNode,
   TestCase,
+  TestNode,
   TestStep,
   ActionType,
   TestObjectSummary,
   TestCaseValidationResult,
+  TryCatchNode,
+  ValidationIssue,
+  WaitNode,
   CreateTestCasePayload,
   UpdateTestCasePayload,
   DataProviderConfig,
@@ -36,6 +53,26 @@ import {
   ProjectResource,
 } from '../../types';
 import { ValidationResultsPanel } from './ValidationResultsPanel';
+import { TestNodeTreeEditor, ActionNodeRenderMeta } from './TestNodeTreeEditor';
+import {
+  collectNodePaths,
+  createDefaultCallComponentNode,
+  createDefaultConditionalNode,
+  createDefaultLoopControlNode,
+  createDefaultLoopNode,
+  createDefaultRetryNode,
+  createDefaultTryCatchNode,
+  createDefaultVariableNode,
+  createDefaultWaitNode,
+  deleteNodeById,
+  findNodeById,
+  findNodeEntryForIssue,
+  insertNodeInContainer,
+  listTargetContainers,
+  moveNodeToContainer,
+  reorderNodeInContainer,
+  updateNodeById,
+} from '../../utils/testNodeTree';
 import { ConfirmModal } from '../common/ConfirmModal';
 import { ExecutionResultsModal } from '../execution/ExecutionResultsModal';
 import { ExecutionSettingsModal } from '../execution/ExecutionSettingsModal';
@@ -160,11 +197,16 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
   const [tagsInput, setTagsInput] = useState('');
-  const [steps, setSteps] = useState<TestStep[]>([]);
+  const [nodes, setNodes] = useState<TestNode[]>([]);
+  const [collapsedNodeIds, setCollapsedNodeIds] = useState<Record<string, boolean>>({});
+  const [focusedNodeId, setFocusedNodeId] = useState<string | null>(null);
+  const nodeRefs = useRef<Record<string, HTMLDivElement | null>>({});
+  const nodeCounterRef = useRef<number>(100);
 
   // Object Repository available objects
   const [availableObjects, setAvailableObjects] = useState<TestObjectSummary[]>([]);
   const [isLoadingObjects, setIsLoadingObjects] = useState(true);
+  const [availableComponents, setAvailableComponents] = useState<FlowComponent[]>([]);
 
   // Status State
   const [isLoading, setIsLoading] = useState(isEditing);
@@ -247,17 +289,18 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
     try {
       const res = await api.uploadProjectResource(projectId, file);
       await fetchResources();
-      const currentStep = steps[stepIdx];
+      const currentStep = findNodeById(nodes, String(stepIdx)) as ActionNode | null;
+      if (!currentStep) return;
       if (isMulti) {
         const existing = Array.isArray(currentStep.parameters?.filePaths) ? [...currentStep.parameters.filePaths] : [];
         if (!existing.includes(res.relativePath)) {
           existing.push(res.relativePath);
         }
-        handleUpdateStep(stepIdx, {
+        handleUpdateNodeById(currentStep.id, {
           parameters: { ...currentStep.parameters, filePaths: existing, filePath: undefined },
         });
       } else {
-        handleUpdateStep(stepIdx, {
+        handleUpdateNodeById(currentStep.id, {
           parameters: { ...currentStep.parameters, filePath: res.relativePath, filePaths: undefined },
         });
       }
@@ -292,20 +335,41 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
     try {
       const extractedVars = new Set<string>();
       const varRegex = /\$\{([a-zA-Z0-9_.-]+)\}/g;
-      steps.forEach((s) => {
-        if (s.name) {
-          let m: RegExpExecArray | null;
-          while ((m = varRegex.exec(s.name)) !== null) extractedVars.add(m[1]);
-        }
-        if (s.parameters) {
-          Object.values(s.parameters).forEach((v) => {
-            if (typeof v === 'string') {
-              let m: RegExpExecArray | null;
-              while ((m = varRegex.exec(v)) !== null) extractedVars.add(m[1]);
+      const scanNodes = (list: TestNode[]) => {
+        list.forEach((n) => {
+          if (n.name) {
+            let m: RegExpExecArray | null;
+            while ((m = varRegex.exec(n.name)) !== null) extractedVars.add(m[1]);
+          }
+          if (n.nodeType === 'ACTION') {
+            const act = n as ActionNode;
+            if (act.parameters) {
+              Object.values(act.parameters).forEach((v) => {
+                if (typeof v === 'string') {
+                  let m: RegExpExecArray | null;
+                  while ((m = varRegex.exec(v)) !== null) extractedVars.add(m[1]);
+                }
+              });
             }
-          });
-        }
-      });
+          } else if (n.nodeType === 'CONDITIONAL') {
+            const cond = n as ConditionalNode;
+            (cond.branches || []).forEach((b) => scanNodes(b.nodes || []));
+            if (cond.elseNodes) scanNodes(cond.elseNodes);
+          } else if (n.nodeType === 'RETRY') {
+            const retry = n as RetryNode;
+            scanNodes(retry.nodes || []);
+          } else if (n.nodeType === 'TRY_CATCH') {
+            const tc = n as TryCatchNode;
+            scanNodes(tc.tryNodes || []);
+            if (tc.catchNodes) scanNodes(tc.catchNodes);
+            if (tc.finallyNodes) scanNodes(tc.finallyNodes);
+          } else if (n.nodeType === 'LOOP') {
+            const loop = n as LoopNode;
+            scanNodes(loop.bodyNodes || []);
+          }
+        });
+      };
+      scanNodes(nodes);
       const varList = Array.from(extractedVars);
       if (varList.length > 0) {
         const matches = await api.autoMatchDatasetColumns(projectId, dataProvider.datasetId, varList);
@@ -369,15 +433,33 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
       setName(tc.name);
       setDescription(tc.description || '');
       setTagsInput(tc.tags ? tc.tags.join(', ') : '');
-      setSteps(
-        tc.steps && tc.steps.length > 0
-          ? tc.steps.map((s, idx) => ({
-              ...s,
-              id: s.id || `step-${idx + 1}`,
-              parameters: s.parameters || {},
-            }))
-          : []
-      );
+      const hydrateNodes = (rawNodes: TestNode[]): TestNode[] =>
+        rawNodes.map((n, idx) => {
+          const id = n.id || `node-${++nodeCounterRef.current}-${idx + 1}`;
+          if (n.nodeType === 'CONDITIONAL') {
+            const cond = n as ConditionalNode;
+            return {
+              ...cond,
+              id,
+              branches: (cond.branches || []).map((b) => ({
+                ...b,
+                nodes: hydrateNodes(b.nodes || []),
+              })),
+              elseNodes: cond.elseNodes ? hydrateNodes(cond.elseNodes) : undefined,
+            };
+          }
+          if (n.nodeType === 'ACTION') {
+            return {
+              ...n,
+              id,
+              nodeType: 'ACTION' as const,
+              parameters: (n as ActionNode).parameters || {},
+            };
+          }
+          return { ...n, id };
+        });
+
+      setNodes(tc.nodes && tc.nodes.length > 0 ? hydrateNodes(tc.nodes) : []);
       setDataProvider(tc.dataProvider || null);
       setIsDataProviderExpanded(!!tc.dataProvider?.datasetId);
       setIsDirty(false);
@@ -398,6 +480,11 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
     fetchObjects();
     fetchDatasets();
     fetchResources();
+    if (typeof api.listComponents === 'function') {
+      api.listComponents(projectId)
+        .then(setAvailableComponents)
+        .catch(() => setAvailableComponents([]));
+    }
     if (testCaseId) {
       fetchTestCase(testCaseId);
     } else {
@@ -407,9 +494,10 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
       setTagsInput('');
       setDataProvider(null);
       setIsDataProviderExpanded(false);
-      setSteps([
+      setNodes([
         {
           id: 'step-1',
+          nodeType: 'ACTION',
           name: 'Open Home Page',
           action: 'OPEN_URL',
           parameters: { url: 'https://' },
@@ -419,58 +507,134 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
     }
   }, [projectId, testCaseId]);
 
-  // Step operations
-  const handleAddStep = () => {
-    const nextIndex = steps.length + 1;
+  // Canonical Node Tree Operations
+  const nextNodeId = (prefix: string) => {
+    nodeCounterRef.current += 1;
+    return `${prefix}-${nodeCounterRef.current}-${Math.random().toString(36).slice(2, 6)}`;
+  };
+
+  const handleAddActionNode = (parentCondId: string | null = null, branchKey: string | null = null) => {
     const newStep: TestStep = {
-      id: `step-${nextIndex}`,
-      name: `Step ${nextIndex}`,
+      id: nextNodeId('step'),
+      nodeType: 'ACTION',
+      name: `Step ${collectNodePaths(nodes).length + 1}`,
       action: 'CLICK',
       objectId: availableObjects.length > 0 ? availableObjects[0].id : '',
       parameters: {},
     };
-    setSteps((prev) => [...prev, newStep]);
+    setNodes((prev) => insertNodeInContainer(prev, parentCondId, branchKey, newStep));
     setIsDirty(true);
   };
 
-  const handleRemoveStep = (index: number) => {
-    const updated = steps.filter((_, i) => i !== index).map((s, i) => ({
-      ...s,
-      id: `step-${i + 1}`,
+  const handleAddConditionalNode = (parentCondId: string | null = null, branchKey: string | null = null) => {
+    const newCond = createDefaultConditionalNode(
+      nextNodeId('cond'),
+      availableObjects.length > 0 ? availableObjects[0].id : ''
+    );
+    setNodes((prev) => insertNodeInContainer(prev, parentCondId, branchKey, newCond));
+    setIsDirty(true);
+  };
+
+  const handleAddVariableNode = (parentCondId: string | null = null, branchKey: string | null = null) => {
+    const newVar = createDefaultVariableNode(nextNodeId('var'));
+    setNodes((prev) => insertNodeInContainer(prev, parentCondId, branchKey, newVar));
+    setIsDirty(true);
+  };
+
+  const handleAddWaitNode = (parentCondId: string | null = null, branchKey: string | null = null) => {
+    const newWait = createDefaultWaitNode(
+      nextNodeId('wait'),
+      availableObjects.length > 0 ? availableObjects[0].id : ''
+    );
+    setNodes((prev) => insertNodeInContainer(prev, parentCondId, branchKey, newWait));
+    setIsDirty(true);
+  };
+
+  const handleAddRetryNode = (parentCondId: string | null = null, branchKey: string | null = null) => {
+    const newRetry = createDefaultRetryNode(nextNodeId('retry'));
+    setNodes((prev) => insertNodeInContainer(prev, parentCondId, branchKey, newRetry));
+    setIsDirty(true);
+  };
+
+  const handleAddTryCatchNode = (parentCondId: string | null = null, branchKey: string | null = null) => {
+    const newTryCatch = createDefaultTryCatchNode(nextNodeId('trycatch'));
+    setNodes((prev) => insertNodeInContainer(prev, parentCondId, branchKey, newTryCatch));
+    setIsDirty(true);
+  };
+
+  const handleAddLoopNode = (parentCondId: string | null = null, branchKey: string | null = null) => {
+    const newLoop = createDefaultLoopNode(
+      nextNodeId('loop'),
+      availableObjects.length > 0 ? availableObjects[0].id : ''
+    );
+    setNodes((prev) => insertNodeInContainer(prev, parentCondId, branchKey, newLoop));
+    setIsDirty(true);
+  };
+
+  const handleAddLoopControlNode = (
+    parentCondId: string | null = null,
+    branchKey: string | null = null,
+    controlType: 'BREAK' | 'CONTINUE' = 'BREAK'
+  ) => {
+    const newCtrl = createDefaultLoopControlNode(nextNodeId('loopctrl'), controlType);
+    setNodes((prev) => insertNodeInContainer(prev, parentCondId, branchKey, newCtrl));
+    setIsDirty(true);
+  };
+
+  const handleAddCallComponentNode = (parentCondId: string | null = null, branchKey: string | null = null) => {
+    const newCall = createDefaultCallComponentNode(nextNodeId('call'));
+    if (availableComponents.length > 0) {
+      newCall.componentId = availableComponents[0].id;
+    }
+    setNodes((prev) => insertNodeInContainer(prev, parentCondId, branchKey, newCall));
+    setIsDirty(true);
+  };
+
+  const handleAddStep = () => handleAddActionNode(null, null);
+
+  const handleDeleteNodeById = (nodeId: string) => {
+    setNodes((prev) => deleteNodeById(prev, nodeId));
+    setIsDirty(true);
+  };
+
+  const handleReorderNode = (
+    parentCondId: string | null,
+    branchKey: string | null,
+    index: number,
+    direction: 'up' | 'down'
+  ) => {
+    setNodes((prev) => reorderNodeInContainer(prev, parentCondId, branchKey, index, direction));
+    setIsDirty(true);
+  };
+
+  const handleMoveNode = (
+    nodeId: string,
+    targetParentCondId: string | null,
+    targetBranchKey: string | null
+  ) => {
+    setNodes((prev) => moveNodeToContainer(prev, nodeId, targetParentCondId, targetBranchKey));
+    setIsDirty(true);
+  };
+
+  const handleToggleCollapse = (nodeId: string) => {
+    setCollapsedNodeIds((prev) => ({
+      ...prev,
+      [nodeId]: !prev[nodeId],
     }));
-    setSteps(updated);
+  };
+
+  const handleUpdateNodeById = (nodeId: string, updates: Partial<TestStep>) => {
+    setNodes((prev) =>
+      updateNodeById(prev, nodeId, (n) => ({ ...n, ...updates } as TestNode))
+    );
     setIsDirty(true);
   };
 
-  const handleMoveStep = (index: number, direction: 'up' | 'down') => {
-    const targetIndex = direction === 'up' ? index - 1 : index + 1;
-    if (targetIndex < 0 || targetIndex >= steps.length) return;
-
-    const copy = [...steps];
-    const [moved] = copy.splice(index, 1);
-    copy.splice(targetIndex, 0, moved);
-
-    // Re-index step IDs
-    const reindexed = copy.map((s, idx) => ({
-      ...s,
-      id: `step-${idx + 1}`,
-    }));
-    setSteps(reindexed);
-    setIsDirty(true);
-  };
-
-  const handleUpdateStep = (index: number, updates: Partial<TestStep>) => {
-    setSteps((prev) => {
-      const copy = [...prev];
-      copy[index] = { ...copy[index], ...updates };
-      return copy;
-    });
-    setIsDirty(true);
-  };
-
-  const handleActionChange = (index: number, newAction: ActionType) => {
+  const handleActionChangeById = (nodeId: string, newAction: ActionType) => {
+    const targetNode = findNodeById(nodes, nodeId) as ActionNode | null;
+    if (!targetNode) return;
     const def = ACTION_DEFINITIONS.find((d) => d.value === newAction);
-    const existingParams = steps[index].parameters || {};
+    const existingParams = targetNode.parameters || {};
     let newParams: Record<string, any> = {};
 
     if (newAction === 'OPEN_URL') {
@@ -535,10 +699,10 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
 
     const retainsOptionalObject = newAction === 'PRESS_KEY' || newAction === 'SCROLL_PAGE';
     const nextObjectId = def?.requiresObject
-      ? steps[index].objectId || (availableObjects.length > 0 ? availableObjects[0].id : '')
-      : (retainsOptionalObject ? steps[index].objectId : undefined);
+      ? targetNode.objectId || (availableObjects.length > 0 ? availableObjects[0].id : '')
+      : (retainsOptionalObject ? targetNode.objectId : undefined);
 
-    handleUpdateStep(index, {
+    handleUpdateNodeById(nodeId, {
       action: newAction,
       objectId: nextObjectId,
       parameters: newParams,
@@ -561,30 +725,93 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
     });
   };
 
-  const normalizeStepsForPayload = (rawSteps: TestStep[]): TestStep[] => {
-    return rawSteps.map((s) => {
-      const params = { ...(s.parameters || {}) };
-      if (s.action === 'UPLOAD_FILE') {
-        const hasFp = typeof params.filePath === 'string' && params.filePath.trim() !== '';
-        const hasFps = Array.isArray(params.filePaths) && params.filePaths.length > 0;
-        const isClr = Boolean(params.clear);
-        if (hasFp || hasFps || isClr) {
-          delete params.unassociated;
-        }
+  const normalizeActionNode = (s: ActionNode): ActionNode => {
+    const params = { ...(s.parameters || {}) };
+    if (s.action === 'UPLOAD_FILE') {
+      const hasFp = typeof params.filePath === 'string' && params.filePath.trim() !== '';
+      const hasFps = Array.isArray(params.filePaths) && params.filePaths.length > 0;
+      const isClr = Boolean(params.clear);
+      if (hasFp || hasFps || isClr) {
+        delete params.unassociated;
       }
-      if (s.action === 'EXPAND_TREE_NODE' || s.action === 'SELECT_TREE_NODE') {
-        if (typeof params.nodePath === 'string') {
-          const val = params.nodePath.trim();
-          const parts = val.includes(' > ') ? val.split(' > ') : (val.includes('/') ? val.split('/') : (val.includes('>') ? val.split('>') : [val]));
-          params.nodePath = parts.map((str: string) => str.trim()).filter(Boolean);
-        }
+    }
+    if (s.action === 'EXPAND_TREE_NODE' || s.action === 'SELECT_TREE_NODE') {
+      if (typeof params.nodePath === 'string') {
+        const val = params.nodePath.trim();
+        const parts = val.includes(' > ') ? val.split(' > ') : (val.includes('/') ? val.split('/') : (val.includes('>') ? val.split('>') : [val]));
+        params.nodePath = parts.map((str: string) => str.trim()).filter(Boolean);
       }
-      if (s.action === 'SELECT_COMBOBOX_OPTION' && params.selectionMode === 'MULTI') {
-        if (typeof params.optionValues === 'string') {
-          params.optionValues = params.optionValues.split(',').map((str: string) => str.trim()).filter(Boolean);
-        }
+    }
+    if (s.action === 'SELECT_COMBOBOX_OPTION' && params.selectionMode === 'MULTI') {
+      if (typeof params.optionValues === 'string') {
+        params.optionValues = params.optionValues.split(',').map((str: string) => str.trim()).filter(Boolean);
       }
-      return { ...s, parameters: params };
+    }
+    return { ...s, nodeType: 'ACTION' as const, parameters: params };
+  };
+
+  const normalizeNodesForPayload = (rawNodes: TestNode[]): TestNode[] => {
+    return rawNodes.map((n) => {
+      if (n.nodeType === 'ACTION') {
+        return normalizeActionNode(n as ActionNode);
+      }
+      if (n.nodeType === 'CONDITIONAL') {
+        const cond = n as ConditionalNode;
+        return {
+          ...cond,
+          nodeType: 'CONDITIONAL' as const,
+          branches: (cond.branches || []).map((b) => ({
+            ...b,
+            nodes: normalizeNodesForPayload(b.nodes || []),
+          })),
+          elseNodes: cond.elseNodes ? normalizeNodesForPayload(cond.elseNodes) : undefined,
+        };
+      }
+      if (n.nodeType === 'WAIT') {
+        return {
+          ...(n as WaitNode),
+          nodeType: 'WAIT' as const,
+        };
+      }
+      if (n.nodeType === 'RETRY') {
+        const retry = n as RetryNode;
+        return {
+          ...retry,
+          nodeType: 'RETRY' as const,
+          nodes: normalizeNodesForPayload(retry.nodes || []),
+        };
+      }
+      if (n.nodeType === 'TRY_CATCH') {
+        const tc = n as TryCatchNode;
+        return {
+          ...tc,
+          nodeType: 'TRY_CATCH' as const,
+          tryNodes: normalizeNodesForPayload(tc.tryNodes || []),
+          catchNodes: tc.catchNodes ? normalizeNodesForPayload(tc.catchNodes) : undefined,
+          finallyNodes: tc.finallyNodes ? normalizeNodesForPayload(tc.finallyNodes) : undefined,
+        };
+      }
+      if (n.nodeType === 'LOOP') {
+        const loop = n as LoopNode;
+        return {
+          ...loop,
+          nodeType: 'LOOP' as const,
+          bodyNodes: normalizeNodesForPayload(loop.bodyNodes || []),
+        };
+      }
+      if (n.nodeType === 'LOOP_CONTROL') {
+        return {
+          ...(n as LoopControlNode),
+          nodeType: 'LOOP_CONTROL' as const,
+        };
+      }
+      if (n.nodeType === 'CALL_COMPONENT') {
+        return {
+          ...(n as CallComponentNode),
+          nodeType: 'CALL_COMPONENT' as const,
+        };
+      }
+      return n;
     });
   };
 
@@ -600,7 +827,7 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
           .split(',')
           .map((t) => t.trim())
           .filter(Boolean),
-        steps: normalizeStepsForPayload(steps),
+        nodes: normalizeNodesForPayload(nodes),
       };
 
       const result = await api.validateDraft(projectId, payload);
@@ -635,14 +862,14 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
       .map((t) => t.trim())
       .filter(Boolean);
 
-    const normalizedSteps = normalizeStepsForPayload(steps);
+    const normalizedNodes = normalizeNodesForPayload(nodes);
 
     const payload: CreateTestCasePayload | UpdateTestCasePayload = {
       name: trimmedName,
       description: description.trim() || undefined,
       tags: parsedTags,
       dataProvider: dataProvider?.datasetId ? dataProvider : undefined,
-      steps: normalizedSteps,
+      nodes: normalizedNodes,
     };
 
     setIsSubmitting(true);
@@ -678,7 +905,7 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
         description: description.trim() || undefined,
         tags: parsedTags,
         dataProvider: dataProvider?.datasetId ? dataProvider : undefined,
-        steps: normalizeStepsForPayload(steps),
+        nodes: normalizeNodesForPayload(nodes),
       };
 
       let saved: TestCase;
@@ -735,11 +962,61 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
 
   const handleJumpToStep = (stepIndex: number) => {
     setFocusedStepIndex(stepIndex);
-    const element = stepRefs.current[stepIndex];
-    if (element) {
-      element.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    const entry = collectNodePaths(nodes).find((e) => e.stepIndex === stepIndex);
+    if (entry) {
+      if (entry.ancestorConditionalIds.length > 0) {
+        setCollapsedNodeIds((prev) => {
+          const next = { ...prev };
+          entry.ancestorConditionalIds.forEach((id) => {
+            next[id] = false;
+          });
+          return next;
+        });
+      }
+      setFocusedNodeId(entry.nodeId);
+      setTimeout(() => {
+        const el = nodeRefs.current[entry.nodeId] || stepRefs.current[stepIndex];
+        el?.scrollIntoView?.({ behavior: 'smooth', block: 'center' });
+      }, 30);
+    } else {
+      const element = stepRefs.current[stepIndex];
+      element?.scrollIntoView?.({ behavior: 'smooth', block: 'center' });
     }
     setTimeout(() => {
+      setFocusedStepIndex(null);
+      setFocusedNodeId(null);
+    }, 2500);
+  };
+
+  const handleJumpToIssue = (issue: ValidationIssue) => {
+    const entry = findNodeEntryForIssue(nodes, issue);
+    if (!entry) {
+      if (issue.stepIndex) {
+        handleJumpToStep(issue.stepIndex);
+      }
+      return;
+    }
+
+    if (entry.ancestorConditionalIds.length > 0 || collapsedNodeIds[entry.nodeId]) {
+      setCollapsedNodeIds((prev) => {
+        const next = { ...prev };
+        entry.ancestorConditionalIds.forEach((id) => {
+          next[id] = false;
+        });
+        next[entry.nodeId] = false;
+        return next;
+      });
+    }
+
+    setFocusedNodeId(entry.nodeId);
+    setFocusedStepIndex(entry.stepIndex);
+    setTimeout(() => {
+      const el = nodeRefs.current[entry.nodeId] || stepRefs.current[entry.stepIndex];
+      el?.scrollIntoView?.({ behavior: 'smooth', block: 'center' });
+    }, 30);
+
+    setTimeout(() => {
+      setFocusedNodeId(null);
       setFocusedStepIndex(null);
     }, 2500);
   };
@@ -877,6 +1154,7 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
           result={validationResult}
           onClose={() => setValidationResult(null)}
           onSelectStep={handleJumpToStep}
+          onSelectIssue={handleJumpToIssue}
         />
       )}
 
@@ -1253,7 +1531,7 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
             <h3 className="text-base font-bold text-white flex items-center gap-2">
               <span>Test Steps</span>
               <span className="px-2 py-0.5 rounded-full text-xs font-mono font-semibold bg-brand-500/10 text-brand-300 border border-brand-500/20">
-                {steps.length}
+                {collectNodePaths(nodes).length}
               </span>
             </h3>
             <p className="text-xs text-slate-400">
@@ -1261,47 +1539,164 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
             </p>
           </div>
 
-          <button
-            type="button"
-            onClick={handleAddStep}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-brand-600 hover:bg-brand-500 text-white rounded-lg text-xs font-semibold transition-colors shadow-sm"
-          >
-            <Plus className="w-3.5 h-3.5" />
-            <span>Add Step</span>
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={handleAddStep}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-brand-600 hover:bg-brand-500 text-white rounded-lg text-xs font-semibold transition-colors shadow-sm"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              <span>Add Step</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => handleAddConditionalNode(null, null)}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg text-xs font-semibold transition-colors shadow-sm"
+            >
+              <GitBranch className="w-3.5 h-3.5" />
+              <span>Add IF Block</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => handleAddVariableNode(null, null)}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-teal-600 hover:bg-teal-500 text-white rounded-lg text-xs font-semibold transition-colors shadow-sm"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              <span>Add Variable</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => handleAddWaitNode(null, null)}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-cyan-600 hover:bg-cyan-500 text-white rounded-lg text-xs font-semibold transition-colors shadow-sm"
+            >
+              <Clock className="w-3.5 h-3.5" />
+              <span>Add Wait</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => handleAddRetryNode(null, null)}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-orange-600 hover:bg-orange-500 text-white rounded-lg text-xs font-semibold transition-colors shadow-sm"
+            >
+              <RotateCcw className="w-3.5 h-3.5" />
+              <span>Add Retry</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => handleAddTryCatchNode(null, null)}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-violet-600 hover:bg-violet-500 text-white rounded-lg text-xs font-semibold transition-colors shadow-sm"
+            >
+              <ShieldAlert className="w-3.5 h-3.5" />
+              <span>Add Try/Catch</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => handleAddLoopNode(null, null)}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-lime-600 hover:bg-lime-500 text-white rounded-lg text-xs font-semibold transition-colors shadow-sm"
+            >
+              <Repeat className="w-3.5 h-3.5" />
+              <span>Add Loop</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => handleAddCallComponentNode(null, null)}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-sky-600 hover:bg-sky-500 text-white rounded-lg text-xs font-semibold transition-colors shadow-sm"
+            >
+              <Layers className="w-3.5 h-3.5" />
+              <span>Call Component</span>
+            </button>
+          </div>
         </div>
 
-        {steps.length === 0 ? (
+        {nodes.length === 0 ? (
           <div className="p-8 text-center rounded-2xl bg-slate-800/40 border border-slate-700/60 border-dashed">
             <Target className="w-8 h-8 text-slate-600 mx-auto mb-2" />
             <h4 className="text-sm font-semibold text-white">No Steps Added Yet</h4>
             <p className="text-xs text-slate-400 mt-1 max-w-sm mx-auto">
               Add your first test step to navigate to a page, click an element, input text, or verify expectations.
             </p>
-            <button
-              type="button"
-              onClick={handleAddStep}
-              className="mt-4 inline-flex items-center gap-1.5 px-3 py-1.5 bg-brand-600 hover:bg-brand-500 text-white rounded-lg text-xs font-semibold transition-colors"
-            >
-              <Plus className="w-3.5 h-3.5" />
-              <span>Add Step</span>
-            </button>
+            <div className="mt-4 flex items-center justify-center gap-2">
+              <button
+                type="button"
+                onClick={handleAddStep}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-brand-600 hover:bg-brand-500 text-white rounded-lg text-xs font-semibold transition-colors"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span>Add Step</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => handleAddConditionalNode(null, null)}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg text-xs font-semibold transition-colors"
+              >
+                <GitBranch className="w-3.5 h-3.5" />
+                <span>Add IF Block</span>
+              </button>
+            </div>
           </div>
         ) : (
-          <div className="space-y-3">
-            {steps.map((step, idx) => {
+          <TestNodeTreeEditor
+            nodes={nodes}
+            allNodes={nodes}
+            parentCondId={null}
+            branchKey={null}
+            depth={0}
+            containerPath="nodes"
+            availableObjects={availableObjects}
+            availableComponents={availableComponents}
+            validationResult={validationResult}
+            collapsedNodeIds={collapsedNodeIds}
+            focusedNodeId={focusedNodeId}
+            nodeRefs={nodeRefs}
+            onToggleCollapse={handleToggleCollapse}
+            onAddActionNode={handleAddActionNode}
+            onAddConditionalNode={handleAddConditionalNode}
+            onAddVariableNode={handleAddVariableNode}
+            onAddWaitNode={handleAddWaitNode}
+            onAddRetryNode={handleAddRetryNode}
+            onAddTryCatchNode={handleAddTryCatchNode}
+            onAddLoopNode={handleAddLoopNode}
+            onAddLoopControlNode={handleAddLoopControlNode}
+            onAddCallComponentNode={handleAddCallComponentNode}
+            onUpdateNode={(nodeId, updater) => {
+              setNodes((prev) => updateNodeById(prev, nodeId, updater));
+              setIsDirty(true);
+            }}
+            onDeleteNode={handleDeleteNodeById}
+            onReorderNode={handleReorderNode}
+            onMoveNode={handleMoveNode}
+            renderActionNode={(step: ActionNode, meta: ActionNodeRenderMeta) => {
+              const idx = meta.siblingIndex;
+              const nodeEntry = collectNodePaths(nodes).find((e) => e.nodeId === step.id);
+              const flatStepIndex = nodeEntry?.stepIndex ?? idx + 1;
+              const handleUpdateStep = (_unusedIdx: number, updates: Partial<TestStep>) =>
+                handleUpdateNodeById(step.id, updates);
+              const handleActionChange = (_unusedIdx: number, newAction: ActionType) =>
+                handleActionChangeById(step.id, newAction);
+
               const actionDef = ACTION_DEFINITIONS.find((d) => d.value === step.action);
-              const isFocused = focusedStepIndex === idx + 1;
+              const isFocused = focusedNodeId === step.id || focusedStepIndex === flatStepIndex;
               const selectedObject = availableObjects.find((o) => o.id === step.objectId);
               const isOrphanObject = actionDef?.requiresObject && step.objectId && !selectedObject;
-              const stepIssues = validationResult?.issues?.filter((i) => i.stepIndex === idx + 1) || [];
+              const stepIssues =
+                validationResult?.issues?.filter(
+                  (i) =>
+                    i.authoredNodeId === step.id ||
+                    i.nodePath === meta.nodePath ||
+                    (!i.authoredNodeId && !i.nodePath && i.stepIndex === flatStepIndex)
+                ) || [];
               const stepErrors = stepIssues.filter((i) => i.severity === 'ERROR');
               const stepWarnings = stepIssues.filter((i) => i.severity === 'WARNING');
+              const moveOptions = listTargetContainers(nodes, step);
+              const currentMoveVal = `${meta.parentCondId ?? '__ROOT__'}::${meta.branchKey ?? '__ROOT__'}`;
 
               return (
                 <div
                   key={step.id || idx}
-                  ref={(el) => (stepRefs.current[idx + 1] = el)}
+                  ref={(el) => {
+                    stepRefs.current[flatStepIndex] = el;
+                    nodeRefs.current[step.id] = el;
+                  }}
+                  data-testid={`action-node-${step.id}`}
                   className={`p-4 rounded-xl border transition-all duration-300 ${
                     isFocused
                       ? 'bg-brand-950/40 border-brand-500 ring-2 ring-brand-500/30'
@@ -1334,9 +1729,34 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                     </div>
 
                     <div className="flex items-center gap-1.5 self-end sm:self-auto">
+                      {moveOptions.length > 1 && (
+                        <select
+                          aria-label={`Move step ${step.name || step.id} to container`}
+                          value={currentMoveVal}
+                          onChange={(e) => {
+                            const [pId, bKey] = e.target.value.split('::');
+                            handleMoveNode(
+                              step.id,
+                              pId === '__ROOT__' ? null : pId,
+                              bKey === '__ROOT__' ? null : bKey
+                            );
+                          }}
+                          className="px-2 py-1 bg-slate-900 border border-slate-700 rounded text-[11px] text-slate-300 focus:outline-none focus:border-brand-500 max-w-[170px]"
+                          title="Move step to another container"
+                        >
+                          {moveOptions.map((opt) => {
+                            const val = `${opt.parentCondId ?? '__ROOT__'}::${opt.branchKey ?? '__ROOT__'}`;
+                            return (
+                              <option key={val} value={val} disabled={!opt.allowed}>
+                                {opt.allowed ? `Move: ${opt.label}` : `Disabled: ${opt.label}`}
+                              </option>
+                            );
+                          })}
+                        </select>
+                      )}
                       <button
                         type="button"
-                        onClick={() => handleMoveStep(idx, 'up')}
+                        onClick={() => handleReorderNode(meta.parentCondId, meta.branchKey, idx, 'up')}
                         disabled={idx === 0}
                         className="p-1 rounded text-slate-400 hover:text-white hover:bg-slate-700/60 disabled:opacity-20 transition-colors"
                         title="Move step up"
@@ -1345,8 +1765,8 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                       </button>
                       <button
                         type="button"
-                        onClick={() => handleMoveStep(idx, 'down')}
-                        disabled={idx === steps.length - 1}
+                        onClick={() => handleReorderNode(meta.parentCondId, meta.branchKey, idx, 'down')}
+                        disabled={idx === meta.siblingCount - 1}
                         className="p-1 rounded text-slate-400 hover:text-white hover:bg-slate-700/60 disabled:opacity-20 transition-colors"
                         title="Move step down"
                       >
@@ -1354,7 +1774,7 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                       </button>
                       <button
                         type="button"
-                        onClick={() => handleRemoveStep(idx)}
+                        onClick={() => handleDeleteNodeById(step.id)}
                         className="p-1 rounded text-slate-400 hover:text-red-400 hover:bg-red-500/10 transition-colors ml-1"
                         title="Delete step"
                       >
@@ -5098,8 +5518,8 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                   )}
                 </div>
               );
-            })}
-          </div>
+            }}
+          />
         )}
       </div>
 

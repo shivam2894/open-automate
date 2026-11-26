@@ -3,7 +3,7 @@ package com.openautomate.service.git;
 import tools.jackson.dataformat.yaml.YAMLMapper;
 import com.openautomate.dto.CreateProjectRequest;
 import com.openautomate.dto.CreateTestCaseRequest;
-import com.openautomate.dto.TestStepDto;
+import com.openautomate.model.flow.ActionNode;
 import com.openautomate.dto.execution.ExecutionRequest;
 import com.openautomate.dto.GitImportRequest;
 import com.openautomate.dto.GitStatusResponse;
@@ -307,7 +307,7 @@ class GitWorkflowAcceptanceAuditTest {
                 "ConflictBlockedTC",
                 "Description",
                 List.of("tag1"),
-                List.of(new TestStepDto("s1", "Navigate", com.openautomate.model.ActionType.OPEN_URL, null, java.util.Map.of("url", "https://example.com")))
+                List.of(new ActionNode("s1", "Navigate", com.openautomate.model.ActionType.OPEN_URL, null, java.util.Map.of("url", "https://example.com")))
         );
         var tc = testCaseService.createTestCase(projRes.getId(), createTc);
 

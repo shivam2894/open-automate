@@ -325,4 +325,123 @@ describe('Phase 05 Domain 3: Browser Recovery & Bounded Delivery (useExecutionSt
 
     expect((api.getExecution as any).mock.calls.length).toBeGreaterThanOrEqual(2);
   });
+
+  it('8. Step-level PASSED/FAILED progress frames do NOT prematurely terminate overall execution', async () => {
+    let completedStatus: string | null = null;
+    const { result } = renderHook(() =>
+      useExecutionStream({
+        projectId: 'proj_test',
+        executionId: 'exec_test',
+        isOpen: true,
+        webSocketFactory: customWsFactory,
+        onTerminalStatusReached: (st) => {
+          completedStatus = st;
+        },
+      })
+    );
+
+    await act(async () => {
+      await Promise.resolve();
+      vi.advanceTimersByTime(50);
+      await Promise.resolve();
+    });
+
+    // Step 2 arrives as RUNNING (rev 1), then PASSED (rev 2)
+    await act(async () => {
+      mockWsInstance?.simulateMessage({
+        type: 'STEP_PROGRESS',
+        invocationId: 'inv-2',
+        invocationRevision: 1,
+        executionSeq: 2,
+        stepIndex: 2,
+        stepId: 's2',
+        stepName: 'Step 2',
+        action: 'CLICK',
+        status: 'RUNNING',
+        durationMs: 0,
+      });
+      mockWsInstance?.simulateMessage({
+        type: 'STEP_PROGRESS',
+        invocationId: 'inv-2',
+        invocationRevision: 2,
+        executionSeq: 2,
+        stepIndex: 2,
+        stepId: 's2',
+        stepName: 'Step 2',
+        action: 'CLICK',
+        status: 'PASSED',
+        durationMs: 42,
+      });
+      await Promise.resolve();
+    });
+
+    // Overall execution MUST still be RUNNING and callback MUST NOT have fired
+    expect(completedStatus).toBeNull();
+    expect(result.current.execution?.status).toBe('RUNNING');
+    expect(result.current.execution?.stepResults.find((s) => s.invocationId === 'inv-2')?.status).toBe('PASSED');
+
+    // Only explicit EXECUTION_COMPLETED frame finishes execution
+    await act(async () => {
+      mockWsInstance?.simulateMessage({
+        type: 'EXECUTION_COMPLETED',
+        executionId: 'exec_test',
+        status: 'PASSED',
+        durationMs: 142,
+      });
+      await Promise.resolve();
+    });
+
+    expect(completedStatus).toBe('PASSED');
+    expect(result.current.execution?.status).toBe('PASSED');
+  });
+
+  it('9. Out-of-order stale invocation revision does not regress terminal status', async () => {
+    const { result } = renderHook(() =>
+      useExecutionStream({
+        projectId: 'proj_test',
+        executionId: 'exec_test',
+        isOpen: true,
+        webSocketFactory: customWsFactory,
+      })
+    );
+
+    await act(async () => {
+      await Promise.resolve();
+      vi.advanceTimersByTime(50);
+      await Promise.resolve();
+    });
+
+    await act(async () => {
+      mockWsInstance?.simulateMessage({
+        type: 'STEP_PROGRESS',
+        invocationId: 'inv-2',
+        invocationRevision: 2,
+        executionSeq: 2,
+        stepIndex: 2,
+        stepId: 's2',
+        stepName: 'Step 2',
+        action: 'CLICK',
+        status: 'PASSED',
+        durationMs: 45,
+      });
+      // Late/stale rev 1 RUNNING frame arrives after rev 2 PASSED
+      mockWsInstance?.simulateMessage({
+        type: 'STEP_PROGRESS',
+        invocationId: 'inv-2',
+        invocationRevision: 1,
+        executionSeq: 2,
+        stepIndex: 2,
+        stepId: 's2',
+        stepName: 'Step 2',
+        action: 'CLICK',
+        status: 'RUNNING',
+        durationMs: 0,
+      });
+      await Promise.resolve();
+    });
+
+    const step2 = result.current.execution?.stepResults.find((s) => s.invocationId === 'inv-2');
+    expect(step2?.status).toBe('PASSED');
+    expect(step2?.invocationRevision).toBe(2);
+  });
 });

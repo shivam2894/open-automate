@@ -12,6 +12,8 @@ public class DownloadArtifact {
 
     private String id;
     private String executionId;
+    private String invocationId;
+    private Integer executionSeq;
     private int stepIndex;
     private String originalFilename;
     private String sanitizedFilename;
@@ -134,5 +136,21 @@ public class DownloadArtifact {
 
     public void setCapturedAt(Instant capturedAt) {
         this.capturedAt = capturedAt;
+    }
+
+    public String getInvocationId() {
+        return invocationId;
+    }
+
+    public void setInvocationId(String invocationId) {
+        this.invocationId = invocationId;
+    }
+
+    public Integer getExecutionSeq() {
+        return executionSeq;
+    }
+
+    public void setExecutionSeq(Integer executionSeq) {
+        this.executionSeq = executionSeq;
     }
 }

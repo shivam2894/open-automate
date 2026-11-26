@@ -163,6 +163,35 @@ public interface ExecutionJpaRepository extends JpaRepository<ExecutionEntity, S
             @Param("failedStepIndex") Integer failedStepIndex
     );
 
+    @org.springframework.transaction.annotation.Transactional
+    @org.springframework.data.jpa.repository.Modifying(clearAutomatically = false)
+    @Query(value = "UPDATE executions " +
+                   "SET status = :status, " +
+                   "    cleanup_status = :cleanupStatus, " +
+                   "    end_time = :endTime, " +
+                   "    duration_ms = :durationMs, " +
+                   "    error_message = :errorMessage, " +
+                   "    failed_step_index = :failedStepIndex, " +
+                   "    failed_invocation_id = :failedInvocationId " +
+                   "WHERE id = :executionId " +
+                   "  AND claim_generation = :claimGeneration " +
+                   "  AND claimed_by_worker = :claimedByWorker " +
+                   "  AND status IN ('RUNNING', 'CANCEL_PENDING') " +
+                   "  AND claim_expires_at IS NOT NULL " +
+                   "  AND claim_expires_at >= clock_timestamp()", nativeQuery = true)
+    int completeExecutionAtomicWithInvocation(
+            @Param("executionId") String executionId,
+            @Param("claimGeneration") long claimGeneration,
+            @Param("claimedByWorker") String claimedByWorker,
+            @Param("status") String status,
+            @Param("cleanupStatus") String cleanupStatus,
+            @Param("endTime") java.time.Instant endTime,
+            @Param("durationMs") Long durationMs,
+            @Param("errorMessage") String errorMessage,
+            @Param("failedStepIndex") Integer failedStepIndex,
+            @Param("failedInvocationId") String failedInvocationId
+    );
+
     @org.springframework.data.jpa.repository.Modifying(clearAutomatically = true)
     @Query("UPDATE ExecutionEntity e SET e.lastHeartbeatAt = :heartbeatAt, e.claimExpiresAt = :claimExpiresAt " +
             "WHERE e.id = :id AND e.claimGeneration = :generation AND e.status IN :expectedStatuses " +
@@ -186,6 +215,21 @@ public interface ExecutionJpaRepository extends JpaRepository<ExecutionEntity, S
             @Param("heartbeatAt") java.time.Instant heartbeatAt,
             @Param("claimExpiresAt") java.time.Instant claimExpiresAt,
             @Param("expectedStatus") com.openautomate.model.execution.ExecutionStatus expectedStatus
+    );
+
+    @org.springframework.data.jpa.repository.Modifying(clearAutomatically = true)
+    @Query("UPDATE ExecutionEntity e SET e.status = :newStatus, e.cleanupStatus = :cleanupStatus, e.endTime = :endTime, e.durationMs = :durationMs, e.errorMessage = :errorMessage, e.failedStepIndex = :failedStepIndex, e.failedInvocationId = :failedInvocationId WHERE e.id = :id AND e.claimGeneration = :generation AND e.status = :expectedStatus")
+    int finalizeExecutionFencedWithInvocation(
+            @Param("id") String id,
+            @Param("generation") long generation,
+            @Param("expectedStatus") com.openautomate.model.execution.ExecutionStatus expectedStatus,
+            @Param("newStatus") com.openautomate.model.execution.ExecutionStatus newStatus,
+            @Param("cleanupStatus") String cleanupStatus,
+            @Param("endTime") java.time.Instant endTime,
+            @Param("durationMs") Long durationMs,
+            @Param("errorMessage") String errorMessage,
+            @Param("failedStepIndex") Integer failedStepIndex,
+            @Param("failedInvocationId") String failedInvocationId
     );
 
     @org.springframework.data.jpa.repository.Modifying(clearAutomatically = true)

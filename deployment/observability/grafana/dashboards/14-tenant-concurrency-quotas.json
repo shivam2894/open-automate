@@ -166,7 +166,7 @@
             "type": "prometheus",
             "uid": "openautomate-prometheus"
           },
-          "expr": "sum(openautomate_project_quota_allocated{project_id=~\"$project_id\"}) or vector(0)",
+          "expr": "sum(openautomate_project_quota_allocated{project_id=~\"$project_id\"})",
           "legendFormat": "Allocated Slots",
           "refId": "A"
         }
@@ -216,7 +216,7 @@
             "type": "prometheus",
             "uid": "openautomate-prometheus"
           },
-          "expr": "sum(openautomate_project_quota_limit{project_id=~\"$project_id\"}) or vector(0)",
+          "expr": "sum(openautomate_project_quota_limit{project_id=~\"$project_id\"})",
           "legendFormat": "Concurrency Limit",
           "refId": "A"
         }
@@ -266,7 +266,7 @@
             "type": "prometheus",
             "uid": "openautomate-prometheus"
           },
-          "expr": "openautomate_worker_grid_desired_workers or vector(3)",
+          "expr": "openautomate_worker_grid_desired_workers",
           "legendFormat": "Fleet Capacity",
           "refId": "A"
         }
@@ -328,7 +328,7 @@
             "type": "prometheus",
             "uid": "openautomate-prometheus"
           },
-          "expr": "sum(rate(openautomate_quota_starvation_total{project_id=~\"$project_id\"}[5m])) or vector(0)",
+          "expr": "sum(rate(openautomate_quota_starvation_total[5m]))",
           "legendFormat": "Starvation Rate",
           "refId": "A"
         }
@@ -390,7 +390,7 @@
             "type": "prometheus",
             "uid": "openautomate-prometheus"
           },
-          "expr": "sum(openautomate_quota_reconciliation_drift_total) or vector(0)",
+          "expr": "sum(openautomate_quota_reconciliation_drift_total)",
           "legendFormat": "Drift Events",
           "refId": "A"
         }
@@ -777,7 +777,7 @@
             "type": "prometheus",
             "uid": "openautomate-prometheus"
           },
-          "expr": "rate(openautomate_quota_starvation_total{project_id=~\"$project_id\"}[5m]) or (vector(0))",
+          "expr": "sum by (reason) (rate(openautomate_quota_starvation_total[5m]))",
           "legendFormat": "Starvation Rate ({{project_name}})",
           "refId": "A"
         }
@@ -833,7 +833,7 @@
             "type": "prometheus",
             "uid": "openautomate-prometheus"
           },
-          "expr": "rate(openautomate_quota_reconciliation_drift_total[5m]) or (vector(0))",
+          "expr": "rate(openautomate_quota_reconciliation_drift_total[5m])",
           "legendFormat": "Reconciliation Events / sec",
           "refId": "A"
         }

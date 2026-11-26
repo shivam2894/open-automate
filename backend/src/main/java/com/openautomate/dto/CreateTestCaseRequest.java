@@ -1,5 +1,6 @@
 package com.openautomate.dto;
 
+import com.openautomate.model.flow.TestNode;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
@@ -9,7 +10,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Payload for creating a new test case.
+ * Payload for creating a new canonical AST test case.
  */
 public class CreateTestCaseRequest {
 
@@ -25,19 +26,21 @@ public class CreateTestCaseRequest {
     private List<String> tags = new ArrayList<>();
 
     @Valid
-    private List<TestStepDto> steps = new ArrayList<>();
+    private List<TestNode> nodes = new ArrayList<>();
+
+    private com.openautomate.model.data.DataProviderConfig dataProvider;
 
     public CreateTestCaseRequest() {
     }
 
-    public CreateTestCaseRequest(String name, String description, List<String> tags, List<TestStepDto> steps) {
+    public CreateTestCaseRequest(String name, String description, List<String> tags, List<TestNode> nodes) {
         this.name = name;
         this.description = description;
         if (tags != null) {
             this.tags = new ArrayList<>(tags);
         }
-        if (steps != null) {
-            this.steps = new ArrayList<>(steps);
+        if (nodes != null) {
+            this.nodes = new ArrayList<>(nodes);
         }
     }
 
@@ -65,15 +68,13 @@ public class CreateTestCaseRequest {
         this.tags = tags != null ? new ArrayList<>(tags) : new ArrayList<>();
     }
 
-    public List<TestStepDto> getSteps() {
-        return steps;
+    public List<TestNode> getNodes() {
+        return nodes;
     }
 
-    public void setSteps(List<TestStepDto> steps) {
-        this.steps = steps != null ? new ArrayList<>(steps) : new ArrayList<>();
+    public void setNodes(List<TestNode> nodes) {
+        this.nodes = nodes != null ? new ArrayList<>(nodes) : new ArrayList<>();
     }
-
-    private com.openautomate.model.data.DataProviderConfig dataProvider;
 
     public com.openautomate.model.data.DataProviderConfig getDataProvider() {
         return dataProvider;

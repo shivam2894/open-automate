@@ -22,6 +22,7 @@ public class ExecutionResponse {
     private int totalSteps;
     private String errorMessage;
     private Integer failedStepIndex;
+    private String failedInvocationId;
     private StepFailureDetailsResponse failureDetails;
     private List<StepExecutionResponse> stepResults = new ArrayList<>();
 
@@ -42,6 +43,7 @@ public class ExecutionResponse {
         resp.setTotalSteps(result.getTotalSteps() > 0 ? result.getTotalSteps() : (result.getStepResults() != null ? result.getStepResults().size() : 0));
         resp.setErrorMessage(result.getErrorMessage());
         resp.setFailedStepIndex(result.getFailedStepIndex());
+        resp.setFailedInvocationId(result.getFailedInvocationId());
         if (result.getFailureDetails() != null) {
             resp.setFailureDetails(StepFailureDetailsResponse.fromDomain(result.getFailureDetails()));
         }
@@ -89,6 +91,14 @@ public class ExecutionResponse {
     private String cancellationReason;
     private String cancellationRequestedAt;
     private String cleanupStatus;
+
+    public String getFailedInvocationId() {
+        return failedInvocationId;
+    }
+
+    public void setFailedInvocationId(String failedInvocationId) {
+        this.failedInvocationId = failedInvocationId;
+    }
 
     public String getCancellationReason() {
         return cancellationReason;

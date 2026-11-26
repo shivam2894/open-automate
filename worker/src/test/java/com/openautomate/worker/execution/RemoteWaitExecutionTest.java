@@ -69,7 +69,7 @@ class RemoteWaitExecutionTest {
         runner.shutdown();
     }
 
-    private ExecutionAssignmentPackage createAssignmentPackage(List<ExecutionAssignmentPackage.TestStepPayloadDto> steps) {
+    private ExecutionAssignmentPackage createAssignmentPackage(List<com.openautomate.model.flow.TestNode> nodes) {
         ExecutionAssignmentPackage pkg = new ExecutionAssignmentPackage();
         pkg.setAssignmentId("assign-wait-1");
         pkg.setExecutionId("exec-wait-1");
@@ -84,7 +84,7 @@ class RemoteWaitExecutionTest {
         ExecutionAssignmentPackage.TestCasePayloadDto tc = new ExecutionAssignmentPackage.TestCasePayloadDto();
         tc.setId("tc-wait-1");
         tc.setName("Wait Synchronization Test Case");
-        tc.setSteps(steps);
+        tc.setNodes(nodes);
         pkg.setTestCase(tc);
 
         // Referenced test object
@@ -107,12 +107,9 @@ class RemoteWaitExecutionTest {
     @Test
     @DisplayName("DIST-01: Remote worker dispatches WAIT_FOR_ELEMENT_VISIBLE and streams progress telemetry")
     void testDistributedWaitStep_remoteWorkerExecution() throws Exception {
-        ExecutionAssignmentPackage.TestStepPayloadDto waitStepDto = new ExecutionAssignmentPackage.TestStepPayloadDto();
-        waitStepDto.setId("step-wait-1");
-        waitStepDto.setName("Wait For Button");
-        waitStepDto.setAction("WAIT_FOR_ELEMENT_VISIBLE");
-        waitStepDto.setTargetObjectId("obj-submit-btn");
-        waitStepDto.setParameters(Map.of("timeoutMs", 5000));
+        com.openautomate.model.flow.ActionNode waitStepDto = new com.openautomate.model.flow.ActionNode(
+                "step-wait-1", "Wait For Button", ActionType.WAIT_FOR_ELEMENT_VISIBLE,
+                "obj-submit-btn", Map.of("timeoutMs", 5000));
 
         ExecutionAssignmentPackage pkg = createAssignmentPackage(List.of(waitStepDto));
         ActiveAssignmentContext context = new ActiveAssignmentContext(
@@ -156,12 +153,9 @@ class RemoteWaitExecutionTest {
     @Test
     @DisplayName("DIST-02: Remote worker handles cooperative cancellation during in-flight wait step")
     void testDistributedWait_cancellationDuringWait() throws Exception {
-        ExecutionAssignmentPackage.TestStepPayloadDto waitStepDto = new ExecutionAssignmentPackage.TestStepPayloadDto();
-        waitStepDto.setId("step-wait-cancel");
-        waitStepDto.setName("Wait For Long Condition");
-        waitStepDto.setAction("WAIT_FOR_ELEMENT_VISIBLE");
-        waitStepDto.setTargetObjectId("obj-submit-btn");
-        waitStepDto.setParameters(Map.of("timeoutMs", 15000));
+        com.openautomate.model.flow.ActionNode waitStepDto = new com.openautomate.model.flow.ActionNode(
+                "step-wait-cancel", "Wait For Long Condition", ActionType.WAIT_FOR_ELEMENT_VISIBLE,
+                "obj-submit-btn", Map.of("timeoutMs", 15000));
 
         ExecutionAssignmentPackage pkg = createAssignmentPackage(List.of(waitStepDto));
         ActiveAssignmentContext context = new ActiveAssignmentContext(
@@ -199,12 +193,9 @@ class RemoteWaitExecutionTest {
     @Test
     @DisplayName("DIST-03: Remote worker records wait timeout failure details deterministically")
     void testDistributedWait_timeoutExceededReportsFailure() throws Exception {
-        ExecutionAssignmentPackage.TestStepPayloadDto waitStepDto = new ExecutionAssignmentPackage.TestStepPayloadDto();
-        waitStepDto.setId("step-wait-timeout");
-        waitStepDto.setName("Wait For Missing Element");
-        waitStepDto.setAction("WAIT_FOR_ELEMENT_VISIBLE");
-        waitStepDto.setTargetObjectId("obj-submit-btn");
-        waitStepDto.setParameters(Map.of("timeoutMs", 5000));
+        com.openautomate.model.flow.ActionNode waitStepDto = new com.openautomate.model.flow.ActionNode(
+                "step-wait-timeout", "Wait For Missing Element", ActionType.WAIT_FOR_ELEMENT_VISIBLE,
+                "obj-submit-btn", Map.of("timeoutMs", 5000));
 
         ExecutionAssignmentPackage pkg = createAssignmentPackage(List.of(waitStepDto));
         ActiveAssignmentContext context = new ActiveAssignmentContext(

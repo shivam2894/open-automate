@@ -5,11 +5,13 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 import java.util.Objects;
 
 /**
- * Details of a structural, parameter, or reference issue within a test case.
+ * Details of a structural, parameter, or reference issue within a test case node.
  */
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public class ValidationIssue {
 
+    private String authoredNodeId;
+    private String nodePath;
     private String stepId;
     private Integer stepIndex;
     private String field;
@@ -20,6 +22,7 @@ public class ValidationIssue {
     }
 
     public ValidationIssue(String stepId, Integer stepIndex, String field, String message, ValidationSeverity severity) {
+        this.authoredNodeId = stepId;
         this.stepId = stepId;
         this.stepIndex = stepIndex;
         this.field = field;
@@ -27,16 +30,50 @@ public class ValidationIssue {
         this.severity = severity;
     }
 
+    public ValidationIssue(String authoredNodeId, String nodePath, Integer stepIndex, String field, String message, ValidationSeverity severity) {
+        this.authoredNodeId = authoredNodeId;
+        this.nodePath = nodePath;
+        this.stepId = authoredNodeId;
+        this.stepIndex = stepIndex;
+        this.field = field;
+        this.message = message;
+        this.severity = severity;
+    }
+
     public ValidationIssue(String field, String message, ValidationSeverity severity) {
-        this(null, null, field, message, severity);
+        this(null, (Integer) null, field, message, severity);
     }
 
     public static ValidationIssue error(String stepId, Integer stepIndex, String field, String message) {
         return new ValidationIssue(stepId, stepIndex, field, message, ValidationSeverity.ERROR);
     }
 
+    public static ValidationIssue error(String authoredNodeId, String nodePath, Integer stepIndex, String field, String message) {
+        return new ValidationIssue(authoredNodeId, nodePath, stepIndex, field, message, ValidationSeverity.ERROR);
+    }
+
     public static ValidationIssue warning(String stepId, Integer stepIndex, String field, String message) {
         return new ValidationIssue(stepId, stepIndex, field, message, ValidationSeverity.WARNING);
+    }
+
+    public static ValidationIssue warning(String authoredNodeId, String nodePath, Integer stepIndex, String field, String message) {
+        return new ValidationIssue(authoredNodeId, nodePath, stepIndex, field, message, ValidationSeverity.WARNING);
+    }
+
+    public String getAuthoredNodeId() {
+        return authoredNodeId;
+    }
+
+    public void setAuthoredNodeId(String authoredNodeId) {
+        this.authoredNodeId = authoredNodeId;
+    }
+
+    public String getNodePath() {
+        return nodePath;
+    }
+
+    public void setNodePath(String nodePath) {
+        this.nodePath = nodePath;
     }
 
     public String getStepId() {
@@ -84,7 +121,9 @@ public class ValidationIssue {
         if (this == o) return true;
         if (o == null || getClass() != o.getClass()) return false;
         ValidationIssue that = (ValidationIssue) o;
-        return Objects.equals(stepId, that.stepId) &&
+        return Objects.equals(authoredNodeId, that.authoredNodeId) &&
+                Objects.equals(nodePath, that.nodePath) &&
+                Objects.equals(stepId, that.stepId) &&
                 Objects.equals(stepIndex, that.stepIndex) &&
                 Objects.equals(field, that.field) &&
                 Objects.equals(message, that.message) &&
@@ -93,16 +132,17 @@ public class ValidationIssue {
 
     @Override
     public int hashCode() {
-        return Objects.hash(stepId, stepIndex, field, message, severity);
+        return Objects.hash(authoredNodeId, nodePath, stepId, stepIndex, field, message, severity);
     }
 
     @Override
     public String toString() {
         return "ValidationIssue{" +
-                "stepIndex=" + stepIndex +
+                "authoredNodeId='" + authoredNodeId + '\'' +
+                ", nodePath='" + nodePath + '\'' +
                 ", field='" + field + '\'' +
-                ", severity=" + severity +
                 ", message='" + message + '\'' +
+                ", severity=" + severity +
                 '}';
     }
 }

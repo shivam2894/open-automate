@@ -30,10 +30,13 @@ import {
   ExecutionResult,
   LocatorAttempt,
   ScreenshotArtifact,
+  StepExecutionResult,
+  TestCase,
   TestCaseGroupSummary,
   ExecutionArtifactResponse,
   ConsoleMessageDto,
 } from '../../types';
+import { ExecutionTreeViewer } from './ExecutionTreeViewer';
 import { TraceViewerModal } from './TraceViewerModal';
 import { TestCaseIterationsModal } from '../suites/TestCaseIterationsModal';
 import { SegmentedProgressBar } from '../analytics/SegmentedProgressBar';
@@ -270,6 +273,25 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
   }, [execution?.status, execution?.startTime]);
 
   const activeExecutionId = execution?.executionId || (execution as any)?.id || executionId || '';
+  const [authoredTestCase, setAuthoredTestCase] = useState<TestCase | null>(null);
+
+  useEffect(() => {
+    if (!isOpen || !projectId || !execution?.testCaseId || !api.getTestCase) {
+      setAuthoredTestCase(null);
+      return;
+    }
+    let mounted = true;
+    Promise.resolve(api.getTestCase(projectId, execution.testCaseId))
+      .then((tc) => {
+        if (mounted && tc) setAuthoredTestCase(tc);
+      })
+      .catch(() => {
+        if (mounted) setAuthoredTestCase(null);
+      });
+    return () => {
+      mounted = false;
+    };
+  }, [isOpen, projectId, execution?.testCaseId]);
 
   // Phase 10: Video Recording & Console Telemetry State
   const [artifacts, setArtifacts] = useState<ExecutionArtifactResponse[]>([]);
@@ -280,7 +302,9 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
   const [showConsoleDrawer, setShowConsoleDrawer] = useState(false);
   const [consoleLogLevel, setConsoleLogLevel] = useState<'ALL' | 'ERROR' | 'WARN' | 'INFO' | 'DEBUG'>('ALL');
   const [consoleSearch, setConsoleSearch] = useState('');
-  const [consoleStepFilter, setConsoleStepFilter] = useState<number | 'ALL'>('ALL');
+  const [consoleStepFilter, setConsoleStepFilter] = useState<string>('ALL');
+  const [hideBranchNotTaken, setHideBranchNotTaken] = useState(false);
+  const [showFailurePathOnly, setShowFailurePathOnly] = useState(false);
 
   useEffect(() => {
     if (!isOpen || !activeExecutionId) {
@@ -384,8 +408,13 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
       if (consoleLogLevel !== 'ALL' && log.level !== consoleLogLevel) {
         return false;
       }
-      if (consoleStepFilter !== 'ALL' && log.stepIndex !== consoleStepFilter) {
-        return false;
+      if (consoleStepFilter !== 'ALL') {
+        if (consoleStepFilter.startsWith('inv:')) {
+          if (log.invocationId !== consoleStepFilter.slice(4)) return false;
+        } else {
+          const st = parseInt(consoleStepFilter, 10);
+          if (log.stepIndex !== st) return false;
+        }
       }
       if (consoleSearch.trim()) {
         const query = consoleSearch.toLowerCase();
@@ -488,18 +517,23 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
 
     const failedStep =
       execution.stepResults?.find(
-        (s) => s.stepIndex === execution.failedStepIndex || s.status === 'FAILED' || s.status === 'ERROR'
+        (s) =>
+          (execution.failedInvocationId && s.invocationId === execution.failedInvocationId) ||
+          s.stepIndex === execution.failedStepIndex ||
+          s.executionSeq === execution.failedStepIndex ||
+          s.status === 'FAILED' ||
+          s.status === 'ERROR'
       ) || null;
 
     const failure = execution.failureDetails || failedStep?.failureDetails;
-    const failedStepIndex = execution.failedStepIndex || failedStep?.stepIndex || (failedStep ? execution.stepResults.indexOf(failedStep) + 1 : 1);
+    const failedStepIndex = execution.failedStepIndex || failedStep?.executionSeq || failedStep?.stepIndex || (failedStep ? execution.stepResults.indexOf(failedStep) + 1 : 1);
 
     const targetObjectName =
       failure?.targetObjectName ||
       failedStep?.resolvedObjectName ||
       execution.errorMessage?.match(/object\s+['"]([^'"]+)['"]/)?.[1];
 
-    const actionName = failedStep?.action || 'Action';
+    const actionName = failedStep?.action || failedStep?.nodeType || 'Action';
     const stepName = failedStep?.stepName;
 
     const humanMessage = failure?.message
@@ -531,7 +565,11 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
     );
 
     const failedStepConsoleErrors = consoleLogs.filter(
-      (l) => l.stepIndex === failedStepIndex && l.level === 'ERROR'
+      (l) =>
+        l.level === 'ERROR' &&
+        (failedStep?.invocationId && l.invocationId
+          ? l.invocationId === failedStep.invocationId
+          : l.stepIndex === failedStepIndex)
     );
 
     return {
@@ -1241,22 +1279,39 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
                       </div>
 
                       <select
+                        aria-label="Filter console logs by invocation or step"
                         value={consoleStepFilter}
-                        onChange={(e) =>
-                          setConsoleStepFilter(
-                            e.target.value === 'ALL' ? 'ALL' : parseInt(e.target.value, 10)
-                          )
-                        }
+                        onChange={(e) => setConsoleStepFilter(e.target.value)}
                         className="px-2.5 py-1.5 bg-slate-950 border border-slate-800 rounded-lg text-xs text-white focus:outline-none focus:border-cyan-500"
                       >
-                        <option value="ALL">All Steps</option>
-                        {Array.from(new Set(consoleLogs.map((l) => l.stepIndex).filter((s): s is number => s !== undefined)))
-                          .sort((a, b) => a - b)
-                          .map((st) => (
-                            <option key={st} value={st}>
-                              Step #{st}
-                            </option>
-                          ))}
+                        <option value="ALL">All Invocations / Steps</option>
+                        {(() => {
+                          const invIds = Array.from(
+                            new Set(consoleLogs.map((l) => l.invocationId).filter((id): id is string => Boolean(id)))
+                          );
+                          if (invIds.length > 0) {
+                            return invIds.map((invId) => {
+                              const matchedStep = execution?.stepResults?.find((s) => s.invocationId === invId);
+                              const label = matchedStep
+                                ? `#${matchedStep.executionSeq ?? matchedStep.stepIndex} ${matchedStep.stepName || matchedStep.action || invId}`
+                                : `Invocation ${invId.slice(0, 8)}`;
+                              return (
+                                <option key={`inv:${invId}`} value={`inv:${invId}`}>
+                                  {label}
+                                </option>
+                              );
+                            });
+                          }
+                          return Array.from(
+                            new Set(consoleLogs.map((l) => l.stepIndex).filter((s): s is number => s !== undefined))
+                          )
+                            .sort((a, b) => a - b)
+                            .map((st) => (
+                              <option key={st} value={String(st)}>
+                                Step #{st}
+                              </option>
+                            ));
+                        })()}
                       </select>
                     </div>
 
@@ -1364,7 +1419,9 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
                               )}
                             </div>
                             <div className="p-2 text-[10px] flex items-center justify-between border-t border-slate-800 bg-slate-900/90">
-                              <span className="font-semibold text-slate-300">Step #{shot.stepIndex}</span>
+                              <span className="font-semibold text-slate-300 truncate">
+                                {shot.executionSeq ? `Seq #${shot.executionSeq}` : `Step #${shot.stepIndex}`}
+                              </span>
                               <span
                                 className={`px-1.5 py-0.2 rounded font-semibold text-[9px] uppercase ${isFailPhase
                                   ? 'bg-rose-500/20 text-rose-300 border border-rose-500/30'
@@ -1632,21 +1689,20 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
           )}
 
           {/* Ordered Steps Execution List */}
-          {execution && execution.stepResults && execution.stepResults.length > 0 && (
-            <div className="space-y-2">
-              <div className="flex items-center justify-between">
-                <h4 className="text-xs font-bold uppercase tracking-wider text-slate-400">Step Results</h4>
-                <span className="text-xs text-slate-500 font-mono">
-                  {execution.stepResults.length} / {totalSteps} steps recorded
-                </span>
-              </div>
-
-              <div className="border border-slate-800 rounded-xl overflow-hidden divide-y divide-slate-800/80 bg-slate-900/60">
-                {execution.stepResults.map((step, idx) => {
+          {execution && execution.stepResults && execution.stepResults.length > 0 && (() => {
+            const renderStepInvocationRow = (
+              step: StepExecutionResult,
+              idx: number,
+              depthOverride?: number
+            ) => {
                   const isStepPassed = step.status === 'PASSED';
                   const isStepFailed = step.status === 'FAILED';
                   const isStepSkipped = step.status === 'SKIPPED';
                   const isStepError = step.status === 'ERROR';
+                  const isStepRunning = step.status === 'RUNNING' || step.status === 'STARTED';
+                  const isStepQueued = step.status === 'QUEUED' || step.status === 'PENDING';
+                  const stepSeq = step.executionSeq ?? step.stepIndex;
+                  const stepActionLabel = step.action || step.nodeType || 'NODE';
                   const hasDiagnostic = Boolean(step.errorMessage || step.diagnostic || step.failureDetails);
 
                   const stepFailure = step.failureDetails;
@@ -1659,9 +1715,15 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
                     maskSensitive(stepFailure?.technicalDetails || step.diagnostic || step.errorMessage || '')
                   );
 
+                  const stepDepth = depthOverride ?? step.depth ?? 0;
+                  const isConditionalNode = step.nodeType === 'CONDITIONAL';
+                  const isConditionEvalError = isConditionalNode && isStepError;
+                  const isBranchNotTaken = step.skipReason === 'BRANCH_NOT_TAKEN';
+
                   return (
                     <div
-                      key={step.stepId || idx}
+                      key={step.invocationId || step.stepId || idx}
+                      style={stepDepth > 0 ? { paddingLeft: `${12 + Math.min(stepDepth, 5) * 20}px` } : undefined}
                       className={`p-3 transition-colors ${isStepFailed
                         ? 'bg-rose-950/20 border-l-4 border-rose-500'
                         : isStepError
@@ -1675,11 +1737,12 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
                         <div className="flex items-start gap-2.5 min-w-0">
                           {/* Step Index & Status Icon */}
                           <div className="flex items-center gap-1.5 shrink-0 pt-0.5">
-                            <span className="text-[11px] font-mono font-bold text-slate-400">#{step.stepIndex}</span>
+                            <span className="text-[11px] font-mono font-bold text-slate-400">#{stepSeq}</span>
                             {isStepPassed && <CheckCircle2 className="w-4 h-4 text-emerald-400" />}
                             {isStepFailed && <AlertCircle className="w-4 h-4 text-rose-400" />}
                             {isStepError && <AlertTriangle className="w-4 h-4 text-amber-400" />}
-                            {isStepSkipped && (
+                            {isStepRunning && <RefreshCw className="w-3.5 h-3.5 text-sky-400 animate-spin" />}
+                            {(isStepSkipped || isStepQueued) && (
                               <div className="w-3.5 h-3.5 rounded-full border border-slate-600/70 bg-slate-800/80 flex items-center justify-center">
                                 <div className="w-1.5 h-1.5 rounded-full bg-slate-500/50" />
                               </div>
@@ -1699,15 +1762,58 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
                                       : 'bg-slate-800 text-slate-200 border-slate-700'
                                   }`}
                               >
-                                {step.action}
+                                {stepActionLabel}
                               </span>
                               <span
                                 className={`text-xs truncate ${isStepSkipped ? 'text-slate-400 font-normal' : 'text-white font-semibold'
                                   }`}
                               >
-                                {step.stepName || `Step ${step.stepIndex}`}
+                                {step.stepName || `Step ${stepSeq}`}
                               </span>
+                              {step.skipReason && (
+                                <span
+                                  className={`px-1.5 py-0.5 rounded text-[9px] font-mono border ${
+                                    isBranchNotTaken
+                                      ? 'bg-slate-800/90 text-slate-300 border-slate-600/70'
+                                      : 'bg-slate-800/80 text-slate-400 border-slate-700/60'
+                                  }`}
+                                >
+                                  {step.skipReason}
+                                </span>
+                              )}
+                              {isConditionEvalError && (
+                                <span className="px-2 py-0.5 rounded text-[10px] font-semibold bg-rose-950/70 text-rose-300 border border-rose-700/60">
+                                  Condition Evaluation Error
+                                </span>
+                              )}
+                              {isConditionalNode && !isStepError && !isBranchNotTaken && step.conditionOutcome === true && (
+                                <span className="px-1.5 py-0.5 rounded text-[10px] font-mono font-bold bg-emerald-950/70 text-emerald-300 border border-emerald-700/60">
+                                  TRUE
+                                </span>
+                              )}
+                              {isConditionalNode && !isStepError && !isBranchNotTaken && step.conditionOutcome === false && (
+                                <span className="px-1.5 py-0.5 rounded text-[10px] font-mono font-bold bg-slate-800 text-slate-300 border border-slate-600">
+                                  FALSE
+                                </span>
+                              )}
+                              {step.branchKey && (
+                                <span className="px-1.5 py-0.5 rounded text-[10px] font-mono bg-indigo-950/60 text-indigo-300 border border-indigo-700/50">
+                                  Branch: {step.branchKey}
+                                </span>
+                              )}
                             </div>
+
+                            {isConditionalNode && (step.conditionSummary || isConditionEvalError) && (
+                              <div
+                                className={`mt-1 text-[11px] font-mono ${
+                                  isConditionEvalError ? 'text-amber-300' : 'text-slate-400'
+                                }`}
+                              >
+                                {isConditionEvalError
+                                  ? `Evaluation error (ELSE not entered): ${step.errorMessage || step.conditionSummary}`
+                                  : step.conditionSummary}
+                              </div>
+                            )}
 
                             {/* Object & Locator details */}
                             {(step.resolvedObjectName || step.matchedLocatorStrategy) && (
@@ -1863,33 +1969,87 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
                             </div>
                           )}
 
-                          {/* Correlated Browser Console Errors */}
-                          {consoleLogs.filter((l) => l.stepIndex === step.stepIndex && l.level === 'ERROR').length > 0 && (
-                            <div className="p-2.5 rounded-lg bg-rose-950/40 border border-rose-900/60 space-y-1">
-                              <div className="flex items-center gap-1.5 text-xs font-semibold text-rose-300">
-                                <Terminal className="w-3.5 h-3.5 text-rose-400" />
-                                <span>Correlated Browser Console Errors ({consoleLogs.filter((l) => l.stepIndex === step.stepIndex && l.level === 'ERROR').length})</span>
-                              </div>
-                              <div className="space-y-1 font-mono text-[10px]">
-                                {consoleLogs
-                                  .filter((l) => l.stepIndex === step.stepIndex && l.level === 'ERROR')
-                                  .map((err, eIdx) => (
+                          {/* Correlated Browser Console Errors (invocationId first, fallback stepIndex) */}
+                          {(() => {
+                            const matchedErrors = consoleLogs.filter(
+                              (l) =>
+                                l.level === 'ERROR' &&
+                                (step.invocationId && l.invocationId
+                                  ? l.invocationId === step.invocationId
+                                  : l.stepIndex === step.stepIndex)
+                            );
+                            if (matchedErrors.length === 0) return null;
+                            return (
+                              <div className="p-2.5 rounded-lg bg-rose-950/40 border border-rose-900/60 space-y-1">
+                                <div className="flex items-center gap-1.5 text-xs font-semibold text-rose-300">
+                                  <Terminal className="w-3.5 h-3.5 text-rose-400" />
+                                  <span>Correlated Browser Console Errors ({matchedErrors.length})</span>
+                                </div>
+                                <div className="space-y-1 font-mono text-[10px]">
+                                  {matchedErrors.map((err, eIdx) => (
                                     <div key={eIdx} className="text-rose-200 break-all">
                                       • {maskSensitive(err.text)}
                                       {err.location && <span className="text-rose-400 ml-1">({err.location})</span>}
                                     </div>
                                   ))}
+                                </div>
                               </div>
-                            </div>
-                          )}
+                            );
+                          })()}
                         </div>
                       )}
                     </div>
                   );
-                })}
+            };
+
+            return (
+              <div className="space-y-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h4 className="text-xs font-bold uppercase tracking-wider text-slate-400">Step Results</h4>
+                  <div className="flex items-center gap-3">
+                    <label className="inline-flex items-center gap-1.5 text-[11px] text-slate-300 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={hideBranchNotTaken}
+                        onChange={(e) => setHideBranchNotTaken(e.target.checked)}
+                        className="rounded border-slate-700 bg-slate-900 text-brand-500"
+                      />
+                      <span>Hide Branch-Not-Taken</span>
+                    </label>
+                    <label className="inline-flex items-center gap-1.5 text-[11px] text-slate-300 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={showFailurePathOnly}
+                        onChange={(e) => setShowFailurePathOnly(e.target.checked)}
+                        className="rounded border-slate-700 bg-slate-900 text-rose-500"
+                      />
+                      <span>Show Failure Path</span>
+                    </label>
+                    <span className="text-xs text-slate-500 font-mono">
+                      {execution.stepResults.length} / {totalSteps} steps recorded
+                    </span>
+                  </div>
+                </div>
+
+                {authoredTestCase?.nodes && authoredTestCase.nodes.length > 0 ? (
+                  <ExecutionTreeViewer
+                    nodes={authoredTestCase.nodes}
+                    stepResults={execution.stepResults}
+                    hideBranchNotTaken={hideBranchNotTaken}
+                    showFailurePathOnly={showFailurePathOnly}
+                    renderInvocationRow={renderStepInvocationRow}
+                  />
+                ) : (
+                  <div className="border border-slate-800 rounded-xl overflow-hidden divide-y divide-slate-800/80 bg-slate-900/60">
+                    {execution.stepResults
+                      .filter((step) => !hideBranchNotTaken || step.skipReason !== 'BRANCH_NOT_TAKEN')
+                      .filter((step) => !showFailurePathOnly || step.status === 'FAILED' || step.status === 'ERROR')
+                      .map((step, idx) => renderStepInvocationRow(step, idx))}
+                  </div>
+                )}
               </div>
-            </div>
-          )}
+            );
+          })()}
         </div>
 
         {/* Footer Actions */}

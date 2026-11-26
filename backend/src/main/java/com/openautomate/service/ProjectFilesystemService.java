@@ -251,16 +251,7 @@ public class ProjectFilesystemService {
             throw new ProjectValidationException("Project path cannot be null");
         }
 
-        Path canonicalPath;
-        try {
-            canonicalPath = projectPath.toRealPath();
-        } catch (IOException e) {
-            canonicalPath = projectPath.toAbsolutePath().normalize();
-        }
-
-        if (Files.exists(canonicalPath) && !Files.isDirectory(canonicalPath)) {
-            throw new ProjectValidationException("Project path is not a directory: " + canonicalPath);
-        }
+        Path canonicalPath = toRealOrNormalized(projectPath);
 
         // Reject filesystem root
         if (canonicalPath.getParent() == null || canonicalPath.equals(canonicalPath.getRoot())) {
@@ -292,17 +283,40 @@ public class ProjectFilesystemService {
             throw new SecurityException("Cannot delete directory outside allowed workspaces: " + canonicalPath);
         }
 
+        if (!Files.exists(canonicalPath)) {
+            throw new ProjectValidationException("Project directory does not exist: " + canonicalPath);
+        }
+        if (!Files.isDirectory(canonicalPath)) {
+            throw new ProjectValidationException("Project path is not a directory: " + canonicalPath);
+        }
+
         return canonicalPath;
     }
 
     private Path toRealOrNormalized(Path path) {
         if (path == null) return null;
-        try {
-            if (Files.exists(path)) {
-                return path.toRealPath();
+        Path normalized = path.toAbsolutePath().normalize();
+        Path probe = normalized;
+        java.util.Deque<Path> missingSegments = new java.util.ArrayDeque<>();
+        while (probe != null && !Files.exists(probe)) {
+            Path fileName = probe.getFileName();
+            if (fileName != null) {
+                missingSegments.addFirst(fileName);
             }
-        } catch (IOException ignored) {}
-        return path.toAbsolutePath().normalize();
+            probe = probe.getParent();
+        }
+        if (probe != null) {
+            try {
+                Path resolved = probe.toRealPath();
+                for (Path segment : missingSegments) {
+                    resolved = resolved.resolve(segment);
+                }
+                return resolved;
+            } catch (IOException ignored) {
+                // Fall back to normalized path below
+            }
+        }
+        return normalized;
     }
 
     public void deleteProjectDirectory(Path projectPath) {

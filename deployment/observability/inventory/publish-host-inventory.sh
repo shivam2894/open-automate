@@ -80,7 +80,6 @@ if [[ -n "${QUOTA_ROWS}" ]]; then
             TOTAL_QUOTA_ALLOCATED=$((TOTAL_QUOTA_ALLOCATED + p_alloc))
             QUOTA_METRICS="${QUOTA_METRICS}openautomate_project_quota_limit{project_id=\"${p_id}\",project_name=\"${p_name}\"} ${p_max}
 openautomate_project_quota_allocated{project_id=\"${p_id}\",project_name=\"${p_name}\"} ${p_alloc}
-openautomate_quota_starvation_total{project_id=\"${p_id}\",project_name=\"${p_name}\"} 0
 "
         fi
     done <<< "${QUOTA_ROWS}"
@@ -88,45 +87,8 @@ fi
 
 ACTIVE_RESERVATIONS=$(docker exec openautomate-postgres psql -U postgres -d openautomate -t -A -c "SELECT count(*) FROM concurrency_reservations WHERE status = 'ACTIVE';" 2>/dev/null || echo 0)
 
-# Query PostgreSQL for Suite Executions
-SUITE_STATS=$(docker exec openautomate-postgres psql -U postgres -d openautomate -t -A -F"|" -c "
-SELECT 
-    COUNT(*),
-    COALESCE(SUM(CASE WHEN status = 'PASSED' THEN 1 ELSE 0 END), 0),
-    COALESCE(SUM(CASE WHEN status = 'FAILED' THEN 1 ELSE 0 END), 0),
-    COALESCE(SUM(CASE WHEN status = 'ERROR' THEN 1 ELSE 0 END), 0),
-    COALESCE(SUM(CASE WHEN status IN ('RUNNING', 'QUEUED') THEN 1 ELSE 0 END), 0),
-    COALESCE(ROUND(AVG(duration_ms) / 1000.0, 2), 0),
-    COALESCE(ROUND(MAX(duration_ms) / 1000.0, 2), 0)
-FROM suite_executions;
-" 2>/dev/null || echo "0|0|0|0|0|0|0")
-
-IFS='|' read -r S_TOTAL S_PASSED S_FAILED S_ERROR S_ACTIVE S_AVG_DUR S_MAX_DUR <<< "${SUITE_STATS}"
-
-# Query PostgreSQL for Executions (Test Cases)
-EXEC_STATS=$(docker exec openautomate-postgres psql -U postgres -d openautomate -t -A -F"|" -c "
-SELECT 
-    COUNT(*),
-    COALESCE(SUM(CASE WHEN status = 'PASSED' THEN 1 ELSE 0 END), 0),
-    COALESCE(SUM(CASE WHEN status = 'FAILED' THEN 1 ELSE 0 END), 0),
-    COALESCE(SUM(CASE WHEN status = 'ERROR' THEN 1 ELSE 0 END), 0),
-    COALESCE(SUM(CASE WHEN status IN ('RUNNING', 'QUEUED', 'DISPATCHED') THEN 1 ELSE 0 END), 0),
-    COALESCE(ROUND(AVG(duration_ms) / 1000.0, 2), 0),
-    COALESCE(ROUND(MAX(duration_ms) / 1000.0, 2), 0)
-FROM executions;
-" 2>/dev/null || echo "0|0|0|0|0|0|0")
-
-IFS='|' read -r E_TOTAL E_PASSED E_FAILED E_ERROR E_ACTIVE E_AVG_DUR E_MAX_DUR <<< "${EXEC_STATS}"
-
-# Query PostgreSQL for Suite Schedules
-SCHED_STATS=$(docker exec openautomate-postgres psql -U postgres -d openautomate -t -A -F"|" -c "
-SELECT 
-    COUNT(*),
-    COALESCE(SUM(CASE WHEN enabled = true THEN 1 ELSE 0 END), 0)
-FROM suite_schedules;
-" 2>/dev/null || echo "0|0")
-
-IFS='|' read -r SCHED_TOTAL SCHED_ENABLED <<< "${SCHED_STATS}"
+# Note: Suite, Execution, Schedule, Quota Starvation, and Quota Reconciliation Drift metrics
+# are emitted authoritatively in-process by Control Plane PlatformExecutionMetricsService (/actuator/prometheus).
 
 # Query PostgreSQL for Transactional Outbox
 OUTBOX_STATS=$(docker exec openautomate-postgres psql -U postgres -d openautomate -t -A -F"|" -c "
@@ -203,12 +165,7 @@ ${WORKER_METRICS}
 # TYPE openautomate_project_quota_limit gauge
 # HELP openautomate_project_quota_allocated In-flight active test execution slots allocated to project tenant
 # TYPE openautomate_project_quota_allocated gauge
-# HELP openautomate_quota_starvation_total Count of project execution dispatch attempts rejected or throttled due to quota exhaustion
-# TYPE openautomate_quota_starvation_total counter
 ${QUOTA_METRICS}
-# HELP openautomate_quota_reconciliation_drift_total Total instances of allocation state drift auto-corrected by reconciliation watchdog
-# TYPE openautomate_quota_reconciliation_drift_total counter
-openautomate_quota_reconciliation_drift_total 0
 # HELP openautomate_tenant_active_reservations_count Count of currently active execution reservations across all tenants
 # TYPE openautomate_tenant_active_reservations_count gauge
 openautomate_tenant_active_reservations_count ${ACTIVE_RESERVATIONS}
@@ -218,42 +175,6 @@ openautomate_tenant_total_projects_count ${TOTAL_PROJECTS}
 # HELP openautomate_tenant_total_quota_capacity Sum of maximum allowed concurrency slots across all tenants
 # TYPE openautomate_tenant_total_quota_capacity gauge
 openautomate_tenant_total_quota_capacity ${TOTAL_QUOTA_LIMIT}
-# HELP openautomate_suite_executions_total Count of test suite executions partitioned by status
-# TYPE openautomate_suite_executions_total gauge
-openautomate_suite_executions_total{status="PASSED"} ${S_PASSED:-0}
-openautomate_suite_executions_total{status="FAILED"} ${S_FAILED:-0}
-openautomate_suite_executions_total{status="ERROR"} ${S_ERROR:-0}
-openautomate_suite_executions_total{status="RUNNING"} ${S_ACTIVE:-0}
-# HELP openautomate_suite_executions_count Total count of test suite executions recorded in platform database
-# TYPE openautomate_suite_executions_count gauge
-openautomate_suite_executions_count ${S_TOTAL:-0}
-# HELP openautomate_suite_duration_seconds_avg Average duration of test suite executions in seconds
-# TYPE openautomate_suite_duration_seconds_avg gauge
-openautomate_suite_duration_seconds_avg ${S_AVG_DUR:-0}
-# HELP openautomate_suite_duration_seconds_max Maximum recorded duration of test suite executions in seconds
-# TYPE openautomate_suite_duration_seconds_max gauge
-openautomate_suite_duration_seconds_max ${S_MAX_DUR:-0}
-# HELP openautomate_executions_total Count of test case executions partitioned by status
-# TYPE openautomate_executions_total gauge
-openautomate_executions_total{status="PASSED"} ${E_PASSED:-0}
-openautomate_executions_total{status="FAILED"} ${E_FAILED:-0}
-openautomate_executions_total{status="ERROR"} ${E_ERROR:-0}
-openautomate_executions_total{status="RUNNING"} ${E_ACTIVE:-0}
-# HELP openautomate_executions_count Total count of test case executions recorded in platform database
-# TYPE openautomate_executions_count gauge
-openautomate_executions_count ${E_TOTAL:-0}
-# HELP openautomate_execution_duration_seconds_avg Average duration of test case executions in seconds
-# TYPE openautomate_execution_duration_seconds_avg gauge
-openautomate_execution_duration_seconds_avg ${E_AVG_DUR:-0}
-# HELP openautomate_execution_duration_seconds_max Maximum recorded duration of test case executions in seconds
-# TYPE openautomate_execution_duration_seconds_max gauge
-openautomate_execution_duration_seconds_max ${E_MAX_DUR:-0}
-# HELP openautomate_suite_schedules_total_count Total automated test suite cron schedules configured in platform
-# TYPE openautomate_suite_schedules_total_count gauge
-openautomate_suite_schedules_total_count ${SCHED_TOTAL:-0}
-# HELP openautomate_suite_schedules_active_count Active enabled automated test suite cron schedules
-# TYPE openautomate_suite_schedules_active_count gauge
-openautomate_suite_schedules_active_count ${SCHED_ENABLED:-0}
 # HELP openautomate_outbox_queue_depth Depth of transactional outbox queue partitioned by message state
 # TYPE openautomate_outbox_queue_depth gauge
 openautomate_outbox_queue_depth{status="PENDING"} ${OB_PENDING:-0}

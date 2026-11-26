@@ -105,14 +105,15 @@ const mockPhase9Objects: TestObjectSummary[] = [
 ];
 
 const mockPhase9TestCase: TestCase = {
-  schemaVersion: '1.0',
+  schemaVersion: '2.0',
   id: 'tc-phase9-001',
   name: 'Phase 9 Advanced Components E2E',
   description: 'Validates all 9 Phase 9 actions in authoring workflow',
   tags: ['phase9', 'authoring'],
-  steps: [
+  nodes: [
     {
       id: 'step-1',
+      nodeType: 'ACTION',
       name: 'Set contenteditable',
       action: 'SET_CONTENTEDITABLE_TEXT',
       objectId: 'obj-quill',
@@ -125,6 +126,7 @@ const mockPhase9TestCase: TestCase = {
     },
     {
       id: 'step-2',
+      nodeType: 'ACTION',
       name: 'Format Bold',
       action: 'FORMAT_RICH_TEXT',
       objectId: 'obj-quill',
@@ -136,6 +138,7 @@ const mockPhase9TestCase: TestCase = {
     },
     {
       id: 'step-3',
+      nodeType: 'ACTION',
       name: 'Select Country Option',
       action: 'SELECT_COMBOBOX_OPTION',
       objectId: 'obj-combo',
@@ -149,6 +152,7 @@ const mockPhase9TestCase: TestCase = {
     },
     {
       id: 'step-4',
+      nodeType: 'ACTION',
       name: 'Select Departure Date',
       action: 'SELECT_CALENDAR_DATE',
       objectId: 'obj-calendar',
@@ -161,6 +165,7 @@ const mockPhase9TestCase: TestCase = {
     },
     {
       id: 'step-5',
+      nodeType: 'ACTION',
       name: 'Set Volume Slider',
       action: 'SET_SLIDER_VALUE',
       objectId: 'obj-virtual',
@@ -174,6 +179,7 @@ const mockPhase9TestCase: TestCase = {
     },
     {
       id: 'step-6',
+      nodeType: 'ACTION',
       name: 'Edit Grid Cell',
       action: 'INTERACT_TABLE_CELL',
       objectId: 'obj-grid',
@@ -188,6 +194,7 @@ const mockPhase9TestCase: TestCase = {
     },
     {
       id: 'step-7',
+      nodeType: 'ACTION',
       name: 'Expand Tree Category',
       action: 'EXPAND_TREE_NODE',
       objectId: 'obj-tree',
@@ -200,6 +207,7 @@ const mockPhase9TestCase: TestCase = {
     },
     {
       id: 'step-8',
+      nodeType: 'ACTION',
       name: 'Select Target Node',
       action: 'SELECT_TREE_NODE',
       objectId: 'obj-tree',
@@ -211,6 +219,7 @@ const mockPhase9TestCase: TestCase = {
     },
     {
       id: 'step-9',
+      nodeType: 'ACTION',
       name: 'Scroll to Virtual Item',
       action: 'SCROLL_TO_VIRTUAL_ITEM',
       objectId: 'obj-virtual',
@@ -325,10 +334,11 @@ describe('TestCaseEditor - Phase 9 Authoring Integration', () => {
 
     const callArgs = vi.mocked(api.createTestCase).mock.calls[0];
     expect(callArgs[0]).toBe('proj-p9');
-    const createdPayload = callArgs[1];
-    expect(createdPayload.steps[0].action).toBe('EXPAND_TREE_NODE');
+    const createdPayload = callArgs[1] as any;
+    expect(createdPayload.nodes[0].nodeType).toBe('ACTION');
+    expect(createdPayload.nodes[0].action).toBe('EXPAND_TREE_NODE');
     // Verify nodePath was normalized to array of strings
-    expect(createdPayload.steps[0].parameters.nodePath).toEqual(['System', 'Settings', 'Network']);
+    expect(createdPayload.nodes[0].parameters.nodePath).toEqual(['System', 'Settings', 'Network']);
   });
 
   it('displays validation issues and error count badges when validateDraft returns failures', async () => {

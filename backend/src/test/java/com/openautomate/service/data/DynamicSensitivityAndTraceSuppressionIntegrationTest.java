@@ -4,7 +4,8 @@ import com.openautomate.dto.CreateProjectRequest;
 import com.openautomate.dto.CreateTestCaseRequest;
 import com.openautomate.dto.CreateTestObjectRequest;
 import com.openautomate.dto.TestObjectLocatorDto;
-import com.openautomate.dto.TestStepDto;
+import com.openautomate.model.flow.ActionNode;
+import com.openautomate.model.flow.TestNode;
 import com.openautomate.dto.execution.ExecutionRequest;
 import com.openautomate.dto.execution.ExecutionResponse;
 import com.openautomate.model.ActionType;
@@ -167,8 +168,8 @@ public class DynamicSensitivityAndTraceSuppressionIntegrationTest {
                 "Tests statically sensitive variable in password input",
                 null,
                 List.of(
-                        new TestStepDto("s1", "Navigate", ActionType.OPEN_URL, null, Map.of("url", "https://example.com")),
-                        new TestStepDto("s2", "Enter Password", ActionType.SET_TEXT, objResp.getId(), Map.of("text", "${password}"))
+                        new ActionNode("s1", "Navigate", ActionType.OPEN_URL, null, Map.of("url", "https://example.com")),
+                        new ActionNode("s2", "Enter Password", ActionType.SET_TEXT, objResp.getId(), Map.of("text", "${password}"))
                 )
         );
         createReq.setDataProvider(new DataProviderConfig(datasetId));
@@ -205,8 +206,8 @@ public class DynamicSensitivityAndTraceSuppressionIntegrationTest {
                 "Tests unflagged variable entered into password input",
                 null,
                 List.of(
-                        new TestStepDto("s1", "Navigate", ActionType.OPEN_URL, null, Map.of("url", "https://example.com")),
-                        new TestStepDto("s2", "Enter Text", ActionType.SET_TEXT, objResp.getId(), Map.of("text", "${input_value}"))
+                        new ActionNode("s1", "Navigate", ActionType.OPEN_URL, null, Map.of("url", "https://example.com")),
+                        new ActionNode("s2", "Enter Text", ActionType.SET_TEXT, objResp.getId(), Map.of("text", "${input_value}"))
                 )
         );
         createReq.setDataProvider(new DataProviderConfig(datasetId));
@@ -243,8 +244,8 @@ public class DynamicSensitivityAndTraceSuppressionIntegrationTest {
                 "Tests literal value entered into password input",
                 null,
                 List.of(
-                        new TestStepDto("s1", "Navigate", ActionType.OPEN_URL, null, Map.of("url", "https://example.com")),
-                        new TestStepDto("s2", "Enter Literal Pass", ActionType.SET_TEXT, objResp.getId(), Map.of("text", "DirectLiteralPassword!"))
+                        new ActionNode("s1", "Navigate", ActionType.OPEN_URL, null, Map.of("url", "https://example.com")),
+                        new ActionNode("s2", "Enter Literal Pass", ActionType.SET_TEXT, objResp.getId(), Map.of("text", "DirectLiteralPassword!"))
                 )
         );
         createReq.setDataProvider(new DataProviderConfig(datasetId));
@@ -281,8 +282,8 @@ public class DynamicSensitivityAndTraceSuppressionIntegrationTest {
                 "Tests sensitive variable in regular field",
                 null,
                 List.of(
-                        new TestStepDto("s1", "Navigate", ActionType.OPEN_URL, null, Map.of("url", "https://example.com")),
-                        new TestStepDto("s2", "Search Token", ActionType.SET_TEXT, objResp.getId(), Map.of("text", "${api_token}"))
+                        new ActionNode("s1", "Navigate", ActionType.OPEN_URL, null, Map.of("url", "https://example.com")),
+                        new ActionNode("s2", "Search Token", ActionType.SET_TEXT, objResp.getId(), Map.of("text", "${api_token}"))
                 )
         );
         createReq.setDataProvider(new DataProviderConfig(datasetId));
@@ -315,8 +316,8 @@ public class DynamicSensitivityAndTraceSuppressionIntegrationTest {
                 "Tests sensitive variable in assertion",
                 null,
                 List.of(
-                        new TestStepDto("s1", "Navigate", ActionType.OPEN_URL, null, Map.of("url", "https://example.com")),
-                        new TestStepDto("s2", "Verify Secret In URL", ActionType.VERIFY_URL, null, Map.of("expectedUrl", "https://example.com?key=${secret_key}", "comparisonMode", "EQUALS"))
+                        new ActionNode("s1", "Navigate", ActionType.OPEN_URL, null, Map.of("url", "https://example.com")),
+                        new ActionNode("s2", "Verify Secret In URL", ActionType.VERIFY_URL, null, Map.of("expectedUrl", "https://example.com?key=${secret_key}", "comparisonMode", "EQUALS"))
                 )
         );
         createReq.setDataProvider(new DataProviderConfig(datasetId));

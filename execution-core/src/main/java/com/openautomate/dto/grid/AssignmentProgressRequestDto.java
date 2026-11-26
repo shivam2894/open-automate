@@ -17,6 +17,22 @@ public class AssignmentProgressRequestDto {
     private int stepIndex;
     private int dataIterationIndex = 1;
     private String eventId;
+    private String invocationId;
+    private Long invocationRevision;
+    private String authoredNodeId;
+    private String parentInvocationId;
+    private String componentId;
+    private String executionPath;
+    private Integer depth;
+    private String nodeType;
+    private String branchKey;
+    private Integer loopIteration;
+    private Integer attemptNumber;
+    private String skipReason;
+    private Boolean conditionOutcome;
+    private String conditionSummary;
+    private Integer executionSeq;
+    private String errorCode;
     private String stepId;
     private String stepName;
     private String action;
@@ -176,5 +192,53 @@ public class AssignmentProgressRequestDto {
     public void setMetadata(Map<String, Object> metadata) {
         this.metadata = metadata != null ? metadata : Collections.emptyMap();
     }
+
+    public String getInvocationId() { return invocationId; }
+    public void setInvocationId(String invocationId) { this.invocationId = invocationId; }
+
+    public Long getInvocationRevision() { return invocationRevision; }
+    public void setInvocationRevision(Long invocationRevision) { this.invocationRevision = invocationRevision; }
+
+    public String getAuthoredNodeId() { return authoredNodeId; }
+    public void setAuthoredNodeId(String authoredNodeId) { this.authoredNodeId = authoredNodeId; }
+
+    public String getParentInvocationId() { return parentInvocationId; }
+    public void setParentInvocationId(String parentInvocationId) { this.parentInvocationId = parentInvocationId; }
+
+    public String getComponentId() { return componentId; }
+    public void setComponentId(String componentId) { this.componentId = componentId; }
+
+    public String getExecutionPath() { return executionPath; }
+    public void setExecutionPath(String executionPath) { this.executionPath = executionPath; }
+
+    public Integer getDepth() { return depth; }
+    public void setDepth(Integer depth) { this.depth = depth; }
+
+    public String getNodeType() { return nodeType; }
+    public void setNodeType(String nodeType) { this.nodeType = nodeType; }
+
+    public String getBranchKey() { return branchKey; }
+    public void setBranchKey(String branchKey) { this.branchKey = branchKey; }
+
+    public Integer getLoopIteration() { return loopIteration; }
+    public void setLoopIteration(Integer loopIteration) { this.loopIteration = loopIteration; }
+
+    public Integer getAttemptNumber() { return attemptNumber; }
+    public void setAttemptNumber(Integer attemptNumber) { this.attemptNumber = attemptNumber; }
+
+    public String getSkipReason() { return skipReason; }
+    public void setSkipReason(String skipReason) { this.skipReason = skipReason; }
+
+    public Boolean getConditionOutcome() { return conditionOutcome; }
+    public void setConditionOutcome(Boolean conditionOutcome) { this.conditionOutcome = conditionOutcome; }
+
+    public String getConditionSummary() { return conditionSummary; }
+    public void setConditionSummary(String conditionSummary) { this.conditionSummary = conditionSummary; }
+
+    public Integer getExecutionSeq() { return executionSeq; }
+    public void setExecutionSeq(Integer executionSeq) { this.executionSeq = executionSeq; }
+
+    public String getErrorCode() { return errorCode; }
+    public void setErrorCode(String errorCode) { this.errorCode = errorCode; }
 }
 

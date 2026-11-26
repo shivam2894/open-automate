@@ -745,33 +745,16 @@ class GridMultiWorkerCrossBrowserIntegrationTest {
         config.setTimeoutMs(30000);
         pkg.setExecutionConfiguration(config);
 
-        List<ExecutionAssignmentPackage.TestStepPayloadDto> steps = new ArrayList<>();
+        List<com.openautomate.model.flow.TestNode> steps = new ArrayList<>();
 
-        ExecutionAssignmentPackage.TestStepPayloadDto s0 = new ExecutionAssignmentPackage.TestStepPayloadDto();
-        s0.setStepIndex(0);
-        s0.setAction("OPEN_URL");
-        s0.setTargetUrl(targetUrl);
-        steps.add(s0);
-
-        ExecutionAssignmentPackage.TestStepPayloadDto s1 = new ExecutionAssignmentPackage.TestStepPayloadDto();
-        s1.setStepIndex(1);
-        s1.setAction("SET_TEXT");
-        s1.setInputText("Value-" + engine.name());
-        s1.setTargetObjectId("obj-input");
-        steps.add(s1);
-
-        ExecutionAssignmentPackage.TestStepPayloadDto s2 = new ExecutionAssignmentPackage.TestStepPayloadDto();
-        s2.setStepIndex(2);
-        s2.setAction("CLICK");
-        s2.setTargetObjectId("obj-button");
-        steps.add(s2);
-
-        ExecutionAssignmentPackage.TestStepPayloadDto s3 = new ExecutionAssignmentPackage.TestStepPayloadDto();
-        s3.setStepIndex(3);
-        s3.setAction("VERIFY_TEXT");
-        s3.setInputText("Processed Value-" + engine.name());
-        s3.setTargetObjectId("obj-title");
-        steps.add(s3);
+        steps.add(new com.openautomate.model.flow.ActionNode("s0", "Open Target", com.openautomate.model.ActionType.OPEN_URL, null,
+                Map.of("url", targetUrl)));
+        steps.add(new com.openautomate.model.flow.ActionNode("s1", "Set Input", com.openautomate.model.ActionType.SET_TEXT, "obj-input",
+                Map.of("text", "Value-" + engine.name())));
+        steps.add(new com.openautomate.model.flow.ActionNode("s2", "Click Button", com.openautomate.model.ActionType.CLICK, "obj-button",
+                Map.of()));
+        steps.add(new com.openautomate.model.flow.ActionNode("s3", "Verify Title", com.openautomate.model.ActionType.VERIFY_TEXT, "obj-title",
+                Map.of("expectedText", "Processed Value-" + engine.name())));
 
         ExecutionAssignmentPackage.TestCasePayloadDto tc = new ExecutionAssignmentPackage.TestCasePayloadDto("tc-1",
                 "Cross Browser Test", steps);

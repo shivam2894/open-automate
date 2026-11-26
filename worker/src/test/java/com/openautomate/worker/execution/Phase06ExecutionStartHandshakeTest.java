@@ -2,6 +2,7 @@ package com.openautomate.worker.execution;
 
 import com.openautomate.dto.grid.ExecutionAssignmentPackage;
 import com.openautomate.model.ActionType;
+import com.openautomate.model.flow.ActionNode;
 import com.openautomate.model.execution.StepExecutionResult;
 import com.openautomate.model.execution.StepExecutionStatus;
 import com.openautomate.service.data.VariableInterpolator;
@@ -85,16 +86,13 @@ class Phase06ExecutionStartHandshakeTest {
         cfg.setTimeoutMs(5000);
         pkg.setExecutionConfiguration(cfg);
 
-        ExecutionAssignmentPackage.TestStepPayloadDto step1 = new ExecutionAssignmentPackage.TestStepPayloadDto();
-        step1.setId("step-1");
-        step1.setName("Open Target WebApp");
-        step1.setAction("OPEN_URL");
-        step1.setTargetUrl("https://app.example.com");
+        ActionNode step1 = new ActionNode("step-1", "Open Target WebApp", ActionType.OPEN_URL, null,
+                Map.of("url", "https://app.example.com"));
 
         ExecutionAssignmentPackage.TestCasePayloadDto tc = new ExecutionAssignmentPackage.TestCasePayloadDto();
         tc.setId("tc-1");
         tc.setName("Critical Order Test");
-        tc.setSteps(List.of(step1));
+        tc.setNodes(List.of(step1));
         pkg.setTestCase(tc);
 
         return pkg;

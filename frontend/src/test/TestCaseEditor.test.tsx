@@ -61,20 +61,22 @@ const mockObjects: TestObjectSummary[] = [
 ];
 
 const mockExistingTestCase: TestCase = {
-  schemaVersion: '1.0',
+  schemaVersion: '2.0',
   id: 'tc-001',
   name: 'Login Verification Test',
   description: 'Verifies standard user login',
   tags: ['smoke', 'auth'],
-  steps: [
+  nodes: [
     {
       id: 'step-1',
+      nodeType: 'ACTION',
       name: 'Navigate to login',
       action: 'OPEN_URL',
       parameters: { url: 'https://example.com/login' },
     },
     {
       id: 'step-2',
+      nodeType: 'ACTION',
       name: 'Enter user credentials',
       action: 'SET_TEXT',
       objectId: 'obj-username',
@@ -237,14 +239,15 @@ describe('TestCaseEditor', () => {
     });
 
     vi.mocked(api.createTestCase).mockResolvedValue({
-      schemaVersion: '1.0',
+      schemaVersion: '2.0',
       id: 'tc-new-1',
       name: 'New Checkout Flow',
       description: 'Test checkout',
       tags: ['e2e'],
-      steps: [
+      nodes: [
         {
           id: 'step-1',
+          nodeType: 'ACTION',
           name: 'Open Home Page',
           action: 'OPEN_URL',
           parameters: { url: 'https://example.com' },
@@ -286,8 +289,9 @@ describe('TestCaseEditor', () => {
         'proj-123',
         expect.objectContaining({
           name: 'New Checkout Flow',
-          steps: expect.arrayContaining([
+          nodes: expect.arrayContaining([
             expect.objectContaining({
+              nodeType: 'ACTION',
               action: 'OPEN_URL',
               parameters: { url: 'https://example.com' },
             }),
@@ -315,11 +319,11 @@ describe('TestCaseEditor', () => {
     });
 
     vi.mocked(api.createTestCase).mockResolvedValue({
-      schemaVersion: '1.0',
+      schemaVersion: '2.0',
       id: 'tc-draft-1',
       name: 'Draft Test Case',
       tags: [],
-      steps: [],
+      nodes: [],
       createdAt: '2026-10-19T12:00:00Z',
       updatedAt: '2026-10-19T12:00:00Z',
     });

@@ -510,17 +510,22 @@ class ExecutionDispatchServiceTest {
         when(executionRepository.findByIdForUpdate("exec-1")).thenReturn(Optional.of(exec));
 
         StepExecutionResultEntity existing = new StepExecutionResultEntity();
-        existing.setId("step-uuid-1");
+        existing.setInvocationId("exec-1:2:1:1");
+        existing.setInvocationRevision(1L);
         existing.setStepIndex(1);
+        existing.setExecutionSeq(1);
         existing.setStatus(StepExecutionStatus.PASSED);
         existing.setAction(ActionType.CLICK);
-        when(stepResultRepository.findByExecutionAndStep("exec-1", 2L, 1, 1)).thenReturn(Optional.of(existing));
+        when(stepResultRepository.findByInvocationId("exec-1:2:1:1")).thenReturn(Optional.of(existing));
 
         AssignmentProgressRequestDto req = new AssignmentProgressRequestDto();
         req.setExecutionId("exec-1");
         req.setWorkerIncarnationId("inc-1");
         req.setClaimGeneration(2L);
         req.setStepIndex(1);
+        req.setExecutionSeq(1);
+        req.setInvocationId("exec-1:2:1:1");
+        req.setInvocationRevision(1L);
         req.setAction("CLICK");
         req.setStatus("PASSED");
 
@@ -550,23 +555,28 @@ class ExecutionDispatchServiceTest {
         when(executionRepository.findByIdForUpdate("exec-1")).thenReturn(Optional.of(exec));
 
         StepExecutionResultEntity existing = new StepExecutionResultEntity();
-        existing.setId("step-uuid-1");
+        existing.setInvocationId("exec-1:2:1:1");
+        existing.setInvocationRevision(1L);
         existing.setStepIndex(1);
+        existing.setExecutionSeq(1);
         existing.setStatus(StepExecutionStatus.PASSED);
         existing.setAction(ActionType.CLICK);
-        when(stepResultRepository.findByExecutionAndStep("exec-1", 2L, 1, 1)).thenReturn(Optional.of(existing));
+        when(stepResultRepository.findByInvocationId("exec-1:2:1:1")).thenReturn(Optional.of(existing));
 
         AssignmentProgressRequestDto req = new AssignmentProgressRequestDto();
         req.setExecutionId("exec-1");
         req.setWorkerIncarnationId("inc-1");
         req.setClaimGeneration(2L);
         req.setStepIndex(1);
+        req.setExecutionSeq(1);
+        req.setInvocationId("exec-1:2:1:1");
+        req.setInvocationRevision(1L);
         req.setAction("CLICK");
         req.setStatus("FAILED"); // Conflicting status!
 
         assertThatThrownBy(() -> dispatchService.recordAssignmentProgress("worker-1", "inc-1", "assign-1", req))
                 .isInstanceOf(org.springframework.web.server.ResponseStatusException.class)
-                .hasMessageContaining("Conflicting duplicate step result");
+                .hasMessageContaining("Conflicting invocation telemetry");
     }
 
     @Test
@@ -988,5 +998,187 @@ class ExecutionDispatchServiceTest {
         assertThatThrownBy(() -> dispatchService.completeAssignment("worker-1", "inc-1", "assign-1", req))
                 .isInstanceOf(StaleWorkerFencedException.class)
                 .hasMessageContaining("expired or was fenced at mutation time");
+    }
+
+    @Test
+    @DisplayName("Phase 1 Invocation State Machine: Monotonic advance RUNNING rev 1 -> PASSED rev 2 updates entity in place")
+    void testRecordProgress_MonotonicLifecycleTransition() {
+        ExecutionWorkerAssignmentEntity assignment = new ExecutionWorkerAssignmentEntity();
+        assignment.setAssignmentId("assign-1");
+        assignment.setWorkerId("worker-1");
+        assignment.setWorkerIncarnationId("inc-1");
+        when(assignmentRepository.findByAssignmentId("assign-1")).thenReturn(Optional.of(assignment));
+
+        ExecutionEntity exec = new ExecutionEntity();
+        exec.setId("exec-1");
+        exec.setClaimGeneration(2L);
+        exec.setClaimedByWorker("worker-1:inc-1");
+        exec.setStatus(ExecutionStatus.RUNNING);
+        exec.setClaimExpiresAt(Instant.now().plusSeconds(60));
+        when(executionRepository.findByIdForUpdate("exec-1")).thenReturn(Optional.of(exec));
+
+        StepExecutionResultEntity existing = new StepExecutionResultEntity();
+        existing.setInvocationId("inv-1");
+        existing.setInvocationRevision(1L);
+        existing.setStepIndex(1);
+        existing.setExecutionSeq(1);
+        existing.setStatus(StepExecutionStatus.RUNNING);
+        existing.setAction(ActionType.OPEN_URL);
+        when(stepResultRepository.findByInvocationId("inv-1")).thenReturn(Optional.of(existing));
+
+        AssignmentProgressRequestDto req = new AssignmentProgressRequestDto();
+        req.setExecutionId("exec-1");
+        req.setWorkerIncarnationId("inc-1");
+        req.setClaimGeneration(2L);
+        req.setInvocationId("inv-1");
+        req.setInvocationRevision(2L);
+        req.setEventId("evt-2");
+        req.setStepIndex(1);
+        req.setExecutionSeq(1);
+        req.setAction("OPEN_URL");
+        req.setStatus("PASSED");
+        req.setDurationMs(120);
+
+        AssignmentProgressResponseDto resp = dispatchService.recordAssignmentProgress("worker-1", "inc-1", "assign-1", req);
+
+        assertThat(resp.isAccepted()).isTrue();
+        assertThat(existing.getStatus()).isEqualTo(StepExecutionStatus.PASSED);
+        assertThat(existing.getInvocationRevision()).isEqualTo(2L);
+        assertThat(existing.getLastEventId()).isEqualTo("evt-2");
+        assertThat(existing.getDurationMs()).isEqualTo(120);
+        verify(stepResultRepository).save(existing);
+    }
+
+    @Test
+    @DisplayName("Phase 1 Invocation State Machine: Stale out-of-order rev 1 behind PASSED rev 2 is safely ignored")
+    void testRecordProgress_StaleOutOfOrderIgnored() {
+        ExecutionWorkerAssignmentEntity assignment = new ExecutionWorkerAssignmentEntity();
+        assignment.setAssignmentId("assign-1");
+        assignment.setWorkerId("worker-1");
+        assignment.setWorkerIncarnationId("inc-1");
+        when(assignmentRepository.findByAssignmentId("assign-1")).thenReturn(Optional.of(assignment));
+
+        ExecutionEntity exec = new ExecutionEntity();
+        exec.setId("exec-1");
+        exec.setClaimGeneration(2L);
+        exec.setClaimedByWorker("worker-1:inc-1");
+        exec.setStatus(ExecutionStatus.RUNNING);
+        exec.setClaimExpiresAt(Instant.now().plusSeconds(60));
+        when(executionRepository.findByIdForUpdate("exec-1")).thenReturn(Optional.of(exec));
+
+        StepExecutionResultEntity existing = new StepExecutionResultEntity();
+        existing.setInvocationId("inv-1");
+        existing.setInvocationRevision(2L);
+        existing.setStepIndex(1);
+        existing.setExecutionSeq(1);
+        existing.setStatus(StepExecutionStatus.PASSED);
+        existing.setAction(ActionType.OPEN_URL);
+        when(stepResultRepository.findByInvocationId("inv-1")).thenReturn(Optional.of(existing));
+
+        AssignmentProgressRequestDto req = new AssignmentProgressRequestDto();
+        req.setExecutionId("exec-1");
+        req.setWorkerIncarnationId("inc-1");
+        req.setClaimGeneration(2L);
+        req.setInvocationId("inv-1");
+        req.setInvocationRevision(1L);
+        req.setStepIndex(1);
+        req.setExecutionSeq(1);
+        req.setAction("OPEN_URL");
+        req.setStatus("RUNNING");
+
+        AssignmentProgressResponseDto resp = dispatchService.recordAssignmentProgress("worker-1", "inc-1", "assign-1", req);
+
+        assertThat(resp.isAccepted()).isTrue();
+        assertThat(existing.getStatus()).isEqualTo(StepExecutionStatus.PASSED);
+        assertThat(existing.getInvocationRevision()).isEqualTo(2L);
+        verify(stepResultRepository, never()).save(any(StepExecutionResultEntity.class));
+    }
+
+    @Test
+    @DisplayName("Phase 1 Invocation State Machine: Conflicting transition after terminal state returns 409 CONFLICT")
+    void testRecordProgress_PostTerminalConflict() {
+        ExecutionWorkerAssignmentEntity assignment = new ExecutionWorkerAssignmentEntity();
+        assignment.setAssignmentId("assign-1");
+        assignment.setWorkerId("worker-1");
+        assignment.setWorkerIncarnationId("inc-1");
+        when(assignmentRepository.findByAssignmentId("assign-1")).thenReturn(Optional.of(assignment));
+
+        ExecutionEntity exec = new ExecutionEntity();
+        exec.setId("exec-1");
+        exec.setClaimGeneration(2L);
+        exec.setClaimedByWorker("worker-1:inc-1");
+        exec.setStatus(ExecutionStatus.RUNNING);
+        exec.setClaimExpiresAt(Instant.now().plusSeconds(60));
+        when(executionRepository.findByIdForUpdate("exec-1")).thenReturn(Optional.of(exec));
+
+        StepExecutionResultEntity existing = new StepExecutionResultEntity();
+        existing.setInvocationId("inv-1");
+        existing.setInvocationRevision(2L);
+        existing.setStepIndex(1);
+        existing.setExecutionSeq(1);
+        existing.setStatus(StepExecutionStatus.PASSED);
+        existing.setAction(ActionType.OPEN_URL);
+        when(stepResultRepository.findByInvocationId("inv-1")).thenReturn(Optional.of(existing));
+
+        AssignmentProgressRequestDto req = new AssignmentProgressRequestDto();
+        req.setExecutionId("exec-1");
+        req.setWorkerIncarnationId("inc-1");
+        req.setClaimGeneration(2L);
+        req.setInvocationId("inv-1");
+        req.setInvocationRevision(3L);
+        req.setStepIndex(1);
+        req.setExecutionSeq(1);
+        req.setAction("OPEN_URL");
+        req.setStatus("FAILED");
+
+        assertThatThrownBy(() -> dispatchService.recordAssignmentProgress("worker-1", "inc-1", "assign-1", req))
+                .isInstanceOf(org.springframework.web.server.ResponseStatusException.class)
+                .hasMessageContaining("Conflicting transition on already terminal invocation");
+    }
+
+    @Test
+    @DisplayName("Phase 1 Invocation State Machine: Non-action structural node persists with nullable action and UNSUPPORTED_NODE_TYPE")
+    void testRecordProgress_ControlNodeWithNullAction() {
+        ExecutionWorkerAssignmentEntity assignment = new ExecutionWorkerAssignmentEntity();
+        assignment.setAssignmentId("assign-1");
+        assignment.setWorkerId("worker-1");
+        assignment.setWorkerIncarnationId("inc-1");
+        when(assignmentRepository.findByAssignmentId("assign-1")).thenReturn(Optional.of(assignment));
+
+        ExecutionEntity exec = new ExecutionEntity();
+        exec.setId("exec-1");
+        exec.setClaimGeneration(2L);
+        exec.setClaimedByWorker("worker-1:inc-1");
+        exec.setStatus(ExecutionStatus.RUNNING);
+        exec.setClaimExpiresAt(Instant.now().plusSeconds(60));
+        when(executionRepository.findByIdForUpdate("exec-1")).thenReturn(Optional.of(exec));
+
+        AssignmentProgressRequestDto req = new AssignmentProgressRequestDto();
+        req.setExecutionId("exec-1");
+        req.setWorkerIncarnationId("inc-1");
+        req.setClaimGeneration(2L);
+        req.setInvocationId("inv-ctrl-1");
+        req.setInvocationRevision(1L);
+        req.setNodeType("CONDITIONAL");
+        req.setAuthoredNodeId("if-1");
+        req.setExecutionPath("root/if[0]");
+        req.setStepIndex(1);
+        req.setExecutionSeq(1);
+        req.setStepId("if-1");
+        req.setStepName("If Logged In");
+        req.setAction(null);
+        req.setStatus("ERROR");
+        req.setErrorCode("UNSUPPORTED_NODE_TYPE");
+
+        AssignmentProgressResponseDto resp = dispatchService.recordAssignmentProgress("worker-1", "inc-1", "assign-1", req);
+
+        assertThat(resp.isAccepted()).isTrue();
+        org.mockito.ArgumentCaptor<StepExecutionResultEntity> captor = org.mockito.ArgumentCaptor.forClass(StepExecutionResultEntity.class);
+        verify(stepResultRepository).save(captor.capture());
+        StepExecutionResultEntity saved = captor.getValue();
+        assertThat(saved.getAction()).isNull();
+        assertThat(saved.getNodeType()).isEqualTo(com.openautomate.model.flow.NodeType.CONDITIONAL);
+        assertThat(saved.getErrorCode()).isEqualTo("UNSUPPORTED_NODE_TYPE");
+        assertThat(saved.getStatus()).isEqualTo(StepExecutionStatus.ERROR);
     }
 }

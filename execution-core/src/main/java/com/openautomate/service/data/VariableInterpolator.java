@@ -254,36 +254,129 @@ public class VariableInterpolator {
         for (TestStep step : steps) {
             if (step.getParameters() != null) {
                 for (Object val : step.getParameters().values()) {
-                    extractVariablesFromObject(val, variables);
+                    extractVariablesFromObject(val, variables, new LinkedHashSet<>());
                 }
             }
         }
         return variables;
     }
 
-    private static void extractVariablesFromObject(Object val, Set<String> variables) {
+    /**
+     * Recursively extracts all variable names referenced across a canonical hierarchical
+     * {@link com.openautomate.model.flow.TestNode} AST.
+     */
+    public static Set<String> extractVariableNamesFromNodes(List<com.openautomate.model.flow.TestNode> nodes) {
+        return extractVariableNamesFromNodes(nodes, false);
+    }
+
+    /**
+     * Extracts dataset variable names required from a Data Provider for a canonical {@code TestNode} AST.
+     * Runtime variables assigned by {@link com.openautomate.model.flow.VariableNode}s are excluded unless
+     * explicitly referenced with the {@code data.} prefix.
+     */
+    public static Set<String> extractRequiredDatasetVariableNamesFromNodes(List<com.openautomate.model.flow.TestNode> nodes) {
+        return extractVariableNamesFromNodes(nodes, true);
+    }
+
+    private static Set<String> extractVariableNamesFromNodes(
+            List<com.openautomate.model.flow.TestNode> nodes,
+            boolean excludeRuntimeAssigned
+    ) {
+        Set<String> variables = new LinkedHashSet<>();
+        Set<String> explicitDataVars = new LinkedHashSet<>();
+        Set<String> assignedRuntimeVars = new LinkedHashSet<>();
+        if (nodes == null || nodes.isEmpty()) {
+            return variables;
+        }
+        com.openautomate.model.flow.TestNodeTreeWalker.walk(nodes, walked -> {
+            com.openautomate.model.flow.TestNode node = walked.node();
+            if (node instanceof com.openautomate.model.flow.ActionNode actionNode && actionNode.getParameters() != null) {
+                for (Object val : actionNode.getParameters().values()) {
+                    extractVariablesFromObject(val, variables, explicitDataVars);
+                }
+            } else if (node instanceof com.openautomate.model.flow.VariableNode varNode) {
+                if (varNode.getVariableName() != null && !varNode.getVariableName().isBlank()) {
+                    assignedRuntimeVars.add(varNode.getVariableName().trim());
+                }
+                if (varNode.getValue() != null) {
+                    extractVariablesFromString(varNode.getValue(), variables, explicitDataVars);
+                }
+                if (varNode.getAttributeName() != null) {
+                    extractVariablesFromString(varNode.getAttributeName(), variables, explicitDataVars);
+                }
+            } else if (node instanceof com.openautomate.model.flow.ConditionalNode condNode) {
+                for (var b : condNode.getBranches()) {
+                    if (b != null) extractVariablesFromConditionGroup(b.getCondition(), variables, explicitDataVars);
+                }
+            } else if (node instanceof com.openautomate.model.flow.WaitNode waitNode) {
+                extractVariablesFromConditionGroup(waitNode.getCondition(), variables, explicitDataVars);
+            } else if (node instanceof com.openautomate.model.flow.LoopNode loopNode) {
+                extractVariablesFromConditionGroup(loopNode.getCondition(), variables, explicitDataVars);
+            } else if (node instanceof com.openautomate.model.flow.CallComponentNode callNode && callNode.getInputBindings() != null) {
+                for (Object val : callNode.getInputBindings().values()) {
+                    extractVariablesFromObject(val, variables, explicitDataVars);
+                }
+            }
+        });
+        if (excludeRuntimeAssigned) {
+            variables.removeAll(assignedRuntimeVars);
+            variables.addAll(explicitDataVars);
+        }
+        return variables;
+    }
+
+    private static void extractVariablesFromConditionGroup(
+            com.openautomate.model.flow.ConditionGroup group,
+            Set<String> variables,
+            Set<String> explicitDataVars) {
+        if (group == null) return;
+        for (var clause : group.getClauses()) {
+            if (clause != null) {
+                extractVariablesFromString(clause.getExpectedValue(), variables, explicitDataVars);
+                extractVariablesFromString(clause.getAttributeName(), variables, explicitDataVars);
+                if (clause.getVariableName() != null && !clause.getVariableName().isBlank()) {
+                    String vn = clause.getVariableName().trim();
+                    if (vn.startsWith("data.")) {
+                        String stripped = vn.substring(5);
+                        variables.add(stripped);
+                        explicitDataVars.add(stripped);
+                    } else {
+                        variables.add(vn);
+                    }
+                }
+            }
+        }
+        for (var nested : group.getNestedGroups()) {
+            extractVariablesFromConditionGroup(nested, variables, explicitDataVars);
+        }
+    }
+
+    private static void extractVariablesFromObject(Object val, Set<String> variables, Set<String> explicitDataVars) {
         if (val instanceof String) {
-            extractVariablesFromString((String) val, variables);
+            extractVariablesFromString((String) val, variables, explicitDataVars);
         } else if (val instanceof List<?>) {
             for (Object item : (List<?>) val) {
-                extractVariablesFromObject(item, variables);
+                extractVariablesFromObject(item, variables, explicitDataVars);
             }
         } else if (val instanceof Map<?, ?>) {
             for (Object item : ((Map<?, ?>) val).values()) {
-                extractVariablesFromObject(item, variables);
+                extractVariablesFromObject(item, variables, explicitDataVars);
             }
         }
     }
 
-    private static void extractVariablesFromString(String str, Set<String> variables) {
+    private static void extractVariablesFromString(String str, Set<String> variables, Set<String> explicitDataVars) {
         if (str == null || !str.contains("{")) return;
         Matcher matcher = VARIABLE_PATTERN.matcher(str);
         while (matcher.find()) {
             String token = matcher.group(1);
             if (token.startsWith("data.")) {
-                token = token.substring(5);
+                String stripped = token.substring(5);
+                variables.add(stripped);
+                explicitDataVars.add(stripped);
+            } else {
+                variables.add(token);
             }
-            variables.add(token);
         }
     }
 }

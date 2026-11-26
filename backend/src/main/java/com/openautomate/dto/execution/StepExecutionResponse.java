@@ -5,9 +5,28 @@ import com.openautomate.model.ActionType;
 import com.openautomate.model.LocatorStrategy;
 import com.openautomate.model.execution.StepExecutionResult;
 import com.openautomate.model.execution.StepExecutionStatus;
+import com.openautomate.model.flow.NodeType;
 
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public class StepExecutionResponse {
+
+    private String invocationId;
+    private Long invocationRevision;
+    private String eventId;
+    private String authoredNodeId;
+    private String parentInvocationId;
+    private String componentId;
+    private String executionPath;
+    private Integer depth;
+    private NodeType nodeType;
+    private String branchKey;
+    private Integer loopIteration;
+    private Integer attemptNumber;
+    private String skipReason;
+    private Boolean conditionOutcome;
+    private String conditionSummary;
+    private Integer executionSeq;
+    private String errorCode;
 
     private String stepId;
     private int stepIndex;
@@ -21,6 +40,8 @@ public class StepExecutionResponse {
     private long durationMs;
     private String errorMessage;
     private String diagnostic;
+    private String screenshotFilename;
+    private StepFailureDetailsResponse failureDetails;
 
     public StepExecutionResponse() {
     }
@@ -28,6 +49,24 @@ public class StepExecutionResponse {
     public static StepExecutionResponse fromDomain(StepExecutionResult result) {
         if (result == null) return null;
         StepExecutionResponse resp = new StepExecutionResponse();
+        resp.setInvocationId(result.getInvocationId());
+        resp.setInvocationRevision(result.getInvocationRevision());
+        resp.setEventId(result.getEventId());
+        resp.setAuthoredNodeId(result.getAuthoredNodeId());
+        resp.setParentInvocationId(result.getParentInvocationId());
+        resp.setComponentId(result.getComponentId());
+        resp.setExecutionPath(result.getExecutionPath());
+        resp.setDepth(result.getDepth());
+        resp.setNodeType(result.getNodeType());
+        resp.setBranchKey(result.getBranchKey());
+        resp.setLoopIteration(result.getLoopIteration());
+        resp.setAttemptNumber(result.getAttemptNumber());
+        resp.setSkipReason(result.getSkipReason());
+        resp.setConditionOutcome(result.getConditionOutcome());
+        resp.setConditionSummary(result.getConditionSummary());
+        resp.setExecutionSeq(result.getExecutionSeq() > 0 ? result.getExecutionSeq() : result.getStepIndex());
+        resp.setErrorCode(result.getErrorCode());
+
         resp.setStepId(result.getStepId());
         resp.setStepIndex(result.getStepIndex());
         resp.setStepName(result.getStepName());
@@ -47,119 +86,96 @@ public class StepExecutionResponse {
         return resp;
     }
 
-    private String screenshotFilename;
+    public String getInvocationId() { return invocationId; }
+    public void setInvocationId(String invocationId) { this.invocationId = invocationId; }
 
-    public String getScreenshotFilename() {
-        return screenshotFilename;
-    }
+    public Long getInvocationRevision() { return invocationRevision; }
+    public void setInvocationRevision(Long invocationRevision) { this.invocationRevision = invocationRevision; }
 
-    public void setScreenshotFilename(String screenshotFilename) {
-        this.screenshotFilename = screenshotFilename;
-    }
+    public String getEventId() { return eventId; }
+    public void setEventId(String eventId) { this.eventId = eventId; }
 
-    private StepFailureDetailsResponse failureDetails;
+    public String getAuthoredNodeId() { return authoredNodeId; }
+    public void setAuthoredNodeId(String authoredNodeId) { this.authoredNodeId = authoredNodeId; }
 
-    public StepFailureDetailsResponse getFailureDetails() {
-        return failureDetails;
-    }
+    public String getParentInvocationId() { return parentInvocationId; }
+    public void setParentInvocationId(String parentInvocationId) { this.parentInvocationId = parentInvocationId; }
 
-    public void setFailureDetails(StepFailureDetailsResponse failureDetails) {
-        this.failureDetails = failureDetails;
-    }
+    public String getComponentId() { return componentId; }
+    public void setComponentId(String componentId) { this.componentId = componentId; }
 
-    public String getStepId() {
-        return stepId;
-    }
+    public String getExecutionPath() { return executionPath; }
+    public void setExecutionPath(String executionPath) { this.executionPath = executionPath; }
 
-    public void setStepId(String stepId) {
-        this.stepId = stepId;
-    }
+    public Integer getDepth() { return depth; }
+    public void setDepth(Integer depth) { this.depth = depth; }
 
-    public int getStepIndex() {
-        return stepIndex;
-    }
+    public NodeType getNodeType() { return nodeType; }
+    public void setNodeType(NodeType nodeType) { this.nodeType = nodeType; }
 
-    public void setStepIndex(int stepIndex) {
-        this.stepIndex = stepIndex;
-    }
+    public String getBranchKey() { return branchKey; }
+    public void setBranchKey(String branchKey) { this.branchKey = branchKey; }
 
-    public String getStepName() {
-        return stepName;
-    }
+    public Integer getLoopIteration() { return loopIteration; }
+    public void setLoopIteration(Integer loopIteration) { this.loopIteration = loopIteration; }
 
-    public void setStepName(String stepName) {
-        this.stepName = stepName;
-    }
+    public Integer getAttemptNumber() { return attemptNumber; }
+    public void setAttemptNumber(Integer attemptNumber) { this.attemptNumber = attemptNumber; }
 
-    public ActionType getAction() {
-        return action;
-    }
+    public String getSkipReason() { return skipReason; }
+    public void setSkipReason(String skipReason) { this.skipReason = skipReason; }
 
-    public void setAction(ActionType action) {
-        this.action = action;
-    }
+    public Boolean getConditionOutcome() { return conditionOutcome; }
+    public void setConditionOutcome(Boolean conditionOutcome) { this.conditionOutcome = conditionOutcome; }
 
-    public StepExecutionStatus getStatus() {
-        return status;
-    }
+    public String getConditionSummary() { return conditionSummary; }
+    public void setConditionSummary(String conditionSummary) { this.conditionSummary = conditionSummary; }
 
-    public void setStatus(StepExecutionStatus status) {
-        this.status = status;
-    }
+    public Integer getExecutionSeq() { return executionSeq; }
+    public void setExecutionSeq(Integer executionSeq) { this.executionSeq = executionSeq; }
 
-    public String getResolvedObjectId() {
-        return resolvedObjectId;
-    }
+    public String getErrorCode() { return errorCode; }
+    public void setErrorCode(String errorCode) { this.errorCode = errorCode; }
 
-    public void setResolvedObjectId(String resolvedObjectId) {
-        this.resolvedObjectId = resolvedObjectId;
-    }
+    public String getScreenshotFilename() { return screenshotFilename; }
+    public void setScreenshotFilename(String screenshotFilename) { this.screenshotFilename = screenshotFilename; }
 
-    public String getResolvedObjectName() {
-        return resolvedObjectName;
-    }
+    public StepFailureDetailsResponse getFailureDetails() { return failureDetails; }
+    public void setFailureDetails(StepFailureDetailsResponse failureDetails) { this.failureDetails = failureDetails; }
 
-    public void setResolvedObjectName(String resolvedObjectName) {
-        this.resolvedObjectName = resolvedObjectName;
-    }
+    public String getStepId() { return stepId; }
+    public void setStepId(String stepId) { this.stepId = stepId; }
 
-    public LocatorStrategy getMatchedLocatorStrategy() {
-        return matchedLocatorStrategy;
-    }
+    public int getStepIndex() { return stepIndex; }
+    public void setStepIndex(int stepIndex) { this.stepIndex = stepIndex; }
 
-    public void setMatchedLocatorStrategy(LocatorStrategy matchedLocatorStrategy) {
-        this.matchedLocatorStrategy = matchedLocatorStrategy;
-    }
+    public String getStepName() { return stepName; }
+    public void setStepName(String stepName) { this.stepName = stepName; }
 
-    public String getMatchedLocatorValue() {
-        return matchedLocatorValue;
-    }
+    public ActionType getAction() { return action; }
+    public void setAction(ActionType action) { this.action = action; }
 
-    public void setMatchedLocatorValue(String matchedLocatorValue) {
-        this.matchedLocatorValue = matchedLocatorValue;
-    }
+    public StepExecutionStatus getStatus() { return status; }
+    public void setStatus(StepExecutionStatus status) { this.status = status; }
 
-    public long getDurationMs() {
-        return durationMs;
-    }
+    public String getResolvedObjectId() { return resolvedObjectId; }
+    public void setResolvedObjectId(String resolvedObjectId) { this.resolvedObjectId = resolvedObjectId; }
 
-    public void setDurationMs(long durationMs) {
-        this.durationMs = durationMs;
-    }
+    public String getResolvedObjectName() { return resolvedObjectName; }
+    public void setResolvedObjectName(String resolvedObjectName) { this.resolvedObjectName = resolvedObjectName; }
 
-    public String getErrorMessage() {
-        return errorMessage;
-    }
+    public LocatorStrategy getMatchedLocatorStrategy() { return matchedLocatorStrategy; }
+    public void setMatchedLocatorStrategy(LocatorStrategy matchedLocatorStrategy) { this.matchedLocatorStrategy = matchedLocatorStrategy; }
 
-    public void setErrorMessage(String errorMessage) {
-        this.errorMessage = errorMessage;
-    }
+    public String getMatchedLocatorValue() { return matchedLocatorValue; }
+    public void setMatchedLocatorValue(String matchedLocatorValue) { this.matchedLocatorValue = matchedLocatorValue; }
 
-    public String getDiagnostic() {
-        return diagnostic;
-    }
+    public long getDurationMs() { return durationMs; }
+    public void setDurationMs(long durationMs) { this.durationMs = durationMs; }
 
-    public void setDiagnostic(String diagnostic) {
-        this.diagnostic = diagnostic;
-    }
+    public String getErrorMessage() { return errorMessage; }
+    public void setErrorMessage(String errorMessage) { this.errorMessage = errorMessage; }
+
+    public String getDiagnostic() { return diagnostic; }
+    public void setDiagnostic(String diagnostic) { this.diagnostic = diagnostic; }
 }

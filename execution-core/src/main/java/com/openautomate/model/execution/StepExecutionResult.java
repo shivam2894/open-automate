@@ -225,11 +225,165 @@ public class StepExecutionResult {
 
     private java.util.List<String> consoleErrors = new java.util.ArrayList<>();
 
+    private String invocationId;
+    private long invocationRevision = 1L;
+    private String eventId;
+    private String authoredNodeId;
+    private String parentInvocationId;
+    private String componentId;
+    private String executionPath;
+    private int depth;
+    private com.openautomate.model.flow.NodeType nodeType = com.openautomate.model.flow.NodeType.ACTION;
+    private String branchKey;
+    private Integer loopIteration;
+    private Integer attemptNumber;
+    private String skipReason;
+    private Boolean conditionOutcome;
+    private String conditionSummary;
+    private int executionSeq;
+    private String errorCode;
+
     public java.util.List<String> getConsoleErrors() {
         return consoleErrors != null ? consoleErrors : java.util.Collections.emptyList();
     }
 
     public void setConsoleErrors(java.util.List<String> consoleErrors) {
         this.consoleErrors = consoleErrors != null ? new java.util.ArrayList<>(consoleErrors) : new java.util.ArrayList<>();
+    }
+
+    public String getInvocationId() {
+        return invocationId;
+    }
+
+    public void setInvocationId(String invocationId) {
+        this.invocationId = invocationId;
+    }
+
+    public long getInvocationRevision() {
+        return invocationRevision;
+    }
+
+    public void setInvocationRevision(long invocationRevision) {
+        this.invocationRevision = Math.max(1L, invocationRevision);
+    }
+
+    public String getEventId() {
+        return eventId;
+    }
+
+    public void setEventId(String eventId) {
+        this.eventId = eventId;
+    }
+
+    public String getAuthoredNodeId() {
+        return authoredNodeId;
+    }
+
+    public void setAuthoredNodeId(String authoredNodeId) {
+        this.authoredNodeId = authoredNodeId;
+    }
+
+    public String getParentInvocationId() {
+        return parentInvocationId;
+    }
+
+    public void setParentInvocationId(String parentInvocationId) {
+        this.parentInvocationId = parentInvocationId;
+    }
+
+    public String getComponentId() {
+        return componentId;
+    }
+
+    public void setComponentId(String componentId) {
+        this.componentId = componentId;
+    }
+
+    public String getExecutionPath() {
+        return executionPath;
+    }
+
+    public void setExecutionPath(String executionPath) {
+        this.executionPath = executionPath;
+    }
+
+    public int getDepth() {
+        return depth;
+    }
+
+    public void setDepth(int depth) {
+        this.depth = depth;
+    }
+
+    public com.openautomate.model.flow.NodeType getNodeType() {
+        return nodeType;
+    }
+
+    public void setNodeType(com.openautomate.model.flow.NodeType nodeType) {
+        this.nodeType = nodeType;
+    }
+
+    public String getBranchKey() {
+        return branchKey;
+    }
+
+    public void setBranchKey(String branchKey) {
+        this.branchKey = branchKey;
+    }
+
+    public Integer getLoopIteration() {
+        return loopIteration;
+    }
+
+    public void setLoopIteration(Integer loopIteration) {
+        this.loopIteration = loopIteration;
+    }
+
+    public Integer getAttemptNumber() {
+        return attemptNumber;
+    }
+
+    public void setAttemptNumber(Integer attemptNumber) {
+        this.attemptNumber = attemptNumber;
+    }
+
+    public String getSkipReason() {
+        return skipReason;
+    }
+
+    public void setSkipReason(String skipReason) {
+        this.skipReason = skipReason;
+    }
+
+    public Boolean getConditionOutcome() {
+        return conditionOutcome;
+    }
+
+    public void setConditionOutcome(Boolean conditionOutcome) {
+        this.conditionOutcome = conditionOutcome;
+    }
+
+    public String getConditionSummary() {
+        return conditionSummary;
+    }
+
+    public void setConditionSummary(String conditionSummary) {
+        this.conditionSummary = conditionSummary;
+    }
+
+    public int getExecutionSeq() {
+        return executionSeq;
+    }
+
+    public void setExecutionSeq(int executionSeq) {
+        this.executionSeq = executionSeq;
+    }
+
+    public String getErrorCode() {
+        return errorCode;
+    }
+
+    public void setErrorCode(String errorCode) {
+        this.errorCode = errorCode;
     }
 }

@@ -27,6 +27,7 @@ public class ExecutionAssignmentPackage {
     private ExecutionConfigurationDto executionConfiguration;
     private TestCasePayloadDto testCase;
     private Map<String, TestObjectPayloadDto> testObjects;
+    private Map<String, FlowComponentPayloadDto> components;
     private Map<String, String> iterationVariables;
 
     public ExecutionAssignmentPackage() {
@@ -128,6 +129,58 @@ public class ExecutionAssignmentPackage {
         this.iterationVariables = iterationVariables;
     }
 
+    public Map<String, FlowComponentPayloadDto> getComponents() {
+        return components != null ? components : Collections.emptyMap();
+    }
+
+    public void setComponents(Map<String, FlowComponentPayloadDto> components) {
+        this.components = components;
+    }
+
+    public static class FlowComponentPayloadDto {
+        private String id;
+        private String name;
+        private String description;
+        private String schemaVersion = "2.0";
+        private List<com.openautomate.model.flow.ComponentParameterDefinition> inputParameters;
+        private List<com.openautomate.model.flow.ComponentParameterDefinition> outputParameters;
+        private List<com.openautomate.model.flow.TestNode> nodes;
+
+        public FlowComponentPayloadDto() {
+        }
+
+        public String getId() { return id; }
+        public void setId(String id) { this.id = id; }
+
+        public String getName() { return name; }
+        public void setName(String name) { this.name = name; }
+
+        public String getDescription() { return description; }
+        public void setDescription(String description) { this.description = description; }
+
+        public String getSchemaVersion() { return schemaVersion; }
+        public void setSchemaVersion(String schemaVersion) { this.schemaVersion = schemaVersion != null ? schemaVersion : "2.0"; }
+
+        public List<com.openautomate.model.flow.ComponentParameterDefinition> getInputParameters() {
+            return inputParameters != null ? inputParameters : Collections.emptyList();
+        }
+        public void setInputParameters(List<com.openautomate.model.flow.ComponentParameterDefinition> inputParameters) {
+            this.inputParameters = inputParameters;
+        }
+
+        public List<com.openautomate.model.flow.ComponentParameterDefinition> getOutputParameters() {
+            return outputParameters != null ? outputParameters : Collections.emptyList();
+        }
+        public void setOutputParameters(List<com.openautomate.model.flow.ComponentParameterDefinition> outputParameters) {
+            this.outputParameters = outputParameters;
+        }
+
+        public List<com.openautomate.model.flow.TestNode> getNodes() {
+            return nodes != null ? nodes : Collections.emptyList();
+        }
+        public void setNodes(List<com.openautomate.model.flow.TestNode> nodes) { this.nodes = nodes; }
+    }
+
     public static class ExecutionConfigurationDto {
         private String browserEngine = "CHROMIUM";
         private String browserChannel = "chromium";
@@ -185,15 +238,16 @@ public class ExecutionAssignmentPackage {
     public static class TestCasePayloadDto {
         private String id;
         private String name;
-        private List<TestStepPayloadDto> steps;
+        private String schemaVersion = "2.0";
+        private List<com.openautomate.model.flow.TestNode> nodes;
 
         public TestCasePayloadDto() {
         }
 
-        public TestCasePayloadDto(String id, String name, List<TestStepPayloadDto> steps) {
+        public TestCasePayloadDto(String id, String name, List<com.openautomate.model.flow.TestNode> nodes) {
             this.id = id;
             this.name = name;
-            this.steps = steps;
+            this.nodes = nodes;
         }
 
         public String getId() { return id; }
@@ -202,62 +256,13 @@ public class ExecutionAssignmentPackage {
         public String getName() { return name; }
         public void setName(String name) { this.name = name; }
 
-        public List<TestStepPayloadDto> getSteps() { return steps != null ? steps : Collections.emptyList(); }
-        public void setSteps(List<TestStepPayloadDto> steps) { this.steps = steps; }
-    }
+        public String getSchemaVersion() { return schemaVersion; }
+        public void setSchemaVersion(String schemaVersion) { this.schemaVersion = schemaVersion != null ? schemaVersion : "2.0"; }
 
-    public static class TestStepPayloadDto {
-        private String id;
-        private int stepIndex;
-        private String name;
-        private String action;
-        private String targetUrl;
-        private String targetObjectId;
-        private String inputText;
-        private Map<String, Object> parameters = new java.util.LinkedHashMap<>();
-        private java.util.Set<String> sensitiveParameterKeys = new java.util.LinkedHashSet<>();
-        private java.util.Set<String> nonSensitiveParameterKeys = new java.util.LinkedHashSet<>();
-
-        public TestStepPayloadDto() {
+        public List<com.openautomate.model.flow.TestNode> getNodes() {
+            return nodes != null ? nodes : Collections.emptyList();
         }
-
-        public String getId() { return id; }
-        public void setId(String id) { this.id = id; }
-
-        public int getStepIndex() { return stepIndex; }
-        public void setStepIndex(int stepIndex) { this.stepIndex = stepIndex; }
-
-        public String getName() { return name; }
-        public void setName(String name) { this.name = name; }
-
-        public String getAction() { return action; }
-        public void setAction(String action) { this.action = action; }
-
-        public String getTargetUrl() { return targetUrl; }
-        public void setTargetUrl(String targetUrl) { this.targetUrl = targetUrl; }
-
-        public String getTargetObjectId() { return targetObjectId; }
-        public void setTargetObjectId(String targetObjectId) { this.targetObjectId = targetObjectId; }
-
-        public String getInputText() { return inputText; }
-        public void setInputText(String inputText) { this.inputText = inputText; }
-
-        public Map<String, Object> getParameters() { return parameters != null ? parameters : Collections.emptyMap(); }
-        public void setParameters(Map<String, Object> parameters) { this.parameters = parameters != null ? new java.util.LinkedHashMap<>(parameters) : new java.util.LinkedHashMap<>(); }
-
-        public java.util.Set<String> getSensitiveParameterKeys() {
-            return sensitiveParameterKeys != null ? sensitiveParameterKeys : java.util.Collections.emptySet();
-        }
-        public void setSensitiveParameterKeys(java.util.Set<String> sensitiveParameterKeys) {
-            this.sensitiveParameterKeys = sensitiveParameterKeys != null ? new java.util.LinkedHashSet<>(sensitiveParameterKeys) : new java.util.LinkedHashSet<>();
-        }
-
-        public java.util.Set<String> getNonSensitiveParameterKeys() {
-            return nonSensitiveParameterKeys != null ? nonSensitiveParameterKeys : java.util.Collections.emptySet();
-        }
-        public void setNonSensitiveParameterKeys(java.util.Set<String> nonSensitiveParameterKeys) {
-            this.nonSensitiveParameterKeys = nonSensitiveParameterKeys != null ? new java.util.LinkedHashSet<>(nonSensitiveParameterKeys) : new java.util.LinkedHashSet<>();
-        }
+        public void setNodes(List<com.openautomate.model.flow.TestNode> nodes) { this.nodes = nodes; }
     }
 
     public static class TestObjectPayloadDto {

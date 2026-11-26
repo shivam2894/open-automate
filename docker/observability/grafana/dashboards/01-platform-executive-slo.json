@@ -790,7 +790,7 @@
             "type": "prometheus",
             "uid": "openautomate-prometheus"
           },
-          "expr": "sum by (status) (rate(openautomate_step_executions_total[5m]))",
+          "expr": "sum by (status) (rate(openautomate_invocation_executions_total{skip_reason!=\"BRANCH_NOT_TAKEN\"}[5m]))",
           "legendFormat": "{{status}}",
           "refId": "A"
         }
@@ -856,7 +856,7 @@
             "type": "prometheus",
             "uid": "openautomate-prometheus"
           },
-          "expr": "100 * (1 - ((sum(rate(openautomate_step_executions_total{status=~\"FAILED|ERROR\"}[1h])) or vector(0)) / clamp_min(sum(rate(openautomate_step_executions_total[1h])) or vector(1), 1)))",
+          "expr": "100 * (1 - ((sum(rate(openautomate_invocation_executions_total{skip_reason!=\"BRANCH_NOT_TAKEN\",status=~\"FAILED|ERROR\"}[1h])) or vector(0)) / clamp_min(sum(rate(openautomate_invocation_executions_total{skip_reason!=\"BRANCH_NOT_TAKEN\"}[1h])) or vector(1), 1)))",
           "legendFormat": "Pass Rate",
           "refId": "A"
         }

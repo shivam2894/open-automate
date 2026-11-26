@@ -215,7 +215,7 @@ describe('ExecutionResultsModal', () => {
 
       // Key assertion: Progress must show 4 / 14 Passed, NOT 4 / 4 Passed!
       expect(screen.getByText('4 / 14 Passed')).toBeInTheDocument();
-      expect(screen.getByText('In progress...')).toBeInTheDocument();
+      expect(screen.getByText('0s')).toBeInTheDocument();
       expect(screen.getByText('4 / 14 steps recorded')).toBeInTheDocument();
     });
 
@@ -631,6 +631,94 @@ describe('ExecutionHistorySection', () => {
 
     await waitFor(() => {
       expect(screen.getByText('PASSED')).toBeInTheDocument();
+    });
+  });
+
+  it('renders Phase 2 conditional TRUE/FALSE/EVALUATION_ERROR badges, selected branchKey, and BRANCH_NOT_TAKEN skip markers', async () => {
+    const conditionalExecution: ExecutionResult = {
+      executionId: 'exec-cond-ui',
+      projectId: 'proj-1',
+      testCaseId: 'tc-cond',
+      testCaseName: 'Conditional Decision Flow',
+      status: 'ERROR',
+      durationMs: 450,
+      totalSteps: 4,
+      stepResults: [
+        {
+          invocationId: 'inv-1',
+          stepId: 'cond-1',
+          stepIndex: 1,
+          executionSeq: 1,
+          stepName: 'Outer IF',
+          nodeType: 'CONDITIONAL',
+          status: 'PASSED',
+          branchKey: 'if',
+          conditionOutcome: true,
+          conditionSummary: 'ELEMENT_VISIBLE(#btn) -> true',
+          depth: 0,
+          durationMs: 12,
+        },
+        {
+          invocationId: 'inv-2',
+          stepId: 'cond-else-skip',
+          stepIndex: 2,
+          executionSeq: 2,
+          stepName: "Branch 'ELSE' not taken",
+          nodeType: 'CONDITIONAL',
+          status: 'SKIPPED',
+          branchKey: 'else',
+          skipReason: 'BRANCH_NOT_TAKEN',
+          depth: 1,
+          durationMs: 0,
+        },
+        {
+          invocationId: 'inv-3',
+          stepId: 'cond-nested-false',
+          stepIndex: 3,
+          executionSeq: 3,
+          stepName: 'Nested Check',
+          nodeType: 'CONDITIONAL',
+          status: 'PASSED',
+          branchKey: 'none',
+          conditionOutcome: false,
+          conditionSummary: 'ELEMENT_EXISTS(#opt) -> false',
+          depth: 1,
+          durationMs: 5,
+        },
+        {
+          invocationId: 'inv-4',
+          stepId: 'cond-err',
+          stepIndex: 4,
+          executionSeq: 4,
+          stepName: 'Broken Condition',
+          nodeType: 'CONDITIONAL',
+          status: 'ERROR',
+          branchKey: 'if',
+          conditionSummary: 'Object missing',
+          errorMessage: 'Target object missing',
+          depth: 0,
+          durationMs: 3,
+        },
+      ],
+    };
+
+    vi.mocked(api.getExecution).mockResolvedValue(conditionalExecution);
+
+    render(
+      <ExecutionResultsModal
+        isOpen={true}
+        projectId="proj-1"
+        executionId="exec-cond-ui"
+        onClose={vi.fn()}
+      />
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText('TRUE')).toBeInTheDocument();
+      expect(screen.getByText('FALSE')).toBeInTheDocument();
+      expect(screen.getByText('Condition Evaluation Error')).toBeInTheDocument();
+      expect(screen.getByText('BRANCH_NOT_TAKEN')).toBeInTheDocument();
+      expect(screen.getAllByText('Branch: if').length).toBeGreaterThanOrEqual(1);
     });
   });
 });

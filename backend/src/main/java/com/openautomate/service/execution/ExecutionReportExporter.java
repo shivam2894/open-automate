@@ -196,6 +196,10 @@ public class ExecutionReportExporter {
      * test execution.
      */
     public String exportExecutionToHtml(ExecutionResult result) {
+        return exportExecutionToHtml(result, List.of());
+    }
+
+    public String exportExecutionToHtml(ExecutionResult result, List<com.openautomate.dto.browser.ConsoleMessageDto> consoleMessages) {
         StringBuilder sb = new StringBuilder();
 
         String status = result.getStatus() != null ? result.getStatus().name() : "UNKNOWN";
@@ -559,9 +563,11 @@ public class ExecutionReportExporter {
                     sb.append("      <div style=\"margin-bottom:10px;\">\n");
                     sb.append(
                             "        <div style=\"display:flex;justify-content:space-between;font-size:12px;margin-bottom:3px;\">\n");
+                    String actionLabel = slow.getAction() != null ? slow.getAction().name()
+                            : (slow.getNodeType() != null ? slow.getNodeType().name() : "NODE");
                     sb.append("          <span><strong>Step ").append(slow.getStepIndex()).append(":</strong> ")
                             .append(escapeHtml(slow.getStepName())).append(" <span class=\"text-dim\">(")
-                            .append(slow.getAction()).append(")</span></span>\n");
+                            .append(escapeHtml(actionLabel)).append(")</span></span>\n");
                     sb.append("          <span class=\"font-mono\">").append(slow.getDurationMs())
                             .append(" ms</span>\n");
                     sb.append("        </div>\n");
@@ -670,16 +676,69 @@ public class ExecutionReportExporter {
             sb.append("      </tbody>\n");
             sb.append("    </table>\n");
         } else {
-            // Steps Table
-            sb.append("    <div class=\"section-title\">Step Results</div>\n");
+            // Compute invocation depth map for hierarchical tree indentation
+            java.util.Map<String, Integer> depthByInvId = new java.util.HashMap<>();
+            for (StepExecutionResult s : steps) {
+                if (s.getInvocationId() != null) {
+                    int d = 0;
+                    if (s.getParentInvocationId() != null && depthByInvId.containsKey(s.getParentInvocationId())) {
+                        d = depthByInvId.get(s.getParentInvocationId()) + 1;
+                    }
+                    depthByInvId.put(s.getInvocationId(), d);
+                }
+            }
+
+            List<ScreenshotArtifact> shots = result.getScreenshots() != null ? result.getScreenshots() : List.of();
+            List<com.openautomate.dto.browser.ConsoleMessageDto> consoleMsgs = consoleMessages != null
+                    ? consoleMessages
+                    : List.of();
+
+            // Evidence Summary (Trace / Video) if present
+            if ((result.getTraceArtifact() != null && result.getTraceArtifact().getStatus() == TraceCaptureStatus.RECORDED)
+                    || (result.getVideoArtifacts() != null && !result.getVideoArtifacts().isEmpty())) {
+                sb.append("    <div class=\"section-title\">Execution Evidence</div>\n");
+                sb.append("    <div class=\"grid-metrics\" style=\"margin-bottom:24px;\">\n");
+                if (result.getTraceArtifact() != null && result.getTraceArtifact().getStatus() == TraceCaptureStatus.RECORDED) {
+                    sb.append("      <div class=\"metric-card\">\n");
+                    sb.append("        <div class=\"metric-label\">Playwright Trace</div>\n");
+                    sb.append("        <div class=\"metric-sub\" style=\"margin-top:6px;\"><a href=\"/api/v1/projects/")
+                            .append(escapeHtml(result.getProjectId())).append("/executions/")
+                            .append(escapeHtml(result.getExecutionId())).append("/traces\" target=\"_blank\">")
+                            .append(escapeHtml(result.getTraceArtifact().getFilename() != null
+                                    ? result.getTraceArtifact().getFilename()
+                                    : "trace.zip"))
+                            .append("</a> (").append(result.getTraceArtifact().getFileSizeBytes()).append(" bytes)</div>\n");
+                    sb.append("      </div>\n");
+                }
+                if (result.getVideoArtifacts() != null && !result.getVideoArtifacts().isEmpty()) {
+                    sb.append("      <div class=\"metric-card\">\n");
+                    sb.append("        <div class=\"metric-label\">Recorded Videos</div>\n");
+                    for (VideoArtifact v : result.getVideoArtifacts()) {
+                        sb.append("        <div class=\"metric-sub\" style=\"margin-top:4px;\"><code>")
+                                .append(escapeHtml(v.getFilename() != null ? v.getFilename() : "video.webm"))
+                                .append("</code></div>\n");
+                    }
+                    sb.append("      </div>\n");
+                }
+                sb.append("    </div>\n");
+            }
+
+            // Hierarchical Steps Table with Phase 8 filter toolbar
+            sb.append("    <div style=\"display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-bottom:12px;\">\n");
+            sb.append("      <div class=\"section-title\" style=\"margin-bottom:0;\">Hierarchical Execution Tree &amp; Step Results</div>\n");
+            sb.append("      <div style=\"display:flex;align-items:center;gap:14px;font-size:12px;color:var(--text-muted);\">\n");
+            sb.append("        <label style=\"display:inline-flex;align-items:center;gap:6px;cursor:pointer;\"><input type=\"checkbox\" id=\"filter-hide-bnt\" onchange=\"applyStepFilters()\" /> Hide BRANCH_NOT_TAKEN</label>\n");
+            sb.append("        <label style=\"display:inline-flex;align-items:center;gap:6px;cursor:pointer;\"><input type=\"checkbox\" id=\"filter-failure-only\" onchange=\"applyStepFilters()\" /> Show Failure Path Only</label>\n");
+            sb.append("      </div>\n");
+            sb.append("    </div>\n");
             sb.append("    <table class=\"steps-table\">\n");
             sb.append("      <thead>\n");
             sb.append("        <tr>\n");
-            sb.append("          <th style=\"width:40px;\">#</th>\n");
-            sb.append("          <th>Step Name</th>\n");
-            sb.append("          <th>Action</th>\n");
+            sb.append("          <th style=\"width:52px;\">Seq</th>\n");
+            sb.append("          <th>Invocation / Node</th>\n");
+            sb.append("          <th>Type / Action</th>\n");
             sb.append("          <th>Target Object</th>\n");
-            sb.append("          <th>Matched Locator</th>\n");
+            sb.append("          <th>Evidence &amp; Context</th>\n");
             sb.append("          <th style=\"width:80px;\">Duration</th>\n");
             sb.append("          <th style=\"width:90px;\">Status</th>\n");
             sb.append("        </tr>\n");
@@ -694,31 +753,90 @@ public class ExecutionReportExporter {
                     case "SKIPPED" -> "badge-skipped";
                     default -> "badge-default";
                 };
+                int seq = step.getExecutionSeq() > 0 ? step.getExecutionSeq() : step.getStepIndex();
+                int depth = step.getInvocationId() != null ? depthByInvId.getOrDefault(step.getInvocationId(), 0) : 0;
+                String skipReason = step.getSkipReason() != null ? step.getSkipReason() : "";
+                boolean isFailedRow = "FAILED".equals(stepStatus) || "ERROR".equals(stepStatus);
 
-                sb.append("        <tr class=\"")
-                        .append(stepStatus.equals("FAILED") || stepStatus.equals("ERROR") ? "tr-failed" : "")
+                // Correlated screenshots by invocationId first, then stepIndex
+                List<ScreenshotArtifact> matchedShots = shots.stream()
+                        .filter(sc -> (step.getInvocationId() != null && step.getInvocationId().equals(sc.getInvocationId()))
+                                || (sc.getInvocationId() == null && sc.getStepIndex() == step.getStepIndex()))
+                        .toList();
+                // Correlated console errors by invocationId first, then stepIndex
+                List<com.openautomate.dto.browser.ConsoleMessageDto> matchedConsoleErrors = consoleMsgs.stream()
+                        .filter(cm -> "ERROR".equalsIgnoreCase(cm.getLevel()))
+                        .filter(cm -> (step.getInvocationId() != null && step.getInvocationId().equals(cm.getInvocationId()))
+                                || (cm.getInvocationId() == null && cm.getStepIndex() != null && cm.getStepIndex() == step.getStepIndex()))
+                        .toList();
+
+                sb.append("        <tr class=\"step-row ")
+                        .append(isFailedRow ? "tr-failed" : "")
+                        .append("\" data-status=\"").append(escapeHtml(stepStatus))
+                        .append("\" data-skip-reason=\"").append(escapeHtml(skipReason))
+                        .append("\" data-invocation-id=\"").append(escapeHtml(step.getInvocationId() != null ? step.getInvocationId() : ""))
                         .append("\">\n");
-                sb.append("          <td class=\"text-center font-mono\">").append(step.getStepIndex())
-                        .append("</td>\n");
-                sb.append("          <td><strong>").append(escapeHtml(step.getStepName())).append("</strong>\n");
+                sb.append("          <td class=\"text-center font-mono\">#").append(seq).append("</td>\n");
+                sb.append("          <td style=\"padding-left:").append(14 + depth * 18).append("px;\">");
+                if (depth > 0) {
+                    sb.append("<span class=\"text-dim\" style=\"margin-right:6px;\">&#8627;</span>");
+                }
+                sb.append("<strong>").append(escapeHtml(step.getStepName())).append("</strong>\n");
+                if (step.getExecutionPath() != null && !step.getExecutionPath().isBlank()) {
+                    sb.append("            <div class=\"text-dim font-mono\" style=\"font-size:10px;margin-top:2px;\">")
+                            .append(escapeHtml(step.getExecutionPath())).append("</div>\n");
+                }
                 if (step.getErrorMessage() != null && !step.getErrorMessage().isBlank()) {
                     sb.append(renderExpandableErrorMessage(step.getErrorMessage(),
-                            "Step #" + step.getStepIndex() + ": " + step.getStepName()));
+                            "Invocation #" + seq + ": " + step.getStepName()));
                 }
                 sb.append("          </td>\n");
-                sb.append("          <td><code>").append(escapeHtml(String.valueOf(step.getAction())))
-                        .append("</code></td>\n");
+                String actionCell = step.getAction() != null ? step.getAction().name()
+                        : (step.getNodeType() != null ? step.getNodeType().name() : "-");
+                sb.append("          <td><code>").append(escapeHtml(actionCell)).append("</code>");
+                if (step.getNodeType() != null && step.getAction() != null) {
+                    sb.append(" <span class=\"badge-strat\">").append(escapeHtml(step.getNodeType().name())).append("</span>");
+                }
+                if (step.getBranchKey() != null) {
+                    sb.append(" <span class=\"badge-strat\">branch:").append(escapeHtml(step.getBranchKey())).append("</span>");
+                }
+                if (step.getLoopIteration() != null) {
+                    sb.append(" <span class=\"badge-strat\">iter#").append(step.getLoopIteration()).append("</span>");
+                }
+                if (step.getAttemptNumber() != null && step.getAttemptNumber() > 1) {
+                    sb.append(" <span class=\"badge-strat\">attempt#").append(step.getAttemptNumber()).append("</span>");
+                }
+                if (!skipReason.isBlank()) {
+                    sb.append(" <span class=\"badge-strat\">").append(escapeHtml(skipReason)).append("</span>");
+                }
+                sb.append("</td>\n");
                 sb.append("          <td>")
                         .append(step.getResolvedObjectName() != null ? escapeHtml(step.getResolvedObjectName())
                                 : "<span class=\"text-dim\">-</span>")
                         .append("</td>\n");
                 sb.append("          <td>\n");
+                boolean hasEvidence = false;
+                if (!matchedShots.isEmpty()) {
+                    hasEvidence = true;
+                    for (ScreenshotArtifact sc : matchedShots) {
+                        sb.append("            <div class=\"font-mono\" style=\"font-size:11px;color:#38bdf8;\">&#128247; ")
+                                .append(escapeHtml(sc.getFilename() != null ? sc.getFilename() : "screenshot.png"))
+                                .append("</div>\n");
+                    }
+                }
+                if (!matchedConsoleErrors.isEmpty()) {
+                    hasEvidence = true;
+                    sb.append("            <div class=\"font-mono\" style=\"font-size:11px;color:#f87171;\">&#9888; ")
+                            .append(matchedConsoleErrors.size()).append(" console error(s)</div>\n");
+                }
                 if (step.getMatchedLocatorStrategy() != null && step.getMatchedLocatorValue() != null) {
+                    hasEvidence = true;
                     sb.append("            <span class=\"badge-strat\">")
                             .append(escapeHtml(String.valueOf(step.getMatchedLocatorStrategy()))).append("</span>\n");
                     sb.append("            <code class=\"font-mono\">")
                             .append(escapeHtml(step.getMatchedLocatorValue())).append("</code>\n");
-                } else {
+                }
+                if (!hasEvidence) {
                     sb.append("            <span class=\"text-dim\">-</span>\n");
                 }
                 sb.append("          </td>\n");
@@ -1324,6 +1442,24 @@ public class ExecutionReportExporter {
                       setTimeout(function() { btn.textContent = orig; }, 1500);
                     });
                   }
+                }
+
+                function applyStepFilters() {
+                  var hideBnt = document.getElementById('filter-hide-bnt');
+                  var failOnly = document.getElementById('filter-failure-only');
+                  var rows = document.querySelectorAll('tr.step-row');
+                  rows.forEach(function(row) {
+                    var skipReason = row.getAttribute('data-skip-reason') || '';
+                    var status = row.getAttribute('data-status') || '';
+                    var show = true;
+                    if (hideBnt && hideBnt.checked && skipReason === 'BRANCH_NOT_TAKEN') {
+                      show = false;
+                    }
+                    if (failOnly && failOnly.checked && status !== 'FAILED' && status !== 'ERROR') {
+                      show = false;
+                    }
+                    row.style.display = show ? '' : 'none';
+                  });
                 }
 
                 document.addEventListener('keydown', function(e) {

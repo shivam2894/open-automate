@@ -4,6 +4,7 @@ import com.openautomate.dto.*;
 import com.openautomate.exception.TestCaseConflictException;
 import com.openautomate.exception.TestCaseNotFoundException;
 import com.openautomate.model.*;
+import com.openautomate.model.flow.ActionNode;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -77,14 +78,14 @@ class TestCaseServiceTest {
                 "Checkout smoke test",
                 List.of("checkout", "e2e"),
                 List.of(
-                        new TestStepDto("s-1", "Open Store", ActionType.OPEN_URL, null, Map.of("url", "https://shop.example.com"))
+                        new ActionNode("s-1", "Open Store", ActionType.OPEN_URL, null, Map.of("url", "https://shop.example.com"))
                 )
         );
 
         TestCaseResponse created = testCaseService.createTestCase("p1", request);
         assertThat(created.getId()).isNotBlank();
         assertThat(created.getName()).isEqualTo("Verify Checkout");
-        assertThat(created.getSteps()).hasSize(1);
+        assertThat(created.getNodes()).hasSize(1);
         assertThat(created.getTags()).containsExactly("checkout", "e2e");
 
         TestCaseResponse fetched = testCaseService.getTestCase("p1", created.getId());
@@ -123,14 +124,14 @@ class TestCaseServiceTest {
                 "Updated Name",
                 "Desc 2",
                 List.of("v2"),
-                List.of(new TestStepDto("step-new", "Open", ActionType.OPEN_URL, null, Map.of("url", "https://example.com")))
+                List.of(new ActionNode("step-new", "Open", ActionType.OPEN_URL, null, Map.of("url", "https://example.com")))
         );
 
         TestCaseResponse updated = testCaseService.updateTestCase("p1", created.getId(), updateReq);
         assertThat(updated.getName()).isEqualTo("Updated Name");
         assertThat(updated.getDescription()).isEqualTo("Desc 2");
         assertThat(updated.getTags()).containsExactly("v2");
-        assertThat(updated.getSteps()).hasSize(1);
+        assertThat(updated.getNodes()).hasSize(1);
     }
 
     @Test
@@ -150,7 +151,7 @@ class TestCaseServiceTest {
                 "Order Flow",
                 "Description",
                 List.of("sales"),
-                List.of(new TestStepDto("s-1", "Step 1", ActionType.OPEN_URL, null, Map.of("url", "https://shop.com")))
+                List.of(new ActionNode("s-1", "Step 1", ActionType.OPEN_URL, null, Map.of("url", "https://shop.com")))
         );
         TestCaseResponse original = testCaseService.createTestCase("p1", req);
 
@@ -158,8 +159,8 @@ class TestCaseServiceTest {
         TestCaseResponse dup1 = testCaseService.duplicateTestCase("p1", original.getId(), null);
         assertThat(dup1.getName()).isEqualTo("Copy of Order Flow");
         assertThat(dup1.getId()).isNotEqualTo(original.getId());
-        assertThat(dup1.getSteps()).hasSize(1);
-        assertThat(dup1.getSteps().get(0).getId()).isEqualTo("step-1");
+        assertThat(dup1.getNodes()).hasSize(1);
+        assertThat(dup1.getNodes().get(0).getId()).isEqualTo("s-1");
 
         // Second duplicate -> generates "Copy of Order Flow (1)"
         TestCaseResponse dup2 = testCaseService.duplicateTestCase("p1", original.getId(), null);
@@ -191,8 +192,8 @@ class TestCaseServiceTest {
                 null,
                 null,
                 List.of(
-                        new TestStepDto("s-1", "Click existing", ActionType.CLICK, "obj-btn", Map.of()),
-                        new TestStepDto("s-2", "Click missing", ActionType.CLICK, "obj-missing-id", Map.of())
+                        new ActionNode("s-1", "Click existing", ActionType.CLICK, "obj-btn", Map.of()),
+                        new ActionNode("s-2", "Click missing", ActionType.CLICK, "obj-missing-id", Map.of())
                 )
         );
         TestCaseResponse created = testCaseService.createTestCase("p1", req);

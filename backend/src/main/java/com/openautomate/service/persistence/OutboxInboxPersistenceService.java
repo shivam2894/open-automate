@@ -36,6 +36,8 @@ public class OutboxInboxPersistenceService {
     private final TransactionalOutboxJpaRepository outboxRepository;
     private final InboxConsumedEventJpaRepository inboxRepository;
     private final TransactionTemplate transactionTemplate;
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.openautomate.service.telemetry.PlatformExecutionMetricsService platformExecutionMetricsService;
 
     public OutboxInboxPersistenceService(JdbcTemplate jdbcTemplate,
                                          TransactionalOutboxJpaRepository outboxRepository,
@@ -343,6 +345,9 @@ public class OutboxInboxPersistenceService {
             }
 
             status.setRollbackOnly();
+            if (platformExecutionMetricsService != null) {
+                platformExecutionMetricsService.recordDlqArchivalFailure();
+            }
             throw new InconsistentLifecycleStateException(
                     "Replayed dead-letter archival failed to revert parent DLQ record: " + counts);
         });
