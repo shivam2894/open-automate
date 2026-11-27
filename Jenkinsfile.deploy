@@ -64,6 +64,7 @@ pipeline {
     environment {
         REMOTE_DEPLOY_DIR    = '/data/open-automate'
         DOCKER_BUILDKIT      = '1'
+        TARGET_PLATFORM      = 'linux/amd64'
         CP_IMAGE             = 'registry.cdac.in/openautomate/control-plane:0.1.0-SNAPSHOT'
         WORKER_IMAGE         = 'registry.cdac.in/openautomate/worker:0.1.0-SNAPSHOT'
     }
@@ -117,8 +118,8 @@ pipeline {
                 echo "==============================================================================="
                 withCredentials([sshUserPrivateKey(credentialsId: params.SSH_CREDENTIAL_ID, keyFileVariable: 'SSH_KEY_FILE', usernameVariable: 'SSH_USER_NAME')]) {
                     sh """
-                        echo "1/3 Building Control Plane Docker image: ${env.CP_IMAGE}..."
-                        docker build -t ${env.CP_IMAGE} -f docker/Dockerfile.control-plane .
+                        echo "1/3 Building Control Plane Docker image: ${env.CP_IMAGE} (${env.TARGET_PLATFORM})..."
+                        docker build --platform ${env.TARGET_PLATFORM} -t ${env.CP_IMAGE} -f docker/Dockerfile.control-plane .
 
                         echo "2/3 Streaming compressed image to remote VM (${params.VM_HOST})..."
                         docker save ${env.CP_IMAGE} | gzip -1 | ssh -i "\$SSH_KEY_FILE" -o StrictHostKeyChecking=no ${params.VM_USER}@${params.VM_HOST} 'gunzip | docker load'
@@ -149,8 +150,8 @@ pipeline {
                     sh """
                         chmod +x docker/entrypoint-worker.sh 2>/dev/null || true
 
-                        echo "1/3 Building Worker Docker image: ${env.WORKER_IMAGE}..."
-                        docker build -t ${env.WORKER_IMAGE} -f docker/Dockerfile.worker .
+                        echo "1/3 Building Worker Docker image: ${env.WORKER_IMAGE} (${env.TARGET_PLATFORM})..."
+                        docker build --platform ${env.TARGET_PLATFORM} -t ${env.WORKER_IMAGE} -f docker/Dockerfile.worker .
 
                         echo "2/3 Streaming compressed worker image to remote VM (${params.VM_HOST})..."
                         docker save ${env.WORKER_IMAGE} | gzip -1 | ssh -i "\$SSH_KEY_FILE" -o StrictHostKeyChecking=no ${params.VM_USER}@${params.VM_HOST} 'gunzip | docker load'
@@ -192,18 +193,20 @@ pipeline {
                         }
 
                         echo "2/4 Packaging compiled frontend artifacts..."
-                        sh 'tar -czf frontend-dist.tar.gz -C frontend/dist .'
+                        sh 'COPYFILE_DISABLE=1 tar -czf frontend-dist.tar.gz -C frontend/dist .'
 
                         echo "3/4 Transferring bundle to remote VM..."
-                        sh "scp -i \"\$SSH_KEY_FILE\" -o StrictHostKeyChecking=no frontend-dist.tar.gz ${params.VM_USER}@${params.VM_HOST}:/home/${params.VM_USER}/frontend-dist.tar.gz"
+                        sh "scp -i \"\$SSH_KEY_FILE\" -o StrictHostKeyChecking=no frontend-dist.tar.gz ${params.VM_USER}@${params.VM_HOST}:/tmp/frontend-dist.tar.gz"
 
                         echo "4/4 Extracting into /data/open-automate/frontend and reloading Nginx..."
                         sh """
                             ssh -i "\$SSH_KEY_FILE" -o StrictHostKeyChecking=no ${params.VM_USER}@${params.VM_HOST} '
-                                mkdir -p ${env.REMOTE_DEPLOY_DIR}/frontend/releases/0.1.0 && \
-                                tar -xzf /home/${params.VM_USER}/frontend-dist.tar.gz -C ${env.REMOTE_DEPLOY_DIR}/frontend/releases/0.1.0 && \
-                                ln -sfn releases/0.1.0 ${env.REMOTE_DEPLOY_DIR}/frontend/current && \
-                                rm -f /home/${params.VM_USER}/frontend-dist.tar.gz && \
+                                sudo mkdir -p ${env.REMOTE_DEPLOY_DIR}/frontend/releases/0.1.0 && \
+                                sudo tar -xzf /tmp/frontend-dist.tar.gz -C ${env.REMOTE_DEPLOY_DIR}/frontend/releases/0.1.0 && \
+                                sudo find ${env.REMOTE_DEPLOY_DIR}/frontend -name "._*" -delete && \
+                                sudo chown -R 101:101 ${env.REMOTE_DEPLOY_DIR}/frontend && \
+                                sudo ln -sfn releases/0.1.0 ${env.REMOTE_DEPLOY_DIR}/frontend/current && \
+                                rm -f /tmp/frontend-dist.tar.gz && \
                                 cd ${env.REMOTE_DEPLOY_DIR} && \
                                 docker compose exec -T openautomate-nginx nginx -s reload
                             '
@@ -226,29 +229,33 @@ pipeline {
                 echo "==============================================================================="
                 withCredentials([sshUserPrivateKey(credentialsId: params.SSH_CREDENTIAL_ID, keyFileVariable: 'SSH_KEY_FILE', usernameVariable: 'SSH_USER_NAME')]) {
                     sh """
-                        echo "1/3 Packaging Grafana dashboards..."
-                        DASHBOARD_SRC="deployment/observability/grafana/dashboards"
-                        if [ ! -d "\$DASHBOARD_SRC" ]; then
-                            DASHBOARD_SRC="docker/observability/grafana/dashboards"
-                        fi
-                        tar -czf grafana-dashboards.tar.gz -C "\$DASHBOARD_SRC" .
+                        echo "1/3 Packaging canonical configs & observability assets..."
+                        COPYFILE_DISABLE=1 tar -czf oa-configs.tar.gz -C docker docker-compose.yml nginx observability
 
-                        echo "2/3 Transferring dashboards and Nginx configuration to remote VM..."
-                        scp -i "\$SSH_KEY_FILE" -o StrictHostKeyChecking=no grafana-dashboards.tar.gz ${params.VM_USER}@${params.VM_HOST}:/home/${params.VM_USER}/grafana-dashboards.tar.gz
-                        if [ -f "docker/nginx/default.conf" ]; then
-                            scp -i "\$SSH_KEY_FILE" -o StrictHostKeyChecking=no docker/nginx/default.conf ${params.VM_USER}@${params.VM_HOST}:${env.REMOTE_DEPLOY_DIR}/nginx/conf.d/default.conf
-                        elif [ -f "docker/nginx/conf.d/default.conf" ]; then
-                            scp -i "\$SSH_KEY_FILE" -o StrictHostKeyChecking=no docker/nginx/conf.d/default.conf ${params.VM_USER}@${params.VM_HOST}:${env.REMOTE_DEPLOY_DIR}/nginx/conf.d/default.conf
-                        fi
+                        echo "2/3 Transferring configs and dashboards to remote VM..."
+                        scp -i "\$SSH_KEY_FILE" -o StrictHostKeyChecking=no oa-configs.tar.gz ${params.VM_USER}@${params.VM_HOST}:/tmp/oa-configs.tar.gz
 
-                        echo "3/3 Updating dashboards and reloading observability services..."
+                        echo "3/3 Updating configs, fixing ownership, and reloading services..."
                         ssh -i "\$SSH_KEY_FILE" -o StrictHostKeyChecking=no ${params.VM_USER}@${params.VM_HOST} '
-                            mkdir -p ${env.REMOTE_DEPLOY_DIR}/grafana/dashboards && \
-                            tar -xzf /home/${params.VM_USER}/grafana-dashboards.tar.gz -C ${env.REMOTE_DEPLOY_DIR}/grafana/dashboards && \
-                            rm -f /home/${params.VM_USER}/grafana-dashboards.tar.gz && \
+                            sudo mkdir -p /tmp/oa-cfg && \
+                            sudo tar -xzf /tmp/oa-configs.tar.gz -C /tmp/oa-cfg && \
+                            sudo cp /tmp/oa-cfg/docker-compose.yml ${env.REMOTE_DEPLOY_DIR}/docker-compose.yml && \
+                            sudo cp -r /tmp/oa-cfg/nginx/conf.d ${env.REMOTE_DEPLOY_DIR}/nginx/ && \
+                            sudo cp -r /tmp/oa-cfg/observability/prometheus/* ${env.REMOTE_DEPLOY_DIR}/prometheus/ && \
+                            sudo cp -r /tmp/oa-cfg/observability/grafana/* ${env.REMOTE_DEPLOY_DIR}/grafana/ && \
+                            sudo cp -r /tmp/oa-cfg/observability/loki/* ${env.REMOTE_DEPLOY_DIR}/loki/ && \
+                            sudo cp -r /tmp/oa-cfg/observability/tempo/* ${env.REMOTE_DEPLOY_DIR}/tempo/ && \
+                            sudo cp -r /tmp/oa-cfg/observability/alloy/* ${env.REMOTE_DEPLOY_DIR}/alloy/ && \
+                            sudo cp -r /tmp/oa-cfg/observability/alertmanager/* ${env.REMOTE_DEPLOY_DIR}/alertmanager/ && \
+                            sudo find ${env.REMOTE_DEPLOY_DIR} -name "._*" -delete && \
+                            sudo chown -R 101:101 ${env.REMOTE_DEPLOY_DIR}/nginx && \
+                            sudo chown -R 472:472 ${env.REMOTE_DEPLOY_DIR}/grafana && \
+                            sudo chown -R 65534:65534 ${env.REMOTE_DEPLOY_DIR}/prometheus ${env.REMOTE_DEPLOY_DIR}/alertmanager && \
+                            sudo chown -R 10001:10001 ${env.REMOTE_DEPLOY_DIR}/loki ${env.REMOTE_DEPLOY_DIR}/tempo ${env.REMOTE_DEPLOY_DIR}/alloy && \
+                            sudo rm -rf /tmp/oa-cfg /tmp/oa-configs.tar.gz && \
                             cd ${env.REMOTE_DEPLOY_DIR} && \
                             docker compose exec -T openautomate-nginx nginx -s reload || true && \
-                            docker compose restart openautomate-grafana || true
+                            docker compose restart openautomate-grafana openautomate-prometheus openautomate-alloy openautomate-loki openautomate-tempo openautomate-alertmanager || true
                         '
                     """
                 }
@@ -284,12 +291,17 @@ pipeline {
                                     return (status == 'healthy')
                                 }
                             }
-                            echo "Checking actuator health endpoint via Nginx reverse proxy..."
-                            def httpCode = sh(
-                                script: "${sshCmd} \"curl -fsS -o /dev/null -w '%{http_code}' http://localhost/actuator/health 2>/dev/null || true\"",
+                            echo "Checking Control Plane readiness & Nginx frontend..."
+                            def readiness = sh(
+                                script: "${sshCmd} \"docker exec openautomate-control-plane sh -c 'curl -fsS http://\\\${MANAGEMENT_SERVER_ADDRESS:-127.0.0.1}:\\\${MANAGEMENT_SERVER_PORT:-8081}/actuator/health/readiness' 2>/dev/null || true\"",
                                 returnStdout: true
                             ).trim()
-                            echo "Actuator health probe returned HTTP ${httpCode}"
+                            echo "Control Plane readiness probe: ${readiness}"
+                            def httpCode = sh(
+                                script: "${sshCmd} \"curl -ksS -o /dev/null -w '%{http_code}' https://localhost/ 2>/dev/null || true\"",
+                                returnStdout: true
+                            ).trim()
+                            echo "Nginx frontend probe returned HTTP ${httpCode}"
                         }
 
                         if (params.REDEPLOY_WORKERS) {
@@ -325,16 +337,16 @@ pipeline {
                         sh "ssh -i \"\$SSH_KEY_FILE\" -o StrictHostKeyChecking=no -o ConnectTimeout=5 ${params.VM_USER}@${params.VM_HOST} 'docker image prune -f' || true"
                     }
                 }
-                sh 'rm -f frontend-dist.tar.gz grafana-dashboards.tar.gz || true'
+                sh 'rm -f frontend-dist.tar.gz oa-configs.tar.gz || true'
             }
         }
         success {
             echo "==============================================================================="
             echo "SUCCESS: OpenAutomate remote deployment completed!"
-            echo "Target Host:       http://${params.VM_HOST}"
-            echo "Control Plane:     http://${params.VM_HOST}/api/v1"
-            echo "Admin Console:     http://${params.VM_HOST}/admin"
-            echo "Grafana Console:   http://${params.VM_HOST}/admin/grafana"
+            echo "Target Host:       https://${params.VM_HOST}"
+            echo "Control Plane:     https://${params.VM_HOST}/api/v1"
+            echo "Admin Console:     https://${params.VM_HOST}/admin"
+            echo "Grafana Console:   https://${params.VM_HOST}/admin/grafana"
             echo "==============================================================================="
         }
         failure {
