@@ -1,4 +1,5 @@
 import { cn } from '@/lib/utils'
+import { ElectricLogo, ShinyText } from '@/components/reactbits'
 import logo from './assets/openautomate-logo.png'
 
 type OpenAutomateBrandProps = {
@@ -34,13 +35,18 @@ export function OpenAutomateBrand({ className, size = 'md', showTagline = true }
         className,
       )}
     >
-      <OpenAutomateMark
-        className={cn(
-          size === 'sm' && 'size-10',
-          size === 'md' && 'size-14',
-          size === 'lg' && 'size-16 xl:size-[72px]',
-        )}
-      />
+      <ElectricLogo
+        intensity={size === 'lg' ? 'normal' : 'subtle'}
+        rounded="rounded-2xl"
+      >
+        <OpenAutomateMark
+          className={cn(
+            size === 'sm' && 'size-10',
+            size === 'md' && 'size-14',
+            size === 'lg' && 'size-16 xl:size-[72px]',
+          )}
+        />
+      </ElectricLogo>
       <div className="flex flex-col justify-center">
         <span
           className={cn(
@@ -53,7 +59,7 @@ export function OpenAutomateBrand({ className, size = 'md', showTagline = true }
           OpenAutomate
         </span>
         {showTagline && (
-          <span
+          <ShinyText
             className={cn(
               'font-mono font-bold uppercase tracking-[0.22em] text-cyan-400/95',
               size === 'sm' && 'mt-1 text-[9.5px]',
@@ -62,7 +68,7 @@ export function OpenAutomateBrand({ className, size = 'md', showTagline = true }
             )}
           >
             TEST AUTOMATION PLATFORM
-          </span>
+          </ShinyText>
         )}
       </div>
     </div>

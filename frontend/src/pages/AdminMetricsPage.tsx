@@ -12,6 +12,7 @@ import {
   Radio,
 } from 'lucide-react';
 import { motion } from 'motion/react';
+import { ElectricBorder } from '../components/reactbits';
 import { SystemTelemetryResponse } from '../types/metrics';
 import { api } from '../api/client';
 import { SystemHealthOverviewTab } from '../components/admin/metrics/SystemHealthOverviewTab';
@@ -101,13 +102,15 @@ export const AdminMetricsPage: React.FC = () => {
       <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-800/80 pb-5">
         <div className="space-y-1">
           <div className="flex items-center gap-3">
-            <div className="relative p-2.5 rounded-xl bg-gradient-to-br from-purple-500/20 to-indigo-500/10 border border-purple-500/30 text-purple-400 shadow-md shadow-purple-950/40">
-              <Activity className="w-6 h-6" />
-              <span className="absolute -top-1 -right-1 flex h-3 w-3">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
-                <span className="relative inline-flex rounded-full h-3 w-3 bg-emerald-500" />
-              </span>
-            </div>
+            <ElectricBorder active={isHealthy} color="#10b981" secondaryColor="#a855f7" rounded="rounded-xl">
+              <div className="relative p-2.5 rounded-xl bg-gradient-to-br from-purple-500/20 to-indigo-500/10 border border-purple-500/30 text-purple-400 shadow-md shadow-purple-950/40">
+                <Activity className="w-6 h-6" />
+                <span className="absolute -top-1 -right-1 flex h-3 w-3">
+                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
+                  <span className="relative inline-flex rounded-full h-3 w-3 bg-emerald-500" />
+                </span>
+              </div>
+            </ElectricBorder>
             <div>
               <div className="flex items-center gap-2.5">
                 <h1 className="text-xl font-bold tracking-tight text-white flex items-center gap-2">

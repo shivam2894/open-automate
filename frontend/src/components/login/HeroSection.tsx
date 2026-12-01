@@ -2,6 +2,7 @@
 
 import { motion } from 'motion/react'
 import { cn } from '@/lib/utils'
+import { BlurText } from '@/components/reactbits'
 
 type HeroSectionProps = {
   className?: string
@@ -35,7 +36,7 @@ export function HeroSection({ className, compact = false }: HeroSectionProps) {
              : 'text-[2rem] leading-[1.15] xl:text-[2.125rem]',
         )}
       >
-        Automate confidently.{' '}
+        <BlurText text="Automate confidently." />{' '}
         <span className="bg-gradient-to-r from-foreground/70 via-primary to-cyan/90 bg-clip-text text-transparent">
           Ship fearlessly.
         </span>

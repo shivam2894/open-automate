@@ -42,6 +42,7 @@ import { useAuth } from '../../context/AuthContext';
 import { useExtensionBridge } from '../../hooks/useExtensionBridge';
 import { ExtensionPairingModal } from '../extension/ExtensionPairingModal';
 import appLogo from '../../assets/openautomate-logo.png';
+import { ElectricLogo } from '../reactbits';
 import { AmbientCanvasBackdrop, TopCardHighlight } from '../../styles/design-system';
 
 export const InAppLayoutContext = React.createContext<boolean>(false);
@@ -264,11 +265,13 @@ export const AppLayout: React.FC = () => {
             {/* Brand Header */}
             <div className="h-16 flex items-center justify-between px-3.5 border-b border-border/70 bg-surface/40 flex-shrink-0">
               <Link to="/" className="flex items-center gap-3 overflow-hidden group">
-                <img
-                  src={appLogo}
-                  alt="OpenAutomate"
-                  className="w-9 h-9 object-contain rounded-xl flex-shrink-0 drop-shadow-[0_2px_12px_rgba(34,211,238,0.25)] transition-transform duration-200 group-hover:scale-105"
-                />
+                <ElectricLogo intensity="subtle" rounded="rounded-xl" className="flex-shrink-0">
+                  <img
+                    src={appLogo}
+                    alt="OpenAutomate"
+                    className="w-9 h-9 object-contain rounded-xl flex-shrink-0 drop-shadow-[0_2px_12px_rgba(34,211,238,0.25)] transition-transform duration-200 group-hover:scale-105"
+                  />
+                </ElectricLogo>
                 {!isCollapsed && (
                   <div className="min-w-0">
                     <span className="font-black text-[15px] text-white tracking-tight truncate block leading-tight">

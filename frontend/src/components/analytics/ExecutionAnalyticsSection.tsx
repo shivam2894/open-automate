@@ -20,6 +20,7 @@ import { TimeSeriesChart } from './TimeSeriesChart';
 import { DurationBarChart } from './DurationBarChart';
 import { ExecutionResultsModal } from '../execution/ExecutionResultsModal';
 import { ds, TopCardHighlight } from '../../styles/design-system';
+import { CountUp, SpotlightCard } from '../reactbits';
 
 interface ExecutionAnalyticsSectionProps {
   projectId: string;
@@ -317,36 +318,38 @@ export const ExecutionAnalyticsSection: React.FC<ExecutionAnalyticsSectionProps>
           {/* A. Summary KPI Cards */}
           <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-3">
             {/* 1. Total Executions */}
-            <div className={`relative p-3.5 ${ds.card.base}`}>
+            <SpotlightCard className={`relative p-3.5 ${ds.card.base}`}>
               <TopCardHighlight />
               <div className="font-mono text-[10.5px] uppercase tracking-wider text-muted-foreground">Total Runs</div>
-              <div className="mt-1 text-2xl font-bold font-mono text-foreground">{analytics.totalExecutions}</div>
+              <div className="mt-1 text-2xl font-bold font-mono text-foreground">
+                <CountUp to={analytics.totalExecutions} />
+              </div>
               <div className="mt-1">
                 {renderTrendBadge(analytics.periodComparison?.totalExecutionsDeltaPercent, false)}
               </div>
-            </div>
+            </SpotlightCard>
 
             {/* 2. Passed */}
-            <div className={`relative p-3.5 ${ds.card.base}`}>
+            <SpotlightCard className={`relative p-3.5 ${ds.card.base}`} spotlightColor="rgba(16, 185, 129, 0.14)">
               <TopCardHighlight />
               <div className="font-mono text-[10.5px] uppercase tracking-wider text-muted-foreground">Passed</div>
               <div className="mt-1 text-2xl font-bold font-mono text-emerald-400">
-                {analytics.passedExecutions}
+                <CountUp to={analytics.passedExecutions} />
               </div>
               <div className="mt-1 font-mono text-[10.5px] text-muted-foreground">Successful runs</div>
-            </div>
+            </SpotlightCard>
 
             {/* 3. Failed */}
-            <div className={`relative p-3.5 ${ds.card.base}`}>
+            <SpotlightCard className={`relative p-3.5 ${ds.card.base}`} spotlightColor="rgba(244, 63, 94, 0.14)">
               <TopCardHighlight />
               <div className="font-mono text-[10.5px] uppercase tracking-wider text-muted-foreground">Failed</div>
               <div className="mt-1 text-2xl font-bold font-mono text-rose-400">
-                {analytics.failedExecutions}
+                <CountUp to={analytics.failedExecutions} />
               </div>
               <div className="mt-1">
                 {renderTrendBadge(analytics.periodComparison?.failedExecutionsDeltaPercent, true)}
               </div>
-            </div>
+            </SpotlightCard>
 
             {/* 4. Errors */}
             <div className={`relative p-3.5 ${ds.card.base}`}>

@@ -19,6 +19,7 @@ import { CreateProjectModal } from '../components/projects/CreateProjectModal';
 import { ImportProjectModal } from '../components/projects/ImportProjectModal';
 import { DeleteProjectModal } from '../components/projects/DeleteProjectModal';
 import { ds, TopCardHighlight } from '../styles/design-system';
+import { AnimatedContent, CountUp, SpotlightCard, StarBorder } from '../components/reactbits';
 
 export const ProjectsListPage: React.FC = () => {
   const navigate = useNavigate();
@@ -160,7 +161,7 @@ export const ProjectsListPage: React.FC = () => {
         <div className="text-xs text-muted-foreground self-end sm:self-auto flex items-center gap-2">
           <span className="font-mono text-muted-foreground">Total Projects:</span>
           <span className={ds.badge.tech}>
-            {projects.length}
+            <CountUp to={projects.length} />
           </span>
         </div>
       </div>
@@ -180,39 +181,41 @@ export const ProjectsListPage: React.FC = () => {
 
       {/* Empty state */}
       {!isLoading && !errorMessage && filteredProjects.length === 0 && (
-        <div className="p-12 text-center rounded-2xl border border-border/80 bg-card/50 backdrop-blur-md shadow-sm relative overflow-hidden">
-          <TopCardHighlight />
-          <div className="w-14 h-14 mx-auto mb-4 rounded-2xl bg-surface border border-border flex items-center justify-center text-muted-foreground">
-            <FolderOpen className="w-7 h-7 text-primary" />
+        <StarBorder rounded="rounded-2xl" color="#22d3ee">
+          <div className="p-12 text-center rounded-2xl border border-border/80 bg-card/70 backdrop-blur-md shadow-sm relative overflow-hidden">
+            <TopCardHighlight />
+            <div className="w-14 h-14 mx-auto mb-4 rounded-2xl bg-surface border border-border flex items-center justify-center text-muted-foreground">
+              <FolderOpen className="w-7 h-7 text-primary" />
+            </div>
+            <h3 className="text-lg font-semibold text-foreground">
+              {searchQuery ? 'No matching projects found' : 'No projects registered yet'}
+            </h3>
+            <p className="mt-1 text-sm text-muted-foreground max-w-sm mx-auto">
+              {searchQuery
+                ? `No projects matched "${searchQuery}". Try a different keyword.`
+                : 'Create your first OpenAutomate test project to initialize the project directory and test suite.'}
+            </p>
+            {!searchQuery && (
+              <button
+                onClick={() => setIsCreateModalOpen(true)}
+                className={`mt-6 ${ds.button.primary}`}
+              >
+                <Plus className="w-4 h-4" />
+                <span>Create Project</span>
+              </button>
+            )}
           </div>
-          <h3 className="text-lg font-semibold text-foreground">
-            {searchQuery ? 'No matching projects found' : 'No projects registered yet'}
-          </h3>
-          <p className="mt-1 text-sm text-muted-foreground max-w-sm mx-auto">
-            {searchQuery
-              ? `No projects matched "${searchQuery}". Try a different keyword.`
-              : 'Create your first OpenAutomate test project to initialize the project directory and test suite.'}
-          </p>
-          {!searchQuery && (
-            <button
-              onClick={() => setIsCreateModalOpen(true)}
-              className={`mt-6 ${ds.button.primary}`}
-            >
-              <Plus className="w-4 h-4" />
-              <span>Create Project</span>
-            </button>
-          )}
-        </div>
+        </StarBorder>
       )}
 
       {/* Project Cards Grid */}
       {!isLoading && filteredProjects.length > 0 && (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-          {filteredProjects.map((project) => (
-            <div
-              key={project.id}
-              className="group relative flex flex-col justify-between p-6 rounded-2xl border border-border/80 bg-card/60 hover:bg-card/90 hover:border-input-strong backdrop-blur-md shadow-[0_12px_36px_-16px_var(--shadow-ink)] hover:shadow-[0_20px_50px_-20px_var(--shadow-ink)] hover:z-20 transition-all duration-300"
-            >
+          {filteredProjects.map((project, idx) => (
+            <AnimatedContent key={project.id} delay={Math.min(idx * 0.04, 0.24)} distance={10} className="h-full">
+              <SpotlightCard
+                className="group relative h-full flex flex-col justify-between p-6 rounded-2xl border border-border/80 bg-card/60 hover:bg-card/90 hover:border-input-strong backdrop-blur-md shadow-[0_12px_36px_-16px_var(--shadow-ink)] hover:shadow-[0_20px_50px_-20px_var(--shadow-ink)] hover:z-20 transition-all duration-300"
+              >
               {/* Card glowing highlight on hover */}
               <div aria-hidden="true" className="pointer-events-none absolute inset-x-8 -top-px h-px bg-gradient-to-r from-transparent via-primary/50 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
 
@@ -289,7 +292,8 @@ export const ProjectsListPage: React.FC = () => {
                   <Trash2 className="w-4 h-4 text-muted-foreground hover:text-destructive" />
                 </button>
               </div>
-            </div>
+              </SpotlightCard>
+            </AnimatedContent>
           ))}
         </div>
       )}

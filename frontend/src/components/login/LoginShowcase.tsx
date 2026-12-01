@@ -2,6 +2,7 @@
 
 import { motion, useReducedMotion } from 'motion/react'
 import { cn } from '@/lib/utils'
+import { DotGrid } from '@/components/reactbits'
 import { HeroSection } from './HeroSection'
 import { OpenAutomateBrand } from './OpenAutomateBrand'
 import { FeatureTour } from './tour/FeatureTour'
@@ -41,6 +42,7 @@ function ShowcaseBackdrop() {
 
   return (
     <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10">
+      <DotGrid />
       <div className="absolute inset-0 bg-[linear-gradient(to_right,var(--grid-line)_1px,transparent_1px),linear-gradient(to_bottom,var(--grid-line)_1px,transparent_1px)] bg-[size:56px_56px] [mask-image:radial-gradient(ellipse_70%_55%_at_45%_45%,black,transparent)]" />
       <motion.div
         className="absolute -left-40 top-[-15%] size-[560px] rounded-full bg-primary/[0.09] blur-[140px]"
