@@ -102,7 +102,17 @@ export const AdminMetricsPage: React.FC = () => {
       <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-800/80 pb-5">
         <div className="space-y-1">
           <div className="flex items-center gap-3">
-            <ElectricBorder active={isHealthy} color="#10b981" secondaryColor="#a855f7" rounded="rounded-xl">
+            <ElectricBorder
+              active={isHealthy}
+              color="#7df9ff"
+              glowColor="#10b981"
+              speed={1}
+              chaos={0.5}
+              spread={0.6}
+              strands={3}
+              thickness={1.5}
+              borderRadius={12}
+            >
               <div className="relative p-2.5 rounded-xl bg-gradient-to-br from-purple-500/20 to-indigo-500/10 border border-purple-500/30 text-purple-400 shadow-md shadow-purple-950/40">
                 <Activity className="w-6 h-6" />
                 <span className="absolute -top-1 -right-1 flex h-3 w-3">
