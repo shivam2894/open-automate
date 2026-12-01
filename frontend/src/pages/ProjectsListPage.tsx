@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   FolderOpen,
@@ -19,7 +19,19 @@ import { CreateProjectModal } from '../components/projects/CreateProjectModal';
 import { ImportProjectModal } from '../components/projects/ImportProjectModal';
 import { DeleteProjectModal } from '../components/projects/DeleteProjectModal';
 import { ds, TopCardHighlight } from '../styles/design-system';
-import { AnimatedContent, CountUp, StarBorder, TiltedCard } from '../components/reactbits';
+import { AnimatedContent, CountUp, PaperCrumple, StarBorder, TiltedCard } from '../components/reactbits';
+import {
+  renderProjectCardSnapshot,
+  playPaperCrumpleSound,
+  playBinThrowSound,
+} from '../utils/crumpleEffects';
+
+interface CrumplingProjectState {
+  project: ProjectSummary;
+  rect: { top: number; left: number; width: number; height: number };
+  snapshotUrl: string;
+  phase: 'crumpling' | 'throwing';
+}
 
 export const ProjectsListPage: React.FC = () => {
   const navigate = useNavigate();
@@ -33,6 +45,17 @@ export const ProjectsListPage: React.FC = () => {
   const [isImportModalOpen, setIsImportModalOpen] = useState(false);
   const [projectToDelete, setProjectToDelete] = useState<ProjectSummary | null>(null);
   const [hoveredProjectId, setHoveredProjectId] = useState<string | null>(null);
+  const [crumplingProject, setCrumplingProject] = useState<CrumplingProjectState | null>(null);
+  const cardRefs = useRef<Map<string, HTMLDivElement>>(new Map());
+  const throwTimerRef = useRef<number | null>(null);
+  const cleanupTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (throwTimerRef.current) window.clearTimeout(throwTimerRef.current);
+      if (cleanupTimerRef.current) window.clearTimeout(cleanupTimerRef.current);
+    };
+  }, []);
 
   const fetchProjects = async () => {
     setIsLoading(true);
@@ -62,9 +85,54 @@ export const ProjectsListPage: React.FC = () => {
     navigate(`/workspace/${newProject.id}`);
   };
 
+  const triggerThrowToCorner = (deletedId: string) => {
+    if (throwTimerRef.current) {
+      window.clearTimeout(throwTimerRef.current);
+      throwTimerRef.current = null;
+    }
+    setCrumplingProject((prev) => (prev && prev.project.id === deletedId ? { ...prev, phase: 'throwing' } : prev));
+    playBinThrowSound();
+    cleanupTimerRef.current = window.setTimeout(() => {
+      setProjects((prev) => prev.filter((p) => p.id !== deletedId));
+      setCrumplingProject((prev) => (prev && prev.project.id === deletedId ? null : prev));
+    }, 540);
+  };
+
   const handleProjectDeleted = (deletedId: string) => {
-    setProjects((prev) => prev.filter((p) => p.id !== deletedId));
     setProjectToDelete(null);
+
+    const target = projects.find((p) => p.id === deletedId);
+    const cardEl = cardRefs.current.get(deletedId);
+    const isTestEnv = typeof navigator !== 'undefined' && /jsdom/i.test(navigator.userAgent || '');
+    const prefersReduced =
+      typeof window !== 'undefined' &&
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const rect = cardEl?.getBoundingClientRect();
+
+    if (!target || !rect || rect.width === 0 || isTestEnv || prefersReduced) {
+      setProjects((prev) => prev.filter((p) => p.id !== deletedId));
+      return;
+    }
+
+    const snapshotUrl = renderProjectCardSnapshot(target, rect.width, rect.height);
+    if (!snapshotUrl) {
+      setProjects((prev) => prev.filter((p) => p.id !== deletedId));
+      return;
+    }
+
+    playPaperCrumpleSound();
+    setCrumplingProject({
+      project: target,
+      rect: { top: rect.top, left: rect.left, width: rect.width, height: rect.height },
+      snapshotUrl,
+      phase: 'crumpling',
+    });
+
+    // Safety fallback in case texture load or WebGL callback takes longer
+    throwTimerRef.current = window.setTimeout(() => {
+      triggerThrowToCorner(deletedId);
+    }, 900);
   };
 
   const filteredProjects = useMemo(() => {
@@ -213,6 +281,13 @@ export const ProjectsListPage: React.FC = () => {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
           {filteredProjects.map((project, idx) => (
             <AnimatedContent key={project.id} delay={Math.min(idx * 0.04, 0.24)} distance={10} className="h-full">
+              <div
+                ref={(el) => {
+                  if (el) cardRefs.current.set(project.id, el);
+                  else cardRefs.current.delete(project.id);
+                }}
+                className={crumplingProject?.project.id === project.id ? 'h-full opacity-0 pointer-events-none' : 'h-full'}
+              >
               <TiltedCard
                 containerHeight="286px"
                 containerWidth="100%"
@@ -307,6 +382,7 @@ export const ProjectsListPage: React.FC = () => {
               </div>
                 </div>
               </TiltedCard>
+              </div>
             </AnimatedContent>
           ))}
         </div>
@@ -333,6 +409,50 @@ export const ProjectsListPage: React.FC = () => {
         onClose={() => setProjectToDelete(null)}
         onDeleted={handleProjectDeleted}
       />
+
+      {/* Paper Crumple & Throw-to-Corner Delete Overlay */}
+      {crumplingProject && (
+        <div
+          aria-hidden="true"
+          className="fixed z-50 pointer-events-none"
+          style={{
+            top: crumplingProject.rect.top - 56,
+            left: crumplingProject.rect.left - 56,
+            width: crumplingProject.rect.width + 112,
+            height: crumplingProject.rect.height + 112,
+            transform:
+              crumplingProject.phase === 'throwing'
+                ? `translate3d(calc(100vw - ${crumplingProject.rect.left + crumplingProject.rect.width / 2 + 48}px), calc(100vh - ${crumplingProject.rect.top + crumplingProject.rect.height / 2 + 48}px), 0) scale(0.16) rotate(240deg)`
+                : 'translate3d(0, 0, 0) scale(1) rotate(0deg)',
+            opacity: crumplingProject.phase === 'throwing' ? 0 : 1,
+            transition:
+              crumplingProject.phase === 'throwing'
+                ? 'transform 520ms cubic-bezier(0.4, 0, 0.2, 1), opacity 480ms ease-in'
+                : undefined,
+          }}
+        >
+          <PaperCrumple
+            src={crumplingProject.snapshotUrl}
+            alt={crumplingProject.project.name}
+            width={crumplingProject.rect.width}
+            height={crumplingProject.rect.height}
+            sceneHeight={crumplingProject.rect.height + 112}
+            releaseBehavior="stay"
+            crumpleAmount={0.85}
+            crumpleDuration={0.55}
+            releaseDuration={0.4}
+            foldCount={6}
+            foldSharpness={0.6}
+            wrinkleDepth={0.65}
+            creaseStrength={0.18}
+            paperColor="#0f172a"
+            paperTexture={0.08}
+            draggable={false}
+            autoCrumple
+            onCrumpleComplete={() => triggerThrowToCorner(crumplingProject.project.id)}
+          />
+        </div>
+      )}
     </div>
   );
 };
