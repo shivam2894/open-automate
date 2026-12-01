@@ -129,10 +129,10 @@ export const ProjectsListPage: React.FC = () => {
       phase: 'crumpling',
     });
 
-    // Safety fallback in case texture load or WebGL callback takes longer
+    // Safety fallback only if WebGL/texture load stalls
     throwTimerRef.current = window.setTimeout(() => {
       triggerThrowToCorner(deletedId);
-    }, 900);
+    }, 2500);
   };
 
   const filteredProjects = useMemo(() => {
@@ -427,7 +427,7 @@ export const ProjectsListPage: React.FC = () => {
             opacity: crumplingProject.phase === 'throwing' ? 0 : 1,
             transition:
               crumplingProject.phase === 'throwing'
-                ? 'transform 520ms cubic-bezier(0.4, 0, 0.2, 1), opacity 480ms ease-in'
+                ? 'transform 540ms cubic-bezier(0.4, 0, 0.2, 1), opacity 340ms ease-in 180ms'
                 : undefined,
           }}
         >
@@ -439,17 +439,19 @@ export const ProjectsListPage: React.FC = () => {
             sceneHeight={crumplingProject.rect.height + 112}
             releaseBehavior="stay"
             crumpleAmount={0.85}
-            crumpleDuration={0.55}
+            crumpleDuration={0.65}
             releaseDuration={0.4}
             foldCount={6}
             foldSharpness={0.6}
             wrinkleDepth={0.65}
             creaseStrength={0.18}
-            paperColor="#0f172a"
+            paperColor="#1e293b"
             paperTexture={0.08}
+            detail={36}
             draggable={false}
             autoCrumple
             onCrumpleComplete={() => triggerThrowToCorner(crumplingProject.project.id)}
+            onError={() => triggerThrowToCorner(crumplingProject.project.id)}
           />
         </div>
       )}

@@ -1146,7 +1146,7 @@ export const PaperCrumple: React.FC<PaperCrumpleProps> = ({
           if (options.current.autoCrumple && !autoCrumpleFired) {
             autoCrumpleFired = true;
             start();
-            const durMs = Math.max(150, finite(options.current.crumpleDuration, 0.55) * 1000);
+            const durMs = Math.max(150, finite(options.current.crumpleDuration, 0.55) * 1000) + 140;
             autoTimer = window.setTimeout(() => {
               if (!disposed) options.current.onCrumpleComplete?.();
             }, durMs);
