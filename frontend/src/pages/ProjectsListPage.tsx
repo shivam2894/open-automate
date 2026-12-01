@@ -19,7 +19,7 @@ import { CreateProjectModal } from '../components/projects/CreateProjectModal';
 import { ImportProjectModal } from '../components/projects/ImportProjectModal';
 import { DeleteProjectModal } from '../components/projects/DeleteProjectModal';
 import { ds, TopCardHighlight } from '../styles/design-system';
-import { AnimatedContent, CountUp, SpotlightCard, StarBorder } from '../components/reactbits';
+import { AnimatedContent, CountUp, StarBorder, TiltedCard } from '../components/reactbits';
 
 export const ProjectsListPage: React.FC = () => {
   const navigate = useNavigate();
@@ -213,9 +213,22 @@ export const ProjectsListPage: React.FC = () => {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
           {filteredProjects.map((project, idx) => (
             <AnimatedContent key={project.id} delay={Math.min(idx * 0.04, 0.24)} distance={10} className="h-full">
-              <SpotlightCard
-                className="group relative h-full flex flex-col justify-between p-6 rounded-2xl border border-border/80 bg-card/60 hover:bg-card/90 hover:border-input-strong backdrop-blur-md shadow-[0_12px_36px_-16px_var(--shadow-ink)] hover:shadow-[0_20px_50px_-20px_var(--shadow-ink)] hover:z-20 transition-all duration-300"
+              <TiltedCard
+                containerHeight="286px"
+                containerWidth="100%"
+                imageHeight="286px"
+                imageWidth="100%"
+                rotateAmplitude={10}
+                scaleOnHover={1.03}
+                glare={0.42}
+                glareColor="#22d3ee"
+                shadow={0.5}
+                radius={16}
+                flipOnClick={false}
+                showTooltip={false}
+                intro={false}
               >
+                <div className="group relative h-full w-full flex flex-col justify-between p-6 rounded-2xl border border-border/80 bg-card/80 backdrop-blur-md">
               {/* Card glowing highlight on hover */}
               <div aria-hidden="true" className="pointer-events-none absolute inset-x-8 -top-px h-px bg-gradient-to-r from-transparent via-primary/50 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
 
@@ -292,7 +305,8 @@ export const ProjectsListPage: React.FC = () => {
                   <Trash2 className="w-4 h-4 text-muted-foreground hover:text-destructive" />
                 </button>
               </div>
-              </SpotlightCard>
+                </div>
+              </TiltedCard>
             </AnimatedContent>
           ))}
         </div>

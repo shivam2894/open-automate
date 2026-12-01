@@ -5,3 +5,4 @@ export { DotGrid, type DotGridProps } from './DotGrid';
 export { BlurText, ShinyText, type BlurTextProps, type ShinyTextProps } from './BlurText';
 export { CountUp, AnimatedContent, type CountUpProps, type AnimatedContentProps } from './CountUp';
 export { StarBorder, type StarBorderProps } from './StarBorder';
+export { TiltedCard, TiltedCardLayer, type TiltedCardProps, type TiltedCardLayerProps } from './TiltedCard';
