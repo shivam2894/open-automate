@@ -20,11 +20,7 @@ import { ImportProjectModal } from '../components/projects/ImportProjectModal';
 import { DeleteProjectModal } from '../components/projects/DeleteProjectModal';
 import { ds, TopCardHighlight } from '../styles/design-system';
 import { AnimatedContent, CountUp, PaperCrumple, StarBorder, TiltedCard } from '../components/reactbits';
-import {
-  renderProjectCardSnapshot,
-  playPaperCrumpleSound,
-  playBinThrowSound,
-} from '../utils/crumpleEffects';
+import { renderProjectCardSnapshot } from '../utils/crumpleEffects';
 
 interface CrumplingProjectState {
   project: ProjectSummary;
@@ -91,11 +87,10 @@ export const ProjectsListPage: React.FC = () => {
       throwTimerRef.current = null;
     }
     setCrumplingProject((prev) => (prev && prev.project.id === deletedId ? { ...prev, phase: 'throwing' } : prev));
-    playBinThrowSound();
     cleanupTimerRef.current = window.setTimeout(() => {
       setProjects((prev) => prev.filter((p) => p.id !== deletedId));
       setCrumplingProject((prev) => (prev && prev.project.id === deletedId ? null : prev));
-    }, 540);
+    }, 900);
   };
 
   const handleProjectDeleted = (deletedId: string) => {
@@ -121,7 +116,6 @@ export const ProjectsListPage: React.FC = () => {
       return;
     }
 
-    playPaperCrumpleSound();
     setCrumplingProject({
       project: target,
       rect: { top: rect.top, left: rect.left, width: rect.width, height: rect.height },
@@ -132,7 +126,7 @@ export const ProjectsListPage: React.FC = () => {
     // Safety fallback only if WebGL/texture load stalls
     throwTimerRef.current = window.setTimeout(() => {
       triggerThrowToCorner(deletedId);
-    }, 2500);
+    }, 3500);
   };
 
   const filteredProjects = useMemo(() => {
@@ -427,7 +421,7 @@ export const ProjectsListPage: React.FC = () => {
             opacity: crumplingProject.phase === 'throwing' ? 0 : 1,
             transition:
               crumplingProject.phase === 'throwing'
-                ? 'transform 540ms cubic-bezier(0.4, 0, 0.2, 1), opacity 340ms ease-in 180ms'
+                ? 'transform 850ms cubic-bezier(0.32, 0, 0.2, 1), opacity 420ms ease-in 420ms'
                 : undefined,
           }}
         >
@@ -439,7 +433,7 @@ export const ProjectsListPage: React.FC = () => {
             sceneHeight={crumplingProject.rect.height + 112}
             releaseBehavior="stay"
             crumpleAmount={0.85}
-            crumpleDuration={0.65}
+            crumpleDuration={1.15}
             releaseDuration={0.4}
             foldCount={6}
             foldSharpness={0.6}
