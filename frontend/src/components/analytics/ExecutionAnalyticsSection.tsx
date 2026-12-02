@@ -21,6 +21,7 @@ import { DurationBarChart } from './DurationBarChart';
 import { ExecutionResultsModal } from '../execution/ExecutionResultsModal';
 import { ds, TopCardHighlight } from '../../styles/design-system';
 import { CountUp, SpotlightCard } from '../reactbits';
+import { AnimatedCircularProgressBar, BlurFade } from '../magicui';
 
 interface ExecutionAnalyticsSectionProps {
   projectId: string;
@@ -303,7 +304,7 @@ export const ExecutionAnalyticsSection: React.FC<ExecutionAnalyticsSectionProps>
 
       {/* Empty State */}
       {!isLoading && analytics && analytics.totalExecutions === 0 && analytics.totalSuiteExecutions === 0 && (
-        <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-border/80 p-12 text-center bg-card/40 backdrop-blur-sm">
+        <div className={`flex flex-col items-center justify-center rounded-2xl border border-dashed border-border/80 p-12 text-center bg-[var(--surface-card-muted)]`}>
           <BarChart3 className="h-12 w-12 text-muted-foreground/50 mb-3" />
           <h3 className="text-base font-semibold text-foreground">No Execution History Found</h3>
           <p className="text-xs text-muted-foreground max-w-sm mt-1">
@@ -314,7 +315,7 @@ export const ExecutionAnalyticsSection: React.FC<ExecutionAnalyticsSectionProps>
 
       {/* Main Content Dashboard */}
       {analytics && (analytics.totalExecutions > 0 || analytics.totalSuiteExecutions > 0) && (
-        <>
+        <BlurFade duration={0.35} offset={8}>
           {/* A. Summary KPI Cards */}
           <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-3">
             {/* 1. Total Executions */}
@@ -364,9 +365,23 @@ export const ExecutionAnalyticsSection: React.FC<ExecutionAnalyticsSectionProps>
             {/* 5. Pass Rate */}
             <div className={`relative p-3.5 ${ds.card.base}`}>
               <TopCardHighlight />
-              <div className="font-mono text-[10.5px] uppercase tracking-wider text-muted-foreground">Pass Rate</div>
-              <div className="mt-1 text-2xl font-bold font-mono text-primary">
-                {analytics.passRate !== null ? `${analytics.passRate}%` : '—'}
+              <div className="flex items-center justify-between gap-2">
+                <div>
+                  <div className="font-mono text-[10.5px] uppercase tracking-wider text-muted-foreground">Pass Rate</div>
+                  <div className="mt-1 text-2xl font-bold font-mono text-primary">
+                    {analytics.passRate !== null ? `${analytics.passRate}%` : '—'}
+                  </div>
+                </div>
+                {analytics.passRate !== null && (
+                  <AnimatedCircularProgressBar
+                    value={analytics.passRate}
+                    max={100}
+                    min={0}
+                    gaugePrimaryColor="var(--primary)"
+                    gaugeSecondaryColor="var(--border)"
+                    className="size-11 text-[10px] text-foreground shrink-0"
+                  />
+                )}
               </div>
               <div className="mt-1">
                 {renderTrendBadge(analytics.periodComparison?.passRateDelta, false, 'pp')}
@@ -735,7 +750,7 @@ export const ExecutionAnalyticsSection: React.FC<ExecutionAnalyticsSectionProps>
               </div>
             )}
           </div>
-        </>
+        </BlurFade>
       )}
 
       {/* Execution Results Modal Integration */}

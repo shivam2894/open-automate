@@ -42,8 +42,7 @@ import { useAuth } from '../../context/AuthContext';
 import { useExtensionBridge } from '../../hooks/useExtensionBridge';
 import { ExtensionPairingModal } from '../extension/ExtensionPairingModal';
 import appLogo from '../../assets/openautomate-logo.png';
-import { ElectricLogo } from '../reactbits';
-import { AmbientCanvasBackdrop, TopCardHighlight } from '../../styles/design-system';
+import { AmbientCanvasBackdrop, TopCardHighlight, ds } from '../../styles/design-system';
 
 export const InAppLayoutContext = React.createContext<boolean>(false);
 
@@ -255,9 +254,9 @@ export const AppLayout: React.FC = () => {
         {/* Global Ambient Backdrop with Grid & Soft Radial Glows */}
         <AmbientCanvasBackdrop />
 
-        {/* Persistent Left Sidebar */}
+        {/* Persistent Left Sidebar (Chrome — outside page transitions) */}
         <aside
-          className={`flex-shrink-0 flex flex-col justify-between border-r border-border/80 bg-surface/85 backdrop-blur-xl transition-all duration-200 z-30 shadow-[4px_0_24px_-12px_var(--shadow-ink)] ${
+          className={`flex-shrink-0 flex flex-col justify-between ${ds.chrome.sidebar} transition-all duration-200 z-30 shadow-[4px_0_24px_-12px_var(--shadow-ink)] ${
             isCollapsed ? 'w-16' : 'w-64'
           }`}
         >
@@ -265,13 +264,11 @@ export const AppLayout: React.FC = () => {
             {/* Brand Header */}
             <div className="h-16 flex items-center justify-between px-3.5 border-b border-border/70 bg-surface/40 flex-shrink-0">
               <Link to="/" className="flex items-center gap-3 overflow-hidden group">
-                <ElectricLogo intensity="subtle" rounded="rounded-xl" className="flex-shrink-0">
-                  <img
-                    src={appLogo}
-                    alt="OpenAutomate"
-                    className="w-9 h-9 object-contain rounded-xl flex-shrink-0 drop-shadow-[0_2px_12px_rgba(34,211,238,0.25)] transition-transform duration-200 group-hover:scale-105"
-                  />
-                </ElectricLogo>
+                <img
+                  src={appLogo}
+                  alt="OpenAutomate"
+                  className="w-9 h-9 object-contain rounded-xl flex-shrink-0 drop-shadow-[0_2px_12px_rgba(34,211,238,0.25)] transition-transform duration-200 group-hover:scale-105"
+                />
                 {!isCollapsed && (
                   <div className="min-w-0">
                     <span className="font-black text-[15px] text-white tracking-tight truncate block leading-tight">
@@ -818,8 +815,8 @@ export const AppLayout: React.FC = () => {
 
         {/* Main Content Area */}
         <main className="flex-1 flex flex-col min-w-0 overflow-hidden bg-background/50">
-          {/* Top Breadcrumb & Status Header */}
-          <header className="relative z-40 h-14 flex-shrink-0 flex items-center justify-between px-6 border-b border-border/70 bg-surface/60 backdrop-blur-md">
+          {/* Top Breadcrumb & Status Header (Chrome — outside page transitions) */}
+          <header className={`relative z-40 h-14 flex-shrink-0 flex items-center justify-between px-6 ${ds.chrome.bar}`}>
             <div className="flex items-center gap-2 text-xs text-muted-foreground truncate font-mono">
               {location.pathname.startsWith('/admin') ? (
                 <>

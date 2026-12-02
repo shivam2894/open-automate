@@ -232,7 +232,7 @@ export const ProjectsListPage: React.FC = () => {
       {isLoading && (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
           {[1, 2, 3].map((i) => (
-            <div key={i} className="p-6 rounded-2xl border border-border/70 bg-card/40 backdrop-blur-sm animate-pulse space-y-4">
+            <div key={i} className="p-6 rounded-2xl border border-border/70 bg-[var(--surface-card-muted)] animate-pulse space-y-4">
               <div className="h-5 bg-surface-raised rounded w-2/3" />
               <div className="h-4 bg-surface-raised/70 rounded w-full" />
               <div className="h-3 bg-surface-raised/50 rounded w-1/2" />
@@ -244,7 +244,7 @@ export const ProjectsListPage: React.FC = () => {
       {/* Empty state */}
       {!isLoading && !errorMessage && filteredProjects.length === 0 && (
         <StarBorder rounded="rounded-2xl" color="#22d3ee">
-          <div className="p-12 text-center rounded-2xl border border-border/80 bg-card/70 backdrop-blur-md shadow-sm relative overflow-hidden">
+          <div className="p-12 text-center rounded-2xl border border-border/80 bg-[var(--surface-card)] shadow-sm relative overflow-hidden">
             <TopCardHighlight />
             <div className="w-14 h-14 mx-auto mb-4 rounded-2xl bg-surface border border-border flex items-center justify-center text-muted-foreground">
               <FolderOpen className="w-7 h-7 text-primary" />
@@ -297,7 +297,7 @@ export const ProjectsListPage: React.FC = () => {
                 showTooltip={false}
                 intro={false}
               >
-                <div className="group relative h-full w-full flex flex-col justify-between p-6 rounded-2xl border border-border/80 bg-card/80 backdrop-blur-md">
+                <div className="group relative h-full w-full flex flex-col justify-between p-6 rounded-2xl border border-border/80 bg-[var(--surface-card)]">
               {/* Card glowing highlight on hover */}
               <div aria-hidden="true" className="pointer-events-none absolute inset-x-8 -top-px h-px bg-gradient-to-r from-transparent via-primary/50 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
 

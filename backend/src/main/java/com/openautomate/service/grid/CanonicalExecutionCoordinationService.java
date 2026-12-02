@@ -48,6 +48,8 @@ public class CanonicalExecutionCoordinationService {
     private final ConcurrencyReservationJpaRepository reservationRepository;
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private com.openautomate.service.telemetry.PlatformExecutionMetricsService platformExecutionMetricsService;
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.openautomate.service.execution.ExecutionSnapshotService executionSnapshotService;
     private final ExecutionWorkerAssignmentJpaRepository assignmentRepository;
     private final ExecutionWorkerJpaRepository workerRepository;
     private final OutboxInboxPersistenceService outboxService;
@@ -276,6 +278,10 @@ public class CanonicalExecutionCoordinationService {
         }
         execution.setEndTime(Instant.now());
         executionRepository.save(execution);
+
+        if (executionSnapshotService != null) {
+            executionSnapshotService.unlinkSnapshot(executionId);
+        }
 
         log.info("Finalized execution [{}] terminal status to {}", executionId, executionTerminalStatus);
     }

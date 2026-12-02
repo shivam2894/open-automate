@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { motion } from 'motion/react';
 import { ElectricBorder } from '../components/reactbits';
+import { ds } from '../styles/design-system';
 import { SystemTelemetryResponse } from '../types/metrics';
 import { api } from '../api/client';
 import { SystemHealthOverviewTab } from '../components/admin/metrics/SystemHealthOverviewTab';
@@ -161,18 +162,18 @@ export const AdminMetricsPage: React.FC = () => {
         {/* Polling & Manual Refresh Controls */}
         <div className="flex items-center gap-3">
           {/* Polling Interval Selector */}
-          <div className="flex items-center gap-2 bg-slate-900/80 backdrop-blur-md border border-slate-800 rounded-xl px-3 py-1.5 text-xs shadow-inner">
-            <span className="text-slate-400 text-[11px]">Auto-Refresh:</span>
+          <div className={`flex items-center gap-2 px-3 py-1.5 text-xs ${ds.card.flat}`}>
+            <span className="text-muted-foreground text-[11px]">Auto-Refresh:</span>
             <select
               value={refreshInterval}
               onChange={(e) => setRefreshInterval(Number(e.target.value))}
-              className="bg-transparent text-slate-200 font-medium focus:outline-none cursor-pointer"
+              className="bg-transparent text-foreground font-medium focus:outline-none cursor-pointer"
             >
-              <option value={3000} className="bg-slate-900 text-slate-200">Every 3s (Live)</option>
-              <option value={5000} className="bg-slate-900 text-slate-200">Every 5s</option>
-              <option value={10000} className="bg-slate-900 text-slate-200">Every 10s</option>
-              <option value={30000} className="bg-slate-900 text-slate-200">Every 30s</option>
-              <option value={0} className="bg-slate-900 text-slate-200">Paused (Off)</option>
+              <option value={3000} className="bg-card text-foreground">Every 3s (Live)</option>
+              <option value={5000} className="bg-card text-foreground">Every 5s</option>
+              <option value={10000} className="bg-card text-foreground">Every 10s</option>
+              <option value={30000} className="bg-card text-foreground">Every 30s</option>
+              <option value={0} className="bg-card text-foreground">Paused (Off)</option>
             </select>
           </div>
 
@@ -181,7 +182,7 @@ export const AdminMetricsPage: React.FC = () => {
             type="button"
             onClick={() => fetchTelemetry(true)}
             disabled={isRefreshing}
-            className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 disabled:opacity-50 text-white text-xs font-semibold transition-all shadow-md shadow-purple-950/50 cursor-pointer active:scale-95"
+            className={ds.button.primary}
             title="Refresh telemetry immediately"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${isRefreshing ? 'animate-spin' : ''}`} />

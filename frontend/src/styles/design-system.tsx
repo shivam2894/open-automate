@@ -6,13 +6,19 @@ import React from 'react';
  */
 
 export const ds = {
-  // Surface & Card Styles
+  // Chrome Surfaces (navigation bars, floating headers, sidebars — never inside opacity/blur transitions)
+  chrome: {
+    bar: 'border-b border-border/70 bg-[var(--surface-chrome)] backdrop-blur-md',
+    sidebar: 'border-r border-border/70 bg-[var(--surface-chrome)] backdrop-blur-md',
+  },
+
+  // Surface & Card Styles (solid fills for crisp readability and zero animation freeze)
   card: {
-    base: 'relative rounded-2xl border border-border/80 bg-card/60 backdrop-blur-md shadow-[0_24px_60px_-30px_var(--shadow-ink)]',
-    flat: 'rounded-xl border border-border/70 bg-surface/60 backdrop-blur-sm shadow-sm',
-    elevated: 'relative rounded-2xl border border-border bg-card/80 backdrop-blur-xl shadow-[0_32px_80px_-24px_var(--shadow-ink)]',
-    interactive: 'relative rounded-xl border border-border/70 bg-card/40 hover:bg-card/70 hover:border-input-strong backdrop-blur-sm transition-all duration-200 cursor-pointer shadow-sm hover:shadow-md',
-    header: 'flex items-center justify-between border-b border-border/70 px-6 py-4 bg-surface/40',
+    base: 'relative rounded-2xl border border-border/80 bg-[var(--surface-card)] shadow-[0_24px_60px_-30px_var(--shadow-ink)]',
+    flat: 'rounded-xl border border-border/70 bg-[var(--surface-card-muted)] shadow-sm',
+    elevated: 'relative rounded-2xl border border-border bg-card shadow-[0_32px_80px_-24px_var(--shadow-ink)]',
+    interactive: 'relative rounded-xl border border-border/70 bg-[var(--surface-card-muted)] hover:bg-[var(--surface-card)] hover:border-input-strong transition-all duration-200 cursor-pointer shadow-sm hover:shadow-md',
+    header: 'flex items-center justify-between border-b border-border/70 px-6 py-4 bg-surface/60',
     topHighlight: 'pointer-events-none absolute inset-x-8 -top-px h-px bg-gradient-to-r from-transparent via-primary/60 to-transparent',
   },
 
@@ -67,8 +73,8 @@ export const ds = {
 
   // Data Table Styles
   table: {
-    wrapper: 'overflow-hidden rounded-xl border border-border/80 bg-card/40 backdrop-blur-sm shadow-sm',
-    header: 'border-b border-border/70 bg-surface/70 font-mono text-[11px] uppercase tracking-wider text-muted-foreground',
+    wrapper: 'overflow-hidden rounded-xl border border-border/80 bg-[var(--surface-card)] shadow-sm',
+    header: 'border-b border-border/70 bg-surface/90 font-mono text-[11px] uppercase tracking-wider text-muted-foreground',
     th: 'px-4 py-3 text-left font-mono text-[11px] font-semibold uppercase tracking-wider text-muted-foreground select-none',
     row: 'border-b border-border/30 hover:bg-surface-raised/40 transition-colors',
     td: 'px-4 py-3 text-xs text-foreground/90 align-middle',

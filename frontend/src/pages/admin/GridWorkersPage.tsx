@@ -21,6 +21,9 @@ import {
   terminateGridWorker,
 } from '../../api/gridAdmin';
 import { GridWorkerSummary, GridWorkerStatus } from '../../types/grid';
+import { ds, TopCardHighlight } from '../../styles/design-system';
+import { CountUp, SpotlightCard } from '../../components/reactbits';
+import { AnimatedCircularProgressBar } from '../../components/magicui';
 
 export const GridWorkersPage: React.FC = () => {
   const [workers, setWorkers] = useState<GridWorkerSummary[]>([]);
@@ -256,24 +259,25 @@ export const GridWorkersPage: React.FC = () => {
   return (
     <div className="space-y-6 animate-fadeIn pb-12">
       {/* Top Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-slate-800">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-border/70">
         <div>
-          <h1 className="text-2xl font-bold text-white tracking-tight flex items-center gap-2.5">
-            <Cpu className="w-7 h-7 text-sky-400" />
+          <p className={ds.typography.categoryPreHeader}>Execution Grid</p>
+          <h1 className="text-2xl font-bold text-foreground tracking-tight flex items-center gap-2.5 mt-1">
+            <Cpu className="w-7 h-7 text-cyan" />
             <span>Distributed Execution Grid — Workers</span>
           </h1>
-          <p className="mt-1 text-sm text-slate-400">
+          <p className="mt-1 text-sm text-muted-foreground">
             Live worker daemon topology, browser capability matrix, slot capacity, and administrative lifecycle control.
           </p>
         </div>
 
         <div className="flex items-center gap-3">
-          <label className="flex items-center gap-2 text-xs text-slate-300 cursor-pointer select-none">
+          <label className="flex items-center gap-2 text-xs text-muted-foreground cursor-pointer select-none">
             <input
               type="checkbox"
               checked={autoRefresh}
               onChange={(e) => setAutoRefresh(e.target.checked)}
-              className="rounded bg-slate-800 border-slate-700 text-sky-500 focus:ring-sky-500/20"
+              className="rounded bg-surface border-border text-primary focus:ring-primary/20"
             />
             <span className="flex items-center gap-1">
               Auto-refresh (5s)
@@ -285,10 +289,10 @@ export const GridWorkersPage: React.FC = () => {
             type="button"
             onClick={() => loadWorkers(false)}
             disabled={isLoading || isRefreshing}
-            className="flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition-colors disabled:opacity-50"
+            className={ds.button.secondary}
             title="Refresh workers"
           >
-            <RefreshCw className={`w-3.5 h-3.5 ${isRefreshing ? 'animate-spin text-sky-400' : ''}`} />
+            <RefreshCw className={`w-3.5 h-3.5 ${isRefreshing ? 'animate-spin text-primary' : ''}`} />
             <span>Refresh</span>
           </button>
         </div>
@@ -320,38 +324,42 @@ export const GridWorkersPage: React.FC = () => {
       {/* Metrics Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {/* Card 1: Active Workers */}
-        <div className="p-4 rounded-xl bg-slate-900/60 border border-slate-800 flex items-center justify-between">
+        <SpotlightCard className={`p-4 ${ds.card.base} flex items-center justify-between`}>
+          <TopCardHighlight />
           <div>
-            <p className="text-xs font-medium text-slate-400 uppercase tracking-wider">Active Workers</p>
+            <p className="font-mono text-[11px] font-medium text-muted-foreground uppercase tracking-wider">Active Workers</p>
             <div className="mt-1 flex items-baseline gap-2">
-              <span className="text-2xl font-bold text-white">{activeWorkers.length}</span>
-              <span className="text-xs text-slate-400">
+              <span className="text-2xl font-bold font-mono text-foreground">
+                <CountUp to={activeWorkers.length} />
+              </span>
+              <span className="text-xs text-muted-foreground">
                 ({workers.filter((w) => w.status === 'ONLINE').length} online)
               </span>
             </div>
           </div>
-          <div className="p-3 rounded-lg bg-sky-500/10 border border-sky-500/20 text-sky-400">
+          <div className="p-3 rounded-lg bg-cyan/10 border border-cyan/20 text-cyan">
             <Server className="w-5 h-5" />
           </div>
-        </div>
+        </SpotlightCard>
 
         {/* Card 2: Concurrency Slots */}
-        <div className="p-4 rounded-xl bg-slate-900/60 border border-slate-800 flex flex-col justify-between">
-          <div className="flex items-center justify-between">
-            <p className="text-xs font-medium text-slate-400 uppercase tracking-wider">Slot Utilization</p>
-            <span className="text-xs font-mono font-semibold text-slate-300">
-              {totalActiveSlots} / {totalCapacity} ({utilizationPercent}%)
-            </span>
+        <SpotlightCard className={`p-4 ${ds.card.base} flex items-center justify-between gap-3`}>
+          <TopCardHighlight />
+          <div className="min-w-0 flex-1">
+            <p className="font-mono text-[11px] font-medium text-muted-foreground uppercase tracking-wider">Slot Utilization</p>
+            <p className="mt-1 text-sm font-mono font-semibold text-foreground">
+              {totalActiveSlots} / {totalCapacity} slots
+            </p>
           </div>
-          <div className="mt-2 w-full bg-slate-800 rounded-full h-2 overflow-hidden">
-            <div
-              className={`h-full transition-all duration-300 ${
-                utilizationPercent > 85 ? 'bg-amber-400' : 'bg-sky-400'
-              }`}
-              style={{ width: `${Math.min(100, utilizationPercent)}%` }}
-            />
-          </div>
-        </div>
+          <AnimatedCircularProgressBar
+            value={utilizationPercent}
+            max={100}
+            min={0}
+            gaugePrimaryColor={utilizationPercent > 85 ? 'var(--chart-3)' : 'var(--primary)'}
+            gaugeSecondaryColor="var(--border)"
+            className="size-12 text-[11px] text-foreground shrink-0"
+          />
+        </SpotlightCard>
 
         {/* Card 3: Browser Engines */}
         <div className="p-4 rounded-xl bg-slate-900/60 border border-slate-800 flex items-center justify-between">
@@ -429,11 +437,11 @@ export const GridWorkersPage: React.FC = () => {
       </div>
 
       {/* Workers Table */}
-      <div className="border border-slate-800 rounded-2xl overflow-hidden bg-slate-900/60 backdrop-blur-md">
+      <div className={ds.table.wrapper}>
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse text-xs">
             <thead>
-              <tr className="border-b border-slate-800 bg-slate-900/80 text-slate-400 font-semibold uppercase tracking-wider">
+              <tr className={ds.table.header}>
                 <th className="py-3 px-4">Worker Identity</th>
                 <th className="py-3 px-4">Status</th>
                 <th className="py-3 px-4">Concurrency Slots</th>

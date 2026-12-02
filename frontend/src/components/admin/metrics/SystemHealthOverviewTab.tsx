@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useRef } from 'react';
 import {
   Database,
   HardDrive,
@@ -17,12 +17,18 @@ import {
 import { motion } from 'motion/react';
 import { SystemTelemetryResponse } from '../../../types/metrics';
 import { TimeseriesChart } from './TimeseriesChart';
+import { ds, TopCardHighlight } from '../../../styles/design-system';
+import { AnimatedBeam } from '../../magicui';
 
 interface SystemHealthOverviewTabProps {
   telemetry: SystemTelemetryResponse;
 }
 
 export const SystemHealthOverviewTab: React.FC<SystemHealthOverviewTabProps> = ({ telemetry }) => {
+  const topologyContainerRef = useRef<HTMLDivElement>(null);
+  const controlPlaneRef = useRef<HTMLDivElement>(null);
+  const workerPlaneRef = useRef<HTMLDivElement>(null);
+  const storageRef = useRef<HTMLDivElement>(null);
   const getSubsystemIcon = (name: string) => {
     if (name.includes('Database')) return <Database className="w-4 h-4 text-sky-400" />;
     if (name.includes('Workspace') || name.includes('Artifacts') || name.includes('Logs'))
@@ -59,13 +65,12 @@ export const SystemHealthOverviewTab: React.FC<SystemHealthOverviewTabProps> = (
 
   return (
     <div className="space-y-6">
-      {/* Node & Architecture Summary Banner with Glassmorphic Gradient */}
-      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-purple-950/40 via-slate-900/80 to-slate-900/60 border border-purple-500/20 p-5 backdrop-blur-md shadow-xl flex flex-wrap items-center justify-between gap-4">
-        {/* Ambient subtle light glow */}
-        <div className="absolute top-0 right-0 w-64 h-64 bg-purple-500/10 rounded-full blur-3xl pointer-events-none" />
+      {/* Node & Architecture Summary Banner */}
+      <div className={`${ds.card.base} overflow-hidden p-5 flex flex-wrap items-center justify-between gap-4`}>
+        <TopCardHighlight />
 
         <div className="flex items-center gap-4 relative z-10">
-          <div className="relative p-3.5 bg-purple-500/10 border border-purple-500/30 rounded-2xl text-purple-400 shadow-inner">
+          <div className="relative p-3.5 bg-primary/10 border border-primary/30 rounded-2xl text-primary shadow-inner">
             <Server className="w-6 h-6" />
             <span className="absolute -top-1 -right-1 flex h-2.5 w-2.5">
               <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
@@ -74,26 +79,26 @@ export const SystemHealthOverviewTab: React.FC<SystemHealthOverviewTabProps> = (
           </div>
           <div>
             <div className="flex items-center gap-2.5">
-              <h3 className="text-sm font-semibold text-slate-100 flex items-center gap-1.5">
-                Cluster Node: <span className="font-mono text-purple-300 font-bold">{telemetry.node?.nodeId || 'node-1'}</span>
+              <h3 className="text-sm font-semibold text-foreground flex items-center gap-1.5">
+                Cluster Node: <span className="font-mono text-primary font-bold">{telemetry.node?.nodeId || 'node-1'}</span>
               </h3>
-              <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 flex items-center gap-1 shadow-sm shadow-emerald-500/10">
+              <span className={ds.badge.success}>
                 <ShieldCheck className="w-3 h-3" />
                 Active Leader
               </span>
             </div>
-            <p className="text-xs text-slate-400 mt-1 flex items-center gap-1.5 flex-wrap">
+            <p className="text-xs text-muted-foreground mt-1 flex items-center gap-1.5 flex-wrap">
               <span>Host:</span>
-              <span className="font-mono text-slate-200 bg-slate-950/60 px-1.5 py-0.5 rounded border border-slate-800">
+              <span className={ds.typography.codeSnippet}>
                 {telemetry.node?.hostname || 'localhost'}
               </span>
-              <span className="text-slate-500">•</span>
-              <span className="font-mono text-slate-300">
+              <span className="text-border">•</span>
+              <span className="font-mono text-foreground/80">
                 {telemetry.node?.ipAddress || '127.0.0.1'}:{telemetry.node?.port || 8080}
               </span>
-              <span className="text-slate-500">•</span>
+              <span className="text-border">•</span>
               <span>Incarnation:</span>
-              <span className="font-mono text-slate-300 text-[11px] bg-slate-950/60 px-1.5 py-0.5 rounded border border-slate-800">
+              <span className={ds.typography.codeSnippet}>
                 {telemetry.node?.incarnationId?.slice(0, 8) || 'local'}
               </span>
             </p>
@@ -101,17 +106,91 @@ export const SystemHealthOverviewTab: React.FC<SystemHealthOverviewTabProps> = (
         </div>
 
         <div className="flex items-center gap-3 text-xs font-mono relative z-10 flex-wrap">
-          <div className="px-3.5 py-2 rounded-xl bg-slate-950/70 border border-slate-800/80 flex items-center gap-2 text-slate-300 shadow-inner">
-            <Clock className="w-3.5 h-3.5 text-purple-400" />
-            <span>Uptime: <strong className="text-slate-100 font-semibold">{formatUptime(telemetry.uptimeSeconds)}</strong></span>
+          <div className={`px-3.5 py-2 ${ds.card.flat} flex items-center gap-2 text-foreground/90`}>
+            <Clock className="w-3.5 h-3.5 text-primary" />
+            <span>Uptime: <strong className="text-foreground font-semibold">{formatUptime(telemetry.uptimeSeconds)}</strong></span>
           </div>
-          <div className="px-3.5 py-2 rounded-xl bg-slate-950/70 border border-slate-800/80 text-slate-300 shadow-inner">
-            Spring Boot: <span className="text-emerald-400 font-semibold">{telemetry.springBootVersion || '3.3.5'}</span>
+          <div className={`px-3.5 py-2 ${ds.card.flat} text-foreground/90`}>
+            Spring Boot: <span className="text-primary font-semibold">{telemetry.springBootVersion || '3.3.5'}</span>
           </div>
-          <div className="px-3.5 py-2 rounded-xl bg-slate-950/70 border border-slate-800/80 text-slate-300 shadow-inner">
-            Java: <span className="text-sky-400 font-semibold">{telemetry.javaVersion || '17'}</span>
+          <div className={`px-3.5 py-2 ${ds.card.flat} text-foreground/90`}>
+            Java: <span className="text-cyan font-semibold">{telemetry.javaVersion || '17'}</span>
           </div>
         </div>
+      </div>
+
+      {/* Live Control-Plane Topology Strip */}
+      <div
+        ref={topologyContainerRef}
+        className={`${ds.card.base} p-5 relative overflow-hidden`}
+      >
+        <TopCardHighlight />
+        <div className="flex items-center justify-between mb-4">
+          <p className={ds.typography.categoryPreHeader}>Platform Topology</p>
+          <span className={ds.badge.cyan}>Control Plane ↔ Execution Plane</span>
+        </div>
+        <div className="relative z-10 grid grid-cols-1 md:grid-cols-3 gap-4 items-center">
+          <div
+            ref={storageRef}
+            className={`${ds.card.flat} p-3.5 flex items-center gap-3`}
+          >
+            <div className="p-2 rounded-lg bg-cyan/10 border border-cyan/25 text-cyan">
+              <Database className="w-4 h-4" />
+            </div>
+            <div className="min-w-0">
+              <div className="text-xs font-semibold text-foreground">PostgreSQL &amp; Artifacts</div>
+              <div className="text-[11px] font-mono text-muted-foreground truncate">State &amp; Trace Store</div>
+            </div>
+          </div>
+
+          <div
+            ref={controlPlaneRef}
+            className={`${ds.card.flat} p-3.5 border-primary/40 flex items-center gap-3`}
+          >
+            <div className="p-2 rounded-lg bg-primary/10 border border-primary/30 text-primary">
+              <Server className="w-4 h-4" />
+            </div>
+            <div className="min-w-0">
+              <div className="text-xs font-semibold text-foreground">Control Plane</div>
+              <div className="text-[11px] font-mono text-primary truncate">
+                {telemetry.node?.nodeId || 'node-1'} · Spring Boot
+              </div>
+            </div>
+          </div>
+
+          <div
+            ref={workerPlaneRef}
+            className={`${ds.card.flat} p-3.5 flex items-center gap-3`}
+          >
+            <div className="p-2 rounded-lg bg-emerald-500/10 border border-emerald-500/25 text-emerald-400">
+              <Layers className="w-4 h-4" />
+            </div>
+            <div className="min-w-0">
+              <div className="text-xs font-semibold text-foreground">Playwright Workers</div>
+              <div className="text-[11px] font-mono text-muted-foreground truncate">Execution Plane Grid</div>
+            </div>
+          </div>
+        </div>
+        <AnimatedBeam
+          containerRef={topologyContainerRef}
+          fromRef={storageRef}
+          toRef={controlPlaneRef}
+          pathColor="var(--border)"
+          pathOpacity={0.45}
+          gradientStartColor="#22d3ee"
+          gradientStopColor="#10b981"
+          duration={4.5}
+        />
+        <AnimatedBeam
+          containerRef={topologyContainerRef}
+          fromRef={controlPlaneRef}
+          toRef={workerPlaneRef}
+          pathColor="var(--border)"
+          pathOpacity={0.45}
+          gradientStartColor="#10b981"
+          gradientStopColor="#22d3ee"
+          duration={4.5}
+        />
       </div>
 
       {/* Subsystem Health Matrix Grid */}

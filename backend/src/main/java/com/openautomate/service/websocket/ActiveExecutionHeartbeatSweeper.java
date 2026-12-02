@@ -196,7 +196,26 @@ public class ActiveExecutionHeartbeatSweeper {
                                 );
                                 String payload = objectMapper.writeValueAsString(heartbeat);
                                 messagingTemplate.convertAndSend(STOMP_PREFIX + executionId, payload);
-                                log.info("Sweeper recovered terminal status '{}' from PostgreSQL for execution '{}' (publisher crashed)",
+
+                                // Sync terminal state into Redis snapshot so subsequent sweeps use Redis fast-path
+                                int nextWatermark = Math.max(
+                                        (int) Math.min(Integer.MAX_VALUE, latestSeq),
+                                        snapshotOpt.map(ExecutionProgressSnapshotDto::getSequenceWatermark).orElse(0)
+                                );
+                                snapshotService.updateSnapshot(new ExecutionProgressSnapshotDto(
+                                        executionId,
+                                        dbExec.getProject() != null ? dbExec.getProject().getId() : "",
+                                        dbStatus,
+                                        (int) Math.min(Integer.MAX_VALUE, latestSeq),
+                                        dbExec.getTotalSteps(),
+                                        "",
+                                        dbStatus,
+                                        dbExec.getDurationMs(),
+                                        dbExec.getStartTime() != null ? dbExec.getStartTime().toEpochMilli() : updatedAt,
+                                        updatedAt,
+                                        nextWatermark
+                                ));
+                                log.debug("Sweeper synchronized terminal status '{}' from PostgreSQL to Redis snapshot for execution '{}'",
                                         dbStatus, executionId);
                                 continue;
                             }

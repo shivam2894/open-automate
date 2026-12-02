@@ -54,6 +54,13 @@
   --sidebar-accent-foreground: oklch(0.97 0.005 250);
   --sidebar-border: oklch(0.3 0.018 250);
   --sidebar-ring: oklch(0.8 0.17 158);
+  --surface-card: oklch(0.195 0.014 250 / 0.96);
+  --surface-card-muted: oklch(0.175 0.013 250 / 0.94);
+  --surface-chrome: oklch(0.165 0.013 250 / 0.78);
+}
+
+html {
+  scrollbar-gutter: stable;
 }
 
 body {

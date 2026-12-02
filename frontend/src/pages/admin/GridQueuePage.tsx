@@ -421,11 +421,11 @@ export const GridQueuePage: React.FC = () => {
       </div>
 
       {/* Queue Table */}
-      <div className="border border-slate-800 rounded-2xl overflow-hidden bg-slate-900/60 backdrop-blur-md">
+      <div className="overflow-hidden rounded-xl border border-border/80 bg-[var(--surface-card)] shadow-sm">
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse text-xs">
             <thead>
-              <tr className="border-b border-slate-800 bg-slate-900/80 text-slate-400 font-semibold uppercase tracking-wider">
+              <tr className="border-b border-border/70 bg-surface/90 text-muted-foreground font-mono text-[11px] font-semibold uppercase tracking-wider">
                 <th className="py-3 px-4">Queue &amp; Execution ID</th>
                 <th className="py-3 px-4">Engine</th>
                 <th className="py-3 px-4">Priority</th>
@@ -439,8 +439,8 @@ export const GridQueuePage: React.FC = () => {
             <tbody className="divide-y divide-slate-800/60 text-slate-300">
               {isLoading ? (
                 <tr>
-                  <td colSpan={8} className="py-12 text-center text-slate-400">
-                    <RefreshCw className="w-6 h-6 animate-spin text-purple-400 mx-auto mb-2" />
+                  <td colSpan={8} className="py-12 text-center text-muted-foreground">
+                    <RefreshCw className="w-6 h-6 animate-spin text-primary mx-auto mb-2" />
                     <span>Loading execution dispatch queue...</span>
                   </td>
                 </tr>
