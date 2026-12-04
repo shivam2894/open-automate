@@ -58,7 +58,7 @@ export const OBSERVABILITY_COMPONENTS: readonly ObservabilityComponent[] = [
     evidenceStatus: 'source-verified',
     sourceFiles: [
       sref('worker/src/main/java/com/openautomate/worker/telemetry/WorkerOtlpTelemetryConfiguration.java', 'WorkerOtlpTelemetryConfiguration', 48, 133),
-      sref('worker/src/main/java/com/openautomate/worker/telemetry/WorkerTelemetryExportService.java', 'exportExecutionTraceAsync', 56, 159),
+      sref('worker/src/main/java/com/openautomate/worker/telemetry/WorkerTelemetryExportService.java', 'exportExecutionTraceAsync', 56, 179),
     ],
     relatedConfigIds: ['cfg-otel-endpoint'],
   },
@@ -875,27 +875,27 @@ export const OBSERVABILITY_FINDINGS: readonly ObservabilityFinding[] = [
   },
   {
     id: 'obs-find-worker-trace-disconnected',
-    title: 'Broken Distributed Trace Propagation Between Control Plane & Worker',
-    severity: 'HIGH',
+    title: 'Distributed Trace Propagation Between Control Plane & Worker (Resolved for Grid)',
+    severity: 'LOW',
     category: 'tracing',
-    status: 'open',
+    status: 'partially-verified',
     summary:
-      'OtlpTelemetryConfiguration does not extract W3C traceparent headers; ExecutionAssignmentPackage and WorkerControlPlaneClient do not propagate traceparent; CloudEventsEnvelope.traceparent has zero callers; Local ExecutionService has zero OTel span instrumentation.',
-    impact: 'Worker execution spans (worker.execution) are emitted retroactively as disconnected root traces with no parent Control Plane trace.',
+      'Resolved for Grid & RabbitMQ: OtlpTelemetryConfiguration extracts W3C traceparent headers via W3CTraceContextPropagator; OutboxRelayService & ControlPlaneInboxConsumer propagate traceparent over AMQP; ExecutionDispatchService, ExecutionAssignmentPackage, WorkerControlPlaneClient, and WorkerTelemetryExportService link worker.execution and worker.step.* as child spans. Local ExecutionService still has zero OTel span instrumentation.',
+    impact: 'Grid Worker execution spans now attach as child spans under the Control Plane root trace in Tempo; Local execution relies on Log4j2 MDC.',
     sourceFiles: [
-      sref('backend/src/main/java/com/openautomate/config/observability/OtlpTelemetryConfiguration.java', 'otlpHttpRequestTracingFilter', 148, 204),
-      sref('execution-core/src/main/java/com/openautomate/dto/grid/ExecutionAssignmentPackage.java', 'ExecutionAssignmentPackage', 1, 60),
+      sref('backend/src/main/java/com/openautomate/config/observability/OtlpTelemetryConfiguration.java', 'otlpHttpRequestTracingFilter', 150, 217),
+      sref('execution-core/src/main/java/com/openautomate/dto/grid/ExecutionAssignmentPackage.java', 'ExecutionAssignmentPackage', 1, 100),
     ],
   },
   {
     id: 'obs-find-worker-mdc-empty',
-    title: 'Worker MDC Never Populated (Missing executionId / correlationId in Worker Logs)',
-    severity: 'HIGH',
+    title: 'Worker MDC Populated During Assignment Execution (Resolved)',
+    severity: 'LOW',
     category: 'logging',
-    status: 'open',
+    status: 'partially-verified',
     summary:
-      'WorkerOtlpTelemetryConfiguration and worker/src/main/resources/logback-spring.xml read trace_id, span_id, executionId, and correlationId from MDC, but zero calls to MDC.put() or ThreadContext.put() exist in worker/src/main/java/.',
-    impact: 'Worker stdout JSON logs and OTLP logs forwarded to Loki lack executionId and correlationId correlation.',
+      'Resolved: RemoteExecutionRunner.executeAssignment() now populates trace_id, span_id, and executionId in SLF4J MDC from ExecutionAssignmentPackage.traceparent and restores previous MDC values in finally.',
+    impact: 'Worker stdout JSON logs and OTLP logs forwarded to Loki now include trace_id, span_id, and executionId for active executions.',
     sourceFiles: [
       sref('worker/src/main/java/com/openautomate/worker/telemetry/WorkerOtlpTelemetryConfiguration.java', 'WorkerOtlpLogAppender', 191, 201),
       sref('worker/src/main/resources/logback-spring.xml', 'STDOUT_JSON', 1, 48, 'config'),

@@ -191,7 +191,7 @@ export const MonitoringObservabilitySection: React.FC<MonitoringObservabilitySec
           {learningLevel === 'engineer' && (
             <span>
               <strong>Engineer:</strong> Inspect exact Java emitters, non-exported worker metrics,
-              missing W3C traceparent/MDC propagation, log-redaction gaps, and 16 diagnostic trees.
+              W3C traceparent/MDC propagation across HTTP, RabbitMQ, and Grid Workers, log-redaction gaps, and 16 diagnostic trees.
             </span>
           )}
         </div>

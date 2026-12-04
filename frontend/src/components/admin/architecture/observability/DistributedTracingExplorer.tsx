@@ -15,20 +15,22 @@ export const DistributedTracingExplorer: React.FC<DistributedTracingExplorerProp
 }) => {
   return (
     <div className="space-y-4" data-testid="stage9-tracing-explorer">
-      <div className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 text-xs text-amber-200">
-        <strong>Partial Tracing Coverage:</strong> Control Plane &amp; Worker use raw OpenTelemetry
-        Java SDK (no Micrometer Tracing). W3C <code>traceparent</code> is NOT propagated across
-        HTTP ingress, Worker polling, or RabbitMQ envelopes; Worker execution spans are emitted
-        retroactively as disconnected root traces.
+      <div className="rounded-xl border border-emerald-500/40 bg-emerald-500/10 p-3 text-xs text-emerald-200">
+        <strong>W3C Trace Context Propagation:</strong> Control Plane &amp; Worker propagate W3C{' '}
+        <code>traceparent</code> across HTTP ingress (<code>W3CTraceContextPropagator</code>),
+        RabbitMQ Outbox/Inbox (<code>PRODUCER</code>/<code>CONSUMER</code> spans),{' '}
+        <code>ExecutionAssignmentPackage</code> polling, and outbound Worker HTTPS reporting,
+        linking <code>worker.execution</code> and <code>worker.step.*</code> as child spans of the
+        Control Plane trace (Local <code>ExecutionService</code> still uses Log4j2 MDC without OTel spans).
       </div>
 
       {/* Identifier Distinction */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
         {[
-          { label: 'Trace ID (OTel)', desc: '128-bit OTel root span ID per isolated Control Plane HTTP request or retroactive Worker execution.' },
-          { label: 'Span ID (OTel)', desc: '64-bit span ID for an HTTP SERVER span or worker.step.<ACTION> child span.' },
-          { label: 'Execution ID', desc: 'Domain UUID identifying a test execution across Control Plane DB, Worker HTTPS, Redis Pub/Sub, and STOMP.' },
-          { label: 'Correlation ID', desc: 'X-Correlation-ID / LoggingContext ThreadContext token propagated across Control Plane async tasks (absent in Worker MDC).' },
+          { label: 'Trace ID (OTel)', desc: '128-bit W3C trace ID shared end-to-end across Control Plane HTTP ingress, RabbitMQ, and Grid Worker execution.' },
+          { label: 'Span ID (OTel)', desc: '64-bit span ID for an HTTP SERVER span, RabbitMQ PRODUCER/CONSUMER span, or worker.step.<ACTION> child span.' },
+          { label: 'Execution ID', desc: 'Domain UUID identifying a test execution across Control Plane DB, Worker HTTPS/MDC, Redis Pub/Sub, and STOMP.' },
+          { label: 'Correlation ID', desc: 'X-Correlation-ID / LoggingContext ThreadContext token propagated across Control Plane async tasks.' },
         ].map((item) => (
           <div key={item.label} className="rounded-xl border border-slate-800 bg-slate-900/60 p-3">
             <div className="text-xs font-semibold text-sky-300">{item.label}</div>

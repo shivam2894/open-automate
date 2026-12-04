@@ -117,7 +117,7 @@ describe('Stage 9 — Monitoring & Observability Explorer', () => {
       />
     );
     expect(screen.getByTestId('stage9-tracing-explorer')).toBeInTheDocument();
-    expect(screen.getByText(/Partial Tracing Coverage/i)).toBeInTheDocument();
+    expect(screen.getByText(/W3C Trace Context Propagation/i)).toBeInTheDocument();
 
     // Logging
     rerender(
