@@ -552,7 +552,7 @@
         "type": "tempo",
         "uid": "openautomate-tempo"
       },
-      "description": "**Live Distributed Traces (Click to Inspect)**\n\nReal-time stream of all operations occurring across the platform. Click any trace ID to open an interactive visual timeline.",
+      "description": "**Live Distributed Traces (Click to Inspect)**\n\nReal-time stream of W3C `traceparent`-linked operations across HTTP ingress, RabbitMQ Outbox/Inbox, and Grid Workers. Click any trace ID to open the interactive waterfall.",
       "gridPos": {
         "h": 10,
         "w": 24,
@@ -560,7 +560,7 @@
         "y": 19
       },
       "id": 9,
-      "title": "Live Distributed Trace Stream (Click Trace ID to Open Interactive Waterfall)",
+      "title": "Live Distributed Trace Stream (W3C Trace Context Waterfall)",
       "type": "traces",
       "targets": [
         {
@@ -578,22 +578,16 @@
         "y": 29
       },
       "id": 104,
-      "title": "Latency Outliers & Slow Span Operations (duration >= 2ms)",
+      "title": "🎯 End-to-End Execution Traces (Control Plane ↔ Worker)",
       "type": "row",
-      "targets": [
-        {
-          "query": "{ duration >= 2ms }",
-          "queryType": "traceql"
-        }
-      ],
-      "description": "**Slow Operations & Outliers (>= 2ms)**\n\nHighlights any individual operations that took longer than usual, helping pinpoint performance bottlenecks."
+      "description": "**Unified Execution Waterfalls (`openautomate.execution_id`)**\n\nDisplays end-to-end traces linked via W3C `traceparent` from Control Plane dispatch through Worker execution and Playwright step spans."
     },
     {
       "datasource": {
         "type": "tempo",
         "uid": "openautomate-tempo"
       },
-      "description": "**Slow Operations & Outliers (>= 2ms)**\n\nHighlights any individual operations that took longer than usual, helping pinpoint performance bottlenecks.",
+      "description": "**Unified Execution Waterfalls (`openautomate.execution_id`)**\n\nDisplays end-to-end traces linked via W3C `traceparent` from Control Plane dispatch through Worker execution and Playwright step spans.",
       "gridPos": {
         "h": 9,
         "w": 24,
@@ -601,11 +595,11 @@
         "y": 30
       },
       "id": 10,
-      "title": "Latency Outliers & Slow Span Operations (duration >= 2ms)",
+      "title": "End-to-End Execution Traces (Control Plane ↔ Worker)",
       "type": "traces",
       "targets": [
         {
-          "query": "{ duration >= 2ms }",
+          "query": "{ span.openautomate.execution_id != \"\" }",
           "queryType": "traceql"
         }
       ]

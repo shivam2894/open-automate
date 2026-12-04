@@ -6,6 +6,16 @@ import com.openautomate.repository.entity.TransactionalOutboxEntity;
 import com.openautomate.service.persistence.DlqEvidenceService;
 import com.openautomate.service.persistence.OutboxInboxPersistenceService;
 import com.openautomate.service.persistence.RelayAckResult;
+import com.openautomate.telemetry.W3cTraceContext;
+import io.opentelemetry.api.trace.Span;
+import io.opentelemetry.api.trace.SpanContext;
+import io.opentelemetry.api.trace.SpanKind;
+import io.opentelemetry.api.trace.StatusCode;
+import io.opentelemetry.api.trace.TraceFlags;
+import io.opentelemetry.api.trace.TraceState;
+import io.opentelemetry.api.trace.Tracer;
+import io.opentelemetry.context.Context;
+import io.opentelemetry.context.Scope;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.amqp.core.Message;
@@ -53,6 +63,9 @@ public class OutboxRelayService {
 
     @Autowired(required = false)
     private StartupReadinessCoordinator startupReadinessCoordinator;
+
+    @Autowired(required = false)
+    private Tracer tracer;
 
     public OutboxRelayService(OutboxInboxPersistenceService persistenceService,
                               DlqEvidenceService dlqEvidenceService,
@@ -117,18 +130,44 @@ public class OutboxRelayService {
         UUID claimToken = entity.getClaimToken();
         String correlationId = CloudEventsEnvelope.sanitizeCorrelationId(eventId.toString());
 
-        Message message = MessageBuilder.withBody(entity.getPayload().getBytes(StandardCharsets.UTF_8))
+        String payloadStr = entity.getPayload();
+        String traceparent = extractTraceparentFromPayload(payloadStr);
+        Context parentContext = toOtelParentContext(traceparent);
+        Span producerSpan = tracer != null
+                ? tracer.spanBuilder("rabbitmq.publish " + entity.getRoutingKey())
+                        .setParent(parentContext)
+                        .setSpanKind(SpanKind.PRODUCER)
+                        .setAttribute("messaging.system", "rabbitmq")
+                        .setAttribute("messaging.destination.name", entity.getExchangeName() != null ? entity.getExchangeName() : "")
+                        .setAttribute("messaging.rabbitmq.destination.routing_key", entity.getRoutingKey() != null ? entity.getRoutingKey() : "")
+                        .setAttribute("messaging.message.id", eventId.toString())
+                        .startSpan()
+                : null;
+
+        String outboundTraceparent = traceparent;
+        if (producerSpan != null && producerSpan.getSpanContext().isValid()) {
+            SpanContext sc = producerSpan.getSpanContext();
+            String formatted = W3cTraceContext.format(sc.getTraceId(), sc.getSpanId(), sc.isSampled());
+            if (formatted != null) {
+                outboundTraceparent = formatted;
+            }
+        }
+
+        var builder = MessageBuilder.withBody(payloadStr.getBytes(StandardCharsets.UTF_8))
                 .setContentType("application/json")
                 .setContentEncoding("UTF-8")
                 .setMessageId(eventId.toString())
                 .setTimestamp(entity.getEventTimestamp() != null ? Date.from(entity.getEventTimestamp()) : new Date())
                 .setDeliveryMode(MessageDeliveryMode.PERSISTENT)
-                .setHeader("correlationid", correlationId)
-                .build();
+                .setHeader("correlationid", correlationId);
+        if (outboundTraceparent != null) {
+            builder.setHeader(W3cTraceContext.HEADER_NAME, outboundTraceparent);
+        }
+        Message message = builder.build();
 
         CorrelationData correlationData = new CorrelationData(eventId.toString());
 
-        try {
+        try (Scope ignored = producerSpan != null ? producerSpan.makeCurrent() : null) {
             // Stage 1: AMQP Transmission with mandatory = true outside any database transaction
             rabbitTemplate.send(entity.getExchangeName(), entity.getRoutingKey(), message, correlationData);
 
@@ -168,14 +207,59 @@ public class OutboxRelayService {
             }
 
         } catch (TimeoutException te) {
+            if (producerSpan != null) {
+                producerSpan.recordException(te);
+                producerSpan.setStatus(StatusCode.ERROR, te.getMessage());
+            }
             log.warn("Publisher confirm timeout for outbox event {}: {}", eventId, te.getMessage());
             handleFailure(entity, "PUBLISHER_CONFIRM_TIMEOUT: " + te.getMessage());
             return false;
         } catch (Exception ex) {
+            if (producerSpan != null) {
+                producerSpan.recordException(ex);
+                producerSpan.setStatus(StatusCode.ERROR, ex.getMessage());
+            }
             log.error("Unexpected error publishing outbox event {}: {}", eventId, ex.getMessage(), ex);
             handleFailure(entity, "PUBLICATION_EXCEPTION: " + ex.getMessage());
             return false;
+        } finally {
+            if (producerSpan != null) {
+                producerSpan.end();
+            }
         }
+    }
+
+    private static String extractTraceparentFromPayload(String payload) {
+        if (payload != null) {
+            int idx = payload.indexOf("\"traceparent\"");
+            if (idx >= 0) {
+                int colon = payload.indexOf(':', idx + 13);
+                int q1 = colon >= 0 ? payload.indexOf('"', colon + 1) : -1;
+                int q2 = q1 >= 0 ? payload.indexOf('"', q1 + 1) : -1;
+                if (q1 >= 0 && q2 > q1) {
+                    String candidate = payload.substring(q1 + 1, q2);
+                    if (W3cTraceContext.isValid(candidate)) {
+                        return candidate;
+                    }
+                }
+            }
+        }
+        SpanContext current = Span.current().getSpanContext();
+        return current.isValid() ? W3cTraceContext.format(current.getTraceId(), current.getSpanId(), current.isSampled()) : null;
+    }
+
+    private static Context toOtelParentContext(String traceparent) {
+        W3cTraceContext.ParsedTraceparent parsed = W3cTraceContext.parse(traceparent);
+        if (parsed == null) {
+            return Context.current();
+        }
+        SpanContext remote = SpanContext.createFromRemoteParent(
+                parsed.traceId(),
+                parsed.spanId(),
+                TraceFlags.fromHex(parsed.flags(), 0),
+                TraceState.getDefault()
+        );
+        return remote.isValid() ? Context.root().with(Span.wrap(remote)) : Context.current();
     }
 
     /**

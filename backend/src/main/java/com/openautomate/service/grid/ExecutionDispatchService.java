@@ -136,9 +136,18 @@ public class ExecutionDispatchService {
             return existingOpt.get();
         }
 
+        ExecutionAssignmentPackage effectivePayload = payload != null ? payload : new ExecutionAssignmentPackage();
+        if (effectivePayload.getTraceparent() == null || effectivePayload.getTraceparent().isBlank()) {
+            io.opentelemetry.api.trace.SpanContext currentCtx = io.opentelemetry.api.trace.Span.current().getSpanContext();
+            if (currentCtx.isValid()) {
+                effectivePayload.setTraceparent(com.openautomate.telemetry.W3cTraceContext.format(
+                        currentCtx.getTraceId(), currentCtx.getSpanId(), currentCtx.isSampled()));
+            }
+        }
+
         String serializedPayload;
         try {
-            serializedPayload = objectMapper.writeValueAsString(payload != null ? payload : new ExecutionAssignmentPackage());
+            serializedPayload = objectMapper.writeValueAsString(effectivePayload);
         } catch (JacksonException e) {
             throw new IllegalArgumentException("Failed to serialize execution assignment payload", e);
         }

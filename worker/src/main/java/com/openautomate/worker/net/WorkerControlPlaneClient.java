@@ -59,6 +59,34 @@ public class WorkerControlPlaneClient {
 
     private static final Logger log = LoggerFactory.getLogger(WorkerControlPlaneClient.class);
     private static final String USER_AGENT = "OpenAutomate-Worker/0.1.0";
+    private static final ThreadLocal<String> ACTIVE_TRACEPARENT = new ThreadLocal<>();
+
+    public static void setActiveTraceparent(String traceparent) {
+        if (com.openautomate.telemetry.W3cTraceContext.isValid(traceparent)) {
+            ACTIVE_TRACEPARENT.set(traceparent.trim());
+        } else {
+            ACTIVE_TRACEPARENT.remove();
+        }
+    }
+
+    public static void clearActiveTraceparent() {
+        ACTIVE_TRACEPARENT.remove();
+    }
+
+    private static HttpRequest.Builder newRequestBuilder() {
+        HttpRequest.Builder builder = HttpRequest.newBuilder();
+        String tp = ACTIVE_TRACEPARENT.get();
+        if (tp == null) {
+            io.opentelemetry.api.trace.SpanContext sc = io.opentelemetry.api.trace.Span.current().getSpanContext();
+            if (sc.isValid()) {
+                tp = com.openautomate.telemetry.W3cTraceContext.format(sc.getTraceId(), sc.getSpanId(), sc.isSampled());
+            }
+        }
+        if (com.openautomate.telemetry.W3cTraceContext.isValid(tp)) {
+            builder.header(com.openautomate.telemetry.W3cTraceContext.HEADER_NAME, tp);
+        }
+        return builder;
+    }
 
     private final WorkerProperties properties;
     private final RetryPolicy retryPolicy;
@@ -141,7 +169,7 @@ public class WorkerControlPlaneClient {
         for (int attempt = 1; attempt <= maxAttempts; attempt++) {
             long startTime = System.currentTimeMillis();
             try {
-                HttpRequest request = HttpRequest.newBuilder()
+                HttpRequest request = newRequestBuilder()
                         .uri(handshakeUri)
                         .timeout(Duration.ofSeconds(properties.getHttp().getReadTimeoutSeconds()))
                         .header("Authorization", "Bearer " + token)
@@ -255,7 +283,7 @@ public class WorkerControlPlaneClient {
 
         try {
             String jsonPayload = objectMapper.writeValueAsString(registrationRequest);
-            HttpRequest request = HttpRequest.newBuilder()
+            HttpRequest request = newRequestBuilder()
                     .uri(registerUri)
                     .timeout(Duration.ofSeconds(properties.getHttp().getReadTimeoutSeconds()))
                     .header("Authorization", "Bearer " + token)
@@ -303,7 +331,7 @@ public class WorkerControlPlaneClient {
 
         try {
             String jsonPayload = objectMapper.writeValueAsString(heartbeatRequest);
-            HttpRequest request = HttpRequest.newBuilder()
+            HttpRequest request = newRequestBuilder()
                     .uri(heartbeatUri)
                     .timeout(Duration.ofSeconds(properties.getHttp().getReadTimeoutSeconds()))
                     .header("Authorization", "Bearer " + sessionToken)
@@ -352,7 +380,7 @@ public class WorkerControlPlaneClient {
         URI deregisterUri = URI.create(baseUrl + "/api/v1/grid/workers/" + properties.getWorkerId() + "/deregister");
 
         try {
-            HttpRequest request = HttpRequest.newBuilder()
+            HttpRequest request = newRequestBuilder()
                     .uri(deregisterUri)
                     .timeout(Duration.ofSeconds(properties.getHttp().getReadTimeoutSeconds()))
                     .header("Authorization", "Bearer " + sessionToken)
@@ -386,7 +414,7 @@ public class WorkerControlPlaneClient {
 
         try {
             String jsonPayload = objectMapper.writeValueAsString(req != null ? req : new WorkerAssignmentPollRequest());
-            HttpRequest request = HttpRequest.newBuilder()
+            HttpRequest request = newRequestBuilder()
                     .uri(pollUri)
                     .timeout(Duration.ofSeconds(properties.getHttp().getReadTimeoutSeconds()))
                     .header("Authorization", "Bearer " + sessionToken)
@@ -427,7 +455,7 @@ public class WorkerControlPlaneClient {
 
         try {
             String jsonPayload = objectMapper.writeValueAsString(req != null ? req : new AssignmentAckRequest());
-            HttpRequest request = HttpRequest.newBuilder()
+            HttpRequest request = newRequestBuilder()
                     .uri(ackUri)
                     .timeout(Duration.ofSeconds(properties.getHttp().getReadTimeoutSeconds()))
                     .header("Authorization", "Bearer " + sessionToken)
@@ -493,7 +521,7 @@ public class WorkerControlPlaneClient {
 
         try {
             String jsonPayload = objectMapper.writeValueAsString(req != null ? req : new AssignmentStartRequest());
-            HttpRequest request = HttpRequest.newBuilder()
+            HttpRequest request = newRequestBuilder()
                     .uri(startUri)
                     .timeout(requestTimeout)
                     .header("Authorization", "Bearer " + sessionToken)
@@ -569,7 +597,7 @@ public class WorkerControlPlaneClient {
 
         try {
             String jsonPayload = objectMapper.writeValueAsString(req != null ? req : new AssignmentHeartbeatRequest());
-            HttpRequest request = HttpRequest.newBuilder()
+            HttpRequest request = newRequestBuilder()
                     .uri(hbUri)
                     .timeout(Duration.ofSeconds(properties.getHttp().getReadTimeoutSeconds()))
                     .header("Authorization", "Bearer " + sessionToken)
@@ -613,7 +641,7 @@ public class WorkerControlPlaneClient {
 
         try {
             String jsonPayload = objectMapper.writeValueAsString(req != null ? req : new AssignmentRejectRequest());
-            HttpRequest request = HttpRequest.newBuilder()
+            HttpRequest request = newRequestBuilder()
                     .uri(rejectUri)
                     .timeout(Duration.ofSeconds(properties.getHttp().getReadTimeoutSeconds()))
                     .header("Authorization", "Bearer " + sessionToken)
@@ -652,7 +680,7 @@ public class WorkerControlPlaneClient {
         try {
             String jsonPayload = objectMapper
                     .writeValueAsString(req != null ? req : new AssignmentProgressRequestDto());
-            HttpRequest request = HttpRequest.newBuilder()
+            HttpRequest request = newRequestBuilder()
                     .uri(progressUri)
                     .timeout(Duration.ofSeconds(properties.getHttp().getReadTimeoutSeconds()))
                     .header("Authorization", "Bearer " + sessionToken)
@@ -697,7 +725,7 @@ public class WorkerControlPlaneClient {
                 + "/assignments/" + assignmentId + "/resources?path=" + encodedPath);
 
         try {
-            HttpRequest request = HttpRequest.newBuilder()
+            HttpRequest request = newRequestBuilder()
                     .uri(resourceUri)
                     .timeout(Duration.ofSeconds(properties.getHttp().getReadTimeoutSeconds()))
                     .header("Authorization", "Bearer " + sessionToken)
@@ -780,7 +808,7 @@ public class WorkerControlPlaneClient {
         try {
             String jsonPayload = objectMapper
                     .writeValueAsString(req != null ? req : new AssignmentCompleteRequestDto());
-            HttpRequest request = HttpRequest.newBuilder()
+            HttpRequest request = newRequestBuilder()
                     .uri(completeUri)
                     .timeout(Duration.ofSeconds(properties.getHttp().getReadTimeoutSeconds()))
                     .header("Authorization", "Bearer " + sessionToken)
@@ -919,7 +947,7 @@ public class WorkerControlPlaneClient {
                         HttpRequest.BodyPublishers
                                 .ofByteArray(suffix.getBytes(java.nio.charset.StandardCharsets.UTF_8)));
 
-                HttpRequest.Builder reqBuilder = HttpRequest.newBuilder()
+                HttpRequest.Builder reqBuilder = newRequestBuilder()
                         .uri(uploadUri)
                         .timeout(Duration.ofSeconds(properties.getHttp().getReadTimeoutSeconds()))
                         .header("X-Artifact-Upload-Token", uploadToken)

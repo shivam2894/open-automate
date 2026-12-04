@@ -2,12 +2,16 @@ package com.openautomate.worker.telemetry;
 
 import com.openautomate.model.execution.StepExecutionResult;
 import com.openautomate.model.execution.StepExecutionStatus;
+import com.openautomate.telemetry.W3cTraceContext;
 import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import io.opentelemetry.api.trace.Span;
+import io.opentelemetry.api.trace.SpanContext;
 import io.opentelemetry.api.trace.SpanKind;
 import io.opentelemetry.api.trace.StatusCode;
+import io.opentelemetry.api.trace.TraceFlags;
+import io.opentelemetry.api.trace.TraceState;
 import io.opentelemetry.api.trace.Tracer;
 import io.opentelemetry.context.Context;
 import jakarta.annotation.PreDestroy;
@@ -107,6 +111,21 @@ public class WorkerTelemetryExportService {
                                           Instant endTime,
                                           long durationMs,
                                           List<StepExecutionResult> stepResults) {
+        exportExecutionTraceAsync(executionId, assignmentId, workerId, status, startTime, endTime, durationMs, stepResults, null);
+    }
+
+    /**
+     * Emits asynchronous execution root and step spans linked to the Control Plane W3C traceparent when present.
+     */
+    public void exportExecutionTraceAsync(String executionId,
+                                          String assignmentId,
+                                          String workerId,
+                                          String status,
+                                          Instant startTime,
+                                          Instant endTime,
+                                          long durationMs,
+                                          List<StepExecutionResult> stepResults,
+                                          String traceparent) {
         if (tracer == null || executionId == null) {
             return;
         }
@@ -115,8 +134,10 @@ public class WorkerTelemetryExportService {
             Instant effectiveStart = startTime != null ? startTime : Instant.now();
             Instant effectiveEnd = endTime != null ? endTime : Instant.now();
             boolean failed = "FAILED".equalsIgnoreCase(status) || "ERROR".equalsIgnoreCase(status);
+            Context remoteParent = resolveParentContext(traceparent);
 
             Span rootSpan = tracer.spanBuilder("worker.execution")
+                    .setParent(remoteParent)
                     .setSpanKind(SpanKind.CONSUMER)
                     .setStartTimestamp(effectiveStart)
                     .setAttribute("openautomate.execution_id", executionId)
@@ -132,7 +153,7 @@ public class WorkerTelemetryExportService {
                 rootSpan.setStatus(StatusCode.ERROR, "Execution finished with status " + status);
             }
 
-            Context parentCtx = Context.current().with(rootSpan);
+            Context parentCtx = remoteParent.with(rootSpan);
             Instant cursor = effectiveStart;
             for (StepExecutionResult step : snapshot) {
                 Instant stepStart = cursor;
@@ -199,6 +220,20 @@ public class WorkerTelemetryExportService {
 
     public Counter getShutdownDrainTimeoutDrops() {
         return shutdownDrainTimeoutDrops;
+    }
+
+    private static Context resolveParentContext(String traceparent) {
+        W3cTraceContext.ParsedTraceparent parsed = W3cTraceContext.parse(traceparent);
+        if (parsed == null) {
+            return Context.current();
+        }
+        SpanContext remote = SpanContext.createFromRemoteParent(
+                parsed.traceId(),
+                parsed.spanId(),
+                TraceFlags.fromHex(parsed.flags(), 0),
+                TraceState.getDefault()
+        );
+        return remote.isValid() ? Context.root().with(Span.wrap(remote)) : Context.current();
     }
 }
 

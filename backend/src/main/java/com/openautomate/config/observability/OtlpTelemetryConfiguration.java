@@ -11,8 +11,11 @@ import io.opentelemetry.api.trace.SpanContext;
 import io.opentelemetry.api.trace.SpanKind;
 import io.opentelemetry.api.trace.StatusCode;
 import io.opentelemetry.api.trace.Tracer;
+import io.opentelemetry.api.trace.propagation.W3CTraceContextPropagator;
 import io.opentelemetry.context.Context;
 import io.opentelemetry.context.Scope;
+import io.opentelemetry.context.propagation.ContextPropagators;
+import io.opentelemetry.context.propagation.TextMapGetter;
 import io.opentelemetry.exporter.otlp.http.logs.OtlpHttpLogRecordExporter;
 import io.opentelemetry.exporter.otlp.http.trace.OtlpHttpSpanExporter;
 import io.opentelemetry.sdk.OpenTelemetrySdk;
@@ -64,6 +67,17 @@ public class OtlpTelemetryConfiguration {
     private static final Logger log = LoggerFactory.getLogger(OtlpTelemetryConfiguration.class);
     private static final String APPENDER_NAME = "OpenAutomateOtlpLogAppender";
     private static final Pattern EXECUTION_URI_PATTERN = Pattern.compile("/api/v1/(?:executions|grid/assignments)/([^/]+)");
+    private static final TextMapGetter<HttpServletRequest> SERVLET_HEADER_GETTER = new TextMapGetter<>() {
+        @Override
+        public Iterable<String> keys(HttpServletRequest carrier) {
+            return carrier != null ? java.util.Collections.list(carrier.getHeaderNames()) : java.util.List.of();
+        }
+
+        @Override
+        public String get(HttpServletRequest carrier, String key) {
+            return carrier != null && key != null ? carrier.getHeader(key) : null;
+        }
+    };
 
     @Value("${openautomate.telemetry.otlp.endpoint:${OTEL_EXPORTER_OTLP_ENDPOINT:}}")
     private String otlpEndpoint;
@@ -127,6 +141,7 @@ public class OtlpTelemetryConfiguration {
         OpenTelemetrySdk sdk = OpenTelemetrySdk.builder()
                 .setTracerProvider(this.tracerProvider)
                 .setLoggerProvider(this.loggerProvider)
+                .setPropagators(ContextPropagators.create(W3CTraceContextPropagator.getInstance()))
                 .build();
 
         this.openTelemetry = sdk;
@@ -159,7 +174,14 @@ public class OtlpTelemetryConfiguration {
                 boolean isRoutineHealthProbe = uri != null && (uri.startsWith("/actuator/health") || uri.equals("/healthz"));
                 String spanName = request.getMethod() + " " + (uri != null ? uri : "/");
 
+                Context extractedParent = W3CTraceContextPropagator.getInstance().extract(
+                        Context.root(),
+                        request,
+                        SERVLET_HEADER_GETTER
+                );
+
                 var spanBuilder = controlPlaneTracer.spanBuilder(spanName)
+                        .setParent(extractedParent)
                         .setSpanKind(SpanKind.SERVER)
                         .setAttribute("http.request.method", request.getMethod())
                         .setAttribute("url.path", uri != null ? uri : "/")

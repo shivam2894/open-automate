@@ -165,9 +165,29 @@ public class RemoteExecutionRunner {
         if (context != null) {
             context.setExecutionThread(Thread.currentThread());
         }
+        String traceparent = pkg != null ? pkg.getTraceparent() : null;
+        String prevTraceId = org.slf4j.MDC.get("trace_id");
+        String prevSpanId = org.slf4j.MDC.get("span_id");
+        String prevExecId = org.slf4j.MDC.get("executionId");
+        String traceId = com.openautomate.telemetry.W3cTraceContext.extractTraceId(traceparent);
+        String spanId = com.openautomate.telemetry.W3cTraceContext.extractSpanId(traceparent);
+        if (traceId != null) {
+            org.slf4j.MDC.put("trace_id", traceId);
+        }
+        if (spanId != null) {
+            org.slf4j.MDC.put("span_id", spanId);
+        }
+        if (pkg != null && pkg.getExecutionId() != null) {
+            org.slf4j.MDC.put("executionId", pkg.getExecutionId());
+        }
+        com.openautomate.worker.net.WorkerControlPlaneClient.setActiveTraceparent(traceparent);
         try {
             executeAssignmentInternal(pkg, context);
         } finally {
+            com.openautomate.worker.net.WorkerControlPlaneClient.clearActiveTraceparent();
+            if (prevTraceId == null) org.slf4j.MDC.remove("trace_id"); else org.slf4j.MDC.put("trace_id", prevTraceId);
+            if (prevSpanId == null) org.slf4j.MDC.remove("span_id"); else org.slf4j.MDC.put("span_id", prevSpanId);
+            if (prevExecId == null) org.slf4j.MDC.remove("executionId"); else org.slf4j.MDC.put("executionId", prevExecId);
             if (context != null) {
                 context.setExecutionThread(null);
             }
@@ -1151,7 +1171,7 @@ public class RemoteExecutionRunner {
             if (telemetryExportService != null) {
                 telemetryExportService.exportExecutionTraceAsync(
                         executionId, assignmentId, properties.getWorkerId(),
-                        finalStatus, startInstant, endInstant, duration, stepResults);
+                        finalStatus, startInstant, endInstant, duration, stepResults, pkg.getTraceparent());
             }
         } else {
             log.warn("Skipping completion submission for assignment [{}] because worker was fenced.", assignmentId);

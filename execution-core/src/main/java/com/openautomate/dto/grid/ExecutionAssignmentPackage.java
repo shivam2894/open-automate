@@ -23,6 +23,7 @@ public class ExecutionAssignmentPackage {
     private Instant leaseExpiresAt;
     private String artifactUploadToken;
     private int dataIterationIndex = 1;
+    private String traceparent;
 
     private ExecutionConfigurationDto executionConfiguration;
     private TestCasePayloadDto testCase;
@@ -87,6 +88,14 @@ public class ExecutionAssignmentPackage {
 
     public void setArtifactUploadToken(String artifactUploadToken) {
         this.artifactUploadToken = artifactUploadToken;
+    }
+
+    public String getTraceparent() {
+        return traceparent;
+    }
+
+    public void setTraceparent(String traceparent) {
+        this.traceparent = traceparent;
     }
 
     public int getDataIterationIndex() {
