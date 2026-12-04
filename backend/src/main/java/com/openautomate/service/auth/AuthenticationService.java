@@ -46,6 +46,7 @@ public class AuthenticationService {
     private final com.openautomate.security.ratelimit.DistributedRateLimiterService rateLimiterService;
     private final com.openautomate.security.ratelimit.DurableAccountLockoutService durableLockoutService;
     private final com.openautomate.security.session.SessionRevocationCacheService sessionRevocationCacheService;
+    private final com.openautomate.security.BrowserCookiePolicy browserCookiePolicy;
     private final SecurityContextRepository securityContextRepository = new HttpSessionSecurityContextRepository();
 
     @org.springframework.beans.factory.annotation.Value("${openautomate.security.trusted-proxies:127.0.0.1,::1}")
@@ -58,7 +59,8 @@ public class AuthenticationService {
                                  LoginAttemptService loginAttemptService,
                                  @org.springframework.beans.factory.annotation.Autowired(required = false) com.openautomate.security.ratelimit.DistributedRateLimiterService rateLimiterService,
                                  @org.springframework.beans.factory.annotation.Autowired(required = false) com.openautomate.security.ratelimit.DurableAccountLockoutService durableLockoutService,
-                                 @org.springframework.beans.factory.annotation.Autowired(required = false) com.openautomate.security.session.SessionRevocationCacheService sessionRevocationCacheService) {
+                                 @org.springframework.beans.factory.annotation.Autowired(required = false) com.openautomate.security.session.SessionRevocationCacheService sessionRevocationCacheService,
+                                 @org.springframework.beans.factory.annotation.Autowired(required = false) com.openautomate.security.BrowserCookiePolicy browserCookiePolicy) {
         this.userRepository = userRepository;
         this.auditService = auditService;
         this.passwordEncoder = passwordEncoder;
@@ -66,13 +68,24 @@ public class AuthenticationService {
         this.rateLimiterService = rateLimiterService;
         this.durableLockoutService = durableLockoutService;
         this.sessionRevocationCacheService = sessionRevocationCacheService;
+        this.browserCookiePolicy = browserCookiePolicy;
+    }
+
+    public AuthenticationService(UserJpaRepository userRepository,
+                                 SecurityAuditService auditService,
+                                 PasswordEncoder passwordEncoder,
+                                 LoginAttemptService loginAttemptService,
+                                 com.openautomate.security.ratelimit.DistributedRateLimiterService rateLimiterService,
+                                 com.openautomate.security.ratelimit.DurableAccountLockoutService durableLockoutService,
+                                 com.openautomate.security.session.SessionRevocationCacheService sessionRevocationCacheService) {
+        this(userRepository, auditService, passwordEncoder, loginAttemptService, rateLimiterService, durableLockoutService, sessionRevocationCacheService, null);
     }
 
     public AuthenticationService(UserJpaRepository userRepository,
                                  SecurityAuditService auditService,
                                  PasswordEncoder passwordEncoder,
                                  LoginAttemptService loginAttemptService) {
-        this(userRepository, auditService, passwordEncoder, loginAttemptService, null, null, null);
+        this(userRepository, auditService, passwordEncoder, loginAttemptService, null, null, null, null);
     }
 
     @Transactional
@@ -209,12 +222,14 @@ public class AuthenticationService {
         }
         SecurityContextHolder.clearContext();
 
-        // Expire session cookie
-        Cookie cookie = new Cookie("JSESSIONID", null);
-        cookie.setPath("/");
-        cookie.setHttpOnly(true);
-        cookie.setMaxAge(0);
-        httpResponse.addCookie(cookie);
+        // Expire session and CSRF cookies with matching Path, HttpOnly, Secure, and SameSite attributes
+        com.openautomate.security.BrowserCookiePolicy policy = browserCookiePolicy != null
+                ? browserCookiePolicy
+                : new com.openautomate.security.BrowserCookiePolicy(false, "lax");
+        httpResponse.addHeader(org.springframework.http.HttpHeaders.SET_COOKIE,
+                policy.expireSessionCookie().toString());
+        httpResponse.addHeader(org.springframework.http.HttpHeaders.SET_COOKIE,
+                policy.expireCsrfCookie().toString());
     }
 
     @Transactional(readOnly = true)

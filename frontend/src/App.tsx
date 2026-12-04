@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { Suspense } from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import { ProtectedRoute } from './components/auth/ProtectedRoute';
@@ -22,6 +22,8 @@ import { RabbitMqConsolePage } from './pages/admin/RabbitMqConsolePage';
 import { PortainerConsolePage } from './pages/admin/PortainerConsolePage';
 import { AdminRoute } from './components/auth/AdminRoute';
 import { DevAdminRoute } from './components/auth/DevAdminRoute';
+
+const ArchitectureGuidePage = React.lazy(() => import('./pages/admin/ArchitectureGuidePage'));
 
 export const App: React.FC = () => {
   return (
@@ -52,6 +54,20 @@ export const App: React.FC = () => {
                 <Route path="admin/grafana" element={<GrafanaConsolePage />} />
                 <Route path="admin/rabbitmq" element={<RabbitMqConsolePage />} />
                 <Route path="admin/portainer" element={<PortainerConsolePage />} />
+                <Route
+                  path="admin/architecture"
+                  element={
+                    <Suspense
+                      fallback={
+                        <div className="p-6 text-xs font-mono text-muted-foreground">
+                          Loading Architecture Guide...
+                        </div>
+                      }
+                    >
+                      <ArchitectureGuidePage />
+                    </Suspense>
+                  }
+                />
               </Route>
               <Route path="*" element={<Navigate to="/" replace />} />
             </Route>

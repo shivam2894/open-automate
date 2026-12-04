@@ -200,7 +200,9 @@ public class ActiveExecutionHeartbeatSweeper {
                                 // Sync terminal state into Redis snapshot so subsequent sweeps use Redis fast-path
                                 int nextWatermark = Math.max(
                                         (int) Math.min(Integer.MAX_VALUE, latestSeq),
-                                        snapshotOpt.map(ExecutionProgressSnapshotDto::getSequenceWatermark).orElse(0)
+                                        snapshotOpt.map(ExecutionProgressSnapshotDto::getSequenceWatermark)
+                                                .map(v -> (int) Math.min(Integer.MAX_VALUE, v))
+                                                .orElse(0)
                                 );
                                 snapshotService.updateSnapshot(new ExecutionProgressSnapshotDto(
                                         executionId,

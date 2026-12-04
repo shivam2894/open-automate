@@ -64,6 +64,12 @@ public class SecurityConfig {
     @Value("${management.server.port:-1}")
     private int managementServerPort;
 
+    @Value("${server.servlet.session.cookie.secure:false}")
+    private boolean sessionCookieSecure;
+
+    @Value("${server.servlet.session.cookie.same-site:lax}")
+    private String sessionCookieSameSite;
+
     private final CustomUserDetailsService userDetailsService;
     private final JsonAuthenticationEntryPoint authenticationEntryPoint;
     private final JsonAccessDeniedHandler accessDeniedHandler;
@@ -123,6 +129,10 @@ public class SecurityConfig {
         CookieCsrfTokenRepository csrfTokenRepository = CookieCsrfTokenRepository.withHttpOnlyFalse();
         csrfTokenRepository.setHeaderName("X-XSRF-TOKEN");
         csrfTokenRepository.setCookieName("XSRF-TOKEN");
+        csrfTokenRepository.setCookieCustomizer(builder -> builder
+                .path("/")
+                .secure(sessionCookieSecure)
+                .sameSite(sessionCookieSameSite));
 
         http
                 .cors(Customizer.withDefaults())

@@ -26,16 +26,26 @@ public class AuthController {
 
     private final AuthenticationService authenticationService;
     private final DevAdminBootstrapService devAdminBootstrapService;
+    private final com.openautomate.security.BrowserCookiePolicy browserCookiePolicy;
 
     public AuthController(AuthenticationService authenticationService) {
-        this(authenticationService, null);
+        this(authenticationService, null, null);
+    }
+
+    public AuthController(AuthenticationService authenticationService,
+                          DevAdminBootstrapService devAdminBootstrapService) {
+        this(authenticationService, devAdminBootstrapService, null);
     }
 
     @Autowired
     public AuthController(AuthenticationService authenticationService,
-                          @Autowired(required = false) DevAdminBootstrapService devAdminBootstrapService) {
+                          @Autowired(required = false) DevAdminBootstrapService devAdminBootstrapService,
+                          @Autowired(required = false) com.openautomate.security.BrowserCookiePolicy browserCookiePolicy) {
         this.authenticationService = authenticationService;
         this.devAdminBootstrapService = devAdminBootstrapService;
+        this.browserCookiePolicy = browserCookiePolicy != null
+                ? browserCookiePolicy
+                : new com.openautomate.security.BrowserCookiePolicy(false, "lax");
     }
 
     public record BootstrapDevAdminRequest(
@@ -57,11 +67,9 @@ public class AuthController {
         String token = csrfToken != null ? csrfToken.getToken() : "";
         String param = csrfToken != null ? csrfToken.getParameterName() : "_csrf";
 
-        // Explicitly write XSRF-TOKEN cookie so client gets cookie regardless of deferred loading
-        jakarta.servlet.http.Cookie cookie = new jakarta.servlet.http.Cookie("XSRF-TOKEN", token);
-        cookie.setPath("/");
-        cookie.setHttpOnly(false);
-        response.addCookie(cookie);
+        // Explicitly write XSRF-TOKEN cookie using centralized Secure/SameSite/Path policy
+        response.addHeader(org.springframework.http.HttpHeaders.SET_COOKIE,
+                browserCookiePolicy.buildCsrfCookie(token).toString());
 
         return ResponseEntity.ok(new CsrfTokenResponseDto(token, "X-XSRF-TOKEN", param));
     }

@@ -1,0 +1,11 @@
+# STAGE-9 — Findings and Open Gaps
+
+All findings below were verified against repository sources and documented accurately in Stage 9 without altering production monitoring/logging configuration:
+
+1. **Log4j2 / OTLP / Alloy Secret Redaction Not Implemented (`HIGH`, open):** `openautomate-log-template.json`, `log4j2-spring.xml`, `OtlpTelemetryConfiguration.formatJsonLogBody`, `WorkerOtlpTelemetryConfiguration.buildJsonBody`, and `docker/observability/alloy/config.alloy` contain no secret/token redaction converters. `LoggingContext.sanitizeCorrelationId()` only sanitizes `correlationId` against CRLF injection.
+2. **Broken Distributed Trace Propagation Between Control Plane & Worker (`HIGH`, open):** No `W3CTraceContextPropagator` extraction in `OtlpTelemetryConfiguration`; `ExecutionAssignmentPackage` and `WorkerControlPlaneClient` do not propagate `traceparent`; `CloudEventsEnvelope.traceparent` has zero callers; Local `ExecutionService` has zero OTel span instrumentation; Worker `worker.execution` spans are disconnected root traces.
+3. **Worker MDC Never Populated (`HIGH`, open):** `WorkerOtlpTelemetryConfiguration` and `logback-spring.xml` read `trace_id`, `span_id`, `executionId`, and `correlationId` from MDC, but zero `MDC.put()` / `ThreadContext.put()` calls exist in `worker/src/main/java/`.
+4. **Worker Metrics Registered on `SimpleMeterRegistry` Only (`MEDIUM`, open):** `openautomate_worker_telemetry_drops_total` is not exported (no Worker Actuator/Prometheus endpoint or OTLP metrics exporter).
+5. **Redis Memory Mismatch (`HIGH`, partially-verified — Stage 8A.1):** Cache Redis (`2.00G`, `allkeys-lru`) and State Redis (`1.00G`, `noeviction` + AOF) exceed the `768 MiB` cgroup v2 `memory.max` enforced on the deployed VM; idle usage was low (`1.08M` / `1.49M`), leaving latent OOM risk under heavy growth.
+6. **Canonical Compose Omits `node-exporter` / `cAdvisor` & Inventory Timer (`MEDIUM`, open):** `docker/docker-compose.yml` expects host-level `node_exporter` (`:9100`), and no systemd `.timer` unit exists in `deployment/` to schedule `publish-host-inventory.sh`.
+7. **Alert Severity Count Clarification:** `alert_rules.yml` contains `20` rules total: `11` CRITICAL and `9` WARNING (Stage 0 baseline summary stated 12/8, whereas actual YAML inspection confirms 11 CRITICAL / 9 WARNING).

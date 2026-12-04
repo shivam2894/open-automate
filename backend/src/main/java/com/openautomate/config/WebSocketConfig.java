@@ -4,7 +4,10 @@ import com.openautomate.service.websocket.AuthoritativeStompSessionRevalidationT
 import com.openautomate.service.websocket.StompSecurityChannelInterceptor;
 import com.openautomate.service.websocket.StompSubscriptionChannelInterceptor;
 import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.env.Environment;
+import org.springframework.core.env.Profiles;
 import org.springframework.messaging.simp.config.ChannelRegistration;
 import org.springframework.messaging.simp.config.MessageBrokerRegistry;
 import org.springframework.web.socket.CloseStatus;
@@ -26,14 +29,20 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
     private final ObjectProvider<StompSubscriptionChannelInterceptor> subscriptionInterceptorProvider;
     private final ObjectProvider<StompSecurityChannelInterceptor> securityInterceptorProvider;
     private final ObjectProvider<AuthoritativeStompSessionRevalidationTask> revalidationTaskProvider;
+    private final String[] allowedOrigins;
 
     public WebSocketConfig(
             ObjectProvider<StompSubscriptionChannelInterceptor> subscriptionInterceptorProvider,
             ObjectProvider<StompSecurityChannelInterceptor> securityInterceptorProvider,
-            ObjectProvider<AuthoritativeStompSessionRevalidationTask> revalidationTaskProvider) {
+            ObjectProvider<AuthoritativeStompSessionRevalidationTask> revalidationTaskProvider,
+            Environment environment,
+            @Value("${openautomate.websocket.allowed-origins:${openautomate.cors.allowed-origins:}}") String configuredOrigins) {
         this.subscriptionInterceptorProvider = subscriptionInterceptorProvider;
         this.securityInterceptorProvider = securityInterceptorProvider;
         this.revalidationTaskProvider = revalidationTaskProvider;
+        boolean isProd = environment != null && environment.acceptsProfiles(Profiles.of("prod"));
+        this.allowedOrigins = WebSocketOriginPolicy.resolveAllowedOrigins(configuredOrigins, isProd)
+                .toArray(String[]::new);
     }
 
     @Override
@@ -46,10 +55,10 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
     @Override
     public void registerStompEndpoints(StompEndpointRegistry registry) {
         registry.addEndpoint("/ws/executions")
-                .setAllowedOriginPatterns("*")
+                .setAllowedOrigins(allowedOrigins)
                 .withSockJS();
         registry.addEndpoint("/ws/executions")
-                .setAllowedOriginPatterns("*");
+                .setAllowedOrigins(allowedOrigins);
     }
 
     @Override

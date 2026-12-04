@@ -127,6 +127,7 @@ export const AppLayout: React.FC = () => {
     '/admin/grafana',
     '/admin/rabbitmq',
     '/admin/portainer',
+    '/admin/architecture',
     '/admin/workers',
     '/admin/queues',
   ];
@@ -605,6 +606,23 @@ export const AppLayout: React.FC = () => {
                         />
                         <span>Docker Management</span>
                       </Link>
+
+                      <Link
+                        to="/admin/architecture"
+                        className={`w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
+                          location.pathname === '/admin/architecture'
+                            ? 'bg-primary/15 text-primary border border-primary/40 font-semibold shadow-sm'
+                            : 'text-muted-foreground hover:text-foreground hover:bg-surface-raised/60'
+                        }`}
+                        title="Explore system design, components, execution flows, and engineering decisions."
+                      >
+                        <Compass
+                          className={`w-3.5 h-3.5 shrink-0 ${
+                            location.pathname === '/admin/architecture' ? 'text-primary' : 'text-muted-foreground'
+                          }`}
+                        />
+                        <span>Architecture Guide</span>
+                      </Link>
                     </div>
                   )}
                 </div>
@@ -852,6 +870,8 @@ export const AppLayout: React.FC = () => {
                       ? 'RabbitMQ Console'
                       : location.pathname.includes('/admin/portainer')
                       ? 'Docker Management'
+                      : location.pathname.includes('/admin/architecture')
+                      ? 'Architecture Guide'
                       : 'User Directory'}
                   </span>
                 </>
@@ -1159,6 +1179,18 @@ export const AppLayout: React.FC = () => {
                                   <span>Docker Management</span>
                                 </div>
                                 <span className="text-[10px] font-mono text-muted-foreground/60 group-hover:text-muted-foreground">Fleet</span>
+                              </Link>
+                              <Link
+                                to="/admin/architecture"
+                                onClick={() => setIsUserMenuOpen(false)}
+                                className="flex items-center justify-between px-2.5 py-2 rounded-xl text-xs text-muted-foreground hover:text-foreground hover:bg-surface-raised/80 transition-colors group"
+                                title="Explore system design, components, execution flows, and engineering decisions."
+                              >
+                                <div className="flex items-center gap-2.5">
+                                  <Compass className="w-4 h-4 text-muted-foreground group-hover:text-primary transition-colors" />
+                                  <span>Architecture Guide</span>
+                                </div>
+                                <span className="text-[10px] font-mono text-muted-foreground/60 group-hover:text-muted-foreground">Engineering</span>
                               </Link>
                             </>
                           )}

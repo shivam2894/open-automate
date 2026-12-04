@@ -1,0 +1,98 @@
+import React from 'react';
+import type { TraceBoundary, TraceConfiguration } from '../../../../data/architecture-guide';
+import { SourceRefList } from '../SourceRefList';
+
+interface DistributedTracingExplorerProps {
+  configs: readonly TraceConfiguration[];
+  boundaries: readonly TraceBoundary[];
+  onOpenStage?: (tab: 'explorer' | 'features' | 'flows' | 'engine' | 'storage' | 'security' | 'config', sub?: string, itemId?: string) => void;
+}
+
+export const DistributedTracingExplorer: React.FC<DistributedTracingExplorerProps> = ({
+  configs,
+  boundaries,
+  onOpenStage,
+}) => {
+  return (
+    <div className="space-y-4" data-testid="stage9-tracing-explorer">
+      <div className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 text-xs text-amber-200">
+        <strong>Partial Tracing Coverage:</strong> Control Plane &amp; Worker use raw OpenTelemetry
+        Java SDK (no Micrometer Tracing). W3C <code>traceparent</code> is NOT propagated across
+        HTTP ingress, Worker polling, or RabbitMQ envelopes; Worker execution spans are emitted
+        retroactively as disconnected root traces.
+      </div>
+
+      {/* Identifier Distinction */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+        {[
+          { label: 'Trace ID (OTel)', desc: '128-bit OTel root span ID per isolated Control Plane HTTP request or retroactive Worker execution.' },
+          { label: 'Span ID (OTel)', desc: '64-bit span ID for an HTTP SERVER span or worker.step.<ACTION> child span.' },
+          { label: 'Execution ID', desc: 'Domain UUID identifying a test execution across Control Plane DB, Worker HTTPS, Redis Pub/Sub, and STOMP.' },
+          { label: 'Correlation ID', desc: 'X-Correlation-ID / LoggingContext ThreadContext token propagated across Control Plane async tasks (absent in Worker MDC).' },
+        ].map((item) => (
+          <div key={item.label} className="rounded-xl border border-slate-800 bg-slate-900/60 p-3">
+            <div className="text-xs font-semibold text-sky-300">{item.label}</div>
+            <p className="mt-1 text-[11px] text-slate-300">{item.desc}</p>
+          </div>
+        ))}
+      </div>
+
+      {/* SDK Configurations */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        {configs.map((cfg) => (
+          <div key={cfg.id} className="rounded-xl border border-slate-800 bg-slate-900/70 p-4 space-y-2">
+            <div className="flex items-center justify-between">
+              <h2 className="text-sm font-semibold text-slate-100">{cfg.component}</h2>
+              <span className="rounded bg-slate-800 px-2 py-0.5 text-[10px] font-mono text-emerald-300">
+                {cfg.evidenceStatus}
+              </span>
+            </div>
+            <div className="text-xs text-slate-300"><strong>SDK:</strong> {cfg.sdk}</div>
+            <div className="text-xs text-slate-300"><strong>Endpoint Property:</strong> <code>{cfg.endpointProperty}</code></div>
+            <div className="text-xs text-slate-300"><strong>Fallback:</strong> {cfg.fallbackBehavior}</div>
+            <div className="text-xs text-slate-300"><strong>Batching:</strong> {cfg.batchConfig}</div>
+            <div className="text-xs text-slate-300"><strong>Sampling:</strong> {cfg.samplingNotes}</div>
+            {onOpenStage && (
+              <button
+                type="button"
+                onClick={() => onOpenStage('config', 'inventory', 'cfg-otel-endpoint')}
+                className="text-xs text-sky-400 hover:underline"
+              >
+                Inspect OTLP Endpoint Config →
+              </button>
+            )}
+            <SourceRefList refs={cfg.sourceFiles} />
+          </div>
+        ))}
+      </div>
+
+      {/* Service Boundaries */}
+      <div className="space-y-2">
+        <h2 className="text-sm font-semibold text-slate-100">Boundary Trace Propagation Matrix</h2>
+        {boundaries.map((b) => (
+          <div key={b.id} className="rounded-xl border border-slate-800 bg-slate-900/60 p-3.5 space-y-1.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-xs font-semibold text-slate-100">{b.boundary}</span>
+              <span
+                className={`rounded px-2 py-0.5 text-[10px] font-mono ${
+                  b.propagationStatus === 'missing'
+                    ? 'bg-rose-500/20 text-rose-300 border border-rose-500/40'
+                    : 'bg-amber-500/20 text-amber-300 border border-amber-500/40'
+                }`}
+              >
+                propagation: {b.propagationStatus}
+              </span>
+            </div>
+            <div className="text-xs text-slate-300">
+              <strong>Identifiers present:</strong> {b.identifiersPresent.join(', ')}
+            </div>
+            <div className="text-xs text-rose-200/90">
+              <strong>Verified Gap:</strong> {b.gaps}
+            </div>
+            <SourceRefList refs={b.sourceFiles} />
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+};

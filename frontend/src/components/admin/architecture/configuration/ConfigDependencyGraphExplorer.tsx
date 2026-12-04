@@ -1,0 +1,139 @@
+import React, { useMemo, useState } from 'react';
+import {
+  Background,
+  Controls,
+  MarkerType,
+  ReactFlow,
+  type Edge,
+  type Node,
+} from '@xyflow/react';
+import '@xyflow/react/dist/style.css';
+import { Network } from 'lucide-react';
+import type { ConfigurationEntry } from '../../../../data/architecture-guide';
+
+interface ConfigDependencyGraphExplorerProps {
+  entries: readonly ConfigurationEntry[];
+}
+
+export const ConfigDependencyGraphExplorer: React.FC<ConfigDependencyGraphExplorerProps> = ({
+  entries,
+}) => {
+  const [selectedId, setSelectedId] = useState<string>(entries[0]?.id ?? '');
+  const [showTextual, setShowTextual] = useState(false);
+
+  const selected = entries.find((e) => e.id === selectedId) ?? entries[0];
+
+  const { nodes, edges } = useMemo(() => {
+    if (!selected) return { nodes: [], edges: [] };
+    const upstream = selected.dependencies
+      .map((id) => entries.find((e) => e.id === id))
+      .filter((x): x is ConfigurationEntry => Boolean(x));
+    const downstream = entries.filter((e) => e.dependencies.includes(selected.id));
+
+    const n: Node[] = [];
+    const e: Edge[] = [];
+
+    upstream.forEach((u, idx) => {
+      n.push({
+        id: u.id,
+        position: { x: 40, y: idx * 100 },
+        data: { label: `Upstream: ${u.key}` },
+        style: { width: 240, borderRadius: 8, background: '#0f172a', color: '#cbd5e1', border: '1px solid #334155', fontSize: 11, padding: 8 },
+      });
+      e.push({
+        id: `${u.id}->${selected.id}`,
+        source: u.id,
+        target: selected.id,
+        markerEnd: { type: MarkerType.ArrowClosed, color: '#38bdf8' },
+        style: { stroke: '#38bdf8' },
+      });
+    });
+
+    n.push({
+      id: selected.id,
+      position: { x: 330, y: 80 },
+      data: { label: `${selected.key}\n(${selected.component})` },
+      style: { width: 270, borderRadius: 10, background: '#0c4a6e', color: '#f8fafc', border: '2px solid #38bdf8', fontSize: 11, whiteSpace: 'pre-line', padding: 10 },
+    });
+
+    downstream.forEach((d, idx) => {
+      n.push({
+        id: d.id,
+        position: { x: 660, y: idx * 100 },
+        data: { label: `Downstream: ${d.key}` },
+        style: { width: 240, borderRadius: 8, background: '#0f172a', color: '#a7f3d0', border: '1px solid #10b981', fontSize: 11, padding: 8 },
+      });
+      e.push({
+        id: `${selected.id}->${d.id}`,
+        source: selected.id,
+        target: d.id,
+        markerEnd: { type: MarkerType.ArrowClosed, color: '#10b981' },
+        style: { stroke: '#10b981' },
+      });
+    });
+
+    return { nodes: n, edges: e };
+  }, [entries, selected]);
+
+  return (
+    <div className="space-y-4" data-testid="stage8-dependency-graph">
+      <div className="rounded-xl border border-slate-700/80 bg-slate-900/70 p-4 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-2">
+          <Network className="h-4 w-4 text-emerald-400" />
+          <span className="text-sm font-semibold text-slate-100">
+            Configuration Dependency &amp; Impact Graph
+          </span>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <select
+            value={selectedId}
+            onChange={(e) => setSelectedId(e.target.value)}
+            aria-label="Select configuration for dependency graph"
+            className="rounded-lg border border-slate-700 bg-slate-950/80 px-3 py-1.5 text-xs text-slate-200"
+          >
+            {entries.map((e) => (
+              <option key={e.id} value={e.id}>
+                {e.key} ({e.productArea})
+              </option>
+            ))}
+          </select>
+          <button
+            type="button"
+            onClick={() => setShowTextual((v) => !v)}
+            className="rounded-lg border border-slate-700 bg-slate-800/70 px-3 py-1.5 text-xs text-slate-200 hover:bg-slate-800"
+          >
+            {showTextual ? 'Hide Textual Graph' : 'Textual Dependency Equivalent'}
+          </button>
+        </div>
+      </div>
+
+      <div className="h-[360px] rounded-xl border border-slate-700/80 bg-slate-950/90 overflow-hidden">
+        <ReactFlow nodes={nodes} edges={edges} fitView>
+          <Background color="#1e293b" gap={20} />
+          <Controls />
+        </ReactFlow>
+      </div>
+
+      {showTextual && selected && (
+        <div className="rounded-xl border border-slate-700/80 bg-slate-950/70 p-4 text-xs text-slate-300 space-y-1.5">
+          <div className="font-semibold text-slate-100">
+            Textual Dependency Summary — {selected.key}
+          </div>
+          <div>
+            Upstream Dependencies:{' '}
+            <span className="font-mono text-sky-300">
+              {selected.dependencies.length > 0 ? selected.dependencies.join(', ') : 'None'}
+            </span>
+          </div>
+          <div>
+            Consuming Component: <span className="font-mono">{selected.component}</span>
+          </div>
+          <div>
+            Restart/Rebuild Required:{' '}
+            <span className="font-mono">{selected.restartRequired ? 'Yes' : 'No'}</span>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};

@@ -1,41 +1,30 @@
-import React, { useState, useEffect } from 'react';
-import { Box, ExternalLink, Maximize2, Minimize2, RefreshCw, Loader2 } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { Box, ExternalLink, Loader2, Maximize2, Minimize2, RefreshCw } from 'lucide-react';
+import { authFetch } from '../../api/client';
 
 export const PortainerConsolePage: React.FC = () => {
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [iframeKey, setIframeKey] = useState(Date.now());
-  const [isAuthenticating, setIsAuthenticating] = useState(true);
+  const [isConnecting, setIsConnecting] = useState(true);
 
-  const authenticateAndLoad = async () => {
-    setIsAuthenticating(true);
+  const establishSsoSession = async () => {
+    setIsConnecting(true);
     try {
-      // Auto-authenticate dev_admin session with Portainer API to establish auth cookie/token
-      const resp = await fetch('/portainer/api/auth', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ Username: 'dev_admin', Password: 'OpenAutomate@Portainer2026' }),
-      });
-      if (!resp.ok) {
-        await fetch('/portainer/api/auth', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ Username: 'admin', Password: 'OpenAutomate@Portainer2026' }),
-        });
-      }
-    } catch (e) {
-      console.warn('Portainer auto-login warning:', e);
+      await authFetch('/api/v1/admin/portainer/session', { method: 'POST' });
+    } catch {
+      // Fall back to loading Portainer iframe directly if SSO broker is unavailable
     } finally {
-      setIsAuthenticating(false);
+      setIsConnecting(false);
       setIframeKey(Date.now());
     }
   };
 
   useEffect(() => {
-    authenticateAndLoad();
+    void establishSsoSession();
   }, []);
 
   const handleReload = () => {
-    authenticateAndLoad();
+    void establishSsoSession();
   };
 
   return (
@@ -78,20 +67,21 @@ export const PortainerConsolePage: React.FC = () => {
       </div>
 
       <div className="rounded-xl border border-border bg-surface overflow-hidden shadow-sm h-[750px] relative">
-        {isAuthenticating && (
-          <div className="absolute inset-0 bg-surface/90 backdrop-blur-sm z-10 flex flex-col items-center justify-center gap-3">
+        {isConnecting ? (
+          <div className="absolute inset-0 bg-surface/90 z-10 flex flex-col items-center justify-center gap-3">
             <Loader2 className="w-8 h-8 text-sky-400 animate-spin" />
             <p className="text-sm font-medium text-foreground">
-              Authenticating dev_admin session with Portainer fleet manager...
+              Establishing Dev Admin Portainer session...
             </p>
           </div>
+        ) : (
+          <iframe
+            key={iframeKey}
+            src="/portainer/#!/1/docker/containers"
+            title="Portainer Docker Fleet Management"
+            className="w-full h-full border-0"
+          />
         )}
-        <iframe
-          key={iframeKey}
-          src="/portainer/#!/1/docker/containers"
-          title="Portainer Docker Fleet Management"
-          className="w-full h-full border-0"
-        />
       </div>
     </div>
   );

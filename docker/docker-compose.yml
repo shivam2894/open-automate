@@ -273,9 +273,12 @@ services:
       OPENAUTOMATE_RELEASE_ID: ${RELEASE_ID:-unreleased}
       OPENAUTOMATE_LOKI_URL: http://openautomate-loki:3100
       OPENAUTOMATE_RABBITMQ_MANAGEMENT_URL: http://openautomate-rabbitmq:15672/rabbitmq/api/queues
+      OPENAUTOMATE_PORTAINER_URL: http://openautomate-portainer:9000
+      OPENAUTOMATE_PORTAINER_PASSWORD_FILE: /etc/portainer/admin_pass
     volumes:
       - projects-data:/data/open-automate/projects:rw,z
       - artifacts-data:/data/open-automate/artifacts:rw,z
+      - /data/open-automate/portainer/admin_pass:/etc/portainer/admin_pass:ro
     networks:
       frontend-net:
         ipv4_address: 172.20.0.3
@@ -616,8 +619,8 @@ services:
 
   # ----------------------------------------------------------------------------
   # 8. Redis Cache (allkeys-lru, Non-Persistent, Port 6379)
-  # Reconciliation: Container limit raised from Phase 09 §6 1280M -> 2560M so
-  #                 docker/redis-cache.conf maxmemory 2048mb cannot cause OOM kill.
+  # Note: Container deploy.resources.limits.memory is 768M while
+  #       docker/redis-cache.conf sets maxmemory 2048mb (see Stage 8A.1 audit).
   # ----------------------------------------------------------------------------
   openautomate-redis-cache:
     image: redis:7.2-alpine
