@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { BookOpen, ChevronDown, ChevronRight, Code2, Compass, Layers, ShieldCheck, Wrench } from 'lucide-react';
 import { GlossaryTerm } from './GlossaryTerm';
-import { SectionOfficialDocsBar } from './OfficialDocsPrimitives';
+import { PrerequisitesPanel } from './OfficialDocsPrimitives';
 
 export type GuideEvidenceStatus =
   | 'VERIFIED'
@@ -87,6 +87,8 @@ export const PlainLanguageExplainer: React.FC<PlainLanguageExplainerProps> = ({
         </button>
       </div>
 
+      <PrerequisitesPanel sectionTabId={guide.sectionTabId} />
+
       <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
         <div className="rounded-xl border border-border/70 bg-card/70 p-3.5 space-y-1">
           <p className="font-semibold text-foreground">Why OpenAutomate needs this</p>
@@ -108,8 +110,6 @@ export const PlainLanguageExplainer: React.FC<PlainLanguageExplainerProps> = ({
           ))}
         </div>
       )}
-
-      <SectionOfficialDocsBar sectionTabId={guide.sectionTabId} />
 
       {deepDiveOpen && (
         <div className="space-y-4 border-t border-border/70 pt-4 text-xs">
