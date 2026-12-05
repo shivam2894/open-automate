@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import {
   Background,
+  BackgroundVariant,
   Controls,
   MarkerType,
   ReactFlow,
@@ -10,6 +11,12 @@ import {
   type Node,
   type NodeMouseHandler,
 } from '@xyflow/react';
+import {
+  DarkMiniMap,
+  SMART_EDGE_TYPES,
+  enhanceSmartEdges,
+  useDraggableFlowState,
+} from '../shared/SmartFlowPrimitives';
 import '@xyflow/react/dist/style.css';
 import { ListTree, Network, RotateCcw } from 'lucide-react';
 import {
@@ -135,13 +142,18 @@ const PerformanceArchitectureGraphInner: React.FC<PerformanceArchitectureGraphPr
     [activeId]
   );
 
-  const nodes: Node<PerfNodeData>[] = useMemo(
+  const computedNodes: Node<PerfNodeData>[] = useMemo(
     () =>
       PERFORMANCE_COMPONENTS.map((comp) => {
         const isSelected = comp.id === activeId;
+        const basePos = POSITIONS[comp.id] ?? { x: 0, y: 0 };
         return {
           id: comp.id,
-          position: POSITIONS[comp.id] ?? { x: 0, y: 0 },
+          draggable: true,
+          position: {
+            x: Math.round(basePos.x * 1.42),
+            y: Math.round(basePos.y * 1.32),
+          },
           data: { component: comp, label: comp.name },
           style: {
             background: isSelected ? 'rgba(16, 185, 129, 0.16)' : 'rgba(15, 23, 42, 0.92)',
@@ -149,7 +161,8 @@ const PerformanceArchitectureGraphInner: React.FC<PerformanceArchitectureGraphPr
             border: isSelected ? '2px solid #10b981' : '1.5px solid #06b6d4',
             borderRadius: 10,
             padding: '10px 12px',
-            width: 225,
+            cursor: 'grab',
+            width: 240,
             fontSize: 11,
             fontWeight: 600,
           },
@@ -158,23 +171,25 @@ const PerformanceArchitectureGraphInner: React.FC<PerformanceArchitectureGraphPr
     [activeId]
   );
 
-  const edges: Edge[] = useMemo(
+  const computedEdges: Edge[] = useMemo(
     () =>
-      VERIFIED_PERF_EDGES.map((e) => ({
-        id: e.id,
-        source: e.source,
-        target: e.target,
-        type: 'smoothstep',
-        label: e.label.length > 30 ? `${e.label.slice(0, 29)}…` : e.label,
-        labelStyle: { fill: '#e2e8f0', fontSize: 10, fontWeight: 500 },
-        labelBgStyle: { fill: 'rgba(15, 23, 42, 0.92)' },
-        labelBgPadding: [6, 3] as [number, number],
-        labelBgBorderRadius: 4,
-        markerEnd: { type: MarkerType.ArrowClosed, color: e.color },
-        style: { stroke: e.color, strokeWidth: 1.6 },
-      })),
+      enhanceSmartEdges(
+        VERIFIED_PERF_EDGES.map((e) => ({
+          id: e.id,
+          source: e.source,
+          target: e.target,
+          label: e.label,
+          markerEnd: { type: MarkerType.ArrowClosed, color: e.color },
+          style: { stroke: e.color, strokeWidth: 1.7 },
+          data: { fullLabel: e.label },
+        })),
+        { pathStyle: 'smoothstep' }
+      ),
     []
   );
+
+  const { nodes, edges, onNodesChange, onEdgesChange, resetPositions } =
+    useDraggableFlowState(computedNodes, computedEdges, 'perf-arch');
 
   const handleNodeClick: NodeMouseHandler = (_evt, node) => {
     setLocalSelectedId(node.id);
@@ -193,7 +208,10 @@ const PerformanceArchitectureGraphInner: React.FC<PerformanceArchitectureGraphPr
         <div className="flex flex-wrap gap-2">
           <button
             type="button"
-            onClick={() => fitView({ padding: 0.2 })}
+            onClick={() => {
+              resetPositions();
+              window.setTimeout(() => fitView({ padding: 0.2 }), 30);
+            }}
             className="inline-flex items-center gap-1 rounded-lg border border-border bg-surface-elevated px-2.5 py-1.5 font-mono text-[11px] text-foreground hover:border-emerald/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald/70"
           >
             <RotateCcw className="h-3 w-3 text-emerald" aria-hidden="true" />
@@ -219,12 +237,17 @@ const PerformanceArchitectureGraphInner: React.FC<PerformanceArchitectureGraphPr
           <ReactFlow
             nodes={nodes}
             edges={edges}
+            edgeTypes={SMART_EDGE_TYPES}
+            onNodesChange={onNodesChange}
+            onEdgesChange={onEdgesChange}
             onNodeClick={handleNodeClick}
             fitView
-            nodesDraggable={false}
+            nodesDraggable
+            proOptions={{ hideAttribution: true }}
           >
-            <Background color="#334155" gap={18} />
-            <Controls showInteractive={false} />
+            <Background variant={BackgroundVariant.Dots} color="#334155" gap={22} size={1.2} />
+            <Controls showInteractive />
+            <DarkMiniMap />
           </ReactFlow>
         </div>
 

@@ -1,12 +1,19 @@
 import React, { useMemo, useState } from 'react';
 import {
   Background,
+  BackgroundVariant,
   Controls,
   MarkerType,
   ReactFlow,
   type Edge,
   type Node,
 } from '@xyflow/react';
+import {
+  DarkMiniMap,
+  SMART_EDGE_TYPES,
+  enhanceSmartEdges,
+  useDraggableFlowState,
+} from '../shared/SmartFlowPrimitives';
 import '@xyflow/react/dist/style.css';
 import { Network } from 'lucide-react';
 import type { ConfigurationEntry } from '../../../../data/architecture-guide';
@@ -23,7 +30,7 @@ export const ConfigDependencyGraphExplorer: React.FC<ConfigDependencyGraphExplor
 
   const selected = entries.find((e) => e.id === selectedId) ?? entries[0];
 
-  const { nodes, edges } = useMemo(() => {
+  const { nodes: computedNodes, edges: computedEdges } = useMemo(() => {
     if (!selected) return { nodes: [], edges: [] };
     const upstream = selected.dependencies
       .map((id) => entries.find((e) => e.id === id))
@@ -36,9 +43,10 @@ export const ConfigDependencyGraphExplorer: React.FC<ConfigDependencyGraphExplor
     upstream.forEach((u, idx) => {
       n.push({
         id: u.id,
-        position: { x: 40, y: idx * 100 },
+        draggable: true,
+        position: { x: 40, y: idx * 120 },
         data: { label: `Upstream: ${u.key}` },
-        style: { width: 240, borderRadius: 8, background: '#0f172a', color: '#cbd5e1', border: '1px solid #334155', fontSize: 11, padding: 8 },
+        style: { width: 260, borderRadius: 8, cursor: 'grab', background: '#0f172a', color: '#cbd5e1', border: '1px solid #334155', fontSize: 11, padding: 10 },
       });
       e.push({
         id: `${u.id}->${selected.id}`,
@@ -51,17 +59,19 @@ export const ConfigDependencyGraphExplorer: React.FC<ConfigDependencyGraphExplor
 
     n.push({
       id: selected.id,
-      position: { x: 330, y: 80 },
+      draggable: true,
+      position: { x: 390, y: 80 },
       data: { label: `${selected.key}\n(${selected.component})` },
-      style: { width: 270, borderRadius: 10, background: '#0c4a6e', color: '#f8fafc', border: '2px solid #38bdf8', fontSize: 11, whiteSpace: 'pre-line', padding: 10 },
+      style: { width: 290, borderRadius: 10, cursor: 'grab', background: '#0c4a6e', color: '#f8fafc', border: '2px solid #38bdf8', fontSize: 11, whiteSpace: 'pre-line', padding: 12 },
     });
 
     downstream.forEach((d, idx) => {
       n.push({
         id: d.id,
-        position: { x: 660, y: idx * 100 },
+        draggable: true,
+        position: { x: 760, y: idx * 120 },
         data: { label: `Downstream: ${d.key}` },
-        style: { width: 240, borderRadius: 8, background: '#0f172a', color: '#a7f3d0', border: '1px solid #10b981', fontSize: 11, padding: 8 },
+        style: { width: 260, borderRadius: 8, cursor: 'grab', background: '#0f172a', color: '#a7f3d0', border: '1px solid #10b981', fontSize: 11, padding: 10 },
       });
       e.push({
         id: `${selected.id}->${d.id}`,
@@ -72,8 +82,11 @@ export const ConfigDependencyGraphExplorer: React.FC<ConfigDependencyGraphExplor
       });
     });
 
-    return { nodes: n, edges: e };
+    return { nodes: n, edges: enhanceSmartEdges(e, { pathStyle: 'bezier' }) };
   }, [entries, selected]);
+
+  const { nodes, edges, onNodesChange, onEdgesChange } =
+    useDraggableFlowState(computedNodes, computedEdges, selectedId);
 
   return (
     <div className="space-y-4" data-testid="stage8-dependency-graph">
@@ -107,10 +120,20 @@ export const ConfigDependencyGraphExplorer: React.FC<ConfigDependencyGraphExplor
         </div>
       </div>
 
-      <div className="h-[360px] rounded-xl border border-slate-700/80 bg-slate-950/90 overflow-hidden">
-        <ReactFlow nodes={nodes} edges={edges} fitView>
-          <Background color="#1e293b" gap={20} />
-          <Controls />
+      <div className="h-[400px] rounded-xl border border-slate-700/80 bg-slate-950/90 overflow-hidden">
+        <ReactFlow
+          nodes={nodes}
+          edges={edges}
+          edgeTypes={SMART_EDGE_TYPES}
+          onNodesChange={onNodesChange}
+          onEdgesChange={onEdgesChange}
+          nodesDraggable
+          fitView
+          proOptions={{ hideAttribution: true }}
+        >
+          <Background variant={BackgroundVariant.Dots} color="#334155" gap={22} size={1.2} />
+          <Controls showInteractive />
+          <DarkMiniMap />
         </ReactFlow>
       </div>
 

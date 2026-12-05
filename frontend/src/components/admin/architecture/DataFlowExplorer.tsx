@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import {
   Background,
+  BackgroundVariant,
   Controls,
   Handle,
   MarkerType,
@@ -10,6 +11,12 @@ import {
   type Node,
   type NodeProps,
 } from '@xyflow/react';
+import {
+  DarkMiniMap,
+  SMART_EDGE_TYPES,
+  enhanceSmartEdges,
+  useDraggableFlowState,
+} from './shared/SmartFlowPrimitives';
 import {
   ArrowRight,
   Database,
@@ -102,12 +109,16 @@ export const DataFlowExplorer: React.FC<DataFlowExplorerProps> = ({
     (e) => e.id === selectedEdgeId
   );
 
-  const rfNodes: Node<FlowNodeData>[] = useMemo(
+  const computedNodes: Node<FlowNodeData>[] = useMemo(
     () =>
       activeFlow.nodes.map((n) => ({
         id: n.id,
         type: 'flowNode',
-        position: n.position,
+        draggable: true,
+        position: {
+          x: Math.round(n.position.x * 1.38),
+          y: Math.round(n.position.y * 1.32),
+        },
         data: {
           flowNode: n,
           isSelected: n.id === resolvedNodeId,
@@ -116,40 +127,39 @@ export const DataFlowExplorer: React.FC<DataFlowExplorerProps> = ({
     [activeFlow, resolvedNodeId]
   );
 
-  const rfEdges: Edge[] = useMemo(
+  const computedEdges: Edge[] = useMemo(
     () =>
-      activeFlow.edges.map((e) => {
-        const isHighlighted =
-          e.id === selectedEdgeId ||
-          e.fromNodeId === resolvedNodeId ||
-          e.toNodeId === resolvedNodeId;
-        return {
-          id: e.id,
-          source: e.fromNodeId,
-          target: e.toNodeId,
-          label: `${e.label} [${e.syncMode}]`,
-          animated: !reducedMotion && isHighlighted,
-          markerEnd: {
-            type: MarkerType.ArrowClosed,
-            color: isHighlighted ? '#38bdf8' : '#64748b',
-          },
-          style: {
-            stroke: isHighlighted ? '#38bdf8' : '#64748b',
-            strokeWidth: isHighlighted ? 2.2 : 1.4,
-          },
-          labelStyle: {
-            fill: '#e2e8f0',
-            fontSize: 10,
-            fontFamily: 'ui-monospace, monospace',
-          },
-          labelBgStyle: {
-            fill: '#0f172a',
-            fillOpacity: 0.9,
-          },
-        };
-      }),
+      enhanceSmartEdges(
+        activeFlow.edges.map((e) => {
+          const isHighlighted =
+            e.id === selectedEdgeId ||
+            e.fromNodeId === resolvedNodeId ||
+            e.toNodeId === resolvedNodeId;
+          const fullLabel = `${e.label} [${e.syncMode}]`;
+          return {
+            id: e.id,
+            source: e.fromNodeId,
+            target: e.toNodeId,
+            label: fullLabel,
+            animated: !reducedMotion && isHighlighted,
+            markerEnd: {
+              type: MarkerType.ArrowClosed,
+              color: isHighlighted ? '#38bdf8' : '#64748b',
+            },
+            style: {
+              stroke: isHighlighted ? '#38bdf8' : '#64748b',
+              strokeWidth: isHighlighted ? 2.2 : 1.5,
+            },
+            data: { fullLabel, isSelected: e.id === selectedEdgeId },
+          };
+        }),
+        { pathStyle: 'bezier' }
+      ),
     [activeFlow, selectedEdgeId, resolvedNodeId, reducedMotion]
   );
+
+  const { nodes: rfNodes, edges: rfEdges, onNodesChange, onEdgesChange } =
+    useDraggableFlowState(computedNodes, computedEdges, activeFlow.id);
 
   const levelSummary =
     learningLevel === 'understand'
@@ -246,8 +256,12 @@ export const DataFlowExplorer: React.FC<DataFlowExplorerProps> = ({
                 nodes={rfNodes}
                 edges={rfEdges}
                 nodeTypes={nodeTypes}
+                edgeTypes={SMART_EDGE_TYPES}
+                onNodesChange={onNodesChange}
+                onEdgesChange={onEdgesChange}
+                nodesDraggable
                 fitView
-                fitViewOptions={{ padding: 0.25 }}
+                fitViewOptions={{ padding: 0.2 }}
                 onNodeClick={(_, node) => {
                   setSelectedNodeId(node.id);
                   setSelectedEdgeId(null);
@@ -255,8 +269,9 @@ export const DataFlowExplorer: React.FC<DataFlowExplorerProps> = ({
                 onEdgeClick={(_, edge) => setSelectedEdgeId(edge.id)}
                 proOptions={{ hideAttribution: true }}
               >
-                <Background gap={18} size={1} color="#1e293b" />
-                <Controls showInteractive={false} />
+                <Background variant={BackgroundVariant.Dots} gap={22} size={1.2} color="#334155" />
+                <Controls showInteractive />
+                <DarkMiniMap />
               </ReactFlow>
             </div>
           )}

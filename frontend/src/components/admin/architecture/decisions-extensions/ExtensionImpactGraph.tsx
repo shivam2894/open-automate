@@ -1,6 +1,7 @@
 import React, { useCallback, useMemo, useRef, useState } from 'react';
 import {
   Background,
+  BackgroundVariant,
   Controls,
   Handle,
   Position,
@@ -10,6 +11,12 @@ import {
   type NodeProps,
   type ReactFlowInstance,
 } from '@xyflow/react';
+import {
+  DarkMiniMap,
+  SMART_EDGE_TYPES,
+  enhanceSmartEdges,
+  useDraggableFlowState,
+} from '../shared/SmartFlowPrimitives';
 import '@xyflow/react/dist/style.css';
 import { useReducedMotion } from 'framer-motion';
 import { ListTree, Maximize2, RotateCcw, Wrench } from 'lucide-react';
@@ -69,7 +76,7 @@ export const ExtensionImpactGraph: React.FC<ExtensionImpactGraphProps> = ({
   const rfRef = useRef<ReactFlowInstance<Node<ImpactNodeData>, Edge> | null>(null);
   const [showTextual, setShowTextual] = useState(false);
 
-  const { nodes, edges } = useMemo(() => {
+  const { nodes: computedNodes, edges: computedEdges } = useMemo(() => {
     const builtNodes: Node<ImpactNodeData>[] = [];
     const targetIds = Array.from(new Set(EXTENSION_IMPACT_EDGES.map((e) => e.to))).filter(
       (id) => !EXTENSION_PLAYBOOKS.some((p) => p.id === id)
@@ -79,7 +86,8 @@ export const ExtensionImpactGraph: React.FC<ExtensionImpactGraphProps> = ({
       builtNodes.push({
         id: pb.id,
         type: 'impactNode',
-        position: { x: 0, y: idx * 78 },
+        draggable: true,
+        position: { x: 0, y: idx * 105 },
         data: {
           label: pb.title.replace(/^\d+\.\s*/, ''),
           sublabel: pb.affectedModules.join(', '),
@@ -93,7 +101,8 @@ export const ExtensionImpactGraph: React.FC<ExtensionImpactGraphProps> = ({
       builtNodes.push({
         id: tid,
         type: 'impactNode',
-        position: { x: 580, y: idx * 115 + 40 },
+        draggable: true,
+        position: { x: 740, y: idx * 145 + 40 },
         data: {
           label: tid,
           sublabel: 'Target Architecture Component',
@@ -103,35 +112,44 @@ export const ExtensionImpactGraph: React.FC<ExtensionImpactGraphProps> = ({
       });
     });
 
-    const builtEdges: Edge[] = EXTENSION_IMPACT_EDGES.map((edge) => {
-      const styleCfg = EDGE_STYLE[edge.evidenceKind];
-      const isHighlighted = selectedPlaybookId === edge.from;
-      return {
-        id: edge.id,
-        source: edge.from,
-        target: edge.to,
-        label: `${edge.label} [${styleCfg.badge}]`,
-        animated: !shouldReduceMotion && isHighlighted,
-        style: {
-          stroke: styleCfg.stroke,
-          strokeDasharray: styleCfg.dash,
-          strokeWidth: isHighlighted ? 2.4 : 1.5,
-        },
-        labelStyle: { fill: '#cbd5e1', fontSize: 10 },
-        labelBgStyle: { fill: '#0f172a', fillOpacity: 0.85 },
-      };
-    });
+    const builtEdges: Edge[] = enhanceSmartEdges(
+      EXTENSION_IMPACT_EDGES.map((edge) => {
+        const styleCfg = EDGE_STYLE[edge.evidenceKind];
+        const isHighlighted = selectedPlaybookId === edge.from;
+        const fullLabel = `${edge.label} [${styleCfg.badge}]`;
+        return {
+          id: edge.id,
+          source: edge.from,
+          target: edge.to,
+          label: fullLabel,
+          animated: !shouldReduceMotion && isHighlighted,
+          style: {
+            stroke: styleCfg.stroke,
+            strokeDasharray: styleCfg.dash,
+            strokeWidth: isHighlighted ? 2.4 : 1.5,
+          },
+          data: { fullLabel, isSelected: isHighlighted },
+        };
+      }),
+      { pathStyle: 'bezier' }
+    );
 
     return { nodes: builtNodes, edges: builtEdges };
   }, [selectedPlaybookId, shouldReduceMotion]);
+
+  const { nodes, edges, onNodesChange, onEdgesChange, resetPositions } =
+    useDraggableFlowState(computedNodes, computedEdges, 'extension-impact');
 
   const handleFitView = useCallback(() => {
     rfRef.current?.fitView({ padding: 0.16, duration: shouldReduceMotion ? 0 : 220 });
   }, [shouldReduceMotion]);
 
   const handleReset = useCallback(() => {
-    rfRef.current?.setViewport({ x: 20, y: 20, zoom: 0.8 }, { duration: shouldReduceMotion ? 0 : 220 });
-  }, [shouldReduceMotion]);
+    resetPositions();
+    window.setTimeout(() => {
+      rfRef.current?.fitView({ padding: 0.16, duration: shouldReduceMotion ? 0 : 220 });
+    }, 30);
+  }, [resetPositions, shouldReduceMotion]);
 
   return (
     <section
@@ -215,11 +233,15 @@ export const ExtensionImpactGraph: React.FC<ExtensionImpactGraphProps> = ({
           </ul>
         </div>
       ) : (
-        <div className="h-[360px] w-full bg-background/60">
+        <div className="h-[460px] w-full bg-background/60">
           <ReactFlow
             nodes={nodes}
             edges={edges}
             nodeTypes={nodeTypes}
+            edgeTypes={SMART_EDGE_TYPES}
+            onNodesChange={onNodesChange}
+            onEdgesChange={onEdgesChange}
+            nodesDraggable
             onInit={(inst) => {
               rfRef.current = inst;
             }}
@@ -229,12 +251,13 @@ export const ExtensionImpactGraph: React.FC<ExtensionImpactGraphProps> = ({
             }}
             fitView
             fitViewOptions={{ padding: 0.16 }}
-            minZoom={0.35}
-            maxZoom={1.6}
+            minZoom={0.3}
+            maxZoom={1.8}
             proOptions={{ hideAttribution: true }}
           >
-            <Background gap={20} size={1} color="rgba(148, 163, 184, 0.14)" />
-            <Controls className="!bg-card !border-border !text-foreground" />
+            <Background variant={BackgroundVariant.Dots} gap={22} size={1.2} color="#334155" />
+            <Controls showInteractive className="!bg-card !border-border !text-foreground" />
+            <DarkMiniMap />
           </ReactFlow>
         </div>
       )}

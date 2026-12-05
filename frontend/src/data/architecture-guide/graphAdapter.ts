@@ -1,4 +1,5 @@
 import type { Edge, Node } from '@xyflow/react';
+import { enhanceSmartEdges } from '../../components/admin/architecture/shared/SmartFlowPrimitives';
 import type {
   ArchitectureComponent,
   DiagramGroup,
@@ -37,15 +38,21 @@ export function buildReactFlowGraph(
   const componentMap = new Map(components.map((c) => [c.id, c]));
   const relationshipMap = new Map(relationships.map((r) => [r.id, r]));
 
+  const SCALE_X = 1.48;
+  const SCALE_Y = 1.38;
+
   const groupNodes: Node<GroupNodeData>[] = view.groups.map((group) => ({
     id: `group-${group.id}`,
     type: 'architectureGroup',
-    position: group.position,
+    position: {
+      x: Math.round(group.position.x * SCALE_X),
+      y: Math.round(group.position.y * SCALE_Y),
+    },
     selectable: false,
     draggable: false,
     style: {
-      width: group.dimensions.width,
-      height: group.dimensions.height,
+      width: Math.round(group.dimensions.width * SCALE_X),
+      height: Math.round(group.dimensions.height * SCALE_Y),
       zIndex: 0,
     },
     data: { group },
@@ -58,7 +65,11 @@ export function buildReactFlowGraph(
     componentNodes.push({
       id: component.id,
       type: 'architectureNode',
-      position: placement.position,
+      draggable: true,
+      position: {
+        x: Math.round(placement.position.x * SCALE_X),
+        y: Math.round(placement.position.y * SCALE_Y),
+      },
       style: { zIndex: 10 },
       data: {
         component,
@@ -67,41 +78,31 @@ export function buildReactFlowGraph(
     });
   }
 
-  const edges: Edge<ArchitectureEdgeData>[] = [];
+  const rawEdges: Edge<ArchitectureEdgeData>[] = [];
   for (const relId of view.relationshipIds) {
     const relationship = relationshipMap.get(relId);
     if (!relationship) continue;
     const isSelected = selectedEdgeId === relationship.id;
-    edges.push({
+    rawEdges.push({
       id: relationship.id,
       source: relationship.fromComponentId,
       target: relationship.toComponentId,
-      label: relationship.mechanism.length > 34
-        ? `${relationship.mechanism.slice(0, 32)}…`
-        : relationship.mechanism,
+      label: relationship.mechanism,
       animated: relationship.syncMode === 'async',
       style: {
         stroke: isSelected ? '#10b981' : '#38bdf8',
-        strokeWidth: isSelected ? 2.5 : 1.5,
-      },
-      labelStyle: {
-        fill: '#cbd5e1',
-        fontSize: 10,
-        fontFamily: 'ui-monospace, monospace',
-      },
-      labelBgStyle: {
-        fill: '#0f172a',
-        fillOpacity: 0.9,
+        strokeWidth: isSelected ? 2.5 : 1.6,
       },
       data: {
         relationship,
         isSelected,
+        fullLabel: relationship.mechanism,
       },
     });
   }
 
   return {
     nodes: [...groupNodes, ...componentNodes],
-    edges,
+    edges: enhanceSmartEdges(rawEdges, { pathStyle: 'bezier' }),
   };
 }

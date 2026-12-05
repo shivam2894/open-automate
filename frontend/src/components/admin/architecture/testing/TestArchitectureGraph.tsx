@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import {
   Background,
+  BackgroundVariant,
   Controls,
   MarkerType,
   ReactFlow,
@@ -9,6 +10,12 @@ import {
   type Node,
   type NodeMouseHandler,
 } from '@xyflow/react';
+import {
+  DarkMiniMap,
+  SMART_EDGE_TYPES,
+  enhanceSmartEdges,
+  useDraggableFlowState,
+} from '../shared/SmartFlowPrimitives';
 import '@xyflow/react/dist/style.css';
 import { ListTree, Network } from 'lucide-react';
 import {
@@ -235,8 +242,22 @@ const TestArchitectureGraphInner: React.FC<TestArchitectureGraphProps> = ({
       });
     });
 
-    return { nodes: graphNodes, edges: graphEdges, nodeMap: map };
+    return {
+      nodes: graphNodes.map((n) => ({
+        ...n,
+        draggable: true,
+        position: {
+          x: Math.round(n.position.x * 1.38),
+          y: Math.round(n.position.y * 1.28),
+        },
+      })),
+      edges: enhanceSmartEdges(graphEdges, { pathStyle: 'bezier' }),
+      nodeMap: map,
+    };
   }, []);
+
+  const { nodes: rfNodes, edges: rfEdges, onNodesChange, onEdgesChange } =
+    useDraggableFlowState(nodes, edges, 'test-arch');
 
   const [localSelectedId, setLocalSelectedId] = useState<string>('surface-backend');
   const activeNodeId =
@@ -274,14 +295,19 @@ const TestArchitectureGraphInner: React.FC<TestArchitectureGraphProps> = ({
           aria-label="Interactive Test Architecture Graph"
         >
           <ReactFlow
-            nodes={nodes}
-            edges={edges}
+            nodes={rfNodes}
+            edges={rfEdges}
+            edgeTypes={SMART_EDGE_TYPES}
+            onNodesChange={onNodesChange}
+            onEdgesChange={onEdgesChange}
             onNodeClick={handleNodeClick}
             fitView
-            nodesDraggable={false}
+            nodesDraggable
+            proOptions={{ hideAttribution: true }}
           >
-            <Background color="#334155" gap={18} />
-            <Controls showInteractive={false} />
+            <Background variant={BackgroundVariant.Dots} color="#334155" gap={22} size={1.2} />
+            <Controls showInteractive />
+            <DarkMiniMap />
           </ReactFlow>
         </div>
 

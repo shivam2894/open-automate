@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Background,
+  BackgroundVariant,
   Controls,
   Handle,
   Position,
@@ -10,6 +11,11 @@ import {
   type NodeProps,
   type ReactFlowInstance,
 } from '@xyflow/react';
+import {
+  DarkMiniMap,
+  SMART_EDGE_TYPES,
+  useDraggableFlowState,
+} from './shared/SmartFlowPrimitives';
 import '@xyflow/react/dist/style.css';
 import {
   Activity,
@@ -68,27 +74,27 @@ const ArchitectureNodeRenderer: React.FC<NodeProps<Node<ArchitectureNodeData>>> 
 
   return (
     <div
-      className={`w-[215px] rounded-xl border px-3 py-2.5 shadow-md transition-colors ${
+      className={`w-[242px] cursor-grab active:cursor-grabbing rounded-xl border px-3.5 py-2.5 shadow-md transition-colors ${
         isSelected
           ? 'border-primary bg-card ring-2 ring-primary/40'
           : 'border-border bg-card hover:border-cyan/60'
       }`}
     >
-      <Handle type="target" position={Position.Left} className="!bg-cyan !w-2 !h-2" />
-      <div className="flex items-start gap-2">
-        <div className="p-1.5 rounded-lg bg-primary/10 border border-primary/25 text-primary shrink-0">
+      <Handle type="target" position={Position.Left} className="!bg-cyan !w-2.5 !h-2.5" />
+      <div className="flex items-start gap-2.5">
+        <div className="p-1.5 rounded-lg bg-primary/10 border border-primary/25 text-primary shrink-0 mt-0.5">
           <Icon className="w-3.5 h-3.5" aria-hidden="true" />
         </div>
         <div className="min-w-0">
-          <div className="text-xs font-semibold text-foreground leading-tight truncate">
+          <div className="text-xs font-semibold text-foreground leading-snug break-words">
             {component.displayName}
           </div>
-          <div className="text-[10px] font-mono text-muted-foreground truncate mt-0.5">
+          <div className="text-[10px] font-mono text-muted-foreground leading-tight mt-0.5">
             {component.kindLabel}
           </div>
         </div>
       </div>
-      <Handle type="source" position={Position.Right} className="!bg-primary !w-2 !h-2" />
+      <Handle type="source" position={Position.Right} className="!bg-primary !w-2.5 !h-2.5" />
     </div>
   );
 };
@@ -151,7 +157,7 @@ export const ArchitectureFlowCanvas: React.FC<ArchitectureFlowCanvasProps> = ({
     return () => mql.removeEventListener?.('change', handleChange);
   }, []);
 
-  const { nodes, edges } = useMemo(() => {
+  const { nodes: computedNodes, edges: computedEdges } = useMemo(() => {
     const graph = buildReactFlowGraph(
       view,
       components,
@@ -166,12 +172,25 @@ export const ArchitectureFlowCanvas: React.FC<ArchitectureFlowCanvasProps> = ({
     };
   }, [view, components, relationships, selectedComponentId, selectedRelationshipId, prefersReducedMotion]);
 
+  const { nodes, edges, onNodesChange, onEdgesChange, resetPositions } =
+    useDraggableFlowState(computedNodes, computedEdges, view.id);
+
   const handleFitView = useCallback(() => {
     rfInstance.current?.fitView({
-      padding: 0.16,
+      padding: 0.14,
       duration: prefersReducedMotion ? 0 : 200,
     });
   }, [prefersReducedMotion]);
+
+  const handleReset = useCallback(() => {
+    resetPositions();
+    window.setTimeout(() => {
+      rfInstance.current?.fitView({
+        padding: 0.14,
+        duration: prefersReducedMotion ? 0 : 200,
+      });
+    }, 30);
+  }, [resetPositions, prefersReducedMotion]);
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -225,7 +244,7 @@ export const ArchitectureFlowCanvas: React.FC<ArchitectureFlowCanvasProps> = ({
           </button>
           <button
             type="button"
-            onClick={handleFitView}
+            onClick={handleReset}
             className="inline-flex items-center gap-1 rounded-lg border border-border/80 bg-surface px-2.5 py-1 text-xs text-foreground hover:bg-surface-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary cursor-pointer"
           >
             <RotateCcw className="w-3 h-3" aria-hidden="true" />
@@ -245,7 +264,7 @@ export const ArchitectureFlowCanvas: React.FC<ArchitectureFlowCanvasProps> = ({
       </div>
 
       <div
-        className="h-[380px] sm:h-[520px] w-full rounded-xl border border-border/80 bg-background/80 overflow-hidden"
+        className="h-[460px] sm:h-[600px] w-full rounded-xl border border-border/80 bg-background/80 overflow-hidden"
         role="region"
         aria-label={`${view.title} interactive diagram`}
       >
@@ -253,18 +272,23 @@ export const ArchitectureFlowCanvas: React.FC<ArchitectureFlowCanvasProps> = ({
           nodes={nodes}
           edges={edges}
           nodeTypes={nodeTypes}
+          edgeTypes={SMART_EDGE_TYPES}
+          onNodesChange={onNodesChange}
+          onEdgesChange={onEdgesChange}
+          nodesDraggable
           onInit={(instance) => {
             rfInstance.current = instance;
           }}
           onNodeClick={handleNodeClick}
           onEdgeClick={handleEdgeClick}
           fitView
-          minZoom={0.35}
-          maxZoom={1.8}
+          minZoom={0.28}
+          maxZoom={2}
           proOptions={{ hideAttribution: true }}
         >
-          <Background color="rgba(148, 163, 184, 0.14)" gap={24} />
-          <Controls showInteractive={false} />
+          <Background variant={BackgroundVariant.Dots} color="rgba(148, 163, 184, 0.2)" gap={24} size={1.2} />
+          <Controls showInteractive />
+          <DarkMiniMap nodeColor={(n) => (n.type === 'architectureGroup' ? 'rgba(56, 189, 248, 0.2)' : '#38bdf8')} />
         </ReactFlow>
       </div>
     </div>

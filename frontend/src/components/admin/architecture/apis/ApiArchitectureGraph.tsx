@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Background,
+  BackgroundVariant,
   Controls,
   MarkerType,
   ReactFlow,
@@ -11,6 +12,11 @@ import {
   type Edge,
   type Node,
 } from '@xyflow/react';
+import {
+  DarkMiniMap,
+  SMART_EDGE_TYPES,
+  enhanceSmartEdges,
+} from '../shared/SmartFlowPrimitives';
 import '@xyflow/react/dist/style.css';
 import { ListTree, Maximize2, RotateCcw } from 'lucide-react';
 import {
@@ -201,10 +207,20 @@ const InnerGraph: React.FC<ApiArchitectureGraphProps> = ({
   const [textualMode, setTextualMode] = useState(false);
   const { fitView, setViewport } = useReactFlow();
 
-  const graph = useMemo(
-    () => (mode === 'overview' ? buildOverviewGraph(selectedId) : buildRabbitMqGraph(selectedId)),
-    [mode, selectedId]
-  );
+  const graph = useMemo(() => {
+    const raw = mode === 'overview' ? buildOverviewGraph(selectedId) : buildRabbitMqGraph(selectedId);
+    return {
+      nodes: raw.nodes.map((n) => ({
+        ...n,
+        draggable: true,
+        position: {
+          x: Math.round(n.position.x * 1.38),
+          y: Math.round(n.position.y * 1.3),
+        },
+      })),
+      edges: enhanceSmartEdges(raw.edges, { pathStyle: 'bezier' }),
+    };
+  }, [mode, selectedId]);
 
   const [nodes, setNodes, onNodesChange] = useNodesState(graph.nodes);
   const [edges, setEdges, onEdgesChange] = useEdgesState(graph.edges);
@@ -319,12 +335,14 @@ const InnerGraph: React.FC<ApiArchitectureGraphProps> = ({
           </ul>
         </div>
       ) : (
-        <div className="h-[390px] w-full rounded-xl border border-border bg-background/80 overflow-hidden">
+        <div className="h-[460px] w-full rounded-xl border border-border bg-background/80 overflow-hidden">
           <ReactFlow
             nodes={nodes}
             edges={edges}
+            edgeTypes={SMART_EDGE_TYPES}
             onNodesChange={onNodesChange}
             onEdgesChange={onEdgesChange}
+            nodesDraggable
             onNodeClick={(_e, node) => {
               const info = lookupItem(node.id, 'node');
               if (info) onSelectInspect?.(info);
@@ -336,8 +354,9 @@ const InnerGraph: React.FC<ApiArchitectureGraphProps> = ({
             fitView
             proOptions={{ hideAttribution: true }}
           >
-            <Background color="#1e293b" gap={18} />
-            <Controls />
+            <Background variant={BackgroundVariant.Dots} color="#334155" gap={22} size={1.2} />
+            <Controls showInteractive />
+            <DarkMiniMap />
           </ReactFlow>
         </div>
       )}

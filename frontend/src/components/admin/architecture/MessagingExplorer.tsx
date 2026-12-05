@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import {
   Background,
+  BackgroundVariant,
   Controls,
   Handle,
   MarkerType,
@@ -10,6 +11,12 @@ import {
   type Node,
   type NodeProps,
 } from '@xyflow/react';
+import {
+  DarkMiniMap,
+  SMART_EDGE_TYPES,
+  enhanceSmartEdges,
+  useDraggableFlowState,
+} from './shared/SmartFlowPrimitives';
 import { FileText, Network, Radio, Search } from 'lucide-react';
 import {
   EVENT_DEFINITIONS,
@@ -93,12 +100,16 @@ export const MessagingExplorer: React.FC<MessagingExplorerProps> = ({
 
   const selectedEndpoint = MESSAGING_ENDPOINTS.find((ep) => ep.id === selectedEndpointId);
 
-  const rfNodes: Node<EndpointNodeData>[] = useMemo(
+  const computedNodes: Node<EndpointNodeData>[] = useMemo(
     () =>
       MESSAGING_ENDPOINTS.map((ep) => ({
         id: ep.id,
         type: 'msgEndpoint',
-        position: ep.position,
+        draggable: true,
+        position: {
+          x: Math.round(ep.position.x * 1.42),
+          y: Math.round(ep.position.y * 1.35),
+        },
         data: {
           endpoint: ep,
           isSelected: ep.id === selectedEndpointId,
@@ -107,31 +118,39 @@ export const MessagingExplorer: React.FC<MessagingExplorerProps> = ({
     [selectedEndpointId]
   );
 
-  const rfEdges: Edge[] = useMemo(
+  const computedEdges: Edge[] = useMemo(
     () =>
-      MESSAGING_RELATIONSHIPS.map((rel) => {
-        const highlighted =
-          rel.fromEndpointId === selectedEndpointId || rel.toEndpointId === selectedEndpointId;
-        return {
-          id: rel.id,
-          source: rel.fromEndpointId,
-          target: rel.toEndpointId,
-          label: rel.routingKeyOrChannel ? `${rel.mechanism}: ${rel.routingKeyOrChannel}` : rel.mechanism,
-          animated: !reducedMotion && highlighted,
-          markerEnd: {
-            type: MarkerType.ArrowClosed,
-            color: highlighted ? '#38bdf8' : '#64748b',
-          },
-          style: {
-            stroke: highlighted ? '#38bdf8' : '#64748b',
-            strokeWidth: highlighted ? 2 : 1.3,
-          },
-          labelStyle: { fill: '#cbd5e1', fontSize: 9, fontFamily: 'ui-monospace, monospace' },
-          labelBgStyle: { fill: '#0f172a', fillOpacity: 0.9 },
-        };
-      }),
+      enhanceSmartEdges(
+        MESSAGING_RELATIONSHIPS.map((rel) => {
+          const highlighted =
+            rel.fromEndpointId === selectedEndpointId || rel.toEndpointId === selectedEndpointId;
+          const fullLabel = rel.routingKeyOrChannel
+            ? `${rel.mechanism}: ${rel.routingKeyOrChannel}`
+            : rel.mechanism;
+          return {
+            id: rel.id,
+            source: rel.fromEndpointId,
+            target: rel.toEndpointId,
+            label: fullLabel,
+            animated: !reducedMotion && highlighted,
+            markerEnd: {
+              type: MarkerType.ArrowClosed,
+              color: highlighted ? '#38bdf8' : '#64748b',
+            },
+            style: {
+              stroke: highlighted ? '#38bdf8' : '#64748b',
+              strokeWidth: highlighted ? 2.2 : 1.5,
+            },
+            data: { fullLabel, isSelected: highlighted },
+          };
+        }),
+        { pathStyle: 'bezier' }
+      ),
     [selectedEndpointId, reducedMotion]
   );
+
+  const { nodes: rfNodes, edges: rfEdges, onNodesChange, onEdgesChange } =
+    useDraggableFlowState(computedNodes, computedEdges, 'messaging');
 
   return (
     <div className="space-y-5">
@@ -193,12 +212,17 @@ export const MessagingExplorer: React.FC<MessagingExplorerProps> = ({
               nodes={rfNodes}
               edges={rfEdges}
               nodeTypes={nodeTypes}
+              edgeTypes={SMART_EDGE_TYPES}
+              onNodesChange={onNodesChange}
+              onEdgesChange={onEdgesChange}
+              nodesDraggable
               fitView
               onNodeClick={(_, node) => setSelectedEndpointId(node.id)}
               proOptions={{ hideAttribution: true }}
             >
-              <Background gap={18} size={1} color="#1e293b" />
-              <Controls showInteractive={false} />
+              <Background variant={BackgroundVariant.Dots} gap={22} size={1.2} color="#334155" />
+              <Controls showInteractive />
+              <DarkMiniMap />
             </ReactFlow>
           </div>
 

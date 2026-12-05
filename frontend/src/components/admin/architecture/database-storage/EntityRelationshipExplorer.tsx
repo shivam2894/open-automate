@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import {
   Background,
+  BackgroundVariant,
   Controls,
   MarkerType,
   ReactFlow,
@@ -8,7 +9,13 @@ import {
   type Node,
 } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
-import { GitFork } from 'lucide-react';
+import { GitFork, RotateCcw } from 'lucide-react';
+import {
+  DarkMiniMap,
+  SMART_EDGE_TYPES,
+  enhanceSmartEdges,
+  useDraggableFlowState,
+} from '../shared/SmartFlowPrimitives';
 import type {
   DatabaseDomainId,
   DatabaseTable,
@@ -67,7 +74,7 @@ export const EntityRelationshipExplorer: React.FC<EntityRelationshipExplorerProp
     [foreignKeys, domainTableSet]
   );
 
-  const nodes: Node[] = useMemo(() => {
+  const computedNodes: Node[] = useMemo(() => {
     const cols = 3;
     return domainTables.map((table, index) => {
       const col = index % cols;
@@ -75,13 +82,15 @@ export const EntityRelationshipExplorer: React.FC<EntityRelationshipExplorerProp
       const pkCols = table.columns.filter((c) => c.isPrimaryKey).map((c) => c.name);
       return {
         id: table.name,
-        position: { x: col * 270, y: row * 140 },
+        draggable: true,
+        position: { x: col * 390, y: row * 220 },
         data: {
           label: `${table.name}\nPK: ${pkCols.join(', ') || 'id'}\n${table.columns.length} cols`,
         },
         style: {
-          width: 230,
+          width: 248,
           borderRadius: 10,
+          cursor: 'grab',
           border:
             selectedTable?.name === table.name
               ? '2px solid rgb(56 189 248)'
@@ -91,36 +100,42 @@ export const EntityRelationshipExplorer: React.FC<EntityRelationshipExplorerProp
           fontSize: 11,
           fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
           whiteSpace: 'pre-line',
-          padding: 10,
+          padding: 12,
         },
       };
     });
   }, [domainTables, selectedTable]);
 
-  const edges: Edge[] = useMemo(
+  const computedEdges: Edge[] = useMemo(
     () =>
-      domainFks.map((fk) => {
-        const fullLabel = `${fk.fromColumn} → ${fk.toColumn}`;
-        const shortLabel = fullLabel.length > 26 ? `${fullLabel.slice(0, 25)}…` : fullLabel;
-        return {
-          id: fk.id,
-          source: fk.fromTable,
-          target: fk.toTable,
-          label: shortLabel,
-          animated: false,
-          markerEnd: { type: MarkerType.ArrowClosed, color: '#38bdf8' },
-          style: {
-            stroke: selectedFk?.id === fk.id ? '#f59e0b' : '#38bdf8',
-            strokeWidth: selectedFk?.id === fk.id ? 2.5 : 1.5,
-          },
-          labelStyle: { fill: '#e2e8f0', fontSize: 10, fontWeight: 500 },
-          labelBgStyle: { fill: '#0f172a', fillOpacity: 0.92 },
-          labelBgPadding: [6, 3] as [number, number],
-          labelBgBorderRadius: 4,
-        };
-      }),
+      enhanceSmartEdges(
+        domainFks.map((fk) => {
+          const fullLabel = `${fk.fromColumn} → ${fk.toColumn}`;
+          const isSel = selectedFk?.id === fk.id;
+          return {
+            id: fk.id,
+            source: fk.fromTable,
+            target: fk.toTable,
+            label: fullLabel,
+            animated: false,
+            markerEnd: { type: MarkerType.ArrowClosed, color: isSel ? '#f59e0b' : '#38bdf8' },
+            style: {
+              stroke: isSel ? '#f59e0b' : '#38bdf8',
+              strokeWidth: isSel ? 2.5 : 1.6,
+            },
+            data: {
+              fullLabel,
+              isSelected: isSel,
+            },
+          };
+        }),
+        { pathStyle: 'smoothstep' }
+      ),
     [domainFks, selectedFk]
   );
+
+  const { nodes, edges, onNodesChange, onEdgesChange, resetPositions } =
+    useDraggableFlowState(computedNodes, computedEdges, selectedDomain);
 
   return (
     <div className="space-y-4" data-testid="stage6-er-explorer">
@@ -157,6 +172,14 @@ export const EntityRelationshipExplorer: React.FC<EntityRelationshipExplorerProp
           ))}
           <button
             type="button"
+            onClick={resetPositions}
+            className="inline-flex items-center gap-1 rounded-lg border border-slate-700 bg-slate-800/70 px-2.5 py-1 text-xs text-slate-200 hover:bg-slate-800"
+          >
+            <RotateCcw className="h-3 w-3" aria-hidden="true" />
+            Reset Layout
+          </button>
+          <button
+            type="button"
             onClick={() => setShowTextualGraph((v) => !v)}
             className="rounded-lg border border-slate-700 bg-slate-800/70 px-2.5 py-1 text-xs text-slate-200 hover:bg-slate-800"
           >
@@ -166,11 +189,18 @@ export const EntityRelationshipExplorer: React.FC<EntityRelationshipExplorerProp
       </div>
 
       {/* Interactive React Flow Canvas */}
-      <div className="h-[460px] rounded-xl border border-slate-700/80 bg-slate-950/90 overflow-hidden">
+      <div className="h-[560px] rounded-xl border border-slate-700/80 bg-slate-950/90 overflow-hidden">
         <ReactFlow
           nodes={nodes}
           edges={edges}
+          edgeTypes={SMART_EDGE_TYPES}
+          onNodesChange={onNodesChange}
+          onEdgesChange={onEdgesChange}
+          nodesDraggable
           fitView
+          minZoom={0.3}
+          maxZoom={2}
+          proOptions={{ hideAttribution: true }}
           onNodeClick={(_, node) => {
             const tbl = tables.find((t) => t.name === node.id) ?? null;
             setSelectedTable(tbl);
@@ -182,8 +212,9 @@ export const EntityRelationshipExplorer: React.FC<EntityRelationshipExplorerProp
             setSelectedTable(null);
           }}
         >
-          <Background color="#1e293b" gap={20} />
-          <Controls />
+          <Background variant={BackgroundVariant.Dots} color="#334155" gap={22} size={1.2} />
+          <Controls showInteractive />
+          <DarkMiniMap nodeColor={() => '#6366f1'} />
         </ReactFlow>
       </div>
 

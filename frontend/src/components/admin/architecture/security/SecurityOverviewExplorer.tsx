@@ -1,12 +1,19 @@
 import React, { useMemo, useState } from 'react';
 import {
   Background,
+  BackgroundVariant,
   Controls,
   MarkerType,
   ReactFlow,
   type Edge,
   type Node,
 } from '@xyflow/react';
+import {
+  DarkMiniMap,
+  SMART_EDGE_TYPES,
+  enhanceSmartEdges,
+  useDraggableFlowState,
+} from '../shared/SmartFlowPrimitives';
 import '@xyflow/react/dist/style.css';
 import { Shield } from 'lucide-react';
 import type {
@@ -42,45 +49,50 @@ export const SecurityOverviewExplorer: React.FC<SecurityOverviewExplorerProps> =
   );
   const [showTextual, setShowTextual] = useState(false);
 
-  const nodes: Node[] = useMemo(
+  const computedNodes: Node[] = useMemo(
     () =>
       components.map((comp, idx) => ({
         id: comp.id,
-        position: { x: (idx % 4) * 260, y: Math.floor(idx / 4) * 150 },
+        draggable: true,
+        position: { x: (idx % 4) * 340, y: Math.floor(idx / 4) * 200 },
         data: { label: `${comp.name}\n[${comp.trustZone}]` },
         style: {
-          width: 225,
+          width: 245,
           borderRadius: 10,
+          cursor: 'grab',
           border: '1px solid rgb(51 65 85)',
           background: 'rgb(15 23 42)',
           color: 'rgb(226 232 240)',
           fontSize: 11,
           whiteSpace: 'pre-line',
-          padding: 10,
+          padding: 12,
         },
       })),
     [components]
   );
 
-  const edges: Edge[] = useMemo(
+  const computedEdges: Edge[] = useMemo(
     () =>
-      boundaries.map((tb) => ({
-        id: tb.id,
-        source: tb.fromComponentId,
-        target: tb.toComponentId,
-        label: tb.category,
-        markerEnd: { type: MarkerType.ArrowClosed, color: CATEGORY_COLOR[tb.category] },
-        style: {
-          stroke: CATEGORY_COLOR[tb.category],
-          strokeWidth: selectedBoundary?.id === tb.id ? 2.5 : 1.5,
-        },
-        labelStyle: { fill: '#e2e8f0', fontSize: 10, fontWeight: 500 },
-        labelBgStyle: { fill: '#0f172a', fillOpacity: 0.92 },
-        labelBgPadding: [6, 3] as [number, number],
-        labelBgBorderRadius: 4,
-      })),
+      enhanceSmartEdges(
+        boundaries.map((tb) => ({
+          id: tb.id,
+          source: tb.fromComponentId,
+          target: tb.toComponentId,
+          label: tb.category,
+          markerEnd: { type: MarkerType.ArrowClosed, color: CATEGORY_COLOR[tb.category] },
+          style: {
+            stroke: CATEGORY_COLOR[tb.category],
+            strokeWidth: selectedBoundary?.id === tb.id ? 2.5 : 1.6,
+          },
+          data: { fullLabel: tb.category, isSelected: selectedBoundary?.id === tb.id },
+        })),
+        { pathStyle: 'bezier' }
+      ),
     [boundaries, selectedBoundary]
   );
+
+  const { nodes, edges, onNodesChange, onEdgesChange } =
+    useDraggableFlowState(computedNodes, computedEdges, 'security-overview');
 
   return (
     <div className="space-y-5" data-testid="stage7-overview-explorer">
@@ -105,18 +117,24 @@ export const SecurityOverviewExplorer: React.FC<SecurityOverviewExplorerProps> =
         </button>
       </div>
 
-      <div className="h-[400px] rounded-xl border border-slate-700/80 bg-slate-950/90 overflow-hidden">
+      <div className="h-[480px] rounded-xl border border-slate-700/80 bg-slate-950/90 overflow-hidden">
         <ReactFlow
           nodes={nodes}
           edges={edges}
+          edgeTypes={SMART_EDGE_TYPES}
+          onNodesChange={onNodesChange}
+          onEdgesChange={onEdgesChange}
+          nodesDraggable
           fitView
+          proOptions={{ hideAttribution: true }}
           onEdgeClick={(_, edge) => {
             const found = boundaries.find((b) => b.id === edge.id) ?? null;
             setSelectedBoundary(found);
           }}
         >
-          <Background color="#1e293b" gap={20} />
-          <Controls />
+          <Background variant={BackgroundVariant.Dots} color="#334155" gap={22} size={1.2} />
+          <Controls showInteractive />
+          <DarkMiniMap nodeColor={() => '#10b981'} />
         </ReactFlow>
       </div>
 

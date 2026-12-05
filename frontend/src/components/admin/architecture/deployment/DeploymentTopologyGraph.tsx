@@ -1,6 +1,7 @@
 import React, { useCallback, useMemo, useRef, useState } from 'react';
 import {
   Background,
+  BackgroundVariant,
   Controls,
   Handle,
   Position,
@@ -10,6 +11,12 @@ import {
   type NodeProps,
   type ReactFlowInstance,
 } from '@xyflow/react';
+import {
+  DarkMiniMap,
+  SMART_EDGE_TYPES,
+  enhanceSmartEdges,
+  useDraggableFlowState,
+} from '../shared/SmartFlowPrimitives';
 import '@xyflow/react/dist/style.css';
 import { useReducedMotion } from 'framer-motion';
 import {
@@ -282,16 +289,40 @@ export const DeploymentTopologyGraph: React.FC<DeploymentTopologyGraphProps> = (
       });
     }
 
-    return { nodes: builtNodes, edges: builtEdges, textSummary: summaryEdges };
+    const scaledNodes: Node<DeploymentGraphNodeData>[] = builtNodes.map((n) => ({
+      ...n,
+      draggable: true,
+      position: {
+        x: Math.round(n.position.x * 1.38),
+        y: Math.round(n.position.y * 1.3),
+      },
+    }));
+
+    return {
+      nodes: scaledNodes,
+      edges: enhanceSmartEdges(builtEdges, { pathStyle: 'bezier' }),
+      textSummary: summaryEdges,
+    };
   }, [mode, selectedId, shouldReduceMotion]);
+
+  const {
+    nodes: rfNodes,
+    edges: rfEdges,
+    onNodesChange,
+    onEdgesChange,
+    resetPositions,
+  } = useDraggableFlowState(nodes, edges, mode);
 
   const handleFitView = useCallback(() => {
     rfInstanceRef.current?.fitView({ padding: 0.16, duration: shouldReduceMotion ? 0 : 220 });
   }, [shouldReduceMotion]);
 
   const handleReset = useCallback(() => {
-    rfInstanceRef.current?.setViewport({ x: 20, y: 20, zoom: 0.85 }, { duration: shouldReduceMotion ? 0 : 220 });
-  }, [shouldReduceMotion]);
+    resetPositions();
+    window.setTimeout(() => {
+      rfInstanceRef.current?.fitView({ padding: 0.16, duration: shouldReduceMotion ? 0 : 220 });
+    }, 30);
+  }, [resetPositions, shouldReduceMotion]);
 
   return (
     <section
@@ -383,11 +414,15 @@ export const DeploymentTopologyGraph: React.FC<DeploymentTopologyGraphProps> = (
           </div>
         </div>
       ) : (
-        <div className="h-[380px] w-full bg-background/60">
+        <div className="h-[460px] w-full bg-background/60">
           <ReactFlow
-            nodes={nodes}
-            edges={edges}
+            nodes={rfNodes}
+            edges={rfEdges}
             nodeTypes={nodeTypes}
+            edgeTypes={SMART_EDGE_TYPES}
+            onNodesChange={onNodesChange}
+            onEdgesChange={onEdgesChange}
+            nodesDraggable
             onInit={(inst) => {
               rfInstanceRef.current = inst;
             }}
@@ -397,12 +432,13 @@ export const DeploymentTopologyGraph: React.FC<DeploymentTopologyGraphProps> = (
             }}
             fitView
             fitViewOptions={{ padding: 0.16 }}
-            minZoom={0.35}
-            maxZoom={1.6}
+            minZoom={0.3}
+            maxZoom={1.8}
             proOptions={{ hideAttribution: true }}
           >
-            <Background gap={20} size={1} color="rgba(148, 163, 184, 0.14)" />
-            <Controls className="!bg-card !border-border !text-foreground" />
+            <Background variant={BackgroundVariant.Dots} gap={22} size={1.2} color="#334155" />
+            <Controls showInteractive className="!bg-card !border-border !text-foreground" />
+            <DarkMiniMap />
           </ReactFlow>
         </div>
       )}

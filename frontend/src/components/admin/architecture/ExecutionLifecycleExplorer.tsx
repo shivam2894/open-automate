@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import {
   Background,
+  BackgroundVariant,
   Controls,
   Handle,
   MarkerType,
@@ -10,6 +11,12 @@ import {
   type Node,
   type NodeProps,
 } from '@xyflow/react';
+import {
+  DarkMiniMap,
+  SMART_EDGE_TYPES,
+  enhanceSmartEdges,
+  useDraggableFlowState,
+} from './shared/SmartFlowPrimitives';
 import { Activity, ArrowRight, FileText, GitBranch } from 'lucide-react';
 import {
   EXECUTION_STATES,
@@ -110,12 +117,16 @@ export const ExecutionLifecycleExplorer: React.FC<ExecutionLifecycleExplorerProp
     (t) => t.id === selectedTransitionId
   );
 
-  const rfNodes: Node<StateNodeData>[] = useMemo(
+  const computedNodes: Node<StateNodeData>[] = useMemo(
     () =>
       visibleStates.map((st) => ({
         id: st.id,
         type: 'lifecycleState',
-        position: st.position,
+        draggable: true,
+        position: {
+          x: Math.round(st.position.x * 1.38),
+          y: Math.round(st.position.y * 1.32),
+        },
         data: {
           state: st,
           isSelected: st.id === activeState.id,
@@ -124,31 +135,37 @@ export const ExecutionLifecycleExplorer: React.FC<ExecutionLifecycleExplorerProp
     [visibleStates, activeState.id]
   );
 
-  const rfEdges: Edge[] = useMemo(
+  const computedEdges: Edge[] = useMemo(
     () =>
-      visibleTransitions.map((tr) => {
-        const highlighted =
-          tr.id === selectedTransitionId || tr.fromStateId === activeState.id;
-        return {
-          id: tr.id,
-          source: tr.fromStateId,
-          target: tr.toStateId,
-          label: `${tr.outcomeKind}: ${tr.trigger.slice(0, 32)}${tr.trigger.length > 32 ? '…' : ''}`,
-          animated: !reducedMotion && highlighted,
-          markerEnd: {
-            type: MarkerType.ArrowClosed,
-            color: highlighted ? '#38bdf8' : '#64748b',
-          },
-          style: {
-            stroke: highlighted ? '#38bdf8' : '#64748b',
-            strokeWidth: highlighted ? 2 : 1.3,
-          },
-          labelStyle: { fill: '#cbd5e1', fontSize: 9, fontFamily: 'ui-monospace, monospace' },
-          labelBgStyle: { fill: '#0f172a', fillOpacity: 0.9 },
-        };
-      }),
+      enhanceSmartEdges(
+        visibleTransitions.map((tr) => {
+          const highlighted =
+            tr.id === selectedTransitionId || tr.fromStateId === activeState.id;
+          const fullLabel = `${tr.outcomeKind}: ${tr.trigger}`;
+          return {
+            id: tr.id,
+            source: tr.fromStateId,
+            target: tr.toStateId,
+            label: fullLabel,
+            animated: !reducedMotion && highlighted,
+            markerEnd: {
+              type: MarkerType.ArrowClosed,
+              color: highlighted ? '#38bdf8' : '#64748b',
+            },
+            style: {
+              stroke: highlighted ? '#38bdf8' : '#64748b',
+              strokeWidth: highlighted ? 2.2 : 1.5,
+            },
+            data: { fullLabel, isSelected: tr.id === selectedTransitionId },
+          };
+        }),
+        { pathStyle: 'bezier' }
+      ),
     [visibleTransitions, selectedTransitionId, activeState.id, reducedMotion]
   );
+
+  const { nodes: rfNodes, edges: rfEdges, onNodesChange, onEdgesChange } =
+    useDraggableFlowState(computedNodes, computedEdges, modeFilter);
 
   return (
     <div className="space-y-5">
@@ -199,6 +216,10 @@ export const ExecutionLifecycleExplorer: React.FC<ExecutionLifecycleExplorerProp
               nodes={rfNodes}
               edges={rfEdges}
               nodeTypes={nodeTypes}
+              edgeTypes={SMART_EDGE_TYPES}
+              onNodesChange={onNodesChange}
+              onEdgesChange={onEdgesChange}
+              nodesDraggable
               fitView
               onNodeClick={(_, node) => {
                 onSelectState(node.id);
@@ -207,8 +228,9 @@ export const ExecutionLifecycleExplorer: React.FC<ExecutionLifecycleExplorerProp
               onEdgeClick={(_, edge) => setSelectedTransitionId(edge.id)}
               proOptions={{ hideAttribution: true }}
             >
-              <Background gap={18} size={1} color="#1e293b" />
-              <Controls showInteractive={false} />
+              <Background variant={BackgroundVariant.Dots} gap={22} size={1.2} color="#334155" />
+              <Controls showInteractive />
+              <DarkMiniMap />
             </ReactFlow>
           </div>
 

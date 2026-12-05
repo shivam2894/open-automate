@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import {
   Background,
+  BackgroundVariant,
   Controls,
   Handle,
   MarkerType,
@@ -10,6 +11,12 @@ import {
   type Node,
   type NodeProps,
 } from '@xyflow/react';
+import {
+  DarkMiniMap,
+  SMART_EDGE_TYPES,
+  enhanceSmartEdges,
+  useDraggableFlowState,
+} from '../shared/SmartFlowPrimitives';
 import { Cpu, FileText, GitBranch, Search } from 'lucide-react';
 import {
   ENGINE_COMPONENTS,
@@ -92,44 +99,53 @@ export const ExecutionEngineArchitectureExplorer: React.FC<
     [filteredComponents]
   );
 
-  const rfNodes: Node<EngineNodeData>[] = useMemo(
+  const computedNodes: Node<EngineNodeData>[] = useMemo(
     () =>
       filteredComponents.map((c) => ({
         id: c.id,
         type: 'engineNode',
-        position: c.position,
+        draggable: true,
+        position: {
+          x: Math.round(c.position.x * 1.38),
+          y: Math.round(c.position.y * 1.32),
+        },
         data: { comp: c, isSelected: c.id === activeComp.id },
       })),
     [filteredComponents, activeComp.id]
   );
 
-  const rfEdges: Edge[] = useMemo(
+  const computedEdges: Edge[] = useMemo(
     () =>
-      ENGINE_DEPENDENCIES.filter(
-        (d) => filteredIds.has(d.fromComponentId) && filteredIds.has(d.toComponentId)
-      ).map((d) => {
-        const highlighted =
-          d.fromComponentId === activeComp.id || d.toComponentId === activeComp.id;
-        return {
-          id: d.id,
-          source: d.fromComponentId,
-          target: d.toComponentId,
-          label: d.label,
-          animated: !reducedMotion && highlighted,
-          markerEnd: {
-            type: MarkerType.ArrowClosed,
-            color: highlighted ? '#38bdf8' : '#64748b',
-          },
-          style: {
-            stroke: highlighted ? '#38bdf8' : '#64748b',
-            strokeWidth: highlighted ? 2 : 1.3,
-          },
-          labelStyle: { fill: '#cbd5e1', fontSize: 9, fontFamily: 'ui-monospace, monospace' },
-          labelBgStyle: { fill: '#0f172a', fillOpacity: 0.9 },
-        };
-      }),
+      enhanceSmartEdges(
+        ENGINE_DEPENDENCIES.filter(
+          (d) => filteredIds.has(d.fromComponentId) && filteredIds.has(d.toComponentId)
+        ).map((d) => {
+          const highlighted =
+            d.fromComponentId === activeComp.id || d.toComponentId === activeComp.id;
+          return {
+            id: d.id,
+            source: d.fromComponentId,
+            target: d.toComponentId,
+            label: d.label,
+            animated: !reducedMotion && highlighted,
+            markerEnd: {
+              type: MarkerType.ArrowClosed,
+              color: highlighted ? '#38bdf8' : '#64748b',
+            },
+            style: {
+              stroke: highlighted ? '#38bdf8' : '#64748b',
+              strokeWidth: highlighted ? 2.2 : 1.5,
+            },
+            data: { fullLabel: d.label, isSelected: highlighted },
+          };
+        }),
+        { pathStyle: 'bezier' }
+      ),
     [filteredIds, activeComp.id, reducedMotion]
   );
+
+  const { nodes: rfNodes, edges: rfEdges, onNodesChange, onEdgesChange } =
+    useDraggableFlowState(computedNodes, computedEdges, moduleFilter);
 
   return (
     <div className="space-y-5">
@@ -189,12 +205,17 @@ export const ExecutionEngineArchitectureExplorer: React.FC<
               nodes={rfNodes}
               edges={rfEdges}
               nodeTypes={nodeTypes}
+              edgeTypes={SMART_EDGE_TYPES}
+              onNodesChange={onNodesChange}
+              onEdgesChange={onEdgesChange}
+              nodesDraggable
               fitView
               onNodeClick={(_, node) => onSelectComponent(node.id)}
               proOptions={{ hideAttribution: true }}
             >
-              <Background gap={18} size={1} color="#1e293b" />
-              <Controls showInteractive={false} />
+              <Background variant={BackgroundVariant.Dots} gap={22} size={1.2} color="#334155" />
+              <Controls showInteractive />
+              <DarkMiniMap />
             </ReactFlow>
           </div>
 

@@ -1,6 +1,7 @@
 import React, { useCallback, useMemo, useRef, useState } from 'react';
 import {
   Background,
+  BackgroundVariant,
   Controls,
   Handle,
   Position,
@@ -10,6 +11,12 @@ import {
   type NodeProps,
   type ReactFlowInstance,
 } from '@xyflow/react';
+import {
+  DarkMiniMap,
+  SMART_EDGE_TYPES,
+  enhanceSmartEdges,
+  useDraggableFlowState,
+} from '../shared/SmartFlowPrimitives';
 import '@xyflow/react/dist/style.css';
 import { useReducedMotion } from 'framer-motion';
 import { CheckCircle2, Compass, GitBranch, ListTree, Maximize2, RotateCcw } from 'lucide-react';
@@ -140,7 +147,7 @@ export const DiagnosticTreeGraph: React.FC<DiagnosticTreeGraphProps> = ({
   const rfRef = useRef<ReactFlowInstance<Node<DiagnosticGraphNodeData>, Edge> | null>(null);
   const [showTextual, setShowTextual] = useState(false);
 
-  const { nodes, edges } = useMemo(() => {
+  const { nodes: computedNodes, edges: computedEdges } = useMemo(() => {
     const positions = computeDagLayout(scenario);
     const builtNodes: Node<DiagnosticGraphNodeData>[] = scenario.nodes.map((n) => {
       const pos = positions.get(n.id) ?? { x: 0, y: 0 };
@@ -151,7 +158,11 @@ export const DiagnosticTreeGraph: React.FC<DiagnosticTreeGraphProps> = ({
       return {
         id: n.id,
         type: 'diagnosticNode',
-        position: pos,
+        draggable: true,
+        position: {
+          x: Math.round(pos.x * 1.35),
+          y: Math.round(pos.y * 1.3),
+        },
         data: {
           label: n.title,
           kind,
@@ -171,34 +182,35 @@ export const DiagnosticTreeGraph: React.FC<DiagnosticTreeGraphProps> = ({
             id: edgeId,
             source: n.id,
             target: br.nextNodeId,
-            label: br.label.length > 34 ? `${br.label.slice(0, 32)}…` : br.label,
+            label: br.label,
             animated: !shouldReduceMotion && isSelected,
             style: {
               stroke: isSelected ? 'oklch(0.75 0.16 175)' : 'oklch(0.45 0.03 250)',
-              strokeWidth: isSelected ? 2.5 : 1.4,
+              strokeWidth: isSelected ? 2.5 : 1.5,
               strokeDasharray: isSelected ? undefined : '4 3',
             },
-            labelStyle: {
-              fill: isSelected ? '#a7f3d0' : '#94a3b8',
-              fontSize: 10,
-              fontFamily: 'ui-monospace, monospace',
-            },
-            labelBgStyle: { fill: '#0b1220', fillOpacity: 0.9 },
+            data: { fullLabel: br.label, isSelected },
           });
         }
       }
     }
 
-    return { nodes: builtNodes, edges: builtEdges };
+    return { nodes: builtNodes, edges: enhanceSmartEdges(builtEdges, { pathStyle: 'smoothstep' }) };
   }, [scenario, currentNodeId, visitedNodeIds, selectedBranchEdgeIds, shouldReduceMotion]);
+
+  const { nodes, edges, onNodesChange, onEdgesChange, resetPositions } =
+    useDraggableFlowState(computedNodes, computedEdges, scenario.id);
 
   const handleFitView = useCallback(() => {
     rfRef.current?.fitView({ padding: 0.2, duration: shouldReduceMotion ? 0 : 200 });
   }, [shouldReduceMotion]);
 
   const handleReset = useCallback(() => {
-    rfRef.current?.setViewport({ x: 20, y: 20, zoom: 0.9 }, { duration: shouldReduceMotion ? 0 : 200 });
-  }, [shouldReduceMotion]);
+    resetPositions();
+    window.setTimeout(() => {
+      rfRef.current?.fitView({ padding: 0.2, duration: shouldReduceMotion ? 0 : 200 });
+    }, 30);
+  }, [resetPositions, shouldReduceMotion]);
 
   return (
     <div className="rounded-xl border border-border bg-card overflow-hidden">
@@ -292,23 +304,27 @@ export const DiagnosticTreeGraph: React.FC<DiagnosticTreeGraphProps> = ({
           })}
         </div>
       ) : (
-        <div className="h-[460px] w-full bg-[#090d16]">
+        <div className="h-[520px] w-full bg-[#090d16]">
           <ReactFlow
             nodes={nodes}
             edges={edges}
             nodeTypes={nodeTypes}
+            edgeTypes={SMART_EDGE_TYPES}
+            onNodesChange={onNodesChange}
+            onEdgesChange={onEdgesChange}
             onInit={(inst) => {
               rfRef.current = inst;
             }}
             onNodeClick={(_, node) => onSelectNode(node.id)}
             fitView
-            fitViewOptions={{ padding: 0.2 }}
-            nodesDraggable={false}
+            fitViewOptions={{ padding: 0.18 }}
+            nodesDraggable
             nodesConnectable={false}
             proOptions={{ hideAttribution: true }}
           >
-            <Background color="#1e293b" gap={18} />
-            <Controls showInteractive={false} />
+            <Background variant={BackgroundVariant.Dots} color="#334155" gap={22} size={1.2} />
+            <Controls showInteractive />
+            <DarkMiniMap />
           </ReactFlow>
         </div>
       )}
