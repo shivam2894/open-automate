@@ -11,6 +11,7 @@ import {
   type EdgeProps,
   type Node,
 } from '@xyflow/react';
+import '@xyflow/react/dist/style.css';
 
 export interface SmartEdgeData extends Record<string, unknown> {
   fullLabel?: string;
@@ -258,11 +259,18 @@ export const DarkMiniMap: React.FC<{ nodeColor?: (node: Node) => string }> = ({
   <MiniMap
     pannable
     zoomable
+    position="bottom-right"
     nodeColor={nodeColor ?? (() => '#38bdf8')}
     maskColor="rgba(2, 6, 23, 0.72)"
     style={{
-      backgroundColor: 'rgba(15, 23, 42, 0.9)',
-      border: '1px solid rgba(51, 65, 85, 0.8)',
+      position: 'absolute',
+      bottom: 12,
+      right: 12,
+      width: 152,
+      height: 98,
+      zIndex: 15,
+      backgroundColor: 'rgba(15, 23, 42, 0.92)',
+      border: '1px solid rgba(51, 65, 85, 0.85)',
       borderRadius: 8,
     }}
   />

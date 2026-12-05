@@ -66,14 +66,14 @@ describe('Architecture Guide Overhaul Regression Tests', () => {
     const guide = SECTION_PLAIN_LANGUAGE_GUIDES.engine;
     render(<PlainLanguageExplainer guide={guide} />);
 
-    expect(screen.getByText(/Level 1 · Understand in Plain Language/i)).toBeInTheDocument();
+    expect(screen.getByText(/Overview & Core Concepts/i)).toBeInTheDocument();
     expect(screen.getByText(guide.plainSummary)).toBeInTheDocument();
 
-    const expandBtn = screen.getByRole('button', { name: /Expand How It Works & Code Guide/i });
+    const expandBtn = screen.getByRole('button', { name: /Show Technical Deep Dive/i });
     fireEvent.click(expandBtn);
 
-    expect(screen.getByText(/Level 2 · How it works step by step/i)).toBeInTheDocument();
-    expect(screen.getByText(/Level 3 · Live implementation & key files/i)).toBeInTheDocument();
+    expect(screen.getByText(/Execution & Data Flow/i)).toBeInTheDocument();
+    expect(screen.getByText(/Codebase Implementation & Files/i)).toBeInTheDocument();
     expect(screen.getByText(/What happens when something goes wrong/i)).toBeInTheDocument();
   });
 

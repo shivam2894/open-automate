@@ -61,7 +61,7 @@ export const PlainLanguageExplainer: React.FC<PlainLanguageExplainerProps> = ({
           <div className="flex flex-wrap items-center gap-2">
             <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/40 bg-emerald-500/10 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-300">
               <BookOpen className="h-3 w-3" aria-hidden="true" />
-              Level 1 · Understand in Plain Language
+              Overview &amp; Core Concepts
             </span>
             <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/35 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-semibold text-emerald-300">
               <ShieldCheck className="h-3 w-3" aria-hidden="true" />
@@ -83,7 +83,7 @@ export const PlainLanguageExplainer: React.FC<PlainLanguageExplainerProps> = ({
           ) : (
             <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
           )}
-          <span>{deepDiveOpen ? 'Hide Engineering Deep Dive' : 'Expand How It Works & Code Guide'}</span>
+          <span>{deepDiveOpen ? 'Hide Technical Deep Dive' : 'Show Technical Deep Dive'}</span>
         </button>
       </div>
 
@@ -117,7 +117,7 @@ export const PlainLanguageExplainer: React.FC<PlainLanguageExplainerProps> = ({
             <div className="rounded-xl border border-border/70 bg-card/60 p-4 space-y-2">
               <div className="flex items-center gap-1.5 font-semibold text-foreground">
                 <Compass className="h-3.5 w-3.5 text-cyan-400" aria-hidden="true" />
-                <span>Level 2 · How it works step by step</span>
+                <span>Execution &amp; Data Flow</span>
               </div>
               <ol className="list-decimal pl-4 space-y-1.5 text-muted-foreground leading-relaxed">
                 {guide.howItWorksSteps.map((step, index) => (
@@ -129,7 +129,7 @@ export const PlainLanguageExplainer: React.FC<PlainLanguageExplainerProps> = ({
             <div className="rounded-xl border border-border/70 bg-card/60 p-4 space-y-2">
               <div className="flex items-center gap-1.5 font-semibold text-foreground">
                 <Code2 className="h-3.5 w-3.5 text-emerald-400" aria-hidden="true" />
-                <span>Level 3 · Live implementation & key files</span>
+                <span>Codebase Implementation &amp; Files</span>
               </div>
               <ul className="list-disc pl-4 space-y-1.5 text-muted-foreground leading-relaxed">
                 {guide.implementationNotes.map((note, index) => (
