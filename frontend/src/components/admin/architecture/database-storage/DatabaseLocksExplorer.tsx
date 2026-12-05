@@ -29,10 +29,10 @@ const LOCK_PATTERNS: readonly LockPatternEntry[] = [
     whenToUse:
       'Use when multiple threads or servers frequently contend for the exact same row (such as worker leases, concurrency quotas, or scheduler leadership) and retrying conflicts would be expensive.',
     openAutomateUsage: [
-      'WorkerSessionLeaseJpaRepository — serializes worker session lease updates & heartbeats',
-      'ConcurrencyReservationJpaRepository & ProjectConcurrencyQuotaJpaRepository — prevents double-counting parallel execution slots',
-      'SchedulerLeaseJpaRepository — guarantees only one Control Plane leader runs scheduled sweeps',
-      'DatasetJpaRepository, ProjectJpaRepository, ArtifactUploadLeaseJpaRepository, DlqArchiveRecordJpaRepository, PlatformBootstrapStateJpaRepository',
+      '17 JPA repositories use @Lock(LockModeType.PESSIMISTIC_WRITE):',
+      'ExecutionJpaRepository, ExecutionDispatchQueueJpaRepository, ExecutionWorkerJpaRepository, ExecutionWorkerAssignmentJpaRepository, SuiteExecutionJpaRepository',
+      'WorkerSessionLeaseJpaRepository, SchedulerLeaseJpaRepository, ConcurrencyReservationJpaRepository, ProjectConcurrencyQuotaJpaRepository',
+      'ProjectJpaRepository, DatasetJpaRepository, UserJpaRepository, ArtifactStorageCoordinationJpaRepository, ArtifactStorageAuthorityLeadershipJpaRepository, ArtifactUploadLeaseJpaRepository, DlqArchiveRecordJpaRepository, PlatformBootstrapStateJpaRepository',
     ],
     codeExample: `@Lock(LockModeType.PESSIMISTIC_WRITE)
 @Query("SELECT q FROM ProjectConcurrencyQuotaEntity q WHERE q.projectId = :projectId")
@@ -51,7 +51,8 @@ Optional<ProjectConcurrencyQuotaEntity> findByProjectIdForUpdate(@Param("project
     whenToUse:
       'Use when you must guarantee a parent record (like a Project) is not deleted or structurally altered while you validate child records against it, without blocking other concurrent readers.',
     openAutomateUsage: [
-      'ProjectJpaRepository — ensures a project cannot be deleted mid-flight while dependent operations validate it',
+      'ProjectJpaRepository — shared read lock while validating project-scoped operations',
+      'ExecutionJpaRepository — shared read lock when reading execution state without blocking concurrent readers',
     ],
     codeExample: `@Lock(LockModeType.PESSIMISTIC_READ)
 @Query("SELECT p FROM ProjectEntity p WHERE p.id = :id")
@@ -70,8 +71,8 @@ Optional<ProjectEntity> findByIdForShare(@Param("id") UUID id);`,
     whenToUse:
       'Best for read-heavy entities where conflicts are rare (editing test cases, user profiles, settings). In high-contention queues or fencing, OpenAutomate combines generation tokens (claimGeneration / fencing_token) with atomic conditional updates and pessimistic locks.',
     openAutomateUsage: [
-      'Educational comparison: OpenAutomate uses explicit claimGeneration fencing tokens on execution assignments so stale workers cannot overwrite newer attempts.',
-      'Optimistic @Version is the standard Spring/JPA pattern whenever low-contention entity edits need lost-update protection without holding DB locks.',
+      'Important live-code note: OpenAutomate entities currently have 0 @Version fields — instead, OpenAutomate uses explicit claimGeneration fencing tokens on execution assignments plus PESSIMISTIC_WRITE / SKIP LOCKED.',
+      'Optimistic @Version is shown here as the standard Spring/JPA pattern to contrast with pessimistic locking when low-contention UI edits need lost-update protection.',
     ],
     codeExample: `@Entity
 public class ExampleEntity {
@@ -119,7 +120,7 @@ Optional<ExecutionDispatchQueueEntity> claimNextQueued();`,
     whenToUse:
       'Use @Transactional around multi-table writes (e.g. saving an execution + outbox event together), readOnly = true on query endpoints, and REQUIRES_NEW for security audit/lockout counters that must survive an outer failure.',
     openAutomateUsage: [
-      'DurableAccountLockoutService — @Transactional(propagation = Propagation.REQUIRES_NEW) persists failed-login counters even when authentication fails and throws',
+      '6 backend services use @Transactional(propagation = Propagation.REQUIRES_NEW): DurableAccountLockoutService, SecurityAuditService, OutboxInboxPersistenceService, DatasetEditorService, StaleExecutionAssignmentSweeperTask, and GridExecutionRecoveryService',
       'CustomUserDetailsService & ExecutionArtifactQueryController — @Transactional(readOnly = true) for fast read queries',
       'AdminIncidentController & ClusterNodeRegistryService — @Transactional for atomic state mutations',
     ],
