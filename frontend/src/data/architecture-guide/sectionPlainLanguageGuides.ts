@@ -211,6 +211,12 @@ export const SECTION_PLAIN_LANGUAGE_GUIDES: Readonly<
           'FlowExecutionEngine supports ACTION, CONDITIONAL, VARIABLE, WAIT, RETRY, TRY_CATCH, LOOP, LOOP_CONTROL, and CALL_COMPONENT with scoped execution variables.',
         evidenceStatus: 'VERIFIED',
       },
+      {
+        title: 'Loop Circuit Breakers (100 Default / 1,000 Hard Cap)',
+        detail:
+          'LoopNodeExecutor enforces DEFAULT_MAX_ITERATIONS = 100 and HARD_MAX_ITERATIONS = 1000 (validated at save time by TestCaseValidationService), aborting infinite loops with LOOP_LIMIT_EXCEEDED / MAX_ITERATIONS_EXCEEDED.',
+        evidenceStatus: 'VERIFIED',
+      },
     ],
     keyTermIds: ['term-test-node', 'term-flow-execution-engine', 'term-playwright-browser', 'term-locator-strategy'],
   },
@@ -281,9 +287,15 @@ export const SECTION_PLAIN_LANGUAGE_GUIDES: Readonly<
       'Any new controller endpoint must explicitly declare authorization rules in SecurityConfig / @PreAuthorize and enforce project scoping via ProjectSecurityService.',
     migratedDocInsights: [
       {
-        title: 'Prefix-Scoped Token Families (oat_ vs owk_)',
+        title: 'Prefix-Scoped Token Families (oat_p_ / oat_s_ vs owk_)',
         detail:
-          'oat_ tokens authenticate headless API callers while owk_ tokens only authenticate Grid Worker registration on /api/v1/grid/**.',
+          'ApiTokenService issues oat_p_ (Personal Access Token) and oat_s_ (Service Account) Bearer tokens for headless CI/API callers, while owk_ tokens only authenticate Grid Worker registration on /api/v1/grid/**.',
+        evidenceStatus: 'VERIFIED',
+      },
+      {
+        title: 'Durable Account Lockout & Bootstrap Recovery',
+        detail:
+          'SecurityAuditService locks accounts for 15 minutes after 5 failed attempts (MAX_FAILED_ATTEMPTS = 5), persisted via DurableAccountLockoutService using @Transactional(REQUIRES_NEW) so counters survive failed-login exceptions.',
         evidenceStatus: 'VERIFIED',
       },
     ],
@@ -369,8 +381,8 @@ export const SECTION_PLAIN_LANGUAGE_GUIDES: Readonly<
       'Review Environment comparisons and Host Prerequisites (ports, memory, Docker engine).',
     ],
     implementationNotes: [
-      'Canonical stack: docker/docker-compose.yml (19 services, 9 networks, 10 named volumes).',
-      'CI/CD pipeline: Jenkinsfile.',
+      'Canonical stack: docker/docker-compose.yml (19 services, 9 networks, 10 named volumes, AlmaLinux 10 SELinux :z/:Z volume labels).',
+      'CI/CD pipelines: Jenkinsfile (build/test) and Jenkinsfile.deploy (modular linux/amd64 image streaming & /data/open-automate deployment).',
     ],
     failureAndRecovery:
       'Note that orchestrate_deploy.sh rollback steps do not automatically reverse Flyway V1+ database migrations—schema changes must remain backward-compatible.',
