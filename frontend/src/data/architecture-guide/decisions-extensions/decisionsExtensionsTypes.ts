@@ -71,6 +71,9 @@ export interface GlossaryTerm {
   id: string;
   term: string;
   acronym?: string;
+  fullForm?: string;
+  officialDocUrl?: string;
+  officialDocLabel?: string;
   category:
     | 'execution'
     | 'ast-authoring'

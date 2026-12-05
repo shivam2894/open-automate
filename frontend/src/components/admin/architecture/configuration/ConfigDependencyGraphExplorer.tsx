@@ -132,7 +132,7 @@ export const ConfigDependencyGraphExplorer: React.FC<ConfigDependencyGraphExplor
           proOptions={{ hideAttribution: true }}
         >
           <Background variant={BackgroundVariant.Dots} color="#334155" gap={22} size={1.2} />
-          <Controls showInteractive />
+          <Controls showInteractive={false} />
           <DarkMiniMap />
         </ReactFlow>
       </div>

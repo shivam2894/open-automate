@@ -101,6 +101,11 @@ export const GlossaryTerm: React.FC<GlossaryTermProps> = ({
               ) : null}
             </span>
           </span>
+          {entry.fullForm && (
+            <span className="mt-1 block text-[11px] font-medium text-cyan-300">
+              Full form: {entry.fullForm}
+            </span>
+          )}
           <span className="mt-1.5 block text-xs leading-relaxed text-foreground/90">
             {entry.definition}
           </span>
@@ -108,11 +113,23 @@ export const GlossaryTerm: React.FC<GlossaryTermProps> = ({
             <strong className="font-semibold text-foreground/90">In OpenAutomate: </strong>
             {entry.openAutomateMeaning}
           </span>
-          <span className="mt-2.5 flex items-center justify-between border-t border-border/60 pt-2">
-            <span className="inline-flex items-center gap-1 text-[10px] text-muted-foreground">
-              <BookOpen className="h-3 w-3" aria-hidden="true" />
-              Glossary term
-            </span>
+          <span className="mt-2.5 flex flex-wrap items-center justify-between gap-2 border-t border-border/60 pt-2">
+            {entry.officialDocUrl ? (
+              <a
+                href={entry.officialDocUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 text-[11px] font-medium text-sky-300 hover:underline"
+              >
+                <span>{entry.officialDocLabel ?? 'Official Docs'}</span>
+                <ExternalLink className="h-3 w-3" aria-hidden="true" />
+              </a>
+            ) : (
+              <span className="inline-flex items-center gap-1 text-[10px] text-muted-foreground">
+                <BookOpen className="h-3 w-3" aria-hidden="true" />
+                Glossary term
+              </span>
+            )}
             <button
               type="button"
               onClick={handleOpenGlossary}

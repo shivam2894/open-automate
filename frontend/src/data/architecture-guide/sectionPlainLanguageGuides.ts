@@ -231,6 +231,7 @@ export const SECTION_PLAIN_LANGUAGE_GUIDES: Readonly<
     ],
     implementationNotes: [
       'Initial schema: backend/src/main/resources/db/migration/V1__init_openautomate_platform.sql.',
+      'Locks & Concurrency tab: explains @Lock(PESSIMISTIC_WRITE), @Lock(PESSIMISTIC_READ), @Version Optimistic Locking, FOR UPDATE SKIP LOCKED, and @Transactional(REQUIRES_NEW).',
       'Redis dual-instance config: docker/docker-compose.yml (ports 6379 and 6380).',
       'Outbox relay: backend/src/main/java/com/openautomate/service/messaging/OutboxRelayService.java.',
     ],
@@ -252,7 +253,7 @@ export const SECTION_PLAIN_LANGUAGE_GUIDES: Readonly<
         evidenceStatus: 'VERIFIED',
       },
     ],
-    keyTermIds: ['term-orm-jpa-hibernate', 'term-flyway-v1', 'term-skip-locked-lease', 'term-redis-cache-vs-state', 'term-transactional-outbox'],
+    keyTermIds: ['term-orm-jpa-hibernate', 'term-hikari-pool', 'term-flyway-v1', 'term-skip-locked-lease', 'term-redis-cache-vs-state', 'term-transactional-outbox', 'term-rabbitmq-exchange-dlq'],
   },
   security: {
     sectionTabId: 'security',

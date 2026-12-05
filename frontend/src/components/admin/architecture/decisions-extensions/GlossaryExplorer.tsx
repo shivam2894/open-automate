@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { BookOpen, Search } from 'lucide-react';
+import { BookOpen, ExternalLink, Search } from 'lucide-react';
 import {
   ADR_CATALOG,
   GLOSSARY_TERMS,
@@ -144,10 +144,28 @@ export const GlossaryExplorer: React.FC<GlossaryExplorerProps> = ({
               <div className="text-[11px] font-mono text-muted-foreground mt-0.5">
                 ID: {activeTerm.id} · Category: {activeTerm.category}
               </div>
+              {activeTerm.fullForm && (
+                <div className="text-xs font-medium text-cyan-300 mt-1">
+                  Full form: {activeTerm.fullForm}
+                </div>
+              )}
             </div>
-            <span className="rounded border border-emerald-500/40 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-mono text-emerald-300">
-              {activeTerm.evidenceStatus}
-            </span>
+            <div className="flex flex-wrap items-center gap-2">
+              {activeTerm.officialDocUrl && (
+                <a
+                  href={activeTerm.officialDocUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 rounded-md border border-sky-500/40 bg-sky-500/15 px-2.5 py-1 text-[11px] font-medium text-sky-200 hover:bg-sky-500/25"
+                >
+                  <span>{activeTerm.officialDocLabel ?? 'Official Docs'}</span>
+                  <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                </a>
+              )}
+              <span className="rounded border border-emerald-500/40 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-mono text-emerald-300">
+                {activeTerm.evidenceStatus}
+              </span>
+            </div>
           </div>
 
           <div className="rounded-xl border border-border/70 bg-surface/60 p-4 space-y-1 text-xs">

@@ -11,6 +11,7 @@ export type Stage6SubSectionId =
   | 'er-diagram'
   | 'migrations'
   | 'entities-repos'
+  | 'locks'
   | 'redis'
   | 'rabbitmq'
   | 'artifacts'

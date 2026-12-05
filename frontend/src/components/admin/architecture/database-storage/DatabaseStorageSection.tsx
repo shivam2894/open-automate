@@ -6,6 +6,7 @@ import {
   FolderArchive,
   GitFork,
   Layers,
+  Lock,
   MailCheck,
   Table2,
   Zap,
@@ -30,6 +31,7 @@ import {
   type Stage6SubSectionId,
 } from '../../../../data/architecture-guide';
 import { ArtifactStorageExplorer } from './ArtifactStorageExplorer';
+import { DatabaseLocksExplorer } from './DatabaseLocksExplorer';
 import { DatabaseOverviewExplorer } from './DatabaseOverviewExplorer';
 import { EntityRelationshipExplorer } from './EntityRelationshipExplorer';
 import { EntityRepositoryExplorer } from './EntityRepositoryExplorer';
@@ -57,6 +59,7 @@ const SUB_TABS: ReadonlyArray<{
   { id: 'er-diagram', label: 'ER Explorer', Icon: GitFork },
   { id: 'migrations', label: 'Flyway Migrations', Icon: FileCode2 },
   { id: 'entities-repos', label: 'Entities & Queries', Icon: Code2 },
+  { id: 'locks', label: 'Locks & Concurrency', Icon: Lock },
   { id: 'redis', label: 'Redis (6379 / 6380)', Icon: Zap },
   { id: 'rabbitmq', label: 'RabbitMQ Quorum', Icon: MailCheck },
   { id: 'artifacts', label: 'Artifact Storage', Icon: FolderArchive },
@@ -167,6 +170,8 @@ export const DatabaseStorageSection: React.FC<DatabaseStorageSectionProps> = ({
           queries={QUERY_DEFINITIONS}
         />
       )}
+
+      {activeSubSection === 'locks' && <DatabaseLocksExplorer />}
 
       {activeSubSection === 'redis' && (
         <RedisStorageExplorer

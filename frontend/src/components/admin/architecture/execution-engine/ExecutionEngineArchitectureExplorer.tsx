@@ -214,7 +214,7 @@ export const ExecutionEngineArchitectureExplorer: React.FC<
               proOptions={{ hideAttribution: true }}
             >
               <Background variant={BackgroundVariant.Dots} gap={22} size={1.2} color="#334155" />
-              <Controls showInteractive />
+              <Controls showInteractive={false} />
               <DarkMiniMap />
             </ReactFlow>
           </div>

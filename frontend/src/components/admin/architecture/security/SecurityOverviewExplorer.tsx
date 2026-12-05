@@ -133,7 +133,7 @@ export const SecurityOverviewExplorer: React.FC<SecurityOverviewExplorerProps> =
           }}
         >
           <Background variant={BackgroundVariant.Dots} color="#334155" gap={22} size={1.2} />
-          <Controls showInteractive />
+          <Controls showInteractive={false} />
           <DarkMiniMap nodeColor={() => '#10b981'} />
         </ReactFlow>
       </div>

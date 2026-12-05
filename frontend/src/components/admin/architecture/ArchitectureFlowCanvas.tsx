@@ -287,7 +287,7 @@ export const ArchitectureFlowCanvas: React.FC<ArchitectureFlowCanvasProps> = ({
           proOptions={{ hideAttribution: true }}
         >
           <Background variant={BackgroundVariant.Dots} color="rgba(148, 163, 184, 0.2)" gap={24} size={1.2} />
-          <Controls showInteractive />
+          <Controls showInteractive={false} />
           <DarkMiniMap nodeColor={(n) => (n.type === 'architectureGroup' ? 'rgba(56, 189, 248, 0.2)' : '#38bdf8')} />
         </ReactFlow>
       </div>

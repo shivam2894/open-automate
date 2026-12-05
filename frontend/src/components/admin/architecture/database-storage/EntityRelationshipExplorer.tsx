@@ -213,7 +213,7 @@ export const EntityRelationshipExplorer: React.FC<EntityRelationshipExplorerProp
           }}
         >
           <Background variant={BackgroundVariant.Dots} color="#334155" gap={22} size={1.2} />
-          <Controls showInteractive />
+          <Controls showInteractive={false} />
           <DarkMiniMap nodeColor={() => '#6366f1'} />
         </ReactFlow>
       </div>

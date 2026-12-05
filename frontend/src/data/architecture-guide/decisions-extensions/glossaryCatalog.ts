@@ -19,6 +19,9 @@ const sref = (
 export const GLOSSARY_TERMS: readonly GlossaryTerm[] = [
   {
     id: 'term-test-node',
+    fullForm: 'Abstract Syntax Tree',
+    officialDocUrl: 'https://en.wikipedia.org/wiki/Abstract_syntax_tree',
+    officialDocLabel: 'AST Concept',
     term: 'TestNode AST',
     category: 'ast-authoring',
     definition: 'Polymorphic tree node representation of a test case.',
@@ -139,6 +142,9 @@ export const GLOSSARY_TERMS: readonly GlossaryTerm[] = [
   },
   {
     id: 'term-redis-cache-vs-state',
+    fullForm: 'Remote Dictionary Server',
+    officialDocUrl: 'https://redis.io/docs/latest/',
+    officialDocLabel: 'Redis Official Docs',
     term: 'Redis Cache (6379) vs. Redis State (6380)',
     category: 'database-storage',
     definition: 'Dual-instance Redis separation by eviction policy.',
@@ -151,6 +157,9 @@ export const GLOSSARY_TERMS: readonly GlossaryTerm[] = [
   },
   {
     id: 'term-flyway-v1',
+    fullForm: 'Flyway Database Migrations',
+    officialDocUrl: 'https://documentation.red-gate.com/fd',
+    officialDocLabel: 'Flyway Official Docs',
     term: 'Flyway V1 Baseline & Forward-Only Rule',
     category: 'database-storage',
     definition: 'Single-file initialization migration with forward-only evolution.',
@@ -163,6 +172,9 @@ export const GLOSSARY_TERMS: readonly GlossaryTerm[] = [
   },
   {
     id: 'term-oat-token',
+    fullForm: 'Personal Access Token',
+    officialDocUrl: 'https://docs.spring.io/spring-security/reference/index.html',
+    officialDocLabel: 'Spring Security Docs',
     term: 'oat_ Personal Access / Service Account Token',
     acronym: 'PAT',
     category: 'security-auth',
@@ -212,6 +224,9 @@ export const GLOSSARY_TERMS: readonly GlossaryTerm[] = [
   },
   {
     id: 'term-grafana-alloy',
+    fullForm: 'OpenTelemetry Collector Distribution by Grafana',
+    officialDocUrl: 'https://grafana.com/docs/alloy/latest/',
+    officialDocLabel: 'Grafana Alloy Docs',
     term: 'Grafana Alloy',
     category: 'observability-deployment',
     definition: 'Unified OpenTelemetry collector and log forwarder.',
@@ -224,6 +239,9 @@ export const GLOSSARY_TERMS: readonly GlossaryTerm[] = [
   },
   {
     id: 'term-loki-low-cardinality',
+    fullForm: 'Grafana Loki Log Aggregation',
+    officialDocUrl: 'https://grafana.com/docs/loki/latest/',
+    officialDocLabel: 'Grafana Loki Docs',
     term: 'Low-Cardinality Loki Labels',
     category: 'observability-deployment',
     definition: 'Log indexing discipline preventing stream explosion.',
@@ -236,6 +254,9 @@ export const GLOSSARY_TERMS: readonly GlossaryTerm[] = [
   },
   {
     id: 'term-api-rest',
+    fullForm: 'Application Programming Interface / Representational State Transfer',
+    officialDocUrl: 'https://spring.io/guides/tutorials/rest',
+    officialDocLabel: 'Spring REST Guide',
     term: 'REST API',
     acronym: 'API / REST',
     category: 'frontend',
@@ -249,6 +270,9 @@ export const GLOSSARY_TERMS: readonly GlossaryTerm[] = [
   },
   {
     id: 'term-websocket-stomp',
+    fullForm: 'WebSocket / Simple Text Oriented Messaging Protocol',
+    officialDocUrl: 'https://stomp.github.io/stomp-specification-1.2.html',
+    officialDocLabel: 'STOMP 1.2 Spec',
     term: 'WebSocket & STOMP',
     acronym: 'WS / STOMP',
     category: 'execution',
@@ -265,6 +289,9 @@ export const GLOSSARY_TERMS: readonly GlossaryTerm[] = [
   },
   {
     id: 'term-jwt-auth',
+    fullForm: 'JSON Web Token',
+    officialDocUrl: 'https://jwt.io/introduction',
+    officialDocLabel: 'JWT.io Introduction',
     term: 'JWT & Cookie Session',
     acronym: 'JWT',
     category: 'security-auth',
@@ -278,6 +305,9 @@ export const GLOSSARY_TERMS: readonly GlossaryTerm[] = [
   },
   {
     id: 'term-csrf-protection',
+    fullForm: 'Cross-Site Request Forgery',
+    officialDocUrl: 'https://owasp.org/www-community/attacks/csrf',
+    officialDocLabel: 'OWASP CSRF Guide',
     term: 'CSRF Protection',
     acronym: 'CSRF',
     category: 'security-auth',
@@ -291,6 +321,9 @@ export const GLOSSARY_TERMS: readonly GlossaryTerm[] = [
   },
   {
     id: 'term-orm-jpa-hibernate',
+    fullForm: 'Object-Relational Mapping / Jakarta Persistence API',
+    officialDocUrl: 'https://docs.spring.io/spring-data/jpa/reference/index.html',
+    officialDocLabel: 'Spring Data JPA Docs',
     term: 'ORM, JPA & Hibernate',
     acronym: 'ORM / JPA',
     category: 'database-storage',
@@ -304,6 +337,9 @@ export const GLOSSARY_TERMS: readonly GlossaryTerm[] = [
   },
   {
     id: 'term-hikari-pool',
+    fullForm: 'Hikari Connection Pool',
+    officialDocUrl: 'https://github.com/brettwooldridge/HikariCP',
+    officialDocLabel: 'HikariCP Docs',
     term: 'Connection Pool (HikariCP)',
     acronym: 'DB Pool',
     category: 'database-storage',
@@ -317,6 +353,9 @@ export const GLOSSARY_TERMS: readonly GlossaryTerm[] = [
   },
   {
     id: 'term-skip-locked-lease',
+    fullForm: 'PostgreSQL Row-Level Locking (FOR UPDATE SKIP LOCKED)',
+    officialDocUrl: 'https://www.postgresql.org/docs/current/sql-select.html#SQL-FOR-UPDATE-SHARE',
+    officialDocLabel: 'PostgreSQL Row Locking',
     term: 'SKIP LOCKED & Execution Lease',
     category: 'worker-grid',
     definition: 'A database locking pattern (FOR UPDATE SKIP LOCKED) paired with a time-limited ownership lease so multiple workers can safely claim queued jobs without double-picking.',
@@ -329,6 +368,9 @@ export const GLOSSARY_TERMS: readonly GlossaryTerm[] = [
   },
   {
     id: 'term-rabbitmq-exchange-dlq',
+    fullForm: 'Advanced Message Queuing Protocol / Dead-Letter Queue',
+    officialDocUrl: 'https://www.rabbitmq.com/docs',
+    officialDocLabel: 'RabbitMQ Official Docs',
     term: 'RabbitMQ Exchange & Dead Letter Queue',
     acronym: 'AMQP / DLQ',
     category: 'database-storage',
@@ -354,6 +396,9 @@ export const GLOSSARY_TERMS: readonly GlossaryTerm[] = [
   },
   {
     id: 'term-virtual-threads',
+    fullForm: 'Java 21 Project Loom Virtual Threads',
+    officialDocUrl: 'https://docs.oracle.com/en/java/javase/21/core/virtual-threads.html',
+    officialDocLabel: 'Oracle Java 21 Docs',
     term: 'Virtual Threads (Java 21)',
     category: 'execution',
     definition: 'Lightweight Java threads managed by the JVM rather than the OS, allowing thousands of concurrent I/O operations without exhausting OS threads.',
@@ -366,6 +411,9 @@ export const GLOSSARY_TERMS: readonly GlossaryTerm[] = [
   },
   {
     id: 'term-playwright-browser',
+    fullForm: 'Playwright Browser Automation & Document Object Model',
+    officialDocUrl: 'https://playwright.dev/java/docs/intro',
+    officialDocLabel: 'Playwright Java Docs',
     term: 'Playwright & Shadow DOM',
     category: 'execution',
     definition: 'Browser automation library (Playwright) that drives real Chromium/Firefox/WebKit browsers, including elements encapsulated inside Shadow DOM trees.',
@@ -378,6 +426,9 @@ export const GLOSSARY_TERMS: readonly GlossaryTerm[] = [
   },
   {
     id: 'term-nginx-reverse-proxy',
+    fullForm: 'Nginx HTTP Reverse Proxy',
+    officialDocUrl: 'https://nginx.org/en/docs/',
+    officialDocLabel: 'Nginx Official Docs',
     term: 'Nginx Reverse Proxy',
     category: 'observability-deployment',
     definition: 'A front-door web server that receives all incoming browser traffic and forwards requests to the right internal service (frontend, backend API, WebSocket, or admin consoles).',
@@ -390,6 +441,9 @@ export const GLOSSARY_TERMS: readonly GlossaryTerm[] = [
   },
   {
     id: 'term-opentelemetry',
+    fullForm: 'OpenTelemetry / OpenTelemetry Protocol',
+    officialDocUrl: 'https://opentelemetry.io/docs/concepts/signals/traces/',
+    officialDocLabel: 'OpenTelemetry Docs',
     term: 'OpenTelemetry (OTel)',
     acronym: 'OTel / OTLP',
     category: 'observability-deployment',
@@ -403,6 +457,9 @@ export const GLOSSARY_TERMS: readonly GlossaryTerm[] = [
   },
   {
     id: 'term-prometheus-grafana',
+    fullForm: 'Prometheus Time-Series DB & Grafana Dashboards',
+    officialDocUrl: 'https://prometheus.io/docs/introduction/overview/',
+    officialDocLabel: 'Prometheus Docs',
     term: 'Prometheus & Grafana',
     category: 'observability-deployment',
     definition: 'Prometheus scrapes and stores time-series numbers (metrics) and evaluates alert rules; Grafana visualizes them in dashboards.',
@@ -415,6 +472,9 @@ export const GLOSSARY_TERMS: readonly GlossaryTerm[] = [
   },
   {
     id: 'term-cicd-pipeline',
+    fullForm: 'Continuous Integration / Continuous Delivery',
+    officialDocUrl: 'https://www.jenkins.io/doc/book/pipeline/',
+    officialDocLabel: 'Jenkins Pipeline Docs',
     term: 'CI/CD Pipeline (Jenkins)',
     acronym: 'CI / CD',
     category: 'observability-deployment',
@@ -428,6 +488,9 @@ export const GLOSSARY_TERMS: readonly GlossaryTerm[] = [
   },
   {
     id: 'term-load-testing-percentiles',
+    fullForm: '95th / 99th Percentile Latency & Grafana k6',
+    officialDocUrl: 'https://grafana.com/docs/k6/latest/',
+    officialDocLabel: 'Grafana k6 Docs',
     term: 'Load Testing & Latency Percentiles (p95 / p99)',
     acronym: 'p95 / p99',
     category: 'observability-deployment',
@@ -441,6 +504,9 @@ export const GLOSSARY_TERMS: readonly GlossaryTerm[] = [
   },
   {
     id: 'term-react-hooks-context',
+    fullForm: 'JavaScript XML / TypeScript XML',
+    officialDocUrl: 'https://react.dev/learn',
+    officialDocLabel: 'React Official Docs',
     term: 'React, Hooks & Context',
     acronym: 'JSX / TSX',
     category: 'frontend',
@@ -454,6 +520,9 @@ export const GLOSSARY_TERMS: readonly GlossaryTerm[] = [
   },
   {
     id: 'term-vite-code-splitting',
+    fullForm: 'Single Page Application',
+    officialDocUrl: 'https://vite.dev/guide/',
+    officialDocLabel: 'Vite Official Docs',
     term: 'Vite, Lazy Loading & Code Splitting',
     acronym: 'SPA / Bundle',
     category: 'frontend',
@@ -467,6 +536,9 @@ export const GLOSSARY_TERMS: readonly GlossaryTerm[] = [
   },
   {
     id: 'term-spring-boot-di',
+    fullForm: 'Dependency Injection / Inversion of Control',
+    officialDocUrl: 'https://docs.spring.io/spring-framework/reference/core/beans.html',
+    officialDocLabel: 'Spring IoC Docs',
     term: 'Spring Boot, Beans & Dependency Injection',
     acronym: 'DI / IoC',
     category: 'execution',
@@ -480,6 +552,9 @@ export const GLOSSARY_TERMS: readonly GlossaryTerm[] = [
   },
   {
     id: 'term-docker-container-volume',
+    fullForm: 'Docker Containerization & Volumes',
+    officialDocUrl: 'https://docs.docker.com/compose/',
+    officialDocLabel: 'Docker Compose Docs',
     term: 'Docker Container, Network & Volume',
     category: 'observability-deployment',
     definition: 'Lightweight isolated runtime package (Container), private virtual LAN (Network), and persistent disk folder (Volume) that survives container restarts.',

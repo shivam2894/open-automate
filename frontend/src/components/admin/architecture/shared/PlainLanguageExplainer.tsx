@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { BookOpen, ChevronDown, ChevronRight, Code2, Compass, Layers, ShieldCheck, Wrench } from 'lucide-react';
 import { GlossaryTerm } from './GlossaryTerm';
+import { SectionOfficialDocsBar } from './OfficialDocsPrimitives';
 
 export type GuideEvidenceStatus =
   | 'VERIFIED'
@@ -107,6 +108,8 @@ export const PlainLanguageExplainer: React.FC<PlainLanguageExplainerProps> = ({
           ))}
         </div>
       )}
+
+      <SectionOfficialDocsBar sectionTabId={guide.sectionTabId} />
 
       {deepDiveOpen && (
         <div className="space-y-4 border-t border-border/70 pt-4 text-xs">
