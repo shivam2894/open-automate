@@ -174,13 +174,13 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
     id: 'troubleshooting-trees',
     title: 'Troubleshooting & Diagnostic Trees',
     description:
-      'Guided decision trees for queue stalls, worker claim failures, stale fencing, browser crashes, Redis snapshot lag, and missing telemetry or artifacts.',
+      '10 interactive Tier-1 diagnostic trees for queue stalls, worker auth/fencing, Playwright, Flyway, Redis, RabbitMQ, Nginx 502/504, WebSockets, and 401/403.',
     category: 'operations',
     learningLevel: 'explore',
-    status: 'planned',
+    status: 'available',
     icon: 'stethoscope',
     sortOrder: 11,
-    plannedCapabilities: ['Interactive Decision Trees', 'Log & PromQL Links'],
+    plannedCapabilities: ['10 Interactive Decision Trees', 'Guided Diagnostic Player', 'Cross-Stage Evidence'],
   },
   {
     id: 'adrs-glossary',
@@ -205,5 +205,41 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
     icon: 'wrench',
     sortOrder: 13,
     plannedCapabilities: ['10 Extension Playbooks', 'Local Dev & Grid Setup'],
+  },
+  {
+    id: 'api-integration-explorer',
+    title: 'API & Integration Explorer',
+    description:
+      'Source-grounded catalog of 37 REST controllers (220 handlers, 241 unique routes), 14 Worker-to-Control-Plane HTTP APIs, WebSocket/STOMP/SSE channels, RabbitMQ Outbox/Inbox topology, and external integrations.',
+    category: 'architecture',
+    learningLevel: 'engineer',
+    status: 'available',
+    icon: 'network',
+    sortOrder: 14,
+    plannedCapabilities: ['REST & Worker API Catalog', 'WebSocket/RabbitMQ Explorer', 'End-to-End Traceability'],
+  },
+  {
+    id: 'testing-quality-explorer',
+    title: 'Testing & Quality Engineering Explorer',
+    description:
+      'Six testing surfaces, 24 representative suites, 9 test infrastructure dependencies, 11-stage Jenkinsfile quality gates, 8 audited gap findings, 15 traceability domains, and 12 local verification playbooks.',
+    category: 'engineering',
+    learningLevel: 'engineer',
+    status: 'available',
+    icon: 'wrench',
+    sortOrder: 15,
+    plannedCapabilities: ['6-Surface Inventory', '11-Stage Jenkins Gates', '15-Domain Traceability'],
+  },
+  {
+    id: 'performance-scalability-explorer',
+    title: 'Performance, Load Testing & Scalability',
+    description:
+      'Seven performance-sensitive architecture areas, 4 k6 load scripts + preflight, 42 custom Micrometer metrics, 8 scrape jobs, 14 dashboards, 20 alerts, 6 scalability dimensions with explicit unknowns, and 7 playbooks.',
+    category: 'operations',
+    learningLevel: 'engineer',
+    status: 'available',
+    icon: 'activity',
+    sortOrder: 16,
+    plannedCapabilities: ['Load Test Inventory', 'Metrics & Dashboards', 'Scalability & Unknowns'],
   },
 ] as const;

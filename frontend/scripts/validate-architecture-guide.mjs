@@ -56,6 +56,47 @@ async function main() {
         export { GLOSSARY_TERMS } from './src/data/architecture-guide/decisions-extensions/glossaryCatalog';
         export { EXTENSION_PLAYBOOKS, EXTENSION_IMPACT_EDGES } from './src/data/architecture-guide/decisions-extensions/extensionPlaybooksCatalog';
         export { validateStage11Metadata } from './src/data/architecture-guide/decisions-extensions/decisionsExtensionsValidation';
+        export { DIAGNOSTIC_SCENARIOS } from './src/data/architecture-guide/troubleshooting/diagnosticScenariosCatalog';
+        export { validateStage12Metadata } from './src/data/architecture-guide/troubleshooting/diagnosticValidation';
+        export {
+          REST_CONTROLLERS,
+          REST_ENDPOINTS,
+          WORKER_TOKEN_FAMILIES,
+          WORKER_API_ENDPOINTS,
+          REALTIME_CHANNELS,
+          STAGE13_RABBITMQ_EXCHANGES,
+          STAGE13_RABBITMQ_PLATFORM_QUEUES,
+          STAGE13_RABBITMQ_DYNAMIC_QUEUES,
+          STAGE13_RABBITMQ_DEAD_LETTER_CONFIG,
+          STAGE13_RABBITMQ_MESSAGES,
+          STAGE13_MESSAGING_FEATURE_FLAGS,
+          EXTERNAL_INTEGRATIONS,
+          ABSENT_INTEGRATIONS,
+          validateStage13Metadata,
+        } from './src/data/architecture-guide/apis';
+        export {
+          TESTING_SURFACES,
+          TEST_SUITES_CATALOG,
+          TEST_INFRASTRUCTURE_CATALOG,
+          CI_QUALITY_GATE_STAGES,
+          CI_QUALITY_GAP_FINDINGS,
+          TEST_TRACEABILITY_CATALOG,
+          TESTING_PLAYBOOKS,
+          validateStage14Metadata,
+        } from './src/data/architecture-guide/testing';
+        export {
+          LOAD_TEST_SCRIPTS,
+          PERFORMANCE_COMPONENTS,
+          PERFORMANCE_METRICS,
+          PROMETHEUS_SCRAPE_JOBS,
+          PERFORMANCE_DASHBOARDS,
+          PERFORMANCE_ALERT_RULES,
+          SCALABILITY_DIMENSIONS,
+          PERFORMANCE_FAILURE_SCENARIOS,
+          PERFORMANCE_PLAYBOOKS,
+          STAGE15_FINDINGS,
+          validateStage15Metadata,
+        } from './src/data/architecture-guide/performance';
       `,
       resolveDir: FRONTEND_DIR,
       loader: 'ts',
@@ -143,6 +184,8 @@ async function main() {
       HEALTH_CHECKS,
       OBSERVABILITY_FINDINGS,
       TRACE_CONFIGURATIONS,
+      DIAGNOSTIC_SCENARIOS,
+      validateStage12Metadata,
       TRACE_BOUNDARIES,
       LOGGING_COMPONENTS,
       EXECUTION_OBSERVABILITY_STAGES,
@@ -166,6 +209,39 @@ async function main() {
       EXTENSION_PLAYBOOKS,
       EXTENSION_IMPACT_EDGES,
       validateStage11Metadata,
+      REST_CONTROLLERS,
+      REST_ENDPOINTS,
+      WORKER_TOKEN_FAMILIES,
+      WORKER_API_ENDPOINTS,
+      REALTIME_CHANNELS,
+      STAGE13_RABBITMQ_EXCHANGES,
+      STAGE13_RABBITMQ_PLATFORM_QUEUES,
+      STAGE13_RABBITMQ_DYNAMIC_QUEUES,
+      STAGE13_RABBITMQ_DEAD_LETTER_CONFIG,
+      STAGE13_RABBITMQ_MESSAGES,
+      STAGE13_MESSAGING_FEATURE_FLAGS,
+      EXTERNAL_INTEGRATIONS,
+      ABSENT_INTEGRATIONS,
+      validateStage13Metadata,
+      TESTING_SURFACES,
+      TEST_SUITES_CATALOG,
+      TEST_INFRASTRUCTURE_CATALOG,
+      CI_QUALITY_GATE_STAGES,
+      CI_QUALITY_GAP_FINDINGS,
+      TEST_TRACEABILITY_CATALOG,
+      TESTING_PLAYBOOKS,
+      validateStage14Metadata,
+      LOAD_TEST_SCRIPTS,
+      PERFORMANCE_COMPONENTS,
+      PERFORMANCE_METRICS,
+      PROMETHEUS_SCRAPE_JOBS,
+      PERFORMANCE_DASHBOARDS,
+      PERFORMANCE_ALERT_RULES,
+      SCALABILITY_DIMENSIONS,
+      PERFORMANCE_FAILURE_SCENARIOS,
+      PERFORMANCE_PLAYBOOKS,
+      STAGE15_FINDINGS,
+      validateStage15Metadata,
     } = mod;
 
     if (!/^[0-9a-f]{40}$/.test(STAGE_0_BASELINE_SHA)) {
@@ -232,7 +308,7 @@ async function main() {
       redisInstances: REDIS_INSTANCES,
       redisKeyPatterns: REDIS_KEY_PATTERNS,
       redisChannels: REDIS_CHANNELS,
-      rabbitMqExchanges: RABBITMQ_EXCHANGES,
+      rabbitMqExchanges: STAGE13_RABBITMQ_EXCHANGES,
       rabbitMqQueues: RABBITMQ_QUEUES,
       artifactCategories: ARTIFACT_CATEGORIES,
       storageSystems: UNIFIED_STORAGE_SYSTEMS,
@@ -342,6 +418,156 @@ async function main() {
       throw new Error(`Stage 11 metadata validation failed:\n${stage11Res.errors.join('\n')}`);
     }
 
+    const stage12Res = validateStage12Metadata({
+      scenarios: DIAGNOSTIC_SCENARIOS,
+      validStage2Ids: new Set(ARCHITECTURE_COMPONENTS.map((c) => c.id)),
+      validStage6Ids: new Set([
+        ...DATABASE_TABLES.map((t) => t.id),
+        ...UNIFIED_STORAGE_SYSTEMS.map((s) => s.id),
+      ]),
+      validStage7Ids: new Set([
+        ...SECURITY_COMPONENTS.map((c) => c.id),
+        ...TRUST_BOUNDARIES.map((b) => b.id),
+        ...AUTH_MECHANISMS.map((a) => a.id),
+        ...AUTHORIZATION_ROLES.map((r) => r.id),
+      ]),
+      validConfigIds: new Set(CONFIGURATION_ENTRIES.map((e) => e.id)),
+      validObservabilityIds: new Set([
+        ...OBSERVABILITY_COMPONENTS.map((c) => c.id),
+        ...HEALTH_CHECKS.map((h) => h.id),
+        ...METRIC_DEFINITIONS.map((m) => m.id),
+        ...GRAFANA_DASHBOARDS.map((d) => d.id),
+      ]),
+      validDeploymentIds: new Set([
+        ...DEPLOYMENT_SERVICES.map((s) => s.id),
+        ...DOCKER_NETWORKS.map((n) => n.id),
+        ...PERSISTENT_VOLUMES.map((v) => v.id),
+      ]),
+      validStage9ScenarioIds: new Set(TROUBLESHOOTING_SCENARIOS.map((t) => t.id)),
+      validStage10FindingIds: new Set(DEPLOYMENT_FINDINGS.map((f) => f.id)),
+      validAdrIds: new Set(ADR_CATALOG.map((a) => a.id)),
+      validGlossaryIds: new Set(GLOSSARY_TERMS.map((g) => g.id)),
+      validPlaybookIds: new Set(EXTENSION_PLAYBOOKS.map((p) => p.id)),
+    });
+    if (!stage12Res.valid) {
+      throw new Error(`Stage 12 metadata validation failed:\n${stage12Res.errors.join('\n')}`);
+    }
+
+    const stage13Res = validateStage13Metadata({
+      restControllers: REST_CONTROLLERS,
+      restEndpoints: REST_ENDPOINTS,
+      workerTokenFamilies: WORKER_TOKEN_FAMILIES,
+      workerEndpoints: WORKER_API_ENDPOINTS,
+      realtimeChannels: REALTIME_CHANNELS,
+      rabbitMqExchanges: STAGE13_RABBITMQ_EXCHANGES,
+      rabbitMqPlatformQueues: STAGE13_RABBITMQ_PLATFORM_QUEUES,
+      rabbitMqDynamicQueues: STAGE13_RABBITMQ_DYNAMIC_QUEUES,
+      rabbitMqDeadLetterConfig: STAGE13_RABBITMQ_DEAD_LETTER_CONFIG,
+      rabbitMqMessages: STAGE13_RABBITMQ_MESSAGES,
+      messagingFeatureFlags: STAGE13_MESSAGING_FEATURE_FLAGS,
+      externalIntegrations: EXTERNAL_INTEGRATIONS,
+      absentIntegrations: ABSENT_INTEGRATIONS,
+      validStage2Ids: new Set(ARCHITECTURE_COMPONENTS.map((c) => c.id)),
+      validStage6Ids: new Set([
+        ...DATABASE_TABLES.map((t) => t.id),
+        ...UNIFIED_STORAGE_SYSTEMS.map((s) => s.id),
+      ]),
+      validStage7Ids: new Set([
+        ...SECURITY_COMPONENTS.map((c) => c.id),
+        ...TRUST_BOUNDARIES.map((b) => b.id),
+        ...AUTH_MECHANISMS.map((a) => a.id),
+        ...AUTHORIZATION_ROLES.map((r) => r.id),
+      ]),
+      validConfigIds: new Set(CONFIGURATION_ENTRIES.map((e) => e.id)),
+      validObservabilityIds: new Set([
+        ...OBSERVABILITY_COMPONENTS.map((c) => c.id),
+        ...HEALTH_CHECKS.map((h) => h.id),
+        ...METRIC_DEFINITIONS.map((m) => m.id),
+        ...GRAFANA_DASHBOARDS.map((d) => d.id),
+      ]),
+      validDeploymentIds: new Set([
+        ...DEPLOYMENT_SERVICES.map((s) => s.id),
+        ...DOCKER_NETWORKS.map((n) => n.id),
+        ...PERSISTENT_VOLUMES.map((v) => v.id),
+      ]),
+      validAdrIds: new Set(ADR_CATALOG.map((a) => a.id)),
+      validScenarioIds: new Set(DIAGNOSTIC_SCENARIOS.map((s) => s.id)),
+    });
+    if (!stage13Res.valid) {
+      throw new Error(`Stage 13 metadata validation failed:\n${stage13Res.errors.join('\n')}`);
+    }
+
+    const stage14Res = validateStage14Metadata({
+      surfaces: TESTING_SURFACES,
+      suites: TEST_SUITES_CATALOG,
+      infrastructure: TEST_INFRASTRUCTURE_CATALOG,
+      ciStages: CI_QUALITY_GATE_STAGES,
+      ciFindings: CI_QUALITY_GAP_FINDINGS,
+      traceability: TEST_TRACEABILITY_CATALOG,
+      playbooks: TESTING_PLAYBOOKS,
+      componentIds: new Set(ARCHITECTURE_COMPONENTS.map((c) => c.id)),
+      securityComponentIds: new Set([
+        ...SECURITY_COMPONENTS.map((c) => c.id),
+        ...TRUST_BOUNDARIES.map((b) => b.id),
+        ...AUTH_MECHANISMS.map((m) => m.id),
+        ...AUTHORIZATION_ROLES.map((r) => r.id),
+      ]),
+      observabilityIds: new Set([
+        ...OBSERVABILITY_COMPONENTS.map((c) => c.id),
+        ...HEALTH_CHECKS.map((h) => h.id),
+        ...METRIC_DEFINITIONS.map((m) => m.id),
+        ...GRAFANA_DASHBOARDS.map((d) => d.id),
+      ]),
+      deploymentServiceIds: new Set([
+        ...DEPLOYMENT_SERVICES.map((s) => s.id),
+        ...DOCKER_NETWORKS.map((n) => n.id),
+        ...PERSISTENT_VOLUMES.map((v) => v.id),
+      ]),
+      decisionIds: new Set(ADR_CATALOG.map((a) => a.id)),
+      troubleshootingScenarioIds: new Set(DIAGNOSTIC_SCENARIOS.map((s) => s.id)),
+    });
+    if (!stage14Res.valid) {
+      throw new Error(
+        `Stage 14 metadata validation failed:\n${stage14Res.errors.map((e) => e.message).join('\n')}`
+      );
+    }
+
+    const stage15Res = validateStage15Metadata({
+      loadTestScripts: LOAD_TEST_SCRIPTS,
+      components: PERFORMANCE_COMPONENTS,
+      metrics: PERFORMANCE_METRICS,
+      scrapeJobs: PROMETHEUS_SCRAPE_JOBS,
+      dashboards: PERFORMANCE_DASHBOARDS,
+      alertRules: PERFORMANCE_ALERT_RULES,
+      scalabilityDimensions: SCALABILITY_DIMENSIONS,
+      failureScenarios: PERFORMANCE_FAILURE_SCENARIOS,
+      playbooks: PERFORMANCE_PLAYBOOKS,
+      findings: STAGE15_FINDINGS,
+      stage5Ids: new Set(ENGINE_COMPONENTS.map((c) => c.id)),
+      stage6Ids: new Set([
+        ...QUERY_DEFINITIONS.map((q) => q.id),
+        ...REDIS_INSTANCES.map((r) => r.id),
+      ]),
+      stage8Ids: new Set(CONFIGURATION_ENTRIES.map((e) => e.id)),
+      stage9Ids: new Set(OBSERVABILITY_COMPONENTS.map((c) => c.id)),
+      stage10Ids: new Set([
+        ...DEPLOYMENT_SERVICES.map((s) => s.id),
+        ...DOCKER_NETWORKS.map((n) => n.id),
+        'manifest-canonical',
+      ]),
+      stage12Ids: new Set(DIAGNOSTIC_SCENARIOS.map((s) => s.id)),
+      stage13Ids: new Set(REALTIME_CHANNELS.map((c) => c.id)),
+      stage14Ids: new Set([
+        ...CI_QUALITY_GATE_STAGES.map((s) => s.id),
+        ...CI_QUALITY_GAP_FINDINGS.map((f) => f.id),
+      ]),
+    });
+    if (!stage15Res.valid) {
+      throw new Error(
+        `Stage 15 metadata validation failed:\n${stage15Res.errors.map((e) => e.message).join('\n')}`
+      );
+    }
+
     const metrics = computeFeatureCatalogReferenceMetrics(FEATURE_CATALOG);
 
     // Collect all unique repository paths from architecture & feature metadata and verify at STAGE_0_BASELINE_SHA
@@ -445,7 +671,7 @@ async function main() {
       ...REDIS_INSTANCES,
       ...REDIS_KEY_PATTERNS,
       ...REDIS_CHANNELS,
-      ...RABBITMQ_EXCHANGES,
+      ...STAGE13_RABBITMQ_EXCHANGES,
       ...RABBITMQ_QUEUES,
       ...ARTIFACT_CATEGORIES,
       ...UNIFIED_STORAGE_SYSTEMS,
@@ -526,28 +752,136 @@ async function main() {
       for (const r of item.sourceFiles ?? []) uniquePaths.add(r.path);
     }
 
-    const missingAtSha = [];
-    const pathsVerifiedAtGitHead = [];
+    for (const sc of DIAGNOSTIC_SCENARIOS) {
+      for (const r of sc.sourceReferences ?? []) uniquePaths.add(r.path);
+      for (const n of sc.nodes ?? []) {
+        for (const r of n.sourceReferences ?? []) uniquePaths.add(r.path);
+      }
+    }
+
+    for (const ctrl of REST_CONTROLLERS) {
+      uniquePaths.add(ctrl.sourceRef.path);
+      for (const t of ctrl.testRefs) uniquePaths.add(t.path);
+    }
+    for (const ep of REST_ENDPOINTS) {
+      uniquePaths.add(ep.controllerSourceRef.path);
+      uniquePaths.add(ep.handlerSourceRef.path);
+      for (const t of ep.traceability.testRefs) uniquePaths.add(t.path);
+    }
+    for (const tf of WORKER_TOKEN_FAMILIES) {
+      for (const r of tf.sourceRefs) uniquePaths.add(r.path);
+    }
+    for (const wep of WORKER_API_ENDPOINTS) {
+      uniquePaths.add(wep.controllerSourceRef.path);
+      uniquePaths.add(wep.workerClientSourceRef.path);
+      for (const t of wep.testRefs) uniquePaths.add(t.path);
+    }
+    for (const ch of REALTIME_CHANNELS) {
+      for (const r of ch.sourceRefs) uniquePaths.add(r.path);
+      for (const t of ch.testRefs) uniquePaths.add(t.path);
+    }
+    for (const item of [...STAGE13_RABBITMQ_EXCHANGES, ...STAGE13_RABBITMQ_PLATFORM_QUEUES, ...STAGE13_RABBITMQ_DYNAMIC_QUEUES, ...STAGE13_MESSAGING_FEATURE_FLAGS]) {
+      uniquePaths.add(item.sourceRef.path);
+    }
+    for (const r of STAGE13_RABBITMQ_DEAD_LETTER_CONFIG.sourceRefs) uniquePaths.add(r.path);
+    for (const msg of STAGE13_RABBITMQ_MESSAGES) {
+      for (const r of msg.sourceRefs) uniquePaths.add(r.path);
+      for (const t of msg.testRefs) uniquePaths.add(t.path);
+    }
+    for (const ext of EXTERNAL_INTEGRATIONS) {
+      for (const r of ext.sourceRefs) uniquePaths.add(r.path);
+      for (const t of ext.testRefs) uniquePaths.add(t.path);
+    }
+
+    for (const item of [
+      ...TESTING_SURFACES,
+      ...TEST_SUITES_CATALOG,
+      ...TEST_INFRASTRUCTURE_CATALOG,
+      ...CI_QUALITY_GATE_STAGES,
+      ...CI_QUALITY_GAP_FINDINGS,
+      ...TEST_TRACEABILITY_CATALOG,
+      ...TESTING_PLAYBOOKS,
+    ]) {
+      for (const r of item.sourceRefs) uniquePaths.add(r.path);
+    }
+    for (const suite of TEST_SUITES_CATALOG) {
+      uniquePaths.add(suite.filePath);
+    }
+    for (const tr of TEST_TRACEABILITY_CATALOG) {
+      for (const f of tr.additionalTestFiles) uniquePaths.add(f);
+    }
+
+    for (const item of [
+      ...LOAD_TEST_SCRIPTS,
+      ...PERFORMANCE_COMPONENTS,
+      ...PERFORMANCE_METRICS,
+      ...PROMETHEUS_SCRAPE_JOBS,
+      ...PERFORMANCE_DASHBOARDS,
+      ...PERFORMANCE_ALERT_RULES,
+      ...SCALABILITY_DIMENSIONS,
+      ...PERFORMANCE_FAILURE_SCENARIOS,
+      ...PERFORMANCE_PLAYBOOKS,
+      ...STAGE15_FINDINGS,
+    ]) {
+      for (const r of item.sourceRefs) uniquePaths.add(r.path);
+    }
+    for (const script of LOAD_TEST_SCRIPTS) uniquePaths.add(script.filePath);
+    for (const dash of PERFORMANCE_DASHBOARDS) uniquePaths.add(dash.filePath);
+
+    const currentHeadSha = execFileSync('git', ['rev-parse', 'HEAD'], {
+      cwd: REPO_ROOT,
+      encoding: 'utf8',
+    }).trim();
+    const untrackedSet = new Set(
+      execFileSync('git', ['ls-files', '--others', '--exclude-standard'], {
+        cwd: REPO_ROOT,
+        encoding: 'utf8',
+      })
+        .split('\n')
+        .map((line) => line.trim())
+        .filter(Boolean)
+    );
+
+    const missingPaths = [];
+    const pathsVerifiedAtCurrentHead = [];
     const workingTreeOnlyPaths = [];
+    const untrackedPaths = [];
+    const pathsVerifiedAtStage0Baseline = [];
     for (const relPath of uniquePaths) {
+      let inCurrentHead = false;
+      try {
+        execFileSync('git', ['cat-file', '-e', `${currentHeadSha}:${relPath}`], {
+          cwd: REPO_ROOT,
+          stdio: 'ignore',
+        });
+        inCurrentHead = true;
+        pathsVerifiedAtCurrentHead.push(relPath);
+      } catch {
+        if (fs.existsSync(path.join(REPO_ROOT, relPath))) {
+          workingTreeOnlyPaths.push(relPath);
+          if (untrackedSet.has(relPath)) {
+            untrackedPaths.push(relPath);
+          }
+        } else {
+          missingPaths.push(relPath);
+        }
+      }
+
       try {
         execFileSync('git', ['cat-file', '-e', `${STAGE_0_BASELINE_SHA}:${relPath}`], {
           cwd: REPO_ROOT,
           stdio: 'ignore',
         });
-        pathsVerifiedAtGitHead.push(relPath);
+        pathsVerifiedAtStage0Baseline.push(relPath);
       } catch {
-        if (fs.existsSync(path.join(REPO_ROOT, relPath))) {
-          workingTreeOnlyPaths.push(relPath);
-        } else {
-          missingAtSha.push(relPath);
-        }
+        // Historical baseline check is informational when file was introduced after Stage 0
       }
+      void inCurrentHead;
     }
 
-    if (missingAtSha.length > 0) {
+    if (missingPaths.length > 0) {
       throw new Error(
-        `Missing ${missingAtSha.length} file(s) at baseline SHA ${STAGE_0_BASELINE_SHA}:\n${missingAtSha.join('\n')}`
+        `Missing ${missingPaths.length} file(s) at current HEAD ${currentHeadSha} and working tree:\n${missingPaths.join('\n')}`
       );
     }
 
@@ -645,8 +979,120 @@ async function main() {
       throw new Error(`Stage 11 line-range validation failed:\n${stage11LineRangeErrors.join('\n')}`);
     }
 
+    const stage12LineRangeErrors = [];
+    let stage12LineRangesVerified = 0;
+    for (const sc of DIAGNOSTIC_SCENARIOS) {
+      for (const r of sc.sourceReferences ?? []) {
+        const err = validateSourceReferenceLineRange(r, getEffectiveLineCount(r.path));
+        if (err) stage12LineRangeErrors.push(`[${sc.id}] ${err.reason}`);
+        else if (r.lineRange) stage12LineRangesVerified += 1;
+      }
+      for (const n of sc.nodes ?? []) {
+        for (const r of n.sourceReferences ?? []) {
+          const err = validateSourceReferenceLineRange(r, getEffectiveLineCount(r.path));
+          if (err) stage12LineRangeErrors.push(`[${sc.id}][${n.id}] ${err.reason}`);
+          else if (r.lineRange) stage12LineRangesVerified += 1;
+        }
+      }
+    }
+    if (stage12LineRangeErrors.length > 0) {
+      throw new Error(`Stage 12 line-range validation failed:\n${stage12LineRangeErrors.join('\n')}`);
+    }
+
+    const stage13LineRangeErrors = [];
+    let stage13LineRangesVerified = 0;
+    const checkStage13Ref = (r, owner) => {
+      const err = validateSourceReferenceLineRange(r, getEffectiveLineCount(r.path));
+      if (err) stage13LineRangeErrors.push(`[${owner}] ${err.reason}`);
+      else if (r.lineRange) stage13LineRangesVerified += 1;
+    };
+    for (const ctrl of REST_CONTROLLERS) {
+      checkStage13Ref(ctrl.sourceRef, ctrl.id);
+      for (const t of ctrl.testRefs) checkStage13Ref(t, ctrl.id);
+    }
+    for (const ep of REST_ENDPOINTS) {
+      checkStage13Ref(ep.controllerSourceRef, ep.id);
+      checkStage13Ref(ep.handlerSourceRef, ep.id);
+      for (const t of ep.traceability.testRefs) checkStage13Ref(t, ep.id);
+    }
+    for (const tf of WORKER_TOKEN_FAMILIES) {
+      for (const r of tf.sourceRefs) checkStage13Ref(r, tf.id);
+    }
+    for (const wep of WORKER_API_ENDPOINTS) {
+      checkStage13Ref(wep.controllerSourceRef, wep.id);
+      checkStage13Ref(wep.workerClientSourceRef, wep.id);
+      for (const t of wep.testRefs) checkStage13Ref(t, wep.id);
+    }
+    for (const ch of REALTIME_CHANNELS) {
+      for (const r of ch.sourceRefs) checkStage13Ref(r, ch.id);
+      for (const t of ch.testRefs) checkStage13Ref(t, ch.id);
+    }
+    for (const item of [...STAGE13_RABBITMQ_EXCHANGES, ...STAGE13_RABBITMQ_PLATFORM_QUEUES, ...STAGE13_RABBITMQ_DYNAMIC_QUEUES, ...STAGE13_MESSAGING_FEATURE_FLAGS]) {
+      checkStage13Ref(item.sourceRef, item.id);
+    }
+    for (const r of STAGE13_RABBITMQ_DEAD_LETTER_CONFIG.sourceRefs) checkStage13Ref(r, STAGE13_RABBITMQ_DEAD_LETTER_CONFIG.id);
+    for (const msg of STAGE13_RABBITMQ_MESSAGES) {
+      for (const r of msg.sourceRefs) checkStage13Ref(r, msg.id);
+      for (const t of msg.testRefs) checkStage13Ref(t, msg.id);
+    }
+    for (const ext of EXTERNAL_INTEGRATIONS) {
+      for (const r of ext.sourceRefs) checkStage13Ref(r, ext.id);
+      for (const t of ext.testRefs) checkStage13Ref(t, ext.id);
+    }
+    if (stage13LineRangeErrors.length > 0) {
+      throw new Error(`Stage 13 line-range validation failed:\n${stage13LineRangeErrors.join('\n')}`);
+    }
+
+    const stage14LineRangeErrors = [];
+    let stage14LineRangesVerified = 0;
+    const checkStage14Ref = (r, owner) => {
+      const err = validateSourceReferenceLineRange(r, getEffectiveLineCount(r.path));
+      if (err) stage14LineRangeErrors.push(`[${owner}] ${err.reason}`);
+      else if (r.lineRange) stage14LineRangesVerified += 1;
+    };
+    for (const item of [
+      ...TESTING_SURFACES,
+      ...TEST_SUITES_CATALOG,
+      ...TEST_INFRASTRUCTURE_CATALOG,
+      ...CI_QUALITY_GATE_STAGES,
+      ...CI_QUALITY_GAP_FINDINGS,
+      ...TEST_TRACEABILITY_CATALOG,
+      ...TESTING_PLAYBOOKS,
+    ]) {
+      for (const r of item.sourceRefs) checkStage14Ref(r, item.id);
+    }
+    if (stage14LineRangeErrors.length > 0) {
+      throw new Error(`Stage 14 line-range validation failed:\n${stage14LineRangeErrors.join('\n')}`);
+    }
+
+    const stage15LineRangeErrors = [];
+    let stage15LineRangesVerified = 0;
+    const checkStage15Ref = (r, owner) => {
+      const err = validateSourceReferenceLineRange(r, getEffectiveLineCount(r.path));
+      if (err) stage15LineRangeErrors.push(`[${owner}] ${err.reason}`);
+      else if (r.lineRange) stage15LineRangesVerified += 1;
+    };
+    for (const item of [
+      ...LOAD_TEST_SCRIPTS,
+      ...PERFORMANCE_COMPONENTS,
+      ...PERFORMANCE_METRICS,
+      ...PROMETHEUS_SCRAPE_JOBS,
+      ...PERFORMANCE_DASHBOARDS,
+      ...PERFORMANCE_ALERT_RULES,
+      ...SCALABILITY_DIMENSIONS,
+      ...PERFORMANCE_FAILURE_SCENARIOS,
+      ...PERFORMANCE_PLAYBOOKS,
+      ...STAGE15_FINDINGS,
+    ]) {
+      for (const r of item.sourceRefs) checkStage15Ref(r, item.id);
+    }
+    if (stage15LineRangeErrors.length > 0) {
+      throw new Error(`Stage 15 line-range validation failed:\n${stage15LineRangeErrors.join('\n')}`);
+    }
+
     console.log('Architecture Guide Validation PASSED:', {
       baselineSha: STAGE_0_BASELINE_SHA,
+      currentHeadSha,
       components: ARCHITECTURE_COMPONENTS.length,
       relationships: ARCHITECTURE_RELATIONSHIPS.length,
       views: DIAGRAM_VIEWS.length,
@@ -664,9 +1110,38 @@ async function main() {
       stage10LineRangesVerified,
       stage11: stage11Res.counts,
       stage11LineRangesVerified,
-      pathsVerifiedAtGitHead: pathsVerifiedAtGitHead.length,
+      stage12: stage12Res.counts,
+      stage12LineRangesVerified,
+      stage13: stage13Res.counts,
+      stage13LineRangesVerified,
+      stage14: {
+        surfaces: TESTING_SURFACES.length,
+        suites: TEST_SUITES_CATALOG.length,
+        infrastructure: TEST_INFRASTRUCTURE_CATALOG.length,
+        ciStages: CI_QUALITY_GATE_STAGES.length,
+        ciFindings: CI_QUALITY_GAP_FINDINGS.length,
+        traceability: TEST_TRACEABILITY_CATALOG.length,
+        playbooks: TESTING_PLAYBOOKS.length,
+      },
+      stage14LineRangesVerified,
+      stage15: {
+        loadTestScripts: LOAD_TEST_SCRIPTS.length,
+        components: PERFORMANCE_COMPONENTS.length,
+        metrics: PERFORMANCE_METRICS.length,
+        scrapeJobs: PROMETHEUS_SCRAPE_JOBS.length,
+        dashboards: PERFORMANCE_DASHBOARDS.length,
+        alertRules: PERFORMANCE_ALERT_RULES.length,
+        scalabilityDimensions: SCALABILITY_DIMENSIONS.length,
+        failureScenarios: PERFORMANCE_FAILURE_SCENARIOS.length,
+        playbooks: PERFORMANCE_PLAYBOOKS.length,
+        findings: STAGE15_FINDINGS.length,
+      },
+      stage15LineRangesVerified,
+      pathsVerifiedAtCurrentHead: pathsVerifiedAtCurrentHead.length,
       workingTreeOnlyPaths: workingTreeOnlyPaths.length,
       workingTreeOnlyPathList: workingTreeOnlyPaths,
+      untrackedPaths: untrackedPaths.length,
+      pathsVerifiedAtStage0Baseline: pathsVerifiedAtStage0Baseline.length,
       totalUniquePathsVerified: uniquePaths.size,
     });
   } finally {

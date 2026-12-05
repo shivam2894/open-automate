@@ -552,181 +552,27 @@
         "type": "tempo",
         "uid": "openautomate-tempo"
       },
-      "description": "**Live Distributed Traces (Click to Inspect)**\n\nReal-time stream of all operations occurring across the platform. Click any trace ID to open an interactive visual timeline.",
+      "description": "**Live Distributed Traces (Click to Inspect)**\n\nReal-time stream of W3C `traceparent`-linked operations across HTTP ingress, RabbitMQ Outbox/Inbox, and Grid Workers. Click any trace ID to open the interactive waterfall.",
       "gridPos": {
-        "h": 11,
+        "h": 10,
         "w": 24,
         "x": 0,
         "y": 19
       },
       "id": 9,
-      "title": "Live Distributed Trace Stream (Click Trace ID to Open Interactive Waterfall)",
-      "type": "table",
+      "title": "Live Distributed Trace Stream (W3C Trace Context Waterfall)",
+      "type": "traces",
       "targets": [
         {
+          "query": "{ resource.service.name =~ \".*\" }",
+          "queryType": "traceql",
           "datasource": {
             "type": "tempo",
             "uid": "openautomate-tempo"
           },
-          "limit": 50,
-          "query": "{ resource.service.name =~ \".*\" }",
-          "queryType": "traceql",
-          "tableType": "traces"
+          "refId": "A"
         }
-      ],
-      "options": {
-        "cellHeight": "sm",
-        "footer": {
-          "countRows": true,
-          "enablePagination": true,
-          "fields": "",
-          "reducer": [
-            "count"
-          ],
-          "show": true
-        },
-        "showHeader": true,
-        "sortBy": [
-          {
-            "desc": true,
-            "displayName": "Timestamp"
-          }
-        ]
-      },
-      "fieldConfig": {
-        "defaults": {
-          "custom": {
-            "align": "auto",
-            "cellOptions": {
-              "type": "auto"
-            },
-            "inspect": false
-          }
-        },
-        "overrides": [
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "traceID"
-            },
-            "properties": [
-              {
-                "id": "displayName",
-                "value": "Trace ID (Click to View Waterfall)"
-              },
-              {
-                "id": "custom.width",
-                "value": 310
-              },
-              {
-                "id": "links",
-                "value": [
-                  {
-                    "title": "Open Trace Waterfall in Explore",
-                    "url": "/grafana/explore?left=%5B%22now-24h%22,%22now%22,%22openautomate-tempo%22,%7B%22query%22:%22${__data.fields.traceID}%22,%22queryType%22:%22traceId%22%7D%5D",
-                    "targetBlank": true
-                  }
-                ]
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "startTime"
-            },
-            "properties": [
-              {
-                "id": "displayName",
-                "value": "Timestamp"
-              },
-              {
-                "id": "custom.width",
-                "value": 180
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "traceService"
-            },
-            "properties": [
-              {
-                "id": "displayName",
-                "value": "Originating Service"
-              },
-              {
-                "id": "custom.width",
-                "value": 220
-              },
-              {
-                "id": "custom.cellOptions",
-                "value": {
-                  "type": "color-background"
-                }
-              },
-              {
-                "id": "mappings",
-                "value": [
-                  {
-                    "options": {
-                      "openautomate-worker": {
-                        "color": "green",
-                        "index": 0
-                      },
-                      "openautomate-control-plane": {
-                        "color": "blue",
-                        "index": 1
-                      }
-                    },
-                    "type": "value"
-                  }
-                ]
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "traceName"
-            },
-            "properties": [
-              {
-                "id": "displayName",
-                "value": "Root Span / Operation"
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "traceDuration"
-            },
-            "properties": [
-              {
-                "id": "displayName",
-                "value": "Latency / Duration"
-              },
-              {
-                "id": "unit",
-                "value": "ms"
-              },
-              {
-                "id": "custom.cellOptions",
-                "value": {
-                  "mode": "gradient",
-                  "type": "gauge"
-                }
-              },
-              {
-                "id": "custom.width",
-                "value": 150
-              }
-            ]
-          }
-        ]
-      }
+      ]
     },
     {
       "collapsed": false,
@@ -734,12 +580,39 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 30
+        "y": 29
       },
       "id": 104,
-      "title": "\ud83e\uddea Worker Test Executions & Latency Outliers",
+      "title": "\ud83c\udfaf End-to-End Execution Traces (Control Plane \u2194 Worker)",
       "type": "row",
-      "description": "**Slow Operations & Outliers (>= 2ms)**\n\nHighlights any individual operations that took longer than usual, helping pinpoint performance bottlenecks."
+      "description": "**Unified Execution Waterfalls (`openautomate.execution_id`)**\n\nDisplays end-to-end traces linked via W3C `traceparent` from Control Plane dispatch through Worker execution and Playwright step spans."
+    },
+    {
+      "datasource": {
+        "type": "tempo",
+        "uid": "openautomate-tempo"
+      },
+      "description": "**Unified Execution Waterfalls (`openautomate.execution_id`)**\n\nDisplays end-to-end traces linked via W3C `traceparent` from Control Plane dispatch through Worker execution and Playwright step spans.",
+      "gridPos": {
+        "h": 9,
+        "w": 24,
+        "x": 0,
+        "y": 30
+      },
+      "id": 10,
+      "title": "End-to-End Execution Traces (Control Plane \u2194 Worker)",
+      "type": "traces",
+      "targets": [
+        {
+          "query": "{ span.openautomate.execution_id != \"\" }",
+          "queryType": "traceql",
+          "datasource": {
+            "type": "tempo",
+            "uid": "openautomate-tempo"
+          },
+          "refId": "A"
+        }
+      ]
     },
     {
       "datasource": {
@@ -748,13 +621,13 @@
       },
       "description": "**Slow Operations & Outliers (>= 2ms)**\n\nHighlights any individual operations that took longer than usual, helping pinpoint performance bottlenecks.",
       "gridPos": {
-        "h": 10,
+        "h": 9,
         "w": 24,
         "x": 0,
-        "y": 31
+        "y": 39
       },
-      "id": 10,
-      "title": "Worker Test Execution Traces & Latency Outliers",
+      "id": 13,
+      "title": "Worker Execution Traces & Latency/Error Outliers",
       "type": "table",
       "targets": [
         {
@@ -765,7 +638,8 @@
           "limit": 50,
           "query": "{ resource.service.name = \"openautomate-worker\" || duration >= 500ms || status = error }",
           "queryType": "traceql",
-          "tableType": "traces"
+          "tableType": "traces",
+          "refId": "A"
         }
       ],
       "options": {
@@ -928,7 +802,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 41
+        "y": 48
       },
       "id": 105,
       "title": "\ud83d\udee1\ufe0f OpenTelemetry Pipeline Buffer & Tail-Sampling Health",
@@ -956,7 +830,7 @@
           {
             "matcher": {
               "id": "byName",
-              "options": "Traces in Tail-Sampling Buffer"
+              "options": "Active Traces in Buffer"
             },
             "properties": [
               {
@@ -974,7 +848,7 @@
         "h": 7,
         "w": 12,
         "x": 0,
-        "y": 42
+        "y": 49
       },
       "id": 11,
       "options": {
@@ -1051,7 +925,7 @@
         "h": 7,
         "w": 12,
         "x": 12,
-        "y": 42
+        "y": 49
       },
       "id": 12,
       "options": {
@@ -1110,6 +984,6 @@
   "timezone": "browser",
   "title": "End-to-End Request Traces & Latency (Tempo)",
   "uid": "oam-tempo-traces",
-  "version": 4,
+  "version": 5,
   "description": "Distributed request tracing across services to identify slow API calls and performance bottlenecks."
 }

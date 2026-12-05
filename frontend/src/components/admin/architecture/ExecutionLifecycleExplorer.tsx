@@ -188,11 +188,11 @@ export const ExecutionLifecycleExplorer: React.FC<ExecutionLifecycleExplorerProp
         </div>
       </div>
 
-      {/* State Graph + Inspector */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-        <div className="lg:col-span-7 space-y-3">
+      {/* Full-Width State Graph + Below-Graph Inspector */}
+      <div className="space-y-4">
+        <div className="w-full space-y-3">
           <div
-            className="h-[360px] rounded-xl border border-border/80 bg-background/70 overflow-hidden"
+            className="h-[440px] w-full rounded-xl border border-border/80 bg-background/70 overflow-hidden"
             aria-label="Execution lifecycle state graph"
           >
             <ReactFlow
@@ -261,8 +261,8 @@ export const ExecutionLifecycleExplorer: React.FC<ExecutionLifecycleExplorerProp
           </div>
         </div>
 
-        {/* Right Inspector */}
-        <div className="lg:col-span-5">
+        {/* State / Transition Inspector (below graph) */}
+        <div className="w-full">
           {selectedTransition ? (
             <div className="rounded-xl border border-border/80 bg-[var(--surface-card-muted)] p-4 space-y-3">
               <div className="flex items-center justify-between">

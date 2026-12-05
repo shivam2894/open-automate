@@ -24,6 +24,7 @@ import { SequenceDiagramExplorer } from './SequenceDiagramExplorer';
 import { MessagingExplorer } from './MessagingExplorer';
 import { DatabaseFlowExplorer } from './DatabaseFlowExplorer';
 import { ExecutionLifecycleExplorer } from './ExecutionLifecycleExplorer';
+import { GuideSubNav } from './shared/GuideSubNav';
 
 interface DataFlowSectionProps {
   activeSubSection: Stage4SubSectionId;
@@ -114,27 +115,12 @@ export const DataFlowSection: React.FC<DataFlowSectionProps> = ({
       </div>
 
       {/* Stage 4 Sub-Navigation */}
-      <nav aria-label="Stage 4 Runtime Explorers" className="flex flex-wrap gap-2">
-        {SUB_TABS.map(({ id, label, Icon }) => {
-          const active = activeSubSection === id;
-          return (
-            <button
-              key={id}
-              type="button"
-              onClick={() => onNavigateSubSection(id, null)}
-              aria-current={active ? 'page' : undefined}
-              className={`inline-flex items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-medium transition-colors active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary cursor-pointer ${
-                active
-                  ? 'border-primary/60 bg-primary/15 text-primary font-semibold'
-                  : 'border-border/80 bg-[var(--surface-card-muted)] text-muted-foreground hover:text-foreground'
-              }`}
-            >
-              <Icon className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>{label}</span>
-            </button>
-          );
-        })}
-      </nav>
+      <GuideSubNav
+        ariaLabel="Stage 4 Runtime Explorers"
+        items={SUB_TABS}
+        activeId={activeSubSection}
+        onSelect={(id) => onNavigateSubSection(id as Stage4SubSectionId, null)}
+      />
 
       {activeSubSection === 'data-flows' && (
         <DataFlowExplorer

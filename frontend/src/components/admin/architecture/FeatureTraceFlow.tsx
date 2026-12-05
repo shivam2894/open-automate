@@ -51,8 +51,8 @@ export const FeatureTraceFlow: React.FC<FeatureTraceFlowProps> = ({
       </div>
 
       {mode === 'trace' ? (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
-          <ol className="lg:col-span-7 space-y-2" aria-label={`${featureName} implementation layers`}>
+        <div className="space-y-4">
+          <ol className="w-full space-y-2" aria-label={`${featureName} implementation layers`}>
             {nodes.map((node, index) => {
               const isSelected = selectedNode?.id === node.id;
               return (
@@ -103,7 +103,7 @@ export const FeatureTraceFlow: React.FC<FeatureTraceFlowProps> = ({
           <aside
             aria-label="Selected implementation node details"
             aria-live="polite"
-            className={`lg:col-span-5 ${ds.card.flat} p-4 space-y-3 lg:sticky lg:top-4`}
+            className={`w-full ${ds.card.flat} p-4 space-y-3`}
           >
             {selectedNode ? (
               <>

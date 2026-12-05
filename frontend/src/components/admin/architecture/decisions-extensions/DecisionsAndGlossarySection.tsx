@@ -1,4 +1,5 @@
 import React, { useMemo } from 'react';
+import { GuideSubNav } from '../shared/GuideSubNav';
 import { AlertTriangle, BookOpen, GitCompare, ListChecks } from 'lucide-react';
 import {
   ADR_CATALOG,
@@ -120,30 +121,12 @@ export const DecisionsAndGlossarySection: React.FC<DecisionsAndGlossarySectionPr
           </div>
         )}
 
-        <nav
-          aria-label="Decisions and Glossary Subsections"
-          className="flex flex-wrap gap-1.5 pt-1 border-t border-border/60"
-        >
-          {SUB_TABS.map(({ id, label, Icon }) => {
-            const isActive = activeSubSection === id;
-            return (
-              <button
-                key={id}
-                type="button"
-                onClick={() => onNavigateSubSection(id)}
-                aria-current={isActive ? 'page' : undefined}
-                className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
-                  isActive
-                    ? 'border-primary/60 bg-primary/15 text-primary font-semibold'
-                    : 'border-border/70 bg-surface text-muted-foreground hover:text-foreground'
-                }`}
-              >
-                <Icon className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>{label}</span>
-              </button>
-            );
-          })}
-        </nav>
+        <GuideSubNav
+          ariaLabel="Decisions and Glossary Subsections"
+          items={SUB_TABS}
+          activeId={activeSubSection}
+          onSelect={(id) => onNavigateSubSection(id as Stage11DecisionsSubSectionId)}
+        />
       </div>
 
       {activeSubSection === 'adrs' && (

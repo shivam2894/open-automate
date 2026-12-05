@@ -797,7 +797,7 @@ export const HEALTH_CHECKS: readonly HealthCheckDefinition[] = [
     evidenceStatus: 'source-verified',
     sourceFiles: [
       sref('backend/src/main/java/com/openautomate/controller/ActuatorHealthBridgeController.java', 'ActuatorHealthBridgeController', 20, 72, 'controller'),
-      sref('backend/src/main/resources/application-prod.properties', 'management.endpoint.health', 26, 27, 'config'),
+      sref('backend/src/main/resources/application-prod.properties', 'management.endpoint.health', 39, 40, 'config'),
     ],
   },
   {

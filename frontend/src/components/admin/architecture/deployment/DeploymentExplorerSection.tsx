@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { GuideSubNav } from '../shared/GuideSubNav';
 import {
   AlertTriangle,
   Container,
@@ -247,30 +248,12 @@ export const DeploymentExplorerSection: React.FC<DeploymentExplorerSectionProps>
           </div>
         )}
 
-        <nav
-          aria-label="Deployment Explorer Subsections"
-          className="flex flex-wrap gap-1.5 pt-1 border-t border-border/60"
-        >
-          {SUB_TABS.map(({ id, label, Icon }) => {
-            const isActive = activeSubSection === id;
-            return (
-              <button
-                key={id}
-                type="button"
-                onClick={() => onNavigateSubSection(id)}
-                aria-current={isActive ? 'page' : undefined}
-                className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
-                  isActive
-                    ? 'border-primary/60 bg-primary/15 text-primary font-semibold'
-                    : 'border-border/70 bg-surface text-muted-foreground hover:text-foreground hover:border-cyan/40'
-                }`}
-              >
-                <Icon className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>{label}</span>
-              </button>
-            );
-          })}
-        </nav>
+        <GuideSubNav
+          ariaLabel="Deployment Explorer Subsections"
+          items={SUB_TABS}
+          activeId={activeSubSection}
+          onSelect={(id) => onNavigateSubSection(id as Stage10SubSectionId)}
+        />
       </div>
 
       {activeSubSection === 'overview' && (

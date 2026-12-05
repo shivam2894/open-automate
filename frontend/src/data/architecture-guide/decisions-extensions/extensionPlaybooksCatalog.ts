@@ -102,7 +102,7 @@ export const EXTENSION_PLAYBOOKS: readonly ExtensionPlaybook[] = [
       deploymentIds: ['svc-control-plane', 'svc-worker-1', 'svc-postgres'],
     },
     commonMistakesAndDoNotModify: [
-      'Do NOT follow stale README.md Java 17 / openautomate DB name; use Java 21 and openautomate_p03 (application.properties:20).',
+      'Use Java 21 and the openautomate_p03 database configured in application.properties (avoid legacy Java 17 / openautomate defaults).',
       'Do NOT configure RabbitMQ credentials on the worker; RabbitAutoConfiguration is intentionally excluded.',
     ],
     relatedAdrIds: ['adr-002-rabbitmq-messaging', 'adr-006-outbound-worker-comm', 'adr-009-clean-start-schema'],

@@ -22,7 +22,7 @@ export const DATABASE_OVERVIEW_META = {
     idleTimeoutMs: 10000,
     maxLifetimeMs: 30000,
     connectionInitSql: 'SET search_path TO public;',
-    prodNote: 'application.properties / application-prod.properties use Spring Boot HikariCP defaults (no explicit spring.datasource.hikari.* overrides).',
+    prodNote: 'application-prod.properties explicitly configures HikariCP (pool-name=OpenAutomateProdPool, maximum-pool-size=20, minimum-idle=5) sized for 1 Control Plane instance against PostgreSQL 18.3 (max_connections=100).',
   },
   triggers: [
     'trg_serialize_dev_admin_roles',

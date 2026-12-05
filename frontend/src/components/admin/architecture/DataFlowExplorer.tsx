@@ -233,19 +233,21 @@ export const DataFlowExplorer: React.FC<DataFlowExplorerProps> = ({
         <p className="text-sm text-foreground/90 leading-relaxed">{levelSummary}</p>
       </div>
 
-      {/* Interactive Graph + Inspector */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-        <div className="lg:col-span-7 space-y-3">
+      {/* Full-Width Interactive Graph + Below-Graph Inspector */}
+      <div className="space-y-4">
+        <div className="w-full space-y-3">
           {!showTextualOnly && (
             <div
-              className="h-[360px] rounded-xl border border-border/80 bg-background/70 overflow-hidden"
+              className="h-[460px] w-full rounded-xl border border-border/80 bg-background/70 overflow-hidden"
               aria-label={`${activeFlow.title} interactive diagram`}
             >
               <ReactFlow
+                key={activeFlow.id}
                 nodes={rfNodes}
                 edges={rfEdges}
                 nodeTypes={nodeTypes}
                 fitView
+                fitViewOptions={{ padding: 0.25 }}
                 onNodeClick={(_, node) => {
                   setSelectedNodeId(node.id);
                   setSelectedEdgeId(null);
@@ -306,8 +308,8 @@ export const DataFlowExplorer: React.FC<DataFlowExplorerProps> = ({
           </div>
         </div>
 
-        {/* Component / Edge Inspector */}
-        <div className="lg:col-span-5">
+        {/* Component / Edge Inspector (below graph) */}
+        <div className="w-full">
           {selectedEdge ? (
             <div className="rounded-xl border border-border/80 bg-[var(--surface-card-muted)] p-4 space-y-3">
               <div className="flex items-center justify-between gap-2">

@@ -1,6 +1,6 @@
-import React, { Suspense, useCallback, useState } from 'react';
+import React, { Suspense, useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Activity, BookOpen, Compass, Container, Cpu, Database, GitCompare, GraduationCap, Layers, LayoutGrid, Network, Shield, Sliders, Wrench } from 'lucide-react';
+import { Activity, BookOpen, Cable, Compass, Container, Cpu, Database, FlaskConical, Gauge, GitCompare, GraduationCap, Layers, LayoutGrid, Network, Shield, Sliders, Stethoscope, Wrench } from 'lucide-react';
 import { BlurFade } from '../../components/magicui';
 import {
   ARCHITECTURE_COMPONENTS,
@@ -25,6 +25,12 @@ import { OnboardingPathSection } from '../../components/admin/architecture/Onboa
 import { ArchitectureExplorerSection } from '../../components/admin/architecture/ArchitectureExplorerSection';
 import { ChunkErrorBoundary } from '../../components/admin/architecture/ChunkErrorBoundary';
 import { createRetryableLazy } from '../../components/admin/architecture/retryableLazy';
+import { GlobalGuideSearch } from '../../components/admin/architecture/shared/GlobalGuideSearch';
+import { PlainLanguageExplainer } from '../../components/admin/architecture/shared/PlainLanguageExplainer';
+import { SECTION_PLAIN_LANGUAGE_GUIDES } from '../../data/architecture-guide/sectionPlainLanguageGuides';
+import type { Stage13ApiSubSectionId } from '../../components/admin/architecture/apis/ApiExplorerSection';
+import type { Stage14TestingSubSectionId } from '../../components/admin/architecture/testing/TestingExplorerSection';
+import type { Stage15PerformanceSubSectionId } from '../../components/admin/architecture/performance/PerformanceExplorerSection';
 
 const featureCatalogLazy = createRetryableLazy(
   () => import('../../components/admin/architecture/FeatureCatalogSection')
@@ -76,6 +82,26 @@ const developerExtensionSectionLazy = createRetryableLazy(
 );
 const DeveloperExtensionSection = developerExtensionSectionLazy.Component;
 
+const apiExplorerSectionLazy = createRetryableLazy(
+  () => import('../../components/admin/architecture/apis/ApiExplorerSection')
+);
+const ApiExplorerSection = apiExplorerSectionLazy.Component;
+
+const troubleshootingSectionLazy = createRetryableLazy(
+  () => import('../../components/admin/architecture/troubleshooting/TroubleshootingSection')
+);
+const TroubleshootingSection = troubleshootingSectionLazy.Component;
+
+const testingExplorerSectionLazy = createRetryableLazy(
+  () => import('../../components/admin/architecture/testing/TestingExplorerSection')
+);
+const TestingExplorerSection = testingExplorerSectionLazy.Component;
+
+const performanceExplorerSectionLazy = createRetryableLazy(
+  () => import('../../components/admin/architecture/performance/PerformanceExplorerSection')
+);
+const PerformanceExplorerSection = performanceExplorerSectionLazy.Component;
+
 type GuideTab =
   | 'home'
   | 'overview'
@@ -89,8 +115,12 @@ type GuideTab =
   | 'config'
   | 'observability'
   | 'deployment'
+  | 'troubleshooting'
   | 'decisions'
-  | 'extensions';
+  | 'extensions'
+  | 'apis'
+  | 'testing'
+  | 'performance';
 
 const VALID_TABS = new Set<GuideTab>([
   'home',
@@ -105,8 +135,20 @@ const VALID_TABS = new Set<GuideTab>([
   'config',
   'observability',
   'deployment',
+  'troubleshooting',
   'decisions',
   'extensions',
+  'apis',
+  'testing',
+  'performance',
+]);
+const VALID_STAGE13_SUBS = new Set<Stage13ApiSubSectionId>([
+  'overview',
+  'rest',
+  'worker',
+  'websocket',
+  'rabbitmq',
+  'integrations',
 ]);
 const VALID_STAGE4_SUBS = new Set<Stage4SubSectionId>([
   'data-flows',
@@ -187,27 +229,52 @@ const VALID_EXTENSIONS_SUBS = new Set<Stage11ExtensionsSubSectionId>([
   'local-setup',
   'checklists',
 ]);
+const VALID_STAGE14_SUBS = new Set<Stage14TestingSubSectionId>([
+  'overview',
+  'architecture',
+  'suites',
+  'environments',
+  'ci-gates',
+  'traceability',
+  'playbooks',
+]);
+const VALID_STAGE15_SUBS = new Set<Stage15PerformanceSubSectionId>([
+  'overview',
+  'architecture',
+  'load-tests',
+  'metrics',
+  'scalability',
+  'troubleshooting',
+  'playbooks',
+]);
 
 const GUIDE_TABS: ReadonlyArray<{
   id: GuideTab;
   label: string;
+  group: 'Foundations' | 'Runtime & Data' | 'Security & Ops' | 'Engineering & Scale';
   Icon: React.ComponentType<{ className?: string }>;
 }> = [
-  { id: 'home', label: 'Guide Home', Icon: LayoutGrid },
-  { id: 'overview', label: 'System Overview', Icon: Compass },
-  { id: 'onboarding', label: 'Developer Onboarding', Icon: GraduationCap },
-  { id: 'explorer', label: '3-View Explorer', Icon: Network },
-  { id: 'features', label: 'Feature Catalog', Icon: Layers },
-  { id: 'flows', label: 'Data Flows & Sequences', Icon: GitCompare },
-  { id: 'engine', label: 'Execution Engine', Icon: Cpu },
-  { id: 'storage', label: 'Database & Storage', Icon: Database },
-  { id: 'security', label: 'Security Architecture', Icon: Shield },
-  { id: 'config', label: 'Configuration Explorer', Icon: Sliders },
-  { id: 'observability', label: 'Monitoring & Observability', Icon: Activity },
-  { id: 'deployment', label: 'Deployment Explorer', Icon: Container },
-  { id: 'decisions', label: 'ADRs & Glossary', Icon: BookOpen },
-  { id: 'extensions', label: 'Extension Guide', Icon: Wrench },
+  { id: 'home', label: 'Guide Home', group: 'Foundations', Icon: LayoutGrid },
+  { id: 'overview', label: 'System Overview', group: 'Foundations', Icon: Compass },
+  { id: 'onboarding', label: 'Developer Onboarding', group: 'Foundations', Icon: GraduationCap },
+  { id: 'explorer', label: '3-View Explorer', group: 'Foundations', Icon: Network },
+  { id: 'features', label: 'Feature Catalog', group: 'Runtime & Data', Icon: Layers },
+  { id: 'flows', label: 'Data Flows & Sequences', group: 'Runtime & Data', Icon: GitCompare },
+  { id: 'engine', label: 'Execution Engine', group: 'Runtime & Data', Icon: Cpu },
+  { id: 'storage', label: 'Database & Storage', group: 'Runtime & Data', Icon: Database },
+  { id: 'security', label: 'Security Architecture', group: 'Security & Ops', Icon: Shield },
+  { id: 'config', label: 'Configuration Explorer', group: 'Security & Ops', Icon: Sliders },
+  { id: 'observability', label: 'Monitoring & Observability', group: 'Security & Ops', Icon: Activity },
+  { id: 'deployment', label: 'Deployment Explorer', group: 'Security & Ops', Icon: Container },
+  { id: 'troubleshooting', label: 'Troubleshooting', group: 'Engineering & Scale', Icon: Stethoscope },
+  { id: 'decisions', label: 'ADRs & Glossary', group: 'Engineering & Scale', Icon: BookOpen },
+  { id: 'extensions', label: 'Extension Guide', group: 'Engineering & Scale', Icon: Wrench },
+  { id: 'apis', label: 'API & Integrations', group: 'Engineering & Scale', Icon: Cable },
+  { id: 'testing', label: 'Testing & Quality', group: 'Engineering & Scale', Icon: FlaskConical },
+  { id: 'performance', label: 'Performance & Scale', group: 'Engineering & Scale', Icon: Gauge },
 ];
+
+const GUIDE_NAV_GROUPS = ['Foundations', 'Runtime & Data', 'Security & Ops', 'Engineering & Scale'] as const;
 
 export const ArchitectureGuidePage: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -255,9 +322,35 @@ export const ArchitectureGuidePage: React.FC = () => {
     rawSub && VALID_EXTENSIONS_SUBS.has(rawSub as Stage11ExtensionsSubSectionId)
       ? (rawSub as Stage11ExtensionsSubSectionId)
       : 'playbooks';
+  const activeStage13Sub: Stage13ApiSubSectionId =
+    rawSub && VALID_STAGE13_SUBS.has(rawSub as Stage13ApiSubSectionId)
+      ? (rawSub as Stage13ApiSubSectionId)
+      : 'overview';
+  const invalidStage13SubFallback =
+    activeTab === 'apis' && Boolean(rawSub) && !VALID_STAGE13_SUBS.has(rawSub as Stage13ApiSubSectionId);
+  const activeStage14Sub: Stage14TestingSubSectionId =
+    rawSub && VALID_STAGE14_SUBS.has(rawSub as Stage14TestingSubSectionId)
+      ? (rawSub as Stage14TestingSubSectionId)
+      : 'overview';
+  const invalidStage14SubFallback =
+    activeTab === 'testing' &&
+    Boolean(rawSub) &&
+    !VALID_STAGE14_SUBS.has(rawSub as Stage14TestingSubSectionId);
+  const activeStage15Sub: Stage15PerformanceSubSectionId =
+    rawSub && VALID_STAGE15_SUBS.has(rawSub as Stage15PerformanceSubSectionId)
+      ? (rawSub as Stage15PerformanceSubSectionId)
+      : 'overview';
+  const invalidStage15SubFallback =
+    activeTab === 'performance' &&
+    Boolean(rawSub) &&
+    !VALID_STAGE15_SUBS.has(rawSub as Stage15PerformanceSubSectionId);
   const rawStep = searchParams.get('step');
   const parsedStep = rawStep ? Number.parseInt(rawStep, 10) : NaN;
   const selectedStepNumber = Number.isInteger(parsedStep) && parsedStep >= 1 ? parsedStep : null;
+  const selectedScenarioId =
+    activeTab === 'troubleshooting' ? searchParams.get('scenario') ?? searchParams.get('item') : null;
+  const selectedDiagnosticNodeId =
+    activeTab === 'troubleshooting' ? searchParams.get('node') : null;
   const selectedItemId =
     activeTab === 'flows' ||
     activeTab === 'engine' ||
@@ -267,7 +360,10 @@ export const ArchitectureGuidePage: React.FC = () => {
     activeTab === 'observability' ||
     activeTab === 'deployment' ||
     activeTab === 'decisions' ||
-    activeTab === 'extensions'
+    activeTab === 'extensions' ||
+    activeTab === 'apis' ||
+    activeTab === 'testing' ||
+    activeTab === 'performance'
       ? searchParams.get('item') ?? (activeTab === 'decisions' ? rawTerm : null)
       : null;
 
@@ -283,12 +379,18 @@ export const ArchitectureGuidePage: React.FC = () => {
         next.delete('feature');
         next.delete('sub');
         next.delete('item');
+        next.delete('scenario');
+        next.delete('node');
       } else {
         next.set('tab', tab);
         if (tab === 'features' && featureId) {
           next.set('feature', featureId);
         } else {
           next.delete('feature');
+        }
+        if (tab !== 'troubleshooting') {
+          next.delete('scenario');
+          next.delete('node');
         }
         if (
           tab !== 'flows' &&
@@ -298,8 +400,12 @@ export const ArchitectureGuidePage: React.FC = () => {
           tab !== 'config' &&
           tab !== 'observability' &&
           tab !== 'deployment' &&
+          tab !== 'troubleshooting' &&
           tab !== 'decisions' &&
-          tab !== 'extensions'
+          tab !== 'extensions' &&
+          tab !== 'apis' &&
+          tab !== 'testing' &&
+          tab !== 'performance'
         ) {
           next.delete('sub');
           next.delete('item');
@@ -466,6 +572,90 @@ export const ArchitectureGuidePage: React.FC = () => {
     [searchParams, setSearchParams]
   );
 
+  const navigateToTroubleshooting = useCallback(
+    (scenarioId?: string | null, nodeId?: string | null) => {
+      const next = new URLSearchParams(searchParams);
+      next.set('tab', 'troubleshooting');
+      next.delete('feature');
+      next.delete('sub');
+      next.delete('item');
+      next.delete('term');
+      next.delete('step');
+      if (scenarioId) {
+        next.set('scenario', scenarioId);
+      } else {
+        next.delete('scenario');
+      }
+      if (nodeId) {
+        next.set('node', nodeId);
+      } else {
+        next.delete('node');
+      }
+      setSearchParams(next);
+    },
+    [searchParams, setSearchParams]
+  );
+
+  const navigateToApis = useCallback(
+    (sub: Stage13ApiSubSectionId, itemId?: string | null) => {
+      const next = new URLSearchParams(searchParams);
+      next.set('tab', 'apis');
+      next.delete('feature');
+      next.delete('term');
+      next.delete('step');
+      next.delete('scenario');
+      next.delete('node');
+      next.set('sub', sub);
+      if (itemId) {
+        next.set('item', itemId);
+      } else {
+        next.delete('item');
+      }
+      setSearchParams(next);
+    },
+    [searchParams, setSearchParams]
+  );
+
+  const navigateToTesting = useCallback(
+    (sub: Stage14TestingSubSectionId, itemId?: string | null) => {
+      const next = new URLSearchParams(searchParams);
+      next.set('tab', 'testing');
+      next.delete('feature');
+      next.delete('term');
+      next.delete('step');
+      next.delete('scenario');
+      next.delete('node');
+      next.set('sub', sub);
+      if (itemId) {
+        next.set('item', itemId);
+      } else {
+        next.delete('item');
+      }
+      setSearchParams(next);
+    },
+    [searchParams, setSearchParams]
+  );
+
+  const navigateToPerformance = useCallback(
+    (sub: Stage15PerformanceSubSectionId, itemId?: string | null) => {
+      const next = new URLSearchParams(searchParams);
+      next.set('tab', 'performance');
+      next.delete('feature');
+      next.delete('term');
+      next.delete('step');
+      next.delete('scenario');
+      next.delete('node');
+      next.set('sub', sub);
+      if (itemId) {
+        next.set('item', itemId);
+      } else {
+        next.delete('item');
+      }
+      setSearchParams(next);
+    },
+    [searchParams, setSearchParams]
+  );
+
   const handleOpenExplorer = (viewId?: DiagramViewId, componentId?: string) => {
     if (viewId) setExplorerViewId(viewId);
     setExplorerComponentId(componentId ?? null);
@@ -493,10 +683,18 @@ export const ArchitectureGuidePage: React.FC = () => {
       navigateToStage9('overview');
     } else if (sectionId === 'deployment-explorer') {
       navigateToStage10('overview');
+    } else if (sectionId === 'troubleshooting-trees') {
+      navigateToTroubleshooting();
     } else if (sectionId === 'adrs-glossary') {
       navigateToDecisions('adrs');
     } else if (sectionId === 'developer-extension-guide') {
       navigateToExtensions('playbooks');
+    } else if (sectionId === 'api-integration-explorer') {
+      navigateToApis('overview');
+    } else if (sectionId === 'testing-quality-explorer') {
+      navigateToTesting('overview');
+    } else if (sectionId === 'performance-scalability-explorer') {
+      navigateToPerformance('overview');
     }
   };
 
@@ -506,34 +704,78 @@ export const ArchitectureGuidePage: React.FC = () => {
     handleOpenExplorer(targetView, componentId);
   };
 
+  useEffect(() => {
+    const handleOpenGlossary = (event: Event) => {
+      const custom = event as CustomEvent<{ termId?: string }>;
+      if (custom.detail?.termId) {
+        navigateToDecisions('glossary', custom.detail.termId);
+      }
+    };
+    window.addEventListener('openautomate:open-glossary-term', handleOpenGlossary);
+    return () => {
+      window.removeEventListener('openautomate:open-glossary-term', handleOpenGlossary);
+    };
+  }, [navigateToDecisions]);
+
+  const activePlainGuide =
+    activeTab !== 'home' ? SECTION_PLAIN_LANGUAGE_GUIDES[activeTab] : undefined;
+
   return (
     <div className="space-y-6 pb-12 max-w-7xl mx-auto">
       <BlurFade duration={0.3} offset={6}>
         <div className="space-y-6">
           <GuideHero />
 
-          {/* Stage 2 Primary Guide Navigation */}
-          <nav aria-label="Architecture Guide Sections" className="flex flex-wrap gap-2">
-            {GUIDE_TABS.map(({ id, label, Icon }) => {
-              const isActive = activeTab === id;
-              return (
-                <button
-                  key={id}
-                  type="button"
-                  onClick={() => navigateToTab(id)}
-                  aria-current={isActive ? 'page' : undefined}
-                  className={`inline-flex items-center gap-2 rounded-xl border px-4 py-2 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary cursor-pointer ${
-                    isActive
-                      ? 'border-primary/60 bg-primary/15 text-primary font-semibold'
-                      : 'border-border/80 bg-[var(--surface-card-muted)] text-muted-foreground hover:text-foreground hover:border-input-strong'
-                  }`}
-                >
-                  <Icon className="w-3.5 h-3.5" aria-hidden="true" />
-                  <span>{label}</span>
-                </button>
-              );
-            })}
-          </nav>
+          {/* Primary Top-Level Section Navigation (Visually distinct from Subsection Nav) */}
+          <div className="rounded-2xl border border-border/80 bg-[var(--surface-card-muted)] p-4 space-y-3">
+            <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 border-b border-border/60 pb-3">
+              <div className="space-y-0.5">
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-primary">
+                  Major Guide Sections
+                </p>
+                <p className="text-xs text-muted-foreground">
+                  Choose a platform area below, or search across all 17 sections and glossary terms.
+                </p>
+              </div>
+              <GlobalGuideSearch
+                onNavigateTab={(tabId) => navigateToTab(tabId as GuideTab)}
+                onOpenGlossaryTerm={(termId) => navigateToDecisions('glossary', termId)}
+              />
+            </div>
+
+            <nav aria-label="Architecture Guide Sections" className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3">
+              {GUIDE_NAV_GROUPS.map((group) => (
+                <div key={group} className="space-y-1.5">
+                  <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground px-1">
+                    {group}
+                  </p>
+                  <div className="flex flex-wrap gap-1.5">
+                    {GUIDE_TABS.filter((t) => t.group === group).map(({ id, label, Icon }) => {
+                      const isActive = activeTab === id;
+                      return (
+                        <button
+                          key={id}
+                          type="button"
+                          onClick={() => navigateToTab(id)}
+                          aria-current={isActive ? 'page' : undefined}
+                          className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary cursor-pointer ${
+                            isActive
+                              ? 'border-primary/70 bg-primary/15 text-primary font-semibold shadow-xs'
+                              : 'border-border/70 bg-card/70 text-muted-foreground hover:text-foreground hover:border-input-strong'
+                          }`}
+                        >
+                          <Icon className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                          <span>{label}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              ))}
+            </nav>
+          </div>
+
+          {activePlainGuide && <PlainLanguageExplainer key={activeTab} guide={activePlainGuide} />}
 
           {activeTab === 'home' && (
             <div className="space-y-6">
@@ -765,6 +1007,46 @@ export const ArchitectureGuidePage: React.FC = () => {
             </ChunkErrorBoundary>
           )}
 
+          {activeTab === 'troubleshooting' && (
+            <ChunkErrorBoundary
+              sectionLabel="Troubleshooting & Diagnostic Trees"
+              onRetry={troubleshootingSectionLazy.reset}
+            >
+              <Suspense
+                fallback={
+                  <div className="rounded-xl border border-border/70 bg-surface/60 p-8 text-center text-xs font-mono text-muted-foreground">
+                    Loading Troubleshooting &amp; Diagnostic Trees...
+                  </div>
+                }
+              >
+                <TroubleshootingSection
+                  selectedScenarioId={selectedScenarioId}
+                  selectedNodeId={selectedDiagnosticNodeId}
+                  onSelectScenario={(scenarioId, nodeId) => navigateToTroubleshooting(scenarioId, nodeId)}
+                  onSelectNode={(nodeId) =>
+                    navigateToTroubleshooting(selectedScenarioId ?? 'diag-exec-stuck-queued', nodeId)
+                  }
+                  onOpenArchitectureComponent={handleOpenArchitectureComponent}
+                  onOpenDecisions={navigateToDecisions}
+                  onOpenExtensions={navigateToExtensions}
+                  onOpenStage={(tab, sub, itemId) => {
+                    const next = new URLSearchParams(searchParams);
+                    next.set('tab', tab);
+                    next.delete('scenario');
+                    next.delete('node');
+                    next.delete('term');
+                    next.delete('step');
+                    if (sub) next.set('sub', sub);
+                    else next.delete('sub');
+                    if (itemId) next.set('item', itemId);
+                    else next.delete('item');
+                    setSearchParams(next);
+                  }}
+                />
+              </Suspense>
+            </ChunkErrorBoundary>
+          )}
+
           {activeTab === 'decisions' && (
             <ChunkErrorBoundary
               sectionLabel="Architecture Decisions & Glossary"
@@ -822,6 +1104,124 @@ export const ArchitectureGuidePage: React.FC = () => {
                     next.set('tab', tab);
                     next.delete('term');
                     next.delete('step');
+                    if (sub) next.set('sub', sub);
+                    else next.delete('sub');
+                    if (itemId) next.set('item', itemId);
+                    else next.delete('item');
+                    setSearchParams(next);
+                  }}
+                />
+              </Suspense>
+            </ChunkErrorBoundary>
+          )}
+
+          {activeTab === 'apis' && (
+            <ChunkErrorBoundary
+              sectionLabel="API & Integration Explorer"
+              onRetry={apiExplorerSectionLazy.reset}
+            >
+              <Suspense
+                fallback={
+                  <div className="rounded-xl border border-border/70 bg-surface/60 p-8 text-center text-xs font-mono text-muted-foreground">
+                    Loading API &amp; Integration Explorer...
+                  </div>
+                }
+              >
+                <ApiExplorerSection
+                  activeSubSection={activeStage13Sub}
+                  selectedItemId={selectedItemId}
+                  invalidSubFallback={invalidStage13SubFallback}
+                  onNavigateSubSection={navigateToApis}
+                  onOpenArchitectureComponent={handleOpenArchitectureComponent}
+                  onOpenDecisions={(adrId) => navigateToDecisions('adrs', adrId)}
+                  onOpenTroubleshooting={(scenarioId) => navigateToTroubleshooting(scenarioId)}
+                  onOpenStage={(tab, sub, itemId) => {
+                    const next = new URLSearchParams(searchParams);
+                    next.set('tab', tab);
+                    next.delete('term');
+                    next.delete('step');
+                    next.delete('scenario');
+                    next.delete('node');
+                    if (sub) next.set('sub', sub);
+                    else next.delete('sub');
+                    if (itemId) next.set('item', itemId);
+                    else next.delete('item');
+                    setSearchParams(next);
+                  }}
+                />
+              </Suspense>
+            </ChunkErrorBoundary>
+          )}
+
+          {activeTab === 'testing' && (
+            <ChunkErrorBoundary
+              sectionLabel="Testing & Quality Engineering Explorer"
+              onRetry={testingExplorerSectionLazy.reset}
+            >
+              <Suspense
+                fallback={
+                  <div className="rounded-xl border border-border/70 bg-surface/60 p-8 text-center text-xs font-mono text-muted-foreground">
+                    Loading Testing &amp; Quality Engineering Explorer...
+                  </div>
+                }
+              >
+                <TestingExplorerSection
+                  activeSubSection={activeStage14Sub}
+                  selectedItemId={selectedItemId}
+                  invalidSubFallback={invalidStage14SubFallback}
+                  onNavigateSubSection={navigateToTesting}
+                  onOpenArchitectureComponent={handleOpenArchitectureComponent}
+                  onOpenDecisions={(adrId) => navigateToDecisions('adrs', adrId)}
+                  onOpenTroubleshooting={(scenarioId) => navigateToTroubleshooting(scenarioId)}
+                  onOpenStage={(tab, sub, itemId) => {
+                    const next = new URLSearchParams(searchParams);
+                    next.set('tab', tab);
+                    next.delete('term');
+                    next.delete('step');
+                    next.delete('scenario');
+                    next.delete('node');
+                    if (sub) next.set('sub', sub);
+                    else next.delete('sub');
+                    if (itemId) next.set('item', itemId);
+                    else next.delete('item');
+                    setSearchParams(next);
+                  }}
+                />
+              </Suspense>
+            </ChunkErrorBoundary>
+          )}
+
+          {activeTab === 'performance' && (
+            <ChunkErrorBoundary
+              sectionLabel="Performance, Load Testing & Scalability"
+              onRetry={performanceExplorerSectionLazy.reset}
+            >
+              <Suspense
+                fallback={
+                  <div className="rounded-xl border border-border/70 bg-surface/60 p-8 text-center text-xs font-mono text-muted-foreground">
+                    Loading Performance, Load Testing &amp; Scalability Explorer...
+                  </div>
+                }
+              >
+                <PerformanceExplorerSection
+                  activeSubSection={activeStage15Sub}
+                  selectedItemId={selectedItemId}
+                  invalidSubFallback={invalidStage15SubFallback}
+                  onNavigateSubSection={navigateToPerformance}
+                  onOpenTroubleshooting={(scenarioId) => navigateToTroubleshooting(scenarioId)}
+                  onOpenApis={(sub, itemId) =>
+                    navigateToApis(sub as Stage13ApiSubSectionId, itemId)
+                  }
+                  onOpenTesting={(sub, itemId) =>
+                    navigateToTesting(sub as Stage14TestingSubSectionId, itemId)
+                  }
+                  onOpenStage={(tab, sub, itemId) => {
+                    const next = new URLSearchParams(searchParams);
+                    next.set('tab', tab);
+                    next.delete('term');
+                    next.delete('step');
+                    next.delete('scenario');
+                    next.delete('node');
                     if (sub) next.set('sub', sub);
                     else next.delete('sub');
                     if (itemId) next.set('item', itemId);

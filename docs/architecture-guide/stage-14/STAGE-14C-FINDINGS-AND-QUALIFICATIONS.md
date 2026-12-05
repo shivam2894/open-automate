@@ -1,0 +1,6 @@
+# Stage 14C — Findings & Qualifications
+
+1. **Mocked Authentication for Screenshots (Expected Qualification):** Browser screenshot verification against `vite preview` intercepted `/api/auth/me` with a mocked `ROLE_DEV_ADMIN` profile. Live backend `DevAdminRoute` session enforcement was not exercised in this UI-only stage.
+2. **Pre-existing Mobile `AppLayout` Sidebar (`F12D-03`):** At `390px` mobile width (`11-mobile-responsive.png`), the shared `AppLayout` left sidebar remains expanded rather than collapsing into a drawer. Per Stage 14C rules, shared `AppLayout` was not modified.
+3. **Preserved Stage 14A Quality-Gate Findings (`F14A-01`–`F14A-08`):** All 8 audited repository quality-gate findings (unconfigured Checkstyle/SpotBugs in `Jenkinsfile`, missing Failsafe in `execution-core/pom.xml`, 27 Surefire `@SpringBootTest` classes, unwired extension/ops/guide checks, 2 empty 0-byte placeholder files, `@WebMvcTest(addFilters = false)`, zero Testcontainers, tight 5000ms Vitest default) are intentionally preserved and surfaced accurately in View 5 (`ci-gates`).
+4. **Vitest Timeout Qualification:** Full frontend test runs require `--testTimeout=15000` for deterministic execution across heavy `ArchitectureGuidePage` suites.

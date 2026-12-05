@@ -1,0 +1,46 @@
+# Stage 12D — Verification Matrix
+
+**Verification Date:** 2026-12-04  
+**Working Directory:** `/Users/shivam/Desktop/open-automate/frontend`  
+**All command checks below were executed after final Stage 12D edits (`TroubleshootingSection.tsx` & `Stage12TroubleshootingUI.test.tsx`).**
+
+| # | Command | Scope | Result | Key Metrics / Output |
+|---|---|---|---|---|
+| 1 | `npx tsc --noEmit` | Full frontend TypeScript typecheck | **PASS** (exit 0) | Zero TypeScript errors |
+| 2 | `npm run validate:guide` | Architecture Guide structural & source-ref validator | **PASS** (exit 0) | Stage 12: `10` scenarios, `21` decision nodes, `31` terminal nodes, `42` branches, `25` unique source refs, `77` cross-stage refs, `76` line ranges verified; `430` paths verified at HEAD, `0` workingTreeOnly, `0` untracked |
+| 3 | `npx vitest run src/test/Stage12TroubleshootingMetadata.test.tsx src/test/Stage12TroubleshootingUI.test.tsx --testTimeout=15000` | Stage 12 metadata & UI regression suites | **PASS** (exit 0) | `2` test files passed, `32/32` tests passed (`23` metadata + `9` UI covering all `10` roots, `42` branches, `31` outcomes, foreign-node fallback, keyboard & reduced-motion) |
+| 4 | `npx vitest run src/test/ArchitectureGuidePage.test.tsx --testTimeout=15000` | Architecture Guide shell, routing & cross-stage tests | **PASS** (exit 0) | `1` test file passed, `24/24` tests passed |
+| 5 | `npm test -- --run --testTimeout=15000` | Full frontend Vitest regression suite | **PASS** (exit 0) | `77/77` test files passed, `579/579` tests passed (`36.57s`) |
+| 6 | `npm run build` | Production TypeScript + Vite bundle | **PASS** (exit 0) | `2431` modules transformed (`10.01s`); `TroubleshootingSection-BQLEc3t9.js` (`87.59 kB`), `DiagnosticTreeGraph-Cz-uyiSe.js` (`7.46 kB`) |
+| 7 | `node scripts/audit-production-assets.mjs` | Production bundle secret & topology leak audit | **PASS** (exit 0) | `60` files (`7,681,975` bytes), `0` source maps, `totalGenuineExposures: 0`, `totalUnresolved: 0` |
+| 8 | `npx vitest run src/test/auditProductionAssets.test.ts --testTimeout=15000` | Asset audit script regression suite | **PASS** (exit 0) | `1` test file passed, `5/5` tests passed |
+
+---
+
+## Acceptance Criteria Evidence Matrix
+
+| Acceptance Criterion | Evidence Source | Verification Method | Result | Qualification |
+|---|---|---|---|---|
+| 1. Metadata integrity | `frontend/src/data/architecture-guide/troubleshooting/diagnosticValidation.ts` (`validateStage12Metadata`); `frontend/src/test/Stage12TroubleshootingMetadata.test.tsx` (23 tests) | Automated Vitest suite + `npm run validate:guide` | **PASS** | None |
+| 2. Ten scenario coverage | `frontend/src/data/architecture-guide/troubleshooting/diagnosticScenariosCatalog.ts` (`DIAGNOSTIC_SCENARIOS`); `Stage12TroubleshootingUI.test.tsx` (`renders all 10 Tier-1 scenarios...`, `renders every Tier-1 scenario root (all 10 scenarios)`); `01-troubleshooting-landing.png` | Automated Vitest suite + `validate:guide` (`scenarios: 10`) + visual screenshot | **PASS** | Screenshot captured on `vite preview` with mocked auth (`F12D-04`) |
+| 3. Decision-node and branch integrity | `diagnosticValidation.ts`; `Stage12TroubleshootingMetadata.test.tsx` (20 negative DAG integrity tests + convergent DAG test) | Automated Vitest suite + `npm run validate:guide` (`decisionNodes: 21`, `branchOptions: 42`) | **PASS** | None |
+| 4. All 42 branch transitions | `Stage12TroubleshootingUI.test.tsx` (`navigates all 42 branch transitions across all 21 decision nodes`) | Automated Vitest UI test (JSDOM) | **PASS** | Verified in JSDOM; not exhaustively clicked in live browser |
+| 5. All 31 terminal outcomes | `Stage12TroubleshootingUI.test.tsx` (`renders all 31 terminal outcomes with failure location, remediation, and recovery verification`); `04-terminal-outcome.png` | Automated Vitest UI test (JSDOM) + `validate:guide` (`terminalNodes: 31`) + visual screenshot | **PASS** | Screenshot covers representative terminal outcome on `vite preview` (`F12D-04`) |
+| 6. Graph/player synchronization | `TroubleshootingSection.tsx` (L185–201 `useEffect`, `handleSelectBranch`, `handleGraphSelectNode`); `DiagnosticTreeGraph.tsx`; `Stage12TroubleshootingUI.test.tsx` | Static source inspection + automated Vitest UI tests (`F12D-01` fixed & re-verified) | **PASS** | None |
+| 7. Previous navigation | `TroubleshootingSection.tsx` (`handleBackStep`); `Stage12TroubleshootingUI.test.tsx` (`supports guided player branching, Back/Restart...`) | Automated Vitest UI test | **PASS** | None |
+| 8. Restart behavior | `TroubleshootingSection.tsx` (`handleRestart`); `Stage12TroubleshootingUI.test.tsx` (`supports guided player branching, Back/Restart...`) | Automated Vitest UI test | **PASS** | None |
+| 9. URL deep linking | `ArchitectureGuidePage.tsx` (`?tab=troubleshooting&scenario=...&node=...`); `Stage12TroubleshootingUI.test.tsx` (`synchronizes URL deep links, preserves ?foo=bar, supports browser Back/Forward, and handles invalid params safely`) | Automated Vitest UI test | **PASS** | None |
+| 10. Browser Back/Forward | `TroubleshootingSection.tsx` (`popstate` / `pathHistory` + `selectedEdges` sync); `Stage12TroubleshootingUI.test.tsx` (`synchronizes URL deep links...`) | Automated Vitest UI test + static source inspection (`F12D-01` fixed) | **PASS** | Verified via React Router `MemoryRouter` history in JSDOM rather than live browser session |
+| 11. Invalid scenario and node fallback | `TroubleshootingSection.tsx`; `Stage12TroubleshootingUI.test.tsx` (`handles invalid params safely`, `resets pathHistory when switching scenarios mid-path and falls back safely on foreign node IDs`) | Automated Vitest UI tests | **PASS** | None |
+| 12. Query-parameter preservation | `ArchitectureGuidePage.tsx`; `Stage12TroubleshootingUI.test.tsx` (`preserves ?foo=bar`) | Automated Vitest UI test | **PASS** | None |
+| 13. Source-reference validation | `frontend/scripts/validate-architecture-guide.mjs`; `Stage12TroubleshootingMetadata.test.tsx` | `npm run validate:guide` (`uniqueSourceReferences: 25`, `stage12LineRangesVerified: 76`, `pathsVerifiedAtCurrentHead: 430`) + Vitest | **PASS** | None |
+| 14. Cross-stage navigation | `CrossStageLinksBar.tsx`; `TroubleshootingSection.tsx`; `Stage12TroubleshootingUI.test.tsx` (`cross-stage links`); `04-terminal-outcome.png` | Automated Vitest UI test + `validate:guide` (`crossStageReferences: 77`) + visual screenshot | **PASS** | None |
+| 15. Keyboard accessibility | `DiagnosticTreeGraph.tsx`; `TroubleshootingSection.tsx`; `Stage12TroubleshootingUI.test.tsx` (`supports keyboard-only branch progression and reduced-motion preference`) | Automated Vitest UI test | **PASS** | JSDOM keyboard focus/events; full screen-reader assistive-tech audit not performed |
+| 16. Textual graph alternative | `DiagnosticTreeGraph.tsx` (`Textual Equivalent` toggle & `Textual diagnostic tree equivalent` region); `Stage12TroubleshootingUI.test.tsx`; `08-textual-accessibility.png` | Automated Vitest UI test + visual screenshot | **PASS** | None |
+| 17. Reduced-motion support | `TroubleshootingSection.tsx` / `DiagnosticTreeGraph.tsx` (`useReducedMotion`); `Stage12TroubleshootingUI.test.tsx` (`supports keyboard-only branch progression and reduced-motion preference`) | Automated Vitest UI test (mocked `matchMedia` for `prefers-reduced-motion`) | **PASS** | None |
+| 18. Authentication and route protection | `frontend/src/App.tsx` (`DevAdminRoute` wrapping `ArchitectureGuidePage`); `ArchitectureGuidePage.test.tsx` (`allows ROLE_DEV_ADMIN to access /admin/architecture`, `blocks ROLE_ADMIN (without ROLE_DEV_ADMIN) from /admin/architecture`) | Static source inspection + automated Vitest tests (mocked auth context) | **PASS WITH QUALIFICATIONS** | Live backend authentication E2E not performed (`F12D-04`) |
+| 19. Responsive layout | `docs/architecture-guide/stage-12/evidence/07-responsive-layout.png` (`390x844` viewport) | Visual screenshot inspection (`vite preview`) | **PASS WITH QUALIFICATIONS** | Pre-existing `AppLayout` sidebar remains visible on `390x844` when expanded (`F12D-03`, outside Stage 12 scope) |
+| 20. Screenshot inspection | `docs/architecture-guide/stage-12/evidence/01-troubleshooting-landing.png` .. `08-textual-accessibility.png` (8 PNGs) | Visual inspection of Stage 12C captured PNGs | **PASS WITH QUALIFICATIONS** | Captured against `vite preview` using mocked `ROLE_DEV_ADMIN` `/api/v1/auth/me` stub (`F12D-04`) |
+| 21. Security and production asset audit | `frontend/scripts/audit-production-assets.mjs`; `frontend/src/test/auditProductionAssets.test.ts` | `node scripts/audit-production-assets.mjs` (`60` files, `7,681,975` bytes, `0` source maps, `0` exposures, `0` unresolved) + Vitest (`5/5`) | **PASS** | None |
+| 22. Lazy loading and build verification | `ArchitectureGuidePage.tsx` (`React.lazy` for `TroubleshootingSection`); `DiagnosticTreeGraph.tsx` lazy chunk | `npm run build` (`2431` modules, `TroubleshootingSection-BQLEc3t9.js` `87.59 kB`, `DiagnosticTreeGraph-Cz-uyiSe.js` `7.46 kB`) | **PASS** | None |
+| 23. Full frontend regression suite | `frontend/src/test/*.test.*` (77 test files) | `npm test -- --run --testTimeout=15000` (`77/77` files, `579/579` tests) | **PASS WITH QUALIFICATIONS** | Requires `--testTimeout=15000` for deterministic parallel execution (`F12D-05`) |

@@ -99,19 +99,26 @@ export const EntityRelationshipExplorer: React.FC<EntityRelationshipExplorerProp
 
   const edges: Edge[] = useMemo(
     () =>
-      domainFks.map((fk) => ({
-        id: fk.id,
-        source: fk.fromTable,
-        target: fk.toTable,
-        label: `${fk.fromColumn} → ${fk.toColumn}`,
-        animated: false,
-        markerEnd: { type: MarkerType.ArrowClosed, color: '#38bdf8' },
-        style: {
-          stroke: selectedFk?.id === fk.id ? '#f59e0b' : '#38bdf8',
-          strokeWidth: selectedFk?.id === fk.id ? 2.5 : 1.5,
-        },
-        labelStyle: { fill: '#94a3b8', fontSize: 10 },
-      })),
+      domainFks.map((fk) => {
+        const fullLabel = `${fk.fromColumn} → ${fk.toColumn}`;
+        const shortLabel = fullLabel.length > 26 ? `${fullLabel.slice(0, 25)}…` : fullLabel;
+        return {
+          id: fk.id,
+          source: fk.fromTable,
+          target: fk.toTable,
+          label: shortLabel,
+          animated: false,
+          markerEnd: { type: MarkerType.ArrowClosed, color: '#38bdf8' },
+          style: {
+            stroke: selectedFk?.id === fk.id ? '#f59e0b' : '#38bdf8',
+            strokeWidth: selectedFk?.id === fk.id ? 2.5 : 1.5,
+          },
+          labelStyle: { fill: '#e2e8f0', fontSize: 10, fontWeight: 500 },
+          labelBgStyle: { fill: '#0f172a', fillOpacity: 0.92 },
+          labelBgPadding: [6, 3] as [number, number],
+          labelBgBorderRadius: 4,
+        };
+      }),
     [domainFks, selectedFk]
   );
 

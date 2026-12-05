@@ -4,11 +4,15 @@ import {
   ARCHITECTURE_COMPONENTS,
   AUTH_MECHANISMS,
   AUTHORIZATION_ROLES,
+  COMPOSE_MANIFESTS,
   CONFIGURATION_ENTRIES,
   DATABASE_TABLES,
   DEPLOYMENT_SERVICES,
+  GRAFANA_DASHBOARDS,
   HEALTH_CHECKS,
+  METRIC_DEFINITIONS,
   OBSERVABILITY_COMPONENTS,
+  QUERY_DEFINITIONS,
   SECURITY_COMPONENTS,
   TRUST_BOUNDARIES,
   UNIFIED_STORAGE_SYSTEMS,
@@ -45,6 +49,7 @@ export const CrossStageLinksBar: React.FC<CrossStageLinksBarProps> = ({
     const s2 = new Map(ARCHITECTURE_COMPONENTS.map((c) => [c.id, c.displayName]));
     const s6 = new Map<string, { label: string; sub: string }>([
       ...DATABASE_TABLES.map((t) => [t.id, { label: t.name, sub: 'schema' }] as const),
+      ...QUERY_DEFINITIONS.map((q) => [q.id, { label: q.name, sub: 'entities-repos' }] as const),
       ...UNIFIED_STORAGE_SYSTEMS.map((s) => [s.id, { label: s.system, sub: 'unified-map' }] as const),
     ]);
     const s7 = new Map<string, { label: string; sub: string }>([
@@ -57,8 +62,13 @@ export const CrossStageLinksBar: React.FC<CrossStageLinksBarProps> = ({
     const s9 = new Map<string, { label: string; sub: string }>([
       ...OBSERVABILITY_COMPONENTS.map((c) => [c.id, { label: c.name, sub: 'overview' }] as const),
       ...HEALTH_CHECKS.map((h) => [h.id, { label: h.name, sub: 'health' }] as const),
+      ...METRIC_DEFINITIONS.map((m) => [m.id, { label: m.name, sub: 'metrics' }] as const),
+      ...GRAFANA_DASHBOARDS.map((d) => [d.id, { label: d.title, sub: 'dashboards' }] as const),
     ]);
-    const s10 = new Map(DEPLOYMENT_SERVICES.map((s) => [s.id, s.serviceName]));
+    const s10 = new Map<string, { label: string; sub: string }>([
+      ...DEPLOYMENT_SERVICES.map((s) => [s.id, { label: s.serviceName, sub: 'services' }] as const),
+      ...COMPOSE_MANIFESTS.map((m) => [m.id, { label: m.path, sub: 'manifests' }] as const),
+    ]);
     return { s2, s6, s7, s8, s9, s10 };
   }, []);
 
@@ -192,8 +202,8 @@ export const CrossStageLinksBar: React.FC<CrossStageLinksBarProps> = ({
       })}
 
       {(links.deploymentIds ?? []).map((id) => {
-        const label = maps.s10.get(id);
-        if (!label) {
+        const item = maps.s10.get(id);
+        if (!item) {
           return (
             <span key={`s10-${id}`} className="rounded border border-amber-500/40 px-2 py-0.5 font-mono text-amber-300">
               Unavailable Stage 10 ref: {id}
@@ -204,11 +214,11 @@ export const CrossStageLinksBar: React.FC<CrossStageLinksBarProps> = ({
           <button
             key={`s10-${id}`}
             type="button"
-            onClick={() => onOpenStage?.('deployment', 'services', id)}
+            onClick={() => onOpenStage?.('deployment', item.sub, id)}
             className="inline-flex items-center gap-1 rounded-md border border-primary/40 bg-primary/10 px-2 py-0.5 font-mono text-primary hover:border-primary cursor-pointer"
           >
             <Container className="w-3 h-3" aria-hidden="true" />
-            <span>{label}</span>
+            <span>{item.label}</span>
           </button>
         );
       })}

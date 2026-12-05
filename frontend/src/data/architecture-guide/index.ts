@@ -52,3 +52,7 @@ export * from './decisions-extensions/adrCatalog';
 export * from './decisions-extensions/glossaryCatalog';
 export * from './decisions-extensions/extensionPlaybooksCatalog';
 export * from './decisions-extensions/decisionsExtensionsValidation';
+export * from './troubleshooting';
+export * from './apis';
+export * from './testing';
+export * from './performance';

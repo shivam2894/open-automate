@@ -182,11 +182,11 @@ export const MessagingExplorer: React.FC<MessagingExplorerProps> = ({
         </div>
       </div>
 
-      {/* Topology Diagram */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-        <div className="lg:col-span-7 space-y-3">
+      {/* Full-Width Topology Diagram + Below-Graph Inspector */}
+      <div className="space-y-4">
+        <div className="w-full space-y-3">
           <div
-            className="h-[360px] rounded-xl border border-border/80 bg-background/70 overflow-hidden"
+            className="h-[440px] w-full rounded-xl border border-border/80 bg-background/70 overflow-hidden"
             aria-label="Messaging topology diagram"
           >
             <ReactFlow
@@ -249,8 +249,8 @@ export const MessagingExplorer: React.FC<MessagingExplorerProps> = ({
           </div>
         </div>
 
-        {/* Right Column: Endpoint Inspector + Event List & Detail */}
-        <div className="lg:col-span-5 space-y-4">
+        {/* Endpoint Inspector + Event List & Detail (below graph) */}
+        <div className="w-full space-y-4">
           {selectedEndpoint && (
             <div
               className="rounded-xl border border-border/80 bg-[var(--surface-card-muted)] p-4 space-y-2.5"

@@ -93,7 +93,7 @@ export const ExtensionImpactGraph: React.FC<ExtensionImpactGraphProps> = ({
       builtNodes.push({
         id: tid,
         type: 'impactNode',
-        position: { x: 350, y: idx * 96 + 40 },
+        position: { x: 580, y: idx * 115 + 40 },
         data: {
           label: tid,
           sublabel: 'Target Architecture Component',

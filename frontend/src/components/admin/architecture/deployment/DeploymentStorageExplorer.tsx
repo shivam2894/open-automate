@@ -110,27 +110,27 @@ export const DeploymentStorageExplorer: React.FC<DeploymentStorageExplorerProps>
 
             <SourceRefList refs={activeVol.sourceFiles} />
           </div>
-
-          <Suspense
-            fallback={
-              <div className="h-[380px] rounded-xl border border-border/70 bg-surface/60 flex items-center justify-center text-xs font-mono text-muted-foreground">
-                Loading storage mount graph...
-              </div>
-            }
-          >
-            <LazyTopologyGraph
-              mode="storage"
-              selectedId={activeVol.id}
-              title="Service-to-Volume Mount Graph"
-              description="Click a persistent volume or service node to inspect storage ownership."
-              onSelectNode={(kind, id) => {
-                if (kind === 'volume') onSelectVolume(id);
-                else if (kind === 'service') onNavigateSubSection('services', id);
-              }}
-            />
-          </Suspense>
         </div>
       </div>
+
+      <Suspense
+        fallback={
+          <div className="h-[420px] rounded-xl border border-border/70 bg-surface/60 flex items-center justify-center text-xs font-mono text-muted-foreground">
+            Loading storage mount graph...
+          </div>
+        }
+      >
+        <LazyTopologyGraph
+          mode="storage"
+          selectedId={activeVol.id}
+          title="Service-to-Volume Mount Graph"
+          description="Click a persistent volume or service node to inspect storage ownership."
+          onSelectNode={(kind, id) => {
+            if (kind === 'volume') onSelectVolume(id);
+            else if (kind === 'service') onNavigateSubSection('services', id);
+          }}
+        />
+      </Suspense>
     </div>
   );
 };

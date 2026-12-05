@@ -24,6 +24,7 @@ const CATEGORIES: ReadonlyArray<{ id: 'all' | GlossaryTerm['category']; label: s
   { id: 'database-storage', label: 'Database & Storage' },
   { id: 'security-auth', label: 'Security & Auth' },
   { id: 'observability-deployment', label: 'Observability & Deploy' },
+  { id: 'frontend', label: 'Frontend & UI' },
 ];
 
 export const GlossaryExplorer: React.FC<GlossaryExplorerProps> = ({

@@ -1,12 +1,11 @@
 import React, { useState } from 'react';
-import { BookOpenCheck, Check, Copy, ExternalLink, GitCommitHorizontal } from 'lucide-react';
+import { BookOpenCheck, Check, Copy, GitCommitHorizontal } from 'lucide-react';
 import { ds, TopCardHighlight } from '../../../styles/design-system';
-import { getRepoBlobBaseUrl, STAGE_0_BASELINE_SHA } from '../../../data/architecture-guide';
+import { STAGE_0_BASELINE_SHA } from '../../../data/architecture-guide';
 
 export const GuideHero: React.FC = () => {
   const [copiedSha, setCopiedSha] = useState(false);
   const shortSha = STAGE_0_BASELINE_SHA.slice(0, 7);
-  const repoTreeUrl = `${getRepoBlobBaseUrl()}/${STAGE_0_BASELINE_SHA}/docs/architecture-guide/stage-0/STAGE-0-EXIT-REPORT.md`;
 
   const handleCopySha = async () => {
     try {
@@ -29,7 +28,7 @@ export const GuideHero: React.FC = () => {
           <div className="flex flex-wrap items-center gap-2">
             <span className={ds.badge.primary}>
               <BookOpenCheck className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>Stage 3 · Feature-to-Code Catalog</span>
+              <span>Interactive Engineering Reference · 17 Sections</span>
             </span>
             <span className={ds.badge.cyan}>Dev Admin Engineering Reference</span>
           </div>
@@ -84,15 +83,9 @@ export const GuideHero: React.FC = () => {
             </button>
           </div>
 
-          <a
-            href={repoTreeUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-1.5 text-xs font-mono text-cyan hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded"
-          >
-            <span>View Stage 0 Exit Report on GitHub</span>
-            <ExternalLink className="w-3 h-3" aria-hidden="true" />
-          </a>
+          <p className="text-xs leading-relaxed text-muted-foreground">
+            Self-contained engineering reference verified against live repository source files and line ranges.
+          </p>
         </aside>
       </div>
     </section>

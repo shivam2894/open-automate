@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { GuideSubNav } from '../shared/GuideSubNav';
 import {
   AlertTriangle,
   FolderLock,
@@ -132,30 +133,12 @@ export const SecurityArchitectureSection: React.FC<SecurityArchitectureSectionPr
       </div>
 
       {/* Sub-Navigation */}
-      <nav
-        aria-label="Security architecture sub-sections"
-        className="flex flex-wrap gap-2 border-b border-slate-800 pb-3"
-      >
-        {SUB_TABS.map(({ id, label, Icon }) => {
-          const active = activeSubSection === id;
-          return (
-            <button
-              key={id}
-              type="button"
-              onClick={() => onNavigateSubSection(id, null)}
-              aria-current={active ? 'page' : undefined}
-              className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
-                active
-                  ? 'bg-sky-500/20 border border-sky-400/50 text-sky-200'
-                  : 'bg-slate-900/60 border border-slate-800 text-slate-300 hover:bg-slate-800/80'
-              }`}
-            >
-              <Icon className="h-3.5 w-3.5" />
-              {label}
-            </button>
-          );
-        })}
-      </nav>
+      <GuideSubNav
+        ariaLabel="Security architecture sub-sections"
+        items={SUB_TABS}
+        activeId={activeSubSection}
+        onSelect={(id) => onNavigateSubSection(id as Stage7SubSectionId, null)}
+      />
 
       {activeSubSection === 'overview' && (
         <SecurityOverviewExplorer

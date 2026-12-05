@@ -293,9 +293,9 @@ export const SequenceDiagramExplorer: React.FC<SequenceDiagramExplorerProps> = (
         )}
       </div>
 
-      {/* Main Sequence Lanes + Step Inspector */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-        <div className="lg:col-span-7 space-y-3">
+      {/* Full-Width Sequence Lanes + Below-Sequence Step Inspector */}
+      <div className="space-y-4">
+        <div className="w-full space-y-3">
           {/* Participant Lanes */}
           <div className="rounded-xl border border-border/80 bg-background/70 p-3 space-y-3">
             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2">
@@ -399,8 +399,8 @@ export const SequenceDiagramExplorer: React.FC<SequenceDiagramExplorerProps> = (
           </div>
         </div>
 
-        {/* Active Step Inspector */}
-        <div className="lg:col-span-5">
+        {/* Active Step Inspector (below sequence) */}
+        <div className="w-full">
           {activeMessage && (
             <div
               className="rounded-xl border border-border/80 bg-[var(--surface-card-muted)] p-4 space-y-3.5"

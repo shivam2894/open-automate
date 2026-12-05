@@ -168,10 +168,10 @@ export const ArchitectureExplorerSection: React.FC<ArchitectureExplorerSectionPr
         </div>
       )}
 
-      {/* Main Split: Diagram/Textual View + Details Inspector */}
+      {/* Full-Width Diagram + Below-Graph Details Inspector */}
       {validation.valid && (
-        <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
-          <div className="xl:col-span-8 space-y-4">
+        <div className="space-y-5">
+          <div className="w-full space-y-4">
             {displayMode === 'diagram' && (
               <div className={`${ds.card.base} p-4`}>
                 <ChunkErrorBoundary
@@ -292,7 +292,7 @@ export const ArchitectureExplorerSection: React.FC<ArchitectureExplorerSectionPr
             </section>
           </div>
 
-          <div className="xl:col-span-4 xl:sticky xl:top-4">
+          <div className="w-full">
             <ArchitectureDetailsPanel
               selectedComponent={selectedComponent}
               selectedRelationship={selectedRelationship}

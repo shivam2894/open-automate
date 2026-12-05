@@ -140,27 +140,27 @@ export const DeploymentNetworkExplorer: React.FC<DeploymentNetworkExplorerProps>
 
             <SourceRefList refs={activeNet.sourceFiles} />
           </div>
-
-          <Suspense
-            fallback={
-              <div className="h-[380px] rounded-xl border border-border/70 bg-surface/60 flex items-center justify-center text-xs font-mono text-muted-foreground">
-                Loading network topology graph...
-              </div>
-            }
-          >
-            <LazyTopologyGraph
-              mode="network"
-              selectedId={activeNet.id}
-              title={`Service-to-Network Graph: ${activeNet.name}`}
-              description="Click a network or service node to inspect attachments."
-              onSelectNode={(kind, id) => {
-                if (kind === 'network') onSelectNetwork(id);
-                else if (kind === 'service') onNavigateSubSection('services', id);
-              }}
-            />
-          </Suspense>
         </div>
       </div>
+
+      <Suspense
+        fallback={
+          <div className="h-[420px] rounded-xl border border-border/70 bg-surface/60 flex items-center justify-center text-xs font-mono text-muted-foreground">
+            Loading network topology graph...
+          </div>
+        }
+      >
+        <LazyTopologyGraph
+          mode="network"
+          selectedId={activeNet.id}
+          title={`Service-to-Network Graph: ${activeNet.name}`}
+          description="Click a network or service node to inspect attachments."
+          onSelectNode={(kind, id) => {
+            if (kind === 'network') onSelectNetwork(id);
+            else if (kind === 'service') onNavigateSubSection('services', id);
+          }}
+        />
+      </Suspense>
     </div>
   );
 };

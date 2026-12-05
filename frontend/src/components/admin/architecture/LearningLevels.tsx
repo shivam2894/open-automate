@@ -2,7 +2,7 @@ import React from 'react';
 import { Compass, GitBranch, Code2 } from 'lucide-react';
 import { ds, TopCardHighlight } from '../../../styles/design-system';
 import { SpotlightCard } from '../../reactbits';
-import { LEARNING_LEVELS, type LearningLevel } from '../../../data/architecture-guide';
+import { GUIDE_SECTIONS, LEARNING_LEVELS, type LearningLevel } from '../../../data/architecture-guide';
 
 interface LearningLevelsProps {
   selectedLevel: LearningLevel | 'all';
@@ -41,7 +41,7 @@ export const LearningLevels: React.FC<LearningLevelsProps> = ({
             onClick={() => onSelectLevel('all')}
             className={`${ds.button.ghost} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary`}
           >
-            Show all 13 sections
+            Show all {GUIDE_SECTIONS.length} sections
           </button>
         )}
       </div>
