@@ -218,4 +218,20 @@ class BrowserVideoManagerTest {
         String sha256 = BrowserVideoManager.computeSha256(testFile);
         assertThat(sha256).isEqualTo("74f81fe167d99b4cb41d6d0ccda82278caee9f3e2f25d5e5a3936ff3dcec60d0");
     }
+
+    @Test
+    @DisplayName("V7: Synthetic cursor overlay init script is injected only when video recording is enabled")
+    void testCursorOverlayInjection() {
+        Path targetDir = tempDir.resolve("cursor_videos");
+
+        Page recordedPage = mock(Page.class);
+        BrowserVideoManager enabledManager = new BrowserVideoManager(mockContext, targetDir, true);
+        enabledManager.registerInitialPage(recordedPage);
+        verify(recordedPage, times(1)).addInitScript(contains("__oa_video_cursor__"));
+
+        Page unrecordedPage = mock(Page.class);
+        BrowserVideoManager disabledManager = new BrowserVideoManager(mockContext, targetDir, false);
+        disabledManager.registerInitialPage(unrecordedPage);
+        verify(unrecordedPage, never()).addInitScript(anyString());
+    }
 }

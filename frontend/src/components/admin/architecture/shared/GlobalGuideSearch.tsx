@@ -81,7 +81,7 @@ export const GlobalGuideSearch: React.FC<GlobalGuideSearchProps> = ({
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           onFocus={() => setFocused(true)}
-          placeholder="Search all 17 sections & glossary... (⌘K)"
+          placeholder="Search all 18 sections & glossary... (⌘K)"
           aria-label="Search Architecture Guide sections and glossary"
           className="w-full rounded-xl border border-border/80 bg-background/80 py-2 pl-8 pr-8 text-xs text-foreground placeholder:text-muted-foreground focus:border-primary/60 focus:outline-none focus:ring-2 focus:ring-primary/30"
         />

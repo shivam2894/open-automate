@@ -34,6 +34,8 @@ import {
   Inbox,
   LineChart,
   Box,
+  Menu,
+  X,
 } from 'lucide-react';
 import { api } from '../../api/client';
 import { ProjectDetails, ProjectSummary } from '../../types';
@@ -58,6 +60,7 @@ const PROJECT_NAV_ITEMS: NavItem[] = [
   { id: 'spy', label: 'Web Spy', icon: Compass },
   { id: 'recorder', label: 'Web Recorder', icon: Radio },
   { id: 'tests', label: 'Test Cases', icon: ListChecks },
+  { id: 'components', label: 'Components', icon: Layers },
   { id: 'suites', label: 'Test Suites', icon: FolderKanban },
   { id: 'data', label: 'Data Manager', icon: Database },
   { id: 'resources', label: 'Test Resources', icon: HardDrive },
@@ -76,7 +79,7 @@ export const AppLayout: React.FC = () => {
   const [searchParams] = useSearchParams();
 
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
-  const [isCollapsed, setIsCollapsed] = useState<boolean>(() => {
+  const [desktopCollapsed, setDesktopCollapsed] = useState<boolean>(() => {
     return localStorage.getItem('openautomate_sidebar_collapsed') === 'true';
   });
 
@@ -159,7 +162,65 @@ export const AppLayout: React.FC = () => {
   useEffect(() => {
     setIsUserMenuOpen(false);
     setIsProjectSwitcherOpen(false);
-  }, [location.pathname]);
+    setIsMobileDrawerOpen(false);
+  }, [location.pathname, location.search]);
+
+  const [isMobileDrawerOpen, setIsMobileDrawerOpen] = useState(false);
+  const mobileMenuTriggerRef = useRef<HTMLButtonElement>(null);
+  const mobileDrawerRef = useRef<HTMLDivElement>(null);
+  const mobileCloseBtnRef = useRef<HTMLButtonElement>(null);
+  const wasMobileDrawerOpenRef = useRef(false);
+
+  // Manage body scroll lock, focus trap, Escape, and focus restoration for mobile drawer
+  useEffect(() => {
+    if (!isMobileDrawerOpen) {
+      if (wasMobileDrawerOpenRef.current) {
+        wasMobileDrawerOpenRef.current = false;
+        mobileMenuTriggerRef.current?.focus();
+      }
+      return;
+    }
+
+    wasMobileDrawerOpenRef.current = true;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+
+    const focusTimer = window.requestAnimationFrame(() => {
+      mobileCloseBtnRef.current?.focus();
+    });
+
+    const handleDrawerKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        setIsMobileDrawerOpen(false);
+        return;
+      }
+      if (event.key === 'Tab' && mobileDrawerRef.current) {
+        const focusable = Array.from(
+          mobileDrawerRef.current.querySelectorAll<HTMLElement>(
+            'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+          )
+        );
+        if (focusable.length === 0) return;
+        const first = focusable[0];
+        const last = focusable[focusable.length - 1];
+        if (event.shiftKey && document.activeElement === first) {
+          event.preventDefault();
+          last.focus();
+        } else if (!event.shiftKey && document.activeElement === last) {
+          event.preventDefault();
+          first.focus();
+        }
+      }
+    };
+
+    document.addEventListener('keydown', handleDrawerKeyDown);
+    return () => {
+      window.cancelAnimationFrame(focusTimer);
+      document.removeEventListener('keydown', handleDrawerKeyDown);
+      document.body.style.overflow = previousOverflow;
+    };
+  }, [isMobileDrawerOpen]);
 
   // Listen for open-extension-modal event from anywhere in the app
   useEffect(() => {
@@ -170,7 +231,7 @@ export const AppLayout: React.FC = () => {
 
   // Toggle sidebar collapse
   const handleToggleCollapse = () => {
-    setIsCollapsed((prev) => {
+    setDesktopCollapsed((prev) => {
       const next = !prev;
       localStorage.setItem('openautomate_sidebar_collapsed', String(next));
       return next;
@@ -219,12 +280,14 @@ export const AppLayout: React.FC = () => {
 
   const handleSelectNavSection = (sectionId: string) => {
     if (!activeProjectId) return;
+    setIsMobileDrawerOpen(false);
     navigate(`/workspace/${activeProjectId}?tab=${sectionId}`);
   };
 
   const isTraceViewerActive = Boolean(currentTab === 'traces' && location.pathname.includes('/workspace/'));
 
   const handleOpenTraceViewer = async () => {
+    setIsMobileDrawerOpen(false);
     if (activeProjectId) {
       navigate(`/workspace/${activeProjectId}?tab=traces`);
       return;
@@ -249,49 +312,60 @@ export const AppLayout: React.FC = () => {
     p.name.toLowerCase().includes(projectFilterQuery.toLowerCase())
   );
 
-  return (
-    <InAppLayoutContext.Provider value={true}>
-      <div className="flex h-screen w-screen overflow-hidden bg-background text-foreground font-sans relative isolate">
-        {/* Global Ambient Backdrop with Grid & Soft Radial Glows */}
-        <AmbientCanvasBackdrop />
+  const renderSidebarContent = (mobileMode: boolean) => {
+    const isCollapsed = mobileMode ? false : desktopCollapsed;
 
-        {/* Persistent Left Sidebar (Chrome — outside page transitions) */}
-        <aside
-          className={`flex-shrink-0 flex flex-col justify-between ${ds.chrome.sidebar} transition-all duration-200 z-30 shadow-[4px_0_24px_-12px_var(--shadow-ink)] ${
-            isCollapsed ? 'w-16' : 'w-64'
-          }`}
-        >
-          <div className="flex flex-col flex-1 min-h-0">
-            {/* Brand Header */}
-            <div className="h-16 flex items-center justify-between px-3.5 border-b border-border/70 bg-surface/40 flex-shrink-0">
-              <Link to="/" className="flex items-center gap-3 overflow-hidden group">
-                <img
-                  src={appLogo}
-                  alt="OpenAutomate"
-                  className="w-9 h-9 object-contain rounded-xl flex-shrink-0 drop-shadow-[0_2px_12px_rgba(34,211,238,0.25)] transition-transform duration-200 group-hover:scale-105"
-                />
-                {!isCollapsed && (
-                  <div className="min-w-0">
-                    <span className="font-black text-[15px] text-white tracking-tight truncate block leading-tight">
-                      OpenAutomate
-                    </span>
-                    <span className="block text-[9.5px] uppercase font-mono font-bold tracking-[0.2em] text-cyan">
-                      Test Platform
-                    </span>
-                  </div>
-                )}
-              </Link>
+    return (
+      <div
+        className="flex flex-col flex-1 min-h-0"
+        onClick={(e) => {
+          if (mobileMode && (e.target as HTMLElement).closest('a')) {
+            setIsMobileDrawerOpen(false);
+          }
+        }}
+      >
+        {/* Brand Header */}
+        <div className="h-16 flex items-center justify-between px-3.5 border-b border-border/70 bg-surface/40 flex-shrink-0">
+          <Link to="/" className="flex items-center gap-3 overflow-hidden group">
+            <img
+              src={appLogo}
+              alt="OpenAutomate"
+              className="w-9 h-9 object-contain rounded-xl flex-shrink-0 drop-shadow-[0_2px_12px_rgba(34,211,238,0.25)] transition-transform duration-200 group-hover:scale-105"
+            />
+            {!isCollapsed && (
+              <div className="min-w-0">
+                <span className="font-black text-[15px] text-white tracking-tight truncate block leading-tight">
+                  OpenAutomate
+                </span>
+                <span className="block text-[9.5px] uppercase font-mono font-bold tracking-[0.2em] text-cyan">
+                  Test Platform
+                </span>
+              </div>
+            )}
+          </Link>
 
-              <button
-                type="button"
-                onClick={handleToggleCollapse}
-                className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-surface-raised border border-transparent hover:border-border/60 transition-all focus:outline-none focus:ring-1 focus:ring-primary/40 cursor-pointer"
-                title={isCollapsed ? 'Expand sidebar' : 'Collapse sidebar (compact mode)'}
-                aria-label={isCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-              >
-                {isCollapsed ? <PanelLeftOpen className="w-4 h-4" /> : <PanelLeftClose className="w-4 h-4" />}
-              </button>
-            </div>
+          {mobileMode ? (
+            <button
+              ref={mobileCloseBtnRef}
+              type="button"
+              onClick={() => setIsMobileDrawerOpen(false)}
+              className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-lg text-muted-foreground hover:text-foreground hover:bg-surface-raised border border-transparent hover:border-border/60 transition-all active:scale-[0.97] focus:outline-none focus:ring-2 focus:ring-primary/40 cursor-pointer"
+              aria-label="Close navigation menu"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={handleToggleCollapse}
+              className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-surface-raised border border-transparent hover:border-border/60 transition-all focus:outline-none focus:ring-1 focus:ring-primary/40 cursor-pointer"
+              title={isCollapsed ? 'Expand sidebar' : 'Collapse sidebar (compact mode)'}
+              aria-label={isCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            >
+              {isCollapsed ? <PanelLeftOpen className="w-4 h-4" /> : <PanelLeftClose className="w-4 h-4" />}
+            </button>
+          )}
+        </div>
 
             {/* Quick Actions Container: Admin Console, Dev Admin Console, New Project, Trace Viewer */}
             <div className="p-3 flex-shrink-0 space-y-2">
@@ -301,7 +375,7 @@ export const AppLayout: React.FC = () => {
                     type="button"
                     onClick={() => {
                       if (isCollapsed) {
-                        setIsCollapsed(false);
+                        setDesktopCollapsed(false);
                         setIsAdminExpanded(true);
                       } else {
                         setIsAdminExpanded((prev) => !prev);
@@ -451,7 +525,7 @@ export const AppLayout: React.FC = () => {
                     type="button"
                     onClick={() => {
                       if (isCollapsed) {
-                        setIsCollapsed(false);
+                        setDesktopCollapsed(false);
                         setIsDevAdminExpanded(true);
                       } else {
                         setIsDevAdminExpanded((prev) => !prev);
@@ -654,7 +728,7 @@ export const AppLayout: React.FC = () => {
                     : 'border border-border/70 bg-card/50 hover:bg-surface-raised text-muted-foreground hover:text-foreground shadow-sm'
                 }`}
                 title="Playwright Trace Viewer"
-                aria-label="Playwright Trace Viewer"
+                aria-label={isCollapsed ? 'Playwright Trace Viewer' : undefined}
               >
                 <div
                   className={`p-1 rounded-lg transition-colors shrink-0 ${
@@ -829,13 +903,65 @@ export const AppLayout: React.FC = () => {
               )}
             </div>
           </div>
+        );
+  };
+
+  return (
+    <InAppLayoutContext.Provider value={true}>
+      <div className="flex h-screen w-screen overflow-hidden bg-background text-foreground font-sans relative isolate">
+        {/* Global Ambient Backdrop with Grid & Soft Radial Glows */}
+        <AmbientCanvasBackdrop />
+
+        {/* Persistent Desktop Left Sidebar (Chrome — outside page transitions) */}
+        <aside
+          aria-hidden={isMobileDrawerOpen || undefined}
+          className={`hidden md:flex flex-shrink-0 flex-col justify-between ${ds.chrome.sidebar} transition-all duration-200 z-30 shadow-[4px_0_24px_-12px_var(--shadow-ink)] ${
+            desktopCollapsed ? 'w-16' : 'w-64'
+          }`}
+        >
+          {renderSidebarContent(false)}
         </aside>
 
+        {/* Mobile Navigation Drawer (rendered only when open) */}
+        {isMobileDrawerOpen && (
+          <div className="fixed inset-0 z-50 flex md:hidden">
+            <div
+              className="fixed inset-0 bg-slate-950/75 backdrop-blur-sm transition-opacity duration-200 motion-reduce:transition-none"
+              aria-hidden="true"
+              onClick={() => setIsMobileDrawerOpen(false)}
+            />
+            <div
+              id="mobile-navigation-drawer"
+              ref={mobileDrawerRef}
+              role="dialog"
+              aria-modal="true"
+              aria-label="Navigation menu"
+              className={`relative z-10 flex flex-col justify-between h-full w-72 max-w-[85vw] ${ds.chrome.sidebar} shadow-2xl transition-transform duration-200 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none`}
+            >
+              {renderSidebarContent(true)}
+            </div>
+          </div>
+        )}
+
         {/* Main Content Area */}
-        <main className="flex-1 flex flex-col min-w-0 overflow-hidden bg-background/50">
+        <main
+          aria-hidden={isMobileDrawerOpen || undefined}
+          className="flex-1 flex flex-col min-w-0 overflow-hidden bg-background/50"
+        >
           {/* Top Breadcrumb & Status Header (Chrome — outside page transitions) */}
-          <header className={`relative z-40 h-14 flex-shrink-0 flex items-center justify-between px-6 ${ds.chrome.bar}`}>
-            <div className="flex items-center gap-2 text-xs text-muted-foreground truncate font-mono">
+          <header className={`relative z-40 h-14 flex-shrink-0 flex items-center justify-between gap-2 px-3 md:px-6 ${ds.chrome.bar}`}>
+            <div className="flex items-center gap-2 text-xs text-muted-foreground truncate font-mono min-w-0">
+              <button
+                ref={mobileMenuTriggerRef}
+                type="button"
+                onClick={() => setIsMobileDrawerOpen(true)}
+                aria-label="Open navigation menu"
+                aria-expanded={isMobileDrawerOpen}
+                aria-controls="mobile-navigation-drawer"
+                className="md:hidden min-h-[44px] min-w-[44px] -ml-1 inline-flex items-center justify-center rounded-lg text-muted-foreground hover:text-foreground hover:bg-surface-raised border border-transparent hover:border-border/60 transition-all active:scale-[0.97] focus:outline-none focus:ring-2 focus:ring-primary/40 cursor-pointer shrink-0"
+              >
+                <Menu className="w-5 h-5" />
+              </button>
               {location.pathname.startsWith('/admin') ? (
                 <>
                   <Link
@@ -969,9 +1095,9 @@ export const AppLayout: React.FC = () => {
                     }`}
                     aria-expanded={isUserMenuOpen}
                     aria-haspopup="true"
-                    aria-label="User profile menu"
                     title={user.fullName || user.email}
                   >
+                    <span className="sr-only">User profile menu</span>
                     {/* User Avatar with status dot */}
                     <div className="relative shrink-0">
                       <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-primary-strong to-cyan text-primary-foreground font-bold text-xs flex items-center justify-center shadow-inner uppercase ring-1 ring-white/20">

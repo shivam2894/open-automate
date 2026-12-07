@@ -171,6 +171,7 @@ public class StompSecurityChannelInterceptor implements ChannelInterceptor {
         if (!(principal instanceof Authentication auth)
                 || !auth.isAuthenticated()
                 || auth instanceof AnonymousAuthenticationToken) {
+            log.warn("STOMP {} rejected (unauthenticated): principal={}", accessor.getCommand(), principal != null ? principal.getName() : "null");
             throw new AccessDeniedException(message);
         }
         return auth;

@@ -174,12 +174,25 @@ pipeline {
                 expression { params.REDEPLOY_FRONTEND }
             }
             steps {
-                echo "==============================================================================="
-                echo "Stage: Building & Deploying React 18 SPA Frontend"
-                echo "Target Path: ${env.REMOTE_DEPLOY_DIR}/frontend/releases/0.1.0"
-                echo "==============================================================================="
-                withCredentials([sshUserPrivateKey(credentialsId: params.SSH_CREDENTIAL_ID, keyFileVariable: 'SSH_KEY_FILE', usernameVariable: 'SSH_USER_NAME')]) {
-                    script {
+                script {
+                    def pkgText = readFile('frontend/package.json')
+                    def versionMatch = (pkgText =~ /"version"\s*:\s*"([^"]+)"/)
+                    if (!versionMatch.find()) {
+                        error("ERROR: Missing 'version' field in frontend/package.json")
+                    }
+                    def pkgVersion = versionMatch.group(1).trim()
+                    if (!(pkgVersion ==~ /^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$/)) {
+                        error("ERROR: Invalid frontend version '${pkgVersion}' in frontend/package.json")
+                    }
+                    def buildSuffix = env.BUILD_NUMBER ? "-b${env.BUILD_NUMBER}" : ''
+                    def frontendReleaseVersion = "${pkgVersion}${buildSuffix}"
+
+                    echo "==============================================================================="
+                    echo "Stage: Building & Deploying React 18 SPA Frontend"
+                    echo "Release Version: ${frontendReleaseVersion}"
+                    echo "Target Path: ${env.REMOTE_DEPLOY_DIR}/frontend/releases/${frontendReleaseVersion}"
+                    echo "==============================================================================="
+                    withCredentials([sshUserPrivateKey(credentialsId: params.SSH_CREDENTIAL_ID, keyFileVariable: 'SSH_KEY_FILE', usernameVariable: 'SSH_USER_NAME')]) {
                         echo "1/4 Compiling React SPA bundle via Node.js container..."
                         def hasJenkinsVolume = (sh(script: 'docker volume inspect jenkins_home >/dev/null 2>&1', returnStatus: true) == 0)
                         if (hasJenkinsVolume) {
@@ -198,14 +211,14 @@ pipeline {
                         echo "3/4 Transferring bundle to remote VM..."
                         sh "scp -i \"\$SSH_KEY_FILE\" -o StrictHostKeyChecking=no frontend-dist.tar.gz ${params.VM_USER}@${params.VM_HOST}:/tmp/frontend-dist.tar.gz"
 
-                        echo "4/4 Extracting into /data/open-automate/frontend and reloading Nginx..."
+                        echo "4/4 Extracting into /data/open-automate/frontend/releases/${frontendReleaseVersion} and reloading Nginx..."
                         sh """
                             ssh -i "\$SSH_KEY_FILE" -o StrictHostKeyChecking=no ${params.VM_USER}@${params.VM_HOST} '
-                                sudo mkdir -p ${env.REMOTE_DEPLOY_DIR}/frontend/releases/0.1.0 && \
-                                sudo tar -xzf /tmp/frontend-dist.tar.gz -C ${env.REMOTE_DEPLOY_DIR}/frontend/releases/0.1.0 && \
+                                sudo mkdir -p ${env.REMOTE_DEPLOY_DIR}/frontend/releases/${frontendReleaseVersion} && \
+                                sudo tar -xzf /tmp/frontend-dist.tar.gz -C ${env.REMOTE_DEPLOY_DIR}/frontend/releases/${frontendReleaseVersion} && \
                                 sudo find ${env.REMOTE_DEPLOY_DIR}/frontend -name "._*" -delete && \
                                 sudo chown -R 101:101 ${env.REMOTE_DEPLOY_DIR}/frontend && \
-                                sudo ln -sfn releases/0.1.0 ${env.REMOTE_DEPLOY_DIR}/frontend/current && \
+                                sudo ln -sfn releases/${frontendReleaseVersion} ${env.REMOTE_DEPLOY_DIR}/frontend/current && \
                                 rm -f /tmp/frontend-dist.tar.gz && \
                                 cd ${env.REMOTE_DEPLOY_DIR} && \
                                 docker compose exec -T openautomate-nginx nginx -s reload

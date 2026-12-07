@@ -1,3 +1,4 @@
+import { getActiveAbortSignal } from '../utils/abort';
 import {
   ProjectSummary,
   ProjectDetails,
@@ -130,10 +131,44 @@ export function getCookie(name: string): string | null {
   return match ? decodeURIComponent(match[3]) : null;
 }
 
+export function isAbortError(error: unknown): boolean {
+  if (!error || typeof error !== 'object') return false;
+  const err = error as { name?: string; code?: string };
+  return err.name === 'AbortError' || err.code === 'ABORT_ERR';
+}
+
+type UnauthorizedHandler = () => void;
+let unauthorizedHandler: UnauthorizedHandler | null = null;
+let unauthorizedNotifiedForSession = false;
+
+export function registerUnauthorizedHandler(handler: UnauthorizedHandler | null): () => void {
+  unauthorizedHandler = handler;
+  return () => {
+    if (unauthorizedHandler === handler) {
+      unauthorizedHandler = null;
+    }
+  };
+}
+
+export function resetUnauthorizedNotification(): void {
+  unauthorizedNotifiedForSession = false;
+}
+
+function isAuthExemptRequest(input: RequestInfo | URL): boolean {
+  const url = typeof input === 'string'
+    ? input
+    : input instanceof URL
+      ? input.toString()
+      : input.url;
+  return /\/auth\/(login|logout|me|csrf)(?:$|\?)/.test(url);
+}
+
 export async function authFetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
+  const effectiveSignal = init?.signal ?? getActiveAbortSignal();
   const options: RequestInit = {
     credentials: 'include',
     ...init,
+    ...(effectiveSignal ? { signal: effectiveSignal } : {}),
   };
 
   const headers = new Headers(options.headers || {});
@@ -150,12 +185,19 @@ export async function authFetch(input: RequestInfo | URL, init?: RequestInit): P
   const fetchFn = typeof window !== 'undefined' && window.fetch
     ? window.fetch
     : (typeof globalThis !== 'undefined' && globalThis.fetch ? globalThis.fetch : fetch);
-  return fetchFn(input, options);
+  const response = await fetchFn(input, options);
+  if (response.status === 401 && !isAuthExemptRequest(input)) {
+    if (!unauthorizedNotifiedForSession && unauthorizedHandler) {
+      unauthorizedNotifiedForSession = true;
+      unauthorizedHandler();
+    }
+  }
+  return response;
 }
 
 const fetch = authFetch;
 
-async function handleResponse<T>(response: Response): Promise<T> {
+export async function handleResponse<T>(response: Response): Promise<T> {
   if (response.status === 204) {
     return {} as T;
   }
@@ -249,10 +291,11 @@ export const api = {
     await handleResponse<void>(res);
   },
   // Projects
-  async listProjects(): Promise<ProjectSummary[]> {
+  async listProjects(signal?: AbortSignal): Promise<ProjectSummary[]> {
     const res = await fetch(`${BASE_URL}/projects`, {
       method: 'GET',
       headers: { Accept: 'application/json' },
+      signal,
     });
     return handleResponse<ProjectSummary[]>(res);
   },
@@ -656,6 +699,40 @@ export const api = {
       }
     );
     return handleResponse<ExecutionArtifactResponse[]>(res);
+  },
+
+  async deleteExecutionVideo(
+    projectId: string,
+    executionId: string,
+    filename: string = 'video.webm'
+  ): Promise<ExecutionArtifactResponse> {
+    const cleanFilename = filename.startsWith('videos/') ? filename.slice('videos/'.length) : filename;
+    const res = await authFetch(
+      `${BASE_URL}/projects/${encodeURIComponent(projectId)}/executions/${encodeURIComponent(executionId)}/artifacts/videos/${encodeURIComponent(cleanFilename)}`,
+      {
+        method: 'DELETE',
+        headers: { Accept: 'application/json' },
+      }
+    );
+    return handleResponse<ExecutionArtifactResponse>(res);
+  },
+
+  async saveExecutionVideoLocalReference(
+    projectId: string,
+    executionId: string,
+    filename: string = 'video.webm',
+    localReferencePath: string
+  ): Promise<ExecutionArtifactResponse> {
+    const cleanFilename = filename.startsWith('videos/') ? filename.slice('videos/'.length) : filename;
+    const res = await authFetch(
+      `${BASE_URL}/projects/${encodeURIComponent(projectId)}/executions/${encodeURIComponent(executionId)}/artifacts/videos/${encodeURIComponent(cleanFilename)}/local-reference`,
+      {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({ localReferencePath }),
+      }
+    );
+    return handleResponse<ExecutionArtifactResponse>(res);
   },
 
   async getExecutionConsoleLogs(projectId: string, executionId: string): Promise<ConsoleMessageDto[]> {
@@ -1720,10 +1797,11 @@ export const api = {
     return handleResponse<AdminProjectSummary>(res);
   },
 
-  async adminGetProjectMembers(projectId: string): Promise<AdminProjectMember[]> {
+  async adminGetProjectMembers(projectId: string, signal?: AbortSignal): Promise<AdminProjectMember[]> {
     const res = await authFetch(`${BASE_URL}/admin/projects/${encodeURIComponent(projectId)}/members`, {
       method: 'GET',
       headers: { Accept: 'application/json' },
+      signal,
     });
     return handleResponse<AdminProjectMember[]>(res);
   },
@@ -1928,7 +2006,7 @@ export const api = {
   },
 
   // Milestone 12 Phase 2: Administrator Audit Explorer
-  async queryAuditEvents(params?: AuditQueryParams): Promise<AuditPageResponse> {
+  async queryAuditEvents(params?: AuditQueryParams, signal?: AbortSignal): Promise<AuditPageResponse> {
     const qp = new URLSearchParams();
     if (params?.from) qp.append('from', params.from);
     if (params?.to) qp.append('to', params.to);
@@ -1942,6 +2020,7 @@ export const api = {
     const res = await authFetch(`${BASE_URL}/admin/audit-events${queryString}`, {
       method: 'GET',
       headers: { Accept: 'application/json' },
+      signal,
     });
     return handleResponse<AuditPageResponse>(res);
   },

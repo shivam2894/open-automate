@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { ExecutionSettingsModal } from '../components/execution/ExecutionSettingsModal';
 import { ExecutionResultsModal } from '../components/execution/ExecutionResultsModal';
 import { api } from '../api/client';
@@ -19,6 +19,8 @@ vi.mock('../api/client', () => ({
     getExecutionScreenshotUrl: vi.fn((p, e, f) => `/api/v1/projects/${p}/executions/${e}/artifacts/screenshots/${f}`),
     getExecutionTraceUrl: vi.fn((p, e, f) => `/api/v1/projects/${p}/executions/${e}/artifacts/traces/${f}`),
     getExecutionVideoUrl: vi.fn((p, e, f) => `/api/v1/projects/${p}/executions/${e}/artifacts/videos/${f}`),
+    deleteExecutionVideo: vi.fn(),
+    saveExecutionVideoLocalReference: vi.fn(),
   },
   ApiClientError: class ApiClientError extends Error {
     status: number;
@@ -142,6 +144,7 @@ describe('Phase 11 — End-to-End Multi-Browser Frontend Regression', () => {
           executionId: `exec-p11-${engine.toLowerCase()}-001`,
           artifactType: 'VIDEO',
           filename: 'video.webm',
+          contentType: 'video/webm',
           storageKey: 'videos/video.webm',
           fileSizeBytes: 314572,
           sha256Hash: 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855',
@@ -156,7 +159,7 @@ describe('Phase 11 — End-to-End Multi-Browser Frontend Regression', () => {
         },
         {
           timestamp: '2026-11-23T19:00:03Z',
-          level: 'LOG',
+          level: 'INFO',
           text: 'Action processed for user',
           stepIndex: 3,
         },
@@ -196,6 +199,82 @@ describe('Phase 11 — End-to-End Multi-Browser Frontend Regression', () => {
         expect(screen.getByText(`E2E Execution initiated on ${engine}`)).toBeInTheDocument();
         expect(screen.getByText('Action processed for user')).toBeInTheDocument();
       });
+    });
+  });
+
+  it('shows 15-day retention notice, saves local reference path, and displays it after server video deletion', async () => {
+    const mockResult: ExecutionResult = {
+      executionId: 'exec-video-retention-1',
+      projectId: 'proj-ret',
+      testCaseId: 'tc-ret-1',
+      testCaseName: 'Video Retention Flow',
+      status: 'PASSED',
+      startTime: '2026-12-07T10:00:00Z',
+      endTime: '2026-12-07T10:00:01Z',
+      durationMs: 1000,
+      browser: 'CHROMIUM',
+      recordVideo: true,
+      stepResults: [],
+    };
+
+    const initialArtifact = {
+      id: 'vid-ret-1',
+      executionId: 'exec-video-retention-1',
+      artifactType: 'VIDEO' as const,
+      filename: 'video.webm',
+      contentType: 'video/webm',
+      storageKey: 'videos/video.webm',
+      fileSizeBytes: 123456,
+      retentionExpiresAt: '2026-12-22T00:00:00Z',
+    };
+
+    vi.mocked(api.getExecution).mockResolvedValue(mockResult);
+    vi.mocked(api.listExecutionArtifacts).mockResolvedValue([initialArtifact]);
+    vi.mocked(api.getExecutionConsoleLogs).mockResolvedValue([]);
+    vi.mocked(api.saveExecutionVideoLocalReference).mockResolvedValue({
+      ...initialArtifact,
+      localReferencePath: '/Users/qa/Videos/exec-video-retention-1/video.webm',
+    });
+    vi.mocked(api.deleteExecutionVideo).mockResolvedValue({
+      ...initialArtifact,
+      deletedAt: '2026-12-07T12:00:00Z',
+      deletionReason: 'USER_DELETED',
+      localReferencePath: '/Users/qa/Videos/exec-video-retention-1/video.webm',
+    });
+
+    render(
+      <ExecutionResultsModal
+        isOpen={true}
+        onClose={vi.fn()}
+        projectId="proj-ret"
+        executionId="exec-video-retention-1"
+      />
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText(/15-Day Retention Policy:/i)).toBeInTheDocument();
+    });
+
+    const input = screen.getByPlaceholderText(/Videos\/OpenAutomate/i);
+    fireEvent.change(input, { target: { value: '/Users/qa/Videos/exec-video-retention-1/video.webm' } });
+    fireEvent.click(screen.getByRole('button', { name: /Save Reference/i }));
+
+    await waitFor(() => {
+      expect(api.saveExecutionVideoLocalReference).toHaveBeenCalledWith(
+        'proj-ret',
+        'exec-video-retention-1',
+        'video.webm',
+        '/Users/qa/Videos/exec-video-retention-1/video.webm'
+      );
+      expect(screen.getByText('Local storage path saved')).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: /Delete Server Video/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Confirm/i }));
+
+    await waitFor(() => {
+      expect(api.deleteExecutionVideo).toHaveBeenCalledWith('proj-ret', 'exec-video-retention-1', 'video.webm');
+      expect(screen.getByText(/You stored this video at: \/Users\/qa\/Videos\/exec-video-retention-1\/video\.webm/)).toBeInTheDocument();
     });
   });
 });

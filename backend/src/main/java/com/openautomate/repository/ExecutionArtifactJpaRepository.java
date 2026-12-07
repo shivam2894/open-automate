@@ -4,6 +4,7 @@ import com.openautomate.repository.entity.ExecutionArtifactEntity;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 
@@ -18,4 +19,7 @@ public interface ExecutionArtifactJpaRepository extends JpaRepository<ExecutionA
             String executionId, long claimGeneration, String idempotencyKey);
 
     boolean existsByStorageKey(String storageKey);
+
+    List<ExecutionArtifactEntity> findByArtifactTypeAndDeletedAtIsNullAndCapturedAtBefore(
+            String artifactType, Instant cutoff);
 }

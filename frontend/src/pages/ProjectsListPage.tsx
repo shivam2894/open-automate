@@ -14,6 +14,7 @@ import {
   Download,
 } from 'lucide-react';
 import { api, ApiClientError } from '../api/client';
+import { isAbortError, withAbortSignal } from '../utils/abort';
 import { ProjectSummary } from '../types';
 import { CreateProjectModal } from '../components/projects/CreateProjectModal';
 import { ImportProjectModal } from '../components/projects/ImportProjectModal';
@@ -53,13 +54,20 @@ export const ProjectsListPage: React.FC = () => {
     };
   }, []);
 
+  const projectsAbortRef = useRef<AbortController | null>(null);
+
   const fetchProjects = async () => {
+    projectsAbortRef.current?.abort();
+    const controller = new AbortController();
+    projectsAbortRef.current = controller;
     setIsLoading(true);
     setErrorMessage(null);
     try {
-      const data = await api.listProjects();
+      const data = await withAbortSignal(controller.signal, () => api.listProjects());
+      if (controller.signal.aborted) return;
       setProjects(data);
     } catch (err: unknown) {
+      if (controller.signal.aborted || isAbortError(err)) return;
       if (err instanceof ApiClientError) {
         setErrorMessage(err.message);
       } else if (err instanceof Error) {
@@ -68,12 +76,17 @@ export const ProjectsListPage: React.FC = () => {
         setErrorMessage('Failed to connect to OpenAutomate backend service');
       }
     } finally {
-      setIsLoading(false);
+      if (!controller.signal.aborted) {
+        setIsLoading(false);
+      }
     }
   };
 
   useEffect(() => {
     fetchProjects();
+    return () => {
+      projectsAbortRef.current?.abort();
+    };
   }, []);
 
   const handleProjectCreated = (newProject: ProjectSummary) => {

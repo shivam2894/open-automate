@@ -328,7 +328,7 @@ export const TESTING_PLAYBOOKS: readonly TestingPlaybookEntry[] = [
       'Frontend lint & typecheck pass cleanly; Maven `checkstyle:check spotbugs:check` fails unless plugins are configured in pom.xml.',
     ],
     caveats: [
-      'Root pom.xml currently lacks checkstyle/spotbugs plugin definitions (F14A-01).',
+      'Root Jenkinsfile is an unused legacy CI file (canonical pipeline is Jenkinsfile.deploy); root pom.xml lacks checkstyle/spotbugs plugin definitions (F14A-01).',
     ],
     sourceRefs: [
       {

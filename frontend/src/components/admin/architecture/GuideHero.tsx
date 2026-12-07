@@ -67,7 +67,7 @@ export const GuideHero: React.FC = () => {
               type="button"
               onClick={handleCopySha}
               className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-mono text-muted-foreground hover:text-foreground hover:bg-surface-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary cursor-pointer"
-              aria-label="Copy Stage 0 baseline commit SHA"
+              aria-label={copiedSha ? 'Copied Stage 0 baseline commit SHA' : 'Copy SHA (Stage 0 baseline commit)'}
             >
               {copiedSha ? (
                 <>

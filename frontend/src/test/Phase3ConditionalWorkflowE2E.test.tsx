@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { TestCaseEditor } from '../components/tests/TestCaseEditor';
 import { api } from '../api/client';
 import { ConditionalNode, ExecutionResult, TestCase } from '../types';
@@ -60,6 +60,8 @@ describe('Phase 3 E2E — Author, Save, Reload, Validate, Execute & Inspect Nest
         tags: payload.tags,
         schemaVersion: '2.0',
         nodes: payload.nodes,
+        createdAt: '2026-11-23T00:00:00Z',
+        updatedAt: '2026-11-23T00:00:00Z',
       };
       savedStore[tc.id] = JSON.parse(JSON.stringify(tc));
       return tc;
@@ -73,6 +75,8 @@ describe('Phase 3 E2E — Author, Save, Reload, Validate, Execute & Inspect Nest
         tags: payload.tags,
         schemaVersion: '2.0',
         nodes: payload.nodes,
+        createdAt: '2026-11-23T00:00:00Z',
+        updatedAt: '2026-11-23T00:00:00Z',
       };
       savedStore[id] = JSON.parse(JSON.stringify(tc));
       return tc;
@@ -89,17 +93,19 @@ describe('Phase 3 E2E — Author, Save, Reload, Validate, Execute & Inspect Nest
 
       const execResult: ExecutionResult = {
         executionId: 'exec-e2e-p3',
+        projectId: 'proj-1',
         testCaseId: id,
         testCaseName: tc.name,
         status: 'PASSED',
+        durationMs: 65,
         totalSteps: 5,
-        completedSteps: 5,
         stepResults: [
           {
             invocationId: 'inv-1',
             authoredNodeId: tc.nodes[0].id,
             nodeType: 'ACTION',
             executionSeq: 1,
+            stepId: tc.nodes[0].id,
             stepIndex: 1,
             stepName: tc.nodes[0].name || 'Open Home Page',
             action: 'OPEN_URL',
@@ -111,6 +117,7 @@ describe('Phase 3 E2E — Author, Save, Reload, Validate, Execute & Inspect Nest
             authoredNodeId: cond.id,
             nodeType: 'CONDITIONAL',
             executionSeq: 2,
+            stepId: cond.id,
             stepIndex: 2,
             stepName: cond.name || 'Conditional Check',
             status: 'PASSED',
@@ -125,6 +132,7 @@ describe('Phase 3 E2E — Author, Save, Reload, Validate, Execute & Inspect Nest
             parentInvocationId: 'inv-2',
             nodeType: 'CONDITIONAL',
             executionSeq: 3,
+            stepId: `${cond.id}-if`,
             stepIndex: 3,
             stepName: 'Branch skipped: if',
             status: 'SKIPPED',
@@ -138,6 +146,7 @@ describe('Phase 3 E2E — Author, Save, Reload, Validate, Execute & Inspect Nest
             parentInvocationId: 'inv-2',
             nodeType: 'CONDITIONAL',
             executionSeq: 4,
+            stepId: `${cond.id}-else`,
             stepIndex: 4,
             stepName: 'Branch skipped: else',
             status: 'SKIPPED',
@@ -151,6 +160,7 @@ describe('Phase 3 E2E — Author, Save, Reload, Validate, Execute & Inspect Nest
             parentInvocationId: 'inv-2',
             nodeType: 'ACTION',
             executionSeq: 5,
+            stepId: elseIfChild.id,
             stepIndex: 5,
             stepName: elseIfChild.name || 'Click Continue',
             action: 'CLICK',

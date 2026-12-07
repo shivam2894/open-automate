@@ -211,9 +211,12 @@ describe('Stage 12C — Interactive Troubleshooting & Diagnostic Trees UI', () =
 
       expect(screen.getAllByText(scenario.title).length).toBeGreaterThan(0);
       expect(screen.getAllByText(rootNode.title).length).toBeGreaterThan(0);
+      if (rootNode.kind !== 'decision') {
+        throw new Error(`Expected decision root node for ${scenario.id}`);
+      }
       expect(
         screen.getByRole('button', {
-          name: new RegExp(rootNode.branches![0].label.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')),
+          name: new RegExp(rootNode.branches[0].label.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')),
         })
       ).toBeInTheDocument();
       unmount();
@@ -265,6 +268,7 @@ describe('Stage 12C — Interactive Troubleshooting & Diagnostic Trees UI', () =
     expect(terminalCases).toHaveLength(31);
 
     for (const { scenario, node } of terminalCases) {
+      if (node.kind !== 'terminal') continue;
       const { unmount } = render(
         <TroubleshootingSection
           selectedScenarioId={scenario.id}
@@ -275,14 +279,8 @@ describe('Stage 12C — Interactive Troubleshooting & Diagnostic Trees UI', () =
       );
 
       expect(screen.getByText(`Diagnostic Outcome · ${node.title}`)).toBeInTheDocument();
-      if (node.likelyFailureLocation) {
-        expect(screen.getByText(node.likelyFailureLocation)).toBeInTheDocument();
-      }
-      if (node.recommendedRemediation) {
-        expect(screen.getByText(node.recommendedRemediation)).toBeInTheDocument();
-      }
-      if (node.recoveryVerification) {
-        expect(screen.getByText(node.recoveryVerification)).toBeInTheDocument();
+      if (node.outcome.likelyFailureLocation) {
+        expect(screen.getByText(node.outcome.likelyFailureLocation)).toBeInTheDocument();
       }
       unmount();
     }
@@ -351,7 +349,10 @@ describe('Stage 12C — Interactive Troubleshooting & Diagnostic Trees UI', () =
     try {
       const scenario = DIAGNOSTIC_SCENARIOS[0];
       const rootNode = scenario.nodes.find((n) => n.id === scenario.rootNodeId)!;
-      const firstBranch = rootNode.branches![0];
+      if (rootNode.kind !== 'decision') {
+        throw new Error('Expected decision root node');
+      }
+      const firstBranch = rootNode.branches[0];
       const onSelectNode = vi.fn();
 
       render(

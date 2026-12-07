@@ -668,11 +668,45 @@ public class RemoteExecutionRunner {
                             }
                         }
                     }
+                    if (properties.getArtifacts().isScreenshotsEnabled()
+                            && pkg.getExecutionConfiguration().isScreenshotBeforeStep()
+                            && !context.isFenced()
+                            && pkg.getArtifactUploadToken() != null
+                            && !pkg.getArtifactUploadToken().isBlank()) {
+                        captureAndUploadStepScreenshot(
+                                sessionContext,
+                                assignmentId,
+                                pkg.getArtifactUploadToken(),
+                                "STEP_BEFORE",
+                                "BEFORE",
+                                nodeCtx.getExecutionSeq(),
+                                iterationIndex,
+                                nodeCtx.getInvocationId(),
+                                pkg.getExecutionConfiguration().isFullPageScreenshot(),
+                                context);
+                    }
                     return null;
                 };
 
                 ActionStepPostProcessor postProcessor = (step, stepResult, nodeCtx) -> {
                     int stepIndex = nodeCtx.getExecutionSeq();
+                    if (properties.getArtifacts().isScreenshotsEnabled()
+                            && pkg.getExecutionConfiguration().isScreenshotAfterStep()
+                            && !context.isFenced()
+                            && pkg.getArtifactUploadToken() != null
+                            && !pkg.getArtifactUploadToken().isBlank()) {
+                        captureAndUploadStepScreenshot(
+                                sessionContext,
+                                assignmentId,
+                                pkg.getArtifactUploadToken(),
+                                "STEP_AFTER",
+                                "AFTER",
+                                stepIndex,
+                                iterationIndex,
+                                nodeCtx.getInvocationId(),
+                                pkg.getExecutionConfiguration().isFullPageScreenshot(),
+                                context);
+                    }
                     if (stepResult.getStatus() == StepExecutionStatus.PASSED && stepResult.getDownloadArtifact() != null) {
                         DownloadArtifact dl = stepResult.getDownloadArtifact();
                         dl.setInvocationId(nodeCtx.getInvocationId());
@@ -1234,6 +1268,62 @@ public class RemoteExecutionRunner {
                 log.info("Control Plane signalled cancellation for assignment [{}] at invocation {} (seq {}).",
                         assignmentId, stepResult.getInvocationId(), stepIndex);
                 context.requestCancellation();
+            }
+        }
+    }
+
+    private void captureAndUploadStepScreenshot(
+            BrowserSessionContext sessionContext,
+            String assignmentId,
+            String uploadToken,
+            String artifactType,
+            String phase,
+            int stepIndex,
+            int iterationIndex,
+            String invocationId,
+            boolean fullPage,
+            ActiveAssignmentContext context) {
+        if (sessionContext == null) {
+            return;
+        }
+        Page currentActivePage = null;
+        try {
+            currentActivePage = sessionContext.getActivePage();
+        } catch (Exception ignored) {
+        }
+        if (currentActivePage == null || currentActivePage.isClosed()) {
+            return;
+        }
+        Path tempShot = null;
+        try {
+            String phaseLower = phase.toLowerCase();
+            tempShot = Files.createTempFile("screenshot-" + phaseLower + "-step-" + stepIndex + "-", ".png");
+            currentActivePage.screenshot(new Page.ScreenshotOptions()
+                    .setPath(tempShot)
+                    .setFullPage(fullPage));
+            uploadArtifactSafe(
+                    assignmentId,
+                    uploadToken,
+                    artifactType,
+                    "screenshot-" + phaseLower + "-step-" + stepIndex + "-" + iterationIndex,
+                    "step-" + stepIndex + "-" + phaseLower + ".png",
+                    "image/png",
+                    tempShot,
+                    null,
+                    stepIndex,
+                    iterationIndex,
+                    phase,
+                    invocationId,
+                    context);
+        } catch (Exception ex) {
+            log.warn("Failed to capture/upload {} screenshot for step {} in assignment [{}]: {}",
+                    phase, stepIndex, assignmentId, ex.getMessage());
+        } finally {
+            if (tempShot != null) {
+                try {
+                    Files.deleteIfExists(tempShot);
+                } catch (Exception ignored) {
+                }
             }
         }
     }

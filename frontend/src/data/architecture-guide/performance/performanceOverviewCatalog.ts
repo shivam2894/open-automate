@@ -19,7 +19,7 @@ export const PERFORMANCE_COMPONENTS: readonly PerformanceComponentEntry[] = [
     ],
     keyConfigurations: [
       'spring.threads.virtual.enabled=true',
-      'spring.servlet.multipart.max-file-size=5MB / max-request-size=10MB',
+      'spring.servlet.multipart.max-file-size=105MB / max-request-size=110MB',
       'openautomate.grid.lease-grace-period-seconds=0',
     ],
     potentialBottlenecks: [

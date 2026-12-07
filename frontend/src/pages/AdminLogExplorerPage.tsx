@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { LogSource, LogEntry, LogPageResponse, LogQueryFilter, LogHistogramBucket } from '../types/logs';
 import { fetchLogSources, queryLogs, getExportUrl, createLogEventSource } from '../api/adminLogs';
+import { isAbortError, withAbortSignal } from '../utils/abort';
 import { LogExplorerHeader, LiveStreamStatus } from '../components/admin/logs/LogExplorerHeader';
 import { LogSummaryCards } from '../components/admin/logs/LogSummaryCards';
 import { LogActivityHistogram } from '../components/admin/logs/LogActivityHistogram';
@@ -42,33 +43,42 @@ export const AdminLogExplorerPage: React.FC = () => {
   const isPausedRef = useRef(false);
   const pendingLiveBuffer = useRef<LogEntry[]>([]);
 
+  const queryAbortRef = useRef<AbortController | null>(null);
+
   // 1. Fetch available sources on mount
   useEffect(() => {
-    let isMounted = true;
-    fetchLogSources()
+    const controller = new AbortController();
+    withAbortSignal(controller.signal, () => fetchLogSources())
       .then((data) => {
-        if (isMounted) setSources(data);
+        if (!controller.signal.aborted) setSources(data);
       })
       .catch((err) => {
-        if (isMounted) setError(err.message || 'Failed to load log sources');
+        if (controller.signal.aborted || isAbortError(err)) return;
+        setError(err.message || 'Failed to load log sources');
       });
     return () => {
-      isMounted = false;
+      controller.abort();
     };
   }, []);
 
   // 2. Fetch historical logs when filter changes (when not in live mode)
   const loadLogs = useCallback(() => {
+    queryAbortRef.current?.abort();
+    const controller = new AbortController();
+    queryAbortRef.current = controller;
+
     setIsLoading(true);
     setError(null);
 
-    queryLogs(filter)
+    withAbortSignal(controller.signal, () => queryLogs(filter))
       .then((res) => {
+        if (controller.signal.aborted) return;
         setLogResponse(res);
         setEntries(res.content);
         setIsLoading(false);
       })
       .catch((err) => {
+        if (controller.signal.aborted || isAbortError(err)) return;
         setError(err.message || 'Failed to query historical logs');
         setIsLoading(false);
       });
@@ -78,6 +88,9 @@ export const AdminLogExplorerPage: React.FC = () => {
     if (liveStatus === 'disconnected') {
       loadLogs();
     }
+    return () => {
+      queryAbortRef.current?.abort();
+    };
   }, [filter, liveStatus, loadLogs]);
 
   // 3. Stop stream helper

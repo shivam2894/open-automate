@@ -5390,6 +5390,134 @@ export const REST_ENDPOINTS: readonly RestEndpointEntry[] = [
     "projectPermission": "ARTIFACT_READ"
   },
   {
+    "id": "ep-execution-delete-video",
+    "name": "Execution.deleteExecutionVideo",
+    "method": "DELETE",
+    "path": "/api/v1/projects/{projectId}/executions/{executionId}/artifacts/videos/{filename:.+}",
+    "domain": "suites-executions-artifacts",
+    "purpose": "Deletes a recorded video file from server storage to conserve disk space while preserving the execution_artifacts metadata row and any saved localReferencePath (marks deletedAt and deletionReason=USER_DELETED).",
+    "controllerId": "ctrl-execution-controller",
+    "controllerClass": "ExecutionController",
+    "handlerMethod": "deleteExecutionVideo",
+    "controllerSourceRef": { "path": "backend/src/main/java/com/openautomate/controller/ExecutionController.java", "lineRange": {
+        "start": 44,
+        "end": 580
+      }, "commitSha": "f2065a6e2a4119fdc85e46c37deca0b03d5ef075", "referenceType": "controller" },
+    "handlerSourceRef": { "path": "backend/src/main/java/com/openautomate/controller/ExecutionController.java", "lineRange": {
+        "start": 423,
+        "end": 465
+      }, "commitSha": "f2065a6e2a4119fdc85e46c37deca0b03d5ef075", "referenceType": "controller" },
+    "authMechanisms": [
+      "session-csrf",
+      "pat-token",
+      "service-account-token"
+    ],
+    "authorizationRule": "Authenticated user with TEST_EXECUTE permission",
+    "errorStatuses": [
+      400,
+      401,
+      403,
+      404,
+      500
+    ],
+    "traceability": {
+      "frontendMethods": [
+        "api.deleteExecutionVideo"
+      ],
+      "serviceRefs": [
+        "ArtifactStorageService.deleteExecutionArtifact"
+      ],
+      "repositoryRefs": [
+        "ExecutionArtifactJpaRepository"
+      ],
+      "databaseTables": [
+        "execution_artifacts"
+      ],
+      "testRefs": [
+        { "path": "backend/src/test/java/com/openautomate/controller/ExecutionControllerTest.java", "lineRange": {
+            "start": 1,
+            "end": 60
+          }, "commitSha": "f2065a6e2a4119fdc85e46c37deca0b03d5ef075", "referenceType": "test" }
+      ]
+    },
+    "verificationStatus": "verified",
+    "responseDto": {
+      "name": "ResponseEntity<ExecutionArtifactResponse>",
+      "location": "response-body"
+    },
+    "pathVariables": [
+      "projectId",
+      "executionId",
+      "filename"
+    ],
+    "projectPermission": "TEST_EXECUTE"
+  },
+  {
+    "id": "ep-execution-save-video-local-ref",
+    "name": "Execution.saveExecutionVideoLocalReference",
+    "method": "PUT",
+    "path": "/api/v1/projects/{projectId}/executions/{executionId}/artifacts/videos/{filename:.+}/local-reference",
+    "domain": "suites-executions-artifacts",
+    "purpose": "Saves or updates the user-provided local storage reference path (max 1024 chars) for a recorded execution video in PostgreSQL so it remains visible after manual deletion or 15-day retention purge.",
+    "controllerId": "ctrl-execution-controller",
+    "controllerClass": "ExecutionController",
+    "handlerMethod": "saveExecutionVideoLocalReference",
+    "controllerSourceRef": { "path": "backend/src/main/java/com/openautomate/controller/ExecutionController.java", "lineRange": {
+        "start": 44,
+        "end": 580
+      }, "commitSha": "f2065a6e2a4119fdc85e46c37deca0b03d5ef075", "referenceType": "controller" },
+    "handlerSourceRef": { "path": "backend/src/main/java/com/openautomate/controller/ExecutionController.java", "lineRange": {
+        "start": 467,
+        "end": 495
+      }, "commitSha": "f2065a6e2a4119fdc85e46c37deca0b03d5ef075", "referenceType": "controller" },
+    "authMechanisms": [
+      "session-csrf",
+      "pat-token",
+      "service-account-token"
+    ],
+    "authorizationRule": "Authenticated user with TEST_EXECUTE permission",
+    "errorStatuses": [
+      400,
+      401,
+      403,
+      404,
+      500
+    ],
+    "traceability": {
+      "frontendMethods": [
+        "api.saveExecutionVideoLocalReference"
+      ],
+      "serviceRefs": [],
+      "repositoryRefs": [
+        "ExecutionArtifactJpaRepository"
+      ],
+      "databaseTables": [
+        "execution_artifacts"
+      ],
+      "testRefs": [
+        { "path": "backend/src/test/java/com/openautomate/controller/ExecutionControllerTest.java", "lineRange": {
+            "start": 1,
+            "end": 60
+          }, "commitSha": "f2065a6e2a4119fdc85e46c37deca0b03d5ef075", "referenceType": "test" }
+      ]
+    },
+    "verificationStatus": "verified",
+    "requestDto": {
+      "name": "VideoLocalReferenceRequest",
+      "location": "request-body"
+    },
+    "responseDto": {
+      "name": "ResponseEntity<ExecutionArtifactResponse>",
+      "location": "response-body"
+    },
+    "pathVariables": [
+      "projectId",
+      "executionId",
+      "filename"
+    ],
+    "projectPermission": "TEST_EXECUTE"
+  },
+  {
     "id": "ep-extensiondownload-downloa\\1-\\2xtensio\\1-\\2ip",
     "name": "ExtensionDownload.downloadExtensionZip",
     "method": "GET",

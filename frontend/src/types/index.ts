@@ -624,6 +624,10 @@ export interface ExecutionArtifactResponse {
   capturedAt?: string;
   existsOnDisk?: boolean;
   integrityValid?: boolean;
+  localReferencePath?: string;
+  deletedAt?: string;
+  deletionReason?: string;
+  retentionExpiresAt?: string;
 }
 
 export interface ImportedTrace {

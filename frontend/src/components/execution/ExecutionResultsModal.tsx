@@ -24,6 +24,8 @@ import {
   BarChart3,
   Database,
   Search,
+  Trash2,
+  HardDrive,
 } from 'lucide-react';
 import { api } from '../../api/client';
 import {
@@ -297,6 +299,12 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
   const [artifacts, setArtifacts] = useState<ExecutionArtifactResponse[]>([]);
   const [selectedVideoFilename, setSelectedVideoFilename] = useState<string>('video.webm');
   const [videoError, setVideoError] = useState<string | null>(null);
+  const [localRefInput, setLocalRefInput] = useState<string>('');
+  const [savingLocalRef, setSavingLocalRef] = useState(false);
+  const [localRefSavedMsg, setLocalRefSavedMsg] = useState<string | null>(null);
+  const [deletingVideo, setDeletingVideo] = useState(false);
+  const [confirmDeleteVideo, setConfirmDeleteVideo] = useState(false);
+  const [videoActionError, setVideoActionError] = useState<string | null>(null);
   const [consoleLogs, setConsoleLogs] = useState<ConsoleMessageDto[]>([]);
   const [isLoadingLogs, setIsLoadingLogs] = useState(false);
   const [showConsoleDrawer, setShowConsoleDrawer] = useState(false);
@@ -358,11 +366,28 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
     return () => {
       isMounted = false;
     };
-  }, [isOpen, activeExecutionId, projectId]);
+  }, [isOpen, activeExecutionId, projectId, execution?.status]);
 
   // Merged Video Artifacts (from execution result and artifact registry)
   const allVideoArtifacts = useMemo(() => {
-    const list: { filename: string; label: string; fileSizeBytes?: number; sha256Hash?: string; isPopup?: boolean }[] = [];
+    const artifactByName = new Map<string, ExecutionArtifactResponse>();
+    for (const a of artifacts) {
+      if (a.filename) {
+        artifactByName.set(a.filename, a);
+      }
+    }
+
+    const list: {
+      filename: string;
+      label: string;
+      fileSizeBytes?: number;
+      sha256Hash?: string;
+      isPopup?: boolean;
+      localReferencePath?: string;
+      deletedAt?: string;
+      deletionReason?: string;
+      retentionExpiresAt?: string;
+    }[] = [];
     const seen = new Set<string>();
 
     if (execution?.videoArtifacts && Array.isArray(execution.videoArtifacts)) {
@@ -370,12 +395,17 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
         if (!seen.has(v.filename)) {
           seen.add(v.filename);
           const isPopup = Boolean(v.popupIndex) || v.filename.includes('popup');
+          const reg = artifactByName.get(v.filename);
           list.push({
             filename: v.filename,
             label: isPopup ? (v.popupIndex ? `Popup #${v.popupIndex}` : v.filename) : 'Primary Video',
-            fileSizeBytes: v.fileSizeBytes,
-            sha256Hash: v.sha256Hash,
+            fileSizeBytes: reg?.fileSizeBytes ?? v.fileSizeBytes,
+            sha256Hash: reg?.sha256Hash ?? v.sha256Hash,
             isPopup,
+            localReferencePath: reg?.localReferencePath,
+            deletedAt: reg?.deletedAt,
+            deletionReason: reg?.deletionReason,
+            retentionExpiresAt: reg?.retentionExpiresAt,
           });
         }
       }
@@ -391,6 +421,10 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
           fileSizeBytes: a.fileSizeBytes,
           sha256Hash: a.sha256Hash,
           isPopup,
+          localReferencePath: a.localReferencePath,
+          deletedAt: a.deletedAt,
+          deletionReason: a.deletionReason,
+          retentionExpiresAt: a.retentionExpiresAt,
         });
       }
     }
@@ -401,6 +435,63 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
   const selectedVideoObj = useMemo(() => {
     return allVideoArtifacts.find((v) => v.filename === selectedVideoFilename) || allVideoArtifacts[0];
   }, [allVideoArtifacts, selectedVideoFilename]);
+
+  useEffect(() => {
+    setLocalRefInput(selectedVideoObj?.localReferencePath || '');
+    setLocalRefSavedMsg(null);
+    setConfirmDeleteVideo(false);
+    setVideoActionError(null);
+  }, [selectedVideoObj?.filename, selectedVideoObj?.localReferencePath]);
+
+  const upsertArtifactRecord = (updated: ExecutionArtifactResponse) => {
+    setArtifacts((prev) => {
+      const idx = prev.findIndex((item) => item.filename === updated.filename);
+      if (idx >= 0) {
+        const next = [...prev];
+        next[idx] = updated;
+        return next;
+      }
+      return [...prev, updated];
+    });
+  };
+
+  const handleDeleteVideo = async () => {
+    if (!projectId || !activeExecutionId || !selectedVideoObj) return;
+    setDeletingVideo(true);
+    setVideoActionError(null);
+    try {
+      const updated = await api.deleteExecutionVideo(projectId, activeExecutionId, selectedVideoObj.filename);
+      upsertArtifactRecord(updated);
+      setConfirmDeleteVideo(false);
+      setVideoError(null);
+    } catch (err: unknown) {
+      setVideoActionError(err instanceof Error ? err.message : 'Failed to delete video from server');
+    } finally {
+      setDeletingVideo(false);
+    }
+  };
+
+  const handleSaveLocalReference = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!projectId || !activeExecutionId || !selectedVideoObj) return;
+    setSavingLocalRef(true);
+    setVideoActionError(null);
+    setLocalRefSavedMsg(null);
+    try {
+      const updated = await api.saveExecutionVideoLocalReference(
+        projectId,
+        activeExecutionId,
+        selectedVideoObj.filename,
+        localRefInput.trim()
+      );
+      upsertArtifactRecord(updated);
+      setLocalRefSavedMsg(localRefInput.trim() ? 'Local storage path saved' : 'Local storage path cleared');
+    } catch (err: unknown) {
+      setVideoActionError(err instanceof Error ? err.message : 'Failed to save local storage reference');
+    } finally {
+      setSavingLocalRef(false);
+    }
+  };
 
   // Filtered Console Logs
   const filteredLogs = useMemo(() => {
@@ -1124,6 +1215,16 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
                         )}
                       </div>
                     </div>
+                  ) : execution.traceMode && execution.traceMode !== 'OFF' ? (
+                    <div className="p-3 rounded-xl bg-slate-900/90 border border-slate-800">
+                      <div className="flex items-center gap-2 flex-wrap text-xs">
+                        <Film className="w-3.5 h-3.5 text-indigo-400 shrink-0" />
+                        <span className="text-slate-400 font-medium">Playwright Tracing:</span>
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-semibold bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">
+                          CAPTURING ({execution.traceMode})
+                        </span>
+                      </div>
+                    </div>
                   ) : null}
                 </div>
 
@@ -1161,22 +1262,106 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
                           </div>
                         )}
 
-                        {selectedVideoObj && (
-                          <a
-                            href={api.getExecutionVideoUrl ? api.getExecutionVideoUrl(projectId, currentExecId, selectedVideoObj.filename) : '#'}
-                            download={selectedVideoObj.filename}
-                            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-purple-950/60 hover:bg-purple-900/60 text-purple-300 text-xs font-medium border border-purple-700/60 transition-colors"
-                            title="Download WebM video file"
-                          >
-                            <Download className="w-3 h-3 text-purple-400" />
-                            <span>Download Video</span>
-                          </a>
+                        {selectedVideoObj && !selectedVideoObj.deletedAt && (
+                          <div className="flex items-center gap-2">
+                            <a
+                              href={api.getExecutionVideoUrl ? api.getExecutionVideoUrl(projectId, currentExecId, selectedVideoObj.filename) : '#'}
+                              download={selectedVideoObj.filename}
+                              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-purple-950/60 hover:bg-purple-900/60 text-purple-300 text-xs font-medium border border-purple-700/60 transition-colors"
+                              title="Download WebM video file"
+                            >
+                              <Download className="w-3 h-3 text-purple-400" />
+                              <span>Download Video</span>
+                            </a>
+                            {!confirmDeleteVideo ? (
+                              <button
+                                type="button"
+                                onClick={() => setConfirmDeleteVideo(true)}
+                                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-rose-950/50 hover:bg-rose-900/60 text-rose-300 text-xs font-medium border border-rose-800/60 transition-colors"
+                                title="Delete video from server to save disk space"
+                              >
+                                <Trash2 className="w-3 h-3 text-rose-400" />
+                                <span>Delete Server Video</span>
+                              </button>
+                            ) : (
+                              <div className="inline-flex items-center gap-1.5 bg-rose-950/70 border border-rose-700/70 rounded-lg px-2 py-1">
+                                <span className="text-[11px] text-rose-200">Delete from server?</span>
+                                <button
+                                  type="button"
+                                  onClick={handleDeleteVideo}
+                                  disabled={deletingVideo}
+                                  className="px-2 py-0.5 rounded bg-rose-600 hover:bg-rose-500 text-white text-[11px] font-semibold disabled:opacity-50"
+                                >
+                                  {deletingVideo ? 'Deleting...' : 'Confirm'}
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => setConfirmDeleteVideo(false)}
+                                  disabled={deletingVideo}
+                                  className="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 text-[11px]"
+                                >
+                                  Cancel
+                                </button>
+                              </div>
+                            )}
+                          </div>
                         )}
                       </div>
                     </div>
 
+                    {/* 15-day video retention notice */}
+                    <div className="flex items-start gap-2.5 px-3 py-2 rounded-lg bg-amber-950/30 border border-amber-700/40 text-amber-200/90 text-[11px]">
+                      <Clock className="w-3.5 h-3.5 text-amber-400 mt-0.5 shrink-0" />
+                      <div className="space-y-0.5">
+                        <p>
+                          <span className="font-semibold text-amber-300">15-Day Retention Policy:</span>{' '}
+                          Recorded video evidence is automatically deleted from the server after <span className="font-semibold">15 days</span> to conserve disk space.
+                          Download it to preserve a copy on your local storage, and optionally record your local file path below.
+                        </p>
+                        {selectedVideoObj?.retentionExpiresAt && !selectedVideoObj.deletedAt && (
+                          <p className="text-[10px] text-amber-300/80 font-mono">
+                            Scheduled server deletion: {new Date(selectedVideoObj.retentionExpiresAt).toLocaleString()}
+                          </p>
+                        )}
+                      </div>
+                    </div>
+
+                    {videoActionError && (
+                      <div className="px-3 py-2 rounded-lg bg-rose-950/50 border border-rose-700/60 text-rose-200 text-xs">
+                        {videoActionError}
+                      </div>
+                    )}
+
                     <div className="relative rounded-xl overflow-hidden bg-slate-950 border border-slate-800 flex flex-col items-center justify-center min-h-[220px]">
-                      {videoError ? (
+                      {selectedVideoObj?.deletedAt ? (
+                        <div className="p-6 text-center space-y-3 max-w-lg">
+                          <HardDrive className="w-9 h-9 text-purple-400 mx-auto" />
+                          <div className="space-y-1">
+                            <p className="text-xs font-semibold text-slate-100">
+                              {selectedVideoObj.deletionReason === 'RETENTION_EXPIRED_15D'
+                                ? 'Video evidence expired and was removed after 15 days'
+                                : 'Video evidence deleted from server to conserve disk space'}
+                            </p>
+                            <p className="text-[11px] text-slate-400">
+                              Removed on {new Date(selectedVideoObj.deletedAt).toLocaleString()}
+                            </p>
+                          </div>
+                          {selectedVideoObj.localReferencePath ? (
+                            <div className="mt-2 p-3 rounded-lg bg-slate-900/90 border border-purple-700/50 text-left space-y-1">
+                              <div className="text-[10px] uppercase tracking-wider text-purple-300 font-semibold">
+                                Saved Local Storage Reference
+                              </div>
+                              <p className="text-xs text-slate-200 font-mono break-all">
+                                You stored this video at: {selectedVideoObj.localReferencePath}
+                              </p>
+                            </div>
+                          ) : (
+                            <p className="text-[11px] text-slate-400">
+                              No local storage reference path was saved for this recording. You can still add one below if you downloaded it earlier.
+                            </p>
+                          )}
+                        </div>
+                      ) : videoError ? (
                         <div className="p-6 text-center space-y-2">
                           <AlertTriangle className="w-8 h-8 text-amber-400 mx-auto" />
                           <p className="text-xs font-semibold text-slate-200">Unable to stream video in browser</p>
@@ -1207,6 +1392,39 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
                         </video>
                       )}
                     </div>
+
+                    {selectedVideoObj && (
+                      <form
+                        onSubmit={handleSaveLocalReference}
+                        className="flex flex-col sm:flex-row sm:items-center gap-2 p-2.5 rounded-lg bg-slate-900/70 border border-slate-800"
+                      >
+                        <div className="flex items-center gap-1.5 text-[11px] text-slate-300 shrink-0">
+                          <HardDrive className="w-3.5 h-3.5 text-purple-400" />
+                          <span className="font-medium">Local Storage Path:</span>
+                        </div>
+                        <input
+                          type="text"
+                          value={localRefInput}
+                          onChange={(e) => setLocalRefInput(e.target.value)}
+                          maxLength={1024}
+                          placeholder="e.g. ~/Videos/OpenAutomate/exec-123/video.webm or D:\QA\videos\run.webm"
+                          className="flex-1 px-2.5 py-1.5 rounded-md bg-slate-950 border border-slate-700/80 text-xs text-slate-100 placeholder:text-slate-500 font-mono focus:outline-none focus:border-purple-500"
+                        />
+                        <button
+                          type="submit"
+                          disabled={savingLocalRef}
+                          className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-md bg-purple-600 hover:bg-purple-500 text-white text-xs font-medium disabled:opacity-50 transition-colors shrink-0"
+                        >
+                          {savingLocalRef ? 'Saving...' : 'Save Reference'}
+                        </button>
+                        {localRefSavedMsg && (
+                          <span className="text-[11px] text-emerald-400 inline-flex items-center gap-1 shrink-0">
+                            <Check className="w-3 h-3" />
+                            {localRefSavedMsg}
+                          </span>
+                        )}
+                      </form>
+                    )}
 
                     {selectedVideoObj && (
                       <div className="flex items-center justify-between text-[10px] text-slate-400 px-1 font-mono">

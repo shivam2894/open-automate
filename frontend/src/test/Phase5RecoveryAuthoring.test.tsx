@@ -1,6 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
-import React from 'react';
 import { TestCaseEditor } from '../components/tests/TestCaseEditor';
 import { api } from '../api/client';
 import { RetryNode, TryCatchNode, WaitNode } from '../types';

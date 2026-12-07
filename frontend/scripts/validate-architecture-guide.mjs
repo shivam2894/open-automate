@@ -97,6 +97,31 @@ async function main() {
           STAGE15_FINDINGS,
           validateStage15Metadata,
         } from './src/data/architecture-guide/performance';
+        export {
+          FRONTEND_APPLICATIONS,
+          FRONTEND_SOURCE_DIRECTORIES,
+          FRONTEND_ROUTE_RECONCILIATION,
+          FRONTEND_ROUTES,
+          FRONTEND_BOOTSTRAP_STEPS,
+          FRONTEND_AUTH_SECURITY,
+          FRONTEND_STATE_MECHANISMS,
+          STAGE16_FRONTEND_API_MODULES,
+          FRONTEND_DATA_FLOWS,
+          FRONTEND_DESIGN_SYSTEM,
+          FRONTEND_FORM_PATTERNS,
+          FRONTEND_REALTIME_CHANNELS,
+          FRONTEND_ERROR_HANDLING,
+          STAGE16_FINDINGS,
+          FRONTEND_TESTING_METRICS,
+          FRONTEND_TESTING_TOPICS,
+          FRONTEND_BUILD_DEPLOYMENT,
+          FRONTEND_ACCESSIBILITY_ITEMS,
+          FRONTEND_COMMAND_CATALOG,
+          FRONTEND_WORKFLOW_PLAYBOOKS,
+          FRONTEND_DIAGRAMS,
+          FRONTEND_CROSS_STAGE_LINKS,
+          validateStage16Metadata,
+        } from './src/data/architecture-guide/frontend';
       `,
       resolveDir: FRONTEND_DIR,
       loader: 'ts',
@@ -242,6 +267,29 @@ async function main() {
       PERFORMANCE_PLAYBOOKS,
       STAGE15_FINDINGS,
       validateStage15Metadata,
+      FRONTEND_APPLICATIONS,
+      FRONTEND_SOURCE_DIRECTORIES,
+      FRONTEND_ROUTE_RECONCILIATION,
+      FRONTEND_ROUTES,
+      FRONTEND_BOOTSTRAP_STEPS,
+      FRONTEND_AUTH_SECURITY,
+      FRONTEND_STATE_MECHANISMS,
+      STAGE16_FRONTEND_API_MODULES,
+      FRONTEND_DATA_FLOWS,
+      FRONTEND_DESIGN_SYSTEM,
+      FRONTEND_FORM_PATTERNS,
+      FRONTEND_REALTIME_CHANNELS,
+      FRONTEND_ERROR_HANDLING,
+      STAGE16_FINDINGS,
+      FRONTEND_TESTING_METRICS,
+      FRONTEND_TESTING_TOPICS,
+      FRONTEND_BUILD_DEPLOYMENT,
+      FRONTEND_ACCESSIBILITY_ITEMS,
+      FRONTEND_COMMAND_CATALOG,
+      FRONTEND_WORKFLOW_PLAYBOOKS,
+      FRONTEND_DIAGRAMS,
+      FRONTEND_CROSS_STAGE_LINKS,
+      validateStage16Metadata,
     } = mod;
 
     if (!/^[0-9a-f]{40}$/.test(STAGE_0_BASELINE_SHA)) {
@@ -568,6 +616,62 @@ async function main() {
       );
     }
 
+    const stage16Res = validateStage16Metadata({
+      applications: FRONTEND_APPLICATIONS,
+      directories: FRONTEND_SOURCE_DIRECTORIES,
+      routeReconciliation: FRONTEND_ROUTE_RECONCILIATION,
+      routes: FRONTEND_ROUTES,
+      bootstrapSteps: FRONTEND_BOOTSTRAP_STEPS,
+      authSecurity: FRONTEND_AUTH_SECURITY,
+      stateMechanisms: FRONTEND_STATE_MECHANISMS,
+      apiModules: STAGE16_FRONTEND_API_MODULES,
+      dataFlows: FRONTEND_DATA_FLOWS,
+      designSystem: FRONTEND_DESIGN_SYSTEM,
+      formPatterns: FRONTEND_FORM_PATTERNS,
+      realtimeChannels: FRONTEND_REALTIME_CHANNELS,
+      errorHandling: FRONTEND_ERROR_HANDLING,
+      findings: STAGE16_FINDINGS,
+      testingMetrics: FRONTEND_TESTING_METRICS,
+      testingTopics: FRONTEND_TESTING_TOPICS,
+      buildDeployment: FRONTEND_BUILD_DEPLOYMENT,
+      accessibility: FRONTEND_ACCESSIBILITY_ITEMS,
+      commands: FRONTEND_COMMAND_CATALOG,
+      workflows: FRONTEND_WORKFLOW_PLAYBOOKS,
+      diagrams: FRONTEND_DIAGRAMS,
+      crossStageLinks: FRONTEND_CROSS_STAGE_LINKS,
+      crossStageTargets: {
+        explorer: new Set(ARCHITECTURE_COMPONENTS.map((c) => c.id)),
+        security: new Set([
+          ...SECURITY_COMPONENTS.map((c) => c.id),
+          ...TRUST_BOUNDARIES.map((b) => b.id),
+          ...AUTH_MECHANISMS.map((m) => m.id),
+          ...AUTHORIZATION_ROLES.map((r) => r.id),
+        ]),
+        config: new Set([
+          ...CONFIGURATION_ENTRIES.map((e) => e.id),
+          ...CONFIG_PRECEDENCE_MODELS.map((p) => p.id),
+        ]),
+        observability: new Set(OBSERVABILITY_COMPONENTS.map((c) => c.id)),
+        deployment: new Set([
+          ...DEPLOYMENT_SERVICES.map((s) => s.id),
+          ...DOCKER_NETWORKS.map((n) => n.id),
+        ]),
+        extensions: new Set(EXTENSION_PLAYBOOKS.map((p) => p.id)),
+        troubleshooting: new Set(DIAGNOSTIC_SCENARIOS.map((s) => s.id)),
+        apis: new Set(REALTIME_CHANNELS.map((c) => c.id)),
+        testing: new Set([
+          ...TESTING_SURFACES.map((s) => s.id),
+          ...CI_QUALITY_GATE_STAGES.map((s) => s.id),
+        ]),
+        performance: new Set(PERFORMANCE_COMPONENTS.map((c) => c.id)),
+      },
+    });
+    if (!stage16Res.valid) {
+      throw new Error(
+        `Stage 16 metadata validation failed:\n${stage16Res.errors.map((e) => e.message).join('\n')}`
+      );
+    }
+
     const metrics = computeFeatureCatalogReferenceMetrics(FEATURE_CATALOG);
 
     // Collect all unique repository paths from architecture & feature metadata and verify at STAGE_0_BASELINE_SHA
@@ -827,6 +931,35 @@ async function main() {
     }
     for (const script of LOAD_TEST_SCRIPTS) uniquePaths.add(script.filePath);
     for (const dash of PERFORMANCE_DASHBOARDS) uniquePaths.add(dash.filePath);
+
+    const stage16SourceCollections = [
+      ...FRONTEND_APPLICATIONS,
+      ...FRONTEND_SOURCE_DIRECTORIES,
+      FRONTEND_ROUTE_RECONCILIATION,
+      ...FRONTEND_ROUTES,
+      ...FRONTEND_BOOTSTRAP_STEPS,
+      ...FRONTEND_AUTH_SECURITY,
+      ...FRONTEND_STATE_MECHANISMS,
+      ...STAGE16_FRONTEND_API_MODULES,
+      ...FRONTEND_DATA_FLOWS,
+      ...FRONTEND_DESIGN_SYSTEM,
+      ...FRONTEND_FORM_PATTERNS,
+      ...FRONTEND_REALTIME_CHANNELS,
+      ...FRONTEND_ERROR_HANDLING,
+      ...STAGE16_FINDINGS,
+      FRONTEND_TESTING_METRICS,
+      ...FRONTEND_TESTING_TOPICS,
+      ...FRONTEND_BUILD_DEPLOYMENT,
+      ...FRONTEND_ACCESSIBILITY_ITEMS,
+      ...FRONTEND_COMMAND_CATALOG,
+      ...FRONTEND_WORKFLOW_PLAYBOOKS,
+      ...FRONTEND_DIAGRAMS,
+      ...FRONTEND_DIAGRAMS.flatMap((d) => d.nodes),
+      ...FRONTEND_CROSS_STAGE_LINKS,
+    ];
+    for (const item of stage16SourceCollections) {
+      for (const r of item.sourceRefs) uniquePaths.add(r.path);
+    }
 
     const currentHeadSha = execFileSync('git', ['rev-parse', 'HEAD'], {
       cwd: REPO_ROOT,
@@ -1090,6 +1223,19 @@ async function main() {
       throw new Error(`Stage 15 line-range validation failed:\n${stage15LineRangeErrors.join('\n')}`);
     }
 
+    const stage16LineRangeErrors = [];
+    let stage16LineRangesVerified = 0;
+    for (const item of stage16SourceCollections) {
+      for (const r of item.sourceRefs) {
+        const err = validateSourceReferenceLineRange(r, getEffectiveLineCount(r.path));
+        if (err) stage16LineRangeErrors.push(`[${item.id ?? 'routeReconciliation'}] ${err.reason}`);
+        else if (r.lineRange) stage16LineRangesVerified += 1;
+      }
+    }
+    if (stage16LineRangeErrors.length > 0) {
+      throw new Error(`Stage 16 line-range validation failed:\n${stage16LineRangeErrors.join('\n')}`);
+    }
+
     console.log('Architecture Guide Validation PASSED:', {
       baselineSha: STAGE_0_BASELINE_SHA,
       currentHeadSha,
@@ -1137,6 +1283,8 @@ async function main() {
         findings: STAGE15_FINDINGS.length,
       },
       stage15LineRangesVerified,
+      stage16: stage16Res.counts,
+      stage16LineRangesVerified,
       pathsVerifiedAtCurrentHead: pathsVerifiedAtCurrentHead.length,
       workingTreeOnlyPaths: workingTreeOnlyPaths.length,
       workingTreeOnlyPathList: workingTreeOnlyPaths,

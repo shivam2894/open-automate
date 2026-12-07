@@ -89,6 +89,15 @@ public class ExecutionArtifactEntity {
     @Column(name = "uploaded_at", nullable = false)
     private Instant uploadedAt = Instant.now();
 
+    @Column(name = "local_reference_path", length = 1024)
+    private String localReferencePath;
+
+    @Column(name = "deleted_at")
+    private Instant deletedAt;
+
+    @Column(name = "deletion_reason", length = 64)
+    private String deletionReason;
+
     public ExecutionArtifactEntity() {
     }
 
@@ -419,6 +428,30 @@ public class ExecutionArtifactEntity {
 
     public void setUploadedAt(Instant uploadedAt) {
         this.uploadedAt = uploadedAt;
+    }
+
+    public String getLocalReferencePath() {
+        return localReferencePath;
+    }
+
+    public void setLocalReferencePath(String localReferencePath) {
+        this.localReferencePath = localReferencePath;
+    }
+
+    public Instant getDeletedAt() {
+        return deletedAt;
+    }
+
+    public void setDeletedAt(Instant deletedAt) {
+        this.deletedAt = deletedAt;
+    }
+
+    public String getDeletionReason() {
+        return deletionReason;
+    }
+
+    public void setDeletionReason(String deletionReason) {
+        this.deletionReason = deletionReason;
     }
 
     @Override

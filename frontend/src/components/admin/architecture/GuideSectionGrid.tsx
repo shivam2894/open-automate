@@ -29,7 +29,7 @@ export const GuideSectionGrid: React.FC<GuideSectionGridProps> = ({
           </h2>
         </div>
         <span className={ds.badge.tech}>
-          Showing {filteredSections.length} of {sections.length} sections · Stages 0–15
+          Showing {filteredSections.length} of {sections.length} sections · Stages 0–16
         </span>
       </div>
 

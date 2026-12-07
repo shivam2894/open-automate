@@ -1,6 +1,5 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
-import React from 'react';
 import { RabbitMqConsolePage } from '../pages/admin/RabbitMqConsolePage';
 
 describe('RabbitMqConsolePage (Phase 08 RabbitMQ Management Console)', () => {

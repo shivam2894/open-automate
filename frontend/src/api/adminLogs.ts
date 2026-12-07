@@ -1,17 +1,14 @@
-import { authFetch, ApiClientError } from './client';
+import { authFetch, handleResponse } from './client';
 import { LogSource, LogPageResponse, LogQueryFilter, LogEntry } from '../types/logs';
 
 const BASE_LOGS_URL = '/api/v1/admin/logs';
 
-export async function fetchLogSources(): Promise<LogSource[]> {
-  const response = await authFetch(`${BASE_LOGS_URL}/sources`);
-  if (!response.ok) {
-    throw new ApiClientError('Failed to fetch log sources', response.status);
-  }
-  return response.json();
+export async function fetchLogSources(signal?: AbortSignal): Promise<LogSource[]> {
+  const response = await authFetch(`${BASE_LOGS_URL}/sources`, { signal });
+  return handleResponse<LogSource[]>(response);
 }
 
-export async function queryLogs(filter: LogQueryFilter): Promise<LogPageResponse> {
+export async function queryLogs(filter: LogQueryFilter, signal?: AbortSignal): Promise<LogPageResponse> {
   const params = new URLSearchParams();
   if (filter.source) params.set('source', filter.source);
   if (filter.levels && filter.levels.length > 0) {
@@ -31,25 +28,19 @@ export async function queryLogs(filter: LogQueryFilter): Promise<LogPageResponse
   if (filter.size !== undefined) params.set('size', String(filter.size));
   if (filter.sortOrder) params.set('sortOrder', filter.sortOrder);
 
-  const response = await authFetch(`${BASE_LOGS_URL}/query?${params.toString()}`);
-  if (!response.ok) {
-    throw new ApiClientError('Failed to query logs', response.status);
-  }
-  return response.json();
+  const response = await authFetch(`${BASE_LOGS_URL}/query?${params.toString()}`, { signal });
+  return handleResponse<LogPageResponse>(response);
 }
 
-export async function fetchNearbyEntries(source: string, timestamp: string, radius = 10): Promise<LogEntry[]> {
+export async function fetchNearbyEntries(source: string, timestamp: string, radius = 10, signal?: AbortSignal): Promise<LogEntry[]> {
   const params = new URLSearchParams({
     source,
     timestamp,
     radius: String(radius),
   });
 
-  const response = await authFetch(`${BASE_LOGS_URL}/context?${params.toString()}`);
-  if (!response.ok) {
-    throw new ApiClientError('Failed to fetch nearby log entries', response.status);
-  }
-  return response.json();
+  const response = await authFetch(`${BASE_LOGS_URL}/context?${params.toString()}`, { signal });
+  return handleResponse<LogEntry[]>(response);
 }
 
 export function getExportUrl(filter: LogQueryFilter, format: 'csv' | 'json'): string {

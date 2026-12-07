@@ -172,8 +172,8 @@ export function validateStage11Metadata(input: Stage11ValidationInput): Stage11V
     } else if (!adr.rationaleKnown && !/unknown|pending/i.test(adr.rationaleSummary)) {
       errors.push(`[AdrRecord:${adr.id}] rationaleKnown=false must explicitly state Unknown/Pending in rationaleSummary`);
     }
-    if (adr.adrNumber && duplicateNumbers.has(adr.adrNumber) && !isNonEmptyStr(adr.duplicateNumberWarning)) {
-      errors.push(`[AdrRecord:${adr.id}] shares duplicate adrNumber '${adr.adrNumber}' without duplicateNumberWarning`);
+    if (adr.adrNumber && duplicateNumbers.has(adr.adrNumber)) {
+      errors.push(`[AdrRecord:${adr.id}] shares duplicate adrNumber '${adr.adrNumber}'`);
     }
     for (const relAdr of adr.relatedAdrIds) {
       if (!adrIds.has(relAdr)) {

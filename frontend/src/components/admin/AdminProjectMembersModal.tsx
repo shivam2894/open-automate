@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { X, Users, Crown, Shield, Eye, Search, RefreshCw, AlertCircle } from 'lucide-react';
 import { api, ApiClientError } from '../../api/client';
+import { isAbortError, withAbortSignal } from '../../utils/abort';
 import { AdminProjectSummary, AdminProjectMember } from '../../types';
 
 interface AdminProjectMembersModalProps {
@@ -31,35 +32,34 @@ export const AdminProjectMembersModal: React.FC<AdminProjectMembersModalProps> =
       return;
     }
 
-    let isMounted = true;
+    const controller = new AbortController();
     setIsLoading(true);
     setErrorMessage(null);
 
-    api.adminGetProjectMembers(project.id)
+    withAbortSignal(controller.signal, () => api.adminGetProjectMembers(project.id))
       .then((data) => {
-        if (isMounted) {
+        if (!controller.signal.aborted) {
           setMembers(data);
         }
       })
       .catch((err: unknown) => {
-        if (isMounted) {
-          if (err instanceof ApiClientError) {
-            setErrorMessage(err.message || 'Failed to load project members');
-          } else if (err instanceof Error) {
-            setErrorMessage(err.message);
-          } else {
-            setErrorMessage('Failed to connect to platform server');
-          }
+        if (controller.signal.aborted || isAbortError(err)) return;
+        if (err instanceof ApiClientError) {
+          setErrorMessage(err.message || 'Failed to load project members');
+        } else if (err instanceof Error) {
+          setErrorMessage(err.message);
+        } else {
+          setErrorMessage('Failed to connect to platform server');
         }
       })
       .finally(() => {
-        if (isMounted) {
+        if (!controller.signal.aborted) {
           setIsLoading(false);
         }
       });
 
     return () => {
-      isMounted = false;
+      controller.abort();
     };
   }, [isOpen, project]);
 

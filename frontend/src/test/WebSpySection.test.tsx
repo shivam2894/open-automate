@@ -186,7 +186,7 @@ describe('WebSpySection Component', () => {
       name: 'btn_submit_order',
       description: '',
       category: 'DEFAULT',
-      locators: [{ strategy: 'ID', value: 'checkout-submit', priority: 1, enabled: true }],
+      locators: [{ strategy: 'TEST_ID', value: 'checkout-submit', priority: 1, enabled: true }],
       createdAt: '2026-10-20T00:00:00Z',
       updatedAt: '2026-10-20T00:00:00Z',
     });

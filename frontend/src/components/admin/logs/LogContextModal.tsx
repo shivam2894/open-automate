@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { X, Compass, Loader2 } from 'lucide-react';
 import { LogEntry } from '../../../types/logs';
 import { fetchNearbyEntries } from '../../../api/adminLogs';
+import { isAbortError, withAbortSignal } from '../../../utils/abort';
 import { formatLogDate, formatLogTime, formatFullDateTime } from '../../../utils/logFormatters';
 
 interface LogContextModalProps {
@@ -22,26 +23,27 @@ export const LogContextModal: React.FC<LogContextModalProps> = ({
   useEffect(() => {
     if (!targetEntry) return;
 
-    let isMounted = true;
+    const controller = new AbortController();
     setIsLoading(true);
     setError(null);
 
-    fetchNearbyEntries(targetEntry.source, targetEntry.timestamp, 10)
+    withAbortSignal(controller.signal, () =>
+      fetchNearbyEntries(targetEntry.source, targetEntry.timestamp, 10)
+    )
       .then((data) => {
-        if (isMounted) {
+        if (!controller.signal.aborted) {
           setEntries(data);
           setIsLoading(false);
         }
       })
       .catch((err) => {
-        if (isMounted) {
-          setError(err.message || 'Failed to load surrounding context');
-          setIsLoading(false);
-        }
+        if (controller.signal.aborted || isAbortError(err)) return;
+        setError(err.message || 'Failed to load surrounding context');
+        setIsLoading(false);
       });
 
     return () => {
-      isMounted = false;
+      controller.abort();
     };
   }, [targetEntry]);
 

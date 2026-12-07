@@ -137,6 +137,7 @@ describe('GridQueuePage', () => {
         status: 'COMPLETED',
         attempts: 1,
         maxAttempts: 3,
+        nextVisibleAt: new Date().toISOString(),
         enqueuedAt: new Date().toISOString(),
       },
       {
@@ -148,6 +149,7 @@ describe('GridQueuePage', () => {
         status: 'DEAD_LETTER',
         attempts: 3,
         maxAttempts: 3,
+        nextVisibleAt: new Date().toISOString(),
         enqueuedAt: new Date().toISOString(),
       },
     ];

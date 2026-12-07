@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { X, ShieldAlert, ArrowRight, Loader2, AlertCircle, Users } from 'lucide-react';
 import { api, ApiClientError } from '../../api/client';
+import { isAbortError, withAbortSignal } from '../../utils/abort';
 import { AdminProjectSummary, AdminProjectMember } from '../../types';
 
 interface AdminTransferOwnershipModalProps {
@@ -32,13 +33,13 @@ export const AdminTransferOwnershipModal: React.FC<AdminTransferOwnershipModalPr
       return;
     }
 
-    let isMounted = true;
+    const controller = new AbortController();
     setIsLoadingMembers(true);
     setError(null);
 
-    api.adminGetProjectMembers(project.id)
+    withAbortSignal(controller.signal, () => api.adminGetProjectMembers(project.id))
       .then((data) => {
-        if (isMounted) {
+        if (!controller.signal.aborted) {
           setMembers(data);
           const eligible = data.filter((m) => m.userId !== project.ownerId && m.status === 'ACTIVE');
           if (eligible.length > 0) {
@@ -47,24 +48,23 @@ export const AdminTransferOwnershipModal: React.FC<AdminTransferOwnershipModalPr
         }
       })
       .catch((err: unknown) => {
-        if (isMounted) {
-          if (err instanceof ApiClientError) {
-            setError(err.message || 'Failed to load project members');
-          } else if (err instanceof Error) {
-            setError(err.message);
-          } else {
-            setError('Failed to connect to backend server');
-          }
+        if (controller.signal.aborted || isAbortError(err)) return;
+        if (err instanceof ApiClientError) {
+          setError(err.message || 'Failed to load project members');
+        } else if (err instanceof Error) {
+          setError(err.message);
+        } else {
+          setError('Failed to connect to backend server');
         }
       })
       .finally(() => {
-        if (isMounted) {
+        if (!controller.signal.aborted) {
           setIsLoadingMembers(false);
         }
       });
 
     return () => {
-      isMounted = false;
+      controller.abort();
     };
   }, [isOpen, project.id, project.ownerId]);
 

@@ -39,7 +39,7 @@ describe('Stage 11C — Architecture Decisions, Glossary & Developer Extension G
       expect(screen.getByRole('heading', { name: /Architecture Decisions \(ADRs\) & Domain Glossary/i })).toBeInTheDocument();
     });
     expect(screen.getAllByText(/Platform-Level DEV_ADMIN Role/i).length).toBeGreaterThan(0);
-    expect(screen.getByText(/Duplicate historical number ADR-30/i)).toBeInTheDocument();
+    expect(screen.queryByText(/Duplicate historical number ADR-30/i)).not.toBeInTheDocument();
     unmount();
 
     const { unmount: unmountTerm } = render(
@@ -82,11 +82,11 @@ describe('Stage 11C — Architecture Decisions, Glossary & Developer Extension G
       />
     );
 
-    expect(screen.getByText(/Historical rationale is not available in the current documentation\./i)).toBeInTheDocument();
-    expect(screen.getAllByText('superseded-in-code').length).toBeGreaterThan(0);
+    expect(screen.queryByText(/Historical rationale is not available in the current documentation\./i)).not.toBeInTheDocument();
+    expect(screen.getAllByText('verified-implemented').length).toBeGreaterThan(0);
 
     fireEvent.click(screen.getByRole('button', { name: /Duplicate # Collisions/i }));
-    expect(screen.getByText(/ADRs \(4 \/ 43\)/)).toBeInTheDocument();
+    expect(screen.getByText(/ADRs \(0 \/ 43\)/)).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'Worker Outbound HTTP Polling' }));
     expect(onNav).toHaveBeenCalledWith('glossary', 'term-worker-polling');

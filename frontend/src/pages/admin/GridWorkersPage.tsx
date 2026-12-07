@@ -1,4 +1,5 @@
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import { isAbortError, withAbortSignal } from '../../utils/abort';
 import {
   Cpu,
   Server,
@@ -43,27 +44,38 @@ export const GridWorkersPage: React.FC = () => {
   const [workerToTerminate, setWorkerToTerminate] = useState<GridWorkerSummary | null>(null);
   const [actionInProgress, setActionInProgress] = useState<string | null>(null);
 
+  const workersAbortRef = useRef<AbortController | null>(null);
+
   const loadWorkers = useCallback(
     async (isBackground = false) => {
+      workersAbortRef.current?.abort();
+      const controller = new AbortController();
+      workersAbortRef.current = controller;
       if (!isBackground) setIsLoading(true);
       else setIsRefreshing(true);
       setErrorMessage(null);
       try {
-        const data = await fetchGridWorkers(includeTerminated);
+        const data = await withAbortSignal(controller.signal, () =>
+          fetchGridWorkers(includeTerminated)
+        );
+        if (controller.signal.aborted) return;
         setWorkers(data);
         if (selectedWorker) {
           const updated = data.find((w) => w.workerId === selectedWorker.workerId);
           if (updated) setSelectedWorker(updated);
         }
       } catch (err: unknown) {
+        if (controller.signal.aborted || isAbortError(err)) return;
         if (err instanceof Error) {
           setErrorMessage(err.message);
         } else {
           setErrorMessage('Failed to load grid workers');
         }
       } finally {
-        setIsLoading(false);
-        setIsRefreshing(false);
+        if (!controller.signal.aborted) {
+          setIsLoading(false);
+          setIsRefreshing(false);
+        }
       }
     },
     [includeTerminated, selectedWorker]
@@ -71,6 +83,9 @@ export const GridWorkersPage: React.FC = () => {
 
   useEffect(() => {
     loadWorkers(false);
+    return () => {
+      workersAbortRef.current?.abort();
+    };
   }, [includeTerminated]);
 
   // Periodic auto-refresh every 5 seconds
@@ -369,7 +384,7 @@ export const GridWorkersPage: React.FC = () => {
               {enginesOnline.length > 0 ? (
                 enginesOnline.map((engine) => renderEngineBadge(engine))
               ) : (
-                <span className="text-xs text-slate-500">None detected</span>
+                <span className="text-xs text-slate-400">None detected</span>
               )}
             </div>
           </div>
@@ -411,7 +426,11 @@ export const GridWorkersPage: React.FC = () => {
         </div>
 
         <div className="flex items-center gap-3">
+          <label htmlFor="grid-workers-status-filter" className="text-xs text-slate-300 font-medium whitespace-nowrap">
+            Status
+          </label>
           <select
+            id="grid-workers-status-filter"
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value as any)}
             className="px-3 py-1.5 rounded-lg text-xs bg-slate-800 border border-slate-700 text-slate-200 focus:outline-none focus:ring-1 focus:ring-sky-500"
@@ -461,10 +480,10 @@ export const GridWorkersPage: React.FC = () => {
                 </tr>
               ) : filteredWorkers.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="py-12 text-center text-slate-500">
+                  <td colSpan={7} className="py-12 text-center text-slate-400">
                     <Server className="w-8 h-8 text-slate-600 mx-auto mb-2" />
                     <p className="text-sm font-medium text-slate-400">No grid workers found</p>
-                    <p className="text-xs text-slate-500 mt-1">
+                    <p className="text-xs text-slate-400 mt-1">
                       {searchQuery || statusFilter !== 'ALL'
                         ? 'Try clearing your search or status filters.'
                         : 'Start a worker daemon using "mvn exec:java -pl worker" to connect to the Control Plane.'}
@@ -526,7 +545,7 @@ export const GridWorkersPage: React.FC = () => {
                           {worker.capabilities && worker.capabilities.length > 0 ? (
                             worker.capabilities.map((c) => renderEngineBadge(c.browserEngine))
                           ) : (
-                            <span className="text-slate-500 text-[11px]">None</span>
+                            <span className="text-slate-400 text-[11px]">None</span>
                           )}
                         </div>
                       </td>
@@ -536,7 +555,7 @@ export const GridWorkersPage: React.FC = () => {
                         <div>
                           {worker.os} {worker.architecture}
                         </div>
-                        <div className="text-slate-500">
+                        <div className="text-slate-400">
                           {worker.cpuCores} cores • {(worker.memoryMb / 1024).toFixed(1)} GB
                         </div>
                       </td>
@@ -544,7 +563,7 @@ export const GridWorkersPage: React.FC = () => {
                       {/* Heartbeat */}
                       <td className="py-3 px-4 font-mono text-[11px] text-slate-400">
                         <span className="flex items-center gap-1">
-                          <Clock className="w-3 h-3 text-slate-500" />
+                          <Clock className="w-3 h-3 text-slate-400" />
                           {formatRelativeTime(worker.lastHeartbeatAt)}
                         </span>
                       </td>
@@ -641,23 +660,23 @@ export const GridWorkersPage: React.FC = () => {
               <h4 className="text-xs font-bold uppercase tracking-wider text-slate-400">Hardware &amp; System</h4>
               <div className="grid grid-cols-2 gap-3 text-xs">
                 <div className="p-3 rounded-xl bg-slate-800/60 border border-slate-800">
-                  <span className="text-slate-500 block text-[11px]">Operating System</span>
+                  <span className="text-slate-400 block text-[11px]">Operating System</span>
                   <span className="font-semibold text-slate-200">
                     {selectedWorker.os} {selectedWorker.osVersion || ''} ({selectedWorker.architecture})
                   </span>
                 </div>
                 <div className="p-3 rounded-xl bg-slate-800/60 border border-slate-800">
-                  <span className="text-slate-500 block text-[11px]">Compute Specs</span>
+                  <span className="text-slate-400 block text-[11px]">Compute Specs</span>
                   <span className="font-semibold text-slate-200">
                     {selectedWorker.cpuCores} Cores • {(selectedWorker.memoryMb / 1024).toFixed(1)} GB RAM
                   </span>
                 </div>
                 <div className="p-3 rounded-xl bg-slate-800/60 border border-slate-800">
-                  <span className="text-slate-500 block text-[11px]">IP Address</span>
+                  <span className="text-slate-400 block text-[11px]">IP Address</span>
                   <span className="font-mono text-slate-200">{selectedWorker.ipAddress || 'Unknown'}</span>
                 </div>
                 <div className="p-3 rounded-xl bg-slate-800/60 border border-slate-800">
-                  <span className="text-slate-500 block text-[11px]">Max Concurrency</span>
+                  <span className="text-slate-400 block text-[11px]">Max Concurrency</span>
                   <span className="font-semibold text-slate-200">{selectedWorker.maxConcurrency} slots</span>
                 </div>
               </div>
@@ -668,15 +687,15 @@ export const GridWorkersPage: React.FC = () => {
               <h4 className="text-xs font-bold uppercase tracking-wider text-slate-400">Lifecycle &amp; Session</h4>
               <div className="p-3 rounded-xl bg-slate-800/60 border border-slate-800 space-y-2 text-xs font-mono">
                 <div className="flex justify-between">
-                  <span className="text-slate-500">Incarnation ID:</span>
+                  <span className="text-slate-400">Incarnation ID:</span>
                   <span className="text-slate-300">{selectedWorker.workerIncarnationId}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-slate-500">Registered:</span>
+                  <span className="text-slate-400">Registered:</span>
                   <span className="text-slate-300">{new Date(selectedWorker.registeredAt).toLocaleString()}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-slate-500">Last Heartbeat:</span>
+                  <span className="text-slate-400">Last Heartbeat:</span>
                   <span className="text-slate-300">
                     {selectedWorker.lastHeartbeatAt
                       ? `${formatRelativeTime(selectedWorker.lastHeartbeatAt)} (${new Date(
@@ -722,7 +741,7 @@ export const GridWorkersPage: React.FC = () => {
                             )}
                           </span>
                         </td>
-                        <td className="py-2.5 px-3 text-slate-500">{c.playwrightRevision || 'N/A'}</td>
+                        <td className="py-2.5 px-3 text-slate-400">{c.playwrightRevision || 'N/A'}</td>
                       </tr>
                     ))}
                   </tbody>

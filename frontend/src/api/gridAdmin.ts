@@ -1,4 +1,4 @@
-import { authFetch, ApiClientError } from './client';
+import { authFetch, handleResponse } from './client';
 import { GridWorkerSummary, GridQueueItem } from '../types/grid';
 
 const BASE_GRID_URL = '/api/v1/admin/grid';
@@ -6,25 +6,19 @@ const BASE_GRID_URL = '/api/v1/admin/grid';
 /**
  * Fetches all registered distributed workers, optionally including terminated workers.
  */
-export async function fetchGridWorkers(includeTerminated = false): Promise<GridWorkerSummary[]> {
+export async function fetchGridWorkers(includeTerminated = false, signal?: AbortSignal): Promise<GridWorkerSummary[]> {
   const url = `${BASE_GRID_URL}/workers?includeTerminated=${includeTerminated}`;
-  const response = await authFetch(url);
-  if (!response.ok) {
-    throw new ApiClientError('Failed to fetch grid workers', response.status);
-  }
-  return response.json();
+  const response = await authFetch(url, { signal });
+  return handleResponse<GridWorkerSummary[]>(response);
 }
 
 /**
  * Fetches detailed info for a single grid worker.
  */
-export async function fetchGridWorker(workerId: string): Promise<GridWorkerSummary> {
+export async function fetchGridWorker(workerId: string, signal?: AbortSignal): Promise<GridWorkerSummary> {
   const url = `${BASE_GRID_URL}/workers/${encodeURIComponent(workerId)}`;
-  const response = await authFetch(url);
-  if (!response.ok) {
-    throw new ApiClientError(`Failed to fetch grid worker ${workerId}`, response.status);
-  }
-  return response.json();
+  const response = await authFetch(url, { signal });
+  return handleResponse<GridWorkerSummary>(response);
 }
 
 /**
@@ -39,10 +33,7 @@ export async function drainGridWorker(workerId: string): Promise<GridWorkerSumma
       Accept: 'application/json',
     },
   });
-  if (!response.ok) {
-    throw new ApiClientError(`Failed to drain worker ${workerId}`, response.status);
-  }
-  return response.json();
+  return handleResponse<GridWorkerSummary>(response);
 }
 
 /**
@@ -57,10 +48,7 @@ export async function resumeGridWorker(workerId: string): Promise<GridWorkerSumm
       Accept: 'application/json',
     },
   });
-  if (!response.ok) {
-    throw new ApiClientError(`Failed to resume worker ${workerId}`, response.status);
-  }
-  return response.json();
+  return handleResponse<GridWorkerSummary>(response);
 }
 
 /**
@@ -75,22 +63,16 @@ export async function terminateGridWorker(workerId: string): Promise<GridWorkerS
       Accept: 'application/json',
     },
   });
-  if (!response.ok) {
-    throw new ApiClientError(`Failed to terminate worker ${workerId}`, response.status);
-  }
-  return response.json();
+  return handleResponse<GridWorkerSummary>(response);
 }
 
 /**
  * Fetches all queued and in-flight execution dispatch queue items.
  */
-export async function fetchGridQueue(): Promise<GridQueueItem[]> {
+export async function fetchGridQueue(signal?: AbortSignal): Promise<GridQueueItem[]> {
   const url = `${BASE_GRID_URL}/queue`;
-  const response = await authFetch(url);
-  if (!response.ok) {
-    throw new ApiClientError('Failed to fetch grid dispatch queue', response.status);
-  }
-  return response.json();
+  const response = await authFetch(url, { signal });
+  return handleResponse<GridQueueItem[]>(response);
 }
 
 /**
@@ -104,8 +86,6 @@ export async function cancelQueuedExecution(executionId: string): Promise<void> 
       Accept: 'application/json',
     },
   });
-  if (!response.ok && response.status !== 204) {
-    throw new ApiClientError(`Failed to cancel queued execution ${executionId}`, response.status);
-  }
+  await handleResponse<void>(response);
 }
 

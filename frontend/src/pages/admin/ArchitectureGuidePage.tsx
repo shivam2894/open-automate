@@ -1,6 +1,6 @@
 import React, { Suspense, useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Activity, BookOpen, Cable, Compass, Container, Cpu, Database, FlaskConical, Gauge, GitCompare, GraduationCap, Layers, LayoutGrid, Network, Shield, Sliders, Stethoscope, Wrench } from 'lucide-react';
+import { Activity, BookOpen, Cable, Code2, Compass, Container, Cpu, Database, FlaskConical, Gauge, GitCompare, GraduationCap, Layers, LayoutGrid, Network, Shield, Sliders, Stethoscope, Wrench } from 'lucide-react';
 import { BlurFade } from '../../components/magicui';
 import {
   ARCHITECTURE_COMPONENTS,
@@ -31,6 +31,7 @@ import { SECTION_PLAIN_LANGUAGE_GUIDES } from '../../data/architecture-guide/sec
 import type { Stage13ApiSubSectionId } from '../../components/admin/architecture/apis/ApiExplorerSection';
 import type { Stage14TestingSubSectionId } from '../../components/admin/architecture/testing/TestingExplorerSection';
 import type { Stage15PerformanceSubSectionId } from '../../components/admin/architecture/performance/PerformanceExplorerSection';
+import type { Stage16FrontendSubSectionId } from '../../components/admin/architecture/frontend/FrontendExplorerSection';
 
 const featureCatalogLazy = createRetryableLazy(
   () => import('../../components/admin/architecture/FeatureCatalogSection')
@@ -102,6 +103,11 @@ const performanceExplorerSectionLazy = createRetryableLazy(
 );
 const PerformanceExplorerSection = performanceExplorerSectionLazy.Component;
 
+const frontendExplorerSectionLazy = createRetryableLazy(
+  () => import('../../components/admin/architecture/frontend/FrontendExplorerSection')
+);
+const FrontendExplorerSection = frontendExplorerSectionLazy.Component;
+
 type GuideTab =
   | 'home'
   | 'overview'
@@ -120,7 +126,8 @@ type GuideTab =
   | 'extensions'
   | 'apis'
   | 'testing'
-  | 'performance';
+  | 'performance'
+  | 'frontend';
 
 const VALID_TABS = new Set<GuideTab>([
   'home',
@@ -141,6 +148,7 @@ const VALID_TABS = new Set<GuideTab>([
   'apis',
   'testing',
   'performance',
+  'frontend',
 ]);
 const VALID_STAGE13_SUBS = new Set<Stage13ApiSubSectionId>([
   'overview',
@@ -247,6 +255,16 @@ const VALID_STAGE15_SUBS = new Set<Stage15PerformanceSubSectionId>([
   'troubleshooting',
   'playbooks',
 ]);
+const VALID_STAGE16_SUBS = new Set<Stage16FrontendSubSectionId>([
+  'overview',
+  'bootstrap-routing',
+  'security-api',
+  'state-data',
+  'components-design',
+  'realtime-resilience',
+  'testing-build',
+  'workflows',
+]);
 
 const GUIDE_TABS: ReadonlyArray<{
   id: GuideTab;
@@ -272,6 +290,7 @@ const GUIDE_TABS: ReadonlyArray<{
   { id: 'apis', label: 'API & Integrations', group: 'Engineering & Scale', Icon: Cable },
   { id: 'testing', label: 'Testing & Quality', group: 'Engineering & Scale', Icon: FlaskConical },
   { id: 'performance', label: 'Performance & Scale', group: 'Engineering & Scale', Icon: Gauge },
+  { id: 'frontend', label: 'Frontend Architecture', group: 'Engineering & Scale', Icon: Code2 },
 ];
 
 const GUIDE_NAV_GROUPS = ['Foundations', 'Runtime & Data', 'Security & Ops', 'Engineering & Scale'] as const;
@@ -344,6 +363,14 @@ export const ArchitectureGuidePage: React.FC = () => {
     activeTab === 'performance' &&
     Boolean(rawSub) &&
     !VALID_STAGE15_SUBS.has(rawSub as Stage15PerformanceSubSectionId);
+  const activeStage16Sub: Stage16FrontendSubSectionId =
+    rawSub && VALID_STAGE16_SUBS.has(rawSub as Stage16FrontendSubSectionId)
+      ? (rawSub as Stage16FrontendSubSectionId)
+      : 'overview';
+  const invalidStage16SubFallback =
+    activeTab === 'frontend' &&
+    Boolean(rawSub) &&
+    !VALID_STAGE16_SUBS.has(rawSub as Stage16FrontendSubSectionId);
   const rawStep = searchParams.get('step');
   const parsedStep = rawStep ? Number.parseInt(rawStep, 10) : NaN;
   const selectedStepNumber = Number.isInteger(parsedStep) && parsedStep >= 1 ? parsedStep : null;
@@ -363,7 +390,8 @@ export const ArchitectureGuidePage: React.FC = () => {
     activeTab === 'extensions' ||
     activeTab === 'apis' ||
     activeTab === 'testing' ||
-    activeTab === 'performance'
+    activeTab === 'performance' ||
+    activeTab === 'frontend'
       ? searchParams.get('item') ?? (activeTab === 'decisions' ? rawTerm : null)
       : null;
 
@@ -393,19 +421,21 @@ export const ArchitectureGuidePage: React.FC = () => {
           next.delete('node');
         }
         if (
-          tab !== 'flows' &&
-          tab !== 'engine' &&
-          tab !== 'storage' &&
-          tab !== 'security' &&
-          tab !== 'config' &&
-          tab !== 'observability' &&
-          tab !== 'deployment' &&
-          tab !== 'troubleshooting' &&
-          tab !== 'decisions' &&
-          tab !== 'extensions' &&
-          tab !== 'apis' &&
-          tab !== 'testing' &&
-          tab !== 'performance'
+          tab !== activeTab ||
+          (tab !== 'flows' &&
+            tab !== 'engine' &&
+            tab !== 'storage' &&
+            tab !== 'security' &&
+            tab !== 'config' &&
+            tab !== 'observability' &&
+            tab !== 'deployment' &&
+            tab !== 'troubleshooting' &&
+            tab !== 'decisions' &&
+            tab !== 'extensions' &&
+            tab !== 'apis' &&
+            tab !== 'testing' &&
+            tab !== 'performance' &&
+            tab !== 'frontend')
         ) {
           next.delete('sub');
           next.delete('item');
@@ -415,7 +445,7 @@ export const ArchitectureGuidePage: React.FC = () => {
       }
       setSearchParams(next);
     },
-    [searchParams, setSearchParams]
+    [activeTab, searchParams, setSearchParams]
   );
 
   const navigateToStage4 = useCallback(
@@ -656,6 +686,26 @@ export const ArchitectureGuidePage: React.FC = () => {
     [searchParams, setSearchParams]
   );
 
+  const navigateToFrontend = useCallback(
+    (sub: Stage16FrontendSubSectionId, itemId?: string | null) => {
+      const next = new URLSearchParams(searchParams);
+      next.set('tab', 'frontend');
+      next.delete('feature');
+      next.delete('term');
+      next.delete('step');
+      next.delete('scenario');
+      next.delete('node');
+      next.set('sub', sub);
+      if (itemId) {
+        next.set('item', itemId);
+      } else {
+        next.delete('item');
+      }
+      setSearchParams(next);
+    },
+    [searchParams, setSearchParams]
+  );
+
   const handleOpenExplorer = (viewId?: DiagramViewId, componentId?: string) => {
     if (viewId) setExplorerViewId(viewId);
     setExplorerComponentId(componentId ?? null);
@@ -695,6 +745,8 @@ export const ArchitectureGuidePage: React.FC = () => {
       navigateToTesting('overview');
     } else if (sectionId === 'performance-scalability-explorer') {
       navigateToPerformance('overview');
+    } else if (sectionId === 'frontend-architecture-explorer') {
+      navigateToFrontend('overview');
     }
   };
 
@@ -734,7 +786,7 @@ export const ArchitectureGuidePage: React.FC = () => {
                   Major Guide Sections
                 </p>
                 <p className="text-xs text-muted-foreground">
-                  Choose a platform area below, or search across all 17 sections and glossary terms.
+                  Choose a platform area below, or search across all 18 sections and glossary terms.
                 </p>
               </div>
               <GlobalGuideSearch
@@ -1215,6 +1267,41 @@ export const ArchitectureGuidePage: React.FC = () => {
                   onOpenTesting={(sub, itemId) =>
                     navigateToTesting(sub as Stage14TestingSubSectionId, itemId)
                   }
+                  onOpenStage={(tab, sub, itemId) => {
+                    const next = new URLSearchParams(searchParams);
+                    next.set('tab', tab);
+                    next.delete('term');
+                    next.delete('step');
+                    next.delete('scenario');
+                    next.delete('node');
+                    if (sub) next.set('sub', sub);
+                    else next.delete('sub');
+                    if (itemId) next.set('item', itemId);
+                    else next.delete('item');
+                    setSearchParams(next);
+                  }}
+                />
+              </Suspense>
+            </ChunkErrorBoundary>
+          )}
+
+          {activeTab === 'frontend' && (
+            <ChunkErrorBoundary
+              sectionLabel="Frontend Architecture & Engineering"
+              onRetry={frontendExplorerSectionLazy.reset}
+            >
+              <Suspense
+                fallback={
+                  <div className="rounded-xl border border-border/70 bg-surface/60 p-8 text-center text-xs font-mono text-muted-foreground">
+                    Loading Frontend Architecture &amp; Engineering Explorer...
+                  </div>
+                }
+              >
+                <FrontendExplorerSection
+                  activeSubSection={activeStage16Sub}
+                  selectedItemId={selectedItemId}
+                  invalidSubFallback={invalidStage16SubFallback}
+                  onNavigateSubSection={navigateToFrontend}
                   onOpenStage={(tab, sub, itemId) => {
                     const next = new URLSearchParams(searchParams);
                     next.set('tab', tab);

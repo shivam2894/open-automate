@@ -1,4 +1,3 @@
-import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { ExecutionTreeViewer } from '../components/execution/ExecutionTreeViewer';
@@ -9,7 +8,7 @@ import { api } from '../api/client';
 vi.mock('../api/client', () => ({
   api: {
     getExecutionResult: vi.fn(),
-    getExecutionArtifacts: vi.fn(),
+    listExecutionArtifacts: vi.fn(),
     getExecutionConsoleLogs: vi.fn(),
     getTestCase: vi.fn(),
     getExecutionScreenshotUrl: vi.fn((_p, _e, f) => `/shots/${f}`),
@@ -44,6 +43,7 @@ describe('Phase 8 Evidence Correlation & Tree Filtering', () => {
           name: 'Loop Action',
           action: 'CLICK',
           objectId: 'obj-1',
+          parameters: {},
         },
       ],
     };
@@ -53,7 +53,7 @@ describe('Phase 8 Evidence Correlation & Tree Filtering', () => {
         invocationId: 'inv-loop',
         authoredNodeId: 'loop-1',
         nodeType: 'LOOP',
-        stepNumber: 1,
+        stepIndex: 1,
         stepId: 'loop-1',
         stepName: 'Large Loop',
         action: 'CLICK',
@@ -66,7 +66,7 @@ describe('Phase 8 Evidence Correlation & Tree Filtering', () => {
         parentInvocationId: 'inv-loop',
         authoredNodeId: 'act-1',
         nodeType: 'ACTION' as const,
-        stepNumber: i + 2,
+        stepIndex: i + 2,
         stepId: 'act-1',
         stepName: `Loop Action #${i + 1}`,
         action: 'CLICK' as const,
@@ -106,12 +106,12 @@ describe('Phase 8 Evidence Correlation & Tree Filtering', () => {
           label: 'IF',
           condition: { operator: 'AND', clauses: [] },
           nodes: [
-            { id: 'act-fail', nodeType: 'ACTION', name: 'Fail Step', action: 'CLICK', objectId: 'o1' },
+            { id: 'act-fail', nodeType: 'ACTION', name: 'Fail Step', action: 'CLICK', objectId: 'o1', parameters: {} },
           ],
         },
       ],
       elseNodes: [
-        { id: 'act-else', nodeType: 'ACTION', name: 'Else Step', action: 'CLICK', objectId: 'o2' },
+        { id: 'act-else', nodeType: 'ACTION', name: 'Else Step', action: 'CLICK', objectId: 'o2', parameters: {} },
       ],
     };
 
@@ -120,7 +120,7 @@ describe('Phase 8 Evidence Correlation & Tree Filtering', () => {
         invocationId: 'inv-cond',
         authoredNodeId: 'cond-1',
         nodeType: 'CONDITIONAL',
-        stepNumber: 1,
+        stepIndex: 1,
         stepId: 'cond-1',
         stepName: 'Auth Check',
         action: 'CLICK',
@@ -134,7 +134,7 @@ describe('Phase 8 Evidence Correlation & Tree Filtering', () => {
         parentInvocationId: 'inv-cond',
         authoredNodeId: 'act-fail',
         nodeType: 'ACTION',
-        stepNumber: 2,
+        stepIndex: 2,
         stepId: 'act-fail',
         stepName: 'Fail Step',
         action: 'CLICK',
@@ -146,7 +146,7 @@ describe('Phase 8 Evidence Correlation & Tree Filtering', () => {
         parentInvocationId: 'inv-cond',
         authoredNodeId: 'act-else',
         nodeType: 'ACTION',
-        stepNumber: 3,
+        stepIndex: 3,
         stepId: 'act-else',
         stepName: 'Else Step',
         action: 'CLICK',
@@ -183,7 +183,7 @@ describe('Phase 8 Evidence Correlation & Tree Filtering', () => {
   });
 
   it('correlates console errors by invocationId in ExecutionResultsModal', async () => {
-    vi.mocked(api.getExecutionArtifacts).mockResolvedValue([]);
+    vi.mocked(api.listExecutionArtifacts).mockResolvedValue([]);
     vi.mocked(api.getTestCase).mockResolvedValue({
       id: 'tc-1',
       name: 'Loop Test',
@@ -239,6 +239,8 @@ describe('Phase 8 Evidence Correlation & Tree Filtering', () => {
       error: null,
       isReconnecting: false,
       bufferOverflow: false,
+      syncCount: 0,
+      triggerSync: vi.fn(),
     });
 
     render(

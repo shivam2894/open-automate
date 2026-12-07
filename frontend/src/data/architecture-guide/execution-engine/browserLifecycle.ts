@@ -68,7 +68,7 @@ export const BROWSER_LIFECYCLE_EVENTS: readonly BrowserLifecycleEvent[] = [
     order: 3,
     title: 'Initial Page & BrowserSessionContext Registration',
     owner: 'BrowserSessionContext (Shared)',
-    description: 'Caller creates initialPage = context.newPage() and wraps it in BrowserSessionContext, which initializes BrowserTabManager ("main"), BrowserDialogManager, BrowserFrameManager, DownloadArtifactSink, BrowserVideoManager, and ConsoleMessageCollector.',
+    description: 'Caller creates initialPage = context.newPage() and wraps it in BrowserSessionContext, which initializes BrowserTabManager ("main"), BrowserDialogManager, BrowserFrameManager, DownloadArtifactSink, BrowserVideoManager (injecting synthetic DOM cursor #__oa_video_cursor__ + click ripple when recordVideo=true), and ConsoleMessageCollector.',
     cleanupResponsibility: 'BrowserSessionContext.close() disarms dialogs, clears frame stack, clears route registry, and detaches console listeners.',
     failurePath: 'Unexpected page closure triggers BrowserTabManager.onPageClosed() deterministic active-tab reversion.',
     sourceRefs: [

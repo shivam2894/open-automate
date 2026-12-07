@@ -48,7 +48,10 @@ describe('Stage 9 — Monitoring & Observability Explorer', () => {
     expect(res.valid).toBe(true);
     expect(res.errors).toEqual([]);
     expect(res.counts.dashboards).toBe(14);
-    expect(res.counts.totalDashboardPanels).toBe(244);
+    expect(res.counts.totalDashboardPanels).toBe(245);
+    expect(res.counts.totalDashboardPanels).toBe(
+      GRAFANA_DASHBOARDS.reduce((sum, dashboard) => sum + dashboard.panelCount, 0)
+    );
     expect(res.counts.recordingRules).toBe(27);
     expect(res.counts.alertRules).toBe(20);
     expect(res.counts.criticalAlerts).toBe(11);

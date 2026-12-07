@@ -1,4 +1,4 @@
-import { authFetch, ApiClientError } from './client';
+import { authFetch, handleResponse } from './client';
 
 export interface DlqRecord {
   id: string;
@@ -28,23 +28,18 @@ export interface InspectResult {
   failureReason: string;
 }
 
-export async function fetchDlqRecords(status?: string): Promise<DlqRecord[]> {
+export async function fetchDlqRecords(status?: string, signal?: AbortSignal): Promise<DlqRecord[]> {
   const url = status ? `/api/v1/admin/dlq/records?status=${encodeURIComponent(status)}` : '/api/v1/admin/dlq/records';
-  const response = await authFetch(url);
-  if (!response.ok) {
-    throw new ApiClientError('Failed to fetch DLQ records', response.status);
-  }
-  return response.json();
+  const response = await authFetch(url, { signal });
+  return handleResponse<DlqRecord[]>(response);
 }
 
-export async function inspectDlqRecord(id: string): Promise<InspectResult> {
+export async function inspectDlqRecord(id: string, signal?: AbortSignal): Promise<InspectResult> {
   const response = await authFetch(`/api/v1/admin/dlq/records/${id}/inspect`, {
     method: 'POST',
+    signal,
   });
-  if (!response.ok) {
-    throw new ApiClientError('Failed to inspect DLQ record', response.status);
-  }
-  return response.json();
+  return handleResponse<InspectResult>(response);
 }
 
 export async function replayDlqRecord(id: string, reason: string): Promise<{ id: string; status: string; newOutboxId: string }> {
@@ -53,10 +48,7 @@ export async function replayDlqRecord(id: string, reason: string): Promise<{ id:
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ reason }),
   });
-  if (!response.ok) {
-    throw new ApiClientError('Failed to replay DLQ record', response.status);
-  }
-  return response.json();
+  return handleResponse<{ id: string; status: string; newOutboxId: string }>(response);
 }
 
 export async function discardDlqRecord(id: string, reason: string): Promise<{ id: string; status: string }> {
@@ -65,9 +57,6 @@ export async function discardDlqRecord(id: string, reason: string): Promise<{ id
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ reason }),
   });
-  if (!response.ok) {
-    throw new ApiClientError('Failed to discard DLQ record', response.status);
-  }
-  return response.json();
+  return handleResponse<{ id: string; status: string }>(response);
 }
 

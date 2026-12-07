@@ -11,23 +11,40 @@ import { FEATURE_CATALOG } from '../data/architecture-guide/featureCatalog';
 import { ConfigurationExplorerSection } from '../components/admin/architecture/configuration/ConfigurationExplorerSection';
 import { ArchitectureGuidePage } from '../pages/admin/ArchitectureGuidePage';
 
-vi.mock('@xyflow/react', () => ({
-  ReactFlow: ({
-    nodes,
-    edges,
-  }: {
-    nodes: Array<{ id: string }>;
-    edges: Array<{ id: string }>;
-  }) => (
-    <div data-testid="mock-stage8-reactflow">
-      <span>Nodes: {nodes.length}</span>
-      <span>Edges: {edges.length}</span>
-    </div>
-  ),
-  Background: () => null,
-  Controls: () => null,
-  MarkerType: { ArrowClosed: 'arrowclosed' },
-}));
+vi.mock('@xyflow/react', async () => {
+  const ReactMod = await import('react');
+  return {
+    ReactFlow: ({
+      nodes,
+      edges,
+    }: {
+      nodes: Array<{ id: string }>;
+      edges: Array<{ id: string }>;
+    }) => (
+      <div data-testid="mock-stage8-reactflow">
+        <span>Nodes: {nodes.length}</span>
+        <span>Edges: {edges.length}</span>
+      </div>
+    ),
+    Background: () => null,
+    BackgroundVariant: { Dots: 'dots', Lines: 'lines', Cross: 'cross' },
+    Controls: () => null,
+    MiniMap: () => null,
+    BaseEdge: () => null,
+    EdgeLabelRenderer: ({ children }: { children?: React.ReactNode }) => <>{children}</>,
+    getBezierPath: () => ['M 0 0 L 10 10', 5, 5],
+    getSmoothStepPath: () => ['M 0 0 L 10 10', 5, 5],
+    useNodesState: <T,>(initial: T[]) => {
+      const [nodes, setNodes] = ReactMod.useState<T[]>(initial);
+      return [nodes, setNodes, () => {}] as const;
+    },
+    useEdgesState: <T,>(initial: T[]) => {
+      const [edges, setEdges] = ReactMod.useState<T[]>(initial);
+      return [edges, setEdges, () => {}] as const;
+    },
+    MarkerType: { ArrowClosed: 'arrowclosed' },
+  };
+});
 
 describe('Stage 8 — Configuration Explorer Metadata & UI', () => {
   it('validates complete Stage 8 configuration metadata with zero errors and masked secrets', () => {

@@ -110,7 +110,7 @@ describe('AppLayout persistent left-side project navigation', () => {
     expect(screen.getByTestId('location-display')).toHaveTextContent('/workspace/proj-1?tab=git');
 
     // Click on "Trace Viewer" button below "New Project"
-    const traceViewerBtn = screen.getByRole('button', { name: /Playwright Trace Viewer/i });
+    const traceViewerBtn = screen.getByRole('button', { name: /Trace Viewer/i });
     fireEvent.click(traceViewerBtn);
     expect(screen.getByTestId('location-display')).toHaveTextContent('/workspace/proj-1?tab=traces');
   });

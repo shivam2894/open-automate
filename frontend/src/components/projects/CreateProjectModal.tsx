@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { X, FolderPlus, AlertCircle, Check, GitBranch, Globe, Clock } from 'lucide-react';
 import { api, ApiClientError } from '../../api/client';
 import { ProjectSummary, ProjectType, GitInitOption } from '../../types';
+import { useToast } from '../../context/ToastContext';
 
 interface CreateProjectModalProps {
   isOpen: boolean;
@@ -14,6 +15,7 @@ export const CreateProjectModal: React.FC<CreateProjectModalProps> = ({
   onClose,
   onProjectCreated,
 }) => {
+  const toast = useToast();
   const [name, setName] = useState('');
   const [location, setLocation] = useState('');
   const [description, setDescription] = useState('');
@@ -113,19 +115,24 @@ export const CreateProjectModal: React.FC<CreateProjectModalProps> = ({
         saveCredentials: gitOption === 'CONNECT_REMOTE' ? saveCredentials : false,
       });
 
+      toast.success(`Project "${created.name}" created.`, 'Project Created');
       onProjectCreated(created);
       onClose();
     } catch (err: unknown) {
+      let msg = 'An unexpected error occurred while creating project';
       if (err instanceof ApiClientError) {
+        msg = err.message;
         setErrorMessage(err.message);
         if (err.apiError?.validationErrors) {
           setFieldErrors(err.apiError.validationErrors);
         }
       } else if (err instanceof Error) {
+        msg = err.message;
         setErrorMessage(err.message);
       } else {
-        setErrorMessage('An unexpected error occurred while creating project');
+        setErrorMessage(msg);
       }
+      toast.error(msg, 'Project Creation Failed');
     } finally {
       setIsSubmitting(false);
     }
@@ -198,7 +205,7 @@ export const CreateProjectModal: React.FC<CreateProjectModalProps> = ({
               disabled={isSubmitting || isLoadingDefaultWs}
               className="w-full px-3.5 py-2 bg-slate-800/80 border border-slate-700 rounded-xl text-xs text-slate-300 font-mono focus:outline-none focus:border-brand-500 transition-colors"
             />
-            <p className="mt-1 text-[11px] text-slate-500">
+            <p className="mt-1 text-[11px] text-slate-400">
               Project directory will be created inside this workspace directory.
             </p>
           </div>
@@ -206,7 +213,7 @@ export const CreateProjectModal: React.FC<CreateProjectModalProps> = ({
           {/* Description */}
           <div>
             <label htmlFor="projectDesc" className="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1.5">
-              Description <span className="text-slate-500 text-[11px] normal-case font-normal">(optional)</span>
+              Description <span className="text-slate-400 text-[11px] normal-case font-normal">(optional)</span>
             </label>
             <textarea
               id="projectDesc"
@@ -345,7 +352,7 @@ export const CreateProjectModal: React.FC<CreateProjectModalProps> = ({
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                   <div>
                     <label className="block text-[11px] font-semibold text-slate-300 uppercase tracking-wider mb-1">
-                      Username <span className="text-slate-500 font-normal">(optional)</span>
+                      Username <span className="text-slate-400 font-normal">(optional)</span>
                     </label>
                     <input
                       type="text"
@@ -357,7 +364,7 @@ export const CreateProjectModal: React.FC<CreateProjectModalProps> = ({
                   </div>
                   <div>
                     <label className="block text-[11px] font-semibold text-slate-300 uppercase tracking-wider mb-1">
-                      Personal Access Token / Password <span className="text-slate-500 font-normal">(optional)</span>
+                      Personal Access Token / Password <span className="text-slate-400 font-normal">(optional)</span>
                     </label>
                     <input
                       type="password"
@@ -410,7 +417,7 @@ export const CreateProjectModal: React.FC<CreateProjectModalProps> = ({
             <button
               type="submit"
               disabled={isSubmitting}
-              className="px-5 py-2 bg-brand-600 hover:bg-brand-500 text-white text-xs font-bold rounded-xl transition-colors shadow-sm flex items-center gap-1.5 disabled:opacity-50"
+              className="px-5 py-2 bg-primary-strong hover:bg-primary text-primary-foreground text-xs font-bold rounded-xl transition-colors shadow-sm flex items-center gap-1.5 disabled:opacity-50"
             >
               {isSubmitting ? (
                 <span>Creating Project...</span>

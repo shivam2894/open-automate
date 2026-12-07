@@ -590,4 +590,37 @@ export const SECTION_PLAIN_LANGUAGE_GUIDES: Readonly<
     ],
     keyTermIds: ['term-load-testing-percentiles', 'term-hikari-pool', 'term-skip-locked-lease', 'term-prometheus-grafana'],
   },
+  frontend: {
+    sectionTabId: 'frontend',
+    title: 'Frontend Architecture & Engineering Explorer',
+    plainSummary:
+      'Explains how the OpenAutomate React 18 + TypeScript + Vite Single-Page Application (SPA) boots, authenticates with HTTP-only session cookies and CSRF tokens, manages state without Redux/Zustand, streams live execution updates over STOMP/SSE/polling, and ships via Jenkins and Nginx.',
+    whyItExists:
+      'Engineers need a single source of truth for adding routes, API methods, validated forms, realtime listeners, and tests safely without reverse-engineering hundreds of component files.',
+    whenUsed:
+      'Whenever you build or modify a page, workspace tab, API call, modal, design-system primitive, realtime hook, or frontend test.',
+    howItWorksSteps: [
+      'index.html mounts main.tsx -> App.tsx (BrowserRouter + AuthProvider), priming CSRF and restoring /api/v1/auth/me.',
+      'ProtectedRoute, AdminRoute, and DevAdminRoute guard UI routes (UX-only; Spring Security and Nginx enforce real security).',
+      'src/api/client.ts (authFetch + handleResponse) centralizes credentials: "include" and X-XSRF-TOKEN headers.',
+      'useExecutionStream pairs manual STOMP over /ws/executions with 800ms polling, a 10s watchdog, and 500-item buffer caps.',
+    ],
+    implementationNotes: [
+      'App entry & routes: frontend/src/App.tsx (25 JSX <Route> elements -> 20 concrete paths + * catch-all, 18 page files).',
+      'Separate Chrome MV3 extension: extension/ (communicates via window.postMessage); AccessLens: NOT FOUND IN CURRENT REPOSITORY.',
+    ],
+    failureAndRecovery:
+      'Known limitations (F16A-01..12) such as no global 401 interceptor, 4 admin modules bypassing handleResponse, and no root ErrorBoundary are explicitly documented.',
+    howToModify:
+      'Follow the 16 verified Developer Workflows inside the Frontend Architecture Explorer and run tsc --noEmit, validate:guide, npm test, and npm run build.',
+    migratedDocInsights: [
+      {
+        title: 'Strict Separation of Web SPA, Trace Viewer, and Chrome Extension',
+        detail:
+          'frontend/ is the primary React SPA; frontend/public/trace-viewer/ is a static vendored Playwright asset; extension/ is an independent Vite + MV3 build.',
+        evidenceStatus: 'VERIFIED',
+      },
+    ],
+    keyTermIds: ['term-react-hooks-context', 'term-websocket-stomp', 'term-api-rest'],
+  },
 };

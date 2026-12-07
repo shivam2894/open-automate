@@ -1,6 +1,5 @@
 import { describe, it, expect } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
-import React from 'react';
 import { GrafanaConsolePage } from '../pages/admin/GrafanaConsolePage';
 
 describe('GrafanaConsolePage (Phase 08 Grafana Operational Console)', () => {

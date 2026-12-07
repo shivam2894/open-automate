@@ -1,4 +1,4 @@
-import { authFetch, ApiClientError } from './client';
+import { authFetch, handleResponse } from './client';
 
 export interface IncidentRecord {
   id: string;
@@ -26,37 +26,28 @@ export interface IncidentRecord {
   updatedAt: string;
 }
 
-export async function fetchIncidents(status?: string, severity?: string): Promise<IncidentRecord[]> {
+export async function fetchIncidents(status?: string, severity?: string, signal?: AbortSignal): Promise<IncidentRecord[]> {
   const params = new URLSearchParams();
   if (status) params.set('status', status);
   if (severity) params.set('severity', severity);
   const url = `/api/v1/admin/incidents?${params.toString()}`;
-  const response = await authFetch(url);
-  if (!response.ok) {
-    throw new ApiClientError('Failed to fetch incidents', response.status);
-  }
-  const data = await response.json();
-  return data.content || data;
+  const response = await authFetch(url, { signal });
+  const data = await handleResponse<IncidentRecord[] | { content?: IncidentRecord[] }>(response);
+  return Array.isArray(data) ? data : data.content || [];
 }
 
 export async function acknowledgeIncident(id: string): Promise<IncidentRecord> {
   const response = await authFetch(`/api/v1/admin/incidents/${id}/acknowledge`, {
     method: 'POST',
   });
-  if (!response.ok) {
-    throw new ApiClientError('Failed to acknowledge incident', response.status);
-  }
-  return response.json();
+  return handleResponse<IncidentRecord>(response);
 }
 
 export async function investigateIncident(id: string): Promise<IncidentRecord> {
   const response = await authFetch(`/api/v1/admin/incidents/${id}/investigate`, {
     method: 'POST',
   });
-  if (!response.ok) {
-    throw new ApiClientError('Failed to mark incident under investigation', response.status);
-  }
-  return response.json();
+  return handleResponse<IncidentRecord>(response);
 }
 
 export async function resolveIncident(id: string, resolutionNotes?: string): Promise<IncidentRecord> {
@@ -65,10 +56,7 @@ export async function resolveIncident(id: string, resolutionNotes?: string): Pro
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ resolutionNotes }),
   });
-  if (!response.ok) {
-    throw new ApiClientError('Failed to resolve incident', response.status);
-  }
-  return response.json();
+  return handleResponse<IncidentRecord>(response);
 }
 
 export async function closeIncident(id: string, postMortemNotes?: string): Promise<IncidentRecord> {
@@ -77,9 +65,6 @@ export async function closeIncident(id: string, postMortemNotes?: string): Promi
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ postMortemNotes }),
   });
-  if (!response.ok) {
-    throw new ApiClientError('Failed to close incident', response.status);
-  }
-  return response.json();
+  return handleResponse<IncidentRecord>(response);
 }
 

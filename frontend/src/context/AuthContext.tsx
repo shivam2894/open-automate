@@ -1,5 +1,5 @@
-import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
-import { api } from '../api/client';
+import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
+import { api, registerUnauthorizedHandler, resetUnauthorizedNotification } from '../api/client';
 import { UserSafeProfile, LoginPayload, ChangePasswordPayload } from '../types';
 
 export interface AuthContextType {
@@ -18,6 +18,22 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [user, setUser] = useState<UserSafeProfile | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
+  const userRef = useRef<UserSafeProfile | null>(null);
+  const isLoggingOutRef = useRef<boolean>(false);
+
+  useEffect(() => {
+    userRef.current = user;
+  }, [user]);
+
+  useEffect(() => {
+    return registerUnauthorizedHandler(() => {
+      if (isLoggingOutRef.current || !userRef.current) {
+        return;
+      }
+      userRef.current = null;
+      setUser(null);
+    });
+  }, []);
 
   const refreshSession = useCallback(async () => {
     try {
@@ -28,8 +44,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         // CSRF priming failure is non-fatal
       }
       const currentUser = await api.getCurrentUser();
+      resetUnauthorizedNotification();
+      userRef.current = currentUser;
       setUser(currentUser);
     } catch (err) {
+      userRef.current = null;
       setUser(null);
     } finally {
       setIsLoading(false);
@@ -48,17 +67,22 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       // CSRF priming failure is non-fatal
     }
     const loggedInUser = await api.login(payload);
+    resetUnauthorizedNotification();
+    userRef.current = loggedInUser;
     setUser(loggedInUser);
     return loggedInUser;
   };
 
   const logout = async (): Promise<void> => {
+    isLoggingOutRef.current = true;
     try {
       await api.logout();
     } catch {
       // Even if network failure or already expired, clear local state
     } finally {
+      userRef.current = null;
       setUser(null);
+      isLoggingOutRef.current = false;
     }
   };
 

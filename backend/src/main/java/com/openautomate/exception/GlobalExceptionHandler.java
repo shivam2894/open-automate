@@ -357,7 +357,7 @@ public class GlobalExceptionHandler {
         ApiErrorResponse response = new ApiErrorResponse(
                 HttpStatus.PAYLOAD_TOO_LARGE.value(),
                 "Payload Too Large",
-                "Uploaded file exceeds maximum allowed size of 5 MB",
+                "Uploaded file exceeds maximum allowed size",
                 Instant.now()
         );
         return ResponseEntity.status(HttpStatus.PAYLOAD_TOO_LARGE).body(response);
@@ -385,6 +385,12 @@ public class GlobalExceptionHandler {
                 Instant.now()
         );
         return ResponseEntity.status(HttpStatus.METHOD_NOT_ALLOWED).body(response);
+    }
+
+    @ExceptionHandler(org.springframework.web.context.request.async.AsyncRequestNotUsableException.class)
+    public void handleAsyncRequestNotUsable(org.springframework.web.context.request.async.AsyncRequestNotUsableException ex) {
+        // Client closed connection mid-stream (e.g. video/webm range seek or modal close); nothing writable remains.
+        log.debug("Client aborted streaming response: {}", ex.getMessage());
     }
 
     @ExceptionHandler(Exception.class)

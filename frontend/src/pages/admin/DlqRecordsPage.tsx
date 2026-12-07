@@ -1,4 +1,6 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
+import { isAbortError, withAbortSignal } from '../../utils/abort';
+import { useToast } from '../../context/ToastContext';
 import {
   Inbox,
   Search,
@@ -18,6 +20,7 @@ import {
 } from '../../api/adminDlq';
 
 export const DlqRecordsPage: React.FC = () => {
+  const toast = useToast();
   const [records, setRecords] = useState<DlqRecord[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -33,21 +36,35 @@ export const DlqRecordsPage: React.FC = () => {
   const [discardReason, setDiscardReason] = useState('');
   const [actionLoading, setActionLoading] = useState(false);
 
+  const dlqAbortRef = useRef<AbortController | null>(null);
+
   const loadData = async () => {
+    dlqAbortRef.current?.abort();
+    const controller = new AbortController();
+    dlqAbortRef.current = controller;
     setIsLoading(true);
     setError(null);
     try {
-      const data = await fetchDlqRecords(statusFilter || undefined);
+      const data = await withAbortSignal(controller.signal, () =>
+        fetchDlqRecords(statusFilter || undefined)
+      );
+      if (controller.signal.aborted) return;
       setRecords(data);
     } catch (err: any) {
+      if (controller.signal.aborted || isAbortError(err)) return;
       setError(err?.message || 'Failed to fetch DLQ records');
     } finally {
-      setIsLoading(false);
+      if (!controller.signal.aborted) {
+        setIsLoading(false);
+      }
     }
   };
 
   useEffect(() => {
     loadData();
+    return () => {
+      dlqAbortRef.current?.abort();
+    };
   }, [statusFilter]);
 
   const handleInspect = async (id: string) => {
@@ -67,11 +84,14 @@ export const DlqRecordsPage: React.FC = () => {
     setActionLoading(true);
     try {
       await replayDlqRecord(replayingRecord.id, replayReason.trim());
+      toast.success('DLQ record queued for replay.', 'Replay Scheduled');
       setReplayingRecord(null);
       setReplayReason('');
       loadData();
     } catch (err: any) {
-      setError(err?.message || 'Failed to replay record');
+      const msg = err?.message || 'Failed to replay record';
+      setError(msg);
+      toast.error(msg, 'Replay Failed');
     } finally {
       setActionLoading(false);
     }
@@ -82,11 +102,14 @@ export const DlqRecordsPage: React.FC = () => {
     setActionLoading(true);
     try {
       await discardDlqRecord(discardingRecord.id, discardReason.trim());
+      toast.info('DLQ record marked as discarded.', 'Record Discarded');
       setDiscardingRecord(null);
       setDiscardReason('');
       loadData();
     } catch (err: any) {
-      setError(err?.message || 'Failed to discard record');
+      const msg = err?.message || 'Failed to discard record';
+      setError(msg);
+      toast.error(msg, 'Discard Failed');
     } finally {
       setActionLoading(false);
     }

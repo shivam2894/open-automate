@@ -23,6 +23,13 @@ class MockWebSocket {
 
   send(data: string) {
     this.sentMessages.push(data);
+    if (data.startsWith('CONNECT')) {
+      queueMicrotask(() => {
+        if (this.readyState === 1 && this.onmessage) {
+          this.onmessage({ data: 'CONNECTED\nversion:1.2\n\n\0' });
+        }
+      });
+    }
   }
 
   close() {

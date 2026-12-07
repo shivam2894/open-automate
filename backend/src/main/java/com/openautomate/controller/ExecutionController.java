@@ -33,6 +33,7 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.regex.Pattern;
 
 /**
@@ -405,30 +406,149 @@ public class ExecutionController {
         if (artifactRepository != null) {
             List<ExecutionArtifactEntity> entities = artifactRepository.findByExecutionId(executionId);
             for (ExecutionArtifactEntity entity : entities) {
-                boolean existsOnDisk = storageService.executionArtifactExists(projectPath, projectId, executionId, entity.getStorageKey());
-                Boolean integrityValid = null;
-                if (existsOnDisk && entity.getSha256Hash() != null) {
-                    integrityValid = storageService.verifyArtifactIntegrity(projectPath, projectId, executionId, entity.getStorageKey(), entity.getSha256Hash());
-                }
-                responses.add(new ExecutionArtifactResponse(
-                        entity.getId(),
-                        executionId,
-                        entity.getArtifactType(),
-                        entity.getFilename(),
-                        entity.getStorageKey(),
-                        entity.getContentType(),
-                        entity.getFileSizeBytes(),
-                        entity.getSha256Hash(),
-                        entity.getStepIndex(),
-                        entity.getScreenshotPhase() != null ? entity.getScreenshotPhase().name() : null,
-                        entity.getTraceCaptureStatus() != null ? entity.getTraceCaptureStatus().name() : null,
-                        entity.getCapturedAt(),
-                        existsOnDisk,
-                        integrityValid
-                ));
+                responses.add(toArtifactResponse(entity, projectPath, projectId, executionId));
             }
         }
         return ResponseEntity.ok(responses);
+    }
+
+    public record VideoLocalReferenceRequest(
+            @jakarta.validation.constraints.Size(max = 1024, message = "Local reference path must not exceed 1024 characters")
+            String localReferencePath
+    ) {}
+
+    /**
+     * Deletes a recorded video file from server storage to conserve disk space,
+     * while preserving the artifact metadata record and any saved local reference path.
+     */
+    @DeleteMapping("/executions/{executionId}/artifacts/videos/{filename:.+}")
+    public ResponseEntity<ExecutionArtifactResponse> deleteExecutionVideo(
+            @PathVariable String projectId,
+            @PathVariable String executionId,
+            @PathVariable String filename) {
+        validateId(executionId, "execution ID");
+        securityService.requirePermission(projectId, com.openautomate.model.auth.ProjectPermission.TEST_EXECUTE);
+        verifyExecutionBelongsToProject(projectId, executionId);
+
+        String cleanFilename = sanitizeVideoFilename(filename);
+        Project project = getProjectOrThrow(projectId);
+        Path projectPath = Paths.get(project.getPath());
+        reportFilesystemService.getExecution(projectPath, projectId, executionId);
+
+        ExecutionArtifactEntity entity = findOrCreateVideoArtifactEntity(executionId, cleanFilename);
+        String storageKey = entity.getStorageKey() != null && !entity.getStorageKey().isBlank()
+                ? entity.getStorageKey()
+                : "videos/" + cleanFilename;
+        storageService.deleteExecutionArtifact(projectPath, projectId, executionId, storageKey);
+        if (!("videos/" + cleanFilename).equals(storageKey)) {
+            storageService.deleteExecutionArtifact(projectPath, projectId, executionId, "videos/" + cleanFilename);
+        }
+
+        entity.setDeletedAt(java.time.Instant.now());
+        entity.setDeletionReason("USER_DELETED");
+        entity.setUploadStatus("DELETED");
+        if (artifactRepository != null) {
+            entity = artifactRepository.save(entity);
+        }
+        return ResponseEntity.ok(toArtifactResponse(entity, projectPath, projectId, executionId));
+    }
+
+    /**
+     * Stores or updates the user's local storage reference path for a recorded execution video.
+     */
+    @PutMapping("/executions/{executionId}/artifacts/videos/{filename:.+}/local-reference")
+    public ResponseEntity<ExecutionArtifactResponse> updateVideoLocalReference(
+            @PathVariable String projectId,
+            @PathVariable String executionId,
+            @PathVariable String filename,
+            @jakarta.validation.Valid @RequestBody VideoLocalReferenceRequest request) {
+        validateId(executionId, "execution ID");
+        securityService.requirePermission(projectId, com.openautomate.model.auth.ProjectPermission.TEST_EXECUTE);
+        verifyExecutionBelongsToProject(projectId, executionId);
+
+        String cleanFilename = sanitizeVideoFilename(filename);
+        Project project = getProjectOrThrow(projectId);
+        Path projectPath = Paths.get(project.getPath());
+        reportFilesystemService.getExecution(projectPath, projectId, executionId);
+
+        ExecutionArtifactEntity entity = findOrCreateVideoArtifactEntity(executionId, cleanFilename);
+        String trimmed = request != null && request.localReferencePath() != null
+                ? request.localReferencePath().trim()
+                : "";
+        entity.setLocalReferencePath(trimmed.isEmpty() ? null : trimmed);
+        if (artifactRepository != null) {
+            entity = artifactRepository.save(entity);
+        }
+        return ResponseEntity.ok(toArtifactResponse(entity, projectPath, projectId, executionId));
+    }
+
+    private String sanitizeVideoFilename(String filename) {
+        String clean = filename != null ? filename.replace('\\', '/') : "video.webm";
+        if (clean.startsWith("videos/")) {
+            clean = clean.substring("videos/".length());
+        }
+        if (clean.isBlank() || clean.contains("..") || clean.contains("/")) {
+            throw new IllegalArgumentException("Invalid video filename");
+        }
+        return clean;
+    }
+
+    private ExecutionArtifactEntity findOrCreateVideoArtifactEntity(String executionId, String cleanFilename) {
+        if (artifactRepository != null) {
+            Optional<ExecutionArtifactEntity> existing = artifactRepository.findByExecutionIdAndFilename(executionId, cleanFilename);
+            if (existing.isPresent()) {
+                return existing.get();
+            }
+        }
+        ExecutionArtifactEntity entity = new ExecutionArtifactEntity();
+        entity.setId("vid-" + java.util.UUID.randomUUID());
+        if (executionRepository != null) {
+            executionRepository.findById(executionId).ifPresent(entity::setExecution);
+        }
+        entity.setArtifactType("VIDEO");
+        entity.setFilename(cleanFilename);
+        entity.setStorageKey("videos/" + cleanFilename);
+        entity.setContentType("video/webm");
+        entity.setFileSizeBytes(0L);
+        entity.setCapturedAt(java.time.Instant.now());
+        entity.setUploadedAt(java.time.Instant.now());
+        return entity;
+    }
+
+    private ExecutionArtifactResponse toArtifactResponse(
+            ExecutionArtifactEntity entity, Path projectPath, String projectId, String executionId) {
+        boolean existsOnDisk = entity.getDeletedAt() == null
+                && storageService.executionArtifactExists(projectPath, projectId, executionId, entity.getStorageKey());
+        Boolean integrityValid = null;
+        if (existsOnDisk && entity.getSha256Hash() != null) {
+            integrityValid = storageService.verifyArtifactIntegrity(
+                    projectPath, projectId, executionId, entity.getStorageKey(), entity.getSha256Hash());
+        }
+        ExecutionArtifactResponse resp = new ExecutionArtifactResponse(
+                entity.getId(),
+                executionId,
+                entity.getArtifactType(),
+                entity.getFilename(),
+                entity.getStorageKey(),
+                entity.getContentType(),
+                entity.getFileSizeBytes(),
+                entity.getSha256Hash(),
+                entity.getStepIndex(),
+                entity.getScreenshotPhase() != null ? entity.getScreenshotPhase().name() : null,
+                entity.getTraceCaptureStatus() != null ? entity.getTraceCaptureStatus().name() : null,
+                entity.getCapturedAt(),
+                existsOnDisk,
+                integrityValid
+        );
+        resp.setLocalReferencePath(entity.getLocalReferencePath());
+        resp.setDeletedAt(entity.getDeletedAt());
+        resp.setDeletionReason(entity.getDeletionReason());
+        if ("VIDEO".equalsIgnoreCase(entity.getArtifactType()) && entity.getCapturedAt() != null) {
+            resp.setRetentionExpiresAt(entity.getCapturedAt().plus(
+                    com.openautomate.service.storage.VideoRetentionCleanupTask.DEFAULT_VIDEO_RETENTION_DAYS,
+                    java.time.temporal.ChronoUnit.DAYS));
+        }
+        return resp;
     }
 
     private void verifyExecutionBelongsToProject(String projectId, String executionId) {

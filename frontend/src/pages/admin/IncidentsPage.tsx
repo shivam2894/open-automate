@@ -1,4 +1,5 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
+import { isAbortError, withAbortSignal } from '../../utils/abort';
 import {
   Search,
   ShieldAlert,
@@ -80,21 +81,35 @@ export const IncidentsPage: React.FC = () => {
   const [postMortemNotes, setPostMortemNotes] = useState('');
   const [actionInProgress, setActionInProgress] = useState(false);
 
+  const incidentsAbortRef = useRef<AbortController | null>(null);
+
   const loadData = async () => {
+    incidentsAbortRef.current?.abort();
+    const controller = new AbortController();
+    incidentsAbortRef.current = controller;
     setIsLoading(true);
     setError(null);
     try {
-      const data = await fetchIncidents(statusFilter || undefined, severityFilter || undefined);
+      const data = await withAbortSignal(controller.signal, () =>
+        fetchIncidents(statusFilter || undefined, severityFilter || undefined)
+      );
+      if (controller.signal.aborted) return;
       setIncidents(data);
     } catch (err: any) {
+      if (controller.signal.aborted || isAbortError(err)) return;
       setError(err?.message || 'Failed to load incidents');
     } finally {
-      setIsLoading(false);
+      if (!controller.signal.aborted) {
+        setIsLoading(false);
+      }
     }
   };
 
   useEffect(() => {
     loadData();
+    return () => {
+      incidentsAbortRef.current?.abort();
+    };
   }, [statusFilter, severityFilter]);
 
   const handleAcknowledge = async (id: string) => {

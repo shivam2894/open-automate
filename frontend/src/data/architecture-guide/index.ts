@@ -56,3 +56,4 @@ export * from './troubleshooting';
 export * from './apis';
 export * from './testing';
 export * from './performance';
+export * from './frontend';

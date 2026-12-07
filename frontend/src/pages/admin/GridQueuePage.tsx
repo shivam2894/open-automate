@@ -1,4 +1,5 @@
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import { isAbortError, withAbortSignal } from '../../utils/abort';
 import {
   Layers,
   RefreshCw,
@@ -81,23 +82,32 @@ export const GridQueuePage: React.FC = () => {
   const [itemToCancel, setItemToCancel] = useState<GridQueueItem | null>(null);
   const [cancellingId, setCancellingId] = useState<string | null>(null);
 
+  const queueAbortRef = useRef<AbortController | null>(null);
+
   const loadQueue = useCallback(
     async (isBackground = false) => {
+      queueAbortRef.current?.abort();
+      const controller = new AbortController();
+      queueAbortRef.current = controller;
       if (!isBackground) setIsLoading(true);
       else setIsRefreshing(true);
       setErrorMessage(null);
       try {
-        const data = await fetchGridQueue();
+        const data = await withAbortSignal(controller.signal, () => fetchGridQueue());
+        if (controller.signal.aborted) return;
         setQueueItems(data);
       } catch (err: unknown) {
+        if (controller.signal.aborted || isAbortError(err)) return;
         if (err instanceof Error) {
           setErrorMessage(err.message);
         } else {
           setErrorMessage('Failed to load dispatch queue');
         }
       } finally {
-        setIsLoading(false);
-        setIsRefreshing(false);
+        if (!controller.signal.aborted) {
+          setIsLoading(false);
+          setIsRefreshing(false);
+        }
       }
     },
     []
@@ -105,6 +115,9 @@ export const GridQueuePage: React.FC = () => {
 
   useEffect(() => {
     loadQueue(false);
+    return () => {
+      queueAbortRef.current?.abort();
+    };
   }, [loadQueue]);
 
   useEffect(() => {

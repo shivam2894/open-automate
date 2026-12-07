@@ -279,7 +279,7 @@ describe('Stage 10B — Deployment Metadata & Validation', () => {
     { label: 'non-positive baselineLineCount', path: 'docker/docker-compose.yml', lineRange: { start: 1, end: 2 }, baseline: 0, expected: 'Invalid baselineLineCount' },
   ])('validateSourceReferenceLineRange rejects $label (F10B1-04)', ({ path, lineRange, baseline, expected }) => {
     const err = validateSourceReferenceLineRange(
-      { path, symbol: 'test', lineRange, referenceType: 'config' },
+      { path, symbol: 'test', lineRange, commitSha: '064a482b3ecb4e5747abe5ffa7361c6dae614600', referenceType: 'config' },
       baseline
     );
     expect(err).not.toBeNull();

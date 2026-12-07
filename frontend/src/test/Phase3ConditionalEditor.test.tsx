@@ -1,6 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
-import React from 'react';
 import { TestCaseEditor } from '../components/tests/TestCaseEditor';
 import { api } from '../api/client';
 import { ConditionalNode, TestCase, TestNode } from '../types';
@@ -238,7 +237,10 @@ describe('Phase 3 — Recursive Hierarchical TestCaseEditor', () => {
     const tc: TestCase = {
       id: 'tc-val',
       name: 'Nested Validation Test',
+      tags: [],
       schemaVersion: '2.0',
+      createdAt: '2026-11-23T00:00:00Z',
+      updatedAt: '2026-11-23T00:00:00Z',
       nodes: [
         {
           id: 'cond-1',

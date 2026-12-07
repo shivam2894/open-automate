@@ -282,6 +282,9 @@ export function useExecutionStream({
     }
 
     let isDisposed = false;
+    let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
+    let reconnectAttempts = 0;
+    const MAX_WS_RECONNECT_ATTEMPTS = 3;
 
     const schedulePoll = (delayMs: number = DEGRADED_POLL_INTERVAL_MS) => {
       if (!isMountedRef.current || isDisposed) return;
@@ -352,15 +355,8 @@ export function useExecutionStream({
 
         ws.onopen = () => {
           if (!isMountedRef.current || isDisposed) return;
-          setIsReconnecting(false);
-          // STOMP CONNECT frame
+          // Send STOMP CONNECT first; wait for CONNECTED before sending SUBSCRIBE
           ws.send('CONNECT\naccept-version:1.1,1.2\nheart-beat:10000,10000\n\n\0');
-
-          // STOMP SUBSCRIBE with receipt barrier
-          const receiptId = `sub-ready-${executionId}`;
-          ws.send(
-            `SUBSCRIBE\nid:sub-0\ndestination:/topic/executions/${executionId}\nreceipt:${receiptId}\n\n\0`
-          );
           resetWatchdogRef.current();
         };
 
@@ -368,6 +364,16 @@ export function useExecutionStream({
           if (!isMountedRef.current || isDisposed) return;
           const data = messageEvent.data;
           if (typeof data === 'string') {
+            if (data.startsWith('CONNECTED')) {
+              reconnectAttempts = 0;
+              setIsReconnecting(false);
+              const receiptId = `sub-ready-${executionId}`;
+              ws.send(
+                `SUBSCRIBE\nid:sub-0\ndestination:/topic/executions/${executionId}\nreceipt:${receiptId}\n\n\0`
+              );
+              resetWatchdogRef.current();
+              return;
+            }
             if (data.startsWith('RECEIPT')) {
               return;
             }
@@ -396,6 +402,16 @@ export function useExecutionStream({
           // WebSocket closed - activate degraded reconnection indicator & fallback polling continues
           if (!isDisposed && isMountedRef.current && (!executionRef.current || !isTerminalStatus(executionRef.current.status))) {
             setIsReconnecting(true);
+            if (reconnectAttempts < MAX_WS_RECONNECT_ATTEMPTS) {
+              const delay = 2000 * Math.pow(2, reconnectAttempts);
+              reconnectAttempts += 1;
+              if (reconnectTimer) clearTimeout(reconnectTimer);
+              reconnectTimer = setTimeout(() => {
+                if (!isDisposed && isMountedRef.current && (!executionRef.current || !isTerminalStatus(executionRef.current.status))) {
+                  startStreaming();
+                }
+              }, delay);
+            }
           }
         };
       } catch (e) {
@@ -451,6 +467,9 @@ export function useExecutionStream({
       }
       if (pollTimerRef.current) {
         clearTimeout(pollTimerRef.current);
+      }
+      if (reconnectTimer) {
+        clearTimeout(reconnectTimer);
       }
     };
   }, [isOpen, executionId, projectId, webSocketFactory]);

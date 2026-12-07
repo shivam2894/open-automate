@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import {
   History,
   Search,
@@ -18,6 +18,7 @@ import {
   Code2,
 } from 'lucide-react';
 import { api, ApiClientError } from '../api/client';
+import { isAbortError, withAbortSignal } from '../utils/abort';
 import { SecurityAuditEvent, AuditQueryParams } from '../types';
 import { copyToClipboard } from '../utils/clipboard';
 
@@ -72,6 +73,9 @@ export const AdminAuditLogPage: React.FC = () => {
   const fetchEvents = useCallback(
     async (targetPage = 0, currentFilters = appliedFilters) => {
       setIsLoading(true);
+      const controller = new AbortController();
+      auditAbortRef.current?.abort();
+      auditAbortRef.current = controller;
       setErrorMessage(null);
       try {
         const queryParams: AuditQueryParams = {
@@ -79,12 +83,16 @@ export const AdminAuditLogPage: React.FC = () => {
           page: targetPage,
           size: pageSize,
         };
-        const data = await api.queryAuditEvents(queryParams);
+        const data = await withAbortSignal(controller.signal, () =>
+          api.queryAuditEvents(queryParams)
+        );
+        if (controller.signal.aborted) return;
         setEvents(data.content);
         setTotalElements(data.totalElements);
         setPage(data.page);
         setTotalPages(data.totalPages);
       } catch (err: unknown) {
+        if (controller.signal.aborted || isAbortError(err)) return;
         if (err instanceof ApiClientError) {
           setErrorMessage(err.message || 'Failed to query security audit trail');
         } else if (err instanceof Error) {
@@ -93,14 +101,21 @@ export const AdminAuditLogPage: React.FC = () => {
           setErrorMessage('Failed to connect to backend server');
         }
       } finally {
-        setIsLoading(false);
+        if (!controller.signal.aborted) {
+          setIsLoading(false);
+        }
       }
     },
     [appliedFilters, pageSize]
   );
 
+  const auditAbortRef = useRef<AbortController | null>(null);
+
   useEffect(() => {
     fetchEvents(0, appliedFilters);
+    return () => {
+      auditAbortRef.current?.abort();
+    };
   }, [fetchEvents, appliedFilters]);
 
   const handleApplyFilters = (e?: React.FormEvent) => {

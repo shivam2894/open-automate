@@ -1,6 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
-import React from 'react';
 import { ExecutionResultsModal } from '../components/execution/ExecutionResultsModal';
 import { api } from '../api/client';
 import { ExecutionResult, TestCase } from '../types';
@@ -28,7 +27,10 @@ describe('Phase 3 — Hierarchical ExecutionTreeViewer in ExecutionResultsModal'
     const authoredTc: TestCase = {
       id: 'tc-tree-1',
       name: 'Authored Conditional Flow',
+      tags: [],
       schemaVersion: '2.0',
+      createdAt: '2026-11-23T00:00:00Z',
+      updatedAt: '2026-11-23T00:00:00Z',
       nodes: [
         {
           id: 'act-open',
@@ -86,11 +88,12 @@ describe('Phase 3 — Hierarchical ExecutionTreeViewer in ExecutionResultsModal'
 
     const execResult: ExecutionResult = {
       executionId: 'exec-tree-1',
+      projectId: 'proj-1',
       testCaseId: 'tc-tree-1',
       testCaseName: 'Authored Conditional Flow',
       status: 'PASSED',
+      durationMs: 47,
       totalSteps: 5,
-      completedSteps: 5,
       stepResults: [
         {
           invocationId: 'inv-open',
@@ -124,6 +127,7 @@ describe('Phase 3 — Hierarchical ExecutionTreeViewer in ExecutionResultsModal'
           parentInvocationId: 'inv-cond',
           nodeType: 'CONDITIONAL',
           executionSeq: 3,
+          stepId: 'cond-outer-if',
           stepIndex: 3,
           stepName: 'Branch skipped: if',
           status: 'SKIPPED',
@@ -137,6 +141,7 @@ describe('Phase 3 — Hierarchical ExecutionTreeViewer in ExecutionResultsModal'
           parentInvocationId: 'inv-cond',
           nodeType: 'CONDITIONAL',
           executionSeq: 4,
+          stepId: 'cond-outer-else',
           stepIndex: 4,
           stepName: 'Branch skipped: else',
           status: 'SKIPPED',
@@ -204,7 +209,10 @@ describe('Phase 3 — Hierarchical ExecutionTreeViewer in ExecutionResultsModal'
     const authoredTc: TestCase = {
       id: 'tc-err-1',
       name: 'Eval Error Flow',
+      tags: [],
       schemaVersion: '2.0',
+      createdAt: '2026-11-23T00:00:00Z',
+      updatedAt: '2026-11-23T00:00:00Z',
       nodes: [
         {
           id: 'cond-err',
@@ -227,21 +235,23 @@ describe('Phase 3 — Hierarchical ExecutionTreeViewer in ExecutionResultsModal'
 
     const execResult: ExecutionResult = {
       executionId: 'exec-err-1',
+      projectId: 'proj-1',
       testCaseId: 'tc-err-1',
       testCaseName: 'Eval Error Flow',
       status: 'ERROR',
+      durationMs: 18,
       totalSteps: 1,
-      completedSteps: 1,
       stepResults: [
         {
           invocationId: 'inv-err',
           authoredNodeId: 'cond-err',
           nodeType: 'CONDITIONAL',
           executionSeq: 1,
+          stepId: 'cond-err',
           stepIndex: 1,
           stepName: 'Ambiguous Selector Check',
           status: 'ERROR',
-          errorCategory: 'CONDITION_EVALUATION_ERROR',
+          errorCode: 'CONDITION_EVALUATION_ERROR',
           errorMessage: 'Strict mode violation: locator matched 3 elements',
           durationMs: 18,
         },

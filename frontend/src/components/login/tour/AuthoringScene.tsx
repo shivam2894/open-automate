@@ -84,17 +84,17 @@ export function AuthoringScene() {
               <motion.li
                 key={step.target}
                 layout
-                initial={{ opacity: 0, y: -8, backgroundColor: 'var(--highlight)' }}
+                initial={{ opacity: 1, y: -6, backgroundColor: 'var(--highlight)' }}
                 animate={{ opacity: 1, y: 0, backgroundColor: 'var(--highlight-clear)' }}
                 transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1], backgroundColor: { duration: 1.2 } }}
                 className="flex items-center gap-2.5 rounded-md px-2 py-1.5"
               >
-                <span className="w-4 shrink-0 text-right font-mono text-[10px] text-muted-foreground/70">{i + 1}</span>
+                <span className="w-4 shrink-0 text-right font-mono text-[10px] text-muted-foreground">{i + 1}</span>
                 <GripVertical className="size-3 shrink-0 text-muted-foreground/50" aria-hidden="true" />
                 <ActionBadge action={step.action} />
-                <span className="min-w-0 truncate font-mono text-[11px] text-foreground/90">{step.target}</span>
+                <span className="min-w-0 truncate font-mono text-[11px] text-foreground">{step.target}</span>
                 {step.value && (
-                  <span className="ml-auto hidden shrink-0 truncate font-mono text-[10.5px] text-muted-foreground @md/stage:inline">
+                  <span className="ml-auto hidden shrink-0 truncate font-mono text-[10.5px] text-foreground/85 @md/stage:inline">
                     {step.value}
                   </span>
                 )}

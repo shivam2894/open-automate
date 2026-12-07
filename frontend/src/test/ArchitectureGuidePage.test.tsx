@@ -78,14 +78,12 @@ vi.mock('../components/admin/architecture/ArchitectureFlowCanvas', () => ({
 function buildAuthValue(roles: string[]): ReturnType<typeof AuthContextModule.useAuth> {
   const user: UserSafeProfile = {
     id: 'user-1',
-    username: 'devadmin',
     email: 'devadmin@openautomate.local',
     fullName: 'Dev Admin',
-    isActive: true,
+    status: 'ACTIVE',
     mustChangePassword: false,
+    lastLoginAt: null,
     roles,
-    createdAt: '2026-12-01T00:00:00Z',
-    updatedAt: '2026-12-01T00:00:00Z',
   };
   return {
     user,
@@ -94,17 +92,17 @@ function buildAuthValue(roles: string[]): ReturnType<typeof AuthContextModule.us
     mustChangePassword: false,
     login: vi.fn(),
     logout: vi.fn(),
-    refreshUser: vi.fn(),
-    clearMustChangePassword: vi.fn(),
+    changePassword: vi.fn(),
+    refreshSession: vi.fn(),
   };
 }
 
 describe('Architecture Guide Metadata, Validation & Source-Link Hardening', () => {
-  it('registers all 16 sections with Stage 2-15 available statuses', () => {
-    expect(GUIDE_SECTIONS).toHaveLength(16);
-    expect(new Set(GUIDE_SECTIONS.map((s) => s.id)).size).toBe(16);
+  it('registers all 17 sections with Stage 2-16 available statuses', () => {
+    expect(GUIDE_SECTIONS).toHaveLength(17);
+    expect(new Set(GUIDE_SECTIONS.map((s) => s.id)).size).toBe(17);
     expect(GUIDE_SECTIONS.map((s) => s.sortOrder)).toEqual([
-      1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16,
+      1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17,
     ]);
 
     const availableIds = GUIDE_SECTIONS.filter((s) => s.status === 'available').map((s) => s.id);
@@ -125,6 +123,7 @@ describe('Architecture Guide Metadata, Validation & Source-Link Hardening', () =
       'api-integration-explorer',
       'testing-quality-explorer',
       'performance-scalability-explorer',
+      'frontend-architecture-explorer',
     ]);
   });
 
@@ -227,7 +226,7 @@ describe('ArchitectureGuidePage — Shell, System Overview, Onboarding & 3-View 
     for (const level of LEARNING_LEVELS) {
       expect(screen.getByRole('heading', { level: 3, name: level.title })).toBeInTheDocument();
     }
-    expect(screen.getAllByText('Available')).toHaveLength(16);
+    expect(screen.getAllByText('Available')).toHaveLength(17);
     expect(screen.queryAllByText('Planned')).toHaveLength(0);
   });
 
@@ -663,11 +662,11 @@ describe('Stage 3A — Source-Reference Count Reconciliation & Baseline Link Str
     const metrics = computeFeatureCatalogReferenceMetrics(FEATURE_CATALOG);
 
     expect(metrics.featureCount).toBe(14);
-    expect(metrics.totalAssociations).toBe(247);
-    expect(metrics.sourceReferenceAssociations).toBe(215);
+    expect(metrics.totalAssociations).toBe(248);
+    expect(metrics.sourceReferenceAssociations).toBe(216);
     expect(metrics.testReferenceAssociations).toBe(32);
-    expect(metrics.uniqueAllReferences).toBe(170);
-    expect(metrics.uniqueSourceReferences).toBe(138);
+    expect(metrics.uniqueAllReferences).toBe(171);
+    expect(metrics.uniqueSourceReferences).toBe(139);
     expect(metrics.uniqueTestReferences).toBe(32);
     expect(metrics.sameFeatureDuplicates).toBe(56);
     expect(metrics.sharedAcrossFeaturesCount).toBe(8);
@@ -925,5 +924,31 @@ describe('Stage 3C — Hardening, Isolation, Deep-Linking, Error Recovery & Auth
     expect(persistentReload).toHaveBeenCalledTimes(1);
 
     consoleSpy.mockRestore();
+  });
+
+  it('clears stale ?sub= query param when switching between subsection-capable tabs', async () => {
+    render(
+      <MemoryRouter initialEntries={['/admin/architecture?tab=security&sub=authorization']}>
+        <ArchitectureGuidePage />
+      </MemoryRouter>
+    );
+
+    const perfTab = await screen.findByRole('button', { name: /Performance/i });
+    fireEvent.click(perfTab);
+
+    await waitFor(() => {
+      expect(
+        screen.queryByText(/Unrecognized performance subsection in URL/i)
+      ).not.toBeInTheDocument();
+    });
+
+    const frontendTab = screen.getByRole('button', { name: /Frontend/i });
+    fireEvent.click(frontendTab);
+
+    await waitFor(() => {
+      expect(
+        screen.queryByText(/Requested frontend subsection was not found/i)
+      ).not.toBeInTheDocument();
+    });
   });
 });

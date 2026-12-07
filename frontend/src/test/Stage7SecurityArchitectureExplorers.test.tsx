@@ -25,30 +25,47 @@ import {
 import { SecurityArchitectureSection } from '../components/admin/architecture/security/SecurityArchitectureSection';
 import { ArchitectureGuidePage } from '../pages/admin/ArchitectureGuidePage';
 
-vi.mock('@xyflow/react', () => ({
-  ReactFlow: ({
-    nodes,
-    edges,
-    onEdgeClick,
-  }: {
-    nodes: Array<{ id: string }>;
-    edges: Array<{ id: string }>;
-    onEdgeClick?: (_e: unknown, edge: { id: string }) => void;
-  }) => (
-    <div data-testid="mock-stage7-reactflow">
-      <span>Nodes: {nodes.length}</span>
-      <span>Edges: {edges.length}</span>
-      {edges[0] && (
-        <button type="button" onClick={() => onEdgeClick?.({}, edges[0])}>
-          Select First Trust Boundary
-        </button>
-      )}
-    </div>
-  ),
-  Background: () => null,
-  Controls: () => null,
-  MarkerType: { ArrowClosed: 'arrowclosed' },
-}));
+vi.mock('@xyflow/react', async () => {
+  const ReactMod = await import('react');
+  return {
+    ReactFlow: ({
+      nodes,
+      edges,
+      onEdgeClick,
+    }: {
+      nodes: Array<{ id: string }>;
+      edges: Array<{ id: string }>;
+      onEdgeClick?: (_e: unknown, edge: { id: string }) => void;
+    }) => (
+      <div data-testid="mock-stage7-reactflow">
+        <span>Nodes: {nodes.length}</span>
+        <span>Edges: {edges.length}</span>
+        {edges[0] && (
+          <button type="button" onClick={() => onEdgeClick?.({}, edges[0])}>
+            Select First Trust Boundary
+          </button>
+        )}
+      </div>
+    ),
+    Background: () => null,
+    BackgroundVariant: { Dots: 'dots', Lines: 'lines', Cross: 'cross' },
+    Controls: () => null,
+    MiniMap: () => null,
+    BaseEdge: () => null,
+    EdgeLabelRenderer: ({ children }: { children?: React.ReactNode }) => <>{children}</>,
+    getBezierPath: () => ['M 0 0 L 10 10', 5, 5],
+    getSmoothStepPath: () => ['M 0 0 L 10 10', 5, 5],
+    useNodesState: <T,>(initial: T[]) => {
+      const [nodes, setNodes] = ReactMod.useState<T[]>(initial);
+      return [nodes, setNodes, () => {}] as const;
+    },
+    useEdgesState: <T,>(initial: T[]) => {
+      const [edges, setEdges] = ReactMod.useState<T[]>(initial);
+      return [edges, setEdges, () => {}] as const;
+    },
+    MarkerType: { ArrowClosed: 'arrowclosed' },
+  };
+});
 
 describe('Stage 7 — Security Architecture Explorer Metadata & UI', () => {
   it('validates complete Stage 7 security metadata with zero errors and no secret literals', () => {

@@ -3,7 +3,8 @@ import type { CiQualityGapFinding, CiQualityGateStage } from './testingTypes';
 const COMMIT_SHA = 'f2065a6e2a4119fdc85e46c37deca0b03d5ef075';
 
 /**
- * Complete inventory of all 11 stages defined in root Jenkinsfile (454 lines).
+ * Complete inventory of all 11 stages defined in unused legacy root Jenkinsfile (454 lines).
+ * Note: Jenkinsfile.deploy is the canonical, actively used deployment pipeline.
  */
 export const CI_QUALITY_GATE_STAGES: readonly CiQualityGateStage[] = [
   {
@@ -36,7 +37,7 @@ export const CI_QUALITY_GATE_STAGES: readonly CiQualityGateStage[] = [
     ],
     condition: 'Always runs (parallel sub-stages)',
     summary:
-      'Runs Backend Static Analysis, Frontend Lint & Typecheck, and Filesystem Dependency & Secret Scan. Note: Backend Checkstyle/SpotBugs plugins are not configured in pom.xml.',
+      'Runs Backend Static Analysis, Frontend Lint & Typecheck, and Filesystem Dependency & Secret Scan in unused legacy Jenkinsfile. Canonical Jenkinsfile.deploy does not invoke Checkstyle/SpotBugs (not configured in pom.xml).',
     sourceRefs: [
       {
         path: 'Jenkinsfile',
@@ -234,9 +235,9 @@ export const CI_QUALITY_GAP_FINDINGS: readonly CiQualityGapFinding[] = [
     status: 'broken-or-unconfigured',
     affectedSurfaces: ['backend', 'execution-core', 'worker'],
     summary:
-      'Stage 2 executes `mvn checkstyle:check spotbugs:check -B`, but neither checkstyle nor spotbugs plugin is configured in root or module POMs.',
+      'Legacy unused root Jenkinsfile Stage 2 executes `mvn checkstyle:check spotbugs:check -B`, but neither plugin is configured in root or module POMs. Canonical Jenkinsfile.deploy does not use this gate.',
     recommendation:
-      'Configure maven-checkstyle-plugin and spotbugs-maven-plugin in root pom.xml or align Stage 2 with configured analyzers.',
+      'Use Jenkinsfile.deploy as the canonical pipeline; only add Checkstyle/SpotBugs to pom.xml if legacy root Jenkinsfile is ever reactivated.',
     sourceRefs: [
       {
         path: 'Jenkinsfile',
@@ -390,14 +391,14 @@ export const CI_QUALITY_GAP_FINDINGS: readonly CiQualityGapFinding[] = [
   },
   {
     id: 'F14A-08',
-    title: 'Zero frontend Playwright E2E suites and tight default Vitest 5000ms timeout',
+    title: 'Frontend Vitest full-suite contention requires --testTimeout=15000 (Playwright E2E active in frontend/e2e/)',
     severity: 'low',
     status: 'manual-or-optional',
     affectedSurfaces: ['frontend'],
     summary:
-      'Frontend has 0 browser E2E suites (all 79 suites run in jsdom), and heavy ArchitectureGuidePage Vitest suites require --testTimeout=15000 for deterministic execution.',
+      'Real-browser Playwright E2E and axe-core accessibility suites now run via `npm run test:e2e` and `npm run test:e2e:a11y` (frontend/e2e/), while heavy ArchitectureGuidePage Vitest suites require --testTimeout=15000 under full-suite parallel load.',
     recommendation:
-      'Always pass --testTimeout=15000 when running full frontend Vitest suites locally or in CI.',
+      'Always pass --testTimeout=15000 when running the full frontend Vitest suite, and run `npm run test:e2e` + `npm run test:e2e:a11y` for browser E2E verification.',
     sourceRefs: [
       {
         path: 'frontend/vite.config.ts',

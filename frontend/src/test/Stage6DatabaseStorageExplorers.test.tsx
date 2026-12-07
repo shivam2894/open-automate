@@ -22,37 +22,56 @@ import {
 import { DatabaseStorageSection } from '../components/admin/architecture/database-storage/DatabaseStorageSection';
 import { ArchitectureGuidePage } from '../pages/admin/ArchitectureGuidePage';
 
-vi.mock('@xyflow/react', () => ({
-  ReactFlow: ({
-    nodes,
-    edges,
-    onNodeClick,
-    onEdgeClick,
-  }: {
-    nodes: Array<{ id: string }>;
-    edges: Array<{ id: string; source: string; target: string }>;
-    onNodeClick?: (_e: unknown, node: { id: string }) => void;
-    onEdgeClick?: (_e: unknown, edge: { id: string }) => void;
-  }) => (
-    <div data-testid="mock-stage6-reactflow">
-      <span>Nodes: {nodes.length}</span>
-      <span>Edges: {edges.length}</span>
-      {nodes[0] && (
-        <button type="button" onClick={() => onNodeClick?.({}, nodes[0])}>
-          Select First ER Table
-        </button>
-      )}
-      {edges[0] && (
-        <button type="button" onClick={() => onEdgeClick?.({}, edges[0])}>
-          Select First ER Edge
-        </button>
-      )}
-    </div>
-  ),
-  Background: () => null,
-  Controls: () => null,
-  MarkerType: { ArrowClosed: 'arrowclosed' },
-}));
+vi.mock('@xyflow/react', async () => {
+  const ReactMod = await import('react');
+  return {
+    ReactFlow: ({
+      nodes,
+      edges,
+      onNodeClick,
+      onEdgeClick,
+    }: {
+      nodes: Array<{ id: string }>;
+      edges: Array<{ id: string; source: string; target: string }>;
+      onNodeClick?: (_e: unknown, node: { id: string }) => void;
+      onEdgeClick?: (_e: unknown, edge: { id: string }) => void;
+    }) => (
+      <div data-testid="mock-stage6-reactflow">
+        <span>Nodes: {nodes.length}</span>
+        <span>Edges: {edges.length}</span>
+        {nodes[0] && (
+          <button type="button" onClick={() => onNodeClick?.({}, nodes[0])}>
+            Select First ER Table
+          </button>
+        )}
+        {edges[0] && (
+          <button type="button" onClick={() => onEdgeClick?.({}, edges[0])}>
+            Select First ER Edge
+          </button>
+        )}
+      </div>
+    ),
+    Background: () => null,
+    BackgroundVariant: { Dots: 'dots', Lines: 'lines', Cross: 'cross' },
+    Controls: () => null,
+    Handle: () => null,
+    Position: { Left: 'left', Right: 'right', Top: 'top', Bottom: 'bottom' },
+    MiniMap: () => null,
+    BaseEdge: () => null,
+    EdgeLabelRenderer: ({ children }: { children?: React.ReactNode }) => <>{children}</>,
+    getBezierPath: () => ['M 0 0 L 10 10', 5, 5],
+    getSmoothStepPath: () => ['M 0 0 L 10 10', 5, 5],
+    useNodesState: <T,>(initial: T[]) => {
+      const [nodes, setNodes] = ReactMod.useState<T[]>(initial);
+      return [nodes, setNodes, () => {}] as const;
+    },
+    useEdgesState: <T,>(initial: T[]) => {
+      const [edges, setEdges] = ReactMod.useState<T[]>(initial);
+      return [edges, setEdges, () => {}] as const;
+    },
+    MarkerType: { ArrowClosed: 'arrowclosed' },
+  };
+});
 
 describe('Stage 6 — Database & Storage Explorer Metadata & UI', () => {
   it('validates complete Stage 6 metadata with zero errors and accurate dynamic counts', () => {
@@ -233,5 +252,29 @@ describe('Stage 6 — Database & Storage Explorer Metadata & UI', () => {
       expect(screen.getByTestId('database-storage-section')).toBeInTheDocument();
       expect(screen.getByTestId('stage6-schema-explorer')).toBeInTheDocument();
     });
+  });
+
+  it('renders Crow-Foot ER cardinality legend and supports fullscreen expand/Escape collapse in ER Explorer', () => {
+    render(
+      <DatabaseStorageSection
+        activeSubSection="er-diagram"
+        selectedItemId={null}
+        onNavigateSubSection={vi.fn()}
+        onOpenStage4={vi.fn()}
+      />
+    );
+
+    const explorer = screen.getByTestId('stage6-er-explorer');
+    expect(explorer).toHaveAttribute('data-er-expanded', 'false');
+    expect(screen.getByTestId('er-cardinality-legend')).toHaveTextContent(/One-to-One/i);
+    expect(screen.getByTestId('er-cardinality-legend')).toHaveTextContent(/Many-to-One/i);
+    expect(screen.getByTestId('er-cardinality-legend')).toHaveTextContent(/Many-to-Many/i);
+
+    fireEvent.click(screen.getByRole('button', { name: /Expand Fullscreen/i }));
+    expect(explorer).toHaveAttribute('data-er-expanded', 'true');
+    expect(screen.getByRole('dialog', { name: 'Entity Relationship Diagram Fullscreen' })).toBeInTheDocument();
+
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(explorer).toHaveAttribute('data-er-expanded', 'false');
   });
 });

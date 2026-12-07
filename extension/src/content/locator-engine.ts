@@ -793,7 +793,7 @@ export function generateLocatorCandidates(el: HTMLElement, meta: InspectedElemen
 
   // Phase 9 Stage B5: High-confidence semantic composite locators
   if (meta.archetype === 'TABLE_CELL' && meta.compositeContext) {
-    const { rowIndex, columnIndex, columnHeader } = meta.compositeContext;
+    const { rowIndex, columnIndex } = meta.compositeContext;
     if (rowIndex >= 0 && columnIndex >= 0) {
       const cellTag = el.tagName.toLowerCase();
       rawCandidates.push({

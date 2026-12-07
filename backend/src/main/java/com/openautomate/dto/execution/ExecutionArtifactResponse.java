@@ -22,6 +22,10 @@ public class ExecutionArtifactResponse {
     private Instant capturedAt;
     private boolean existsOnDisk;
     private Boolean integrityValid;
+    private String localReferencePath;
+    private Instant deletedAt;
+    private String deletionReason;
+    private Instant retentionExpiresAt;
 
     public ExecutionArtifactResponse() {
     }
@@ -174,5 +178,37 @@ public class ExecutionArtifactResponse {
 
     public void setIntegrityValid(Boolean integrityValid) {
         this.integrityValid = integrityValid;
+    }
+
+    public String getLocalReferencePath() {
+        return localReferencePath;
+    }
+
+    public void setLocalReferencePath(String localReferencePath) {
+        this.localReferencePath = localReferencePath;
+    }
+
+    public Instant getDeletedAt() {
+        return deletedAt;
+    }
+
+    public void setDeletedAt(Instant deletedAt) {
+        this.deletedAt = deletedAt;
+    }
+
+    public String getDeletionReason() {
+        return deletionReason;
+    }
+
+    public void setDeletionReason(String deletionReason) {
+        this.deletionReason = deletionReason;
+    }
+
+    public Instant getRetentionExpiresAt() {
+        return retentionExpiresAt;
+    }
+
+    public void setRetentionExpiresAt(Instant retentionExpiresAt) {
+        this.retentionExpiresAt = retentionExpiresAt;
     }
 }

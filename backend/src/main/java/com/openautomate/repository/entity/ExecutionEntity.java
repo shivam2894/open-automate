@@ -409,8 +409,12 @@ public class ExecutionEntity {
                 model.setTraceArtifact(TraceArtifact.statusOnly(TraceCaptureStatus.DISABLED));
             } else if (this.traceMode == TraceRecordingMode.ON_FAILURE && this.status == ExecutionStatus.PASSED) {
                 model.setTraceArtifact(TraceArtifact.statusOnly(TraceCaptureStatus.DISCARDED));
+            } else if (this.status != null && this.status.isTerminal()) {
+                TraceArtifact failedTrace = TraceArtifact.statusOnly(TraceCaptureStatus.FAILED);
+                failedTrace.setErrorMessage("Trace artifact was not persisted or exceeded upload size");
+                model.setTraceArtifact(failedTrace);
             } else {
-                model.setTraceArtifact(TraceArtifact.statusOnly(TraceCaptureStatus.DISABLED));
+                model.setTraceArtifact(null);
             }
         }
 

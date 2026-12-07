@@ -41,6 +41,67 @@ public class BrowserVideoManager {
     public static final String PRIMARY_VIDEO_FILENAME = "video.webm";
     public static final String CONTENT_TYPE_WEBM = "video/webm";
 
+    /**
+     * Lightweight pointer-events-none cursor + click-ripple overlay injected when recordVideo=true
+     * because Playwright's native recordVideo omits the OS mouse cursor.
+     */
+    static final String VIDEO_CURSOR_OVERLAY_SCRIPT = """
+            (() => {
+              if (window.__oaVideoCursorInstalled) return;
+              window.__oaVideoCursorInstalled = true;
+              const ensureCursor = () => {
+                const root = document.body || document.documentElement;
+                if (!root) return null;
+                let el = document.getElementById('__oa_video_cursor__');
+                if (!el) {
+                  el = document.createElement('div');
+                  el.id = '__oa_video_cursor__';
+                  el.style.cssText = 'position:fixed;left:-40px;top:-40px;width:24px;height:24px;pointer-events:none;z-index:2147483647;transform:translate(-2px,-2px);transition:left 60ms linear,top 60ms linear;';
+                  el.innerHTML = '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M4 2L19 12.5L11.5 14L8.5 21L4 2Z" fill="#0ea5e9" stroke="#ffffff" stroke-width="1.6" stroke-linejoin="round"/></svg>';
+                  root.appendChild(el);
+                }
+                return el;
+              };
+              const spawnRipple = (x, y) => {
+                const root = document.body || document.documentElement;
+                if (!root) return;
+                const r = document.createElement('div');
+                r.style.cssText = 'position:fixed;left:' + x + 'px;top:' + y + 'px;width:14px;height:14px;border-radius:9999px;border:2.5px solid #f59e0b;background:rgba(245,158,11,0.28);pointer-events:none;z-index:2147483646;transform:translate(-50%,-50%) scale(0.6);opacity:1;transition:transform 280ms ease-out,opacity 280ms ease-out;';
+                root.appendChild(r);
+                requestAnimationFrame(() => {
+                  r.style.transform = 'translate(-50%,-50%) scale(2.4)';
+                  r.style.opacity = '0';
+                });
+                setTimeout(() => r.remove(), 320);
+              };
+              const moveTo = (x, y) => {
+                const el = ensureCursor();
+                if (el && typeof x === 'number' && typeof y === 'number') {
+                  el.style.left = x + 'px';
+                  el.style.top = y + 'px';
+                }
+              };
+              document.addEventListener('mousemove', (e) => moveTo(e.clientX, e.clientY), true);
+              document.addEventListener('pointermove', (e) => moveTo(e.clientX, e.clientY), true);
+              document.addEventListener('mousedown', (e) => { moveTo(e.clientX, e.clientY); spawnRipple(e.clientX, e.clientY); }, true);
+              document.addEventListener('click', (e) => { moveTo(e.clientX, e.clientY); }, true);
+              document.addEventListener('focusin', (e) => {
+                const t = e.target;
+                if (t && typeof t.getBoundingClientRect === 'function') {
+                  const b = t.getBoundingClientRect();
+                  if (b.width > 0 && b.height > 0) {
+                    moveTo(Math.round(b.left + b.width / 2), Math.round(b.top + b.height / 2));
+                  }
+                }
+              }, true);
+              if (document.readyState === 'loading') {
+                document.addEventListener('DOMContentLoaded', ensureCursor, { once: true });
+              } else {
+                ensureCursor();
+              }
+            })();
+            """;
+
     private final BrowserContext browserContext;
     private final Path artifactBaseDir;
     private final boolean recordVideo;
@@ -132,6 +193,7 @@ public class BrowserVideoManager {
         }
         TrackedVideoPage entry = new TrackedVideoPage("main", null, page, PRIMARY_VIDEO_FILENAME);
         trackedPages.add(entry);
+        attachVideoCursorOverlay(page);
         log.info("Registered primary page for video recording: pageId='main', targetFilename='{}', hasVideo={}",
                 PRIMARY_VIDEO_FILENAME, entry.getVideo() != null);
     }
@@ -154,8 +216,18 @@ public class BrowserVideoManager {
         String resolvedId = (pageId != null && !pageId.isBlank()) ? pageId : "popup-" + index;
         TrackedVideoPage entry = new TrackedVideoPage(resolvedId, index, page, canonicalFilename);
         trackedPages.add(entry);
+        attachVideoCursorOverlay(page);
         log.info("Registered popup page for video recording: pageId='{}', popupIndex={}, targetFilename='{}', hasVideo={}",
                 resolvedId, index, canonicalFilename, entry.getVideo() != null);
+    }
+
+    private void attachVideoCursorOverlay(Page page) {
+        try {
+            page.addInitScript(VIDEO_CURSOR_OVERLAY_SCRIPT);
+            page.evaluate(VIDEO_CURSOR_OVERLAY_SCRIPT);
+        } catch (Exception ex) {
+            log.debug("Video cursor overlay init deferred or skipped for page: {}", ex.getMessage());
+        }
     }
 
     /**

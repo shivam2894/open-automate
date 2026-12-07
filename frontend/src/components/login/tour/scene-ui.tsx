@@ -5,7 +5,7 @@ export type StepAction = 'Navigate' | 'Click' | 'Type' | 'Assert' | 'Wait'
 
 const actionStyles: Record<StepAction, string> = {
   Navigate: 'text-foreground/80 bg-foreground/[0.06] ring-foreground/10',
-  Click: 'text-primary-soft bg-primary/10 ring-primary/25',
+  Click: 'text-emerald-200 bg-primary/15 ring-primary/30',
   Type: 'text-cyan bg-cyan/10 ring-cyan/20',
   Assert: 'text-success bg-success/10 ring-success/20',
   Wait: 'text-muted-foreground bg-muted ring-border',

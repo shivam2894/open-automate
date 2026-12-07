@@ -22,36 +22,53 @@ import { DatabaseFlowExplorer } from '../components/admin/architecture/DatabaseF
 import { ExecutionLifecycleExplorer } from '../components/admin/architecture/ExecutionLifecycleExplorer';
 import { ArchitectureGuidePage } from '../pages/admin/ArchitectureGuidePage';
 
-vi.mock('@xyflow/react', () => ({
-  ReactFlow: ({
-    nodes,
-    onNodeClick,
-    children,
-  }: {
-    nodes: Array<{ id: string; data?: Record<string, unknown> }>;
-    onNodeClick?: (e: unknown, node: { id: string }) => void;
-    children?: React.ReactNode;
-  }) => (
-    <div data-testid="mock-react-flow">
-      {nodes.map((n) => (
-        <button
-          key={n.id}
-          type="button"
-          data-testid={`rf-node-${n.id}`}
-          onClick={() => onNodeClick?.({}, { id: n.id })}
-        >
-          {n.id}
-        </button>
-      ))}
-      {children}
-    </div>
-  ),
-  Background: () => null,
-  Controls: () => null,
-  Handle: () => null,
-  MarkerType: { ArrowClosed: 'arrowclosed' },
-  Position: { Left: 'left', Right: 'right' },
-}));
+vi.mock('@xyflow/react', async () => {
+  const ReactMod = await import('react');
+  return {
+    ReactFlow: ({
+      nodes,
+      onNodeClick,
+      children,
+    }: {
+      nodes: Array<{ id: string; data?: Record<string, unknown> }>;
+      onNodeClick?: (e: unknown, node: { id: string }) => void;
+      children?: React.ReactNode;
+    }) => (
+      <div data-testid="mock-react-flow">
+        {nodes.map((n) => (
+          <button
+            key={n.id}
+            type="button"
+            data-testid={`rf-node-${n.id}`}
+            onClick={() => onNodeClick?.({}, { id: n.id })}
+          >
+            {n.id}
+          </button>
+        ))}
+        {children}
+      </div>
+    ),
+    Background: () => null,
+    BackgroundVariant: { Dots: 'dots', Lines: 'lines', Cross: 'cross' },
+    Controls: () => null,
+    MiniMap: () => null,
+    Handle: () => null,
+    BaseEdge: () => null,
+    EdgeLabelRenderer: ({ children }: { children?: React.ReactNode }) => <>{children}</>,
+    getBezierPath: () => ['M 0 0 L 10 10', 5, 5],
+    getSmoothStepPath: () => ['M 0 0 L 10 10', 5, 5],
+    useNodesState: <T,>(initial: T[]) => {
+      const [nodes, setNodes] = ReactMod.useState<T[]>(initial);
+      return [nodes, setNodes, () => {}] as const;
+    },
+    useEdgesState: <T,>(initial: T[]) => {
+      const [edges, setEdges] = ReactMod.useState<T[]>(initial);
+      return [edges, setEdges, () => {}] as const;
+    },
+    MarkerType: { ArrowClosed: 'arrowclosed' },
+    Position: { Left: 'left', Right: 'right' },
+  };
+});
 
 describe('Stage 4 — Metadata Validation & Explorer Components', () => {
   beforeEach(() => {

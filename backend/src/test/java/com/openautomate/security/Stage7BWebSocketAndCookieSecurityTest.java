@@ -241,4 +241,28 @@ class Stage7BWebSocketAndCookieSecurityTest {
         assertFalse(devPolicy.buildCsrfCookie("dev-tok").toString().contains("Secure"));
         assertTrue(devPolicy.buildCsrfCookie("dev-tok").toString().contains("SameSite=Lax"));
     }
+
+    @Test
+    void websocketHandshakeResolvesPrincipalFromHttpSessionWhenRequestPrincipalIsNull() {
+        MockHttpServletRequest servletReq = new MockHttpServletRequest();
+        org.springframework.security.core.context.SecurityContext secCtx =
+                org.springframework.security.core.context.SecurityContextHolder.createEmptyContext();
+        UsernamePasswordAuthenticationToken auth = new UsernamePasswordAuthenticationToken(
+                "admin-user", null, List.of(new SimpleGrantedAuthority("ROLE_ADMIN")));
+        secCtx.setAuthentication(auth);
+        servletReq.getSession(true).setAttribute(
+                org.springframework.security.web.context.HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY,
+                secCtx);
+
+        org.springframework.http.server.ServletServerHttpRequest serverReq =
+                new org.springframework.http.server.ServletServerHttpRequest(servletReq);
+
+        java.security.Principal resolved = com.openautomate.config.WebSocketConfig.resolveHandshakePrincipal(serverReq);
+        assertSame(auth, resolved);
+
+        // Unauthenticated request without session returns null
+        org.springframework.http.server.ServletServerHttpRequest anonReq =
+                new org.springframework.http.server.ServletServerHttpRequest(new MockHttpServletRequest());
+        assertNull(com.openautomate.config.WebSocketConfig.resolveHandshakePrincipal(anonReq));
+    }
 }

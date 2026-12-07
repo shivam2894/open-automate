@@ -198,7 +198,6 @@ export const TestCaseListSection: React.FC<TestCaseListSectionProps> = ({ projec
             onClick={() => setIsSettingsOpen(true)}
             className={ds.button.secondary}
             title="Configure Execution & Evidence Settings"
-            aria-label="Execution Settings"
           >
             <Settings className="w-3.5 h-3.5 text-muted-foreground" />
             <span>Execution Settings</span>
@@ -262,8 +261,12 @@ export const TestCaseListSection: React.FC<TestCaseListSectionProps> = ({ projec
 
           {allTags.length > 0 && (
             <div className="flex items-center gap-1.5 bg-background/80 border border-border/80 rounded-lg px-2.5 py-1 shadow-[inset_0_1px_0_var(--inner-hi)]">
-              <Filter className="w-3.5 h-3.5 text-muted-foreground" />
+              <Filter className="w-3.5 h-3.5 text-muted-foreground" aria-hidden="true" />
+              <label htmlFor="test-case-tag-filter" className="text-[11px] font-medium text-muted-foreground whitespace-nowrap">
+                Tag
+              </label>
               <select
+                id="test-case-tag-filter"
                 value={selectedTag}
                 onChange={(e) => setSelectedTag(e.target.value)}
                 className="bg-transparent text-xs text-foreground focus:outline-none font-medium cursor-pointer"

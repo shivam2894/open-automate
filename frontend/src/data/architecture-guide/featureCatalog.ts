@@ -278,10 +278,11 @@ export const FEATURE_CATALOG: readonly FeatureCatalogEntry[] = [
         id: 'ta-ui',
         layer: 'ui',
         layerLabel: 'User Interface',
-        title: 'TestCaseEditor & TestNodeTreeEditor',
-        description: 'Interactive tree editor with specialized cards for conditionals, loops, try/catch, wait, and component calls.',
+        title: 'TestCaseEditor, ComponentLibrarySection & TestNodeTreeEditor',
+        description: 'Interactive tree editor with specialized cards for actions, conditionals, loops, try/catch, wait, and component calls in both test cases and reusable FlowComponents (accessible via the Components sidebar item in AppLayout).',
         sourceRefs: [
           { path: 'frontend/src/components/tests/TestCaseEditor.tsx', symbol: 'TestCaseEditor', commitSha: STAGE_0_BASELINE_SHA, referenceType: 'component' },
+          { path: 'frontend/src/components/tests/ComponentLibrarySection.tsx', symbol: 'ComponentLibrarySection', commitSha: STAGE_0_BASELINE_SHA, referenceType: 'component' },
           { path: 'frontend/src/components/tests/TestNodeTreeEditor.tsx', symbol: 'TestNodeTreeEditor', commitSha: STAGE_0_BASELINE_SHA, referenceType: 'component' },
         ],
         evidenceStatus: 'verified',

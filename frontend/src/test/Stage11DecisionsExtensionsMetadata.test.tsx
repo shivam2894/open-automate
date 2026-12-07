@@ -43,44 +43,48 @@ const buildValidInput = () => ({
 });
 
 describe('Stage 11B — Metadata Architecture, Catalogs & Validation', () => {
-  it('validates canonical ADR, glossary, 10-playbook, and impact-edge catalogs with zero errors', () => {
+  it('validates canonical ADR, glossary, 10-playbook, and impact-edge catalogs with zero errors and zero stale counters', () => {
     const res = validateStage11Metadata(buildValidInput());
     expect(res.valid).toBe(true);
     expect(res.errors).toEqual([]);
     expect(res.counts.adrs).toBe(ADR_CATALOG.length);
-    expect(res.counts.duplicateAdrNumbers).toBe(2); // ADR-30 and ADR-31
-    expect(res.counts.unknownRationaleAdrs).toBeGreaterThanOrEqual(3);
-    expect(res.counts.supersededAdrs).toBe(4); // ADR-02, ADR-06, ADR-10, ADR-33
+    expect(res.counts.verifiedImplementedAdrs).toBe(ADR_CATALOG.length);
+    expect(res.counts.duplicateAdrNumbers).toBe(0);
+    expect(res.counts.unknownRationaleAdrs).toBe(0);
+    expect(res.counts.supersededAdrs).toBe(0);
+    expect(res.counts.partiallyImplementedAdrs).toBe(0);
+    expect(res.counts.notVerifiedAdrs).toBe(0);
     expect(res.counts.playbooks).toBe(10);
     expect(res.counts.glossaryTerms).toBe(GLOSSARY_TERMS.length);
   });
 
-  it('preserves duplicate historical ADR-30/ADR-31 numbers with unique catalog IDs and rejects missing duplicate warnings', () => {
-    const adr30s = ADR_CATALOG.filter((a) => a.adrNumber === 'ADR-30');
-    expect(adr30s).toHaveLength(2);
-    expect(new Set(adr30s.map((a) => a.id)).size).toBe(2);
+  it('enforces unique ADR numbers and rejects duplicate adrNumber collisions', () => {
+    const numbered = ADR_CATALOG.filter((a) => a.adrNumber !== null).map((a) => a.adrNumber);
+    expect(new Set(numbered).size).toBe(numbered.length);
+    expect(ADR_CATALOG.some((a) => a.id === 'adr-039-incident-lifecycle' && a.adrNumber === 'ADR-39')).toBe(true);
+    expect(ADR_CATALOG.some((a) => a.id === 'adr-040-telemetry-batching' && a.adrNumber === 'ADR-40')).toBe(true);
 
     const base = buildValidInput();
     const badAdrs = ADR_CATALOG.map((a) =>
-      a.id === 'adr-030-incident-lifecycle' ? { ...a, duplicateNumberWarning: '' } : a
+      a.id === 'adr-039-incident-lifecycle' ? { ...a, adrNumber: 'ADR-30' } : a
     );
     const res = validateStage11Metadata({ ...base, adrs: badAdrs });
     expect(res.valid).toBe(false);
-    expect(res.errors.some((e) => e.includes('duplicateNumberWarning'))).toBe(true);
+    expect(res.errors.some((e) => e.includes("duplicate adrNumber 'ADR-30'"))).toBe(true);
   });
 
   it('separates rationaleKnown from codeReconciliationStatus and rejects fabricated rationale placeholders', () => {
     const adr06 = ADR_CATALOG.find((a) => a.id === 'adr-006-outbound-worker-comm');
     const adr09 = ADR_CATALOG.find((a) => a.id === 'adr-009-clean-start-schema');
-    expect(adr06?.codeReconciliationStatus).toBe('superseded-in-code');
-    expect(adr06?.rationaleKnown).toBe(false);
+    expect(adr06?.codeReconciliationStatus).toBe('verified-implemented');
+    expect(adr06?.rationaleKnown).toBe(true);
     expect(adr09?.codeReconciliationStatus).toBe('verified-implemented');
-    expect(adr09?.rationaleKnown).toBe(false);
+    expect(adr09?.rationaleKnown).toBe(true);
 
     const base = buildValidInput();
     const badAdrs = ADR_CATALOG.map((a) =>
       a.id === 'adr-006-outbound-worker-comm'
-        ? { ...a, rationaleSummary: 'Chosen for performance.' }
+        ? { ...a, rationaleKnown: false, rationaleSummary: 'Chosen for performance.' }
         : a
     );
     const res = validateStage11Metadata({ ...base, adrs: badAdrs });
@@ -178,7 +182,7 @@ describe('Stage 11B — Metadata Architecture, Catalogs & Validation', () => {
               command: 'mvn test',
             },
           ],
-          sourceFiles: [{ path: '/etc/passwd', symbol: 'bad', lineRange: { start: 0, end: -1 }, referenceType: 'config' }],
+          sourceFiles: [{ path: '/etc/passwd', symbol: 'bad', lineRange: { start: 0, end: -1 }, commitSha: '064a482b3ecb4e5747abe5ffa7361c6dae614600', referenceType: 'config' }],
         },
         ...EXTENSION_PLAYBOOKS.slice(1),
       ],

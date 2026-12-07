@@ -4469,6 +4469,33 @@ export const DATABASE_TABLES: readonly DatabaseTable[] = [
         "isPrimaryKey": false,
         "isForeignKey": false,
         "isUnique": false
+      },
+      {
+        "name": "local_reference_path",
+        "dataType": "VARCHAR(1024)",
+        "nullable": true,
+        "defaultValue": null,
+        "isPrimaryKey": false,
+        "isForeignKey": false,
+        "isUnique": false
+      },
+      {
+        "name": "deleted_at",
+        "dataType": "TIMESTAMPTZ",
+        "nullable": true,
+        "defaultValue": null,
+        "isPrimaryKey": false,
+        "isForeignKey": false,
+        "isUnique": false
+      },
+      {
+        "name": "deletion_reason",
+        "dataType": "VARCHAR(64)",
+        "nullable": true,
+        "defaultValue": null,
+        "isPrimaryKey": false,
+        "isForeignKey": false,
+        "isUnique": false
       }
     ],
     "constraints": [
@@ -4487,6 +4514,13 @@ export const DATABASE_TABLES: readonly DatabaseTable[] = [
         "unique": false,
         "method": "btree",
         "partialCondition": "invocation_id IS NOT NULL"
+      },
+      {
+        "name": "idx_execution_artifacts_video_retention",
+        "columns": "artifact_type, captured_at",
+        "unique": false,
+        "method": "btree",
+        "partialCondition": "artifact_type = 'VIDEO' AND deleted_at IS NULL"
       }
     ],
     "relatedStage4Sub": "database",

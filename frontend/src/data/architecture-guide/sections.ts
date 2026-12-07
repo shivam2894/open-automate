@@ -242,4 +242,16 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
     sortOrder: 16,
     plannedCapabilities: ['Load Test Inventory', 'Metrics & Dashboards', 'Scalability & Unknowns'],
   },
+  {
+    id: 'frontend-architecture-explorer',
+    title: 'Frontend Architecture & Engineering',
+    description:
+      'Complete React 18 + TypeScript + Vite SPA guide: 25 route elements (20 concrete paths, 18 page files), auth/CSRF & API client, 5-tier state model, STOMP/SSE/polling resilience, 5 diagrams, 12 findings, and 16 developer workflows.',
+    category: 'engineering',
+    learningLevel: 'understand',
+    status: 'available',
+    icon: 'layers',
+    sortOrder: 17,
+    plannedCapabilities: ['5 Interactive Diagrams', '16 Developer Workflows', 'State, Auth & Realtime'],
+  },
 ] as const;

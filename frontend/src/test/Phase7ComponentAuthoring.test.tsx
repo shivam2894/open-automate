@@ -1,4 +1,3 @@
-import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { ComponentLibrarySection } from '../components/tests/ComponentLibrarySection';
@@ -25,6 +24,7 @@ vi.mock('../api/client', () => ({
 
 const sampleComponents: FlowComponent[] = [
   {
+    schemaVersion: '1.0',
     id: 'comp-login',
     name: 'Login Flow',
     description: 'Reusable login sequence',
@@ -53,8 +53,13 @@ describe('Phase 7 Reusable Components UI', () => {
     vi.clearAllMocks();
     vi.mocked(api.listComponents).mockResolvedValue(sampleComponents);
     vi.mocked(api.createComponent).mockImplementation(async (_projectId, payload) => ({
-      ...payload,
+      schemaVersion: payload.schemaVersion || '1.0',
       id: payload.id || 'comp-new',
+      name: payload.name || 'New Component',
+      description: payload.description,
+      inputParameters: payload.inputParameters || [],
+      outputParameters: payload.outputParameters || [],
+      nodes: payload.nodes || [],
     }));
   });
 
@@ -68,12 +73,24 @@ describe('Phase 7 Reusable Components UI', () => {
     fireEvent.change(screen.getByLabelText('Component Name'), {
       target: { value: 'Checkout Helper' },
     });
+    fireEvent.click(screen.getByRole('button', { name: /Add Step/i }));
+    fireEvent.change(screen.getByPlaceholderText('Step name'), {
+      target: { value: 'Click Checkout' },
+    });
     fireEvent.click(screen.getByRole('button', { name: /Save Component/i }));
 
     await waitFor(() => {
       expect(api.createComponent).toHaveBeenCalledWith(
         'proj-1',
-        expect.objectContaining({ name: 'Checkout Helper' })
+        expect.objectContaining({
+          name: 'Checkout Helper',
+          nodes: [
+            expect.objectContaining({
+              nodeType: 'ACTION',
+              name: 'Click Checkout',
+            }),
+          ],
+        })
       );
     });
   });
@@ -138,10 +155,9 @@ describe('Phase 7 Reusable Components UI', () => {
         invocationId: 'inv-call-1',
         authoredNodeId: 'call-1',
         nodeType: 'CALL_COMPONENT',
-        stepNumber: 1,
+        stepIndex: 1,
         stepId: 'call-1',
         stepName: 'Login Component',
-        action: 'CALL_COMPONENT',
         status: 'PASSED',
         durationMs: 25,
         executionSeq: 1,
@@ -151,7 +167,7 @@ describe('Phase 7 Reusable Components UI', () => {
         parentInvocationId: 'inv-call-1',
         authoredNodeId: 'c-step-1',
         nodeType: 'ACTION',
-        stepNumber: 2,
+        stepIndex: 2,
         stepId: 'c-step-1',
         stepName: 'Type username',
         action: 'SET_TEXT',
