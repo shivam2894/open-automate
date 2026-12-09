@@ -16,7 +16,8 @@ import {
   Radio,
   Settings,
 } from 'lucide-react';
-import { api, ApiClientError } from '../../api/client';
+import { api } from '../../api/client';
+import { getUserFriendlyError } from '../../utils/errorHandler';
 import { TestCaseSummary, TestCase } from '../../types';
 import { TestCaseEditor } from './TestCaseEditor';
 import { ConfirmModal } from '../common/ConfirmModal';
@@ -73,8 +74,10 @@ export const TestCaseListSection: React.FC<TestCaseListSectionProps> = ({ projec
       const payload = toExecutionRequestPayload(active, { headless: true });
       const res = await api.startExecution(projectId, tc.id, payload);
       setActiveExecutionId(res.executionId);
-    } catch (err: any) {
-      setExecutionErrorMessage(err.message || `Failed to execute ${tc.name}`);
+    } catch (err: unknown) {
+      setExecutionErrorMessage(
+        getUserFriendlyError(err, `Unable to execute test case "${tc.name}". Please try again.`, 'TestCaseListSection.executeTestCase'),
+      );
     } finally {
       setIsExecutingId(null);
     }
@@ -87,13 +90,9 @@ export const TestCaseListSection: React.FC<TestCaseListSectionProps> = ({ projec
       const data = await api.listTestCases(projectId);
       setTestCases(data);
     } catch (err: unknown) {
-      if (err instanceof ApiClientError) {
-        setErrorMessage(err.message);
-      } else if (err instanceof Error) {
-        setErrorMessage(err.message);
-      } else {
-        setErrorMessage('Failed to load test cases');
-      }
+      setErrorMessage(
+        getUserFriendlyError(err, 'Unable to load test cases. Please try again.', 'TestCaseListSection.loadTestCases'),
+      );
     } finally {
       setIsLoading(false);
     }
@@ -138,8 +137,9 @@ export const TestCaseListSection: React.FC<TestCaseListSectionProps> = ({ projec
       setTestCases((prev) => prev.filter((tc) => tc.id !== testCaseToDelete.id));
       setTestCaseToDelete(null);
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Failed to delete test case';
-      setErrorMessage(msg);
+      setErrorMessage(
+        getUserFriendlyError(err, 'Unable to delete test case. Please try again.', 'TestCaseListSection.deleteTestCase'),
+      );
     } finally {
       setIsDeleting(false);
     }
@@ -152,8 +152,9 @@ export const TestCaseListSection: React.FC<TestCaseListSectionProps> = ({ projec
       await fetchTestCases();
       setEditingTestCaseId(duplicated.id);
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Failed to duplicate test case';
-      setErrorMessage(msg);
+      setErrorMessage(
+        getUserFriendlyError(err, 'Unable to duplicate test case. Please try again.', 'TestCaseListSection.duplicateTestCase'),
+      );
     } finally {
       setIsDuplicating(false);
     }

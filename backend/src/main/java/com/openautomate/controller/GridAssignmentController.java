@@ -451,7 +451,7 @@ public class GridAssignmentController {
             if ("FILE_NOT_FOUND".equals(rse.getSecurityReason())) {
                 throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Project resource not found: " + resourcePath);
             }
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Access denied: " + rse.getMessage());
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "You do not have permission to access this resource.", rse);
         }
 
         Resource resource = new FileSystemResource(validatedFile);

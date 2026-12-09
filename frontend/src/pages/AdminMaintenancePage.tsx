@@ -16,7 +16,8 @@ import {
   Clock,
   User,
 } from 'lucide-react';
-import { api, ApiClientError } from '../api/client';
+import { api } from '../api/client';
+import { getUserFriendlyError } from '../utils/errorHandler';
 import {
   OrphanedDirectoryInfo,
   QuarantinedDirectoryInfo,
@@ -64,11 +65,9 @@ export const AdminMaintenancePage: React.FC = () => {
       const data = await api.listQuarantinedDirectories(page, pageSize);
       setQuarantinedPage(data);
     } catch (err: unknown) {
-      if (err instanceof ApiClientError) {
-        setErrorMessage(err.message);
-      } else {
-        setErrorMessage('Failed to load quarantined directory inventory.');
-      }
+      setErrorMessage(
+        getUserFriendlyError(err, 'Unable to load quarantined directory inventory. Please try again.', 'AdminMaintenancePage.fetchQuarantined'),
+      );
     } finally {
       setIsQuarantineLoading(false);
     }
@@ -81,11 +80,9 @@ export const AdminMaintenancePage: React.FC = () => {
       const data = await api.listOrphanedDirectories();
       setOrphans(data);
     } catch (err: unknown) {
-      if (err instanceof ApiClientError) {
-        setErrorMessage(err.message);
-      } else {
-        setErrorMessage('Failed to scan orphaned directories.');
-      }
+      setErrorMessage(
+        getUserFriendlyError(err, 'Unable to scan orphaned directories. Please try again.', 'AdminMaintenancePage.fetchOrphans'),
+      );
     } finally {
       setIsOrphansLoading(false);
     }
@@ -114,11 +111,9 @@ export const AdminMaintenancePage: React.FC = () => {
       fetchQuarantined(0);
       setQuarantinePageNum(0);
     } catch (err: unknown) {
-      if (err instanceof ApiClientError) {
-        setErrorMessage(err.message);
-      } else {
-        setErrorMessage(`Failed to quarantine directory '${dirName}'.`);
-      }
+      setErrorMessage(
+        getUserFriendlyError(err, `Unable to quarantine directory '${dirName}'. Please try again.`, 'AdminMaintenancePage.quarantineOrphan'),
+      );
     } finally {
       setQuarantiningDir(null);
     }
@@ -148,11 +143,9 @@ export const AdminMaintenancePage: React.FC = () => {
       closePurgeModal();
       fetchQuarantined(quarantinePageNum);
     } catch (err: unknown) {
-      if (err instanceof ApiClientError) {
-        setPurgeError(err.message);
-      } else {
-        setPurgeError('An unexpected error occurred while executing permanent purge.');
-      }
+      setPurgeError(
+        getUserFriendlyError(err, 'Unable to execute permanent purge. Please try again.', 'AdminMaintenancePage.purgeQuarantine'),
+      );
     } finally {
       setIsPurging(false);
     }

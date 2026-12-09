@@ -10,6 +10,7 @@ import {
   Check,
 } from 'lucide-react';
 import { api, ApiClientError } from '../../api/client';
+import { getUserFriendlyError, logUserError } from '../../utils/errorHandler';
 import {
   TestObject,
   TestObjectLocator,
@@ -283,8 +284,12 @@ export const ObjectModal: React.FC<ObjectModalProps> = ({
           if (fa.expectedUrlPattern && fa.expectedUrlPattern.trim()) {
             try {
               new RegExp(fa.expectedUrlPattern.trim());
-            } catch (err: any) {
-              errors[`frame_${fIdx}_url`] = `Invalid regex pattern: ${err.message}`;
+            } catch (err: unknown) {
+              errors[`frame_${fIdx}_url`] = logUserError(
+                'Invalid regular expression pattern. Please check the URL pattern syntax.',
+                err,
+                'ObjectModal.validateFrameUrlRegex',
+              );
             }
           }
         });
@@ -344,15 +349,11 @@ export const ObjectModal: React.FC<ObjectModalProps> = ({
       onSaved(saved);
       onClose();
     } catch (err: unknown) {
-      if (err instanceof ApiClientError) {
-        setErrorMessage(err.message);
-        if (err.apiError?.validationErrors) {
-          setFieldErrors(err.apiError.validationErrors);
-        }
-      } else if (err instanceof Error) {
-        setErrorMessage(err.message);
-      } else {
-        setErrorMessage('Failed to save test object');
+      setErrorMessage(
+        getUserFriendlyError(err, 'Unable to save test object. Please check the fields and try again.', 'ObjectModal.saveObject'),
+      );
+      if (err instanceof ApiClientError && err.apiError?.validationErrors) {
+        setFieldErrors(err.apiError.validationErrors);
       }
     } finally {
       setIsSubmitting(false);

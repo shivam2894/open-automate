@@ -13,7 +13,8 @@ import {
   Layers,
   Download,
 } from 'lucide-react';
-import { api, ApiClientError } from '../api/client';
+import { api } from '../api/client';
+import { getUserFriendlyError } from '../utils/errorHandler';
 import { isAbortError, withAbortSignal } from '../utils/abort';
 import { ProjectSummary } from '../types';
 import { CreateProjectModal } from '../components/projects/CreateProjectModal';
@@ -68,13 +69,13 @@ export const ProjectsListPage: React.FC = () => {
       setProjects(data);
     } catch (err: unknown) {
       if (controller.signal.aborted || isAbortError(err)) return;
-      if (err instanceof ApiClientError) {
-        setErrorMessage(err.message);
-      } else if (err instanceof Error) {
-        setErrorMessage(err.message);
-      } else {
-        setErrorMessage('Failed to connect to OpenAutomate backend service');
-      }
+      setErrorMessage(
+        getUserFriendlyError(
+          err,
+          'Unable to load your projects. Please try again.',
+          'ProjectsListPage.fetchProjects',
+        ),
+      );
     } finally {
       if (!controller.signal.aborted) {
         setIsLoading(false);

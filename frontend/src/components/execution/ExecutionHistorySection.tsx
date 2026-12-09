@@ -10,6 +10,7 @@ import {
   Cpu,
 } from 'lucide-react';
 import { api } from '../../api/client';
+import { getUserFriendlyError } from '../../utils/errorHandler';
 import { ExecutionSummary } from '../../types';
 import { ExecutionResultsModal } from './ExecutionResultsModal';
 import { ExpandableErrorMessage } from '../common/ExpandableErrorMessage';
@@ -32,8 +33,10 @@ export const ExecutionHistorySection: React.FC<ExecutionHistorySectionProps> = (
     try {
       const list = await api.listExecutions(projectId);
       setExecutions(list);
-    } catch (err: any) {
-      setErrorMessage(err.message || 'Failed to load execution history');
+    } catch (err: unknown) {
+      setErrorMessage(
+        getUserFriendlyError(err, 'Unable to load execution history. Please try again.', 'ExecutionHistorySection.loadHistory'),
+      );
     } finally {
       setIsLoading(false);
     }

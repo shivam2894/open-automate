@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { isAbortError, withAbortSignal } from '../../utils/abort';
+import { getUserFriendlyError } from '../../utils/errorHandler';
 import {
   Layers,
   RefreshCw,
@@ -98,11 +99,7 @@ export const GridQueuePage: React.FC = () => {
         setQueueItems(data);
       } catch (err: unknown) {
         if (controller.signal.aborted || isAbortError(err)) return;
-        if (err instanceof Error) {
-          setErrorMessage(err.message);
-        } else {
-          setErrorMessage('Failed to load dispatch queue');
-        }
+        setErrorMessage(getUserFriendlyError(err, 'Unable to load dispatch queue. Please try again.', 'GridQueuePage.fetchQueue'));
       } finally {
         if (!controller.signal.aborted) {
           setIsLoading(false);
@@ -171,7 +168,7 @@ export const GridQueuePage: React.FC = () => {
       setQueueItems((prev) => prev.filter((q) => q.executionId !== execId));
       setItemToCancel(null);
     } catch (err: unknown) {
-      setErrorMessage(err instanceof Error ? err.message : 'Failed to cancel queued execution');
+      setErrorMessage(getUserFriendlyError(err, 'Unable to cancel queued execution. Please try again.', 'GridQueuePage.cancelQueued'));
     } finally {
       setCancellingId(null);
     }

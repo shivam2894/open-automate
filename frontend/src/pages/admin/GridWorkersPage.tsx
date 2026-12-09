@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { isAbortError, withAbortSignal } from '../../utils/abort';
+import { getUserFriendlyError } from '../../utils/errorHandler';
 import {
   Cpu,
   Server,
@@ -66,11 +67,7 @@ export const GridWorkersPage: React.FC = () => {
         }
       } catch (err: unknown) {
         if (controller.signal.aborted || isAbortError(err)) return;
-        if (err instanceof Error) {
-          setErrorMessage(err.message);
-        } else {
-          setErrorMessage('Failed to load grid workers');
-        }
+        setErrorMessage(getUserFriendlyError(err, 'Unable to load grid workers. Please try again.', 'GridWorkersPage.fetchWorkers'));
       } finally {
         if (!controller.signal.aborted) {
           setIsLoading(false);
@@ -151,7 +148,7 @@ export const GridWorkersPage: React.FC = () => {
       setWorkers((prev) => prev.map((w) => (w.workerId === workerId ? updated : w)));
       if (selectedWorker?.workerId === workerId) setSelectedWorker(updated);
     } catch (err: unknown) {
-      setErrorMessage(err instanceof Error ? err.message : 'Failed to drain worker');
+      setErrorMessage(getUserFriendlyError(err, 'Unable to drain worker. Please try again.', 'GridWorkersPage.drainWorker'));
     } finally {
       setActionInProgress(null);
     }
@@ -167,7 +164,7 @@ export const GridWorkersPage: React.FC = () => {
       setWorkers((prev) => prev.map((w) => (w.workerId === workerId ? updated : w)));
       if (selectedWorker?.workerId === workerId) setSelectedWorker(updated);
     } catch (err: unknown) {
-      setErrorMessage(err instanceof Error ? err.message : 'Failed to resume worker');
+      setErrorMessage(getUserFriendlyError(err, 'Unable to resume worker. Please try again.', 'GridWorkersPage.resumeWorker'));
     } finally {
       setActionInProgress(null);
     }
@@ -192,7 +189,7 @@ export const GridWorkersPage: React.FC = () => {
       }
       setWorkerToTerminate(null);
     } catch (err: unknown) {
-      setErrorMessage(err instanceof Error ? err.message : 'Failed to terminate worker');
+      setErrorMessage(getUserFriendlyError(err, 'Unable to terminate worker. Please try again.', 'GridWorkersPage.terminateWorker'));
     } finally {
       setActionInProgress(null);
     }

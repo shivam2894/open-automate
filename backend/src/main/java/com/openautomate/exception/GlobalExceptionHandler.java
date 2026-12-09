@@ -12,12 +12,78 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 import java.time.Instant;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.regex.Pattern;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
     private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
+
+    private static final List<Pattern> RAW_TECHNICAL_PATTERNS = List.of(
+            Pattern.compile("<!doctype|<html[\\s>]|<head[\\s>]|<body[\\s>]", Pattern.CASE_INSENSITIVE),
+            Pattern.compile("\\b(java|javax|jakarta)\\.[a-z0-9_.]+", Pattern.CASE_INSENSITIVE),
+            Pattern.compile("\\borg\\.(springframework|hibernate|eclipse\\.jgit|postgresql)\\.", Pattern.CASE_INSENSITIVE),
+            Pattern.compile("\\b(sqlexception|sqlstate|jdbc|nullpointerexception|illegalargumentexception|illegalstateexception|dataintegrityviolation|constraintviolation)\\b", Pattern.CASE_INSENSITIVE),
+            Pattern.compile("could not execute statement|nested exception is", Pattern.CASE_INSENSITIVE),
+            Pattern.compile("\\n\\s*at\\s+[a-zA-Z0-9_.$<>]+\\s*\\("),
+            Pattern.compile("(?:/data/|/var/|/tmp/|/Users/|C:\\\\\\\\)")
+    );
+
+    private static boolean isRawTechnicalMessage(String message) {
+        if (message == null || message.isBlank()) {
+            return true;
+        }
+        if (message.length() > 220) {
+            return true;
+        }
+        for (Pattern pattern : RAW_TECHNICAL_PATTERNS) {
+            if (pattern.matcher(message).find()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static String resolveUserMessage(HttpStatus status, String rawMessage, String fallbackUserMessage) {
+        if (status.is5xxServerError()) {
+            return fallbackUserMessage;
+        }
+        if (rawMessage == null || rawMessage.isBlank() || isRawTechnicalMessage(rawMessage)) {
+            return fallbackUserMessage;
+        }
+        return rawMessage.trim();
+    }
+
+    private ResponseEntity<ApiErrorResponse> buildErrorResponse(
+            HttpStatus status,
+            String error,
+            String rawMessage,
+            String fallbackUserMessage,
+            Throwable ex
+    ) {
+        String userMessage = resolveUserMessage(status, rawMessage, fallbackUserMessage);
+        String originalMessage = (rawMessage != null && !rawMessage.isBlank())
+                ? rawMessage
+                : (ex.getMessage() != null ? ex.getMessage() : ex.getClass().getSimpleName());
+
+        if (status.is5xxServerError()) {
+            log.error("[API Error] userMessage=\"{}\" | originalMessage=\"{}\" | status={}",
+                    userMessage, originalMessage, status.value(), ex);
+        } else {
+            log.warn("[API Error] userMessage=\"{}\" | originalMessage=\"{}\" | status={}",
+                    userMessage, originalMessage, status.value());
+        }
+
+        ApiErrorResponse response = new ApiErrorResponse(
+                status.value(),
+                error,
+                userMessage,
+                Instant.now()
+        );
+        return ResponseEntity.status(status).body(response);
+    }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<ApiErrorResponse> handleValidationExceptions(MethodArgumentNotValidException ex) {
@@ -25,12 +91,14 @@ public class GlobalExceptionHandler {
         for (FieldError error : ex.getBindingResult().getFieldErrors()) {
             errors.put(error.getField(), error.getDefaultMessage());
         }
-        log.warn("Request validation failed on {} field(s): {}", errors.size(), errors.keySet());
+        String userMessage = "Request validation failed on one or more fields";
+        log.warn("[API Error] userMessage=\"{}\" | Request validation failed on {} field(s): {}",
+                userMessage, errors.size(), errors.keySet());
 
         ApiErrorResponse response = new ApiErrorResponse(
                 HttpStatus.BAD_REQUEST.value(),
                 "Validation Failed",
-                "Request validation failed on one or more fields",
+                userMessage,
                 Instant.now(),
                 errors
         );
@@ -39,352 +107,332 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler({ProjectValidationException.class, TestObjectValidationException.class, TestCaseValidationException.class, TestSuiteValidationException.class, ScheduleValidationException.class, WebSpyException.class, WebRecorderException.class, InvalidMembershipOperationException.class, SecurityException.class})
     public ResponseEntity<ApiErrorResponse> handleValidationExceptions(RuntimeException ex) {
-        log.warn("Validation rejected: {}", ex.getMessage());
-        ApiErrorResponse response = new ApiErrorResponse(
-                HttpStatus.BAD_REQUEST.value(),
+        return buildErrorResponse(
+                HttpStatus.BAD_REQUEST,
                 "Bad Request",
                 ex.getMessage(),
-                Instant.now()
+                "The request could not be processed due to invalid input.",
+                ex
         );
-        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
     }
 
     @ExceptionHandler(InvalidGitRevisionException.class)
     public ResponseEntity<ApiErrorResponse> handleInvalidGitRevision(InvalidGitRevisionException ex) {
-        log.warn("Invalid Git revision requested: {}", ex.getMessage());
-        ApiErrorResponse response = new ApiErrorResponse(
-                HttpStatus.BAD_REQUEST.value(),
+        return buildErrorResponse(
+                HttpStatus.BAD_REQUEST,
                 "Invalid Git Revision",
                 ex.getMessage(),
-                Instant.now()
+                "The requested Git revision is invalid or not found.",
+                ex
         );
-        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
     }
 
     @ExceptionHandler(org.springframework.web.method.annotation.MethodArgumentTypeMismatchException.class)
     public ResponseEntity<ApiErrorResponse> handleTypeMismatch(org.springframework.web.method.annotation.MethodArgumentTypeMismatchException ex) {
-        log.warn("Parameter type mismatch: {}", ex.getMessage());
-        ApiErrorResponse response = new ApiErrorResponse(
-                HttpStatus.BAD_REQUEST.value(),
+        return buildErrorResponse(
+                HttpStatus.BAD_REQUEST,
                 "Bad Request",
-                "Invalid parameter value for '" + ex.getName() + "': " + ex.getValue(),
-                Instant.now()
+                ex.getMessage(),
+                "One of the request parameters has an invalid format. Please check your input and try again.",
+                ex
         );
-        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
     }
 
     @ExceptionHandler({ProjectNotFoundException.class, TestObjectNotFoundException.class, TestCaseNotFoundException.class, TestSuiteNotFoundException.class, ScheduleNotFoundException.class, ExecutionNotFoundException.class, SuiteExecutionNotFoundException.class, WebSpySessionNotFoundException.class, WebRecorderSessionNotFoundException.class, TraceNotFoundException.class, ExtensionPackageNotFoundException.class, java.util.NoSuchElementException.class})
     public ResponseEntity<ApiErrorResponse> handleNotFoundExceptions(Exception ex) {
-        log.warn("Entity not found: {}", ex.getMessage());
-        ApiErrorResponse response = new ApiErrorResponse(
-                HttpStatus.NOT_FOUND.value(),
+        return buildErrorResponse(
+                HttpStatus.NOT_FOUND,
                 "Not Found",
                 ex.getMessage(),
-                Instant.now()
+                "The requested item could not be found.",
+                ex
         );
-        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(response);
     }
 
     @ExceptionHandler(ExtensionPackageException.class)
     public ResponseEntity<ApiErrorResponse> handleExtensionPackageException(ExtensionPackageException ex) {
-        log.error("Extension package error: {}", ex.getMessage());
-        ApiErrorResponse response = new ApiErrorResponse(
-                HttpStatus.INTERNAL_SERVER_ERROR.value(),
+        return buildErrorResponse(
+                HttpStatus.INTERNAL_SERVER_ERROR,
                 "Internal Server Error",
                 ex.getMessage(),
-                Instant.now()
+                "Unable to prepare the browser extension package. Please try again.",
+                ex
         );
-        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(response);
     }
 
     @ExceptionHandler({ProjectConflictException.class, TestObjectConflictException.class, TestCaseConflictException.class, TestSuiteConflictException.class, SuiteExecutionConflictException.class, OptimisticLockingConflictException.class})
     public ResponseEntity<ApiErrorResponse> handleConflictExceptions(RuntimeException ex) {
-        log.warn("Conflict detected: {}", ex.getMessage());
-        ApiErrorResponse response = new ApiErrorResponse(
-                HttpStatus.CONFLICT.value(),
+        return buildErrorResponse(
+                HttpStatus.CONFLICT,
                 "Conflict",
                 ex.getMessage(),
-                Instant.now()
+                "This operation conflicts with the current state. Please refresh and try again.",
+                ex
         );
-        return ResponseEntity.status(HttpStatus.CONFLICT).body(response);
     }
 
     @ExceptionHandler(CapacityExceededException.class)
     public ResponseEntity<ApiErrorResponse> handleCapacityExceeded(CapacityExceededException ex) {
-        log.warn("Capacity exceeded: {}", ex.getMessage());
-        ApiErrorResponse response = new ApiErrorResponse(
-                HttpStatus.TOO_MANY_REQUESTS.value(),
+        ResponseEntity<ApiErrorResponse> base = buildErrorResponse(
+                HttpStatus.TOO_MANY_REQUESTS,
                 "Capacity Exceeded",
                 ex.getMessage(),
-                Instant.now()
+                "The server is currently at capacity. Please wait a moment and try again.",
+                ex
         );
         return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
                 .header("Retry-After", "30")
-                .body(response);
+                .body(base.getBody());
     }
 
     @ExceptionHandler(UnprocessableEntityException.class)
     public ResponseEntity<ApiErrorResponse> handleUnprocessableEntity(UnprocessableEntityException ex) {
-        log.warn("Unprocessable entity: {}", ex.getMessage());
-        ApiErrorResponse response = new ApiErrorResponse(
-                HttpStatus.UNPROCESSABLE_ENTITY.value(),
+        return buildErrorResponse(
+                HttpStatus.UNPROCESSABLE_ENTITY,
                 "Unprocessable Entity",
                 ex.getMessage(),
-                Instant.now()
+                "The submitted data could not be processed. Please review your inputs and try again.",
+                ex
         );
-        return ResponseEntity.status(HttpStatus.UNPROCESSABLE_ENTITY).body(response);
     }
 
     @ExceptionHandler(PayloadTooLargeException.class)
     public ResponseEntity<ApiErrorResponse> handlePayloadTooLarge(PayloadTooLargeException ex) {
-        log.warn("Payload too large: {}", ex.getMessage());
-        ApiErrorResponse response = new ApiErrorResponse(
-                HttpStatus.PAYLOAD_TOO_LARGE.value(),
+        return buildErrorResponse(
+                HttpStatus.PAYLOAD_TOO_LARGE,
                 "Payload Too Large",
                 ex.getMessage(),
-                Instant.now()
+                "The uploaded file or request exceeds the maximum allowed size.",
+                ex
         );
-        return ResponseEntity.status(HttpStatus.PAYLOAD_TOO_LARGE).body(response);
     }
 
     @ExceptionHandler(UploadTokenExpiredException.class)
     public ResponseEntity<ApiErrorResponse> handleUploadTokenExpired(UploadTokenExpiredException ex) {
-        log.warn("Upload token expired: {}", ex.getMessage());
-        ApiErrorResponse response = new ApiErrorResponse(
-                HttpStatus.FORBIDDEN.value(),
+        return buildErrorResponse(
+                HttpStatus.FORBIDDEN,
                 "Upload Token Expired",
                 ex.getMessage(),
-                Instant.now()
+                "Your upload session has expired. Please start the upload again.",
+                ex
         );
-        return ResponseEntity.status(HttpStatus.FORBIDDEN).body(response);
     }
 
     @ExceptionHandler(GitConflictException.class)
     public ResponseEntity<ApiErrorResponse> handleGitConflictException(GitConflictException ex) {
-        log.warn("Git conflict: {}", ex.getMessage());
-        ApiErrorResponse response = new ApiErrorResponse(
-                HttpStatus.CONFLICT.value(),
+        return buildErrorResponse(
+                HttpStatus.CONFLICT,
                 "Git Conflict",
                 ex.getMessage(),
-                Instant.now()
+                "A Git conflict was detected. Please resolve any uncommitted changes or merge conflicts and try again.",
+                ex
         );
-        return ResponseEntity.status(HttpStatus.CONFLICT).body(response);
     }
 
     @ExceptionHandler(GitOperationException.class)
     public ResponseEntity<ApiErrorResponse> handleGitOperationException(GitOperationException ex) {
-        log.error("Git operation failed: {}", ex.getMessage(), ex);
-        ApiErrorResponse response = new ApiErrorResponse(
-                HttpStatus.INTERNAL_SERVER_ERROR.value(),
+        return buildErrorResponse(
+                HttpStatus.INTERNAL_SERVER_ERROR,
                 "Git Error",
                 ex.getMessage(),
-                Instant.now()
+                "A Git operation failed on the server. Please verify your repository settings and try again.",
+                ex
         );
-        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(response);
     }
 
     @ExceptionHandler(FilesystemOperationException.class)
     public ResponseEntity<ApiErrorResponse> handleFilesystemOperation(FilesystemOperationException ex) {
-        log.error("Filesystem operation failed: {}", ex.getMessage(), ex);
-        ApiErrorResponse response = new ApiErrorResponse(
-                HttpStatus.INTERNAL_SERVER_ERROR.value(),
+        return buildErrorResponse(
+                HttpStatus.INTERNAL_SERVER_ERROR,
                 "Filesystem Error",
                 ex.getMessage(),
-                Instant.now()
+                "A file storage error occurred on the server. Please try again.",
+                ex
         );
-        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(response);
     }
 
     @ExceptionHandler(IllegalArgumentException.class)
     public ResponseEntity<ApiErrorResponse> handleIllegalArgument(IllegalArgumentException ex) {
-        log.warn("Invalid request argument: {}", ex.getMessage());
-        ApiErrorResponse response = new ApiErrorResponse(
-                HttpStatus.BAD_REQUEST.value(),
+        return buildErrorResponse(
+                HttpStatus.BAD_REQUEST,
                 "Bad Request",
                 ex.getMessage(),
-                Instant.now()
+                "Invalid request input. Please check your values and try again.",
+                ex
         );
-        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
     }
 
     @ExceptionHandler(org.springframework.security.authentication.BadCredentialsException.class)
     public ResponseEntity<ApiErrorResponse> handleBadCredentials(org.springframework.security.authentication.BadCredentialsException ex) {
-        log.warn("Authentication failed: {}", ex.getMessage());
-        ApiErrorResponse response = new ApiErrorResponse(
-                HttpStatus.UNAUTHORIZED.value(),
+        return buildErrorResponse(
+                HttpStatus.UNAUTHORIZED,
                 "Unauthorized",
                 ex.getMessage(),
-                Instant.now()
+                "Invalid email or password. Please check your credentials and try again.",
+                ex
         );
-        return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(response);
     }
 
     @ExceptionHandler(org.springframework.security.authentication.LockedException.class)
     public ResponseEntity<ApiErrorResponse> handleAccountLocked(org.springframework.security.authentication.LockedException ex) {
-        log.warn("Account locked: {}", ex.getMessage());
-        ApiErrorResponse response = new ApiErrorResponse(
-                HttpStatus.LOCKED.value(),
+        return buildErrorResponse(
+                HttpStatus.LOCKED,
                 "Locked",
                 ex.getMessage(),
-                Instant.now()
+                "Your account is temporarily locked. Please contact an administrator.",
+                ex
         );
-        return ResponseEntity.status(HttpStatus.LOCKED).body(response);
     }
 
     @ExceptionHandler(org.springframework.security.authentication.DisabledException.class)
     public ResponseEntity<ApiErrorResponse> handleAccountDisabled(org.springframework.security.authentication.DisabledException ex) {
-        log.warn("Account disabled: {}", ex.getMessage());
-        ApiErrorResponse response = new ApiErrorResponse(
-                HttpStatus.FORBIDDEN.value(),
+        return buildErrorResponse(
+                HttpStatus.FORBIDDEN,
                 "Forbidden",
                 ex.getMessage(),
-                Instant.now()
+                "Your account is disabled. Please contact an administrator.",
+                ex
         );
-        return ResponseEntity.status(HttpStatus.FORBIDDEN).body(response);
     }
 
     @ExceptionHandler(org.springframework.security.access.AccessDeniedException.class)
     public ResponseEntity<ApiErrorResponse> handleAccessDenied(org.springframework.security.access.AccessDeniedException ex) {
-        log.warn("Access denied: {}", ex.getMessage());
-        ApiErrorResponse response = new ApiErrorResponse(
-                HttpStatus.FORBIDDEN.value(),
+        return buildErrorResponse(
+                HttpStatus.FORBIDDEN,
                 "Forbidden",
-                ex.getMessage() != null ? ex.getMessage() : "Access is denied",
-                Instant.now()
+                ex.getMessage(),
+                "You do not have permission to perform this action.",
+                ex
         );
-        return ResponseEntity.status(HttpStatus.FORBIDDEN).body(response);
     }
 
     @ExceptionHandler(DatasetNotFoundException.class)
     public ResponseEntity<ApiErrorResponse> handleDatasetNotFound(DatasetNotFoundException ex) {
-        log.warn("Dataset not found: {}", ex.getMessage());
-        ApiErrorResponse response = new ApiErrorResponse(
-                HttpStatus.NOT_FOUND.value(),
+        return buildErrorResponse(
+                HttpStatus.NOT_FOUND,
                 "Dataset Not Found",
                 ex.getMessage(),
-                Instant.now()
+                "The requested dataset could not be found.",
+                ex
         );
-        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(response);
     }
 
     @ExceptionHandler(DatasetConflictException.class)
     public ResponseEntity<ApiErrorResponse> handleDatasetConflict(DatasetConflictException ex) {
-        log.warn("Dataset conflict: {}", ex.getMessage());
-        ApiErrorResponse response = new ApiErrorResponse(
-                HttpStatus.CONFLICT.value(),
+        return buildErrorResponse(
+                HttpStatus.CONFLICT,
                 "Dataset Conflict",
                 ex.getMessage(),
-                Instant.now()
+                "A dataset with this name already exists.",
+                ex
         );
-        return ResponseEntity.status(HttpStatus.CONFLICT).body(response);
     }
 
     @ExceptionHandler(DatasetInUseException.class)
     public ResponseEntity<ApiErrorResponse> handleDatasetInUse(DatasetInUseException ex) {
-        log.warn("Dataset in use: {}", ex.getMessage());
-        ApiErrorResponse response = new ApiErrorResponse(
-                HttpStatus.CONFLICT.value(),
+        return buildErrorResponse(
+                HttpStatus.CONFLICT,
                 "Dataset In Use",
                 ex.getMessage(),
-                Instant.now()
+                "This dataset is currently in use by one or more test cases.",
+                ex
         );
-        return ResponseEntity.status(HttpStatus.CONFLICT).body(response);
     }
 
     @ExceptionHandler(StaleWorkerFencedException.class)
     public ResponseEntity<ApiErrorResponse> handleStaleWorkerFenced(StaleWorkerFencedException ex) {
-        log.warn("Worker fenced: {}", ex.getMessage());
-        ApiErrorResponse response = new ApiErrorResponse(
-                HttpStatus.CONFLICT.value(),
+        return buildErrorResponse(
+                HttpStatus.CONFLICT,
                 "Worker Fenced",
                 ex.getMessage(),
-                Instant.now()
+                "This execution lease is no longer active.",
+                ex
         );
-        return ResponseEntity.status(HttpStatus.CONFLICT).body(response);
     }
 
     @ExceptionHandler(DatabaseClockUnavailableException.class)
     public ResponseEntity<ApiErrorResponse> handleDatabaseClockUnavailable(DatabaseClockUnavailableException ex) {
-        log.error("Authoritative database clock is unavailable: {}", ex.getMessage());
-        ApiErrorResponse response = new ApiErrorResponse(
-                HttpStatus.SERVICE_UNAVAILABLE.value(),
+        return buildErrorResponse(
+                HttpStatus.SERVICE_UNAVAILABLE,
                 "Service Unavailable",
                 ex.getMessage(),
-                Instant.now()
+                "The service is temporarily unavailable. Please try again in a moment.",
+                ex
         );
-        return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).body(response);
     }
 
     @ExceptionHandler(org.springframework.dao.DataIntegrityViolationException.class)
     public ResponseEntity<ApiErrorResponse> handleDataIntegrityViolation(org.springframework.dao.DataIntegrityViolationException ex) {
-        log.warn("Database constraint violation: {}", ex.getMessage());
-        ApiErrorResponse response = new ApiErrorResponse(
-                HttpStatus.CONFLICT.value(),
+        return buildErrorResponse(
+                HttpStatus.CONFLICT,
                 "Conflict",
-                "Database constraint violation: duplicate record or integrity conflict",
-                Instant.now()
+                ex.getMessage(),
+                "This action conflicts with an existing record. Please check for duplicates and try again.",
+                ex
         );
-        return ResponseEntity.status(HttpStatus.CONFLICT).body(response);
     }
 
     @ExceptionHandler(org.springframework.web.server.ResponseStatusException.class)
     public ResponseEntity<ApiErrorResponse> handleResponseStatusException(org.springframework.web.server.ResponseStatusException ex) {
-        log.warn("Response status exception: {}", ex.getReason());
-        ApiErrorResponse response = new ApiErrorResponse(
-                ex.getStatusCode().value(),
+        HttpStatus status = HttpStatus.resolve(ex.getStatusCode().value());
+        if (status == null) {
+            status = HttpStatus.INTERNAL_SERVER_ERROR;
+        }
+        String raw = ex.getReason() != null ? ex.getReason() : ex.getMessage();
+        String fallback = status.is5xxServerError()
+                ? "An unexpected error occurred on the server. Please try again."
+                : "The request could not be completed. Please check your input and try again.";
+        return buildErrorResponse(
+                status,
                 ex.getStatusCode().toString(),
-                ex.getReason() != null ? ex.getReason() : ex.getMessage(),
-                Instant.now()
+                raw,
+                fallback,
+                ex
         );
-        return ResponseEntity.status(ex.getStatusCode()).body(response);
     }
 
     @ExceptionHandler(DatasetValidationException.class)
     public ResponseEntity<ApiErrorResponse> handleDatasetValidation(DatasetValidationException ex) {
-        log.warn("Dataset validation error: {}", ex.getMessage());
-        ApiErrorResponse response = new ApiErrorResponse(
-                HttpStatus.BAD_REQUEST.value(),
+        return buildErrorResponse(
+                HttpStatus.BAD_REQUEST,
                 "Dataset Validation Error",
                 ex.getMessage(),
-                Instant.now()
+                "The dataset could not be validated. Please check the file format and contents.",
+                ex
         );
-        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
     }
 
     @ExceptionHandler(org.springframework.web.multipart.MaxUploadSizeExceededException.class)
     public ResponseEntity<ApiErrorResponse> handleMaxUploadSizeExceeded(org.springframework.web.multipart.MaxUploadSizeExceededException ex) {
-        log.warn("Max upload size exceeded: {}", ex.getMessage());
-        ApiErrorResponse response = new ApiErrorResponse(
-                HttpStatus.PAYLOAD_TOO_LARGE.value(),
+        return buildErrorResponse(
+                HttpStatus.PAYLOAD_TOO_LARGE,
                 "Payload Too Large",
-                "Uploaded file exceeds maximum allowed size",
-                Instant.now()
+                ex.getMessage(),
+                "Uploaded file exceeds the maximum allowed size.",
+                ex
         );
-        return ResponseEntity.status(HttpStatus.PAYLOAD_TOO_LARGE).body(response);
     }
 
     @ExceptionHandler(org.springframework.web.servlet.resource.NoResourceFoundException.class)
     public ResponseEntity<ApiErrorResponse> handleNoResourceFound(org.springframework.web.servlet.resource.NoResourceFoundException ex) {
-        log.warn("Resource not found: {}", ex.getMessage());
-        ApiErrorResponse response = new ApiErrorResponse(
-                HttpStatus.NOT_FOUND.value(),
+        return buildErrorResponse(
+                HttpStatus.NOT_FOUND,
                 "Not Found",
-                "The requested resource was not found on this server",
-                Instant.now()
+                ex.getMessage(),
+                "The requested resource was not found on this server.",
+                ex
         );
-        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(response);
     }
 
     @ExceptionHandler(org.springframework.web.HttpRequestMethodNotSupportedException.class)
     public ResponseEntity<ApiErrorResponse> handleMethodNotSupported(org.springframework.web.HttpRequestMethodNotSupportedException ex) {
-        log.warn("HTTP method not supported: {}", ex.getMessage());
-        ApiErrorResponse response = new ApiErrorResponse(
-                HttpStatus.METHOD_NOT_ALLOWED.value(),
+        return buildErrorResponse(
+                HttpStatus.METHOD_NOT_ALLOWED,
                 "Method Not Allowed",
                 ex.getMessage(),
-                Instant.now()
+                "This action is not supported for the requested endpoint.",
+                ex
         );
-        return ResponseEntity.status(HttpStatus.METHOD_NOT_ALLOWED).body(response);
     }
 
     @ExceptionHandler(org.springframework.web.context.request.async.AsyncRequestNotUsableException.class)
@@ -395,13 +443,12 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ApiErrorResponse> handleGenericException(Exception ex) {
-        log.error("Unhandled server error", ex);
-        ApiErrorResponse response = new ApiErrorResponse(
-                HttpStatus.INTERNAL_SERVER_ERROR.value(),
+        return buildErrorResponse(
+                HttpStatus.INTERNAL_SERVER_ERROR,
                 "Internal Server Error",
-                "An unexpected internal error occurred while processing the request",
-                Instant.now()
+                ex.getMessage(),
+                "An unexpected internal error occurred while processing the request.",
+                ex
         );
-        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(response);
     }
 }

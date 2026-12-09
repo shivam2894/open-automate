@@ -13,6 +13,7 @@ import {
 import { motion, AnimatePresence } from 'motion/react';
 import { SystemTelemetryResponse, ManualGcResult } from '../../../types/metrics';
 import { api } from '../../../api/client';
+import { getUserFriendlyError } from '../../../utils/errorHandler';
 import { TimeseriesChart } from './TimeseriesChart';
 import { AnimatedRadialGauge } from './AnimatedRadialGauge';
 
@@ -45,8 +46,8 @@ export const JvmComputeTab: React.FC<JvmComputeTabProps> = ({
       const result = await api.triggerGarbageCollection();
       setGcResult(result);
       onRefreshTelemetry();
-    } catch (err: any) {
-      setGcError(err.message || 'Failed to trigger garbage collection');
+    } catch (err: unknown) {
+      setGcError(getUserFriendlyError(err, 'Unable to trigger garbage collection. Please try again.', 'JvmComputeTab.triggerGc'));
     } finally {
       setIsTriggeringGc(false);
     }

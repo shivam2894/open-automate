@@ -20,7 +20,8 @@ import {
   Users,
   Clock,
 } from 'lucide-react';
-import { api, ApiClientError } from '../../api/client';
+import { api } from '../../api/client';
+import { getUserFriendlyError } from '../../utils/errorHandler';
 import { TestSuite, SuiteExecutionResult } from '../../types';
 import { TestSuiteEditorModal } from './TestSuiteEditorModal';
 import { SuiteExecutionModal } from './SuiteExecutionModal';
@@ -92,12 +93,10 @@ export const TestSuiteListSection: React.FC<TestSuiteListSectionProps> = ({ proj
       ]);
       setSuites(suitesData);
       setExecutions(execsData);
-    } catch (err: any) {
-      if (err instanceof ApiClientError) {
-        setErrorMessage(err.message);
-      } else {
-        setErrorMessage(err.message || 'Failed to load test suites');
-      }
+    } catch (err: unknown) {
+      setErrorMessage(
+        getUserFriendlyError(err, 'Unable to load test suites. Please try again.', 'TestSuiteListSection.loadSuites'),
+      );
     } finally {
       setIsLoading(false);
     }
@@ -155,8 +154,10 @@ export const TestSuiteListSection: React.FC<TestSuiteListSectionProps> = ({ proj
     try {
       const duplicated = await api.duplicateTestSuite(projectId, suite.id);
       setSuites((prev) => [duplicated, ...prev]);
-    } catch (err: any) {
-      setErrorMessage(err.message || 'Failed to duplicate test suite');
+    } catch (err: unknown) {
+      setErrorMessage(
+        getUserFriendlyError(err, 'Unable to duplicate test suite. Please try again.', 'TestSuiteListSection.duplicateSuite'),
+      );
     }
   };
 
@@ -167,8 +168,10 @@ export const TestSuiteListSection: React.FC<TestSuiteListSectionProps> = ({ proj
       await api.deleteTestSuite(projectId, suiteToDelete.id);
       setSuites((prev) => prev.filter((s) => s.id !== suiteToDelete.id));
       setSuiteToDelete(null);
-    } catch (err: any) {
-      setErrorMessage(err.message || 'Failed to delete test suite');
+    } catch (err: unknown) {
+      setErrorMessage(
+        getUserFriendlyError(err, 'Unable to delete test suite. Please try again.', 'TestSuiteListSection.deleteSuite'),
+      );
     } finally {
       setIsDeleting(false);
     }
@@ -185,8 +188,10 @@ export const TestSuiteListSection: React.FC<TestSuiteListSectionProps> = ({ proj
       setActiveExecutionId(result.suiteExecutionId);
       // Refresh execution history
       api.listAllProjectSuiteExecutions(projectId).then(setExecutions).catch(() => {});
-    } catch (err: any) {
-      setErrorMessage(err.message || `Failed to execute suite ${suite.name}`);
+    } catch (err: unknown) {
+      setErrorMessage(
+        getUserFriendlyError(err, `Unable to execute suite ${suite.name}. Please try again.`, 'TestSuiteListSection.executeSuite'),
+      );
     } finally {
       setIsExecutingId(null);
     }

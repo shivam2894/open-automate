@@ -126,7 +126,7 @@ class ExtensionDownloadControllerTest {
         mockMvc.perform(get("/api/v1/downloads/openautomate-extension.zip"))
                 .andExpect(status().isInternalServerError())
                 .andExpect(jsonPath("$.status").value(500))
-                .andExpect(jsonPath("$.message").value(containsString("invalid or unreadable")))
+                .andExpect(jsonPath("$.message").value("Unable to prepare the browser extension package. Please try again."))
                 .andExpect(jsonPath("$.message").value(not(containsString("/var/"))))
                 .andExpect(jsonPath("$.message").value(not(containsString(".zip"))));
     }

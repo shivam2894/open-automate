@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { UserPlus, X, AlertCircle, Shield, Mail, User } from 'lucide-react';
-import { api, ApiClientError } from '../../api/client';
+import { api } from '../../api/client';
+import { getUserFriendlyError } from '../../utils/errorHandler';
 import { CreateUserResponse } from '../../types';
 
 interface CreateUserModalProps {
@@ -51,13 +52,7 @@ export const CreateUserModal: React.FC<CreateUserModalProps> = ({
       setIsAdmin(false);
       onUserCreated(response);
     } catch (err: unknown) {
-      if (err instanceof ApiClientError) {
-        setError(err.message || 'Failed to create user');
-      } else if (err instanceof Error) {
-        setError(err.message);
-      } else {
-        setError('An unexpected error occurred');
-      }
+      setError(getUserFriendlyError(err, 'Unable to create user account. Please check the fields and try again.', 'CreateUserModal.createUser'));
     } finally {
       setIsSubmitting(false);
     }

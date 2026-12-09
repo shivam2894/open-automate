@@ -11,7 +11,8 @@ import {
   ChevronUp,
   ChevronDown,
 } from 'lucide-react';
-import { api, ApiClientError } from '../../api/client';
+import { api } from '../../api/client';
+import { getUserFriendlyError } from '../../utils/errorHandler';
 import {
   ActionNode,
   ActionType,
@@ -171,7 +172,9 @@ export const ComponentLibrarySection: React.FC<ComponentLibrarySectionProps> = (
       const data = await api.listComponents(projectId);
       setComponents(data);
     } catch (err) {
-      setErrorMessage(err instanceof ApiClientError || err instanceof Error ? err.message : 'Failed to load components');
+      setErrorMessage(
+        getUserFriendlyError(err, 'Unable to load reusable components. Please try again.', 'ComponentLibrarySection.loadComponents'),
+      );
     } finally {
       setIsLoading(false);
     }
@@ -210,7 +213,9 @@ export const ComponentLibrarySection: React.FC<ComponentLibrarySectionProps> = (
       setEditing(null);
       await loadComponents();
     } catch (err) {
-      setErrorMessage(err instanceof ApiClientError || err instanceof Error ? err.message : 'Failed to save component');
+      setErrorMessage(
+        getUserFriendlyError(err, 'Unable to save reusable component. Please check the fields and try again.', 'ComponentLibrarySection.saveComponent'),
+      );
     } finally {
       setIsSaving(false);
     }
@@ -222,7 +227,9 @@ export const ComponentLibrarySection: React.FC<ComponentLibrarySectionProps> = (
       await api.deleteComponent(projectId, componentId);
       await loadComponents();
     } catch (err) {
-      setErrorMessage(err instanceof ApiClientError || err instanceof Error ? err.message : 'Failed to delete component');
+      setErrorMessage(
+        getUserFriendlyError(err, 'Unable to delete reusable component. Please try again.', 'ComponentLibrarySection.deleteComponent'),
+      );
     }
   };
 

@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { LogSource, LogEntry, LogPageResponse, LogQueryFilter, LogHistogramBucket } from '../types/logs';
 import { fetchLogSources, queryLogs, getExportUrl, createLogEventSource } from '../api/adminLogs';
 import { isAbortError, withAbortSignal } from '../utils/abort';
+import { getUserFriendlyError } from '../utils/errorHandler';
 import { LogExplorerHeader, LiveStreamStatus } from '../components/admin/logs/LogExplorerHeader';
 import { LogSummaryCards } from '../components/admin/logs/LogSummaryCards';
 import { LogActivityHistogram } from '../components/admin/logs/LogActivityHistogram';
@@ -54,7 +55,7 @@ export const AdminLogExplorerPage: React.FC = () => {
       })
       .catch((err) => {
         if (controller.signal.aborted || isAbortError(err)) return;
-        setError(err.message || 'Failed to load log sources');
+        setError(getUserFriendlyError(err, 'Unable to load log sources. Please try again.', 'AdminLogExplorerPage.fetchSources'));
       });
     return () => {
       controller.abort();
@@ -79,7 +80,7 @@ export const AdminLogExplorerPage: React.FC = () => {
       })
       .catch((err) => {
         if (controller.signal.aborted || isAbortError(err)) return;
-        setError(err.message || 'Failed to query historical logs');
+        setError(getUserFriendlyError(err, 'Unable to query historical logs. Please try again.', 'AdminLogExplorerPage.queryLogs'));
         setIsLoading(false);
       });
   }, [filter]);

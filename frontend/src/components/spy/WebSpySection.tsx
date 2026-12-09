@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { getUserFriendlyError } from '../../utils/errorHandler';
 import {
   Compass,
   Globe,
@@ -103,8 +104,10 @@ export const WebSpySection: React.FC<WebSpySectionProps> = ({ projectId, onObjec
       if (!res.success) {
         setErrorMessage(res.error || 'Failed to start browser extension Object Spy');
       }
-    } catch (err: any) {
-      setErrorMessage(err.message || 'Extension communication error');
+    } catch (err: unknown) {
+      setErrorMessage(
+        getUserFriendlyError(err, 'Unable to communicate with the browser extension. Please check that it is paired.', 'WebSpySection.startSpy'),
+      );
     } finally {
       setIsStarting(false);
     }
@@ -155,7 +158,7 @@ export const WebSpySection: React.FC<WebSpySectionProps> = ({ projectId, onObjec
           matchCount: 0,
           unique: false,
           valid: false,
-          error: err.message || 'Validation failed',
+          error: getUserFriendlyError(err, 'Locator validation failed. Please check the locator syntax.', 'WebSpySection.validateLocator'),
         });
       } finally {
         setIsValidating(false);
@@ -203,11 +206,9 @@ export const WebSpySection: React.FC<WebSpySectionProps> = ({ projectId, onObjec
         onObjectSaved();
       }
     } catch (err: unknown) {
-      if (err instanceof Error) {
-        setErrorMessage(err.message);
-      } else {
-        setErrorMessage('Failed to save staged object to Object Repository.');
-      }
+      setErrorMessage(
+        getUserFriendlyError(err, 'Failed to save staged object to Object Repository.', 'WebSpySection.saveStagedObject'),
+      );
     }
   };
 
@@ -229,11 +230,9 @@ export const WebSpySection: React.FC<WebSpySectionProps> = ({ projectId, onObjec
         setSuccessMessage(`Saved ${result.succeeded.length} object(s). ${result.failed.length} failed: ${result.failed.map((f) => f.name).join(', ')}`);
       }
     } catch (err: unknown) {
-      if (err instanceof Error) {
-        setErrorMessage(err.message);
-      } else {
-        setErrorMessage('Failed to batch save staged objects.');
-      }
+      setErrorMessage(
+        getUserFriendlyError(err, 'Failed to batch save staged objects.', 'WebSpySection.batchSaveStaged'),
+      );
     } finally {
       setIsBatchSaving(false);
     }

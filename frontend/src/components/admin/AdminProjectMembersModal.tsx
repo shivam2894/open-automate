@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { X, Users, Crown, Shield, Eye, Search, RefreshCw, AlertCircle } from 'lucide-react';
-import { api, ApiClientError } from '../../api/client';
+import { api } from '../../api/client';
+import { getUserFriendlyError } from '../../utils/errorHandler';
 import { isAbortError, withAbortSignal } from '../../utils/abort';
 import { AdminProjectSummary, AdminProjectMember } from '../../types';
 
@@ -44,13 +45,9 @@ export const AdminProjectMembersModal: React.FC<AdminProjectMembersModalProps> =
       })
       .catch((err: unknown) => {
         if (controller.signal.aborted || isAbortError(err)) return;
-        if (err instanceof ApiClientError) {
-          setErrorMessage(err.message || 'Failed to load project members');
-        } else if (err instanceof Error) {
-          setErrorMessage(err.message);
-        } else {
-          setErrorMessage('Failed to connect to platform server');
-        }
+        setErrorMessage(
+          getUserFriendlyError(err, 'Unable to load project members. Please try again.', 'AdminProjectMembersModal.fetchMembers'),
+        );
       })
       .finally(() => {
         if (!controller.signal.aborted) {

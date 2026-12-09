@@ -6,7 +6,7 @@
 
 ## 1. Prerequisites
 
-- **Java Development Kit (JDK)**: Java 17 or later (verified with OpenJDK 17.0.16).
+- **Java Development Kit (JDK)**: Java 21 (configured in `pom.xml`).
 - **Apache Maven**: 3.8.x or later (verified with Maven 3.9.11).
 - **Node.js**: v18+ (verified with Node.js v24.22.0).
 - **npm**: 9+ (verified with npm 12.2.0).
@@ -18,14 +18,17 @@
 
 ```text
 .
-├── backend/                       # Spring Boot 3.3.x Java 17 Service (Port 8080)
+├── backend/                       # Spring Boot 3.3.x Java 21 Service (Port 8080, WAR packaging)
 │   ├── pom.xml
 │   └── src/
 ├── frontend/                      # React 18 / TypeScript / Vite Application (Port 5173)
 │   ├── package.json
 │   └── src/
-├── docs/                          # Architecture and design specifications
-│   └── architecture.md
+├── extension/                     # Chromium Browser Extension for live Web Spy & Web Recorder
+├── docker/                        # Docker, Nginx, and observability deployment configs
+├── docs/                          # Architecture, design specifications & Feature Explorer reports
+│   ├── architecture.md
+│   └── feature-explorer/
 ├── reverse-engineering/           # Katalon Studio 11.6.0 reverse-engineering reports & evidence
 ├── AGENTS.md                      # Persistent AI agent instructions & evidence lookup matrix
 ├── .gitignore
@@ -106,14 +109,14 @@ mvn exec:java -e -D exec.mainClass=com.microsoft.playwright.CLI -D exec.args="in
 
 ## 4. Build Commands
 
-### Backend Build (JAR)
+### Backend Build (WAR)
 
 ```bash
 cd backend
 mvn clean package -DskipTests=false
 ```
 
-Produces an executable fat JAR in `backend/target/openautomate-backend-0.1.0-SNAPSHOT.jar`.
+Produces a deployable WAR in `backend/target/openautomate-backend-0.1.0-SNAPSHOT.war` (for Tomcat 11 or embedded execution).
 
 ### Frontend Build (Production Bundle)
 
@@ -454,4 +457,11 @@ Executes 180 unit and integration tests covering:
 - [x] **Stage 9D**: Data-Driven Test Execution & Dataset Management (Native CSV/JSON parameterization, Single-Pass Variable Interpolation, Browser-Driven File Upload & Replacement, Project Files Dataset Management, Reference-Aware Deletion, Safe Ingestion & Workspace Containment, 5-Layer Sensitive Data Masking, Frontend Data Provider Authoring & Preview)
 - [x] **Stage 9F**: Local Browser Matrix & Final Stage 9 Closeout (Verified local Playwright engines for Chromium, Firefox, and WebKit on macOS; multi-engine propagation across test cases, sequential and parallel suites; dynamic ExecutionSettings with browser engine selection, suite editor integration, and real-time execution modal status reporting; full 736 backend and 168 frontend regression pass)
 - [x] **Centralized Data Manager**: Multi-format managed dataset subsystem (CSV, TSV, JSON, XLS, XLSX, XML, YAML/YML), authoritative storage under `<projectPath>/data/`, Flyway V8 schema (`datasets`, `dataset_variable_mappings`, `dataset_execution_snapshots`), immutable point-in-time snapshots with native UPSERT deduplication, 4-tier variable interpolation, pessimistic & optimistic concurrency controls, pre-edit backup & startup crash recovery reconciler, dataset RBAC (`DATASET_READ`, `DATASET_WRITE`, `DATASET_DELETE`), interactive React grid editor with dirty-row tracking, variable mapping profiles modal, and modernized Test Suite Editor.
+- [x] **Advanced Test Authoring & Control Flow**: Conditional execution (`IF` / `ELSE IF` / `ELSE` blocks, `ALL` / `ANY` / `NOT` condition groups, nested condition depth validation), Loops (`FOR_EACH`, `WHILE`, `REPEAT`, `BREAK`, `CONTINUE`), Variables, `TRY_CATCH` & `RETRY` error recovery, and Reusable Components (`CALL_COMPONENT`).
+- [x] **Browser Extension Integration (`extension/`)**: Paired Chromium extension for live in-browser Web Spy element inspection, locator validation, and Web Recorder action capture directly into Object Repository and Test Cases.
+- [x] **Schedules, Analytics & Project Resources**: Recurring Test Suite Schedules (6-field Spring cron expressions, presets, timezones, Git revision pinning, parallel workers, failure/misfire policies, and `Run Now`), Execution Analytics (pass rates, slow tests, failure breakdown), and Project Test Resources for file-upload steps.
+- [x] **Live Execution Streaming & Evidence**: WebSocket/STOMP live execution streaming (`useExecutionStream`) with automatic polling fallback, step-level screenshots (before/after/on-failure), video recording, console logs, and embedded Playwright Trace Viewer.
+- [x] **Feature Explorer (User Manual)**: Interactive `/feature-explorer` learning center with 24 beginner-friendly guides, 132 visual steps across 6 normal-user categories, Learn Mode & Quick Reference Mode, real application screenshots with numbered callouts, search, deep-linking, and 23 glossary terms.
+- [x] **Platform Administration & Grid Observability**: Admin Console & Dev Admin Console with User Management, Project Governance, Audit Logs, Log Explorer, Maintenance & Quarantine, System Metrics, and Distributed Grid Workers & Queue management.
+- [x] **Centralized Error Sanitization & Traceable Logging**: Frontend (`frontend/src/utils/errorHandler.ts`) and Backend (`GlobalExceptionHandler.java`) sanitize raw technical, network, HTML/proxy, database, and stack-trace errors into meaningful user-facing messages while logging paired `[UI Error]` / `[API Error]` entries (`userMessage` + `originalMessage`) so any displayed error can be traced in logs.
 

@@ -3,6 +3,7 @@ import { X, Compass, Loader2 } from 'lucide-react';
 import { LogEntry } from '../../../types/logs';
 import { fetchNearbyEntries } from '../../../api/adminLogs';
 import { isAbortError, withAbortSignal } from '../../../utils/abort';
+import { getUserFriendlyError } from '../../../utils/errorHandler';
 import { formatLogDate, formatLogTime, formatFullDateTime } from '../../../utils/logFormatters';
 
 interface LogContextModalProps {
@@ -38,7 +39,7 @@ export const LogContextModal: React.FC<LogContextModalProps> = ({
       })
       .catch((err) => {
         if (controller.signal.aborted || isAbortError(err)) return;
-        setError(err.message || 'Failed to load surrounding context');
+        setError(getUserFriendlyError(err, 'Unable to load surrounding log context. Please try again.', 'LogContextModal.fetchContext'));
         setIsLoading(false);
       });
 

@@ -12,7 +12,8 @@ import {
   UserX,
   Info,
 } from 'lucide-react';
-import { api, ApiClientError } from '../../api/client';
+import { api } from '../../api/client';
+import { getUserFriendlyError } from '../../utils/errorHandler';
 import {
   ServiceAccount,
   ApiTokenSummary,
@@ -81,11 +82,9 @@ export const ServiceAccountsSection: React.FC<ServiceAccountsSectionProps> = ({ 
         setSelectedSa(data[0]);
       }
     } catch (err) {
-      if (err instanceof ApiClientError) {
-        setError(err.apiError?.message || err.message);
-      } else {
-        setError('Failed to load service accounts');
-      }
+      setError(
+        getUserFriendlyError(err, 'Unable to load service accounts. Please try again.', 'ServiceAccountsSection.loadServiceAccounts'),
+      );
     } finally {
       setLoading(false);
     }
@@ -116,11 +115,7 @@ export const ServiceAccountsSection: React.FC<ServiceAccountsSectionProps> = ({ 
   }, [selectedSa, loadTokens]);
 
   const logError = (err: unknown, defaultMsg: string) => {
-    if (err instanceof ApiClientError) {
-      setError(err.apiError?.message || err.message);
-    } else {
-      setError(defaultMsg);
-    }
+    setError(getUserFriendlyError(err, defaultMsg, 'ServiceAccountsSection'));
   };
 
   const handleCreateServiceAccount = async (e: React.FormEvent) => {

@@ -14,6 +14,7 @@ import {
   Calendar,
 } from 'lucide-react';
 import { api } from '../../api/client';
+import { getUserFriendlyError } from '../../utils/errorHandler';
 import { ProjectExecutionAnalyticsResponse } from '../../types';
 import { DonutChart } from './DonutChart';
 import { TimeSeriesChart } from './TimeSeriesChart';
@@ -108,8 +109,10 @@ export const ExecutionAnalyticsSection: React.FC<ExecutionAnalyticsSectionProps>
       }
       const data = await api.getProjectExecutionAnalytics(projectId, range, fromIso, toIso);
       setAnalytics(data);
-    } catch (err: any) {
-      setErrorMessage(err.message || 'Failed to load execution analytics');
+    } catch (err: unknown) {
+      setErrorMessage(
+        getUserFriendlyError(err, 'Unable to load execution analytics. Please try again.', 'ExecutionAnalyticsSection.loadAnalytics'),
+      );
     } finally {
       setIsLoading(false);
     }

@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { X, ShieldAlert, ArrowRight, Loader2, AlertCircle, Users } from 'lucide-react';
-import { api, ApiClientError } from '../../api/client';
+import { api } from '../../api/client';
+import { getUserFriendlyError } from '../../utils/errorHandler';
 import { isAbortError, withAbortSignal } from '../../utils/abort';
 import { AdminProjectSummary, AdminProjectMember } from '../../types';
 
@@ -49,13 +50,9 @@ export const AdminTransferOwnershipModal: React.FC<AdminTransferOwnershipModalPr
       })
       .catch((err: unknown) => {
         if (controller.signal.aborted || isAbortError(err)) return;
-        if (err instanceof ApiClientError) {
-          setError(err.message || 'Failed to load project members');
-        } else if (err instanceof Error) {
-          setError(err.message);
-        } else {
-          setError('Failed to connect to backend server');
-        }
+        setError(
+          getUserFriendlyError(err, 'Unable to load project members. Please try again.', 'AdminTransferOwnershipModal.fetchMembers'),
+        );
       })
       .finally(() => {
         if (!controller.signal.aborted) {
@@ -102,13 +99,9 @@ export const AdminTransferOwnershipModal: React.FC<AdminTransferOwnershipModalPr
       onSuccess();
       onClose();
     } catch (err: unknown) {
-      if (err instanceof ApiClientError) {
-        setError(err.message || 'Failed to transfer project ownership');
-      } else if (err instanceof Error) {
-        setError(err.message);
-      } else {
-        setError('Failed to connect to backend server');
-      }
+      setError(
+        getUserFriendlyError(err, 'Unable to transfer project ownership. Please try again.', 'AdminTransferOwnershipModal.transfer'),
+      );
     } finally {
       setIsSubmitting(false);
     }

@@ -21,7 +21,8 @@ import {
   Pencil,
   Crown,
 } from 'lucide-react';
-import { api, ApiClientError } from '../api/client';
+import { api } from '../api/client';
+import { getUserFriendlyError } from '../utils/errorHandler';
 import { AdminUser, CreateUserResponse, ResetPasswordResponse } from '../types';
 import { useAuth } from '../context/AuthContext';
 import { CreateUserModal } from '../components/admin/CreateUserModal';
@@ -87,13 +88,7 @@ export const UsersManagementPage: React.FC = () => {
       setPage(data.pageNumber);
       setTotalPages(data.totalPages);
     } catch (err: unknown) {
-      if (err instanceof ApiClientError) {
-        setErrorMessage(err.message || 'Failed to fetch users');
-      } else if (err instanceof Error) {
-        setErrorMessage(err.message);
-      } else {
-        setErrorMessage('Failed to connect to backend server');
-      }
+      setErrorMessage(getUserFriendlyError(err, 'Unable to load users. Please try again.', 'UsersManagementPage.fetchUsers'));
     } finally {
       setIsLoading(false);
     }
@@ -140,13 +135,7 @@ export const UsersManagementPage: React.FC = () => {
       setStatusModalUser(null);
       await fetchUsers(page);
     } catch (err: unknown) {
-      if (err instanceof ApiClientError) {
-        setErrorMessage(err.message);
-      } else if (err instanceof Error) {
-        setErrorMessage(err.message);
-      } else {
-        setErrorMessage('Failed to update user status');
-      }
+      setErrorMessage(getUserFriendlyError(err, 'Unable to update user status. Please try again.', 'UsersManagementPage.toggleUserStatus'));
     } finally {
       setActionInProgressId(null);
     }
@@ -169,13 +158,7 @@ export const UsersManagementPage: React.FC = () => {
       setSuccessMessage(`Temporary password reset generated for '${targetUser.email}'.`);
       await fetchUsers(page);
     } catch (err: unknown) {
-      if (err instanceof ApiClientError) {
-        setErrorMessage(err.message);
-      } else if (err instanceof Error) {
-        setErrorMessage(err.message);
-      } else {
-        setErrorMessage('Failed to reset user password');
-      }
+      setErrorMessage(getUserFriendlyError(err, 'Unable to reset user password. Please try again.', 'UsersManagementPage.resetPassword'));
     } finally {
       setActionInProgressId(null);
     }
@@ -202,13 +185,7 @@ export const UsersManagementPage: React.FC = () => {
       setRoleEditUser(null);
       await fetchUsers(page);
     } catch (err: unknown) {
-      if (err instanceof ApiClientError) {
-        setErrorMessage(err.message);
-      } else if (err instanceof Error) {
-        setErrorMessage(err.message);
-      } else {
-        setErrorMessage('Failed to update user roles');
-      }
+      setErrorMessage(getUserFriendlyError(err, 'Unable to update user roles. Please try again.', 'UsersManagementPage.updateRoles'));
     } finally {
       setActionInProgressId(null);
     }
@@ -222,13 +199,7 @@ export const UsersManagementPage: React.FC = () => {
       setSuccessMessage(`Account '${user.email}' unlocked successfully.`);
       await fetchUsers(page);
     } catch (err: unknown) {
-      if (err instanceof ApiClientError) {
-        setErrorMessage(err.message);
-      } else if (err instanceof Error) {
-        setErrorMessage(err.message);
-      } else {
-        setErrorMessage('Failed to unlock user account');
-      }
+      setErrorMessage(getUserFriendlyError(err, 'Unable to unlock user account. Please try again.', 'UsersManagementPage.unlockUser'));
     } finally {
       setActionInProgressId(null);
     }
@@ -257,13 +228,7 @@ export const UsersManagementPage: React.FC = () => {
         window.location.href = '/login';
       }, 2500);
     } catch (err: unknown) {
-      if (err instanceof ApiClientError) {
-        setErrorMessage(err.message);
-      } else if (err instanceof Error) {
-        setErrorMessage(err.message);
-      } else {
-        setErrorMessage('Failed to transfer DEV_ADMIN ownership');
-      }
+      setErrorMessage(getUserFriendlyError(err, 'Unable to transfer DEV_ADMIN ownership. Please try again.', 'UsersManagementPage.transferDevAdmin'));
     } finally {
       setIsTransferringDevAdmin(false);
       setActionInProgressId(null);

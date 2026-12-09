@@ -16,7 +16,8 @@ import {
   Info,
   Trash2,
 } from 'lucide-react';
-import { api, ApiClientError } from '../../api/client';
+import { api } from '../../api/client';
+import { getUserFriendlyError } from '../../utils/errorHandler';
 import { ProjectSummary, InspectDestinationResponse } from '../../types';
 
 interface ImportProjectModalProps {
@@ -197,19 +198,17 @@ export const ImportProjectModal: React.FC<ImportProjectModalProps> = ({
       onProjectImported(imported);
       onClose();
     } catch (err: unknown) {
-      if (err instanceof ApiClientError) {
-        setErrorMessage(err.message);
-      } else if (err instanceof Error) {
-        setErrorMessage(err.message);
-      } else {
-        setErrorMessage(
+      setErrorMessage(
+        getUserFriendlyError(
+          err,
           reuseExisting
-            ? 'Failed to reuse existing project directory'
+            ? 'Unable to reuse the existing project directory. Please verify the path and try again.'
             : overwriteExisting
-            ? 'Failed to overwrite directory and import from Git repository'
-            : 'Failed to import project from Git repository'
-        );
-      }
+            ? 'Unable to overwrite the directory and import from Git. Please check the repository details.'
+            : 'Unable to import project from Git. Please check the repository URL and credentials.',
+          'ImportProjectModal.importFromGit',
+        ),
+      );
     } finally {
       setIsSubmitting(false);
     }
@@ -239,13 +238,13 @@ export const ImportProjectModal: React.FC<ImportProjectModalProps> = ({
       onProjectImported(imported);
       onClose();
     } catch (err: unknown) {
-      if (err instanceof ApiClientError) {
-        setErrorMessage(err.message);
-      } else if (err instanceof Error) {
-        setErrorMessage(err.message);
-      } else {
-        setErrorMessage('Failed to import project from ZIP archive');
-      }
+      setErrorMessage(
+        getUserFriendlyError(
+          err,
+          'Unable to import project from the ZIP archive. Please verify the file and try again.',
+          'ImportProjectModal.importFromZip',
+        ),
+      );
     } finally {
       setIsSubmitting(false);
     }

@@ -13,7 +13,8 @@ import {
   Layers,
   Compass,
 } from 'lucide-react';
-import { api, ApiClientError } from '../../api/client';
+import { api } from '../../api/client';
+import { getUserFriendlyError } from '../../utils/errorHandler';
 import { TestObjectSummary, TestObject } from '../../types';
 import { ObjectModal } from './ObjectModal';
 import { ObjectDetailModal } from './ObjectDetailModal';
@@ -47,13 +48,9 @@ export const ObjectRepositorySection: React.FC<ObjectRepositorySectionProps> = (
       const data = await api.listObjects(projectId);
       setObjects(data);
     } catch (err: unknown) {
-      if (err instanceof ApiClientError) {
-        setErrorMessage(err.message);
-      } else if (err instanceof Error) {
-        setErrorMessage(err.message);
-      } else {
-        setErrorMessage('Failed to load object repository');
-      }
+      setErrorMessage(
+        getUserFriendlyError(err, 'Unable to load object repository. Please try again.', 'ObjectRepositorySection.fetchObjects'),
+      );
     } finally {
       setIsLoading(false);
     }
@@ -99,8 +96,9 @@ export const ObjectRepositorySection: React.FC<ObjectRepositorySectionProps> = (
       const full = await api.getObject(projectId, summary.id);
       setEditingObject(full);
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Failed to fetch object for editing';
-      setErrorMessage(msg);
+      setErrorMessage(
+        getUserFriendlyError(err, 'Unable to load object details for editing.', 'ObjectRepositorySection.openEdit'),
+      );
     }
   };
 
@@ -109,8 +107,9 @@ export const ObjectRepositorySection: React.FC<ObjectRepositorySectionProps> = (
       const full = await api.getObject(projectId, summary.id);
       setViewingObject(full);
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Failed to fetch object details';
-      setErrorMessage(msg);
+      setErrorMessage(
+        getUserFriendlyError(err, 'Unable to load object details.', 'ObjectRepositorySection.openView'),
+      );
     }
   };
 
@@ -122,8 +121,9 @@ export const ObjectRepositorySection: React.FC<ObjectRepositorySectionProps> = (
       setObjects((prev) => prev.filter((o) => o.id !== objectToDelete.id));
       setObjectToDelete(null);
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Failed to delete test object';
-      setErrorMessage(msg);
+      setErrorMessage(
+        getUserFriendlyError(err, 'Unable to delete test object. Please try again.', 'ObjectRepositorySection.deleteObject'),
+      );
     } finally {
       setIsDeleting(false);
     }

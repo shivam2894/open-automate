@@ -11,6 +11,7 @@ import {
   RefreshCw,
 } from 'lucide-react';
 import { api } from '../../api/client';
+import { getUserFriendlyError } from '../../utils/errorHandler';
 import { ProjectSummary, ProjectDeletionCheckResponse, DeleteProjectPayload } from '../../types';
 
 interface DeleteProjectModalProps {
@@ -70,7 +71,11 @@ export const DeleteProjectModal: React.FC<DeleteProjectModalProps> = ({
       onDeleted(project.id);
       onClose();
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Failed to remove project from OpenAutomate';
+      const msg = getUserFriendlyError(
+        err,
+        'Unable to remove the project from OpenAutomate. Please try again.',
+        'DeleteProjectModal.removeFromWorkspace',
+      );
       setErrorMessage(msg);
       setIsDeleting(false);
     }
@@ -87,7 +92,11 @@ export const DeleteProjectModal: React.FC<DeleteProjectModalProps> = ({
       onDeleted(project.id);
       onClose();
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Failed to delete project from disk';
+      const msg = getUserFriendlyError(
+        err,
+        'Unable to delete the project from disk. Please try again.',
+        'DeleteProjectModal.deleteFromDisk',
+      );
       setErrorMessage(msg);
       setIsDeleting(false);
     }

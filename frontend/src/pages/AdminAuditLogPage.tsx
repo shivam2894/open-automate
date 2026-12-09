@@ -17,7 +17,8 @@ import {
   FolderKanban,
   Code2,
 } from 'lucide-react';
-import { api, ApiClientError } from '../api/client';
+import { api } from '../api/client';
+import { getUserFriendlyError } from '../utils/errorHandler';
 import { isAbortError, withAbortSignal } from '../utils/abort';
 import { SecurityAuditEvent, AuditQueryParams } from '../types';
 import { copyToClipboard } from '../utils/clipboard';
@@ -93,13 +94,9 @@ export const AdminAuditLogPage: React.FC = () => {
         setTotalPages(data.totalPages);
       } catch (err: unknown) {
         if (controller.signal.aborted || isAbortError(err)) return;
-        if (err instanceof ApiClientError) {
-          setErrorMessage(err.message || 'Failed to query security audit trail');
-        } else if (err instanceof Error) {
-          setErrorMessage(err.message);
-        } else {
-          setErrorMessage('Failed to connect to backend server');
-        }
+        setErrorMessage(
+          getUserFriendlyError(err, 'Unable to query security audit trail. Please try again.', 'AdminAuditLogPage.fetchLogs'),
+        );
       } finally {
         if (!controller.signal.aborted) {
           setIsLoading(false);
@@ -187,13 +184,9 @@ export const AdminAuditLogPage: React.FC = () => {
       setSuccessMessage('Audit log CSV exported successfully.');
       setTimeout(() => setSuccessMessage(null), 4000);
     } catch (err: unknown) {
-      if (err instanceof ApiClientError) {
-        setErrorMessage(err.message || 'Failed to export audit log CSV');
-      } else if (err instanceof Error) {
-        setErrorMessage(err.message);
-      } else {
-        setErrorMessage('Failed to export audit logs');
-      }
+      setErrorMessage(
+        getUserFriendlyError(err, 'Unable to export audit log CSV. Please try again.', 'AdminAuditLogPage.exportCsv'),
+      );
     } finally {
       setIsExporting(false);
     }

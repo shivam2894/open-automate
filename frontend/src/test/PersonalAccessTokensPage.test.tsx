@@ -234,7 +234,7 @@ describe('PersonalAccessTokensPage (Milestone 12 Phase 1)', () => {
     render(<PersonalAccessTokensPage />);
 
     await waitFor(() => {
-      expect(screen.getByText('Network connection timeout')).toBeInTheDocument();
+      expect(screen.getByText('The request timed out. Please try again.')).toBeInTheDocument();
       expect(screen.getByRole('button', { name: /Retry/i })).toBeInTheDocument();
     });
   });

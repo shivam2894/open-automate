@@ -17,7 +17,8 @@ import {
   Lock,
 } from 'lucide-react';
 import { ProjectMember, ProjectRole } from '../../types';
-import { api, ApiClientError } from '../../api/client';
+import { api } from '../../api/client';
+import { getUserFriendlyError } from '../../utils/errorHandler';
 import { useAuth } from '../../context/AuthContext';
 import { ds, TopCardHighlight } from '../../styles/design-system';
 
@@ -64,13 +65,9 @@ export const ProjectMembersSection: React.FC<ProjectMembersSectionProps> = ({ pr
       const data = await api.getProjectMembers(projectId);
       setMembers(data);
     } catch (err: unknown) {
-      if (err instanceof ApiClientError) {
-        setErrorMessage(err.message);
-      } else if (err instanceof Error) {
-        setErrorMessage(err.message);
-      } else {
-        setErrorMessage('Failed to load project members');
-      }
+      setErrorMessage(
+        getUserFriendlyError(err, 'Unable to load project members. Please try again.', 'ProjectMembersSection.fetchMembers'),
+      );
     } finally {
       setIsLoading(false);
     }
@@ -105,13 +102,9 @@ export const ProjectMembersSection: React.FC<ProjectMembersSectionProps> = ({ pr
       setSuccessMessage('Member successfully added to project');
       fetchMembers();
     } catch (err: unknown) {
-      if (err instanceof ApiClientError) {
-        setAddError(err.message);
-      } else if (err instanceof Error) {
-        setAddError(err.message);
-      } else {
-        setAddError('Failed to add member');
-      }
+      setAddError(
+        getUserFriendlyError(err, 'Unable to add member. Please check the email and try again.', 'ProjectMembersSection.addMember'),
+      );
     } finally {
       setIsSubmittingAdd(false);
     }
@@ -132,13 +125,9 @@ export const ProjectMembersSection: React.FC<ProjectMembersSectionProps> = ({ pr
       setSuccessMessage(`Updated role for ${memberToChangeRole.email}`);
       fetchMembers();
     } catch (err: unknown) {
-      if (err instanceof ApiClientError) {
-        setRoleChangeError(err.message);
-      } else if (err instanceof Error) {
-        setRoleChangeError(err.message);
-      } else {
-        setRoleChangeError('Failed to update member role');
-      }
+      setRoleChangeError(
+        getUserFriendlyError(err, 'Unable to update member role. Please try again.', 'ProjectMembersSection.changeRole'),
+      );
     } finally {
       setIsSubmittingRoleChange(false);
     }
@@ -156,13 +145,9 @@ export const ProjectMembersSection: React.FC<ProjectMembersSectionProps> = ({ pr
       setSuccessMessage(`Removed ${memberToRemove.email} from project`);
       fetchMembers();
     } catch (err: unknown) {
-      if (err instanceof ApiClientError) {
-        setRemoveError(err.message);
-      } else if (err instanceof Error) {
-        setRemoveError(err.message);
-      } else {
-        setRemoveError('Failed to remove member');
-      }
+      setRemoveError(
+        getUserFriendlyError(err, 'Unable to remove member from the project. Please try again.', 'ProjectMembersSection.removeMember'),
+      );
     } finally {
       setIsSubmittingRemove(false);
     }
@@ -186,13 +171,9 @@ export const ProjectMembersSection: React.FC<ProjectMembersSectionProps> = ({ pr
       setSuccessMessage('Project ownership transferred successfully');
       fetchMembers();
     } catch (err: unknown) {
-      if (err instanceof ApiClientError) {
-        setTransferError(err.message);
-      } else if (err instanceof Error) {
-        setTransferError(err.message);
-      } else {
-        setTransferError('Failed to transfer ownership');
-      }
+      setTransferError(
+        getUserFriendlyError(err, 'Unable to transfer project ownership. Please check the email and try again.', 'ProjectMembersSection.transferOwnership'),
+      );
     } finally {
       setIsSubmittingTransfer(false);
     }

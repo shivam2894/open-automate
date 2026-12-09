@@ -90,10 +90,10 @@ public class AdminDlqController {
             decryptedRaw = dlqEvidenceService.readAndDecryptPayload(id);
         } catch (SecurityException se) {
             log.error("Integrity check failed for DLQ record {}: {}", id, se.getMessage());
-            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Cryptographic integrity check failed for DLQ record: " + se.getMessage());
+            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Unable to verify DLQ record integrity.", se);
         } catch (Exception ex) {
             log.error("Decryption failed for DLQ record {}: {}", id, ex.getMessage());
-            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Failed to decrypt DLQ payload: " + ex.getMessage());
+            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Unable to decrypt DLQ payload.", ex);
         }
 
         JsonNode redactedPayload;

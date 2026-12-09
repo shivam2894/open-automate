@@ -21,7 +21,8 @@ import {
   ChevronRight,
   FileSpreadsheet,
 } from 'lucide-react';
-import { api, ApiClientError } from '../../api/client';
+import { api } from '../../api/client';
+import { getUserFriendlyError } from '../../utils/errorHandler';
 import {
   TestSuite,
   TestSuiteTestCaseLink,
@@ -122,8 +123,10 @@ export const TestSuiteEditorModal: React.FC<TestSuiteEditorModalProps> = ({
           setParallelWorkers(1);
           setTestCases([]);
         }
-      } catch (err: any) {
-        setErrorMessage(err.message || 'Failed to load test suite data');
+      } catch (err: unknown) {
+        setErrorMessage(
+          getUserFriendlyError(err, 'Unable to load test suite data. Please try again.', 'TestSuiteEditorModal.loadData'),
+        );
       } finally {
         setIsLoading(false);
       }
@@ -319,8 +322,10 @@ export const TestSuiteEditorModal: React.FC<TestSuiteEditorModalProps> = ({
           issues,
         });
       }
-    } catch (err: any) {
-      setErrorMessage(err.message || 'Validation request failed');
+    } catch (err: unknown) {
+      setErrorMessage(
+        getUserFriendlyError(err, 'Unable to validate test suite. Please try again.', 'TestSuiteEditorModal.validateSuite'),
+      );
     } finally {
       setIsValidating(false);
     }
@@ -395,12 +400,10 @@ export const TestSuiteEditorModal: React.FC<TestSuiteEditorModalProps> = ({
 
       onSaved(savedSuite);
       onClose();
-    } catch (err: any) {
-      if (err instanceof ApiClientError && err.apiError?.message) {
-        setErrorMessage(err.apiError.message);
-      } else {
-        setErrorMessage(err.message || 'Failed to save test suite');
-      }
+    } catch (err: unknown) {
+      setErrorMessage(
+        getUserFriendlyError(err, 'Unable to save test suite. Please check your inputs and try again.', 'TestSuiteEditorModal.saveSuite'),
+      );
     } finally {
       setIsSaving(false);
     }

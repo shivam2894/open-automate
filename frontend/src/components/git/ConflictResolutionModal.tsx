@@ -2,6 +2,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { X, AlertTriangle, Check, RotateCcw, Split, Edit3, Eye, ShieldCheck } from 'lucide-react';
 import { GitConflictFile } from '../../types';
 import { api } from '../../api/client';
+import { getUserFriendlyError, logUserError } from '../../utils/errorHandler';
 
 interface ConflictResolutionModalProps {
   isOpen: boolean;
@@ -109,8 +110,11 @@ export const ConflictResolutionModal: React.FC<ConflictResolutionModalProps> = (
         }
       }
       return { isValid: true, error: null };
-    } catch (err: any) {
-      return { isValid: false, error: err.message || 'YAML syntax error' };
+    } catch (err: unknown) {
+      return {
+        isValid: false,
+        error: logUserError('Invalid YAML syntax. Please check indentation and structure.', err, 'ConflictResolutionModal.validateYaml'),
+      };
     }
   }, [editorText, selectedFile, remainingConflictsCount]);
 
@@ -191,8 +195,8 @@ export const ConflictResolutionModal: React.FC<ConflictResolutionModalProps> = (
       });
 
       await onResolved();
-    } catch (err: any) {
-      setErrorMessage(err.message || 'Failed to resolve and stage conflict');
+    } catch (err: unknown) {
+      setErrorMessage(getUserFriendlyError(err, 'Unable to resolve and stage conflict. Please try again.', 'ConflictResolutionModal.resolveConflict'));
     } finally {
       setIsSubmitting(false);
     }
@@ -210,8 +214,8 @@ export const ConflictResolutionModal: React.FC<ConflictResolutionModalProps> = (
       await api.abortGitMerge(projectId);
       await onResolved();
       onClose();
-    } catch (err: any) {
-      setErrorMessage(err.message || 'Failed to abort merge');
+    } catch (err: unknown) {
+      setErrorMessage(getUserFriendlyError(err, 'Unable to abort merge. Please try again.', 'ConflictResolutionModal.abortMerge'));
     } finally {
       setIsSubmitting(false);
     }

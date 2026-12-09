@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { api, ApiClientError } from '../api/client';
+import { api } from '../api/client';
+import { getUserFriendlyError, logUserError } from '../utils/errorHandler';
 import type {
   ExtensionSpyStatus,
   InspectedElementMetadata,
@@ -587,28 +588,15 @@ export function useExtensionBridge(activeProjectId?: string | null, activeProjec
       } catch (err: unknown) {
         // 7. On error: Revert to STAGED_LOCAL, preserve object, record user-friendly error message
         savingObjectIdsRef.current.delete(id);
-        let message = 'Failed to persist test object';
-
+        let message: string;
         if (err instanceof ObjectMappingError) {
-          message = err.message;
-        } else if (err instanceof ApiClientError) {
-          if (err.status === 400) {
-            message = err.apiError?.message || 'Validation failed: Check object name and locator values.';
-          } else if (err.status === 401) {
-            message = 'Authentication session expired. Please log in again to save.';
-          } else if (err.status === 403) {
-            message = 'Permission denied: You need OBJECT_WRITE permission to save objects in this project.';
-          } else if (err.status === 409) {
-            message = err.apiError?.message || `Conflict: An object named '${targetObj.name}' already exists in this project.`;
-          } else {
-            message = err.apiError?.message || err.message;
-          }
-        } else if (err instanceof Error) {
-          if (err.name === 'TypeError' || err.message.includes('fetch')) {
-            message = 'Network error: Unable to reach OpenAutomate server. Please check your connection and retry.';
-          } else {
-            message = err.message;
-          }
+          message = logUserError(err.message, err, 'useExtensionBridge.saveStagedObject');
+        } else {
+          message = getUserFriendlyError(
+            err,
+            'Unable to save test object. Please check the object name and locator values.',
+            'useExtensionBridge.saveStagedObject',
+          );
         }
 
         setState((prev) => {
@@ -662,7 +650,7 @@ export function useExtensionBridge(activeProjectId?: string | null, activeProjec
           failed.push({
             id: obj.id,
             name: obj.name,
-            error: err.message || 'Failed to save object',
+            error: getUserFriendlyError(err, 'Unable to save object.', 'useExtensionBridge.saveAllStaged'),
           });
         }
       }

@@ -39,6 +39,7 @@ import {
   GitCredentialsPreview,
 } from '../../types';
 import { api } from '../../api/client';
+import { getUserFriendlyError } from '../../utils/errorHandler';
 import { DiffViewer } from './DiffViewer';
 import { BranchManagementModal } from './BranchManagementModal';
 import { RemoteManagementModal } from './RemoteManagementModal';
@@ -154,8 +155,10 @@ export const GitCollaborationSection: React.FC<GitCollaborationSectionProps> = (
       // Fetch working tree diff
       const diffList = await api.getGitDiff(projectId).catch(() => []);
       setWorkingTreeDiff(diffList);
-    } catch (err: any) {
-      setErrorMessage(err.message || 'Failed to load Git repository state');
+    } catch (err: unknown) {
+      setErrorMessage(
+        getUserFriendlyError(err, 'Unable to load Git repository state. Please try again.', 'GitCollaborationSection.fetchAllGitData'),
+      );
     } finally {
       setIsLoading(false);
     }
@@ -174,8 +177,10 @@ export const GitCollaborationSection: React.FC<GitCollaborationSectionProps> = (
       setStatus(newStatus);
       setActionNotice(`Initialized Git repository on branch '${initBranchName.trim() || 'main'}' with initial baseline commit.`);
       await fetchAllGitData(true);
-    } catch (err: any) {
-      setErrorMessage(err.message || 'Failed to initialize Git repository');
+    } catch (err: unknown) {
+      setErrorMessage(
+        getUserFriendlyError(err, 'Unable to initialize Git repository. Please try again.', 'GitCollaborationSection.initRepo'),
+      );
     } finally {
       setIsInitializing(false);
     }
@@ -197,8 +202,10 @@ export const GitCollaborationSection: React.FC<GitCollaborationSectionProps> = (
       setSyncToken('');
       setSaveCredsChecked(false);
       setActionNotice('Git credentials encrypted and saved securely with AES-256-GCM.');
-    } catch (err: any) {
-      setErrorMessage(err.message || 'Failed to save credentials');
+    } catch (err: unknown) {
+      setErrorMessage(
+        getUserFriendlyError(err, 'Unable to save Git credentials. Please try again.', 'GitCollaborationSection.saveCredentials'),
+      );
     } finally {
       setIsSavingCreds(false);
     }
@@ -211,8 +218,10 @@ export const GitCollaborationSection: React.FC<GitCollaborationSectionProps> = (
       await api.deleteGitCredentials(projectId);
       setCredentialsPreview({ hasSavedCredentials: false });
       setActionNotice('Stored Git credentials removed.');
-    } catch (err: any) {
-      setErrorMessage(err.message || 'Failed to delete credentials');
+    } catch (err: unknown) {
+      setErrorMessage(
+        getUserFriendlyError(err, 'Unable to remove saved Git credentials. Please try again.', 'GitCollaborationSection.deleteCredentials'),
+      );
     } finally {
       setIsSavingCreds(false);
     }
@@ -232,8 +241,10 @@ export const GitCollaborationSection: React.FC<GitCollaborationSectionProps> = (
     try {
       const details = await api.getGitCommitDetails(projectId, sha);
       setCommitDetail(details);
-    } catch (err: any) {
-      setErrorMessage(err.message || 'Failed to load commit details');
+    } catch (err: unknown) {
+      setErrorMessage(
+        getUserFriendlyError(err, 'Unable to load commit details. Please try again.', 'GitCollaborationSection.loadCommitDetails'),
+      );
     } finally {
       setIsLoadingCommitDetail(false);
     }
@@ -282,8 +293,8 @@ export const GitCollaborationSection: React.FC<GitCollaborationSectionProps> = (
       setRevertCommitTarget(null);
       setRevertModalError(null);
       await fetchAllGitData(true);
-    } catch (err: any) {
-      const msg = err.message || 'Failed to revert commit';
+    } catch (err: unknown) {
+      const msg = getUserFriendlyError(err, 'Unable to revert commit. Please try again.', 'GitCollaborationSection.revertCommit');
       setRevertModalError(msg);
       setErrorMessage(msg);
     } finally {
@@ -304,8 +315,8 @@ export const GitCollaborationSection: React.FC<GitCollaborationSectionProps> = (
       setRestoreCommitTarget(null);
       setRestoreModalError(null);
       await fetchAllGitData(true);
-    } catch (err: any) {
-      const msg = err.message || 'Failed to restore project definitions';
+    } catch (err: unknown) {
+      const msg = getUserFriendlyError(err, 'Unable to restore project definitions. Please try again.', 'GitCollaborationSection.restoreCommit');
       setRestoreModalError(msg);
       setErrorMessage(msg);
     } finally {
@@ -334,8 +345,10 @@ export const GitCollaborationSection: React.FC<GitCollaborationSectionProps> = (
       });
       setActionNotice(res.message);
       await fetchAllGitData(true);
-    } catch (err: any) {
-      setErrorMessage(err.message || 'Fetch failed');
+    } catch (err: unknown) {
+      setErrorMessage(
+        getUserFriendlyError(err, 'Unable to fetch from remote repository. Please check your credentials and remote URL.', 'GitCollaborationSection.fetch'),
+      );
     } finally {
       setIsSyncing(false);
     }
@@ -364,8 +377,10 @@ export const GitCollaborationSection: React.FC<GitCollaborationSectionProps> = (
         setIsConflictModalOpen(true);
       }
       await fetchAllGitData(true);
-    } catch (err: any) {
-      setErrorMessage(err.message || 'Pull failed');
+    } catch (err: unknown) {
+      setErrorMessage(
+        getUserFriendlyError(err, 'Unable to pull from remote repository. Please check for conflicts or credential issues.', 'GitCollaborationSection.pull'),
+      );
     } finally {
       setIsSyncing(false);
     }
@@ -400,8 +415,10 @@ export const GitCollaborationSection: React.FC<GitCollaborationSectionProps> = (
           setHasRejectedPush(true);
         }
       }
-    } catch (err: any) {
-      setErrorMessage(err.message || 'Push failed');
+    } catch (err: unknown) {
+      setErrorMessage(
+        getUserFriendlyError(err, 'Unable to push to remote repository. Please pull latest changes and check credentials.', 'GitCollaborationSection.push'),
+      );
     } finally {
       setIsSyncing(false);
     }
@@ -415,8 +432,10 @@ export const GitCollaborationSection: React.FC<GitCollaborationSectionProps> = (
     try {
       const diff = await api.getGitDiff(projectId, compareOldSha, compareNewSha);
       setComparisonDiff(diff);
-    } catch (err: any) {
-      setErrorMessage(err.message || 'Revision comparison failed');
+    } catch (err: unknown) {
+      setErrorMessage(
+        getUserFriendlyError(err, 'Unable to compare revisions. Please verify both commit SHAs.', 'GitCollaborationSection.compareRevisions'),
+      );
     } finally {
       setIsComparing(false);
     }

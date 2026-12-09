@@ -17,6 +17,7 @@ import {
   HardDrive,
 } from 'lucide-react';
 import { api } from '../../api/client';
+import { getUserFriendlyError } from '../../utils/errorHandler';
 import { ImportedTrace } from '../../types';
 import { TraceViewerModal } from '../execution/TraceViewerModal';
 
@@ -65,8 +66,8 @@ export const TraceViewerSection: React.FC<TraceViewerSectionProps> = ({ projectI
     try {
       const data = await api.listImportedTraces(projectId);
       setTraces(data);
-    } catch (err: any) {
-      setError(err.apiError?.message || err.message || 'Failed to load imported traces');
+    } catch (err: unknown) {
+      setError(getUserFriendlyError(err, 'Unable to load imported traces. Please try again.', 'TraceViewerSection.fetchTraces'));
     } finally {
       setIsLoading(false);
     }
@@ -133,8 +134,8 @@ export const TraceViewerSection: React.FC<TraceViewerSectionProps> = ({ projectI
       if (fileInputRef.current) fileInputRef.current.value = '';
       setShowUploadZone(false);
       await fetchTraces();
-    } catch (err: any) {
-      setUploadError(err.apiError?.message || err.message || 'Failed to import trace archive.');
+    } catch (err: unknown) {
+      setUploadError(getUserFriendlyError(err, 'Unable to import trace archive. Please check the file and try again.', 'TraceViewerSection.importTrace'));
     } finally {
       setIsUploading(false);
     }
@@ -162,8 +163,8 @@ export const TraceViewerSection: React.FC<TraceViewerSectionProps> = ({ projectI
       setTraces((prev) => prev.map((t) => (t.id === updated.id ? updated : t)));
       setSuccessMessage(`Trace renamed to '${updated.name}'`);
       setRenamingTrace(null);
-    } catch (err: any) {
-      setError(err.apiError?.message || err.message || 'Failed to rename trace');
+    } catch (err: unknown) {
+      setError(getUserFriendlyError(err, 'Unable to rename trace. Please try again.', 'TraceViewerSection.renameTrace'));
     } finally {
       setIsRenaming(false);
     }
@@ -179,8 +180,8 @@ export const TraceViewerSection: React.FC<TraceViewerSectionProps> = ({ projectI
       setTraces((prev) => prev.filter((t) => t.id !== deletingTrace.id));
       setSuccessMessage(`Trace '${deletingTrace.name}' deleted.`);
       setDeletingTrace(null);
-    } catch (err: any) {
-      setError(err.apiError?.message || err.message || 'Failed to delete trace');
+    } catch (err: unknown) {
+      setError(getUserFriendlyError(err, 'Unable to delete trace. Please try again.', 'TraceViewerSection.deleteTrace'));
     } finally {
       setIsDeleting(false);
     }

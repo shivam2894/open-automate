@@ -17,7 +17,8 @@ import {
   AlertTriangle,
   Info,
 } from 'lucide-react';
-import { api, ApiClientError } from '../api/client';
+import { api } from '../api/client';
+import { getUserFriendlyError } from '../utils/errorHandler';
 import { ApiTokenSummary, CreateApiTokenResponse } from '../types';
 import { copyToClipboard as copyToClipboardUtil } from '../utils/clipboard';
 
@@ -62,13 +63,9 @@ export const PersonalAccessTokensPage: React.FC = () => {
       });
       setTokens(sorted);
     } catch (err: unknown) {
-      if (err instanceof ApiClientError) {
-        setErrorMessage(err.message || 'Failed to load personal access tokens');
-      } else if (err instanceof Error) {
-        setErrorMessage(err.message);
-      } else {
-        setErrorMessage('Failed to connect to backend server');
-      }
+      setErrorMessage(
+        getUserFriendlyError(err, 'Unable to load personal access tokens. Please try again.', 'PersonalAccessTokensPage.loadTokens'),
+      );
     } finally {
       setIsLoading(false);
     }
@@ -124,13 +121,9 @@ export const PersonalAccessTokensPage: React.FC = () => {
       setCopyFeedback(null);
       await fetchTokens();
     } catch (err: unknown) {
-      if (err instanceof ApiClientError) {
-        setCreateError(err.message || 'Failed to generate personal access token');
-      } else if (err instanceof Error) {
-        setCreateError(err.message);
-      } else {
-        setCreateError('An unexpected error occurred while creating the token');
-      }
+      setCreateError(
+        getUserFriendlyError(err, 'Unable to generate personal access token. Please try again.', 'PersonalAccessTokensPage.createToken'),
+      );
     } finally {
       setIsCreating(false);
     }
@@ -189,13 +182,9 @@ export const PersonalAccessTokensPage: React.FC = () => {
       setTimeout(() => setSuccessMessage(null), 5000);
       await fetchTokens();
     } catch (err: unknown) {
-      if (err instanceof ApiClientError) {
-        setRevokeError(err.message || 'Failed to revoke token');
-      } else if (err instanceof Error) {
-        setRevokeError(err.message);
-      } else {
-        setRevokeError('Failed to revoke token');
-      }
+      setRevokeError(
+        getUserFriendlyError(err, 'Unable to revoke token. Please try again.', 'PersonalAccessTokensPage.revokeToken'),
+      );
     } finally {
       setIsRevoking(false);
     }

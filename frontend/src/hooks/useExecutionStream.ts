@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { api } from '../api/client';
+import { getUserFriendlyError } from '../utils/errorHandler';
 import { ExecutionResult, StepExecutionResult, ExecutionStepSyncResponse } from '../types';
 
 export const BUFFER_CAPACITY = 500;
@@ -444,7 +445,7 @@ export function useExecutionStream({
         schedulePoll(DEGRADED_POLL_INTERVAL_MS);
       } catch (err: any) {
         if (!isDisposed) {
-          setError(err.message || 'Failed to fetch execution');
+          setError(getUserFriendlyError(err, 'Unable to load execution status. Retrying...', 'useExecutionStream.initialFetch'));
           setIsLoading(false);
           // Even on initial fetch error, attempt to poll in case the execution is being committed
           schedulePoll(DEGRADED_POLL_INTERVAL_MS);

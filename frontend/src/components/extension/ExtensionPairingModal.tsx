@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import type { PairingStatus, ExtensionConnectionState } from '../../hooks/useExtensionBridge';
 import { api } from '../../api/client';
+import { getUserFriendlyError } from '../../utils/errorHandler';
 
 export interface ExtensionPairingModalProps {
   isOpen: boolean;
@@ -79,7 +80,11 @@ export const ExtensionPairingModal: React.FC<ExtensionPairingModalProps> = ({
       a.remove();
       window.URL.revokeObjectURL(url);
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Failed to download extension package.';
+      const msg = getUserFriendlyError(
+        err,
+        'Unable to download the extension package. Please try again.',
+        'ExtensionPairingModal.downloadExtension',
+      );
       setDownloadError(msg);
     } finally {
       setIsDownloading(false);

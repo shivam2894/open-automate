@@ -22,6 +22,7 @@ import {
   PieChart,
 } from 'lucide-react';
 import { api } from '../../api/client';
+import { getUserFriendlyError } from '../../utils/errorHandler';
 import { SuiteExecutionResult, TestCaseExecutionSummary, TraceArtifact, TestCaseGroupSummary } from '../../types';
 import { ExecutionResultsModal } from '../execution/ExecutionResultsModal';
 import { TraceViewerModal } from '../execution/TraceViewerModal';
@@ -96,9 +97,11 @@ export const SuiteExecutionModal: React.FC<SuiteExecutionModalProps> = ({
         if (res.status === 'RUNNING' || res.status === 'QUEUED' || res.status === 'CANCEL_PENDING') {
           pollTimeout = setTimeout(pollExecution, 600);
         }
-      } catch (err: any) {
+      } catch (err: unknown) {
         if (!isMounted) return;
-        setErrorMessage(err.message || 'Failed to poll suite execution status');
+        setErrorMessage(
+          getUserFriendlyError(err, 'Unable to refresh suite execution status.', 'SuiteExecutionModal.pollStatus'),
+        );
         setIsLoading(false);
       }
     };
@@ -123,8 +126,10 @@ export const SuiteExecutionModal: React.FC<SuiteExecutionModalProps> = ({
     try {
       const updated = await api.cancelSuiteExecution(projectId, suiteId, executionId, 'Suite cancelled by user');
       setExecution(updated);
-    } catch (err: any) {
-      setCancelError(err.message || 'Failed to cancel suite execution');
+    } catch (err: unknown) {
+      setCancelError(
+        getUserFriendlyError(err, 'Unable to cancel suite execution. Please try again.', 'SuiteExecutionModal.cancelExecution'),
+      );
     } finally {
       setIsCancelling(false);
     }

@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { KeyRound, AlertCircle, CheckCircle2, Lock, ShieldAlert } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
-import { ApiClientError } from '../../api/client';
+import { getUserFriendlyError } from '../../utils/errorHandler';
 
 interface ChangePasswordModalProps {
   isOpen: boolean;
@@ -55,11 +55,13 @@ export const ChangePasswordModal: React.FC<ChangePasswordModalProps> = ({
         if (onClose) onClose();
       }, 1000);
     } catch (err) {
-      if (err instanceof ApiClientError) {
-        setError(err.message || 'Failed to update password. Please verify current password.');
-      } else {
-        setError('Network error occurred. Please try again.');
-      }
+      setError(
+        getUserFriendlyError(
+          err,
+          'Failed to update password. Please verify your current password and try again.',
+          'ChangePasswordModal.submit',
+        ),
+      );
     } finally {
       setIsSubmitting(false);
     }

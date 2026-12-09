@@ -24,7 +24,8 @@ import {
   Database,
   Activity,
 } from 'lucide-react';
-import { api, ApiClientError } from '../api/client';
+import { api } from '../api/client';
+import { getUserFriendlyError } from '../utils/errorHandler';
 import { ProjectDetails } from '../types';
 import { ObjectRepositorySection } from '../components/objects/ObjectRepositorySection';
 import { TestCaseListSection } from '../components/tests/TestCaseListSection';
@@ -77,13 +78,13 @@ export const ProjectWorkspacePage: React.FC = () => {
       const data = await api.getProject(id);
       setProject(data);
     } catch (err: unknown) {
-      if (err instanceof ApiClientError) {
-        setErrorMessage(err.message);
-      } else if (err instanceof Error) {
-        setErrorMessage(err.message);
-      } else {
-        setErrorMessage('Failed to load project details');
-      }
+      setErrorMessage(
+        getUserFriendlyError(
+          err,
+          'Unable to load project details. Please refresh or return to Projects.',
+          'ProjectWorkspacePage.loadProject',
+        ),
+      );
     } finally {
       setIsLoading(false);
     }

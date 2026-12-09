@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { X, Globe, Plus, Trash2, Check, AlertCircle } from 'lucide-react';
 import { GitRemote } from '../../types';
 import { api } from '../../api/client';
+import { getUserFriendlyError } from '../../utils/errorHandler';
 
 interface RemoteManagementModalProps {
   isOpen: boolean;
@@ -38,8 +39,8 @@ export const RemoteManagementModal: React.FC<RemoteManagementModalProps> = ({
       setSuccessMessage(`Remote '${remoteName.trim()}' added successfully.`);
       setRemoteUrl('');
       await onRefresh();
-    } catch (err: any) {
-      setErrorMessage(err.message || 'Failed to add remote repository');
+    } catch (err: unknown) {
+      setErrorMessage(getUserFriendlyError(err, 'Unable to add remote repository. Please check the remote name and URL.', 'RemoteManagementModal.addRemote'));
     } finally {
       setIsSubmitting(false);
     }
@@ -55,8 +56,8 @@ export const RemoteManagementModal: React.FC<RemoteManagementModalProps> = ({
       await api.removeGitRemote(projectId, name);
       setSuccessMessage(`Remote '${name}' removed.`);
       await onRefresh();
-    } catch (err: any) {
-      setErrorMessage(err.message || 'Failed to remove remote');
+    } catch (err: unknown) {
+      setErrorMessage(getUserFriendlyError(err, 'Unable to remove remote repository. Please try again.', 'RemoteManagementModal.removeRemote'));
     } finally {
       setIsSubmitting(false);
     }

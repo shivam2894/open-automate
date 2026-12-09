@@ -13,7 +13,8 @@ import {
   RefreshCw,
   Sliders,
 } from 'lucide-react';
-import { api, ApiClientError } from '../../api/client';
+import { api } from '../../api/client';
+import { getUserFriendlyError } from '../../utils/errorHandler';
 import {
   SuiteSchedule,
   TestSuite,
@@ -107,8 +108,10 @@ export const ScheduleManagementModal: React.FC<ScheduleManagementModalProps> = (
     try {
       const data = await api.listSchedules(projectId);
       setSchedules(data);
-    } catch (err: any) {
-      setErrorMessage(err.message || 'Failed to load schedules');
+    } catch (err: unknown) {
+      setErrorMessage(
+        getUserFriendlyError(err, 'Unable to load schedules. Please try again.', 'ScheduleManagementModal.loadSchedules'),
+      );
     } finally {
       setIsLoading(false);
     }
@@ -278,12 +281,10 @@ export const ScheduleManagementModal: React.FC<ScheduleManagementModalProps> = (
         setSuccessMessage(`Schedule "${updated.name}" updated successfully`);
       }
       setViewMode('LIST');
-    } catch (err: any) {
-      if (err instanceof ApiClientError && err.apiError?.message) {
-        setErrorMessage(err.apiError.message);
-      } else {
-        setErrorMessage(err.message || 'Failed to save schedule');
-      }
+    } catch (err: unknown) {
+      setErrorMessage(
+        getUserFriendlyError(err, 'Unable to save schedule. Please check the cron expression and try again.', 'ScheduleManagementModal.saveSchedule'),
+      );
     } finally {
       setFormSubmitting(false);
     }
@@ -308,7 +309,9 @@ export const ScheduleManagementModal: React.FC<ScheduleManagementModalProps> = (
       setSchedules((prev) =>
         prev.map((s) => (s.id === schedule.id ? { ...s, enabled: schedule.enabled } : s))
       );
-      setErrorMessage(err.message || 'Failed to update schedule status');
+      setErrorMessage(
+        getUserFriendlyError(err, 'Unable to update schedule status. Please try again.', 'ScheduleManagementModal.toggleSchedule'),
+      );
     }
   };
 
@@ -321,8 +324,10 @@ export const ScheduleManagementModal: React.FC<ScheduleManagementModalProps> = (
       await api.triggerSchedule(projectId, schedule.id);
       setSuccessMessage(`Execution triggered successfully for "${schedule.name}"`);
       await loadSchedules();
-    } catch (err: any) {
-      setErrorMessage(err.message || `Failed to trigger schedule "${schedule.name}"`);
+    } catch (err: unknown) {
+      setErrorMessage(
+        getUserFriendlyError(err, `Unable to trigger schedule "${schedule.name}". Please try again.`, 'ScheduleManagementModal.triggerSchedule'),
+      );
     } finally {
       setTriggeringId(null);
     }
@@ -337,8 +342,10 @@ export const ScheduleManagementModal: React.FC<ScheduleManagementModalProps> = (
       setSchedules((prev) => prev.filter((s) => s.id !== scheduleToDelete.id));
       setSuccessMessage(`Schedule "${scheduleToDelete.name}" deleted successfully`);
       setScheduleToDelete(null);
-    } catch (err: any) {
-      setErrorMessage(err.message || 'Failed to delete schedule');
+    } catch (err: unknown) {
+      setErrorMessage(
+        getUserFriendlyError(err, 'Unable to delete schedule. Please try again.', 'ScheduleManagementModal.deleteSchedule'),
+      );
     } finally {
       setIsDeleting(false);
     }

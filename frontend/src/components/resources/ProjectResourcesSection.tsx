@@ -16,7 +16,8 @@ import {
   HardDrive,
   Info
 } from 'lucide-react';
-import { api, ApiClientError } from '../../api/client';
+import { api } from '../../api/client';
+import { getUserFriendlyError } from '../../utils/errorHandler';
 import { ProjectResource } from '../../types';
 import { ds, TopCardHighlight } from '../../styles/design-system';
 
@@ -42,13 +43,9 @@ export const ProjectResourcesSection: React.FC<ProjectResourcesSectionProps> = (
       const data = await api.listProjectResources(projectId);
       setResources(data);
     } catch (err: unknown) {
-      if (err instanceof ApiClientError) {
-        setErrorMessage(err.message);
-      } else if (err instanceof Error) {
-        setErrorMessage(err.message);
-      } else {
-        setErrorMessage('Failed to load project resources');
-      }
+      setErrorMessage(
+        getUserFriendlyError(err, 'Unable to load project resources. Please try again.', 'ProjectResourcesSection.fetchResources'),
+      );
     } finally {
       setIsLoading(false);
     }
@@ -73,13 +70,9 @@ export const ProjectResourcesSection: React.FC<ProjectResourcesSectionProps> = (
       }
       await fetchResources();
     } catch (err: unknown) {
-      if (err instanceof ApiClientError) {
-        setErrorMessage(err.message);
-      } else if (err instanceof Error) {
-        setErrorMessage(err.message);
-      } else {
-        setErrorMessage('Failed to upload resource file');
-      }
+      setErrorMessage(
+        getUserFriendlyError(err, 'Unable to upload resource file. Please check the file and try again.', 'ProjectResourcesSection.uploadResource'),
+      );
     } finally {
       setIsUploading(false);
     }
@@ -94,13 +87,9 @@ export const ProjectResourcesSection: React.FC<ProjectResourcesSectionProps> = (
       await api.deleteProjectResource(projectId, relativePath);
       await fetchResources();
     } catch (err: unknown) {
-      if (err instanceof ApiClientError) {
-        setErrorMessage(err.message);
-      } else if (err instanceof Error) {
-        setErrorMessage(err.message);
-      } else {
-        setErrorMessage('Failed to delete resource file');
-      }
+      setErrorMessage(
+        getUserFriendlyError(err, 'Unable to delete resource file. Please try again.', 'ProjectResourcesSection.deleteResource'),
+      );
     }
   };
 

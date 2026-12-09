@@ -28,6 +28,7 @@ import {
   HardDrive,
 } from 'lucide-react';
 import { api } from '../../api/client';
+import { getUserFriendlyError } from '../../utils/errorHandler';
 import {
   ExecutionResult,
   LocatorAttempt,
@@ -525,7 +526,9 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
       setConfirmDeleteVideo(false);
       setVideoError(null);
     } catch (err: unknown) {
-      setVideoActionError(err instanceof Error ? err.message : 'Failed to delete video from server');
+      setVideoActionError(
+        getUserFriendlyError(err, 'Unable to delete video from server. Please try again.', 'ExecutionResultsModal.deleteVideo'),
+      );
     } finally {
       setDeletingVideo(false);
     }
@@ -547,7 +550,9 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
       upsertArtifactRecord(updated);
       setLocalRefSavedMsg(localRefInput.trim() ? 'Local storage path saved' : 'Local storage path cleared');
     } catch (err: unknown) {
-      setVideoActionError(err instanceof Error ? err.message : 'Failed to save local storage reference');
+      setVideoActionError(
+        getUserFriendlyError(err, 'Unable to save local storage reference. Please try again.', 'ExecutionResultsModal.saveLocalRef'),
+      );
     } finally {
       setSavingLocalRef(false);
     }
@@ -596,8 +601,10 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
     try {
       const updated = await api.cancelExecution(projectId, executionId, 'Cancelled by user');
       setExecution(updated);
-    } catch (err: any) {
-      setCancelError(err.message || 'Failed to cancel execution');
+    } catch (err: unknown) {
+      setCancelError(
+        getUserFriendlyError(err, 'Unable to cancel execution. Please try again.', 'ExecutionResultsModal.cancelExecution'),
+      );
     } finally {
       setIsCancelling(false);
     }

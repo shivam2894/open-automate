@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { GitBranch } from '../../types';
 import { api } from '../../api/client';
+import { getUserFriendlyError } from '../../utils/errorHandler';
 
 interface BranchManagementModalProps {
   isOpen: boolean;
@@ -67,8 +68,8 @@ export const BranchManagementModal: React.FC<BranchManagementModalProps> = ({
       setSuccessMessage(`Branch '${newBranchName.trim()}' created successfully.`);
       setNewBranchName('');
       await onRefresh();
-    } catch (err: any) {
-      setErrorMessage(err.message || 'Failed to create branch');
+    } catch (err: unknown) {
+      setErrorMessage(getUserFriendlyError(err, 'Unable to create branch. Please check the branch name.', 'BranchManagementModal.createBranch'));
     } finally {
       setIsSubmitting(false);
     }
@@ -84,8 +85,8 @@ export const BranchManagementModal: React.FC<BranchManagementModalProps> = ({
       await api.checkoutGitBranch(projectId, branchName);
       setSuccessMessage(`Switched to branch '${branchName}'.`);
       await onRefresh();
-    } catch (err: any) {
-      setErrorMessage(err.message || 'Failed to switch branch');
+    } catch (err: unknown) {
+      setErrorMessage(getUserFriendlyError(err, 'Unable to switch branch. Please commit or discard local changes first.', 'BranchManagementModal.switchBranch'));
     } finally {
       setIsSubmitting(false);
     }
@@ -129,8 +130,8 @@ export const BranchManagementModal: React.FC<BranchManagementModalProps> = ({
       }
       setRemotePrompt(null);
       await onRefresh();
-    } catch (err: any) {
-      setErrorMessage(err.message || 'Failed to process remote branch action');
+    } catch (err: unknown) {
+      setErrorMessage(getUserFriendlyError(err, 'Unable to process remote branch action. Please try again.', 'BranchManagementModal.remoteBranchAction'));
     } finally {
       setIsSubmitting(false);
     }
@@ -147,8 +148,8 @@ export const BranchManagementModal: React.FC<BranchManagementModalProps> = ({
       await api.deleteGitBranch(projectId, branchName, true);
       setSuccessMessage(`Deleted branch '${branchName}'.`);
       await onRefresh();
-    } catch (err: any) {
-      setErrorMessage(err.message || 'Failed to delete branch');
+    } catch (err: unknown) {
+      setErrorMessage(getUserFriendlyError(err, 'Unable to delete branch. Please try again.', 'BranchManagementModal.deleteBranch'));
     } finally {
       setIsSubmitting(false);
     }

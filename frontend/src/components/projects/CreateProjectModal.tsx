@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { X, FolderPlus, AlertCircle, Check, GitBranch, Globe, Clock } from 'lucide-react';
 import { api, ApiClientError } from '../../api/client';
+import { getUserFriendlyError } from '../../utils/errorHandler';
 import { ProjectSummary, ProjectType, GitInitOption } from '../../types';
 import { useToast } from '../../context/ToastContext';
 
@@ -119,18 +120,14 @@ export const CreateProjectModal: React.FC<CreateProjectModalProps> = ({
       onProjectCreated(created);
       onClose();
     } catch (err: unknown) {
-      let msg = 'An unexpected error occurred while creating project';
-      if (err instanceof ApiClientError) {
-        msg = err.message;
-        setErrorMessage(err.message);
-        if (err.apiError?.validationErrors) {
-          setFieldErrors(err.apiError.validationErrors);
-        }
-      } else if (err instanceof Error) {
-        msg = err.message;
-        setErrorMessage(err.message);
-      } else {
-        setErrorMessage(msg);
+      const msg = getUserFriendlyError(
+        err,
+        'Unable to create project. Please check your inputs and try again.',
+        'CreateProjectModal.createProject',
+      );
+      setErrorMessage(msg);
+      if (err instanceof ApiClientError && err.apiError?.validationErrors) {
+        setFieldErrors(err.apiError.validationErrors);
       }
       toast.error(msg, 'Project Creation Failed');
     } finally {

@@ -26,7 +26,8 @@ import {
   RotateCcw,
   ShieldAlert,
 } from 'lucide-react';
-import { api, ApiClientError } from '../../api/client';
+import { api } from '../../api/client';
+import { getUserFriendlyError } from '../../utils/errorHandler';
 import {
   ActionNode,
   CallComponentNode,
@@ -464,13 +465,9 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
       setIsDataProviderExpanded(!!tc.dataProvider?.datasetId);
       setIsDirty(false);
     } catch (err: unknown) {
-      if (err instanceof ApiClientError) {
-        setErrorMessage(err.message);
-      } else if (err instanceof Error) {
-        setErrorMessage(err.message);
-      } else {
-        setErrorMessage('Failed to load test case definition');
-      }
+      setErrorMessage(
+        getUserFriendlyError(err, 'Unable to load test case definition. Please try again.', 'TestCaseEditor.loadTestCase'),
+      );
     } finally {
       setIsLoading(false);
     }
@@ -833,13 +830,9 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
       const result = await api.validateDraft(projectId, payload);
       setValidationResult(result);
     } catch (err: unknown) {
-      if (err instanceof ApiClientError) {
-        setErrorMessage(err.message);
-      } else if (err instanceof Error) {
-        setErrorMessage(err.message);
-      } else {
-        setErrorMessage('Validation request failed');
-      }
+      setErrorMessage(
+        getUserFriendlyError(err, 'Unable to validate test case steps. Please try again.', 'TestCaseEditor.validateSteps'),
+      );
     } finally {
       setIsValidating(false);
     }
@@ -920,13 +913,9 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
       setShowDraftWarningModal(false);
       onSaved(saved);
     } catch (err: unknown) {
-      if (err instanceof ApiClientError) {
-        setErrorMessage(err.message);
-      } else if (err instanceof Error) {
-        setErrorMessage(err.message);
-      } else {
-        setErrorMessage('Failed to save test case');
-      }
+      setErrorMessage(
+        getUserFriendlyError(err, 'Unable to save test case. Please check your steps and try again.', 'TestCaseEditor.saveTestCase'),
+      );
     } finally {
       setIsSubmitting(false);
     }
@@ -944,8 +933,10 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
       const payload = toExecutionRequestPayload(active, { headless: true });
       const res = await api.startExecution(projectId, testCaseId, payload);
       setActiveExecutionId(res.executionId);
-    } catch (err: any) {
-      setErrorMessage(err.message || 'Failed to start test execution');
+    } catch (err: unknown) {
+      setErrorMessage(
+        getUserFriendlyError(err, 'Unable to start test execution. Please try again.', 'TestCaseEditor.runTestCase'),
+      );
     } finally {
       setIsExecuting(false);
     }

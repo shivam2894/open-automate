@@ -10,7 +10,8 @@ import {
   ChevronLeft,
   ChevronRight,
 } from 'lucide-react';
-import { api, ApiClientError } from '../api/client';
+import { api } from '../api/client';
+import { getUserFriendlyError } from '../utils/errorHandler';
 import { AdminProjectSummary } from '../types';
 import { AdminTransferOwnershipModal } from '../components/admin/AdminTransferOwnershipModal';
 import { AdminProjectMembersModal } from '../components/admin/AdminProjectMembersModal';
@@ -46,13 +47,9 @@ export const AdminProjectsPage: React.FC = () => {
         setPage(data.pageNumber);
         setTotalPages(data.totalPages);
       } catch (err: unknown) {
-        if (err instanceof ApiClientError) {
-          setErrorMessage(err.message || 'Failed to fetch project governance registry');
-        } else if (err instanceof Error) {
-          setErrorMessage(err.message);
-        } else {
-          setErrorMessage('Failed to connect to backend server');
-        }
+        setErrorMessage(
+          getUserFriendlyError(err, 'Unable to load project governance registry. Please try again.', 'AdminProjectsPage.fetchProjects'),
+        );
       } finally {
         setIsLoading(false);
       }

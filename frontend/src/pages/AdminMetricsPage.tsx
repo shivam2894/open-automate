@@ -16,6 +16,7 @@ import { ElectricBorder } from '../components/reactbits';
 import { ds } from '../styles/design-system';
 import { SystemTelemetryResponse } from '../types/metrics';
 import { api } from '../api/client';
+import { getUserFriendlyError } from '../utils/errorHandler';
 import { SystemHealthOverviewTab } from '../components/admin/metrics/SystemHealthOverviewTab';
 import { JvmComputeTab } from '../components/admin/metrics/JvmComputeTab';
 import { DatabaseHikariTab } from '../components/admin/metrics/DatabaseHikariTab';
@@ -42,8 +43,10 @@ export const AdminMetricsPage: React.FC = () => {
       setTelemetry(data);
       setError(null);
       setLastRefreshed(new Date());
-    } catch (err: any) {
-      setError(err.message || 'Failed to fetch system telemetry and health metrics');
+    } catch (err: unknown) {
+      setError(
+        getUserFriendlyError(err, 'Unable to fetch system telemetry and health metrics. Please try again.', 'AdminMetricsPage.fetchMetrics'),
+      );
     } finally {
       setIsLoading(false);
       if (showRefreshingSpinner) setIsRefreshing(false);

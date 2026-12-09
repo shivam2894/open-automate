@@ -21,6 +21,7 @@ import {
   ArrowRight,
 } from 'lucide-react';
 import { api, ApiClientError } from '../../api/client';
+import { getUserFriendlyError } from '../../utils/errorHandler';
 import {
   ActionType,
   TestCase,
@@ -86,8 +87,10 @@ export const WebRecorderSection: React.FC<WebRecorderSectionProps> = ({
       const payload = toExecutionRequestPayload(settings, { headless: true });
       const res = await api.startExecution(projectId, savedTestCase.id, payload);
       setActiveExecutionId(res.executionId);
-    } catch (err: any) {
-      setErrorMessage(err.message || 'Failed to start execution for recorded test case');
+    } catch (err: unknown) {
+      setErrorMessage(
+        getUserFriendlyError(err, 'Unable to start execution for the recorded test case. Please try again.', 'WebRecorderSection.runRecordedTest'),
+      );
     }
   };
 
@@ -139,8 +142,10 @@ export const WebRecorderSection: React.FC<WebRecorderSectionProps> = ({
       } else {
         setTestCaseName(sanitizeDefaultTestCaseName(normalizedUrl));
       }
-    } catch (err: any) {
-      setErrorMessage(err.message || 'Failed to start browser extension recording.');
+    } catch (err: unknown) {
+      setErrorMessage(
+        getUserFriendlyError(err, 'Unable to start browser extension recording. Please verify the extension is paired.', 'WebRecorderSection.startRecording'),
+      );
     } finally {
       setIsStarting(false);
     }
@@ -308,22 +313,23 @@ export const WebRecorderSection: React.FC<WebRecorderSectionProps> = ({
         onTestCaseSaved(res.testCase);
       }
     } catch (err: unknown) {
-      if (err instanceof ApiClientError) {
-        if (err.status === 409) {
-          if (err.message && err.message.toLowerCase().includes('already exists')) {
-            setErrorMessage(err.message);
-          } else {
-            setErrorMessage('Git repository conflict: uncommitted or staged changes exist. Please commit or reset your workspace before importing.');
-          }
-        } else if (err.status === 422) {
-          setErrorMessage(`Import payload validation error: ${err.message}`);
-        } else {
-          setErrorMessage(err.message);
-        }
-      } else if (err instanceof Error) {
-        setErrorMessage(err.message);
+      if (err instanceof ApiClientError && err.status === 409) {
+        const msg = err.message?.toLowerCase().includes('already exists')
+          ? getUserFriendlyError(err, 'A test case with this name already exists.', 'WebRecorderSection.importRecording')
+          : getUserFriendlyError(
+              err,
+              'Git repository conflict: uncommitted or staged changes exist. Please commit or reset your workspace before importing.',
+              'WebRecorderSection.importRecording',
+            );
+        setErrorMessage(
+          err.message?.toLowerCase().includes('already exists')
+            ? msg
+            : 'Git repository conflict: uncommitted or staged changes exist. Please commit or reset your workspace before importing.',
+        );
       } else {
-        setErrorMessage('Failed to import recorded test case');
+        setErrorMessage(
+          getUserFriendlyError(err, 'Unable to import the recorded test case. Please check the test name and steps.', 'WebRecorderSection.importRecording'),
+        );
       }
     } finally {
       setIsImporting(false);

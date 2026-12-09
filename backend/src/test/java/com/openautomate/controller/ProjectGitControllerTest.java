@@ -230,7 +230,7 @@ class ProjectGitControllerTest {
                 .andExpect(status().isInternalServerError())
                 .andExpect(jsonPath("$.status").value(500))
                 .andExpect(jsonPath("$.error").value("Git Error"))
-                .andExpect(jsonPath("$.message").value("Failed to switch branch: Corrupt loose object 3a4b5c"))
+                .andExpect(jsonPath("$.message").value("A Git operation failed on the server. Please verify your repository settings and try again."))
                 .andExpect(jsonPath("$.timestamp").exists())
                 .andExpect(jsonPath("$.stackTrace").doesNotExist());
     }
