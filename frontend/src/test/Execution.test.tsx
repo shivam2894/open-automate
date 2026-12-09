@@ -14,6 +14,7 @@ vi.mock('../api/client', () => ({
     getExecutionHtmlReportUrl: vi.fn((p, e) => `/api/v1/projects/${p}/executions/${e}/report.html`),
     getExecutionScreenshotUrl: vi.fn((p, e, f) => `/api/v1/projects/${p}/executions/${e}/artifacts/screenshots/${f}`),
     getExecutionTraceUrl: vi.fn((p, e, f) => `/api/v1/projects/${p}/executions/${e}/artifacts/traces/${f}`),
+    listExecutionArtifacts: vi.fn().mockResolvedValue([]),
   },
   ApiClientError: class ApiClientError extends Error {
     status: number;
@@ -125,6 +126,7 @@ const mockHistory: ExecutionSummary[] = [
 describe('ExecutionResultsModal', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.mocked(api.listExecutionArtifacts).mockResolvedValue([]);
   });
 
   it('renders passed execution results with steps and timing', async () => {
@@ -556,6 +558,54 @@ describe('ExecutionResultsModal', () => {
       });
     });
 
+    it('renders STEP_BEFORE and STEP_AFTER screenshots from artifacts on step rows and gallery', async () => {
+      vi.mocked(api.getExecution).mockResolvedValue({
+        ...mockPassedExecution,
+        screenshotBeforeStep: true,
+        screenshotAfterStep: true,
+        screenshots: [],
+        screenshotArtifacts: [],
+      });
+      vi.mocked(api.listExecutionArtifacts).mockResolvedValue([
+        {
+          id: 'art-before-1',
+          executionId: 'exec-101',
+          artifactType: 'STEP_BEFORE',
+          filename: 'step-1-before.png',
+          storageKey: 'screenshots/iter_1_step_1_before_abc.png',
+          contentType: 'image/png',
+          stepIndex: 1,
+          screenshotPhase: 'BEFORE',
+        },
+        {
+          id: 'art-after-1',
+          executionId: 'exec-101',
+          artifactType: 'STEP_AFTER',
+          filename: 'step-1-after.png',
+          storageKey: 'screenshots/iter_1_step_1_after_def.png',
+          contentType: 'image/png',
+          stepIndex: 1,
+          screenshotPhase: 'AFTER',
+        },
+      ]);
+
+      render(
+        <ExecutionResultsModal
+          isOpen={true}
+          projectId="proj-1"
+          executionId="exec-101"
+          onClose={vi.fn()}
+        />
+      );
+
+      await waitFor(() => {
+        expect(screen.getByText(/Execution Screenshots \(2\)/i)).toBeInTheDocument();
+      });
+
+      expect(screen.getByRole('button', { name: /View step screenshot \(Before\)/i })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /View step screenshot \(After\)/i })).toBeInTheDocument();
+    });
+
     it('displays fallback state when screenshot image fails to load', async () => {
       const executionWithScreenshots: ExecutionResult = {
         ...mockFailedExecution,
@@ -599,6 +649,7 @@ describe('ExecutionResultsModal', () => {
 describe('ExecutionHistorySection', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.mocked(api.listExecutionArtifacts).mockResolvedValue([]);
   });
 
   it('renders list of execution summaries with status and duration', async () => {

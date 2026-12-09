@@ -346,8 +346,12 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
         });
     }
 
-    // Load console telemetry logs
-    if (api.getExecutionConsoleLogs) {
+    // Load console telemetry logs once execution reaches a terminal state
+    const isTerminalForLogs = Boolean(
+      execution?.status &&
+      ['PASSED', 'FAILED', 'CANCELLED', 'ERROR', 'COMPLETED'].includes(execution.status)
+    );
+    if (api.getExecutionConsoleLogs && isTerminalForLogs) {
       setIsLoadingLogs(true);
       api.getExecutionConsoleLogs(projectId, activeExecutionId)
         .then((logs) => {
@@ -431,6 +435,62 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
 
     return list;
   }, [execution?.videoArtifacts, artifacts]);
+
+  const allScreenshotArtifacts = useMemo<ScreenshotArtifact[]>(() => {
+    const list: ScreenshotArtifact[] = [];
+    const seen = new Set<string>();
+    const rawScreenshots = execution?.screenshotArtifacts || execution?.screenshots || [];
+    for (const s of rawScreenshots) {
+      const key = s.filename || s.id;
+      if (key && !seen.has(key)) {
+        seen.add(key);
+        list.push(s);
+      }
+    }
+
+    const screenshotTypes = new Set([
+      'SCREENSHOT',
+      'STEP_BEFORE',
+      'STEP_AFTER',
+      'STEP_FAILURE',
+      'STEP_SCREENSHOT',
+      'FULL_PAGE',
+    ]);
+    for (const a of artifacts) {
+      if (!screenshotTypes.has((a.artifactType || '').toUpperCase())) continue;
+      const key = a.filename || a.id;
+      if (!key || seen.has(key)) continue;
+      seen.add(key);
+
+      let phase = a.screenshotPhase;
+      if (!phase) {
+        if (a.artifactType === 'STEP_FAILURE') phase = 'FAILURE';
+        else if (a.artifactType === 'STEP_BEFORE') phase = 'BEFORE';
+        else if (a.artifactType === 'STEP_AFTER') phase = 'AFTER';
+        else phase = 'STEP';
+      }
+
+      list.push({
+        id: a.id,
+        invocationId: a.invocationId,
+        executionSeq: a.stepIndex,
+        stepIndex: a.stepIndex ?? 0,
+        phase,
+        filename: a.filename,
+        storageKey: a.storageKey,
+        capturedAt: a.capturedAt,
+        fileSizeBytes: a.fileSizeBytes,
+      });
+    }
+
+    return list.sort((a, b) => {
+      const seqA = a.executionSeq || a.stepIndex || 0;
+      const seqB = b.executionSeq || b.stepIndex || 0;
+      if (seqA !== seqB) return seqA - seqB;
+      const order = (p?: string) => (p === 'BEFORE' || p === 'BEFORE_STEP' ? 0 : p === 'AFTER' || p === 'AFTER_STEP' ? 1 : p === 'FAILURE' ? 2 : 3);
+      return order(a.phase) - order(b.phase);
+    });
+  }, [execution?.screenshotArtifacts, execution?.screenshots, artifacts]);
 
   const selectedVideoObj = useMemo(() => {
     return allVideoArtifacts.find((v) => v.filename === selectedVideoFilename) || allVideoArtifacts[0];
@@ -1070,7 +1130,7 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
           {/* Stage 8 Evidence Artifacts & Downloads Bar */}
           {execution && isTerminal && (() => {
             const currentExecId = execution.executionId || (execution as any).id || executionId || '';
-            const screenshotList = execution.screenshotArtifacts || execution.screenshots || [];
+            const screenshotList = allScreenshotArtifacts;
 
             return (
               <>
@@ -2064,23 +2124,60 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
                             </span>
                           )}
 
-                          {step.screenshotFilename && execution && (
-                            <button
-                              type="button"
-                              aria-label="View step screenshot"
-                              onClick={() => {
-                                const currentExecId = execution.executionId || (execution as any).id || executionId || '';
-                                const shotUrl = api.getExecutionScreenshotUrl ? api.getExecutionScreenshotUrl(projectId, currentExecId, step.screenshotFilename!) : '#';
-                                setPreviewScreenshotUrl(shotUrl);
-                                setPreviewScreenshotTitle(`Step ${step.stepIndex}: ${step.action} - ${step.resolvedObjectName || step.stepName || 'Screenshot'}`);
-                              }}
-                              className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-semibold bg-rose-500/10 text-rose-300 hover:bg-rose-500/20 border border-rose-500/30 transition-colors"
-                              title="View step screenshot"
-                            >
-                              <Camera className="w-3 h-3" />
-                              <span>Screenshot</span>
-                            </button>
-                          )}
+                          {(() => {
+                            if (!execution) return null;
+                            const stepSeq = step.executionSeq && step.executionSeq > 0 ? step.executionSeq : step.stepIndex;
+                            const matchedShots = allScreenshotArtifacts.filter((shot) => {
+                              if (shot.invocationId && step.invocationId) {
+                                return shot.invocationId === step.invocationId;
+                              }
+                              const shotSeq = shot.executionSeq && shot.executionSeq > 0 ? shot.executionSeq : shot.stepIndex;
+                              return shotSeq > 0 && shotSeq === stepSeq;
+                            });
+                            if (step.screenshotFilename && !matchedShots.some((s) => s.filename === step.screenshotFilename)) {
+                              matchedShots.push({
+                                stepIndex: step.stepIndex,
+                                executionSeq: step.executionSeq,
+                                phase: 'FAILURE',
+                                filename: step.screenshotFilename,
+                                storageKey: step.screenshotFilename,
+                              });
+                            }
+                            if (matchedShots.length === 0) return null;
+                            const currentExecId = execution.executionId || (execution as any).id || executionId || '';
+                            return matchedShots.map((shot, sIdx) => {
+                              const rawPhase = (shot.phase || '').toUpperCase();
+                              const label = rawPhase === 'BEFORE' || rawPhase === 'BEFORE_STEP'
+                                ? 'Before'
+                                : rawPhase === 'AFTER' || rawPhase === 'AFTER_STEP'
+                                  ? 'After'
+                                  : rawPhase === 'FAILURE'
+                                    ? 'Failure'
+                                    : 'Screenshot';
+                              const isFail = rawPhase === 'FAILURE';
+                              return (
+                                <button
+                                  key={`${shot.filename}-${sIdx}`}
+                                  type="button"
+                                  aria-label={`View step screenshot (${label})`}
+                                  onClick={() => {
+                                    const shotUrl = api.getExecutionScreenshotUrl ? api.getExecutionScreenshotUrl(projectId, currentExecId, shot.filename) : '#';
+                                    setPreviewScreenshotUrl(shotUrl);
+                                    setPreviewScreenshotTitle(`Step ${step.stepIndex} (${label}): ${step.action} - ${step.resolvedObjectName || step.stepName || shot.filename}`);
+                                  }}
+                                  className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-semibold border transition-colors ${
+                                    isFail
+                                      ? 'bg-rose-500/10 text-rose-300 hover:bg-rose-500/20 border-rose-500/30'
+                                      : 'bg-sky-500/10 text-sky-300 hover:bg-sky-500/20 border-sky-500/30'
+                                  }`}
+                                  title={`View ${label.toLowerCase()} screenshot`}
+                                >
+                                  <Camera className="w-3 h-3" />
+                                  <span>{label}</span>
+                                </button>
+                              );
+                            });
+                          })()}
 
                           {hasDiagnostic && (
                             <button

@@ -9,9 +9,13 @@ import {
   RefreshCw,
   Activity,
   CheckCircle2,
+  HelpCircle,
+  Copy,
+  Check,
 } from 'lucide-react';
 import { api } from '../../api/client';
 import { TraceArtifact } from '../../types';
+import { copyToClipboard } from '../../utils/clipboard';
 
 export interface TraceViewerModalProps {
   isOpen: boolean;
@@ -44,16 +48,27 @@ export const TraceViewerModal: React.FC<TraceViewerModalProps> = ({
   const [iframeLoading, setIframeLoading] = useState(true);
   const [iframeError, setIframeError] = useState<string | null>(null);
   const [key, setKey] = useState(0); // For retry reloading
+  const [showCertHelpModal, setShowCertHelpModal] = useState(false);
+  const [helpOsTab, setHelpOsTab] = useState<'windows' | 'mac'>(() =>
+    typeof navigator !== 'undefined' && /Mac|iPhone|iPad/i.test(navigator.platform || navigator.userAgent)
+      ? 'mac'
+      : 'windows'
+  );
+  const [copiedSnippet, setCopiedSnippet] = useState<string | null>(null);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && isOpen) {
-        onClose();
+        if (showCertHelpModal) {
+          setShowCertHelpModal(false);
+        } else {
+          onClose();
+        }
       }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, onClose]);
+  }, [isOpen, showCertHelpModal, onClose]);
 
   // Reset loading state when executionId, customViewerUrl, or key changes
   useEffect(() => {
@@ -137,6 +152,27 @@ export const TraceViewerModal: React.FC<TraceViewerModalProps> = ({
     setIframeLoading(false);
   };
 
+  const currentOrigin =
+    typeof window !== 'undefined' ? window.location.origin : 'https://egov-oam.pune.cdac.in';
+  const currentHost =
+    typeof window !== 'undefined' ? window.location.hostname : 'egov-oam.pune.cdac.in';
+
+  const windowsPowershellCmd = `[Net.ServicePointManager]::ServerCertificateValidationCallback = { $true }
+$req = [Net.HttpWebRequest]::Create("${currentOrigin}")
+try { $req.GetResponse().Close() } catch {}
+$cert = New-Object System.Security.Cryptography.X509Certificates.X509Certificate2($req.ServicePoint.Certificate)
+$store = New-Object System.Security.Cryptography.X509Certificates.X509Store("Root", "CurrentUser")
+$store.Open("ReadWrite"); $store.Add($cert); $store.Close()`;
+
+  const macTerminalCmd = `openssl s_client -connect ${currentHost}:443 -servername ${currentHost} </dev/null 2>/dev/null | openssl x509 -out /tmp/openautomate-cert.crt
+sudo security add-trusted-cert -d -r trustRoot -k /Library/Keychains/System.keychain /tmp/openautomate-cert.crt`;
+
+  const handleCopyCommand = async (id: string, text: string) => {
+    await copyToClipboard(text);
+    setCopiedSnippet(id);
+    setTimeout(() => setCopiedSnippet((prev) => (prev === id ? null : prev)), 2000);
+  };
+
   return (
     <div
       role="dialog"
@@ -193,6 +229,16 @@ export const TraceViewerModal: React.FC<TraceViewerModalProps> = ({
 
           {/* Action buttons */}
           <div className="flex items-center gap-2 shrink-0 ml-4">
+            <button
+              type="button"
+              onClick={() => setShowCertHelpModal(true)}
+              className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-amber-300 bg-amber-950/40 hover:bg-amber-900/50 hover:text-amber-200 rounded-lg border border-amber-700/50 transition-colors"
+              title="Troubleshoot blank trace viewer screen"
+            >
+              <HelpCircle className="w-3.5 h-3.5" />
+              <span>Blank screen / Not loading?</span>
+            </button>
+
             {isTraceAvailable && (
               <>
                 <a
@@ -329,6 +375,185 @@ export const TraceViewerModal: React.FC<TraceViewerModalProps> = ({
           )}
         </div>
       </div>
+
+      {showCertHelpModal && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="trace-cert-help-title"
+          className="fixed inset-0 z-[80] flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm"
+          onClick={() => setShowCertHelpModal(false)}
+        >
+          <div
+            className="w-full max-w-2xl bg-slate-900 border border-slate-700 rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[88vh]"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between px-5 py-3.5 border-b border-slate-800 bg-slate-950/70">
+              <div className="flex items-center gap-2.5">
+                <HelpCircle className="w-5 h-5 text-amber-400 shrink-0" />
+                <div>
+                  <h3 id="trace-cert-help-title" className="text-sm font-bold text-white">
+                    Trace Viewer Showing a Blank Screen?
+                  </h3>
+                  <p className="text-[11px] text-slate-400">
+                    One-time browser setup to allow Playwright Trace Viewer on self-signed HTTPS
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowCertHelpModal(false)}
+                className="p-1.5 text-slate-400 hover:text-white hover:bg-slate-800 rounded-lg"
+                title="Close help"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="p-5 overflow-y-auto space-y-4 text-xs text-slate-300">
+              <div className="p-3 rounded-xl bg-amber-950/30 border border-amber-700/40 text-amber-200/90 leading-relaxed">
+                <span className="font-semibold text-amber-300">Why this happens:</span> Playwright Trace Viewer uses a browser{' '}
+                <span className="font-semibold">Service Worker</span> to unzip and display <code className="font-mono">trace.zip</code>.
+                If your browser address bar says <span className="font-semibold">Not Secure</span> (because this server uses an internal/self-signed HTTPS certificate), Chrome and Edge block Service Workers until you trust the certificate once on your computer.
+              </div>
+
+              <div className="flex items-center gap-2 border-b border-slate-800 pb-2">
+                <button
+                  type="button"
+                  onClick={() => setHelpOsTab('windows')}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
+                    helpOsTab === 'windows'
+                      ? 'bg-indigo-600 text-white'
+                      : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
+                  }`}
+                >
+                  Windows (PowerShell / CMD)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setHelpOsTab('mac')}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
+                    helpOsTab === 'mac'
+                      ? 'bg-indigo-600 text-white'
+                      : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
+                  }`}
+                >
+                  macOS (Terminal)
+                </button>
+              </div>
+
+              {helpOsTab === 'windows' ? (
+                <div className="space-y-3">
+                  <ol className="list-decimal list-inside space-y-2 text-slate-200">
+                    <li>
+                      Press the <span className="font-semibold text-white">Windows key</span>, type{' '}
+                      <code className="px-1.5 py-0.5 rounded bg-slate-800 font-mono text-indigo-300">PowerShell</code>, and open{' '}
+                      <span className="font-semibold text-white">Windows PowerShell</span> (no Administrator required).
+                    </li>
+                    <li>Copy and paste this command into PowerShell and press <span className="font-semibold text-white">Enter</span>:</li>
+                  </ol>
+
+                  <div className="relative rounded-xl bg-slate-950 border border-slate-800 p-3">
+                    <button
+                      type="button"
+                      onClick={() => handleCopyCommand('win-ps', windowsPowershellCmd)}
+                      className="absolute top-2.5 right-2.5 inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-200 text-[11px] font-medium border border-slate-700"
+                    >
+                      {copiedSnippet === 'win-ps' ? (
+                        <>
+                          <Check className="w-3 h-3 text-emerald-400" />
+                          <span>Copied</span>
+                        </>
+                      ) : (
+                        <>
+                          <Copy className="w-3 h-3" />
+                          <span>Copy</span>
+                        </>
+                      )}
+                    </button>
+                    <pre className="text-[11px] font-mono text-emerald-300 whitespace-pre-wrap break-all pr-16">
+                      {windowsPowershellCmd}
+                    </pre>
+                  </div>
+
+                  <ol start={3} className="list-decimal list-inside space-y-1.5 text-slate-200">
+                    <li>
+                      If Windows asks <span className="italic">&ldquo;Do you want to install this certificate?&rdquo;</span>, click{' '}
+                      <span className="font-semibold text-white">Yes</span>.
+                    </li>
+                    <li>
+                      <span className="font-semibold text-white">Close all Chrome / Edge windows completely</span> and reopen this page.
+                    </li>
+                  </ol>
+
+                  <div className="p-2.5 rounded-lg bg-slate-950/80 border border-slate-800 text-[11px] text-slate-400">
+                    <span className="font-semibold text-slate-300">Using Command Prompt (CMD) with a downloaded .crt file?</span>{' '}
+                    Run: <code className="font-mono text-slate-200">certutil -user -addstore -f &quot;Root&quot; egov-oam.crt</code>
+                  </div>
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  <ol className="list-decimal list-inside space-y-2 text-slate-200">
+                    <li>
+                      Open the <span className="font-semibold text-white">Terminal</span> app (press{' '}
+                      <code className="px-1.5 py-0.5 rounded bg-slate-800 font-mono text-indigo-300">Cmd + Space</code>, type{' '}
+                      <code className="px-1.5 py-0.5 rounded bg-slate-800 font-mono text-indigo-300">Terminal</code>, and press Enter).
+                    </li>
+                    <li>
+                      Copy and paste these commands into Terminal, press <span className="font-semibold text-white">Enter</span>, and type your Mac login password when prompted:
+                    </li>
+                  </ol>
+
+                  <div className="relative rounded-xl bg-slate-950 border border-slate-800 p-3">
+                    <button
+                      type="button"
+                      onClick={() => handleCopyCommand('mac-term', macTerminalCmd)}
+                      className="absolute top-2.5 right-2.5 inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-200 text-[11px] font-medium border border-slate-700"
+                    >
+                      {copiedSnippet === 'mac-term' ? (
+                        <>
+                          <Check className="w-3 h-3 text-emerald-400" />
+                          <span>Copied</span>
+                        </>
+                      ) : (
+                        <>
+                          <Copy className="w-3 h-3" />
+                          <span>Copy</span>
+                        </>
+                      )}
+                    </button>
+                    <pre className="text-[11px] font-mono text-emerald-300 whitespace-pre-wrap break-all pr-16">
+                      {macTerminalCmd}
+                    </pre>
+                  </div>
+
+                  <ol start={3} className="list-decimal list-inside space-y-1.5 text-slate-200">
+                    <li>
+                      <span className="font-semibold text-white">Quit Chrome completely</span> (<code className="font-mono text-indigo-300">Cmd + Q</code>) and reopen this page.
+                    </li>
+                  </ol>
+                </div>
+              )}
+
+              <div className="p-3 rounded-xl bg-slate-800/60 border border-slate-700/80 text-[11px] text-slate-300">
+                <span className="font-semibold text-white">Alternative without installing anything:</span> Click{' '}
+                <span className="font-semibold text-indigo-300">Download ZIP</span> in the Trace Viewer header and open the downloaded file at{' '}
+                <code className="font-mono text-indigo-300">https://trace.playwright.dev</code>.
+              </div>
+            </div>
+
+            <div className="px-5 py-3 border-t border-slate-800 bg-slate-950/70 flex justify-end">
+              <button
+                type="button"
+                onClick={() => setShowCertHelpModal(false)}
+                className="px-4 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-white text-xs font-medium border border-slate-700"
+              >
+                Close
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

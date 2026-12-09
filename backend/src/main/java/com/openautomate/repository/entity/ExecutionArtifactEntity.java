@@ -193,10 +193,16 @@ public class ExecutionArtifactEntity {
 
     public ScreenshotArtifact toScreenshotModel() {
         ScreenshotPhase phase = this.screenshotPhase;
-        if (phase == null && "STEP_FAILURE".equalsIgnoreCase(this.artifactType)) {
-            phase = ScreenshotPhase.FAILURE;
+        if (phase == null) {
+            if ("STEP_FAILURE".equalsIgnoreCase(this.artifactType)) {
+                phase = ScreenshotPhase.FAILURE;
+            } else if ("STEP_BEFORE".equalsIgnoreCase(this.artifactType)) {
+                phase = ScreenshotPhase.BEFORE_STEP;
+            } else if ("STEP_AFTER".equalsIgnoreCase(this.artifactType)) {
+                phase = ScreenshotPhase.AFTER_STEP;
+            }
         }
-        return new ScreenshotArtifact(
+        ScreenshotArtifact model = new ScreenshotArtifact(
                 this.id,
                 this.stepIndex != null ? this.stepIndex : 0,
                 phase,
@@ -207,6 +213,11 @@ public class ExecutionArtifactEntity {
                 this.sha256Hash,
                 this.contentType
         );
+        model.setInvocationId(this.invocationId);
+        if (this.stepIndex != null && this.stepIndex > 0) {
+            model.setExecutionSeq(this.stepIndex);
+        }
+        return model;
     }
 
     public TraceArtifact toTraceModel() {

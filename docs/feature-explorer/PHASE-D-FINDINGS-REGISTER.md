@@ -1,0 +1,9 @@
+# OpenAutomate — Phase D Findings Register
+
+| ID | Category | Severity | Finding | Resolution / Status |
+| :--- | :--- | :--- | :--- | :--- |
+| **FE-D-01** | Accessibility | Serious | Interactive `<button>` elements inside `PreviewFrame` initially triggered `aria-hidden-focus` in `@axe-core/playwright` because `PreviewFrame` hardcoded `aria-hidden="true"` from Phase B static previews. | **Fixed:** Added `interactive?: boolean` prop to `PreviewFrame` (`VisualAnnotationPrimitives.tsx`) and enabled it on interactive Phase D demonstrations. Re-verified `0` axe violations. |
+| **FE-D-02** | Accessibility | Serious | `max-h-20 overflow-y-auto` on the 18 predicates and 11 operators tag lists in `editor-conditional-interactive` triggered `scrollable-region-focusable`. | **Fixed:** Removed `max-h-20 overflow-y-auto` so all 18 predicates and 11 operators render visibly without needing scroll focus. Re-verified `0` axe violations. |
+| **FE-D-03** | Search | Low | Searching `"admin console"` previously matched browser-console guides due to the token `"console"`. | **Fixed:** Added `outOfScopePhrases` check in `searchGuides.ts` so `"admin console"` / `"dev admin"` return `0` results while `"browser console"` still works. |
+| **FE-D-04** | Pre-existing Regression | Low (Out of Scope) | `Stage13ApiMetadata.test.tsx` (`222` vs `220`) and `Stage6DatabaseStorageExplorers.test.tsx` (`res.valid === false`) still fail in full suite from commit `a51daa2`. | **Logged (Untouched):** Preserved Architecture Guide files unchanged per Phase D scope rules. |
+| **FE-D-05** | Future Phases | Info | Phases E (Test Suites, Schedules, Data Manager, Test Resources, Analytics, Git Collaboration, Team Members, Service Accounts, Personal Access Tokens) and F (final end-to-end completeness audit) remain for subsequent phases. | **Deferred to Phases E–F.** |

@@ -571,7 +571,7 @@ export interface ScreenshotArtifact {
   invocationId?: string;
   executionSeq?: number;
   stepIndex: number;
-  phase: 'FAILURE' | 'BEFORE_STEP' | 'AFTER_STEP';
+  phase: 'FAILURE' | 'BEFORE' | 'AFTER' | 'BEFORE_STEP' | 'AFTER_STEP' | string;
   filename: string;
   storageKey: string;
   capturedAt?: string;
@@ -612,6 +612,7 @@ export interface ConsoleMessageDto {
 export interface ExecutionArtifactResponse {
   id: string;
   executionId: string;
+  invocationId?: string;
   artifactType: string;
   filename: string;
   storageKey: string;

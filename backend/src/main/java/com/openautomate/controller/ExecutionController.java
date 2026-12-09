@@ -540,6 +540,7 @@ public class ExecutionController {
                 existsOnDisk,
                 integrityValid
         );
+        resp.setInvocationId(entity.getInvocationId());
         resp.setLocalReferencePath(entity.getLocalReferencePath());
         resp.setDeletedAt(entity.getDeletedAt());
         resp.setDeletionReason(entity.getDeletionReason());

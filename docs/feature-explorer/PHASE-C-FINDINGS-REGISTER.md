@@ -1,0 +1,8 @@
+# OpenAutomate — Phase C Findings Register
+
+| ID | Category | Severity | Finding | Resolution / Status |
+| :--- | :--- | :--- | :--- | :--- |
+| **FE-C-01** | Accessibility | Serious | `@axe-core/playwright` flagged `3.9:1` contrast on `<span>New Object</span>` inside `VisualPreviewStage.tsx` (`object-repository-manage`) because `HighlightTarget` for `obj-create-btn` was nested inside `obj-toolbar`, compounding `opacity-80` twice (`0.64`). | **Fixed:** Un-nested `obj-create-btn` from `obj-toolbar` so both are siblings inside the toolbar row. Re-verified `0` axe violations on `object-repository-complete`. |
+| **FE-C-02** | Search Behavior | Info | Searching `"admin console"` in `filterAndSearchGuides` returns 2 results because the token `"console"` matches `"Capture Browser Console & JS Errors"` in `execution-settings-guide` and `execution-results-intro`. Queries `"admin"` and `"dev admin"` return `0` results. | **Verified Expected:** Browser console log capture is a normal-user feature; zero Admin Console / Dev Admin content exists. |
+| **FE-C-03** | Pre-existing Regression | Low (Out of Scope) | `Stage13ApiMetadata.test.tsx` (`222` vs `220`) and `Stage6DatabaseStorageExplorers.test.tsx` (`res.valid === false`) still fail in full suite due to pre-existing Architecture Guide metadata counts from commit `a51daa2`. | **Logged (Untouched):** Preserved Architecture Guide files unchanged per Phase C scope rules. |
+| **FE-C-04** | Future Phases | Info | Phases D (Test Case Editor: 71 `ActionType`s, 18 `ConditionType`s, variables, loops, components, data-driven) and E (Test Suites, Schedules, Data Manager, Resources, Analytics, Git, Team, Tokens) remain for subsequent phases. | **Deferred to Phases D–F.** |

@@ -36,6 +36,7 @@ import {
   Box,
   Menu,
   X,
+  BookOpen,
 } from 'lucide-react';
 import { api } from '../../api/client';
 import { ProjectDetails, ProjectSummary } from '../../types';
@@ -776,6 +777,21 @@ export const AppLayout: React.FC = () => {
                   <FolderOpen className="w-4 h-4 shrink-0" />
                   {!isCollapsed && <span>Projects</span>}
                 </Link>
+                <Link
+                  to="/feature-explorer"
+                  className={`flex items-center gap-3 rounded-lg text-xs font-semibold transition-colors ${
+                    isCollapsed ? 'justify-center p-2.5' : 'px-3 py-2'
+                  } ${
+                    location.pathname.startsWith('/feature-explorer')
+                      ? 'bg-primary/10 text-primary border border-primary/25 shadow-sm font-semibold'
+                      : 'text-muted-foreground hover:text-foreground hover:bg-surface-raised/60'
+                  }`}
+                  title="Feature Explorer"
+                  aria-label="Feature Explorer"
+                >
+                  <BookOpen className="w-4 h-4 shrink-0" />
+                  {!isCollapsed && <span>Feature Explorer</span>}
+                </Link>
               </nav>
 
               {/* Active Workspace & Project Section */}
@@ -1001,6 +1017,8 @@ export const AppLayout: React.FC = () => {
                       : 'User Directory'}
                   </span>
                 </>
+              ) : location.pathname.startsWith('/feature-explorer') ? (
+                <span className="text-foreground font-semibold">Feature Explorer</span>
               ) : (
                 <>
                   <Link to="/" className="hover:text-foreground transition-colors">

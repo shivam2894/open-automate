@@ -415,13 +415,81 @@ export const ComponentLibrarySection: React.FC<ComponentLibrarySectionProps> = (
         </div>
 
         <div className="p-4 rounded-xl bg-slate-800/80 border border-slate-700 space-y-3">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <span className="text-xs font-semibold text-slate-200">Component Steps</span>
               <p className="text-[11px] text-slate-400">
                 Author the reusable steps executed whenever this component is called. Use <code className="font-mono text-sky-300">${'{paramName}'}</code> to reference input parameters.
               </p>
             </div>
+            {editing.nodes && editing.nodes.length > 0 && (
+              <div className="flex flex-wrap items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => handleAddActionNode(null, null)}
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-xs font-semibold transition-colors"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>Add Step</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleAddConditionalNode(null, null)}
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg text-xs font-semibold transition-colors"
+                >
+                  <GitBranch className="w-3.5 h-3.5" />
+                  <span>Add IF Block</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleAddVariableNode(null, null)}
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-teal-600 hover:bg-teal-500 text-white rounded-lg text-xs font-semibold transition-colors"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>Add Variable</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleAddWaitNode(null, null)}
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-slate-700 hover:bg-slate-600 text-slate-100 rounded-lg text-xs font-semibold transition-colors"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>Add Wait</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleAddRetryNode(null, null)}
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-orange-600 hover:bg-orange-500 text-white rounded-lg text-xs font-semibold transition-colors"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>Add Retry</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleAddTryCatchNode(null, null)}
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-violet-600 hover:bg-violet-500 text-white rounded-lg text-xs font-semibold transition-colors"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>Add Try/Catch</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleAddLoopNode(null, null)}
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-lime-600 hover:bg-lime-500 text-slate-950 rounded-lg text-xs font-semibold transition-colors"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>Add Loop</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleAddCallComponentNode(null, null)}
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-sky-600 hover:bg-sky-500 text-white rounded-lg text-xs font-semibold transition-colors"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>Call Component</span>
+                </button>
+              </div>
+            )}
           </div>
 
           {(!editing.nodes || editing.nodes.length === 0) ? (

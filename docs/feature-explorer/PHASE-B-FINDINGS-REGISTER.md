@@ -1,0 +1,8 @@
+# OpenAutomate — Phase B Findings Register
+
+| ID | Category | Severity | Finding | Resolution / Status |
+| :--- | :--- | :--- | :--- | :--- |
+| **FE-B-01** | Accessibility | Medium | `BlurText` splits headline words into `<span>` nodes inside flex gap, causing screen readers to read `"Learnhowtouse..."` without spaces. | **Fixed:** Added explicit `aria-label="Learn how to use OpenAutomate, one step at a time."` on `<h1 id="feature-explorer-heading">` in `FeatureExplorerDashboard.tsx`. |
+| **FE-B-02** | Accessibility | Serious | `@axe-core/playwright` flagged `3.76:1` color contrast on `bg-emerald-600 text-white` (`<span>Add Step</span>`) inside `VisualPreviewStage.tsx` and low contrast on `text-primary` over `bg-primary/10`. | **Fixed:** Updated preview buttons to `bg-emerald-700 text-white` and guide active/callout headings to `text-emerald-200` / `text-cyan-200`. Re-verified **0 axe violations**. |
+| **FE-B-03** | Scope Alignment | Info | Phase A `DESIGN-AND-COVERAGE-PLAN.md` initially drafted 8 categories including `administration` and `system-operations`; Phase B specification restricted Feature Explorer exclusively to normal-user testing features. | **Resolved:** Implemented strictly the 6 normal-user categories (`getting-started`, `projects`, `capturing-elements`, `test-case-editor`, `suites-data`, `running-results`) with zero Admin/Dev Admin content. |
+| **FE-B-04** | Pre-existing Regression | Low (Out of Scope) | `Stage13ApiMetadata.test.tsx` and `Stage6DatabaseStorageExplorers.test.tsx` fail due to pre-existing Architecture Guide count assertions from commit `a51daa2`. | **Logged (Not Modified):** Preserved existing Architecture Guide tests untouched per Phase B scope rules. |

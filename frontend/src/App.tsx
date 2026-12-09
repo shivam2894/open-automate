@@ -25,6 +25,7 @@ import { AdminRoute } from './components/auth/AdminRoute';
 import { DevAdminRoute } from './components/auth/DevAdminRoute';
 
 const ArchitectureGuidePage = React.lazy(() => import('./pages/admin/ArchitectureGuidePage'));
+const FeatureExplorerPage = React.lazy(() => import('./pages/FeatureExplorerPage'));
 
 export const App: React.FC = () => {
   return (
@@ -38,6 +39,20 @@ export const App: React.FC = () => {
               <Route index element={<ProjectsListPage />} />
               <Route path="workspace/:id" element={<ProjectWorkspacePage />} />
               <Route path="settings/tokens" element={<PersonalAccessTokensPage />} />
+              <Route
+                path="feature-explorer"
+                element={
+                  <Suspense
+                    fallback={
+                      <div className="p-6 text-xs font-mono text-muted-foreground">
+                        Loading Feature Explorer...
+                      </div>
+                    }
+                  >
+                    <FeatureExplorerPage />
+                  </Suspense>
+                }
+              />
               <Route element={<AdminRoute />}>
                 <Route path="admin/users" element={<UsersManagementPage />} />
                 <Route path="admin/projects" element={<AdminProjectsPage />} />

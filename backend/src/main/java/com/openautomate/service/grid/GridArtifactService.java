@@ -308,10 +308,21 @@ public class GridArtifactService {
             entity.setTraceCaptureStatus(TraceCaptureStatus.RECORDED);
         } else if ("STEP_FAILURE".equalsIgnoreCase(normType)) {
             entity.setScreenshotPhase(ScreenshotPhase.FAILURE);
+        } else if ("STEP_BEFORE".equalsIgnoreCase(normType)) {
+            entity.setScreenshotPhase(ScreenshotPhase.BEFORE_STEP);
+        } else if ("STEP_AFTER".equalsIgnoreCase(normType)) {
+            entity.setScreenshotPhase(ScreenshotPhase.AFTER_STEP);
         } else if (phase != null && !phase.isBlank()) {
-            try {
-                entity.setScreenshotPhase(ScreenshotPhase.valueOf(phase.trim().toUpperCase()));
-            } catch (Exception ignored) {}
+            String normPhase = phase.trim().toUpperCase();
+            if ("BEFORE".equals(normPhase) || "BEFORE_STEP".equals(normPhase)) {
+                entity.setScreenshotPhase(ScreenshotPhase.BEFORE_STEP);
+            } else if ("AFTER".equals(normPhase) || "AFTER_STEP".equals(normPhase)) {
+                entity.setScreenshotPhase(ScreenshotPhase.AFTER_STEP);
+            } else {
+                try {
+                    entity.setScreenshotPhase(ScreenshotPhase.valueOf(normPhase));
+                } catch (Exception ignored) {}
+            }
         }
 
         try {
@@ -352,8 +363,9 @@ public class GridArtifactService {
             case "TRACE" -> "trace";
             case "CONSOLE_LOG" -> "console-log";
             case "VIDEO" -> "video-" + (originalFilename != null ? sanitizeFilename(originalFilename, "video.webm") : "default");
-            case "SCREENSHOT" -> "screenshot-iter-" + iteration + "-step-" + (stepIndex != null ? stepIndex : 0) +
-                    (phase != null && !phase.isBlank() ? "-" + phase.trim().toLowerCase() : "");
+            case "SCREENSHOT", "STEP_BEFORE", "STEP_AFTER", "STEP_FAILURE", "STEP_SCREENSHOT", "FULL_PAGE" ->
+                    "screenshot-iter-" + iteration + "-step-" + (stepIndex != null ? stepIndex : 0) +
+                    (phase != null && !phase.isBlank() ? "-" + phase.trim().toLowerCase() : "-" + artifactType.toLowerCase());
             case "DOWNLOAD" -> "download-iter-" + iteration + "-step-" + (stepIndex != null ? stepIndex : 0) + "-" +
                     (originalFilename != null ? sanitizeFilename(originalFilename, "file") : "default");
             default -> artifactType.toLowerCase() + "-" + (originalFilename != null ? sanitizeFilename(originalFilename, "artifact") : "default");
@@ -366,7 +378,8 @@ public class GridArtifactService {
         }
         return switch (artifactType) {
             case "TRACE", "VIDEO" -> properties.getGrid().getMaxTraceSizeBytes();
-            case "SCREENSHOT" -> properties.getGrid().getMaxScreenshotSizeBytes();
+            case "SCREENSHOT", "STEP_BEFORE", "STEP_AFTER", "STEP_FAILURE", "STEP_SCREENSHOT", "FULL_PAGE" ->
+                    properties.getGrid().getMaxScreenshotSizeBytes();
             case "CONSOLE_LOG" -> properties.getGrid().getMaxConsoleLogSizeBytes();
             default -> properties.getGrid().getMaxTraceSizeBytes();
         };
@@ -380,9 +393,11 @@ public class GridArtifactService {
                     ? "logs/" + sanitizeFilename(originalFilename, "console-logs.json")
                     : "logs/console.log";
             case "VIDEO" -> "videos/" + sanitizeFilename(originalFilename, "video.webm");
-            case "SCREENSHOT", "STEP_FAILURE", "STEP_SCREENSHOT", "FULL_PAGE" -> {
+            case "SCREENSHOT", "STEP_BEFORE", "STEP_AFTER", "STEP_FAILURE", "STEP_SCREENSHOT", "FULL_PAGE" -> {
                 String safePhase = (phase != null && !phase.isBlank()) ? phase.trim().toLowerCase() :
-                        ("STEP_FAILURE".equalsIgnoreCase(artifactType) ? "failure" : "step");
+                        ("STEP_FAILURE".equalsIgnoreCase(artifactType) ? "failure"
+                                : "STEP_BEFORE".equalsIgnoreCase(artifactType) ? "before"
+                                : "STEP_AFTER".equalsIgnoreCase(artifactType) ? "after" : "step");
                 yield "screenshots/iter_" + iteration + "_step_" + (stepIndex != null ? stepIndex : 0) + "_" + safePhase + "_" + uuidSuffix + ".png";
             }
             case "DOWNLOAD" -> "downloads/iter_" + iteration + "_step_" + (stepIndex != null ? stepIndex : 0) + "_" + uuidSuffix + "/" + sanitizeFilename(originalFilename, "download.bin");

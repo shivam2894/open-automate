@@ -380,6 +380,8 @@ public class ExecutionEntity {
                     if ("SCREENSHOT".equalsIgnoreCase(type)
                             || "STEP_FAILURE".equalsIgnoreCase(type)
                             || "STEP_SCREENSHOT".equalsIgnoreCase(type)
+                            || "STEP_BEFORE".equalsIgnoreCase(type)
+                            || "STEP_AFTER".equalsIgnoreCase(type)
                             || "FULL_PAGE".equalsIgnoreCase(type)) {
                         screenshots.add(artifactEntity.toScreenshotModel());
                     } else if ("TRACE".equalsIgnoreCase(type)) {
