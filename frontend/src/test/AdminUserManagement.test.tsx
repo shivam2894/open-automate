@@ -17,6 +17,8 @@ vi.mock('../api/client', async () => {
       adminCreateUser: vi.fn(),
       adminUpdateUserStatus: vi.fn(),
       adminUpdateUserRoles: vi.fn(),
+      adminUpdateUserProfile: vi.fn(),
+      adminDeleteUser: vi.fn(),
       adminResetPassword: vi.fn(),
       adminUnlockAccount: vi.fn(),
     },
@@ -232,5 +234,110 @@ describe('Stage 8E10 Admin User Management Frontend Tests', () => {
     expect(screen.getByText('Edit Platform Roles')).toBeInTheDocument();
     expect(screen.getByText('Modify platform authorization privileges')).toBeInTheDocument();
     expect(screen.getByText('Save Roles')).toBeInTheDocument();
+  });
+
+  it('clicking edit user details button opens modal and saves updated name and username', async () => {
+    vi.spyOn(AuthContextModule, 'useAuth').mockReturnValue({
+      user: {
+        id: '00000000-0000-0000-0000-000000000001',
+        email: 'admin@openautomate.local',
+        fullName: 'Administrator',
+        roles: ['ROLE_ADMIN', 'ROLE_USER'],
+        mustChangePassword: false,
+        status: 'ACTIVE',
+        lastLoginAt: null,
+      },
+      isAuthenticated: true,
+      isLoading: false,
+      mustChangePassword: false,
+      login: vi.fn(),
+      logout: vi.fn(),
+      changePassword: vi.fn(),
+      refreshSession: vi.fn(),
+    });
+
+    vi.mocked(api.adminListUsers).mockResolvedValue(mockPageResponse);
+    vi.mocked(api.adminUpdateUserProfile).mockResolvedValue({
+      ...mockUsers[1],
+      fullName: 'Resham Kadam',
+      email: 'reshmak@cdac.in',
+    });
+
+    render(
+      <MemoryRouter>
+        <UsersManagementPage />
+      </MemoryRouter>
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText('engineer@openautomate.local')).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByTitle('Edit name or username for Engineer One'));
+    expect(screen.getByText('Edit User Details')).toBeInTheDocument();
+
+    const nameInput = screen.getByPlaceholderText('Enter full name');
+    const emailInput = screen.getByPlaceholderText('user@example.com');
+    fireEvent.change(nameInput, { target: { value: 'Resham Kadam' } });
+    fireEvent.change(emailInput, { target: { value: 'reshmak@cdac.in' } });
+    fireEvent.click(screen.getByText('Save Changes'));
+
+    await waitFor(() => {
+      expect(api.adminUpdateUserProfile).toHaveBeenCalledWith(
+        '00000000-0000-0000-0000-000000000002',
+        { fullName: 'Resham Kadam', email: 'reshmak@cdac.in' }
+      );
+    });
+  });
+
+  it('deactivated user shows permanent delete button and confirms deletion', async () => {
+    vi.spyOn(AuthContextModule, 'useAuth').mockReturnValue({
+      user: {
+        id: '00000000-0000-0000-0000-000000000001',
+        email: 'admin@openautomate.local',
+        fullName: 'Administrator',
+        roles: ['ROLE_ADMIN', 'ROLE_USER'],
+        mustChangePassword: false,
+        status: 'ACTIVE',
+        lastLoginAt: null,
+      },
+      isAuthenticated: true,
+      isLoading: false,
+      mustChangePassword: false,
+      login: vi.fn(),
+      logout: vi.fn(),
+      changePassword: vi.fn(),
+      refreshSession: vi.fn(),
+    });
+
+    const deactivatedUser: AdminUser = {
+      ...mockUsers[1],
+      status: 'DEACTIVATED',
+    };
+    vi.mocked(api.adminListUsers).mockResolvedValue({
+      ...mockPageResponse,
+      content: [mockUsers[0], deactivatedUser],
+    });
+    vi.mocked(api.adminDeleteUser).mockResolvedValue(undefined);
+
+    render(
+      <MemoryRouter>
+        <UsersManagementPage />
+      </MemoryRouter>
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText('Deactivated')).toBeInTheDocument();
+    });
+
+    const deleteBtn = screen.getByTitle('Permanently Delete Deactivated User (engineer@openautomate.local)');
+    fireEvent.click(deleteBtn);
+
+    expect(screen.getByRole('heading', { name: 'Permanently Delete User' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Permanently Delete User' }));
+
+    await waitFor(() => {
+      expect(api.adminDeleteUser).toHaveBeenCalledWith('00000000-0000-0000-0000-000000000002');
+    });
   });
 });

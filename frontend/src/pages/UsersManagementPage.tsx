@@ -20,6 +20,7 @@ import {
   X,
   Pencil,
   Crown,
+  Trash2,
 } from 'lucide-react';
 import { api } from '../api/client';
 import { getUserFriendlyError } from '../utils/errorHandler';
@@ -69,6 +70,14 @@ export const UsersManagementPage: React.FC = () => {
   const [roleEditUser, setRoleEditUser] = useState<AdminUser | null>(null);
   const [roleEditIsAdmin, setRoleEditIsAdmin] = useState(false);
 
+  // Profile (name / email) edit modal state
+  const [editProfileUser, setEditProfileUser] = useState<AdminUser | null>(null);
+  const [editFullName, setEditFullName] = useState('');
+  const [editEmail, setEditEmail] = useState('');
+
+  // Permanent delete confirmation modal state (deactivated users only)
+  const [deleteConfirmUser, setDeleteConfirmUser] = useState<AdminUser | null>(null);
+
   // DevAdmin Transfer Modal state
   const [devAdminTransferUser, setDevAdminTransferUser] = useState<AdminUser | null>(null);
   const [devAdminTransferReason, setDevAdminTransferReason] = useState('');
@@ -108,6 +117,56 @@ export const UsersManagementPage: React.FC = () => {
     });
     setSuccessMessage(`User '${res.user.email}' provisioned successfully`);
     fetchUsers(0);
+  };
+
+  const handleSaveProfile = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editProfileUser) return;
+
+    const trimmedName = editFullName.trim();
+    const trimmedEmail = editEmail.trim().toLowerCase();
+    if (!trimmedName || !trimmedEmail) {
+      setErrorMessage('Full name and username (email) are both required.');
+      return;
+    }
+
+    setActionInProgressId(editProfileUser.id);
+    setErrorMessage(null);
+    setSuccessMessage(null);
+
+    try {
+      const updated = await api.adminUpdateUserProfile(editProfileUser.id, {
+        fullName: trimmedName,
+        email: trimmedEmail,
+      });
+      setUsers((prev) => prev.map((u) => (u.id === updated.id ? updated : u)));
+      setSuccessMessage(`Updated details for '${updated.email}'.`);
+      setEditProfileUser(null);
+    } catch (err: unknown) {
+      setErrorMessage(getUserFriendlyError(err, 'Unable to update user details. Please try again.', 'UsersManagementPage.handleSaveProfile'));
+    } finally {
+      setActionInProgressId(null);
+    }
+  };
+
+  const handleConfirmDeleteUser = async () => {
+    if (!deleteConfirmUser) return;
+
+    setActionInProgressId(deleteConfirmUser.id);
+    setErrorMessage(null);
+    setSuccessMessage(null);
+
+    try {
+      await api.adminDeleteUser(deleteConfirmUser.id);
+      setSuccessMessage(`Permanently deleted deactivated user '${deleteConfirmUser.email}'.`);
+      setDeleteConfirmUser(null);
+      await fetchUsers(page);
+    } catch (err: unknown) {
+      setErrorMessage(getUserFriendlyError(err, 'Unable to delete user. Please try again.', 'UsersManagementPage.handleConfirmDeleteUser'));
+      setDeleteConfirmUser(null);
+    } finally {
+      setActionInProgressId(null);
+    }
   };
 
   const handleConfirmStatusChange = async (e: React.FormEvent) => {
@@ -373,16 +432,33 @@ export const UsersManagementPage: React.FC = () => {
                     <tr key={u.id} className="hover:bg-slate-800/30 transition-colors">
                       {/* Name & Email */}
                       <td className="py-3 px-4">
-                        <div className="font-semibold text-white flex items-center gap-2">
-                          <span>{u.fullName}</span>
-                          {isCurrent && (
-                            <span className="px-1.5 py-0.5 rounded text-[10px] font-mono bg-brand-500/20 text-brand-300 border border-brand-500/30">
-                              You
-                            </span>
-                          )}
-                        </div>
-                        <div className="text-slate-400 font-mono text-[11px] truncate max-w-[200px]">
-                          {u.email}
+                        <div className="flex items-center gap-2">
+                          <div className="min-w-0">
+                            <div className="font-semibold text-white flex items-center gap-2">
+                              <span>{u.fullName}</span>
+                              {isCurrent && (
+                                <span className="px-1.5 py-0.5 rounded text-[10px] font-mono bg-brand-500/20 text-brand-300 border border-brand-500/30">
+                                  You
+                                </span>
+                              )}
+                            </div>
+                            <div className="text-slate-400 font-mono text-[11px] truncate max-w-[200px]">
+                              {u.email}
+                            </div>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setEditProfileUser(u);
+                              setEditFullName(u.fullName);
+                              setEditEmail(u.email);
+                            }}
+                            disabled={isBusy}
+                            className="p-1 rounded-md text-slate-400 hover:text-brand-300 hover:bg-brand-500/10 border border-transparent hover:border-brand-500/20 transition-all"
+                            title={`Edit name or username for ${u.fullName || u.email}`}
+                          >
+                            <Pencil className="w-3.5 h-3.5" />
+                          </button>
                         </div>
                       </td>
 
@@ -530,6 +606,19 @@ export const UsersManagementPage: React.FC = () => {
                               title={`Transfer Platform Developer Administrator (DEV_ADMIN) Authority to ${u.fullName || u.email}`}
                             >
                               <Crown className="w-3.5 h-3.5" />
+                            </button>
+                          )}
+
+                          {/* Permanently Delete Deactivated User */}
+                          {u.status === 'DEACTIVATED' && !isCurrent && !u.roles.includes('ROLE_DEV_ADMIN') && (
+                            <button
+                              type="button"
+                              onClick={() => setDeleteConfirmUser(u)}
+                              disabled={isBusy}
+                              className="p-1.5 rounded-lg text-rose-400 hover:text-rose-200 hover:bg-rose-500/15 border border-rose-500/30 transition-colors disabled:opacity-50"
+                              title={`Permanently Delete Deactivated User (${u.email})`}
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
                             </button>
                           )}
                         </div>
@@ -1091,6 +1180,169 @@ export const UsersManagementPage: React.FC = () => {
               >
                 {isTransferringDevAdmin && <RefreshCw className="w-3.5 h-3.5 animate-spin" />}
                 <span>Confirm Handover</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Edit User Name / Username Modal */}
+      {editProfileUser && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm animate-fadeIn">
+          <form
+            onSubmit={handleSaveProfile}
+            className="relative w-full max-w-md bg-slate-900 border border-slate-800 rounded-2xl shadow-2xl overflow-hidden p-6 space-y-4"
+          >
+            <div className="flex items-center justify-between pb-3 border-b border-slate-800">
+              <div className="flex items-center gap-2.5">
+                <div className="w-9 h-9 rounded-xl bg-brand-500/10 border border-brand-500/20 text-brand-400 flex items-center justify-center">
+                  <Pencil className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="text-base font-bold text-white">Edit User Details</h3>
+                  <p className="text-xs text-slate-400">Update display name or username (email)</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setEditProfileUser(null)}
+                className="p-1 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="space-y-3">
+              <div>
+                <label className="block text-xs font-semibold text-slate-300 mb-1.5">
+                  Full Name
+                </label>
+                <input
+                  type="text"
+                  required
+                  maxLength={128}
+                  value={editFullName}
+                  onChange={(e) => setEditFullName(e.target.value)}
+                  className="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-xl text-xs text-white placeholder-slate-500 focus:outline-none focus:border-brand-500"
+                  placeholder="Enter full name"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-300 mb-1.5">
+                  Username (Email)
+                </label>
+                <input
+                  type="email"
+                  required
+                  maxLength={255}
+                  value={editEmail}
+                  onChange={(e) => setEditEmail(e.target.value)}
+                  className="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-xl text-xs font-mono text-white placeholder-slate-500 focus:outline-none focus:border-brand-500"
+                  placeholder="user@example.com"
+                />
+              </div>
+
+              {editEmail.trim().toLowerCase() !== editProfileUser.email.toLowerCase() && (
+                <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-300 text-xs flex items-center gap-2">
+                  <AlertTriangle className="w-4 h-4 flex-shrink-0 text-amber-400" />
+                  <span>Changing the username (email) will revoke the user&apos;s active sessions so they sign in with the new username.</span>
+                </div>
+              )}
+            </div>
+
+            <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-800">
+              <button
+                type="button"
+                onClick={() => setEditProfileUser(null)}
+                disabled={actionInProgressId === editProfileUser.id}
+                className="px-4 py-2 text-xs font-semibold rounded-xl text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={
+                  actionInProgressId === editProfileUser.id ||
+                  !editFullName.trim() ||
+                  !editEmail.trim() ||
+                  (editFullName.trim() === editProfileUser.fullName &&
+                    editEmail.trim().toLowerCase() === editProfileUser.email.toLowerCase())
+                }
+                className="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold rounded-xl bg-brand-600 hover:bg-brand-500 text-white transition-colors disabled:opacity-50"
+              >
+                {actionInProgressId === editProfileUser.id && <RefreshCw className="w-3.5 h-3.5 animate-spin" />}
+                <span>Save Changes</span>
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {/* Permanently Delete Deactivated User Modal */}
+      {deleteConfirmUser && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm animate-fadeIn">
+          <div className="relative w-full max-w-md bg-slate-900 border border-rose-500/30 rounded-2xl shadow-2xl overflow-hidden p-6 space-y-4">
+            <div className="flex items-center justify-between pb-3 border-b border-slate-800">
+              <div className="flex items-center gap-2.5">
+                <div className="w-9 h-9 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-400 flex items-center justify-center">
+                  <Trash2 className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="text-base font-bold text-white">Permanently Delete User</h3>
+                  <p className="text-xs text-slate-400">This action cannot be undone</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setDeleteConfirmUser(null)}
+                className="p-1 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="space-y-3 text-xs text-slate-300">
+              <div className="p-3 rounded-xl bg-slate-950 border border-slate-800 space-y-1 text-slate-400">
+                <div className="flex items-center justify-between">
+                  <span>Full Name:</span>
+                  <span className="text-white font-medium">{deleteConfirmUser.fullName}</span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span>Username (Email):</span>
+                  <span className="font-mono text-slate-300">{deleteConfirmUser.email}</span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span>Status:</span>
+                  <span className="text-rose-400 font-semibold">{deleteConfirmUser.status}</span>
+                </div>
+              </div>
+
+              <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-300 flex items-start gap-2 leading-relaxed">
+                <AlertTriangle className="w-4 h-4 flex-shrink-0 text-rose-400 mt-0.5" />
+                <span>
+                  Permanently deleting this deactivated account will remove the user record, platform roles, personal API tokens, and project memberships. This cannot be reversed.
+                </span>
+              </div>
+            </div>
+
+            <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-800">
+              <button
+                type="button"
+                onClick={() => setDeleteConfirmUser(null)}
+                disabled={actionInProgressId === deleteConfirmUser.id}
+                className="px-4 py-2 text-xs font-semibold rounded-xl text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={handleConfirmDeleteUser}
+                disabled={actionInProgressId === deleteConfirmUser.id}
+                className="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold rounded-xl bg-rose-600 hover:bg-rose-500 text-white transition-colors disabled:opacity-50"
+              >
+                {actionInProgressId === deleteConfirmUser.id && <RefreshCw className="w-3.5 h-3.5 animate-spin" />}
+                <span>Permanently Delete User</span>
               </button>
             </div>
           </div>

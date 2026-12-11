@@ -44,6 +44,20 @@ public class AdminUserController {
         return ResponseEntity.ok(response);
     }
 
+    @PatchMapping("/{userId}")
+    public ResponseEntity<AdminUserResponse> updateUserProfile(
+            @PathVariable UUID userId,
+            @Valid @RequestBody UpdateUserProfileRequest request) {
+        AdminUserResponse response = adminUserService.updateUserProfile(userId, request);
+        return ResponseEntity.ok(response);
+    }
+
+    @DeleteMapping("/{userId}")
+    public ResponseEntity<Void> deleteUser(@PathVariable UUID userId) {
+        adminUserService.deleteDeactivatedUser(userId);
+        return ResponseEntity.noContent().build();
+    }
+
     @PatchMapping("/{userId}/status")
     public ResponseEntity<AdminUserResponse> updateUserStatus(
             @PathVariable UUID userId,

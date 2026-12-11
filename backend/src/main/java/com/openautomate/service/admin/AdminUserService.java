@@ -15,6 +15,7 @@ import com.openautomate.service.persistence.DevAdminTransferService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -408,6 +409,123 @@ public class AdminUserService {
                 "Platform Developer Administrator (DEV_ADMIN) ownership successfully transferred",
                 Instant.now()
         );
+    }
+
+    @Transactional
+    public AdminUserResponse updateUserProfile(UUID userId, UpdateUserProfileRequest request) {
+        UserEntity targetUser = userRepository.findByIdForUpdate(userId)
+                .orElseThrow(() -> new NoSuchElementException("User not found: " + userId));
+
+        String newEmail = request.getEmail() != null ? request.getEmail().trim().toLowerCase() : "";
+        String newFullName = request.getFullName() != null ? request.getFullName().trim() : "";
+
+        if (newEmail.isBlank()) {
+            throw new IllegalArgumentException("Email address cannot be blank");
+        }
+        if (newFullName.isBlank()) {
+            throw new IllegalArgumentException("Full name cannot be blank");
+        }
+
+        if (userRepository.existsByEmailIgnoreCaseAndIdNot(newEmail, targetUser.getId())) {
+            throw new ProjectConflictException("A user with email '" + newEmail + "' already exists");
+        }
+
+        UserEntity currentUser = securityService.getCurrentUser();
+        String previousEmail = targetUser.getEmail();
+        String previousFullName = targetUser.getFullName();
+        boolean emailChanged = !previousEmail.equalsIgnoreCase(newEmail);
+
+        targetUser.setEmail(newEmail);
+        targetUser.setFullName(newFullName);
+        if (emailChanged) {
+            targetUser.setSessionRevocationEpoch(targetUser.getSessionRevocationEpoch() + 1);
+        }
+        targetUser.setUpdatedAt(Instant.now());
+
+        UserEntity saved = userRepository.saveAndFlush(targetUser);
+        if (emailChanged && sessionRevocationCacheService != null) {
+            sessionRevocationCacheService.evictSession(saved.getId());
+        }
+
+        auditService.recordAuditEvent(
+                "ADMIN_USER_PROFILE_UPDATED",
+                currentUser.getId(),
+                currentUser.getEmail(),
+                null,
+                null,
+                Map.of(
+                        "targetUserId", saved.getId().toString(),
+                        "previousEmail", previousEmail,
+                        "newEmail", saved.getEmail(),
+                        "previousFullName", previousFullName,
+                        "newFullName", saved.getFullName()
+                )
+        );
+
+        log.info("Administrator '{}' updated profile of user '{}' (id: {}, emailChanged: {})",
+                currentUser.getEmail(), saved.getEmail(), saved.getId(), emailChanged);
+
+        long ownedCount = projectRepository.countByOwnerId(saved.getId());
+        return AdminUserResponse.fromEntity(saved, ownedCount);
+    }
+
+    @Transactional
+    public void deleteDeactivatedUser(UUID userId) {
+        UserEntity targetUser = userRepository.findByIdForUpdate(userId)
+                .orElseThrow(() -> new NoSuchElementException("User not found: " + userId));
+
+        UserEntity currentUser = securityService.getCurrentUser();
+
+        if (currentUser.getId().equals(targetUser.getId())) {
+            throw new IllegalArgumentException("Cannot delete your own administrator account");
+        }
+
+        if (targetUser.getStatus() != UserStatus.DEACTIVATED) {
+            throw new ProjectConflictException("Only deactivated users can be permanently deleted. Deactivate the user first.");
+        }
+
+        if (targetUser.hasRole(PlatformRole.ROLE_DEV_ADMIN)) {
+            throw new ProjectConflictException("Cannot permanently delete a Platform Developer Administrator (DEV_ADMIN) account");
+        }
+
+        long ownedProjectCount = projectRepository.countByOwnerId(targetUser.getId());
+        if (ownedProjectCount > 0) {
+            throw new ProjectConflictException("Cannot delete user '" + targetUser.getEmail() +
+                    "' because they are still the primary owner of " + ownedProjectCount + " project(s).");
+        }
+
+        String deletedEmail = targetUser.getEmail();
+        String deletedFullName = targetUser.getFullName();
+
+        try {
+            userRepository.delete(targetUser);
+            userRepository.flush();
+        } catch (DataIntegrityViolationException ex) {
+            log.warn("Failed to delete deactivated user '{}' (id: {}) due to referential integrity: {}",
+                    deletedEmail, userId, ex.getMessage());
+            throw new ProjectConflictException(
+                    "Cannot permanently delete user '" + deletedEmail + "' because historical governance records reference this account.");
+        }
+
+        if (sessionRevocationCacheService != null) {
+            sessionRevocationCacheService.evictSession(userId);
+        }
+
+        auditService.recordAuditEvent(
+                "ADMIN_USER_DELETED",
+                currentUser.getId(),
+                currentUser.getEmail(),
+                null,
+                null,
+                Map.of(
+                        "deletedUserId", userId.toString(),
+                        "deletedEmail", deletedEmail,
+                        "deletedFullName", deletedFullName
+                )
+        );
+
+        log.info("Administrator '{}' permanently deleted deactivated user '{}' (id: {})",
+                currentUser.getEmail(), deletedEmail, userId);
     }
 
     private String generateSecureRandomPassword() {

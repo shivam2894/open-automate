@@ -88,6 +88,11 @@ export interface UpdateUserStatusPayload {
   status: 'ACTIVE' | 'SUSPENDED' | 'DEACTIVATED';
 }
 
+export interface UpdateUserProfilePayload {
+  email: string;
+  fullName: string;
+}
+
 export interface AdminUserPageResponse {
   content: AdminUser[];
   pageNumber: number;

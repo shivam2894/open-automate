@@ -18,6 +18,8 @@ public interface UserJpaRepository extends JpaRepository<UserEntity, UUID> {
 
     boolean existsByEmailIgnoreCase(String email);
 
+    boolean existsByEmailIgnoreCaseAndIdNot(String email, UUID id);
+
     @org.springframework.data.jpa.repository.Query("SELECT COUNT(u) FROM UserEntity u JOIN u.platformRoles r WHERE r.role = :role AND u.status = :status")
     long countByRoleAndStatus(@org.springframework.data.repository.query.Param("role") com.openautomate.model.auth.PlatformRole role,
                               @org.springframework.data.repository.query.Param("status") com.openautomate.model.auth.UserStatus status);

@@ -82,6 +82,7 @@ import {
   CreateUserResponse,
   ResetPasswordResponse,
   UpdateUserStatusPayload,
+  UpdateUserProfilePayload,
   AdminUserPageResponse,
   AdminProjectSummary,
   AdminProjectPageResponse,
@@ -1720,6 +1721,28 @@ export const api = {
       headers: { Accept: 'application/json' },
     });
     return handleResponse<AdminUser>(res);
+  },
+
+  async adminUpdateUserProfile(userId: string, payload: UpdateUserProfilePayload): Promise<AdminUser> {
+    const res = await authFetch(`${BASE_URL}/admin/users/${encodeURIComponent(userId)}`, {
+      method: 'PATCH',
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+      },
+      body: JSON.stringify(payload),
+    });
+    return handleResponse<AdminUser>(res);
+  },
+
+  async adminDeleteUser(userId: string): Promise<void> {
+    const res = await authFetch(`${BASE_URL}/admin/users/${encodeURIComponent(userId)}`, {
+      method: 'DELETE',
+      headers: { Accept: 'application/json' },
+    });
+    if (!res.ok) {
+      await handleResponse<void>(res);
+    }
   },
 
   async adminUpdateUserStatus(userId: string, payload: UpdateUserStatusPayload): Promise<AdminUser> {
