@@ -223,7 +223,8 @@ export type ActionType =
   | 'MOCK_NETWORK_RESPONSE'
   | 'CLEAR_NETWORK_MOCKS'
   | 'GRANT_PERMISSIONS'
-  | 'CLEAR_PERMISSIONS';
+  | 'CLEAR_PERMISSIONS'
+  | 'PAUSE_FOR_USER';
 
 export type NodeType =
   | 'ACTION'
@@ -497,7 +498,7 @@ export interface TestCaseValidationResult {
   issues: ValidationIssue[];
 }
 
-export type ExecutionStatus = 'QUEUED' | 'DISPATCHED' | 'RUNNING' | 'PASSED' | 'FAILED' | 'ERROR' | 'CANCEL_PENDING' | 'CANCELLED' | 'SKIPPED';
+export type ExecutionStatus = 'QUEUED' | 'DISPATCHED' | 'RUNNING' | 'WAITING_FOR_USER' | 'PASSED' | 'FAILED' | 'ERROR' | 'CANCEL_PENDING' | 'CANCELLED' | 'SKIPPED';
 export type StepExecutionStatus = 'QUEUED' | 'PENDING' | 'STARTED' | 'RUNNING' | 'PASSED' | 'FAILED' | 'SKIPPED' | 'ERROR' | 'CANCELLED';
 
 export interface LocatorAttempt {
@@ -695,6 +696,12 @@ export interface ExecutionResult {
   claimGeneration?: number;
   claimedByWorker?: string;
   claimExpiresAt?: string;
+  pauseInstruction?: string;
+  pauseVariableName?: string;
+  pauseExpiresAt?: string;
+  pauseStepIndex?: number;
+  resumeArtifactId?: string;
+  resumedAt?: string;
   lastHeartbeatAt?: string;
   dataIterationIndex?: number;
   totalIterations?: number;

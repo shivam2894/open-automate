@@ -7,6 +7,7 @@ public enum ExecutionStatus {
     QUEUED,
     DISPATCHED,
     RUNNING,
+    WAITING_FOR_USER,
     PASSED,
     FAILED,
     ERROR,
@@ -19,6 +20,6 @@ public enum ExecutionStatus {
     }
 
     public boolean isCancellable() {
-        return this == QUEUED || this == DISPATCHED || this == RUNNING || this == CANCEL_PENDING;
+        return this == QUEUED || this == DISPATCHED || this == RUNNING || this == WAITING_FOR_USER || this == CANCEL_PENDING;
     }
 }

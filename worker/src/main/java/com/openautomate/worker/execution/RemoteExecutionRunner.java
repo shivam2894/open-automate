@@ -350,7 +350,8 @@ public class RemoteExecutionRunner {
                     .setSlowMo(pkg.getExecutionConfiguration().getSlowMoMs());
             browser = browserType.launch(launchOptions);
 
-            Browser.NewContextOptions contextOptions = new Browser.NewContextOptions();
+            Browser.NewContextOptions contextOptions = new Browser.NewContextOptions()
+                    .setIgnoreHTTPSErrors(true);
             if (recordVideo && videoStagingDir != null) {
                 contextOptions.setRecordVideoDir(videoStagingDir)
                         .setRecordVideoSize(BrowserVideoManager.CANONICAL_WIDTH, BrowserVideoManager.CANONICAL_HEIGHT);
@@ -558,6 +559,85 @@ public class RemoteExecutionRunner {
                         3_600_000L);
                 long testCaseDeadlineNano = System.nanoTime() + (overallTestCaseTimeoutMs * 1_000_000L);
                 sessionContext.setTestCaseDeadlineNano(testCaseDeadlineNano);
+                sessionContext.setPauseCheckpointHandler((stepIndex, instruction, outputVariable, pauseTimeoutSecs) -> {
+                    com.openautomate.worker.net.dto.AssignmentHeartbeatResponse pauseResp =
+                            client.pauseAssignment(assignmentId, executionId, incarnationId, claimGeneration,
+                                    stepIndex, instruction, outputVariable, pauseTimeoutSecs);
+                    if (pauseResp == null) {
+                        return com.openautomate.service.execution.PauseCheckpointHandler.PauseResumeResult
+                                .failed("Failed to notify Control Plane of PAUSE_FOR_USER checkpoint.");
+                    }
+                    if (pauseResp.isFenced() || pauseResp.isCancelled() || context.isCancellationRequested() || context.isFenced()) {
+                        return com.openautomate.service.execution.PauseCheckpointHandler.PauseResumeResult
+                                .cancelledResult("Execution cancelled or fenced while entering PAUSE_FOR_USER.");
+                    }
+
+                    java.time.Instant pauseDeadline = java.time.Instant.now().plusSeconds(pauseTimeoutSecs);
+                    while (true) {
+                        if (context.isCancellationRequested() || context.isFenced()) {
+                            return com.openautomate.service.execution.PauseCheckpointHandler.PauseResumeResult
+                                    .cancelledResult("Execution cancelled or fenced while paused.");
+                        }
+                        if (java.time.Instant.now().isAfter(pauseDeadline)) {
+                            return com.openautomate.service.execution.PauseCheckpointHandler.PauseResumeResult
+                                    .failed("Timed out waiting for user to resume execution.");
+                        }
+                        try {
+                            Thread.sleep(2000L);
+                        } catch (InterruptedException ie) {
+                            Thread.currentThread().interrupt();
+                            return com.openautomate.service.execution.PauseCheckpointHandler.PauseResumeResult
+                                    .cancelledResult("Worker interrupted while paused.");
+                        }
+
+                        com.openautomate.worker.net.dto.AssignmentHeartbeatRequest hbReq =
+                                new com.openautomate.worker.net.dto.AssignmentHeartbeatRequest(
+                                        properties.getWorkerId(),
+                                        incarnationId,
+                                        assignmentId,
+                                        executionId,
+                                        claimGeneration);
+                        com.openautomate.worker.net.dto.AssignmentHeartbeatResponse hbResp =
+                                client.sendAssignmentHeartbeat(assignmentId, hbReq);
+                        if (hbResp == null) {
+                            continue;
+                        }
+                        if (hbResp.isFenced()) {
+                            context.markFenced();
+                            return com.openautomate.service.execution.PauseCheckpointHandler.PauseResumeResult
+                                    .cancelledResult("Assignment fenced while waiting for user.");
+                        }
+                        if (hbResp.isCancelled()) {
+                            if ("TIMED_OUT_WAITING_FOR_USER".equals(hbResp.getMessage())) {
+                                return com.openautomate.service.execution.PauseCheckpointHandler.PauseResumeResult
+                                        .failed("Timed out waiting for user to resume execution.");
+                            }
+                            context.requestCancellation();
+                            return com.openautomate.service.execution.PauseCheckpointHandler.PauseResumeResult
+                                    .cancelledResult("Execution cancelled by user while paused.");
+                        }
+                        if (hbResp.isResumed()) {
+                            sessionContext.setTestCaseDeadlineNano(System.nanoTime() + (overallTestCaseTimeoutMs * 1_000_000L));
+                            if (hbResp.getResumeArtifactId() != null && !hbResp.getResumeArtifactId().isBlank()) {
+                                String rawName = hbResp.getResumeFileName() != null && !hbResp.getResumeFileName().isBlank()
+                                        ? hbResp.getResumeFileName()
+                                        : "resumed-file";
+                                String safeName = rawName.replaceAll("[^a-zA-Z0-9._-]", "_");
+                                Path resumedDir = assignmentResourcesDir.resolve("_resumed");
+                                Path destFile = resumedDir.resolve(safeName).normalize();
+                                boolean ok = client.downloadResumeFile(assignmentId, destFile);
+                                if (!ok) {
+                                    return com.openautomate.service.execution.PauseCheckpointHandler.PauseResumeResult
+                                            .failed("Failed to download user-uploaded resume file from Control Plane.");
+                                }
+                                return com.openautomate.service.execution.PauseCheckpointHandler.PauseResumeResult
+                                        .resumedWithFile("_resumed/" + safeName);
+                            }
+                            return com.openautomate.service.execution.PauseCheckpointHandler.PauseResumeResult
+                                    .resumedWithFile(null);
+                        }
+                    }
+                });
 
                 int iterationIndex = pkg.getDataIterationIndex() > 0 ? pkg.getDataIterationIndex() : 1;
                 ExecutionVariableStack variableStack = new ExecutionVariableStack(rowVariables);

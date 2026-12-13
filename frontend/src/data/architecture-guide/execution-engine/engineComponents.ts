@@ -185,7 +185,7 @@ export const ENGINE_COMPONENTS: readonly ExecutionEngineComponent[] = [
     id: 'eng-step-executor',
     name: 'StepExecutor & Action Handlers',
     module: 'execution-core',
-    role: 'Dispatches all 71 ActionType values across direct Playwright methods, WaitActionHandler, AssertionActionHandler, AdvancedElementDispatcher, NetworkRoute, and BrowserPermission handlers.',
+    role: 'Dispatches all 72 ActionType values across direct Playwright methods, WaitActionHandler, AssertionActionHandler, AdvancedElementDispatcher, NetworkRoute, BrowserPermission, and PauseCheckpointHandler.',
     understandSummary: 'Executes a single browser step, tracks StepExecutionPhase, and classifies Playwright exceptions.',
     classesAndMethods: ['StepExecutor.executeStep', 'WaitActionHandler', 'AssertionActionHandler', 'AdvancedElementDispatcher.dispatch'],
     incomingInputs: 'Interpolated TestStep + BrowserSessionContext + TestObjectResolver',

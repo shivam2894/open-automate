@@ -139,6 +139,21 @@ public class ExecutionController {
     }
 
     /**
+     * Resumes a paused execution (WAITING_FOR_USER), optionally attaching a modified file uploaded by the user.
+     */
+    @PostMapping("/executions/{executionId}/resume")
+    public ResponseEntity<ExecutionResponse> resumeExecution(
+            @PathVariable String projectId,
+            @PathVariable String executionId,
+            @RequestParam(value = "file", required = false) org.springframework.web.multipart.MultipartFile file) {
+        validateId(executionId, "execution ID");
+        securityService.requirePermission(projectId, com.openautomate.model.auth.ProjectPermission.TEST_EXECUTE);
+        verifyExecutionBelongsToProject(projectId, executionId);
+        ExecutionResponse response = executionService.resumeExecution(projectId, executionId, file);
+        return ResponseEntity.ok(response);
+    }
+
+    /**
      * Cancels an in-flight or queued execution, or safely returns terminal status if already completed.
      */
     @PostMapping("/executions/{executionId}/cancel")

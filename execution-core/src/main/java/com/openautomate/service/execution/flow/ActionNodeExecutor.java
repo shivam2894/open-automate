@@ -4,6 +4,7 @@ import com.openautomate.model.TestStep;
 import com.openautomate.model.execution.StepExecutionResult;
 import com.openautomate.model.execution.StepExecutionStatus;
 import com.openautomate.model.flow.ActionNode;
+import com.openautomate.model.flow.VariableScope;
 import com.openautomate.model.flow.NodeType;
 import com.openautomate.service.data.VariableInterpolator;
 import com.openautomate.service.execution.BrowserSessionContext;
@@ -106,6 +107,15 @@ public class ActionNodeExecutor implements NodeExecutor {
             }
 
             enrichInvocationMetadata(terminalResult, nodeContext, actionNode, 2L);
+
+            if (terminalResult.getCapturedVariableName() != null
+                    && !terminalResult.getCapturedVariableName().isBlank()
+                    && terminalResult.getCapturedVariableValue() != null) {
+                flowContext.getVariableStack().set(
+                        terminalResult.getCapturedVariableName(),
+                        terminalResult.getCapturedVariableValue(),
+                        VariableScope.FLOW);
+            }
 
             if (flowContext.getStepPostProcessor() != null) {
                 flowContext.getStepPostProcessor().postProcess(interpolatedStep, terminalResult, nodeContext);

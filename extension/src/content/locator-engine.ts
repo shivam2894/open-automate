@@ -169,14 +169,22 @@ export function detectElementArchetype(el: HTMLElement): ArchetypeDetectionResul
   }
 
   // 6. Data Grid & Table Cell
+  // Interactive form controls inside a table cell (e.g. <input>, <select>, <button>, <a>)
+  // must be classified as their own control type rather than hijacked as TABLE_CELL.
+  const isInteractiveControl =
+    ['input', 'textarea', 'select', 'button', 'a'].includes(tag) ||
+    el.isContentEditable ||
+    ['textbox', 'button', 'link', 'checkbox', 'radio', 'switch', 'combobox', 'listbox', 'slider', 'spinbutton', 'menuitem', 'tab'].includes(role);
+
   if (
-    tag === 'td' ||
-    tag === 'th' ||
-    role === 'gridcell' ||
-    role === 'columnheader' ||
-    role === 'rowheader' ||
-    role === 'cell' ||
-    el.closest('td, th, [role="gridcell"], [role="cell"]')
+    !isInteractiveControl &&
+    (tag === 'td' ||
+      tag === 'th' ||
+      role === 'gridcell' ||
+      role === 'columnheader' ||
+      role === 'rowheader' ||
+      role === 'cell' ||
+      el.closest('td, th, [role="gridcell"], [role="cell"]'))
   ) {
     const cellEl = (['td', 'th'].includes(tag) || ['gridcell', 'columnheader', 'rowheader', 'cell'].includes(role)
       ? el
@@ -321,28 +329,76 @@ export function isSensitiveField(el: Element | null): boolean {
   return SENSITIVE_FIELD_REGEX.test(`${name} ${id} ${ariaLabel} ${placeholder}`);
 }
 
+function isUniqueCss(selector: string): boolean {
+  try {
+    return document.querySelectorAll(selector).length === 1;
+  } catch {
+    return false;
+  }
+}
+
+function isUniqueXPath(xpath: string): boolean {
+  try {
+    const result = document.evaluate(xpath, document, null, XPathResult.ORDERED_NODE_SNAPSHOT_TYPE, null);
+    return result.snapshotLength === 1;
+  } catch {
+    return false;
+  }
+}
+
+function findUniqueIdAncestor(el: HTMLElement): HTMLElement | null {
+  let current: HTMLElement | null = el.parentElement;
+  while (current && current !== document.body && current !== document.documentElement) {
+    if (current.id && isUniqueCss(`#${escapeCssValue(current.id)}`)) {
+      return current;
+    }
+    current = current.parentElement;
+  }
+  return null;
+}
+
 export function computeXPath(el: HTMLElement): string {
   const tag = el.tagName.toLowerCase();
   if (el.id) {
-    return `//${tag}[@id=${escapeXPathAttr(el.id)}]`;
+    const byId = `//${tag}[@id=${escapeXPathAttr(el.id)}]`;
+    if (isUniqueXPath(byId)) return byId;
   }
 
   const testId = el.getAttribute('data-testid') || el.getAttribute('data-test') || el.getAttribute('data-cy');
   if (testId) {
-    return `//${tag}[@data-testid=${escapeXPathAttr(testId)}]`;
+    const byTestId = `//${tag}[@data-testid=${escapeXPathAttr(testId)}]`;
+    if (isUniqueXPath(byTestId)) return byTestId;
   }
 
   const name = el.getAttribute('name');
   if (name) {
-    return `//${tag}[@name=${escapeXPathAttr(name)}]`;
+    const byName = `//${tag}[@name=${escapeXPathAttr(name)}]`;
+    if (isUniqueXPath(byName)) return byName;
   }
 
-  // Hierarchical XPath with position
+  // Ancestor-scoped semantic XPath (e.g., //ul[@id='menu']//a[@id='dropdownMenuButton' and normalize-space()='Member'])
+  const normalizedText = (el.innerText || el.textContent || '').trim().replace(/\s+/g, ' ');
+  if (normalizedText && normalizedText.length <= 50 && !normalizedText.includes('\n')) {
+    const ancestor = findUniqueIdAncestor(el);
+    if (ancestor) {
+      const ancPrefix = `//${ancestor.tagName.toLowerCase()}[@id=${escapeXPathAttr(ancestor.id)}]`;
+      if (el.id) {
+        const scopedIdText = `${ancPrefix}//${tag}[@id=${escapeXPathAttr(el.id)} and normalize-space()=${escapeXPathAttr(normalizedText)}]`;
+        if (isUniqueXPath(scopedIdText)) return scopedIdText;
+      }
+      const scopedText = `${ancPrefix}//${tag}[normalize-space()=${escapeXPathAttr(normalizedText)}]`;
+      if (isUniqueXPath(scopedText)) return scopedText;
+    }
+    const globalExactText = `//${tag}[normalize-space()=${escapeXPathAttr(normalizedText)}]`;
+    if (isUniqueXPath(globalExactText)) return globalExactText;
+  }
+
+  // Hierarchical XPath with position (only stop on unique IDs)
   const parts: string[] = [];
   let current: HTMLElement | null = el;
   while (current && current.nodeType === Node.ELEMENT_NODE && current !== document.documentElement) {
     const currentTag = current.tagName.toLowerCase();
-    if (current.id) {
+    if (current.id && isUniqueCss(`#${escapeCssValue(current.id)}`)) {
       parts.unshift(`${currentTag}[@id=${escapeXPathAttr(current.id)}]`);
       break;
     }
@@ -367,38 +423,36 @@ export function computeXPath(el: HTMLElement): string {
 export function computeCssSelector(el: HTMLElement): string {
   const tag = el.tagName.toLowerCase();
   if (el.id) {
-    return `#${escapeCssValue(el.id)}`;
+    const byId = `#${escapeCssValue(el.id)}`;
+    if (isUniqueCss(byId)) return byId;
   }
 
   const testId = el.getAttribute('data-testid') || el.getAttribute('data-test') || el.getAttribute('data-cy');
   if (testId) {
-    return `[data-testid="${escapeCssValue(testId)}"]`;
+    const byTestId = `[data-testid="${escapeCssValue(testId)}"]`;
+    if (isUniqueCss(byTestId)) return byTestId;
   }
 
   const name = el.getAttribute('name');
   if (name) {
     const nameSel = `${tag}[name="${escapeCssValue(name)}"]`;
-    try {
-      if (document.querySelectorAll(nameSel).length === 1) return nameSel;
-    } catch {}
+    if (isUniqueCss(nameSel)) return nameSel;
   }
 
   if (el.className && typeof el.className === 'string') {
     const classes = el.className.trim().split(/\s+/).filter(Boolean).slice(0, 2);
     if (classes.length > 0) {
       const classSel = tag + '.' + classes.map((c) => escapeCssValue(c)).join('.');
-      try {
-        if (document.querySelectorAll(classSel).length === 1) return classSel;
-      } catch {}
+      if (isUniqueCss(classSel)) return classSel;
     }
   }
 
-  // E4-R1-C (LOC-05): Construct a valid hierarchical CSS selector path instead of returning XPath
+  // E4-R1-C (LOC-05): Construct a valid hierarchical CSS selector path (only stop on unique IDs)
   const path: string[] = [];
   let current: HTMLElement | null = el;
   while (current && current !== document.body && current !== document.documentElement) {
     let selector = current.tagName.toLowerCase();
-    if (current.id) {
+    if (current.id && isUniqueCss(`#${escapeCssValue(current.id)}`)) {
       selector += `#${escapeCssValue(current.id)}`;
       path.unshift(selector);
       break;
@@ -463,13 +517,13 @@ export function evaluateSelectorMatch(
         const text = (el.innerText || el.textContent || '').trim().replace(/\s+/g, ' ');
         if (!text) return false;
         const normalized = text.toLowerCase();
-        if (normalized === targetText) {
-          // Filter out container elements when a child has the exact same text
-          const hasChildWithExactText = Array.from(el.children).some((child) => {
+        if (normalized.includes(targetText)) {
+          // Match Playwright getByText(..., exact=false) semantics: count leaf-level substring matches
+          const hasChildWithText = Array.from(el.children).some((child) => {
             const childText = (child.textContent || '').trim().replace(/\s+/g, ' ').toLowerCase();
-            return childText === targetText;
+            return childText.includes(targetText);
           });
-          return !hasChildWithExactText;
+          return !hasChildWithText;
         }
         return false;
       });

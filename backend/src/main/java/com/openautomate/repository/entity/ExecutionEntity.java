@@ -144,6 +144,24 @@ public class ExecutionEntity {
     @Column(name = "parent_execution_id", length = 64)
     private String parentExecutionId;
 
+    @Column(name = "pause_instruction", columnDefinition = "TEXT")
+    private String pauseInstruction;
+
+    @Column(name = "pause_variable_name", length = 128)
+    private String pauseVariableName;
+
+    @Column(name = "pause_expires_at")
+    private Instant pauseExpiresAt;
+
+    @Column(name = "pause_step_index")
+    private Integer pauseStepIndex;
+
+    @Column(name = "resume_artifact_id", length = 64)
+    private String resumeArtifactId;
+
+    @Column(name = "resumed_at")
+    private Instant resumedAt;
+
     @OneToMany(mappedBy = "execution", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
     @OrderBy("executionSeq ASC")
     private List<StepExecutionResultEntity> stepResults = new ArrayList<>();
@@ -157,6 +175,19 @@ public class ExecutionEntity {
     public String getFailedInvocationId() {
         return failedInvocationId;
     }
+
+    public String getPauseInstruction() { return pauseInstruction; }
+    public void setPauseInstruction(String pauseInstruction) { this.pauseInstruction = pauseInstruction; }
+    public String getPauseVariableName() { return pauseVariableName; }
+    public void setPauseVariableName(String pauseVariableName) { this.pauseVariableName = pauseVariableName; }
+    public Instant getPauseExpiresAt() { return pauseExpiresAt; }
+    public void setPauseExpiresAt(Instant pauseExpiresAt) { this.pauseExpiresAt = pauseExpiresAt; }
+    public Integer getPauseStepIndex() { return pauseStepIndex; }
+    public void setPauseStepIndex(Integer pauseStepIndex) { this.pauseStepIndex = pauseStepIndex; }
+    public String getResumeArtifactId() { return resumeArtifactId; }
+    public void setResumeArtifactId(String resumeArtifactId) { this.resumeArtifactId = resumeArtifactId; }
+    public Instant getResumedAt() { return resumedAt; }
+    public void setResumedAt(Instant resumedAt) { this.resumedAt = resumedAt; }
 
     public void setFailedInvocationId(String failedInvocationId) {
         this.failedInvocationId = failedInvocationId;
@@ -319,6 +350,12 @@ public class ExecutionEntity {
                 this.recordVideo || (model.getVideoArtifacts() != null && !model.getVideoArtifacts().isEmpty()));
         model.setCaptureConsoleLogs(this.captureConsoleLogs);
         model.setParentExecutionId(this.parentExecutionId);
+        model.setPauseInstruction(this.pauseInstruction);
+        model.setPauseVariableName(this.pauseVariableName);
+        model.setPauseExpiresAt(this.pauseExpiresAt);
+        model.setPauseStepIndex(this.pauseStepIndex);
+        model.setResumeArtifactId(this.resumeArtifactId);
+        model.setResumedAt(this.resumedAt);
 
         if (this.claimedByWorker != null && !this.claimedByWorker.isBlank()
                 && !this.claimedByWorker.startsWith("pool-")

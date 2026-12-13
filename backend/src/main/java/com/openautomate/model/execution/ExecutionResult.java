@@ -359,6 +359,26 @@ public class ExecutionResult {
         this.lastHeartbeatAt = lastHeartbeatAt;
     }
 
+    private String pauseInstruction;
+    private String pauseVariableName;
+    private Instant pauseExpiresAt;
+    private Integer pauseStepIndex;
+    private String resumeArtifactId;
+    private Instant resumedAt;
+
+    public String getPauseInstruction() { return pauseInstruction; }
+    public void setPauseInstruction(String pauseInstruction) { this.pauseInstruction = pauseInstruction; }
+    public String getPauseVariableName() { return pauseVariableName; }
+    public void setPauseVariableName(String pauseVariableName) { this.pauseVariableName = pauseVariableName; }
+    public Instant getPauseExpiresAt() { return pauseExpiresAt; }
+    public void setPauseExpiresAt(Instant pauseExpiresAt) { this.pauseExpiresAt = pauseExpiresAt; }
+    public Integer getPauseStepIndex() { return pauseStepIndex; }
+    public void setPauseStepIndex(Integer pauseStepIndex) { this.pauseStepIndex = pauseStepIndex; }
+    public String getResumeArtifactId() { return resumeArtifactId; }
+    public void setResumeArtifactId(String resumeArtifactId) { this.resumeArtifactId = resumeArtifactId; }
+    public Instant getResumedAt() { return resumedAt; }
+    public void setResumedAt(Instant resumedAt) { this.resumedAt = resumedAt; }
+
     private Integer dataIterationIndex;
     private Integer totalIterations;
     private String iterationDataSummary;

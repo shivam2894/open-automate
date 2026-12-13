@@ -97,7 +97,7 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
     id: 'execution-engine',
     title: 'Execution Engine Deep Dive & Simulators',
     description:
-      'Shared execution-core (9 TestNode subtypes, 71 ActionTypes, 8 LocatorStrategies), BrowserSessionContext lifecycle, Local vs. Grid callers, and deterministic 10-scenario simulator workbench.',
+      'Shared execution-core (9 TestNode subtypes, 72 ActionTypes, 8 LocatorStrategies), BrowserSessionContext lifecycle, Local vs. Grid callers, and deterministic 10-scenario simulator workbench.',
     category: 'execution',
     learningLevel: 'engineer',
     status: 'available',
@@ -106,7 +106,7 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
     plannedCapabilities: [
       'Engine Architecture',
       '7-Stage Step Pipeline',
-      'Locators & 71 Actions',
+      'Locators & 72 Actions',
       'Control Flow & Simulators',
     ],
   },

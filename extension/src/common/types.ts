@@ -238,6 +238,9 @@ export interface RecordedStepItem {
 export interface SessionBufferState {
   sessionId: string;
   tabId?: number;
+  mainTabId?: number;
+  trackedTabIds?: number[];
+  tabUrls?: Record<number, string>;
   targetUrl: string;
   status: RecordingStatus;
   steps: RecordedStepItem[];

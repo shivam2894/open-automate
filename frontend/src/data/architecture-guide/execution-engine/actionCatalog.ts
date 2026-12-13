@@ -174,4 +174,7 @@ export const BROWSER_ACTIONS: readonly BrowserAction[] = [
   makeAction('CLEAR_NETWORK_MOCKS', 'Browser Permissions & Network', 'Clears registered Playwright route mocks.', false, 'NetworkRouteStrategyHandler.handle'),
   makeAction('GRANT_PERMISSIONS', 'Browser Permissions & Network', 'Grants browser permissions on BrowserContext.', false, 'BrowserPermissionStrategyHandler.handle'),
   makeAction('CLEAR_PERMISSIONS', 'Browser Permissions & Network', 'Clears granted permissions on BrowserContext.', false, 'BrowserPermissionStrategyHandler.handle'),
+
+  // 12. Human-in-the-Loop Interactive Checkpoint (1)
+  makeAction('PAUSE_FOR_USER', 'Waits', 'Pauses Grid execution in WAITING_FOR_USER state until user resumes (with optional file upload bound to outputVariable).', false, 'StepExecutor.executePauseForUser'),
 ];

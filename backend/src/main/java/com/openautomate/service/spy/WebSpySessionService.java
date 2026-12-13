@@ -116,6 +116,7 @@ public class WebSpySessionService {
             session.setBrowser(browser);
 
             BrowserContext context = browser.newContext(new Browser.NewContextOptions()
+                    .setIgnoreHTTPSErrors(true)
                     .setViewportSize(1280, 800)
             );
             session.setContext(context);

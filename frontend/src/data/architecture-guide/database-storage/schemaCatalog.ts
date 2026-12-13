@@ -2408,12 +2408,66 @@ export const DATABASE_TABLES: readonly DatabaseTable[] = [
         "isPrimaryKey": false,
         "isForeignKey": false,
         "isUnique": false
+      },
+      {
+        "name": "pause_instruction",
+        "dataType": "TEXT",
+        "nullable": true,
+        "defaultValue": null,
+        "isPrimaryKey": false,
+        "isForeignKey": false,
+        "isUnique": false
+      },
+      {
+        "name": "pause_variable_name",
+        "dataType": "VARCHAR(128)",
+        "nullable": true,
+        "defaultValue": null,
+        "isPrimaryKey": false,
+        "isForeignKey": false,
+        "isUnique": false
+      },
+      {
+        "name": "pause_expires_at",
+        "dataType": "TIMESTAMPTZ",
+        "nullable": true,
+        "defaultValue": null,
+        "isPrimaryKey": false,
+        "isForeignKey": false,
+        "isUnique": false
+      },
+      {
+        "name": "pause_step_index",
+        "dataType": "INTEGER",
+        "nullable": true,
+        "defaultValue": null,
+        "isPrimaryKey": false,
+        "isForeignKey": false,
+        "isUnique": false
+      },
+      {
+        "name": "resume_artifact_id",
+        "dataType": "VARCHAR(64)",
+        "nullable": true,
+        "defaultValue": null,
+        "isPrimaryKey": false,
+        "isForeignKey": false,
+        "isUnique": false
+      },
+      {
+        "name": "resumed_at",
+        "dataType": "TIMESTAMPTZ",
+        "nullable": true,
+        "defaultValue": null,
+        "isPrimaryKey": false,
+        "isForeignKey": false,
+        "isUnique": false
       }
     ],
     "constraints": [
       "CONSTRAINT uq_executions_id_project UNIQUE (id, project_id)",
       "CONSTRAINT fk_executions_suite_project FOREIGN KEY (suite_execution_id, project_id) REFERENCES suite_executions (id, project_id) ON DELETE SET NULL (suite_execution_id)",
-      "CONSTRAINT ck_executions_status CHECK ( status IN ('QUEUED', 'DISPATCHED', 'RUNNING', 'PASSED', 'FAILED', 'ERROR', 'CANCEL_PENDING', 'CANCELLED', 'SKIPPED') )"
+      "CONSTRAINT ck_executions_status CHECK ( status IN ('QUEUED', 'DISPATCHED', 'RUNNING', 'WAITING_FOR_USER', 'PASSED', 'FAILED', 'ERROR', 'CANCEL_PENDING', 'CANCELLED', 'SKIPPED') )"
     ],
     "indexes": [
       {
@@ -4499,7 +4553,7 @@ export const DATABASE_TABLES: readonly DatabaseTable[] = [
       }
     ],
     "constraints": [
-      "CONSTRAINT ck_execution_artifacts_type CHECK ( artifact_type IN ( 'SCREENSHOT', 'STEP_FAILURE', 'STEP_SCREENSHOT', 'STEP_BEFORE', 'STEP_AFTER', 'FULL_PAGE', 'TRACE', 'VIDEO', 'LOG', 'CONSOLE_LOG', 'REPORT_JSON', 'REPORT_HTML', 'OTHER', 'DOWNLOAD' ) )"
+      "CONSTRAINT ck_execution_artifacts_type CHECK ( artifact_type IN ( 'SCREENSHOT', 'STEP_FAILURE', 'STEP_SCREENSHOT', 'STEP_BEFORE', 'STEP_AFTER', 'FULL_PAGE', 'TRACE', 'VIDEO', 'LOG', 'CONSOLE_LOG', 'REPORT_JSON', 'REPORT_HTML', 'OTHER', 'DOWNLOAD', 'RESUME_UPLOAD' ) )"
     ],
     "indexes": [
       {

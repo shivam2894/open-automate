@@ -200,6 +200,26 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
 
   // Live elapsed timer when execution is actively running
   const [liveElapsedSec, setLiveElapsedSec] = useState<number | null>(null);
+  const [resumeFile, setResumeFile] = useState<File | null>(null);
+  const [isResuming, setIsResuming] = useState(false);
+  const [resumeError, setResumeError] = useState<string | null>(null);
+
+  const handleResumeExecution = async () => {
+    if (!execution) return;
+    const targetExecId = execution.executionId || (execution as any).id || activeExecutionId;
+    if (!targetExecId || !api.resumeExecution) return;
+    setIsResuming(true);
+    setResumeError(null);
+    try {
+      const updated = await api.resumeExecution(projectId, targetExecId, resumeFile || undefined);
+      setExecution(updated);
+      setResumeFile(null);
+    } catch (err: unknown) {
+      setResumeError(err instanceof Error ? err.message : 'Unable to resume execution. Please try again.');
+    } finally {
+      setIsResuming(false);
+    }
+  };
 
   const handleViewIterations = async () => {
     if (!execution) return;
@@ -258,7 +278,7 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
 
   useEffect(() => {
     const status = execution?.status?.toUpperCase();
-    const isActivelyExecuting = status === 'RUNNING' || status === 'DISPATCHED' || status === 'CANCEL_PENDING';
+    const isActivelyExecuting = status === 'RUNNING' || status === 'DISPATCHED' || status === 'WAITING_FOR_USER' || status === 'CANCEL_PENDING';
     if (!execution || !isActivelyExecuting) {
       setLiveElapsedSec(null);
       return;
@@ -632,6 +652,7 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
 
   const isQueued = execution?.status === 'QUEUED';
   const isRunning = execution?.status === 'RUNNING';
+  const isWaitingForUser = execution?.status === 'WAITING_FOR_USER';
   const isCancelPending = execution?.status === 'CANCEL_PENDING';
   const isCancelled = execution?.status === 'CANCELLED';
   const isPassed = execution?.status === 'PASSED';
@@ -960,6 +981,54 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
             </div>
           )}
 
+          {/* Human-in-the-Loop Pause & Resume Checkpoint */}
+          {execution && isWaitingForUser && (
+            <div className="p-4 rounded-xl bg-amber-500/10 border border-amber-500/30 space-y-3">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <AlertCircle className="w-4 h-4 text-amber-400 shrink-0" />
+                  <span className="text-xs font-bold text-amber-300 uppercase tracking-wider">
+                    Paused — Action Required (WAITING_FOR_USER)
+                  </span>
+                </div>
+                {execution.pauseVariableName && (
+                  <span className="text-[11px] font-mono px-2 py-0.5 rounded bg-slate-900/80 text-amber-200 border border-amber-500/20">
+                    Binds to ${'{' + execution.pauseVariableName + '}'}
+                  </span>
+                )}
+              </div>
+
+              <p className="text-xs text-slate-200 leading-relaxed">
+                {execution.pauseInstruction ||
+                  'Download any captured file below, edit it locally, and upload the modified file to resume execution.'}
+              </p>
+
+              {resumeError && (
+                <div className="p-2.5 rounded-lg bg-rose-500/10 border border-rose-500/30 text-xs text-rose-300">
+                  {resumeError}
+                </div>
+              )}
+
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+                <input
+                  type="file"
+                  onChange={(e) => setResumeFile(e.target.files?.[0] || null)}
+                  disabled={isResuming}
+                  className="flex-1 text-xs text-slate-300 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-slate-800 file:text-slate-200 hover:file:bg-slate-700 bg-slate-900/70 border border-slate-700 rounded-lg p-1"
+                />
+                <button
+                  type="button"
+                  onClick={handleResumeExecution}
+                  disabled={isResuming}
+                  className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold transition-colors disabled:opacity-50 shrink-0"
+                >
+                  <Play className="w-3.5 h-3.5" />
+                  <span>{isResuming ? 'Resuming...' : resumeFile ? 'Upload & Resume' : 'Resume Execution'}</span>
+                </button>
+              </div>
+            </div>
+          )}
+
           {/* Execution Overview Stats */}
           {execution && (
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
@@ -1138,6 +1207,9 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
           {execution && isTerminal && (() => {
             const currentExecId = execution.executionId || (execution as any).id || executionId || '';
             const screenshotList = allScreenshotArtifacts;
+            const downloadedFiles = artifacts.filter(
+              (a) => (a.artifactType || '').toUpperCase() === 'DOWNLOAD'
+            );
 
             return (
               <>
@@ -1652,6 +1724,69 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
                           </div>
                         ))
                       )}
+                    </div>
+                  </div>
+                )}
+
+                {/* Captured Downloads (Worker -> Control Plane -> User PC) */}
+                {downloadedFiles.length > 0 && (
+                  <div className="p-3.5 rounded-xl bg-slate-800/40 border border-slate-700/60 space-y-2.5">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-2 text-xs font-semibold text-slate-300">
+                        <Download className="w-4 h-4 text-emerald-400" />
+                        <span>Captured Downloads ({downloadedFiles.length})</span>
+                      </div>
+                      <span className="text-[11px] text-slate-400">
+                        Files captured during DOWNLOAD_FILE steps
+                      </span>
+                    </div>
+                    <div className="space-y-2">
+                      {downloadedFiles.map((file) => {
+                        const sizeBytes = file.fileSizeBytes ?? 0;
+                        const sizeLabel =
+                          sizeBytes >= 1024 * 1024
+                            ? `${(sizeBytes / (1024 * 1024)).toFixed(2)} MB`
+                            : sizeBytes >= 1024
+                            ? `${(sizeBytes / 1024).toFixed(1)} KB`
+                            : `${sizeBytes} B`;
+                        const downloadUrl = api.getExecutionArtifactDownloadUrl
+                          ? api.getExecutionArtifactDownloadUrl(currentExecId, file.id)
+                          : '#';
+
+                        return (
+                          <div
+                            key={file.id}
+                            className="flex items-center justify-between gap-3 px-3 py-2 rounded-lg bg-slate-900/80 border border-slate-800"
+                          >
+                            <div className="min-w-0 flex items-center gap-2.5">
+                              <FileText className="w-4 h-4 text-emerald-400 shrink-0" />
+                              <div className="min-w-0">
+                                <div className="text-xs font-medium text-slate-200 truncate">
+                                  {file.filename}
+                                </div>
+                                <div className="text-[11px] text-slate-400 flex items-center gap-2">
+                                  {file.stepIndex != null && <span>Step #{file.stepIndex}</span>}
+                                  <span>{sizeLabel}</span>
+                                  {file.contentType && (
+                                    <span className="font-mono text-[10px] text-slate-500">
+                                      {file.contentType}
+                                    </span>
+                                  )}
+                                </div>
+                              </div>
+                            </div>
+                            <a
+                              href={downloadUrl}
+                              download={file.filename}
+                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold transition-colors shrink-0"
+                              title={`Download ${file.filename}`}
+                            >
+                              <Download className="w-3.5 h-3.5" />
+                              <span>Download</span>
+                            </a>
+                          </div>
+                        );
+                      })}
                     </div>
                   </div>
                 )}

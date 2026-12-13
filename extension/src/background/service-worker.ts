@@ -356,7 +356,175 @@ if (typeof chrome !== 'undefined' && chrome.runtime?.onStartup?.addListener) {
   });
 }
 
-// 2b. Phase E3: Target Tab Lifecycle Observers (Navigation & Tab Closure)
+// 2b. Phase E3: Target Tab Lifecycle Observers (Navigation, Multi-Tab/Window & Dialog Hook)
+function isTrackedRecorderTab(buffer: { tabId?: number; trackedTabIds?: number[] } | null, tabId?: number): boolean {
+  if (!buffer || tabId === undefined) return false;
+  if (buffer.tabId === tabId) return true;
+  return Array.isArray(buffer.trackedTabIds) && buffer.trackedTabIds.includes(tabId);
+}
+
+function installMainWorldDialogHook(): void {
+  const w = window as unknown as {
+    __openAutomateDialogHookInstalled?: boolean;
+    alert: (message?: unknown) => void;
+    confirm: (message?: unknown) => boolean;
+    prompt: (message?: unknown, defaultText?: unknown) => string | null;
+  };
+  if (w.__openAutomateDialogHookInstalled) return;
+  w.__openAutomateDialogHookInstalled = true;
+
+  const origAlert = w.alert.bind(w);
+  const origConfirm = w.confirm.bind(w);
+  const origPrompt = w.prompt.bind(w);
+
+  w.alert = function (message?: unknown): void {
+    const msgStr = message !== undefined && message !== null ? String(message) : '';
+    try {
+      return origAlert(message);
+    } finally {
+      window.postMessage(
+        {
+          source: 'OPENAUTOMATE_DIALOG_HOOK',
+          dialogType: 'ALERT',
+          operation: 'ACCEPT',
+          expectedMessage: msgStr,
+        },
+        '*'
+      );
+    }
+  };
+
+  w.confirm = function (message?: unknown): boolean {
+    const msgStr = message !== undefined && message !== null ? String(message) : '';
+    const accepted = origConfirm(message);
+    window.postMessage(
+      {
+        source: 'OPENAUTOMATE_DIALOG_HOOK',
+        dialogType: 'CONFIRM',
+        operation: accepted ? 'ACCEPT' : 'DISMISS',
+        expectedMessage: msgStr,
+      },
+      '*'
+    );
+    return accepted;
+  };
+
+  w.prompt = function (message?: unknown, defaultText?: unknown): string | null {
+    const msgStr = message !== undefined && message !== null ? String(message) : '';
+    const entered = origPrompt(message, defaultText);
+    window.postMessage(
+      {
+        source: 'OPENAUTOMATE_DIALOG_HOOK',
+        dialogType: 'PROMPT',
+        operation: entered !== null ? 'ACCEPT' : 'DISMISS',
+        expectedMessage: msgStr,
+        ...(entered !== null ? { promptText: entered } : {}),
+      },
+      '*'
+    );
+    return entered;
+  };
+}
+
+async function injectRecorderScripts(tabId: number): Promise<void> {
+  if (typeof chrome === 'undefined' || !chrome.scripting?.executeScript) return;
+  try {
+    await chrome.scripting.executeScript({
+      target: { tabId },
+      files: ['content/recorder-agent.js'],
+    });
+  } catch (err) {
+    console.warn('[OpenAutomate Extension] Failed to inject recorder agent into tab:', err);
+  }
+  try {
+    await chrome.scripting.executeScript({
+      target: { tabId, allFrames: true },
+      world: 'MAIN' as chrome.scripting.ExecutionWorld,
+      func: installMainWorldDialogHook,
+    });
+  } catch {
+    // Some frames or mocked environments may not support MAIN-world injection
+  }
+}
+
+export async function recordTabOrWindowSwitch(newTabId: number, tabInfo?: chrome.tabs.Tab): Promise<void> {
+  let broadcastPayload: Record<string, unknown> | null = null;
+  await withBufferLock(async () => {
+    const buffer = await getSessionBuffer();
+    if (!buffer || buffer.status !== 'RECORDING') return;
+    if (!isTrackedRecorderTab(buffer, newTabId) || buffer.tabId === newTabId) return;
+
+    const mainTabId = buffer.mainTabId ?? buffer.tabId;
+    if (!buffer.mainTabId && mainTabId !== undefined) {
+      buffer.mainTabId = mainTabId;
+    }
+    if (!Array.isArray(buffer.trackedTabIds)) {
+      buffer.trackedTabIds = mainTabId !== undefined ? [mainTabId] : [];
+    }
+    if (!buffer.trackedTabIds.includes(newTabId)) {
+      buffer.trackedTabIds.push(newTabId);
+    }
+
+    buffer.tabId = newTabId;
+    const isMain = newTabId === buffer.mainTabId;
+    const tabIndex = buffer.trackedTabIds.indexOf(newTabId);
+
+    let resolvedTab = tabInfo;
+    if (!resolvedTab && typeof chrome !== 'undefined' && chrome.tabs?.get) {
+      try {
+        resolvedTab = await chrome.tabs.get(newTabId);
+      } catch {
+        // Ignore tab lookup failure
+      }
+    }
+
+    if (resolvedTab?.url) {
+      buffer.targetUrl = resolvedTab.url;
+      buffer.tabUrls = { ...(buffer.tabUrls || {}), [newTabId]: resolvedTab.url };
+    }
+
+    buffer.sequenceCounter = (buffer.sequenceCounter || 0) + 1;
+    const switchStep: RecordedStepItem = isMain
+      ? {
+          action: 'SWITCH_TO_MAIN_TAB',
+          sequence: buffer.sequenceCounter,
+          timestamp: Date.now(),
+          tabId: newTabId,
+          targetDescription: 'Switch to main tab',
+        }
+      : {
+          action: 'SWITCH_TAB',
+          sequence: buffer.sequenceCounter,
+          timestamp: Date.now(),
+          tabId: newTabId,
+          targetDescription: resolvedTab?.title ? `Switch to tab '${resolvedTab.title}'` : `Switch to tab #${tabIndex}`,
+          parameters: {
+            tabIndex: tabIndex >= 0 ? tabIndex : 1,
+            ...(resolvedTab?.title ? { title: resolvedTab.title } : {}),
+          },
+        };
+
+    buffer.steps.push(switchStep);
+    await saveSessionBuffer(buffer);
+
+    broadcastPayload = {
+      status: buffer.status,
+      stepCount: buffer.steps.length,
+      sessionId: buffer.sessionId,
+      step: switchStep,
+      steps: buffer.steps,
+      targetUrl: buffer.targetUrl,
+    };
+  });
+
+  if (broadcastPayload) {
+    await broadcastToPairedWebApps({
+      type: 'RECORDER_STATE_UPDATE',
+      payload: broadcastPayload,
+    });
+  }
+}
+
 export async function handleTabUpdated(
   tabId: number,
   changeInfo: chrome.tabs.TabChangeInfo,
@@ -364,23 +532,30 @@ export async function handleTabUpdated(
 ): Promise<void> {
   try {
     const initialBuffer = await getSessionBuffer();
-    if (initialBuffer && initialBuffer.tabId === tabId && initialBuffer.status === 'RECORDING') {
+    if (initialBuffer && isTrackedRecorderTab(initialBuffer, tabId) && initialBuffer.status === 'RECORDING') {
       if ((changeInfo.status === 'complete' || changeInfo.url) && tab.url) {
         if (!isEligibleUrlForRecording(tab.url)) {
           await updateSessionBufferStatus('INTERRUPTED', 'Navigated to an ineligible browser page.');
           return;
         }
 
+        const prevTabUrl = initialBuffer.tabUrls?.[tabId] ?? (initialBuffer.tabId === tabId ? initialBuffer.targetUrl : undefined);
+
         // Handle URL navigation atomically under bufferLock
-        if (tab.url !== initialBuffer.targetUrl) {
+        if (tab.url !== prevTabUrl) {
           const now = Date.now();
           const newUrl = tab.url;
 
           await withBufferLock(async () => {
             const freshBuffer = await getSessionBuffer();
-            if (!freshBuffer || freshBuffer.status !== 'RECORDING' || freshBuffer.targetUrl === newUrl) {
+            if (!freshBuffer || freshBuffer.status !== 'RECORDING') {
               return;
             }
+            const freshPrevUrl = freshBuffer.tabUrls?.[tabId] ?? (freshBuffer.tabId === tabId ? freshBuffer.targetUrl : undefined);
+            if (freshPrevUrl === newUrl) {
+              return;
+            }
+            freshBuffer.tabUrls = { ...(freshBuffer.tabUrls || {}), [tabId]: newUrl };
 
             const lastInteractionTime = freshBuffer.lastInteractionTimestamp || 0;
             const lastRedirectTime = freshBuffer.lastRedirectTimestamp || 0;
@@ -496,16 +671,9 @@ export async function handleTabUpdated(
           });
         }
 
-        // Re-inject recorder agent and HUD on document replacement
-        if (changeInfo.status === 'complete' && typeof chrome !== 'undefined' && chrome.scripting?.executeScript) {
-          try {
-            await chrome.scripting.executeScript({
-              target: { tabId },
-              files: ['content/recorder-agent.js'],
-            });
-          } catch (err) {
-            console.warn('[OpenAutomate Extension] Failed to re-inject recorder agent on navigation:', err);
-          }
+        // Re-inject recorder agent, MAIN-world dialog hook, and HUD on document replacement
+        if (changeInfo.status === 'complete') {
+          await injectRecorderScripts(tabId);
         }
       }
     }
@@ -562,11 +730,124 @@ if (typeof chrome !== 'undefined' && chrome.tabs?.onUpdated?.addListener) {
   chrome.tabs.onUpdated.addListener(handleTabUpdated);
 }
 
+if (typeof chrome !== 'undefined' && chrome.tabs?.onCreated?.addListener) {
+  chrome.tabs.onCreated.addListener(async (tab) => {
+    try {
+      if (!tab.id || tab.openerTabId === undefined) return;
+      const buffer = await getSessionBuffer();
+      if (!buffer || buffer.status !== 'RECORDING' || !isTrackedRecorderTab(buffer, tab.openerTabId)) {
+        return;
+      }
+      if (tab.url && !isEligibleUrlForRecording(tab.url)) {
+        return;
+      }
+      await withBufferLock(async () => {
+        const fresh = await getSessionBuffer();
+        if (!fresh || fresh.status !== 'RECORDING' || !tab.id) return;
+        const mainTabId = fresh.mainTabId ?? fresh.tabId;
+        if (!fresh.mainTabId && mainTabId !== undefined) fresh.mainTabId = mainTabId;
+        if (!Array.isArray(fresh.trackedTabIds)) {
+          fresh.trackedTabIds = mainTabId !== undefined ? [mainTabId] : [];
+        }
+        if (!fresh.trackedTabIds.includes(tab.id)) {
+          fresh.trackedTabIds.push(tab.id);
+        }
+        if (tab.url) {
+          fresh.tabUrls = { ...(fresh.tabUrls || {}), [tab.id]: tab.url };
+        }
+        await saveSessionBuffer(fresh);
+      });
+      if (tab.active) {
+        await recordTabOrWindowSwitch(tab.id, tab);
+      }
+    } catch (err) {
+      console.error('[OpenAutomate Extension] Error handling tab onCreated:', err);
+    }
+  });
+}
+
+if (typeof chrome !== 'undefined' && chrome.tabs?.onActivated?.addListener) {
+  chrome.tabs.onActivated.addListener(async (activeInfo) => {
+    try {
+      await recordTabOrWindowSwitch(activeInfo.tabId);
+    } catch (err) {
+      console.error('[OpenAutomate Extension] Error handling tab onActivated:', err);
+    }
+  });
+}
+
+if (typeof chrome !== 'undefined' && chrome.windows?.onFocusChanged?.addListener) {
+  chrome.windows.onFocusChanged.addListener(async (windowId) => {
+    try {
+      if (windowId === chrome.windows.WINDOW_ID_NONE) return;
+      const buffer = await getSessionBuffer();
+      if (!buffer || buffer.status !== 'RECORDING') return;
+      if (typeof chrome.tabs?.query !== 'function') return;
+      const activeTabs = await chrome.tabs.query({ active: true, windowId });
+      const activeTab = activeTabs[0];
+      if (activeTab?.id && isTrackedRecorderTab(buffer, activeTab.id)) {
+        await recordTabOrWindowSwitch(activeTab.id, activeTab);
+      }
+    } catch (err) {
+      console.error('[OpenAutomate Extension] Error handling window onFocusChanged:', err);
+    }
+  });
+}
+
 if (typeof chrome !== 'undefined' && chrome.tabs?.onRemoved?.addListener) {
   chrome.tabs.onRemoved.addListener(async (tabId) => {
     try {
       const buffer = await getSessionBuffer();
-      if (buffer && buffer.tabId === tabId && (buffer.status === 'RECORDING' || buffer.status === 'PAUSED')) {
+      if (buffer && isTrackedRecorderTab(buffer, tabId) && (buffer.status === 'RECORDING' || buffer.status === 'PAUSED')) {
+        const mainTabId = buffer.mainTabId ?? buffer.tabId;
+        const remaining = (buffer.trackedTabIds || []).filter((id) => id !== tabId);
+
+        if (tabId !== mainTabId && remaining.length > 0) {
+          let closeBroadcast: Record<string, unknown> | null = null;
+          await withBufferLock(async () => {
+            const fresh = await getSessionBuffer();
+            if (!fresh || (fresh.status !== 'RECORDING' && fresh.status !== 'PAUSED')) return;
+            const nextTracked = (fresh.trackedTabIds || []).filter((id) => id !== tabId);
+            fresh.trackedTabIds = nextTracked;
+            if (fresh.tabUrls) {
+              delete fresh.tabUrls[tabId];
+            }
+            const nextActive = (fresh.mainTabId && nextTracked.includes(fresh.mainTabId))
+              ? fresh.mainTabId
+              : nextTracked[nextTracked.length - 1];
+            fresh.tabId = nextActive;
+
+            if (fresh.status === 'RECORDING') {
+              fresh.sequenceCounter = (fresh.sequenceCounter || 0) + 1;
+              const closeStep: RecordedStepItem = {
+                action: 'CLOSE_TAB',
+                sequence: fresh.sequenceCounter,
+                timestamp: Date.now(),
+                tabId,
+                targetDescription: 'Close tab',
+              };
+              fresh.steps.push(closeStep);
+              closeBroadcast = {
+                status: fresh.status,
+                stepCount: fresh.steps.length,
+                sessionId: fresh.sessionId,
+                step: closeStep,
+                steps: fresh.steps,
+                targetUrl: fresh.targetUrl,
+              };
+            }
+            await saveSessionBuffer(fresh);
+          });
+
+          if (closeBroadcast) {
+            await broadcastToPairedWebApps({
+              type: 'RECORDER_STATE_UPDATE',
+              payload: closeBroadcast,
+            });
+          }
+          return;
+        }
+
         console.info('[OpenAutomate Extension] Recorded tab closed, marking session INTERRUPTED.');
         await updateSessionBufferStatus('INTERRUPTED', 'Target tab was closed.');
         await broadcastToPairedWebApps({
@@ -948,17 +1229,8 @@ export async function handleServiceWorkerMessage(
       };
       await appendStepToSessionBuffer(initialStep);
 
-      // Inject recorder agent script into the tab
-      if (typeof chrome !== 'undefined' && chrome.scripting?.executeScript) {
-        try {
-          await chrome.scripting.executeScript({
-            target: { tabId: targetTabId },
-            files: ['content/recorder-agent.js'],
-          });
-        } catch (err: any) {
-          console.warn('[OpenAutomate Extension] Failed to inject recorder agent into tab:', err);
-        }
-      }
+      // Inject recorder agent script & MAIN-world dialog hook into the tab
+      await injectRecorderScripts(targetTabId);
 
       // Broadcast to paired WebApps
       await broadcastToPairedWebApps({
@@ -999,7 +1271,7 @@ export async function handleServiceWorkerMessage(
       }
 
       const isInternal = isInternalExtensionSender(sender);
-      if (!isInternal && (!sender?.tab?.id || sender.tab.id !== buffer.tabId) && !isTrustedOrigin(senderOrigin)) {
+      if (!isInternal && (!sender?.tab?.id || !isTrackedRecorderTab(buffer, sender.tab.id)) && !isTrustedOrigin(senderOrigin)) {
         sendResponse({
           success: false,
           error: { code: 'UNTRUSTED_ORIGIN', message: 'Unauthorized tab attempted to pause session.', recoverable: false },
@@ -1057,7 +1329,7 @@ export async function handleServiceWorkerMessage(
       }
 
       const isInternal = isInternalExtensionSender(sender);
-      if (!isInternal && (!sender?.tab?.id || sender.tab.id !== buffer.tabId) && !isTrustedOrigin(senderOrigin)) {
+      if (!isInternal && (!sender?.tab?.id || !isTrackedRecorderTab(buffer, sender.tab.id)) && !isTrustedOrigin(senderOrigin)) {
         sendResponse({
           success: false,
           error: { code: 'UNTRUSTED_ORIGIN', message: 'Unauthorized sender attempted to resume session.', recoverable: false },
@@ -1129,7 +1401,7 @@ export async function handleServiceWorkerMessage(
       }
 
       const isInternal = isInternalExtensionSender(sender);
-      if (!isInternal && (!sender?.tab?.id || sender.tab.id !== buffer.tabId) && !isTrustedOrigin(senderOrigin)) {
+      if (!isInternal && (!sender?.tab?.id || !isTrackedRecorderTab(buffer, sender.tab.id)) && !isTrustedOrigin(senderOrigin)) {
         sendResponse({
           success: false,
           error: { code: 'UNTRUSTED_ORIGIN', message: 'Unauthorized tab attempted to stop session.', recoverable: false },
@@ -1298,7 +1570,7 @@ export async function handleServiceWorkerMessage(
           return { success: false, error: `Recording is in '${buffer.status}' state; action ignored.` };
         }
 
-        if (!isInternal && sender?.tab?.id && buffer.tabId && sender.tab.id !== buffer.tabId) {
+        if (!isInternal && sender?.tab?.id && !isTrackedRecorderTab(buffer, sender.tab.id)) {
           return { success: false, error: 'Unauthorized tab attempted to record action.' };
         }
 
@@ -1356,6 +1628,69 @@ export async function handleServiceWorkerMessage(
           if (sameSig) {
             console.info(`[OpenAutomate Extension] Pruning preceding CLICK step replaced by semantic ${rawStep.action}`);
             buffer.steps.pop();
+          }
+        }
+
+        // Native Dialog Hook Coalescing:
+        // Convert preceding CLICK into an Atomic HANDLE_DIALOG on that trigger button,
+        // or insert HANDLE_DIALOG immediately BEFORE a preceding non-click trigger (Pattern B).
+        if (rawStep.action === 'HANDLE_DIALOG' && buffer.steps.length > 0) {
+          const prevStep = buffer.steps[buffer.steps.length - 1];
+          const withinWindow = Math.abs((rawStep.timestamp || now) - (prevStep.timestamp || 0)) < 15000;
+          if (
+            withinWindow &&
+            prevStep.action === 'CLICK' &&
+            Array.isArray(prevStep.locators) &&
+            prevStep.locators.length > 0
+          ) {
+            prevStep.action = 'HANDLE_DIALOG';
+            prevStep.operation = rawStep.operation;
+            prevStep.parameters = rawStep.parameters;
+            prevStep.timestamp = rawStep.timestamp || now;
+            await saveSessionBuffer(buffer);
+
+            broadcastPayload = {
+              status: buffer.status,
+              stepCount: buffer.steps.length,
+              sessionId: buffer.sessionId,
+              step: prevStep,
+              steps: buffer.steps,
+              isUpdate: true,
+            };
+
+            return {
+              success: true,
+              sequence: prevStep.sequence,
+              stepCount: buffer.steps.length,
+              isUpdate: true,
+              step: prevStep,
+            };
+          } else if (withinWindow && prevStep.action !== 'HANDLE_DIALOG') {
+            buffer.sequenceCounter = (buffer.sequenceCounter || 0) + 1;
+            const armedStep: RecordedStepItem = {
+              ...rawStep,
+              sequence: prevStep.sequence,
+            };
+            prevStep.sequence = buffer.sequenceCounter;
+            buffer.steps.splice(buffer.steps.length - 1, 0, armedStep);
+            await saveSessionBuffer(buffer);
+
+            broadcastPayload = {
+              status: buffer.status,
+              stepCount: buffer.steps.length,
+              sessionId: buffer.sessionId,
+              step: armedStep,
+              steps: buffer.steps,
+              isUpdate: true,
+            };
+
+            return {
+              success: true,
+              sequence: armedStep.sequence,
+              stepCount: buffer.steps.length,
+              isUpdate: false,
+              step: armedStep,
+            };
           }
         }
 

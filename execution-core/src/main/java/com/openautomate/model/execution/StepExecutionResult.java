@@ -386,4 +386,23 @@ public class StepExecutionResult {
     public void setErrorCode(String errorCode) {
         this.errorCode = errorCode;
     }
+
+    private String capturedVariableName;
+    private String capturedVariableValue;
+
+    public String getCapturedVariableName() {
+        return capturedVariableName;
+    }
+
+    public void setCapturedVariableName(String capturedVariableName) {
+        this.capturedVariableName = capturedVariableName;
+    }
+
+    public String getCapturedVariableValue() {
+        return capturedVariableValue;
+    }
+
+    public void setCapturedVariableValue(String capturedVariableValue) {
+        this.capturedVariableValue = capturedVariableValue;
+    }
 }

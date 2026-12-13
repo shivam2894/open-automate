@@ -166,13 +166,13 @@ export const REST_CONTROLLERS: readonly RestControllerEntry[] = [
     "className": "AdminUserController",
     "basePath": "/api/v1/admin/users",
     "domain": "admin-observability-grid",
-    "summary": "AdminUserController (9 handler(s), 9 unique method/path pair(s)).",
+    "summary": "AdminUserController (11 handler(s), 11 unique method/path pair(s)).",
     "sourceRef": { "path": "backend/src/main/java/com/openautomate/controller/AdminUserController.java", "lineRange": {
         "start": 1,
-        "end": 92
+        "end": 106
       }, "commitSha": "f2065a6e2a4119fdc85e46c37deca0b03d5ef075", "referenceType": "controller" },
-    "handlerCount": 9,
-    "uniqueMethodPathCount": 9,
+    "handlerCount": 11,
+    "uniqueMethodPathCount": 11,
     "testRefs": []
   },
   {
@@ -298,13 +298,13 @@ export const REST_CONTROLLERS: readonly RestControllerEntry[] = [
     "className": "ExecutionController",
     "basePath": "/api/v1/projects/{projectId}",
     "domain": "suites-executions-artifacts",
-    "summary": "ExecutionController (11 handler(s), 21 unique method/path pair(s)).",
+    "summary": "ExecutionController (12 handler(s), 22 unique method/path pair(s)).",
     "sourceRef": { "path": "backend/src/main/java/com/openautomate/controller/ExecutionController.java", "lineRange": {
         "start": 1,
         "end": 460
       }, "commitSha": "f2065a6e2a4119fdc85e46c37deca0b03d5ef075", "referenceType": "controller" },
-    "handlerCount": 11,
-    "uniqueMethodPathCount": 21,
+    "handlerCount": 12,
+    "uniqueMethodPathCount": 22,
     "testRefs": [
       { "path": "backend/src/test/java/com/openautomate/controller/ExecutionControllerTest.java", "lineRange": {
           "start": 1,
@@ -3038,6 +3038,116 @@ export const REST_ENDPOINTS: readonly RestEndpointEntry[] = [
     ]
   },
   {
+    "id": "ep-adminuser-update-user-profile",
+    "name": "AdminUser.updateUserProfile",
+    "method": "PATCH",
+    "path": "/api/v1/admin/users/{userId}",
+    "domain": "admin-observability-grid",
+    "purpose": "AdminUserController.updateUserProfile handler mapping.",
+    "controllerId": "ctrl-admin-user-controller",
+    "controllerClass": "AdminUserController",
+    "handlerMethod": "updateUserProfile",
+    "controllerSourceRef": { "path": "backend/src/main/java/com/openautomate/controller/AdminUserController.java", "lineRange": {
+        "start": 17,
+        "end": 106
+      }, "commitSha": "f2065a6e2a4119fdc85e46c37deca0b03d5ef075", "referenceType": "controller" },
+    "handlerSourceRef": { "path": "backend/src/main/java/com/openautomate/controller/AdminUserController.java", "lineRange": {
+        "start": 47,
+        "end": 53
+      }, "commitSha": "f2065a6e2a4119fdc85e46c37deca0b03d5ef075", "referenceType": "controller" },
+    "authMechanisms": [
+      "session-csrf"
+    ],
+    "authorizationRule": "hasRole('ROLE_ADMIN')",
+    "errorStatuses": [
+      400,
+      401,
+      403,
+      404,
+      409,
+      500
+    ],
+    "traceability": {
+      "frontendMethods": [
+        "api.adminUpdateUserProfile"
+      ],
+      "serviceRefs": [
+        "AdminUserService.updateUserProfile"
+      ],
+      "repositoryRefs": [],
+      "databaseTables": [
+        "users",
+        "security_audit_events"
+      ],
+      "testRefs": []
+    },
+    "verificationStatus": "verified",
+    "requestDto": {
+      "name": "UpdateUserProfileRequest",
+      "location": "request-body"
+    },
+    "responseDto": {
+      "name": "ResponseEntity<AdminUserResponse>",
+      "location": "response-body"
+    },
+    "pathVariables": [
+      "userId"
+    ]
+  },
+  {
+    "id": "ep-adminuser-delete-user",
+    "name": "AdminUser.deleteUser",
+    "method": "DELETE",
+    "path": "/api/v1/admin/users/{userId}",
+    "domain": "admin-observability-grid",
+    "purpose": "AdminUserController.deleteUser handler mapping (permanently deletes DEACTIVATED user).",
+    "controllerId": "ctrl-admin-user-controller",
+    "controllerClass": "AdminUserController",
+    "handlerMethod": "deleteUser",
+    "controllerSourceRef": { "path": "backend/src/main/java/com/openautomate/controller/AdminUserController.java", "lineRange": {
+        "start": 17,
+        "end": 106
+      }, "commitSha": "f2065a6e2a4119fdc85e46c37deca0b03d5ef075", "referenceType": "controller" },
+    "handlerSourceRef": { "path": "backend/src/main/java/com/openautomate/controller/AdminUserController.java", "lineRange": {
+        "start": 55,
+        "end": 59
+      }, "commitSha": "f2065a6e2a4119fdc85e46c37deca0b03d5ef075", "referenceType": "controller" },
+    "authMechanisms": [
+      "session-csrf"
+    ],
+    "authorizationRule": "hasRole('ROLE_ADMIN')",
+    "errorStatuses": [
+      400,
+      401,
+      403,
+      404,
+      409,
+      500
+    ],
+    "traceability": {
+      "frontendMethods": [
+        "api.adminDeleteUser"
+      ],
+      "serviceRefs": [
+        "AdminUserService.deleteDeactivatedUser"
+      ],
+      "repositoryRefs": [],
+      "databaseTables": [
+        "users",
+        "security_audit_events"
+      ],
+      "testRefs": []
+    },
+    "verificationStatus": "verified",
+    "responseDto": {
+      "name": "ResponseEntity<Void>",
+      "location": "response-body"
+    },
+    "pathVariables": [
+      "userId"
+    ]
+  },
+  {
     "id": "ep-adminworker-ge\\1-\\2orkers",
     "name": "AdminWorker.getWorkers",
     "method": "GET",
@@ -4990,6 +5100,62 @@ export const REST_ENDPOINTS: readonly RestEndpointEntry[] = [
       "pageSize"
     ],
     "projectPermission": "EXECUTION_READ"
+  },
+  {
+    "id": "ep-execution-resume-execution",
+    "name": "Execution.resumeExecution",
+    "method": "POST",
+    "path": "/api/v1/projects/{projectId}/executions/{executionId}/resume",
+    "domain": "suites-executions-artifacts",
+    "purpose": "Resumes a paused WAITING_FOR_USER execution with optional modified file upload.",
+    "controllerId": "ctrl-execution-controller",
+    "controllerClass": "ExecutionController",
+    "handlerMethod": "resumeExecution",
+    "controllerSourceRef": { "path": "backend/src/main/java/com/openautomate/controller/ExecutionController.java", "lineRange": {
+        "start": 44,
+        "end": 595
+      }, "commitSha": "f2065a6e2a4119fdc85e46c37deca0b03d5ef075", "referenceType": "controller" },
+    "handlerSourceRef": { "path": "backend/src/main/java/com/openautomate/controller/ExecutionController.java", "lineRange": {
+        "start": 144,
+        "end": 157
+      }, "commitSha": "f2065a6e2a4119fdc85e46c37deca0b03d5ef075", "referenceType": "controller" },
+    "authMechanisms": [
+      "session-csrf",
+      "pat-token",
+      "service-account-token"
+    ],
+    "authorizationRule": "ProjectPermission.TEST_EXECUTE",
+    "errorStatuses": [
+      400,
+      401,
+      403,
+      404,
+      409,
+      500
+    ],
+    "traceability": {
+      "frontendMethods": [
+        "api.resumeExecution"
+      ],
+      "serviceRefs": [
+        "ExecutionService.resumeExecution"
+      ],
+      "repositoryRefs": [
+        "ExecutionJpaRepository",
+        "ExecutionArtifactJpaRepository"
+      ],
+      "databaseTables": [
+        "executions",
+        "execution_artifacts"
+      ],
+      "testRefs": []
+    },
+    "verificationStatus": "verified",
+    "responseDto": {
+      "name": "ResponseEntity<ExecutionResponse>",
+      "location": "response-body"
+    },
+    "projectPermission": "TEST_EXECUTE"
   },
   {
     "id": "ep-execution-cance\\1-\\2xecution",
@@ -12441,14 +12607,14 @@ export const FRONTEND_API_MODULES: readonly FrontendApiModuleSummary[] = [
   {
     "id": "fe-api-client",
     "filePath": "frontend/src/api/client.ts",
-    "functionCount": 177,
-    "asyncCount": 166,
+    "functionCount": 179,
+    "asyncCount": 168,
     "syncUrlBuilderCount": 11,
     "transport": "REST (fetch)",
     "csrfHeaderInjection": true,
     "sourceRef": { "path": "frontend/src/api/client.ts", "lineRange": {
         "start": 113,
-        "end": 2066
+        "end": 2168
       }, "commitSha": "f2065a6e2a4119fdc85e46c37deca0b03d5ef075", "referenceType": "component" }
   },
   {

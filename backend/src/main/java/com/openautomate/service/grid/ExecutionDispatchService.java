@@ -80,6 +80,12 @@ public class ExecutionDispatchService {
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private com.openautomate.service.websocket.ExecutionPubSubBridge executionPubSubBridge;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.openautomate.repository.ExecutionArtifactJpaRepository artifactRepository;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.openautomate.service.storage.ArtifactStorageService artifactStorageService;
+
     public ExecutionDispatchService(ExecutionDispatchQueueJpaRepository queueRepository,
                                     ExecutionWorkerAssignmentJpaRepository assignmentRepository,
                                     ExecutionWorkerJpaRepository workerRepository,
@@ -530,10 +536,135 @@ public class ExecutionDispatchService {
                 execution.getStatus() == ExecutionStatus.CANCEL_PENDING ||
                 execution.getStatus() == ExecutionStatus.CANCELLED;
 
+        String pauseTimeoutMessage = null;
+        if (execution.getStatus() == ExecutionStatus.WAITING_FOR_USER
+                && execution.getPauseExpiresAt() != null
+                && dbNow.isAfter(execution.getPauseExpiresAt())) {
+            cancellationRequested = true;
+            pauseTimeoutMessage = "TIMED_OUT_WAITING_FOR_USER";
+        }
+
         AssignmentHeartbeatResponseDto resp = new AssignmentHeartbeatResponseDto(true, newExpiresAt, cancellationRequested);
         resp.setAssignmentId(assignmentId);
         resp.setCurrentGeneration(execution.getClaimGeneration());
+        resp.setExecutionStatus(execution.getStatus() != null ? execution.getStatus().name() : null);
+        if (pauseTimeoutMessage != null) {
+            resp.setMessage(pauseTimeoutMessage);
+        }
+        if (execution.getResumedAt() != null && execution.getStatus() == ExecutionStatus.RUNNING) {
+            resp.setResumed(true);
+            resp.setResumeVariableName(execution.getPauseVariableName());
+            if (execution.getResumeArtifactId() != null && artifactRepository != null) {
+                resp.setResumeArtifactId(execution.getResumeArtifactId());
+                artifactRepository.findById(execution.getResumeArtifactId())
+                        .ifPresent(art -> resp.setResumeFileName(art.getFilename()));
+            }
+        }
         return resp;
+    }
+
+    @Transactional
+    public AssignmentHeartbeatResponseDto pauseAssignment(String workerId, String incarnationId,
+                                                          String assignmentId, AssignmentPauseRequestDto request) {
+        ExecutionWorkerAssignmentEntity assignment = assignmentRepository.findByAssignmentId(assignmentId)
+                .orElseThrow(() -> new IllegalArgumentException("Assignment record not found: " + assignmentId));
+
+        if (!assignment.getWorkerId().equalsIgnoreCase(workerId) ||
+                !assignment.getWorkerIncarnationId().equals(incarnationId)) {
+            throw new AccessDeniedException("Authenticated worker identity does not match assignment owner.");
+        }
+
+        ExecutionEntity execution = executionRepository.findByIdForUpdate(request.getExecutionId())
+                .orElseThrow(() -> new ExecutionNotFoundException(request.getExecutionId()));
+
+        String expectedWorkerIdentity = workerId + ":" + incarnationId;
+        if (execution.getClaimGeneration() != request.getClaimGeneration() ||
+                !Objects.equals(execution.getClaimedByWorker(), expectedWorkerIdentity)) {
+            throw new StaleWorkerFencedException(execution.getId(), request.getClaimGeneration(), execution.getClaimGeneration());
+        }
+
+        if (execution.getStatus() == ExecutionStatus.CANCEL_PENDING || execution.getStatus() == ExecutionStatus.CANCELLED) {
+            AssignmentHeartbeatResponseDto cancelledResp = new AssignmentHeartbeatResponseDto(true, execution.getClaimExpiresAt(), true);
+            cancelledResp.setAssignmentId(assignmentId);
+            cancelledResp.setCurrentGeneration(execution.getClaimGeneration());
+            cancelledResp.setExecutionStatus(execution.getStatus().name());
+            return cancelledResp;
+        }
+
+        int timeoutSecs = Math.max(30, Math.min(3600, request.getTimeoutSeconds()));
+        Instant dbNow = getAuthoritativeDatabaseTime();
+        Instant pauseExpiresAt = dbNow.plusSeconds(timeoutSecs);
+        int leaseSeconds = properties.getGrid() != null ? properties.getGrid().getSessionTokenTtlSeconds() : 30;
+        Instant newClaimExpiresAt = dbNow.plusSeconds(leaseSeconds);
+
+        execution.setStatus(ExecutionStatus.WAITING_FOR_USER);
+        execution.setPauseInstruction(request.getInstruction());
+        execution.setPauseVariableName(request.getOutputVariable());
+        execution.setPauseStepIndex(request.getStepIndex());
+        execution.setPauseExpiresAt(pauseExpiresAt);
+        execution.setResumeArtifactId(null);
+        execution.setResumedAt(null);
+        execution.setClaimExpiresAt(newClaimExpiresAt);
+        execution.setLastHeartbeatAt(dbNow);
+        executionRepository.saveAndFlush(execution);
+
+        assignment.setLastHeartbeatAt(dbNow);
+        assignmentRepository.save(assignment);
+
+        if (executionPubSubBridge != null) {
+            executionPubSubBridge.publishEvent(execution.getId(), java.util.Map.of(
+                    "type", "EXECUTION_PAUSED",
+                    "executionId", execution.getId(),
+                    "status", ExecutionStatus.WAITING_FOR_USER.name(),
+                    "stepIndex", request.getStepIndex(),
+                    "instruction", request.getInstruction() != null ? request.getInstruction() : "",
+                    "pauseExpiresAt", pauseExpiresAt.toString()
+            ));
+        }
+
+        AssignmentHeartbeatResponseDto resp = new AssignmentHeartbeatResponseDto(true, newClaimExpiresAt, false);
+        resp.setAssignmentId(assignmentId);
+        resp.setCurrentGeneration(execution.getClaimGeneration());
+        resp.setExecutionStatus(ExecutionStatus.WAITING_FOR_USER.name());
+        return resp;
+    }
+
+    public record ResumeFilePayload(org.springframework.core.io.Resource resource, String filename, String contentType) {}
+
+    @Transactional(readOnly = true)
+    public ResumeFilePayload loadResumeFileForAssignment(String workerId, String incarnationId, String assignmentId) {
+        ExecutionWorkerAssignmentEntity assignment = assignmentRepository.findByAssignmentId(assignmentId)
+                .orElseThrow(() -> new IllegalArgumentException("Assignment record not found: " + assignmentId));
+
+        if (!assignment.getWorkerId().equalsIgnoreCase(workerId) ||
+                !assignment.getWorkerIncarnationId().equals(incarnationId)) {
+            throw new AccessDeniedException("Authenticated worker identity does not match assignment owner.");
+        }
+
+        ExecutionEntity execution = executionRepository.findById(assignment.getExecutionId())
+                .orElseThrow(() -> new ExecutionNotFoundException(assignment.getExecutionId()));
+
+        if (execution.getResumeArtifactId() == null || artifactRepository == null || artifactStorageService == null) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "No resume file available for assignment.");
+        }
+
+        com.openautomate.repository.entity.ExecutionArtifactEntity art = artifactRepository
+                .findById(execution.getResumeArtifactId())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Resume artifact not found."));
+
+        String projectId = execution.getProject() != null ? execution.getProject().getId() : null;
+        java.nio.file.Path projectPath = execution.getProject() != null && execution.getProject().getFilesystemPath() != null
+                ? java.nio.file.Paths.get(execution.getProject().getFilesystemPath())
+                : null;
+
+        org.springframework.core.io.Resource res = artifactStorageService.loadExecutionArtifact(
+                projectPath, projectId, execution.getId(), art.getStorageKey());
+        if (res == null || !res.exists()) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Resume artifact file does not exist on storage.");
+        }
+        String ct = (art.getContentType() != null && !art.getContentType().isBlank())
+                ? art.getContentType() : "application/octet-stream";
+        return new ResumeFilePayload(res, art.getFilename(), ct);
     }
 
     /**

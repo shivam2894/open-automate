@@ -662,14 +662,14 @@ describe('Stage 3A — Source-Reference Count Reconciliation & Baseline Link Str
     const metrics = computeFeatureCatalogReferenceMetrics(FEATURE_CATALOG);
 
     expect(metrics.featureCount).toBe(14);
-    expect(metrics.totalAssociations).toBe(248);
-    expect(metrics.sourceReferenceAssociations).toBe(216);
-    expect(metrics.testReferenceAssociations).toBe(32);
-    expect(metrics.uniqueAllReferences).toBe(171);
+    expect(metrics.totalAssociations).toBe(251);
+    expect(metrics.sourceReferenceAssociations).toBe(218);
+    expect(metrics.testReferenceAssociations).toBe(33);
+    expect(metrics.uniqueAllReferences).toBe(172);
     expect(metrics.uniqueSourceReferences).toBe(139);
-    expect(metrics.uniqueTestReferences).toBe(32);
-    expect(metrics.sameFeatureDuplicates).toBe(56);
-    expect(metrics.sharedAcrossFeaturesCount).toBe(8);
+    expect(metrics.uniqueTestReferences).toBe(33);
+    expect(metrics.sameFeatureDuplicates).toBe(57);
+    expect(metrics.sharedAcrossFeaturesCount).toBe(9);
 
     // Deterministic across repeated invocations
     expect(computeFeatureCatalogReferenceMetrics(FEATURE_CATALOG)).toEqual(metrics);

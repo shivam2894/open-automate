@@ -69,6 +69,12 @@ public class ExecutionResponse {
         resp.setClaimedByWorker(result.getClaimedByWorker());
         resp.setClaimExpiresAt(result.getClaimExpiresAt() != null ? result.getClaimExpiresAt().toString() : null);
         resp.setLastHeartbeatAt(result.getLastHeartbeatAt() != null ? result.getLastHeartbeatAt().toString() : null);
+        resp.setPauseInstruction(result.getPauseInstruction());
+        resp.setPauseVariableName(result.getPauseVariableName());
+        resp.setPauseExpiresAt(result.getPauseExpiresAt() != null ? result.getPauseExpiresAt().toString() : null);
+        resp.setPauseStepIndex(result.getPauseStepIndex());
+        resp.setResumeArtifactId(result.getResumeArtifactId());
+        resp.setResumedAt(result.getResumedAt() != null ? result.getResumedAt().toString() : null);
         resp.setBrowser(result.getBrowser());
         resp.setDistributed(result.isDistributed());
         resp.setParentExecutionId(result.getParentExecutionId());
@@ -349,6 +355,26 @@ public class ExecutionResponse {
     public void setClaimExpiresAt(String claimExpiresAt) {
         this.claimExpiresAt = claimExpiresAt;
     }
+
+    private String pauseInstruction;
+    private String pauseVariableName;
+    private String pauseExpiresAt;
+    private Integer pauseStepIndex;
+    private String resumeArtifactId;
+    private String resumedAt;
+
+    public String getPauseInstruction() { return pauseInstruction; }
+    public void setPauseInstruction(String pauseInstruction) { this.pauseInstruction = pauseInstruction; }
+    public String getPauseVariableName() { return pauseVariableName; }
+    public void setPauseVariableName(String pauseVariableName) { this.pauseVariableName = pauseVariableName; }
+    public String getPauseExpiresAt() { return pauseExpiresAt; }
+    public void setPauseExpiresAt(String pauseExpiresAt) { this.pauseExpiresAt = pauseExpiresAt; }
+    public Integer getPauseStepIndex() { return pauseStepIndex; }
+    public void setPauseStepIndex(Integer pauseStepIndex) { this.pauseStepIndex = pauseStepIndex; }
+    public String getResumeArtifactId() { return resumeArtifactId; }
+    public void setResumeArtifactId(String resumeArtifactId) { this.resumeArtifactId = resumeArtifactId; }
+    public String getResumedAt() { return resumedAt; }
+    public void setResumedAt(String resumedAt) { this.resumedAt = resumedAt; }
 
     public String getLastHeartbeatAt() {
         return lastHeartbeatAt;

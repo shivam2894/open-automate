@@ -314,7 +314,7 @@ export const FRONTEND_ROUTES: readonly FrontendRouteEntry[] = [
     roleRequirement: 'ROLE_ADMIN',
     lazyLoaded: false,
     urlQueryParams: [],
-    plainLanguagePurpose: 'User directory, creation, role assignment, and temporary credential issuance.',
+    plainLanguagePurpose: 'User directory, creation, profile editing (name/email), role assignment, status lifecycle, deactivated user deletion, and temporary credential issuance.',
     evidenceStatus: 'VERIFIED',
     sourceRefs: [fref('frontend/src/App.tsx', 'admin/users', 39, 40, 'entry-point')],
   },

@@ -642,6 +642,25 @@ export const api = {
     return handleResponse<ExecutionStepSyncResponse>(res);
   },
 
+  async resumeExecution(
+    projectId: string,
+    executionId: string,
+    file?: File
+  ): Promise<ExecutionResult> {
+    const formData = new FormData();
+    if (file) {
+      formData.append('file', file);
+    }
+    const res = await authFetch(
+      `${BASE_URL}/projects/${encodeURIComponent(projectId)}/executions/${encodeURIComponent(executionId)}/resume`,
+      {
+        method: 'POST',
+        body: formData,
+      }
+    );
+    return handleResponse<ExecutionResult>(res);
+  },
+
   async cancelExecution(
     projectId: string,
     executionId: string,
@@ -689,6 +708,10 @@ export const api = {
   getExecutionVideoUrl(projectId: string, executionId: string, filename: string = 'video.webm'): string {
     const cleanFilename = (filename || 'video.webm').replace(/^videos\//, '');
     return `${BASE_URL}/projects/${encodeURIComponent(projectId)}/executions/${encodeURIComponent(executionId)}/artifacts/videos/${encodeURIComponent(cleanFilename)}`;
+  },
+
+  getExecutionArtifactDownloadUrl(executionId: string, artifactId: string): string {
+    return `${BASE_URL}/executions/${encodeURIComponent(executionId)}/artifacts/${encodeURIComponent(artifactId)}/download`;
   },
 
   async listExecutionArtifacts(projectId: string, executionId: string): Promise<ExecutionArtifactResponse[]> {

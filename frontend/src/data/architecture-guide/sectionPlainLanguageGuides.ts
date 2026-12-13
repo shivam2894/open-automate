@@ -198,7 +198,7 @@ export const SECTION_PLAIN_LANGUAGE_GUIDES: Readonly<
     implementationNotes: [
       'FlowExecutionEngine: execution-core/src/main/java/com/openautomate/service/execution/flow/FlowExecutionEngine.java.',
       'TestNode AST: execution-core/src/main/java/com/openautomate/model/flow/TestNode.java.',
-      '71 browser/assertion actions: execution-core/src/main/java/com/openautomate/model/ActionType.java.',
+      '72 browser/assertion/checkpoint actions: execution-core/src/main/java/com/openautomate/model/ActionType.java.',
     ],
     failureAndRecovery:
       'Action failures trigger configurable RetryPolicies and Try/Catch AST branches; ConsoleLogMasker strips sensitive tokens before logs or screenshots are persisted.',

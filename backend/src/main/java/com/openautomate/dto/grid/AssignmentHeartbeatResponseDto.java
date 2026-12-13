@@ -127,4 +127,21 @@ public class AssignmentHeartbeatResponseDto {
     public void setMessage(String message) {
         this.message = message;
     }
+
+    private String executionStatus;
+    private boolean resumed;
+    private String resumeArtifactId;
+    private String resumeFileName;
+    private String resumeVariableName;
+
+    public String getExecutionStatus() { return executionStatus; }
+    public void setExecutionStatus(String executionStatus) { this.executionStatus = executionStatus; }
+    public boolean isResumed() { return resumed; }
+    public void setResumed(boolean resumed) { this.resumed = resumed; }
+    public String getResumeArtifactId() { return resumeArtifactId; }
+    public void setResumeArtifactId(String resumeArtifactId) { this.resumeArtifactId = resumeArtifactId; }
+    public String getResumeFileName() { return resumeFileName; }
+    public void setResumeFileName(String resumeFileName) { this.resumeFileName = resumeFileName; }
+    public String getResumeVariableName() { return resumeVariableName; }
+    public void setResumeVariableName(String resumeVariableName) { this.resumeVariableName = resumeVariableName; }
 }

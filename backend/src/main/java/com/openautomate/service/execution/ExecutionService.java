@@ -102,6 +102,8 @@ public class ExecutionService {
     private com.openautomate.service.telemetry.PlaywrightStepMetricsService stepMetricsService;
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private com.openautomate.service.telemetry.PlatformExecutionMetricsService platformExecutionMetricsService;
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.openautomate.repository.ExecutionArtifactJpaRepository artifactJpaRepository;
 
     @Autowired(required = false)
     public void setDataProviderExecutionOrchestrator(
@@ -1401,6 +1403,84 @@ public class ExecutionService {
     }
 
     /**
+     * Resumes a paused execution (WAITING_FOR_USER), optionally storing an uploaded file
+     * as a RESUME_UPLOAD artifact for the waiting worker to fetch and bind to the pause variable.
+     */
+    @org.springframework.transaction.annotation.Transactional
+    public ExecutionResponse resumeExecution(String projectId, String executionId,
+            org.springframework.web.multipart.MultipartFile file) {
+        securityService.requirePermission(projectId, com.openautomate.model.auth.ProjectPermission.TEST_EXECUTE);
+
+        Project project = projectRegistryService.findById(projectId)
+                .orElseThrow(() -> new ProjectNotFoundException(projectId));
+        Path projectPath = Paths.get(project.getPath());
+
+        com.openautomate.repository.entity.ExecutionEntity entity = executionJpaRepository
+                .findByIdForUpdate(executionId)
+                .orElseThrow(() -> new ExecutionNotFoundException(projectId, executionId));
+
+        if (entity.getProject() != null && !projectId.equals(entity.getProject().getId())) {
+            throw new ExecutionNotFoundException(projectId, executionId);
+        }
+        if (entity.getStatus() != ExecutionStatus.WAITING_FOR_USER) {
+            throw new com.openautomate.exception.ProjectConflictException(
+                    "Execution is not waiting for user input (current status: " + entity.getStatus() + ").");
+        }
+
+        String resumeArtifactId = null;
+        if (file != null && !file.isEmpty()) {
+            if (artifactJpaRepository == null) {
+                throw new IllegalStateException("Artifact repository is not available to store resume file.");
+            }
+            String originalName = file.getOriginalFilename() != null ? file.getOriginalFilename() : "resumed-file";
+            String safeName = originalName.replaceAll("[^a-zA-Z0-9._-]", "_");
+            if (safeName.isBlank()) safeName = "resumed-file";
+            String artifactId = java.util.UUID.randomUUID().toString();
+            String storageKey = "resume/" + artifactId + "_" + safeName;
+
+            try (java.io.InputStream is = file.getInputStream()) {
+                com.openautomate.model.storage.StoredArtifactMetadata storedMeta =
+                        storageService.storeArtifact(projectPath, projectId, executionId, storageKey, is);
+
+                com.openautomate.repository.entity.ExecutionArtifactEntity art =
+                        new com.openautomate.repository.entity.ExecutionArtifactEntity();
+                art.setId(artifactId);
+                art.setExecution(entity);
+                art.setArtifactType("RESUME_UPLOAD");
+                art.setFilename(safeName);
+                art.setStorageKey(storageKey);
+                art.setContentType(file.getContentType() != null && !file.getContentType().isBlank()
+                        ? file.getContentType() : "application/octet-stream");
+                art.setFileSizeBytes(storedMeta.getFileSizeBytes());
+                art.setSha256Hash(storedMeta.getSha256Hash());
+                art.setStepIndex(entity.getPauseStepIndex());
+                art.setCapturedAt(Instant.now());
+                artifactJpaRepository.saveAndFlush(art);
+                resumeArtifactId = artifactId;
+            } catch (java.io.IOException ioe) {
+                throw new RuntimeException("Failed to store uploaded resume file: " + ioe.getMessage(), ioe);
+            }
+        }
+
+        entity.setResumeArtifactId(resumeArtifactId);
+        entity.setResumedAt(Instant.now());
+        entity.setStatus(ExecutionStatus.RUNNING);
+        executionJpaRepository.saveAndFlush(entity);
+
+        ExecutionResult result = entity.toModel();
+        executionsById.put(executionId, result);
+        if (executionPubSubBridge != null) {
+            executionPubSubBridge.publishEvent(executionId, java.util.Map.of(
+                    "type", "EXECUTION_RESUMED",
+                    "executionId", executionId,
+                    "status", ExecutionStatus.RUNNING.name()
+            ));
+        }
+
+        return ExecutionResponse.fromDomain(result);
+    }
+
+    /**
      * Cancels an in-flight or queued execution, or safely returns terminal status
      * if already completed.
      */
@@ -1688,7 +1768,8 @@ public class ExecutionService {
             BrowserType browserType = engine.resolveBrowserType(playwright);
             browser = browserType.launch(launchOptions);
 
-            Browser.NewContextOptions contextOptions = new Browser.NewContextOptions();
+            Browser.NewContextOptions contextOptions = new Browser.NewContextOptions()
+                    .setIgnoreHTTPSErrors(true);
             if (Boolean.TRUE.equals(request.getRecordVideo())) {
                 result.setRecordVideo(true);
                 try {

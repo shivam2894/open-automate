@@ -628,6 +628,108 @@ public class WorkerControlPlaneClient {
     }
 
     /**
+     * Notifies Control Plane that the assignment has paused at a PAUSE_FOR_USER checkpoint.
+     */
+    public AssignmentHeartbeatResponse pauseAssignment(String assignmentId, String executionId,
+                                                       String workerIncarnationId,
+                                                       long claimGeneration, int stepIndex,
+                                                       String instruction, String outputVariable,
+                                                       int timeoutSeconds) {
+        if (sessionToken == null || sessionToken.isBlank()) {
+            AssignmentHeartbeatResponse r = new AssignmentHeartbeatResponse();
+            r.setAssignmentId(assignmentId);
+            r.setFenced(true);
+            return r;
+        }
+
+        String baseUrl = properties.getControlPlaneUrl();
+        URI pauseUri = URI.create(baseUrl + "/api/v1/grid/workers/" + properties.getWorkerId() + "/assignments/"
+                + assignmentId + "/pause");
+
+        try {
+            java.util.Map<String, Object> body = new java.util.LinkedHashMap<>();
+            body.put("executionId", executionId);
+            body.put("workerIncarnationId", workerIncarnationId);
+            body.put("claimGeneration", claimGeneration);
+            body.put("stepIndex", stepIndex);
+            body.put("instruction", instruction);
+            body.put("outputVariable", outputVariable);
+            body.put("timeoutSeconds", timeoutSeconds);
+
+            String jsonPayload = objectMapper.writeValueAsString(body);
+            HttpRequest request = newRequestBuilder()
+                    .uri(pauseUri)
+                    .timeout(Duration.ofSeconds(properties.getHttp().getReadTimeoutSeconds()))
+                    .header("Authorization", "Bearer " + sessionToken)
+                    .header("Content-Type", "application/json")
+                    .header("Accept", "application/json")
+                    .header("User-Agent", USER_AGENT)
+                    .header("X-Worker-Id", properties.getWorkerId())
+                    .POST(HttpRequest.BodyPublishers.ofString(jsonPayload))
+                    .build();
+
+            HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
+            if (response.statusCode() == 200) {
+                return objectMapper.readValue(response.body(), AssignmentHeartbeatResponse.class);
+            } else if (response.statusCode() == 409) {
+                AssignmentHeartbeatResponse r = new AssignmentHeartbeatResponse();
+                r.setAssignmentId(assignmentId);
+                r.setFenced(true);
+                return r;
+            } else {
+                log.warn("Pause assignment returned HTTP {}: {}", response.statusCode(), response.body());
+                return null;
+            }
+        } catch (Exception e) {
+            log.warn("Error sending pause assignment request: {}", e.getMessage());
+            return null;
+        }
+    }
+
+    /**
+     * Downloads the user-uploaded resume file for a paused assignment into destinationFile.
+     */
+    public boolean downloadResumeFile(String assignmentId, java.nio.file.Path destinationFile) {
+        if (sessionToken == null || sessionToken.isBlank()) {
+            throw new IllegalStateException("No active session token to download resume file");
+        }
+
+        String baseUrl = properties.getControlPlaneUrl();
+        URI uri = URI.create(baseUrl + "/api/v1/grid/workers/" + properties.getWorkerId() + "/assignments/"
+                + assignmentId + "/resume-file");
+
+        try {
+            if (destinationFile.getParent() != null) {
+                java.nio.file.Files.createDirectories(destinationFile.getParent());
+            }
+            HttpRequest request = newRequestBuilder()
+                    .uri(uri)
+                    .timeout(Duration.ofSeconds(Math.max(30, properties.getHttp().getReadTimeoutSeconds())))
+                    .header("Authorization", "Bearer " + sessionToken)
+                    .header("User-Agent", USER_AGENT)
+                    .header("X-Worker-Id", properties.getWorkerId())
+                    .GET()
+                    .build();
+
+            HttpResponse<java.nio.file.Path> response = httpClient.send(request,
+                    HttpResponse.BodyHandlers.ofFile(destinationFile));
+            if (response.statusCode() == 200) {
+                return true;
+            }
+            log.warn("Download resume file returned HTTP {}", response.statusCode());
+            java.nio.file.Files.deleteIfExists(destinationFile);
+            return false;
+        } catch (Exception e) {
+            log.warn("Error downloading resume file: {}", e.getMessage());
+            try {
+                java.nio.file.Files.deleteIfExists(destinationFile);
+            } catch (Exception ignored) {
+            }
+            return false;
+        }
+    }
+
+    /**
      * Rejects an assignment on failure or inability to execute.
      */
     public AssignmentRejectResponse rejectAssignment(String assignmentId, AssignmentRejectRequest req) {

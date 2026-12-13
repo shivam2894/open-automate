@@ -420,11 +420,35 @@ import { RecorderHud } from './recorder-hud';
     }
   }
 
+  let lastDispatchedRadio: { element: HTMLInputElement; timestamp: number } | null = null;
+
+  function isElementVisiblyRenderable(el: HTMLElement): boolean {
+    const style = window.getComputedStyle(el);
+    if (style.display === 'none' || style.visibility === 'hidden') {
+      return false;
+    }
+    if (typeof (el as unknown as { checkVisibility?: (opts?: Record<string, boolean>) => boolean }).checkVisibility === 'function') {
+      try {
+        if (!(el as unknown as { checkVisibility: (opts?: Record<string, boolean>) => boolean }).checkVisibility({ checkOpacity: false, checkVisibilityCSS: true })) {
+          return false;
+        }
+      } catch {
+        // Ignore browsers/environments with partial checkVisibility support
+      }
+    }
+    const rect = el.getBoundingClientRect();
+    return rect.width > 0 && rect.height > 0;
+  }
+
   function resolveInteractiveElement(target: HTMLElement): HTMLElement {
     const interactive = target.closest(
       'button, a, input[type="submit"], input[type="button"], input[type="checkbox"], input[type="radio"], select, [role="button"], [role="link"], [role="checkbox"], [role="radio"], [role="switch"], [role="treeitem"], [role="option"], [role="tab"], [role="menuitem"]'
     ) as HTMLElement | null;
-    return interactive || target;
+    if (!interactive) return target;
+    if (interactive !== target && !isElementVisiblyRenderable(interactive) && isElementVisiblyRenderable(target)) {
+      return target;
+    }
+    return interactive;
   }
 
   // 6. User Interaction Event Listeners
@@ -482,8 +506,16 @@ import { RecorderHud } from './recorder-hud';
 
       const iType = (interactiveEl.getAttribute('type') || '').toLowerCase();
 
-      // Suppress generic CLICK for select, checkbox, radio, range, color, date, time (handled semantically)
-      if (iTag === 'select' || (iTag === 'input' && ['checkbox', 'radio', 'range', 'color', 'date', 'time', 'datetime-local'].includes(iType))) {
+      // Suppress generic CLICK for select, checkbox, range, color, date, time (handled semantically via change)
+      if (iTag === 'select' || (iTag === 'input' && ['checkbox', 'range', 'color', 'date', 'time', 'datetime-local'].includes(iType))) {
+        return;
+      }
+
+      // Capture SELECT_RADIO on capture-phase click so form-submitting/reloading radios are never missed
+      if (iTag === 'input' && iType === 'radio') {
+        const radioInput = interactiveEl as HTMLInputElement;
+        lastDispatchedRadio = { element: radioInput, timestamp: Date.now() };
+        dispatchRecordedAction('SELECT_RADIO', radioInput);
         return;
       }
 
@@ -496,6 +528,8 @@ import { RecorderHud } from './recorder-hud';
       }
 
       // Phase 9 Stage B5: Calendar Date Cell Click
+      // Only emit SELECT_CALENDAR_DATE when a full ISO YYYY-MM-DD date is available;
+      // day-only cells (e.g., "10" in jQuery UI Datepicker) fall through to a normal CLICK.
       const calCell = target.closest(
         '[data-date], [data-day], .calendar-day, .ant-picker-cell, .react-calendar__tile, .flatpickr-day, [role="gridcell"]'
       ) as HTMLElement | null;
@@ -505,11 +539,17 @@ import { RecorderHud } from './recorder-hud';
           calCell.hasAttribute('data-day') ||
           calCell.closest('.ant-picker-panel, .react-datepicker, .flatpickr-calendar, [data-datepicker], [role="grid"][aria-label*="calendar" i], [role="grid"][aria-label*="date" i]'))
       ) {
-        const dateVal = calCell.getAttribute('data-date') || calCell.getAttribute('data-day') || (calCell.innerText || calCell.textContent || '').trim();
-        if (dateVal) {
+        const rawDateVal = (
+          calCell.getAttribute('data-date') ||
+          calCell.getAttribute('data-day') ||
+          calCell.innerText ||
+          calCell.textContent ||
+          ''
+        ).trim();
+        if (/^\d{4}-\d{2}-\d{2}$/.test(rawDateVal) && !Number.isNaN(Date.parse(rawDateVal))) {
           dispatchRecordedAction('SELECT_CALENDAR_DATE', calCell, undefined, false, {
-            date: dateVal,
-            parameters: { date: dateVal },
+            date: rawDateVal,
+            parameters: { date: rawDateVal },
           });
           return;
         }
@@ -582,7 +622,7 @@ import { RecorderHud } from './recorder-hud';
 
       // Phase 9 Stage B5: Table Cell Interaction
       const cellEl = target.closest('td, th, [role="gridcell"], [role="cell"]') as HTMLElement | null;
-      if (cellEl && !target.closest('button, input, select, a')) {
+      if (cellEl && !target.closest('button, input, textarea, select, a, [contenteditable="true"]')) {
         const rowEl = cellEl.closest('tr, [role="row"]');
         let rIdx = -1;
         let cIdx = -1;
@@ -747,8 +787,16 @@ import { RecorderHud } from './recorder-hud';
         return;
       }
 
-      // Radio
+      // Radio (fallback for keyboard/label changes; deduplicated against capture-phase click)
       if (tag === 'input' && type === 'radio') {
+        if (
+          lastDispatchedRadio &&
+          lastDispatchedRadio.element === input &&
+          Date.now() - lastDispatchedRadio.timestamp < 400
+        ) {
+          lastDispatchedRadio = null;
+          return;
+        }
         dispatchRecordedAction('SELECT_RADIO', input);
         return;
       }
@@ -899,7 +947,7 @@ import { RecorderHud } from './recorder-hud';
 
       // Phase 9 Stage B5: Table Cell Double Click
       const cellEl = target.closest('td, th, [role="gridcell"], [role="cell"]') as HTMLElement | null;
-      if (cellEl && !target.closest('button, input, select, a')) {
+      if (cellEl && !target.closest('button, input, textarea, select, a, [contenteditable="true"]')) {
         const rowEl = cellEl.closest('tr, [role="row"]');
         let rIdx = -1;
         let cIdx = -1;
@@ -1123,6 +1171,40 @@ import { RecorderHud } from './recorder-hud';
   // Page Unload / Navigation Flush Guarantee
   window.addEventListener('beforeunload', () => {
     flushActiveField(true);
+  });
+
+  // 6b. Native Browser Dialog Interception Bridge (from MAIN-world wrapper)
+  window.addEventListener('message', (event: MessageEvent) => {
+    if (currentStatus !== 'RECORDING') return;
+    if (event.source !== window) return;
+    const data = event.data as {
+      source?: string;
+      dialogType?: 'ALERT' | 'CONFIRM' | 'PROMPT';
+      operation?: 'ACCEPT' | 'DISMISS';
+      expectedMessage?: string;
+      promptText?: string;
+    } | null;
+    if (!data || data.source !== 'OPENAUTOMATE_DIALOG_HOOK' || !data.dialogType || !data.operation) {
+      return;
+    }
+
+    const dialogParams: Record<string, unknown> = {
+      operation: data.operation,
+      dialogType: data.dialogType,
+    };
+    if (data.expectedMessage) {
+      dialogParams.expectedMessage = data.expectedMessage;
+      dialogParams.messageMatchMode = 'EQUALS';
+    }
+    if (data.dialogType === 'PROMPT' && data.promptText != null) {
+      dialogParams.promptText = data.promptText;
+    }
+
+    dispatchRecordedAction('HANDLE_DIALOG', null, undefined, false, {
+      operation: data.operation,
+      parameters: dialogParams,
+      targetDescription: `Handle ${data.dialogType.toLowerCase()} (${data.operation})`,
+    });
   });
 
   // 7. Background Message Listener (State Updates from Service Worker)

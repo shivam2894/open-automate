@@ -98,7 +98,10 @@ public enum ActionType {
     MOCK_NETWORK_RESPONSE,
     CLEAR_NETWORK_MOCKS,
     GRANT_PERMISSIONS,
-    CLEAR_PERMISSIONS;
+    CLEAR_PERMISSIONS,
+
+    // Human-in-the-Loop Interactive Checkpoint
+    PAUSE_FOR_USER;
 
     /**
      * Determines whether this action requires a direct reference to an Object Repository item on the test step.
@@ -133,7 +136,8 @@ public enum ActionType {
                 && this != MOCK_NETWORK_RESPONSE
                 && this != CLEAR_NETWORK_MOCKS
                 && this != GRANT_PERMISSIONS
-                && this != CLEAR_PERMISSIONS;
+                && this != CLEAR_PERMISSIONS
+                && this != PAUSE_FOR_USER;
     }
 
     /**

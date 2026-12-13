@@ -184,6 +184,7 @@ const ACTION_DEFINITIONS: {
   { value: 'CLEAR_NETWORK_MOCKS', label: 'Clear Network Mocks', category: 'Advanced Browser Capabilities', requiresObject: false, desc: 'Clear specific network mock pattern or all active network mock routes' },
   { value: 'GRANT_PERMISSIONS', label: 'Grant Permissions', category: 'Advanced Browser Capabilities', requiresObject: false, desc: 'Grant browser context permissions (e.g. geolocation, notifications, camera, microphone, clipboard)' },
   { value: 'CLEAR_PERMISSIONS', label: 'Clear Permissions', category: 'Advanced Browser Capabilities', requiresObject: false, desc: 'Reset and clear all granted browser context permissions' },
+  { value: 'PAUSE_FOR_USER', label: 'Pause for User (Upload & Resume)', category: 'Browser Lifecycle', requiresObject: false, desc: 'Pause execution so a user can download captured files, edit them, and upload a modified file to resume' },
 ];
 
 export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
@@ -692,6 +693,12 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
       };
     } else if (newAction === 'CLEAR_PERMISSIONS') {
       newParams = {};
+    } else if (newAction === 'PAUSE_FOR_USER') {
+      newParams = {
+        instruction: existingParams.instruction || 'Download any captured file, edit it locally, and upload the modified file to resume.',
+        outputVariable: existingParams.outputVariable || 'editedFile',
+        timeoutMinutes: existingParams.timeoutMinutes || 15,
+      };
     }
 
     const retainsOptionalObject = newAction === 'PRESS_KEY' || newAction === 'SCROLL_PAGE';
@@ -1872,6 +1879,7 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                           <option value="CLEAR_NETWORK_MOCKS">Clear Network Mocks</option>
                           <option value="GRANT_PERMISSIONS">Grant Permissions</option>
                           <option value="CLEAR_PERMISSIONS">Clear Permissions</option>
+                          <option value="PAUSE_FOR_USER">Pause for User (Upload & Resume)</option>
                         </optgroup>
                       </select>
                       <p className="text-[10px] text-slate-500 italic line-clamp-1">
@@ -5459,6 +5467,60 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                           <p className="text-[11px] text-slate-400 leading-snug">
                             Clears all previously granted context permissions (geolocation, camera, notifications, clipboard, etc.), reverting them to the browser's default prompt/denied state.
                           </p>
+                        </div>
+                      )}
+
+                      {/* Human-in-the-Loop Pause & Upload Resume */}
+                      {step.action === 'PAUSE_FOR_USER' && (
+                        <div className="p-3 rounded-xl bg-amber-500/5 border border-amber-500/20 space-y-3">
+                          <div>
+                            <p className="text-xs font-semibold text-amber-300 mb-0.5">Interactive Pause &amp; Resume Checkpoint</p>
+                            <p className="text-[11px] text-slate-400 leading-snug">
+                              Pauses the Grid execution in <code className="text-amber-300">WAITING_FOR_USER</code> state while keeping the browser session alive. You can download any captured file, edit it, and upload the modified file to resume.
+                            </p>
+                          </div>
+                          <div>
+                            <label className="block text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-1">
+                              Instruction for User
+                            </label>
+                            <input
+                              type="text"
+                              value={step.parameters?.instruction ?? ''}
+                              onChange={(e) => handleUpdateStep(idx, { parameters: { ...step.parameters, instruction: e.target.value } })}
+                              placeholder="Download the captured file, edit it, and upload to resume."
+                              className="w-full px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-xs text-white focus:outline-none focus:border-amber-500"
+                            />
+                          </div>
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div>
+                              <label className="block text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-1">
+                                Output Variable Name
+                              </label>
+                              <input
+                                type="text"
+                                value={step.parameters?.outputVariable ?? 'editedFile'}
+                                onChange={(e) => handleUpdateStep(idx, { parameters: { ...step.parameters, outputVariable: e.target.value } })}
+                                placeholder="editedFile"
+                                className="w-full px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-xs font-mono text-white focus:outline-none focus:border-amber-500"
+                              />
+                              <p className="text-[10px] text-slate-500 mt-1">
+                                Use <code className="text-slate-300">{'${' + (step.parameters?.outputVariable || 'editedFile') + '}'}</code> in the next Upload File step.
+                              </p>
+                            </div>
+                            <div>
+                              <label className="block text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-1">
+                                Max Wait (Minutes)
+                              </label>
+                              <input
+                                type="number"
+                                min={1}
+                                max={60}
+                                value={step.parameters?.timeoutMinutes ?? 15}
+                                onChange={(e) => handleUpdateStep(idx, { parameters: { ...step.parameters, timeoutMinutes: Math.max(1, Math.min(60, Number(e.target.value) || 15)) } })}
+                                className="w-full px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-xs text-white focus:outline-none focus:border-amber-500"
+                              />
+                            </div>
+                          </div>
                         </div>
                       )}
 

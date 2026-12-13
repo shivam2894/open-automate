@@ -106,6 +106,7 @@ public class WebRecorderSessionWorker {
                 session.setBrowser(this.browser);
 
                 this.context = browser.newContext(new Browser.NewContextOptions()
+                        .setIgnoreHTTPSErrors(true)
                         .setViewportSize(1280, 800)
                 );
                 session.setContext(this.context);

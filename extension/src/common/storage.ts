@@ -305,6 +305,9 @@ export async function initSessionBuffer(
   const initialState: SessionBufferState = {
     sessionId,
     tabId,
+    mainTabId: tabId,
+    trackedTabIds: [tabId],
+    tabUrls: { [tabId]: targetUrl },
     targetUrl,
     status: 'RECORDING',
     steps: [],

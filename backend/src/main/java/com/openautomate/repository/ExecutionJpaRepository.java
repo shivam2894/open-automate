@@ -122,7 +122,7 @@ public interface ExecutionJpaRepository extends JpaRepository<ExecutionEntity, S
                    "WHERE id = :executionId " +
                    "  AND claim_generation = :claimGeneration " +
                    "  AND claimed_by_worker = :claimedByWorker " +
-                   "  AND status IN ('RUNNING', 'CANCEL_PENDING') " +
+                   "  AND status IN ('RUNNING', 'CANCEL_PENDING', 'WAITING_FOR_USER') " +
                    "  AND claim_expires_at IS NOT NULL " +
                    "  AND claim_expires_at >= clock_timestamp()", nativeQuery = true)
     int renewClaimLeaseAtomic(
@@ -151,7 +151,7 @@ public interface ExecutionJpaRepository extends JpaRepository<ExecutionEntity, S
                    "WHERE id = :executionId " +
                    "  AND claim_generation = :claimGeneration " +
                    "  AND claimed_by_worker = :claimedByWorker " +
-                   "  AND status IN ('RUNNING', 'CANCEL_PENDING') " +
+                   "  AND status IN ('RUNNING', 'CANCEL_PENDING', 'WAITING_FOR_USER') " +
                    "  AND claim_expires_at IS NOT NULL " +
                    "  AND claim_expires_at >= clock_timestamp()", nativeQuery = true)
     int completeExecutionAtomic(
@@ -179,7 +179,7 @@ public interface ExecutionJpaRepository extends JpaRepository<ExecutionEntity, S
                    "WHERE id = :executionId " +
                    "  AND claim_generation = :claimGeneration " +
                    "  AND claimed_by_worker = :claimedByWorker " +
-                   "  AND status IN ('RUNNING', 'CANCEL_PENDING') " +
+                   "  AND status IN ('RUNNING', 'CANCEL_PENDING', 'WAITING_FOR_USER') " +
                    "  AND claim_expires_at IS NOT NULL " +
                    "  AND claim_expires_at >= clock_timestamp()", nativeQuery = true)
     int completeExecutionAtomicWithInvocation(

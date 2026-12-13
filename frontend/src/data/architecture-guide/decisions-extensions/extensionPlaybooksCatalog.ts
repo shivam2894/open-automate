@@ -118,11 +118,11 @@ export const EXTENSION_PLAYBOOKS: readonly ExtensionPlaybook[] = [
     category: 'execution-core',
     learningLevel: 'engineer',
     purpose: 'Introduce a new browser/assertion action across execution-core, Control Plane validation, and the frontend Test Case Editor.',
-    whenToUse: 'Adding a new Playwright interaction, wait, or assertion beyond the current 71 ActionType values.',
+    whenToUse: 'Adding a new Playwright interaction, wait, or assertion beyond the current 72 ActionType values.',
     prerequisites: ['Understanding of StepExecutor and BrowserSessionContext in execution-core'],
     affectedModules: ['execution-core', 'backend', 'frontend'],
     startingFilesAndSymbols: [
-      'execution-core/src/main/java/com/openautomate/model/ActionType.java (71 enum values)',
+      'execution-core/src/main/java/com/openautomate/model/ActionType.java (72 enum values)',
       'execution-core/src/main/java/com/openautomate/service/execution/StepExecutor.java',
     ],
     steps: [

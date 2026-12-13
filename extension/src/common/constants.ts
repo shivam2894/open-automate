@@ -99,6 +99,12 @@ export const SUPPORTED_RECORDER_ACTIONS = [
   'EXPAND_TREE_NODE',
   'SELECT_TREE_NODE',
   'SCROLL_TO_VIRTUAL_ITEM',
+
+  // Browser Dialog & Tab/Window Lifecycle Actions
+  'HANDLE_DIALOG',
+  'SWITCH_TAB',
+  'CLOSE_TAB',
+  'SWITCH_TO_MAIN_TAB',
 ] as const;
 
 export type SupportedRecorderAction = typeof SUPPORTED_RECORDER_ACTIONS[number];

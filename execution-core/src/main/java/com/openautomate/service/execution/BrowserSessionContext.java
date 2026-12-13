@@ -256,4 +256,14 @@ public class BrowserSessionContext implements AutoCloseable {
             log.warn("Error detaching console telemetry listeners on session close: {}", ex.getMessage());
         }
     }
+
+    private PauseCheckpointHandler pauseCheckpointHandler;
+
+    public PauseCheckpointHandler getPauseCheckpointHandler() {
+        return pauseCheckpointHandler;
+    }
+
+    public void setPauseCheckpointHandler(PauseCheckpointHandler pauseCheckpointHandler) {
+        this.pauseCheckpointHandler = pauseCheckpointHandler;
+    }
 }

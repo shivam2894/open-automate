@@ -1459,6 +1459,7 @@ public class TestCaseValidationService {
                         break;
 
                     case CLEAR_PERMISSIONS:
+                    case PAUSE_FOR_USER:
                         break;
                 }
                 for (ValidationIssue ni : nodeIssues) {

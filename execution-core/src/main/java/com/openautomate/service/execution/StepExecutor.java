@@ -548,6 +548,10 @@ public class StepExecutor {
                         browserPermissionStrategyHandler.handle(sessionContext, step, result);
                         break;
 
+                    case PAUSE_FOR_USER:
+                        executePauseForUser(sessionContext, step, stepIndex, result);
+                        break;
+
                     default:
                         throw new UnsupportedOperationException(
                                 "Action type '" + action + "' is not supported by the execution engine.");
@@ -2144,6 +2148,66 @@ public class StepExecutor {
         result.setDownloadArtifact(artifact);
         result.setDiagnostic("Captured download: " + artifact.getSanitizedFilename() +
                 " (" + artifact.getFileSizeBytes() + " bytes, sha256: " + artifact.getSha256Hash() + ")");
+    }
+
+    private void executePauseForUser(BrowserSessionContext sessionContext, TestStep step, int stepIndex,
+            StepExecutionResult result) {
+        PauseCheckpointHandler handler = sessionContext != null ? sessionContext.getPauseCheckpointHandler() : null;
+        if (handler == null) {
+            throw new IllegalStateException(
+                    "PAUSE_FOR_USER is only supported on interactive Server Grid / Local Agent executions.");
+        }
+
+        Map<String, Object> params = step.getParameters() != null ? step.getParameters() : Collections.emptyMap();
+        String instruction = params.get("instruction") != null && !String.valueOf(params.get("instruction")).isBlank()
+                ? String.valueOf(params.get("instruction")).trim()
+                : "Execution paused. Download any captured file, edit it, and upload the modified file to resume.";
+        String outputVariable = params.get("outputVariable") != null && !String.valueOf(params.get("outputVariable")).isBlank()
+                ? String.valueOf(params.get("outputVariable")).trim()
+                : "editedFile";
+
+        int timeoutSeconds = 900;
+        if (params.get("timeoutMinutes") != null) {
+            try {
+                int mins = Integer.parseInt(String.valueOf(params.get("timeoutMinutes")).trim());
+                timeoutSeconds = Math.max(60, Math.min(3600, mins * 60));
+            } catch (NumberFormatException ignored) {
+            }
+        } else if (params.get("timeoutSeconds") != null) {
+            try {
+                int secs = Integer.parseInt(String.valueOf(params.get("timeoutSeconds")).trim());
+                timeoutSeconds = Math.max(30, Math.min(3600, secs));
+            } catch (NumberFormatException ignored) {
+            }
+        }
+
+        currentPhase.set(StepExecutionPhase.DISPATCHED_IN_FLIGHT);
+        PauseCheckpointHandler.PauseResumeResult resumeResult = handler.awaitUserResume(
+                stepIndex, instruction, outputVariable, timeoutSeconds);
+
+        if (resumeResult == null) {
+            throw new IllegalStateException("Pause checkpoint handler returned null result.");
+        }
+        if (resumeResult.cancelled()) {
+            result.setStatus(StepExecutionStatus.CANCELLED);
+            result.setErrorMessage(resumeResult.errorMessage() != null ? resumeResult.errorMessage()
+                    : "Execution cancelled while waiting for user.");
+            result.setDiagnostic("Cancelled while paused at step " + stepIndex);
+            return;
+        }
+        if (!resumeResult.resumed()) {
+            throw new IllegalStateException(resumeResult.errorMessage() != null ? resumeResult.errorMessage()
+                    : "Timed out or failed while waiting for user to resume.");
+        }
+
+        if (resumeResult.stagedRelativePath() != null && !resumeResult.stagedRelativePath().isBlank()) {
+            result.setCapturedVariableName(outputVariable);
+            result.setCapturedVariableValue(resumeResult.stagedRelativePath());
+            result.setDiagnostic("Resumed by user with uploaded file bound to ${" + outputVariable + "} ("
+                    + resumeResult.stagedRelativePath() + ")");
+        } else {
+            result.setDiagnostic("Resumed by user.");
+        }
     }
 
     private void executeSwitchFrame(BrowserSessionContext sessionContext, String projectId, TestStep step,

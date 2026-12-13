@@ -572,12 +572,13 @@ export const FEATURE_CATALOG: readonly FeatureCatalogEntry[] = [
       'Records live user browser interactions via Chrome MV3 Extension and synthesizes structured TestCases and TestObjects.',
     overview: {
       whatItDoes:
-        'Captures clicks, typing, selects, navigations, and assertions on target web apps and converts them into OpenAutomate TestCases and Object Repository entries.',
+        'Captures clicks, typing, radios, selects, navigations, native browser dialogs (alert/confirm/prompt), and multi-tab/window switches on target web apps and converts them into OpenAutomate TestCases and Object Repository entries.',
       whyItExists:
         'Accelerates test creation by turning manual walkthroughs into maintainable, object-backed flows.',
       userEntryPoint: 'ProjectWorkspacePage -> Web Recorder tab (WebRecorderSection)',
       responsibilities: [
-        'Start/pause/stop recording sessions across target tabs',
+        'Start/pause/stop recording sessions across tracked tabs and popup windows (SWITCH_TAB, CLOSE_TAB, SWITCH_TO_MAIN_TAB)',
+        'Intercept native alert/confirm/prompt dialogs via MAIN-world hook and coalesce into HANDLE_DIALOG steps',
         'Scrub sensitive inputs in recorder-agent before transmitting steps',
         'Synthesize and save TestCase + TestObject artifacts via WebRecorderController',
       ],
@@ -603,10 +604,11 @@ export const FEATURE_CATALOG: readonly FeatureCatalogEntry[] = [
         id: 'rec-ext',
         layer: 'frontend-client',
         layerLabel: 'Extension Recorder Agent',
-        title: 'recorder-agent & recorder-hud',
-        description: 'Captures DOM interactions in target tabs with floating HUD controls and sensitive input scrubbing.',
+        title: 'recorder-agent, service-worker & recorder-hud',
+        description: 'Captures DOM interactions (including capture-phase SELECT_RADIO, visibility-checked icon targets, and ISO-guarded calendar dates), MAIN-world native dialogs (HANDLE_DIALOG), and multi-tab/window switches across tracked tabs.',
         sourceRefs: [
           { path: 'extension/src/content/recorder-agent.ts', symbol: 'recorder-agent', commitSha: STAGE_0_BASELINE_SHA, referenceType: 'service' },
+          { path: 'extension/src/background/service-worker.ts', symbol: 'service-worker', commitSha: STAGE_0_BASELINE_SHA, referenceType: 'entry-point' },
           { path: 'extension/src/content/recorder-hud.ts', symbol: 'recorder-hud', commitSha: STAGE_0_BASELINE_SHA, referenceType: 'component' },
         ],
         evidenceStatus: 'verified',
@@ -636,9 +638,10 @@ export const FEATURE_CATALOG: readonly FeatureCatalogEntry[] = [
     extensionRefs: {
       modules: [
         { path: 'extension/src/content/recorder-agent.ts', symbol: 'recorder-agent', commitSha: STAGE_0_BASELINE_SHA, referenceType: 'service' },
+        { path: 'extension/src/background/service-worker.ts', symbol: 'service-worker', commitSha: STAGE_0_BASELINE_SHA, referenceType: 'entry-point' },
         { path: 'extension/src/content/recorder-hud.ts', symbol: 'recorder-hud', commitSha: STAGE_0_BASELINE_SHA, referenceType: 'component' },
       ],
-      bridgeNotes: 'Streams recorded events back to useExtensionBridge over chrome.runtime + postMessage.',
+      bridgeNotes: 'Streams recorded events (including MAIN-world dialog hook messages and multi-tab/window switches) back to useExtensionBridge over chrome.runtime + postMessage.',
     },
     apis: [
       { method: 'POST', path: '/api/v1/projects/{projectId}/recorder', controller: 'WebRecorderController', purpose: 'Save recorded flow as TestCase and TestObjects' },
@@ -647,6 +650,7 @@ export const FEATURE_CATALOG: readonly FeatureCatalogEntry[] = [
     testRefs: [
       { path: 'frontend/src/test/WebRecorderExtensionIntegration.test.tsx', suiteName: 'WebRecorderExtensionIntegration', scope: 'frontend', verifies: 'Recorder session lifecycle and step capture' },
       { path: 'extension/src/test/recorder.test.ts', suiteName: 'recorder.test', scope: 'extension', verifies: 'Extension recorder event capture and redaction' },
+      { path: 'extension/src/test/dialog-and-tabs.test.ts', suiteName: 'dialog-and-tabs.test', scope: 'extension', verifies: 'Native dialog coalescing and multi-tab/window switching' },
     ],
     relatedComponentIds: ['ctx-browser-spa', 'ctx-extension', 'ext-target-apps', 'log-control-plane'],
     relatedRelationshipIds: ['rel-ctx-ext-spa', 'rel-ctx-ext-targets', 'rel-log-spa-cp'],

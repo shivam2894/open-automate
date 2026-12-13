@@ -153,7 +153,7 @@ export const STEP_PIPELINE_STAGES: readonly PipelineStage[] = [
     stepNumber: 6,
     title: 'Action Dispatch & Playwright Invocation',
     phaseEnum: 'DISPATCHED_IN_FLIGHT',
-    whatHappens: 'StepExecutor switches on ActionType (71 actions across direct methods, WaitActionHandler, AssertionActionHandler, AdvancedElementDispatcher, Network/Permissions), sets DISPATCHED_IN_FLIGHT, and invokes Playwright. (Note: AWAITING_ACTIONABILITY is declared in StepExecutionPhase enum but never set in code.)',
+    whatHappens: 'StepExecutor switches on ActionType (72 actions across direct methods, WaitActionHandler, AssertionActionHandler, AdvancedElementDispatcher, Network/Permissions, and PauseCheckpointHandler), sets DISPATCHED_IN_FLIGHT, and invokes Playwright. (Note: AWAITING_ACTIONABILITY is declared in StepExecutionPhase enum but never set in code.)',
     whyItHappens: 'Tracks in-flight non-idempotent actions so Playwright exceptions during dispatch mark uncertain=true.',
     inputSample: 'ActionType.CLICK -> resolvedLocator.click(ClickOptions.setTimeout(timeoutMs))',
     outputSample: 'Playwright DOM action completed (or PlaywrightException classified)',

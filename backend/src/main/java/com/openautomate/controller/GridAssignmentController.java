@@ -229,6 +229,53 @@ public class GridAssignmentController {
         return ResponseEntity.ok(response);
     }
 
+    @PostMapping("/{assignmentId}/pause")
+    public ResponseEntity<AssignmentHeartbeatResponseDto> pauseAssignment(
+            @PathVariable String workerId,
+            @PathVariable String assignmentId,
+            @Valid @RequestBody AssignmentPauseRequestDto request,
+            @AuthenticationPrincipal GridWorkerPrincipal principal) {
+
+        validateWorkerIdentity(principal, workerId);
+
+        String incarnationId = principal.getWorkerIncarnationId();
+        if (incarnationId == null) {
+            incarnationId = request.getWorkerIncarnationId();
+        }
+        if (!incarnationId.equals(request.getWorkerIncarnationId())) {
+            throw new AccessDeniedException("Token incarnationId does not match request body incarnationId");
+        }
+
+        AssignmentHeartbeatResponseDto response = dispatchService.pauseAssignment(
+                workerId,
+                incarnationId,
+                assignmentId,
+                request);
+        return ResponseEntity.ok(response);
+    }
+
+    @GetMapping("/{assignmentId}/resume-file")
+    public ResponseEntity<org.springframework.core.io.Resource> downloadResumeFile(
+            @PathVariable String workerId,
+            @PathVariable String assignmentId,
+            @AuthenticationPrincipal GridWorkerPrincipal principal) {
+
+        validateWorkerIdentity(principal, workerId);
+        String incarnationId = principal.getWorkerIncarnationId();
+        if (incarnationId == null || incarnationId.isBlank()) {
+            throw new AccessDeniedException("Token incarnationId is required to fetch resume file");
+        }
+
+        ExecutionDispatchService.ResumeFilePayload payload = dispatchService.loadResumeFileForAssignment(
+                workerId, incarnationId, assignmentId);
+
+        return ResponseEntity.ok()
+                .header(org.springframework.http.HttpHeaders.CONTENT_DISPOSITION,
+                        org.springframework.http.ContentDisposition.attachment().filename(payload.filename()).build().toString())
+                .contentType(org.springframework.http.MediaType.parseMediaType(payload.contentType()))
+                .body(payload.resource());
+    }
+
     /**
      * Rejects an assigned task (e.g., unsupported browser or local resource
      * exhaustion).

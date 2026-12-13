@@ -119,7 +119,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       if (pairedProject) pairedProject.textContent = active.projectName || active.projectId || 'None';
       if (unpairBtnContainer) unpairBtnContainer.style.display = 'block';
     } else {
-      if (connectionStatus) connectionStatus.textContent = 'Phase E2 Ready (Unpaired)';
+      if (connectionStatus) connectionStatus.textContent = 'Ready to Pair (Unpaired)';
       if (statusDot) {
         statusDot.className = 'status-dot unpaired';
       }
