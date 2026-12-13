@@ -82,7 +82,7 @@ jobs:
       - name: Stage 2 — Java Validation (execution-core, local-agent, backend)
         run: |
           mvn -pl execution-core,local-agent test -B
-          mvn -pl execution-core install -DskipTests -B
+          mvn -pl execution-core -am install -DskipTests -B
           mvn -pl backend test -Dtest=LocalAgentDownloadControllerTest,ExecutionTargetResolverTest -B
 
       - name: Setup Node 20
@@ -251,7 +251,7 @@ jobs:
 
       - name: Execute LocalAgentRealBackendE2EIT (Isolated Testcontainers PostgreSQL & Redis)
         run: |
-          mvn -pl execution-core install -DskipTests -B
+          mvn -pl execution-core -am install -DskipTests -B
           mvn -pl backend test -Dtest=LocalAgentRealBackendE2EIT -Dlocal-agent.e2e.require-dist=true -B
 
       - name: Uninstall Linux Package After E2E
