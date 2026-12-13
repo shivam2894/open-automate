@@ -309,6 +309,11 @@ public interface ExecutionJpaRepository extends JpaRepository<ExecutionEntity, S
             @Param("now") java.time.Instant now
     );
 
+    @Query("SELECT e FROM ExecutionEntity e WHERE e.executionTarget = com.openautomate.model.execution.ExecutionTarget.PERSONAL_AGENT AND e.status IN (:activeStatuses)")
+    List<ExecutionEntity> findActivePersonalAgentExecutions(
+            @Param("activeStatuses") java.util.Collection<com.openautomate.model.execution.ExecutionStatus> activeStatuses
+    );
+
     @Query(value = "SELECT openautomate_system.reclaim_stale_unstarted_dispatch(:executionId)", nativeQuery = true)
     Boolean reclaimStaleUnstartedDispatch(@Param("executionId") String executionId);
 

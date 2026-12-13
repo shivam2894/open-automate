@@ -70,6 +70,15 @@ public class ExecutionWorkerAssignmentEntity {
     @Column(name = "upload_token_revoked", nullable = false)
     private boolean uploadTokenRevoked = false;
 
+    @Column(name = "cancel_ack_token_hash", length = 64)
+    private String cancelAckTokenHash;
+
+    @Column(name = "cancel_ack_expires_at")
+    private Instant cancelAckExpiresAt;
+
+    @Column(name = "cancel_ack_consumed_at")
+    private Instant cancelAckConsumedAt;
+
     public ExecutionWorkerAssignmentEntity() {
         this.assignmentId = "asgn-" + UUID.randomUUID().toString().replace("-", "").substring(0, 16);
     }
@@ -213,6 +222,30 @@ public class ExecutionWorkerAssignmentEntity {
 
     public void setUploadTokenRevoked(boolean uploadTokenRevoked) {
         this.uploadTokenRevoked = uploadTokenRevoked;
+    }
+
+    public String getCancelAckTokenHash() {
+        return cancelAckTokenHash;
+    }
+
+    public void setCancelAckTokenHash(String cancelAckTokenHash) {
+        this.cancelAckTokenHash = cancelAckTokenHash;
+    }
+
+    public Instant getCancelAckExpiresAt() {
+        return cancelAckExpiresAt;
+    }
+
+    public void setCancelAckExpiresAt(Instant cancelAckExpiresAt) {
+        this.cancelAckExpiresAt = cancelAckExpiresAt;
+    }
+
+    public Instant getCancelAckConsumedAt() {
+        return cancelAckConsumedAt;
+    }
+
+    public void setCancelAckConsumedAt(Instant cancelAckConsumedAt) {
+        this.cancelAckConsumedAt = cancelAckConsumedAt;
     }
 
     @Override

@@ -405,6 +405,15 @@ public class ExecutionService {
      *                   asynchronously
      * @return ExecutionResponse representing current status
      */
+    @Autowired(required = false)
+    private ExecutionTargetResolver executionTargetResolver;
+
+    private static final ExecutionTargetResolver DEFAULT_TARGET_RESOLVER = new ExecutionTargetResolver();
+
+    private ExecutionTargetResolver getTargetResolver() {
+        return executionTargetResolver != null ? executionTargetResolver : DEFAULT_TARGET_RESOLVER;
+    }
+
     public ExecutionResponse startExecution(String projectId, String testCaseId, ExecutionRequest request,
             boolean sync) {
         securityService.requirePermission(projectId, com.openautomate.model.auth.ProjectPermission.TEST_EXECUTE);
@@ -413,6 +422,7 @@ public class ExecutionService {
         Path projectPath = Paths.get(project.getPath());
 
         ExecutionRequest execRequest = request != null ? request : new ExecutionRequest();
+        ExecutionTargetResolver.ResolvedTarget resolvedTarget = getTargetResolver().resolve(execRequest, dispatchService);
         ResolvedExecutionTarget target = resolveExecutionTarget(projectPath, project, testCaseId, execRequest);
         TestCase testCase = target.testCase;
         TestObjectResolver objectResolver = target.objectResolver;
@@ -449,13 +459,13 @@ public class ExecutionService {
                 : com.openautomate.model.execution.BrowserEngine.CHROMIUM);
         result.setRecordVideo(execRequest.getRecordVideo());
         result.setCaptureConsoleLogs(execRequest.getCaptureConsoleLogs());
+        result.setExecutionTarget(resolvedTarget.executionTarget());
+        result.setTargetWorkerId(resolvedTarget.targetWorkerId());
 
         recordExecution(result);
         reportFilesystemService.recordExecutionState(result);
 
-        boolean isDistributed = Boolean.TRUE.equals(execRequest.isDistributed())
-                || (!Boolean.FALSE.equals(execRequest.getDistributed()) && dispatchService != null
-                        && dispatchService.hasActiveWorkers());
+        boolean isDistributed = resolvedTarget.isDistributed();
 
         if (isDistributed) {
             if (dispatchService == null) {
@@ -526,6 +536,12 @@ public class ExecutionService {
 
             com.openautomate.model.grid.BrowserEngine gridBrowserEngine = com.openautomate.model.grid.BrowserEngine
                     .valueOf(result.getBrowser().name());
+            String dispatchScope = resolvedTarget.executionTarget() == com.openautomate.model.execution.ExecutionTarget.PERSONAL_AGENT
+                    ? "PERSONAL_AGENT"
+                    : "SHARED_GRID";
+            java.util.UUID dispatchOwnerUserId = resolvedTarget.executionTarget() == com.openautomate.model.execution.ExecutionTarget.PERSONAL_AGENT
+                    ? (execRequest.getTargetOwnerUserId() != null ? execRequest.getTargetOwnerUserId() : getTargetResolver().extractCurrentUserId())
+                    : null;
             dispatchService.enqueueExecution(
                     executionId,
                     projectId,
@@ -533,7 +549,10 @@ public class ExecutionService {
                     100,
                     gridBrowserEngine,
                     result.getBrowser().name().toLowerCase(),
-                    pkg);
+                    pkg,
+                    dispatchScope,
+                    dispatchOwnerUserId,
+                    resolvedTarget.targetWorkerId());
             log.info("Distributed execution {} for test case {} enqueued successfully", executionId, testCaseId);
 
             if (!sync) {
@@ -607,8 +626,11 @@ public class ExecutionService {
                 ? execRequest.getExecutionId().trim()
                 : UUID.randomUUID().toString();
 
+        ExecutionTargetResolver.ResolvedTarget resolvedTarget = getTargetResolver().resolve(execRequest, dispatchService);
         ExecutionResult parentResult = new ExecutionResult(parentExecutionId, project.getId(), testCase.getId(),
                 testCase.getName());
+        parentResult.setExecutionTarget(resolvedTarget.executionTarget());
+        parentResult.setTargetWorkerId(resolvedTarget.targetWorkerId());
         parentResult.setGitCommitSha(execRequest.getGitRevision());
         parentResult.setStatus(ExecutionStatus.RUNNING);
         parentResult.setStartTime(Instant.now());
@@ -684,6 +706,8 @@ public class ExecutionService {
                         skippedResult.setDatasetPath(expansion.getDatasetPath());
                         skippedResult.setDatasetSha256(expansion.getDatasetSha256());
                         skippedResult.setStatus(ExecutionStatus.SKIPPED);
+                        skippedResult.setExecutionTarget(resolvedTarget.executionTarget());
+                        skippedResult.setTargetWorkerId(resolvedTarget.targetWorkerId());
                         skippedResult.setDurationMs(0);
                         skippedResult.setTotalSteps(0);
                         skippedResult.setStartTime(Instant.now());
@@ -816,7 +840,10 @@ public class ExecutionService {
         req.setTraceMode(parentReq.getTraceMode());
         req.setBrowser(parentReq.getBrowser());
         req.setGitRevision(parentReq.getGitRevision());
-        req.setDistributed(parentReq.isDistributed());
+        req.setDistributed(parentReq.getDistributed());
+        req.setExecutionTarget(parentReq.getExecutionTarget());
+        req.setTargetWorkerId(parentReq.getTargetWorkerId());
+        req.setTargetOwnerUserId(parentReq.getTargetOwnerUserId());
         req.setRecordVideo(parentReq.getRecordVideo());
         req.setCaptureConsoleLogs(parentReq.getCaptureConsoleLogs());
 
@@ -958,6 +985,7 @@ public class ExecutionService {
         Path projectPath = Paths.get(project.getPath());
 
         ExecutionRequest execRequest = request != null ? request : new ExecutionRequest();
+        ExecutionTargetResolver.ResolvedTarget resolvedTarget = getTargetResolver().resolveForSharedSession(execRequest);
         ResolvedExecutionTarget target = resolveExecutionTarget(projectPath, project, testCaseId, execRequest);
         TestCase testCase = target.testCase;
         TestObjectResolver objectResolver = target.objectResolver;
@@ -993,6 +1021,7 @@ public class ExecutionService {
                 : com.openautomate.model.execution.BrowserEngine.CHROMIUM);
         result.setRecordVideo(execRequest.getRecordVideo());
         result.setCaptureConsoleLogs(execRequest.getCaptureConsoleLogs());
+        result.setExecutionTarget(resolvedTarget.executionTarget());
 
         recordExecution(result);
         reportFilesystemService.recordExecutionState(result);

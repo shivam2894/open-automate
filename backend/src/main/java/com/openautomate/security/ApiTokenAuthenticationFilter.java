@@ -68,8 +68,8 @@ public class ApiTokenAuthenticationFilter extends OncePerRequestFilter {
         }
 
         String rawToken = authHeader.substring(BEARER_PREFIX.length()).trim();
-        if (!rawToken.startsWith(TOKEN_PREFIX)) {
-            // Not an OpenAutomate oat_ token; pass through to let downstream handlers handle it
+        if (!rawToken.startsWith(TOKEN_PREFIX) || rawToken.startsWith("oat_pa_")) {
+            // Not a Service Account oat_ token (e.g., Personal Agent oat_pa_ is handled by LocalAgentAuthenticationFilter)
             filterChain.doFilter(request, response);
             return;
         }

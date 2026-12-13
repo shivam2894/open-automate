@@ -474,4 +474,59 @@ public class ExecutionResult {
     public void setChildIterations(List<ExecutionResult> childIterations) {
         this.childIterations = childIterations != null ? childIterations : new ArrayList<>();
     }
+
+    private ExecutionTarget executionTarget;
+    private String targetWorkerId;
+    private String agentDisplayName;
+    private String agentOs;
+    private String agentVersion;
+    private String browserVersion;
+
+    public ExecutionTarget getExecutionTarget() {
+        return executionTarget;
+    }
+
+    public void setExecutionTarget(ExecutionTarget executionTarget) {
+        this.executionTarget = executionTarget;
+    }
+
+    public String getTargetWorkerId() {
+        return targetWorkerId;
+    }
+
+    public void setTargetWorkerId(String targetWorkerId) {
+        this.targetWorkerId = targetWorkerId;
+    }
+
+    public String getAgentDisplayName() {
+        return agentDisplayName;
+    }
+
+    public void setAgentDisplayName(String agentDisplayName) {
+        this.agentDisplayName = agentDisplayName;
+    }
+
+    public String getAgentOs() {
+        return agentOs;
+    }
+
+    public void setAgentOs(String agentOs) {
+        this.agentOs = agentOs;
+    }
+
+    public String getAgentVersion() {
+        return agentVersion;
+    }
+
+    public void setAgentVersion(String agentVersion) {
+        this.agentVersion = agentVersion;
+    }
+
+    public String getBrowserVersion() {
+        return browserVersion;
+    }
+
+    public void setBrowserVersion(String browserVersion) {
+        this.browserVersion = browserVersion;
+    }
 }

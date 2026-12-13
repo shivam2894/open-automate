@@ -79,6 +79,15 @@ public class ExecutionDispatchQueueEntity {
     @Column(name = "assigned_worker_id", length = 64)
     private String assignedWorkerId;
 
+    @Column(name = "target_scope", length = 32, nullable = false)
+    private String targetScope = "SHARED_GRID";
+
+    @Column(name = "target_owner_user_id")
+    private UUID targetOwnerUserId;
+
+    @Column(name = "target_worker_id", length = 64)
+    private String targetWorkerId;
+
     @Column(name = "assigned_worker_incarnation_id", length = 36)
     private String assignedWorkerIncarnationId;
 
@@ -238,6 +247,30 @@ public class ExecutionDispatchQueueEntity {
 
     public void setAssignedWorkerIncarnationId(String assignedWorkerIncarnationId) {
         this.assignedWorkerIncarnationId = assignedWorkerIncarnationId;
+    }
+
+    public String getTargetScope() {
+        return targetScope;
+    }
+
+    public void setTargetScope(String targetScope) {
+        this.targetScope = targetScope;
+    }
+
+    public UUID getTargetOwnerUserId() {
+        return targetOwnerUserId;
+    }
+
+    public void setTargetOwnerUserId(UUID targetOwnerUserId) {
+        this.targetOwnerUserId = targetOwnerUserId;
+    }
+
+    public String getTargetWorkerId() {
+        return targetWorkerId;
+    }
+
+    public void setTargetWorkerId(String targetWorkerId) {
+        this.targetWorkerId = targetWorkerId;
     }
 
     @Override

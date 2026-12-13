@@ -137,6 +137,25 @@ public class ExecutionDispatchService {
     public ExecutionDispatchQueueEntity enqueueExecution(String executionId, String projectId, String suiteExecutionId,
                                                           int priority, BrowserEngine requiredEngine, String channel,
                                                           ExecutionAssignmentPackage payload) {
+        return enqueueExecution(
+                executionId,
+                projectId,
+                suiteExecutionId,
+                priority,
+                requiredEngine,
+                channel,
+                payload,
+                "SHARED_GRID",
+                null,
+                null);
+    }
+
+    @Transactional
+    public ExecutionDispatchQueueEntity enqueueExecution(String executionId, String projectId, String suiteExecutionId,
+                                                          int priority, BrowserEngine requiredEngine, String channel,
+                                                          ExecutionAssignmentPackage payload,
+                                                          String targetScope, java.util.UUID targetOwnerUserId,
+                                                          String targetWorkerId) {
         Optional<ExecutionDispatchQueueEntity> existingOpt = queueRepository.findByExecutionId(executionId);
         if (existingOpt.isPresent()) {
             return existingOpt.get();
@@ -164,12 +183,16 @@ public class ExecutionDispatchService {
                 requiredEngine != null ? requiredEngine : BrowserEngine.CHROMIUM,
                 serializedPayload
         );
+        String effectiveScope = (targetScope != null && !targetScope.isBlank()) ? targetScope : "SHARED_GRID";
         queueEntity.setSuiteExecutionId(suiteExecutionId);
         queueEntity.setPriority(priority);
         queueEntity.setRequiredBrowserChannel(channel);
         queueEntity.setStatus(DispatchQueueStatus.QUEUED);
+        queueEntity.setTargetScope(effectiveScope);
+        queueEntity.setTargetOwnerUserId(targetOwnerUserId);
+        queueEntity.setTargetWorkerId(targetWorkerId);
         queueEntity.setAttempts(0);
-        queueEntity.setMaxAttempts(3);
+        queueEntity.setMaxAttempts("PERSONAL_AGENT".equals(effectiveScope) ? 1 : 3);
         queueEntity.setEnqueuedAt(Instant.now());
         queueEntity.setNextVisibleAt(Instant.now());
 
@@ -205,6 +228,19 @@ public class ExecutionDispatchService {
     @Transactional
     public WorkerAssignmentPollResponseDto pollAndClaimAssignment(String workerId, String workerIncarnationId,
                                                                    WorkerAssignmentPollRequestDto request) {
+        return pollAndClaimAssignmentInternal(workerId, workerIncarnationId, request, false, null);
+    }
+
+    @Transactional
+    public WorkerAssignmentPollResponseDto pollAndClaimPersonalAgentAssignment(
+            String workerId, String workerIncarnationId, UUID ownerUserId,
+            WorkerAssignmentPollRequestDto request) {
+        return pollAndClaimAssignmentInternal(workerId, workerIncarnationId, request, true, ownerUserId);
+    }
+
+    private WorkerAssignmentPollResponseDto pollAndClaimAssignmentInternal(
+            String workerId, String workerIncarnationId,
+            WorkerAssignmentPollRequestDto request, boolean personalAgent, UUID ownerUserId) {
         // 1. Validate worker registry status
         Optional<ExecutionWorkerEntity> workerOpt = workerRepository
                 .findByWorkerIdAndWorkerIncarnationId(workerId, workerIncarnationId);
@@ -215,6 +251,14 @@ public class ExecutionDispatchService {
         }
 
         ExecutionWorkerEntity worker = workerOpt.get();
+        if (personalAgent) {
+            if (!"PERSONAL_AGENT".equals(worker.getWorkerScope())
+                    || ownerUserId == null
+                    || !ownerUserId.equals(worker.getOwnerUserId())
+                    || worker.isFenced()) {
+                throw new AccessDeniedException("Worker is not an eligible Personal Agent for this owner.");
+            }
+        }
         if (worker.getStatus() == WorkerStatus.TERMINATED) {
             log.warn("Poll rejected: worker [{}] incarnation [{}] is TERMINATED.", workerId, workerIncarnationId);
             throw new BadCredentialsException("Worker incarnation has been terminated.");
@@ -259,7 +303,9 @@ public class ExecutionDispatchService {
         }
 
         // 4. Atomic PostgreSQL SKIP LOCKED query
-        Optional<ExecutionDispatchQueueEntity> claimedQueueItemOpt = queueRepository.claimNextEligibleTask(supportedEngines);
+        Optional<ExecutionDispatchQueueEntity> claimedQueueItemOpt = personalAgent
+                ? queueRepository.claimNextPersonalAgentTask(ownerUserId, workerId, supportedEngines)
+                : queueRepository.claimNextEligibleTask(supportedEngines);
 
         if (claimedQueueItemOpt.isEmpty()) {
             return WorkerAssignmentPollResponseDto.empty(2, false);
@@ -288,7 +334,9 @@ public class ExecutionDispatchService {
         }
 
         Instant now = getAuthoritativeDatabaseTime();
-        int leaseSeconds = properties.getGrid() != null ? properties.getGrid().getSessionTokenTtlSeconds() : 30;
+        int leaseSeconds = personalAgent
+                ? 90
+                : (properties.getGrid() != null ? properties.getGrid().getSessionTokenTtlSeconds() : 30);
         Instant leaseExpiresAt = now.plusSeconds(leaseSeconds);
 
         long newGeneration = execution.getClaimGeneration() + 1;
@@ -298,7 +346,7 @@ public class ExecutionDispatchService {
         execution.setClaimGeneration(newGeneration);
         execution.setClaimedByWorker(workerIdentity);
         execution.setCurrentAssignmentId(assignmentId);
-        execution.setStatus(ExecutionStatus.RUNNING);
+        execution.setStatus(personalAgent ? ExecutionStatus.DISPATCHED : ExecutionStatus.RUNNING);
         execution.setClaimExpiresAt(leaseExpiresAt);
         execution.setLastHeartbeatAt(now);
         executionRepository.save(execution);
@@ -329,6 +377,12 @@ public class ExecutionDispatchService {
         assignment.setUploadTokenHash(tokenHash);
         assignment.setUploadTokenExpiresAt(leaseExpiresAt.plusSeconds(300));
         assignment.setUploadTokenRevoked(false);
+
+        String cancelAckToken = null;
+        if (personalAgent) {
+            cancelAckToken = "cat_" + assignmentId + "_" + UUID.randomUUID().toString().replace("-", "");
+            assignment.setCancelAckTokenHash(computeSha256Hex(cancelAckToken));
+        }
         assignmentRepository.save(assignment);
 
         // 8. Update Worker Active Concurrency
@@ -355,6 +409,9 @@ public class ExecutionDispatchService {
         assignmentPackage.setClaimGeneration(newGeneration);
         assignmentPackage.setLeaseExpiresAt(leaseExpiresAt);
         assignmentPackage.setArtifactUploadToken(artifactUploadToken);
+        if (cancelAckToken != null) {
+            assignmentPackage.setCancelAckToken(cancelAckToken);
+        }
 
         log.info("Atomically claimed assignment [{}] for execution [{}] to worker [{}] (attempt {}, gen {})",
                 assignmentId, executionId, workerIdentity, queueItem.getAttempts(), newGeneration);
@@ -485,20 +542,30 @@ public class ExecutionDispatchService {
             throw new StaleWorkerFencedException("Worker claim lease has expired under Policy A for execution " + execution.getId());
         }
 
-        // Handle already-cancelled execution: inform the worker of cancellation without extending the lease
-        if (execution.getStatus() == ExecutionStatus.CANCELLED) {
-            log.info("Heartbeat on cancelled execution [{}]: acknowledging cancellation to worker [{}] without lease renewal.",
+        boolean isPersonalAgent = execution.getExecutionTarget() == com.openautomate.model.execution.ExecutionTarget.PERSONAL_AGENT;
+
+        // Handle already-cancelled or cancel-pending Personal Agent execution:
+        // Do NOT extend claimExpiresAt or advance lastHeartbeatAt once CANCEL_PENDING begins
+        // so the fixed 120s cancelAckExpiresAt / recoveryDeadline cannot drift.
+        if (execution.getStatus() == ExecutionStatus.CANCELLED
+                || (isPersonalAgent && (execution.getStatus() == ExecutionStatus.CANCEL_PENDING
+                || execution.getCancellationRequestedAt() != null))) {
+            log.info("Heartbeat on cancelling/cancelled execution [{}]: informing worker [{}] without lease renewal.",
                     execution.getId(), expectedWorkerIdentity);
-            Instant dbNow = getAuthoritativeDatabaseTime();
-            assignment.setLastHeartbeatAt(dbNow);
-            assignmentRepository.save(assignment);
+            if (!isPersonalAgent) {
+                Instant dbNow = getAuthoritativeDatabaseTime();
+                assignment.setLastHeartbeatAt(dbNow);
+                assignmentRepository.save(assignment);
+            }
             AssignmentHeartbeatResponseDto resp = new AssignmentHeartbeatResponseDto(true, execution.getClaimExpiresAt(), true);
             resp.setAssignmentId(assignmentId);
             resp.setCurrentGeneration(execution.getClaimGeneration());
             return resp;
         }
 
-        int leaseSeconds = properties.getGrid() != null ? properties.getGrid().getSessionTokenTtlSeconds() : 30;
+        int leaseSeconds = isPersonalAgent
+                ? 90
+                : (properties.getGrid() != null ? properties.getGrid().getSessionTokenTtlSeconds() : 30);
 
         // TOCTOU defense: atomically renew claim lease conditional on generation and non-expired lease at mutation time
         int updatedRows = executionRepository.renewClaimLeaseAtomic(
@@ -1328,11 +1395,14 @@ public class ExecutionDispatchService {
                 return affected;
             }
 
-            // Scenario C & D: RUNNING or CANCEL_PENDING (assigned to worker, execution in progress)
-            if (execution.getStatus() == ExecutionStatus.RUNNING || execution.getStatus() == ExecutionStatus.CANCEL_PENDING) {
+            // Scenario C & D: DISPATCHED, RUNNING, WAITING_FOR_USER, or CANCEL_PENDING (assigned to worker)
+            if (execution.getStatus() == ExecutionStatus.DISPATCHED
+                    || execution.getStatus() == ExecutionStatus.RUNNING
+                    || execution.getStatus() == ExecutionStatus.WAITING_FOR_USER
+                    || execution.getStatus() == ExecutionStatus.CANCEL_PENDING) {
                 log.info("Requesting cancellation for in-flight execution [{}] (status: {}). Worker will be notified via lease/progress protocol.",
                         executionId, execution.getStatus());
-                if (execution.getStatus() == ExecutionStatus.RUNNING) {
+                if (execution.getStatus() != ExecutionStatus.CANCEL_PENDING) {
                     execution.setStatus(ExecutionStatus.CANCEL_PENDING);
                     execution.setCancellationRequestedAt(now);
                     if (execution.getCancellationReason() == null || execution.getCancellationReason().isBlank()) {
@@ -1340,6 +1410,18 @@ public class ExecutionDispatchService {
                     }
                     executionRepository.save(execution);
                     affected++;
+                }
+
+                if (execution.getExecutionTarget() == com.openautomate.model.execution.ExecutionTarget.PERSONAL_AGENT
+                        && execution.getCurrentAssignmentId() != null) {
+                    assignmentRepository.findByAssignmentId(execution.getCurrentAssignmentId()).ifPresent(asgn -> {
+                        if (asgn.getCancelAckExpiresAt() == null) {
+                            Instant anchor = asgn.getLastHeartbeatAt() != null ? asgn.getLastHeartbeatAt()
+                                    : (execution.getLastHeartbeatAt() != null ? execution.getLastHeartbeatAt() : now);
+                            asgn.setCancelAckExpiresAt(anchor.plusSeconds(120));
+                            assignmentRepository.save(asgn);
+                        }
+                    });
                 }
 
                 if (queueOpt.isPresent()) {

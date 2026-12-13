@@ -66,6 +66,10 @@ public class GridBootstrapAuthenticationFilter extends OncePerRequestFilter {
             throws ServletException, IOException {
 
         String requestUri = request.getRequestURI();
+        if (requestUri != null && requestUri.startsWith("/api/v1/local-agents/")) {
+            filterChain.doFilter(request, response);
+            return;
+        }
         String authHeader = request.getHeader("Authorization");
         boolean isGridPath = requestUri != null && requestUri.startsWith(GRID_PATH_PREFIX);
         boolean isWorkerToken = authHeader != null && authHeader.startsWith(BEARER_PREFIX) &&

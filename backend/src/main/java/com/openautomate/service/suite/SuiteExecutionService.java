@@ -477,6 +477,22 @@ public class SuiteExecutionService {
                 null, null, securityService, null, securityAuditService, null);
     }
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.openautomate.service.execution.ExecutionTargetResolver executionTargetResolver;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.openautomate.service.grid.ExecutionDispatchService executionDispatchService;
+
+    private static final com.openautomate.service.execution.ExecutionTargetResolver DEFAULT_TARGET_RESOLVER =
+            new com.openautomate.service.execution.ExecutionTargetResolver();
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.openautomate.service.localagent.PersonalAgentEligibilityService personalAgentEligibilityService;
+
+    private com.openautomate.service.execution.ExecutionTargetResolver getTargetResolver() {
+        return executionTargetResolver != null ? executionTargetResolver : DEFAULT_TARGET_RESOLVER;
+    }
+
     /**
      * Initiates asynchronous sequential execution of a test suite.
      */
@@ -569,6 +585,26 @@ public class SuiteExecutionService {
             throw new TestSuiteValidationException(
                     "Parallel execution requires ISOLATED browser mode. SHARED_SESSION is incompatible with parallelWorkers > 1.");
         }
+
+        if (effectiveBrowserMode == SuiteBrowserMode.SHARED_SESSION && request != null
+                && (request.getExecutionTarget() == com.openautomate.model.execution.ExecutionTarget.PERSONAL_AGENT
+                        || request.getExecutionTarget() == com.openautomate.model.execution.ExecutionTarget.DISTRIBUTED_GRID)) {
+            throw new IllegalArgumentException(
+                    "SHARED_SESSION execution is only supported on LOCAL_ENGINE");
+        }
+
+        String resolvedPersonalAgentWorkerId = null;
+        java.util.UUID resolvedPersonalAgentOwnerId = null;
+        if (effectiveBrowserMode != SuiteBrowserMode.SHARED_SESSION) {
+            java.util.UUID ownerUserId = getTargetResolver().extractCurrentUserId();
+            com.openautomate.service.execution.ExecutionTargetResolver.ResolvedTarget resolvedTarget =
+                    getTargetResolver().resolveForSuite(request, gridEnabled, executionDispatchService, ownerUserId);
+            if (resolvedTarget.executionTarget() == com.openautomate.model.execution.ExecutionTarget.PERSONAL_AGENT) {
+                resolvedPersonalAgentWorkerId = resolvedTarget.targetWorkerId();
+                resolvedPersonalAgentOwnerId = ownerUserId;
+            }
+        }
+        final int finalEffectiveWorkers = resolvedPersonalAgentWorkerId != null ? 1 : effectiveWorkers;
 
         int maxProjectWorkers = concurrencyGatekeeper.getMaxProjectWorkers();
         if (effectiveWorkers > maxProjectWorkers) {
@@ -795,6 +831,11 @@ public class SuiteExecutionService {
         result.setTraceMode(execReq.getTraceMode());
         result.setRecordVideo(execReq.getRecordVideo());
         result.setCaptureConsoleLogs(execReq.getCaptureConsoleLogs());
+        if (resolvedPersonalAgentWorkerId != null) {
+            execReq.setExecutionTarget(com.openautomate.model.execution.ExecutionTarget.PERSONAL_AGENT);
+            execReq.setTargetWorkerId(resolvedPersonalAgentWorkerId);
+            execReq.setTargetOwnerUserId(resolvedPersonalAgentOwnerId);
+        }
 
         if (LoggingContext.getCorrelationId() == null) {
             LoggingContext.setCorrelationId("suite-" + UUID.randomUUID().toString().substring(0, 12));
@@ -817,9 +858,9 @@ public class SuiteExecutionService {
                 LoggingContext.setProjectId(projectId);
                 LoggingContext.setSuiteId(suiteId);
                 LoggingContext.setExecutionId(executionId);
-                if (effectiveWorkers > 1) {
+                if (finalEffectiveWorkers > 1) {
                     runParallelSuite(projectPath, result, tasks, execReq, lockKey, activeSuiteContext,
-                            effectiveWorkers);
+                            finalEffectiveWorkers);
                 } else {
                     runSequentialSuite(projectPath, result, tasks, execReq, lockKey, activeSuiteContext);
                 }
@@ -1080,6 +1121,19 @@ public class SuiteExecutionService {
                     stoppedEarly = true;
                 }
 
+                if (!stoppedEarly
+                        && request != null
+                        && request.getExecutionTarget() == com.openautomate.model.execution.ExecutionTarget.PERSONAL_AGENT
+                        && personalAgentEligibilityService != null
+                        && !personalAgentEligibilityService.isWorkerEligible(
+                                request.getTargetOwnerUserId(), request.getTargetWorkerId())) {
+                    stoppedEarly = true;
+                    stopReason = String.format(
+                            "Pinned Personal Agent '%s' disconnected or became ineligible before test case #%d ('%s')",
+                            request.getTargetWorkerId(), (i + 1), summary.getTestCaseName());
+                    log.warn("Suite {} - {}", result.getSuiteExecutionId(), stopReason);
+                }
+
                 if (stoppedEarly || (activeSuiteContext != null && activeSuiteContext.isCancellationRequested())) {
                     summary.setStatus(TestCaseExecutionSummaryStatus.NOT_RUN);
                     notRun++;
@@ -1114,6 +1168,15 @@ public class SuiteExecutionService {
                 tcExecReq.setDatasetSha256(task.getDatasetSha256());
                 tcExecReq.setIterationVariables(task.getIterationVariables());
                 tcExecReq.setDistributed(gridEnabled);
+                if (request != null && request.getExecutionTarget() != null) {
+                    tcExecReq.setExecutionTarget(request.getExecutionTarget());
+                    tcExecReq.setTargetWorkerId(request.getTargetWorkerId());
+                    tcExecReq.setTargetOwnerUserId(request.getTargetOwnerUserId());
+                } else {
+                    tcExecReq.setExecutionTarget(gridEnabled
+                            ? com.openautomate.model.execution.ExecutionTarget.DISTRIBUTED_GRID
+                            : com.openautomate.model.execution.ExecutionTarget.LOCAL_ENGINE);
+                }
                 tcExecReq.setRecordVideo(request.getRecordVideo());
                 tcExecReq.setCaptureConsoleLogs(request.getCaptureConsoleLogs());
 
@@ -1169,6 +1232,17 @@ public class SuiteExecutionService {
                                     (i + 1), summary.getTestCaseName(), tcResponse.getErrorMessage());
                             log.info("Suite {} - STOP_ON_FAILURE triggered; remaining {} test cases will be NOT_RUN",
                                     result.getSuiteExecutionId(), (tasks.size() - (i + 1)));
+                        } else if (request != null
+                                && request.getExecutionTarget() == com.openautomate.model.execution.ExecutionTarget.PERSONAL_AGENT
+                                && tcResponse.getStatus() == ExecutionStatus.ERROR
+                                && personalAgentEligibilityService != null
+                                && !personalAgentEligibilityService.isWorkerEligible(
+                                        request.getTargetOwnerUserId(), request.getTargetWorkerId())) {
+                            stoppedEarly = true;
+                            stopReason = String.format(
+                                    "Pinned Personal Agent '%s' disconnected during test case #%d ('%s'); halting remaining suite children",
+                                    request.getTargetWorkerId(), (i + 1), summary.getTestCaseName());
+                            log.warn("Suite {} - {}", result.getSuiteExecutionId(), stopReason);
                         }
                     }
                 } catch (Exception ex) {
@@ -1238,34 +1312,17 @@ public class SuiteExecutionService {
                 }
             }
 
-            if (hasErrorChild || !cleanupSuccess) {
-                result.setStatus(SuiteExecutionStatus.ERROR);
-                result.setCleanupStatus("UNCONFIRMED_TIMEOUT");
-                result.setFailureSummary("Suite execution encountered error or unconfirmed cleanup timeout");
-                log.info("Suite execution {} finalized with ERROR (unconfirmed cleanup or error child)",
-                        result.getSuiteExecutionId());
-            } else if (failed > 0) {
-                // Authoritative failure takes precedence over subsequent cancellation
-                result.setStatus(SuiteExecutionStatus.FAILED);
-                result.setCleanupStatus("CLEAN_EXIT");
-                result.setFailureSummary(stoppedEarly && stopReason != null
-                        ? stopReason
-                        : String.format("%d of %d test cases failed.", failed, tasks.size()));
-                result.setStopReason(stopReason);
-            } else if ((activeSuiteContext != null && activeSuiteContext.isCancellationRequested())
-                    || hasCancelledChild) {
-                result.setStatus(SuiteExecutionStatus.CANCELLED);
-                result.setCleanupStatus("CLEAN_EXIT");
-                if (activeSuiteContext != null) {
-                    result.setCancellationReason(activeSuiteContext.getCancellationReason());
-                    result.setCancellationRequestedAt(activeSuiteContext.getCancellationRequestedAt());
-                    result.setCancelledByUserId(activeSuiteContext.getCancelledByUserId());
-                }
-                log.info("Suite execution {} finalized with CANCELLED (CLEAN_EXIT)", result.getSuiteExecutionId());
-            } else {
-                result.setStatus(SuiteExecutionStatus.PASSED);
-                result.setCleanupStatus("CLEAN_EXIT");
-            }
+            finalizeSuiteStatus(
+                    result,
+                    hasErrorChild,
+                    cleanupSuccess,
+                    failed,
+                    notRun,
+                    stoppedEarly,
+                    stopReason,
+                    activeSuiteContext,
+                    hasCancelledChild,
+                    tasks.size());
 
             log.info("Completed suite execution {} - Status: {}, Passed: {}, Failed: {}, NotRun: {}, Duration: {}ms",
                     result.getSuiteExecutionId(), result.getStatus(), passed, failed, notRun, result.getDurationMs());
@@ -1432,6 +1489,15 @@ public class SuiteExecutionService {
                         tcExecReq.setDatasetSha256(task.getDatasetSha256());
                         tcExecReq.setIterationVariables(task.getIterationVariables());
                 tcExecReq.setDistributed(gridEnabled);
+                if (request != null && request.getExecutionTarget() != null) {
+                    tcExecReq.setExecutionTarget(request.getExecutionTarget());
+                    tcExecReq.setTargetWorkerId(request.getTargetWorkerId());
+                    tcExecReq.setTargetOwnerUserId(request.getTargetOwnerUserId());
+                } else {
+                    tcExecReq.setExecutionTarget(gridEnabled
+                            ? com.openautomate.model.execution.ExecutionTarget.DISTRIBUTED_GRID
+                            : com.openautomate.model.execution.ExecutionTarget.LOCAL_ENGINE);
+                }
                 tcExecReq.setRecordVideo(request.getRecordVideo());
                 tcExecReq.setCaptureConsoleLogs(request.getCaptureConsoleLogs());
 
@@ -1549,33 +1615,17 @@ public class SuiteExecutionService {
                 }
             }
 
-            if (hasErrorChild) {
-                result.setStatus(SuiteExecutionStatus.ERROR);
-                result.setCleanupStatus("CLEAN_EXIT");
-                result.setFailureSummary("Suite execution encountered error in one or more test cases");
-                log.info("Suite execution {} finalized with ERROR (error child present)", result.getSuiteExecutionId());
-            } else if (failed.get() > 0) {
-                // Authoritative failure takes precedence over subsequent cancellation
-                result.setStatus(SuiteExecutionStatus.FAILED);
-                result.setCleanupStatus("CLEAN_EXIT");
-                result.setFailureSummary(stoppedEarly.get() && stopReason.get() != null
-                        ? stopReason.get()
-                        : String.format("%d of %d test cases failed.", failed.get(), tasks.size()));
-                result.setStopReason(stopReason.get());
-            } else if ((activeSuiteContext != null && activeSuiteContext.isCancellationRequested())
-                    || hasCancelledChild) {
-                result.setStatus(SuiteExecutionStatus.CANCELLED);
-                result.setCleanupStatus("CLEAN_EXIT");
-                if (activeSuiteContext != null) {
-                    result.setCancellationReason(activeSuiteContext.getCancellationReason());
-                    result.setCancellationRequestedAt(activeSuiteContext.getCancellationRequestedAt());
-                    result.setCancelledByUserId(activeSuiteContext.getCancelledByUserId());
-                }
-                log.info("Suite execution {} finalized with CANCELLED (CLEAN_EXIT)", result.getSuiteExecutionId());
-            } else {
-                result.setStatus(SuiteExecutionStatus.PASSED);
-                result.setCleanupStatus("CLEAN_EXIT");
-            }
+            finalizeSuiteStatus(
+                    result,
+                    hasErrorChild,
+                    true,
+                    failed.get(),
+                    notRun.get(),
+                    stoppedEarly.get(),
+                    stopReason.get(),
+                    activeSuiteContext,
+                    hasCancelledChild,
+                    tasks.size());
 
             log.info(
                     "Completed parallel suite execution {} - Status: {}, Passed: {}, Failed: {}, NotRun: {}, Duration: {}ms",
@@ -1669,6 +1719,54 @@ public class SuiteExecutionService {
             throw new com.openautomate.exception.SuiteExecutionNotFoundException(projectId, executionId);
         }
         return new org.springframework.core.io.FileSystemResource(reportPath);
+    }
+
+    static void finalizeSuiteStatus(
+            SuiteExecutionResult result,
+            boolean hasErrorChild,
+            boolean cleanupSuccess,
+            int failedCount,
+            int notRunCount,
+            boolean stoppedEarly,
+            String stopReason,
+            ActiveSuiteContext activeSuiteContext,
+            boolean hasCancelledChild,
+            int totalTasks) {
+        if (result.getStatus() != null && result.getStatus().isTerminal()) {
+            return;
+        }
+        if (hasErrorChild || !cleanupSuccess) {
+            result.setStatus(SuiteExecutionStatus.ERROR);
+            result.setCleanupStatus(cleanupSuccess ? "CLEAN_EXIT" : "UNCONFIRMED_TIMEOUT");
+            result.setFailureSummary(cleanupSuccess
+                    ? "Suite execution encountered error in one or more test cases"
+                    : "Suite execution encountered error or unconfirmed cleanup timeout");
+        } else if (failedCount > 0) {
+            result.setStatus(SuiteExecutionStatus.FAILED);
+            result.setCleanupStatus("CLEAN_EXIT");
+            result.setFailureSummary(stoppedEarly && stopReason != null
+                    ? stopReason
+                    : String.format("%d of %d test cases failed.", failedCount, totalTasks));
+            result.setStopReason(stopReason);
+        } else if ((activeSuiteContext != null && activeSuiteContext.isCancellationRequested())
+                || hasCancelledChild) {
+            result.setStatus(SuiteExecutionStatus.CANCELLED);
+            result.setCleanupStatus("CLEAN_EXIT");
+            if (activeSuiteContext != null) {
+                result.setCancellationReason(activeSuiteContext.getCancellationReason());
+                result.setCancellationRequestedAt(activeSuiteContext.getCancellationRequestedAt());
+                result.setCancelledByUserId(activeSuiteContext.getCancelledByUserId());
+            }
+        } else if (notRunCount > 0) {
+            // Phase 1 NOT_RUN guard: never finalize a suite as PASSED when unsubmitted NOT_RUN children remain.
+            result.setStatus(SuiteExecutionStatus.ERROR);
+            result.setCleanupStatus("CLEAN_EXIT");
+            result.setFailureSummary(String.format(
+                    "Suite execution incomplete: %d of %d test case(s) were NOT_RUN.", notRunCount, totalTasks));
+        } else {
+            result.setStatus(SuiteExecutionStatus.PASSED);
+            result.setCleanupStatus("CLEAN_EXIT");
+        }
     }
 
     @PreDestroy

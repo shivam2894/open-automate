@@ -36,6 +36,7 @@ public interface ExecutionDispatchQueueJpaRepository extends JpaRepository<Execu
     @Query(value = "SELECT * FROM execution_dispatch_queue " +
                    "WHERE status IN ('QUEUED', 'RETRY_PENDING') " +
                    "  AND next_visible_at <= clock_timestamp() " +
+                   "  AND (target_scope IS NULL OR target_scope = 'SHARED_GRID') " +
                    "  AND required_browser_engine IN (:engines) " +
                    "ORDER BY priority ASC, next_visible_at ASC " +
                    "LIMIT 1 FOR UPDATE SKIP LOCKED", nativeQuery = true)
@@ -44,9 +45,36 @@ public interface ExecutionDispatchQueueJpaRepository extends JpaRepository<Execu
     @Query(value = "SELECT * FROM execution_dispatch_queue " +
                    "WHERE status IN ('QUEUED', 'RETRY_PENDING') " +
                    "  AND next_visible_at <= clock_timestamp() " +
+                   "  AND (target_scope IS NULL OR target_scope = 'SHARED_GRID') " +
                    "ORDER BY priority ASC, next_visible_at ASC " +
                    "LIMIT 1 FOR UPDATE SKIP LOCKED", nativeQuery = true)
     Optional<ExecutionDispatchQueueEntity> claimNextAnyEligibleTask();
+
+    @Query(value = "SELECT * FROM execution_dispatch_queue " +
+                   "WHERE status IN ('QUEUED', 'RETRY_PENDING') " +
+                   "  AND next_visible_at <= clock_timestamp() " +
+                   "  AND target_scope = 'PERSONAL_AGENT' " +
+                   "  AND target_owner_user_id = :ownerUserId " +
+                   "  AND (target_worker_id IS NULL OR target_worker_id = :workerId) " +
+                   "  AND required_browser_engine IN (:engines) " +
+                   "ORDER BY priority ASC, next_visible_at ASC " +
+                   "LIMIT 1 FOR UPDATE SKIP LOCKED", nativeQuery = true)
+    Optional<ExecutionDispatchQueueEntity> claimNextPersonalAgentTask(
+            @Param("ownerUserId") java.util.UUID ownerUserId,
+            @Param("workerId") String workerId,
+            @Param("engines") Collection<String> engines);
+
+    @Query(value = "SELECT * FROM execution_dispatch_queue " +
+                   "WHERE status IN ('QUEUED', 'RETRY_PENDING') " +
+                   "  AND next_visible_at <= clock_timestamp() " +
+                   "  AND target_scope = 'PERSONAL_AGENT' " +
+                   "  AND target_owner_user_id = :ownerUserId " +
+                   "  AND (target_worker_id IS NULL OR target_worker_id = :workerId) " +
+                   "ORDER BY priority ASC, next_visible_at ASC " +
+                   "LIMIT 1 FOR UPDATE SKIP LOCKED", nativeQuery = true)
+    Optional<ExecutionDispatchQueueEntity> claimNextAnyPersonalAgentTask(
+            @Param("ownerUserId") java.util.UUID ownerUserId,
+            @Param("workerId") String workerId);
 
     default List<ExecutionDispatchQueueEntity> findInFlightTasks() {
         return findByStatusIn(List.of(DispatchQueueStatus.CLAIMED, DispatchQueueStatus.ASSIGNED));

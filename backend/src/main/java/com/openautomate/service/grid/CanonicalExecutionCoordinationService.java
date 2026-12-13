@@ -356,10 +356,21 @@ public class CanonicalExecutionCoordinationService {
             return false;
         }
 
+        if (execution.getStatus() == ExecutionStatus.CANCEL_PENDING
+                || execution.getStatus() == ExecutionStatus.CANCELLED
+                || execution.getCancellationRequestedAt() != null) {
+            log.warn("Start request rejected for execution [{}] / assignment [{}]: execution is cancelling/cancelled ({})",
+                    executionId, assignmentId, execution.getStatus());
+            return false;
+        }
+
         Instant now = Instant.now();
         execution.setStatus(ExecutionStatus.RUNNING);
         execution.setStartTime(now);
         execution.setLastHeartbeatAt(now);
+        if (execution.getExecutionTarget() == com.openautomate.model.execution.ExecutionTarget.PERSONAL_AGENT) {
+            execution.setClaimExpiresAt(now.plusSeconds(90));
+        }
         executionRepository.save(execution);
 
         assignment.setStatus(AssignmentStatus.RUNNING);

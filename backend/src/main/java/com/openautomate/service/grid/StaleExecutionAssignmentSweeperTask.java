@@ -88,6 +88,7 @@ public class StaleExecutionAssignmentSweeperTask {
                 FROM public.executions e
                 JOIN public.execution_worker_assignments ewa ON e.current_assignment_id = ewa.assignment_id
                 WHERE e.status = 'DISPATCHED'
+                  AND (e.execution_target IS NULL OR e.execution_target <> 'PERSONAL_AGENT')
                   AND ewa.started_at IS NULL
                   AND e.claim_expires_at <= clock_timestamp()
                 ORDER BY e.id ASC
@@ -126,6 +127,7 @@ public class StaleExecutionAssignmentSweeperTask {
                 FROM public.executions e
                 JOIN public.execution_worker_assignments ewa ON e.current_assignment_id = ewa.assignment_id
                 WHERE e.status = 'RUNNING'
+                  AND (e.execution_target IS NULL OR e.execution_target <> 'PERSONAL_AGENT')
                   AND ewa.started_at IS NOT NULL
                   AND e.last_heartbeat_at < clock_timestamp() - INTERVAL '30 seconds'
                 ORDER BY e.id ASC

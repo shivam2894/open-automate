@@ -2982,9 +2982,13 @@ class StepExecutorTest {
 
         @Test
         void testActionRegistry_allActionTypesCoveredDeterministically() {
-                // Verify that every single declared ActionType in the system is accounted for (28 base + 13 wait + 17 assertion + 9 advanced element + 4 advanced browser capabilities = 71)
-                assertThat(ActionType.values()).hasSize(71);
-                for (ActionType action : ActionType.values()) {
+                // Verify that every declared ActionType (28 base + 13 wait + 17 assertion + 9 advanced element
+                // + 4 advanced browser + 1 interactive PAUSE_FOR_USER = 72) is unique and deterministically classified.
+                ActionType[] declared = ActionType.values();
+                assertThat(declared).hasSize(72);
+                assertThat(java.util.Set.of(declared)).hasSize(declared.length);
+                assertThat(stepExecutor.isNonIdempotent(ActionType.PAUSE_FOR_USER)).isTrue();
+                for (ActionType action : declared) {
                         TestStep step = new TestStep("s", "step", action, null, Collections.emptyMap());
                         boolean stepClassification = stepExecutor.isNonIdempotent(step);
                         boolean actionClassification = stepExecutor.isNonIdempotent(action);

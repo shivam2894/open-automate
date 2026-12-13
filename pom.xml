@@ -17,10 +17,13 @@
         <module>execution-core</module>
         <module>backend</module>
         <module>worker</module>
+        <module>local-agent</module>
     </modules>
 
     <properties>
         <java.version>21</java.version>
+        <local-agent.version>1.0.0</local-agent.version>
+        <local-agent.protocol-version>1.0</local-agent.protocol-version>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
 

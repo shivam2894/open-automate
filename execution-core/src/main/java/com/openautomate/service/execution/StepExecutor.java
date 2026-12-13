@@ -89,6 +89,7 @@ public class StepExecutor {
             case SWITCH_TO_PARENT_FRAME:
             case SELECT_CUSTOM_OPTION:
             case HANDLE_DIALOG:
+            case PAUSE_FOR_USER:
                 return true;
 
             case SCROLL_PAGE: {

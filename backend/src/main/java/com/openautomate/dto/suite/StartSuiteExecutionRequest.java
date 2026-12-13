@@ -20,6 +20,34 @@ public class StartSuiteExecutionRequest {
     private String gitRevision;
     private Boolean recordVideo = false;
     private Boolean captureConsoleLogs = false;
+    private com.openautomate.model.execution.ExecutionTarget executionTarget;
+    private String targetWorkerId;
+    @com.fasterxml.jackson.annotation.JsonIgnore
+    private java.util.UUID targetOwnerUserId;
+
+    public com.openautomate.model.execution.ExecutionTarget getExecutionTarget() {
+        return executionTarget;
+    }
+
+    public void setExecutionTarget(com.openautomate.model.execution.ExecutionTarget executionTarget) {
+        this.executionTarget = executionTarget;
+    }
+
+    public String getTargetWorkerId() {
+        return targetWorkerId;
+    }
+
+    public void setTargetWorkerId(String targetWorkerId) {
+        this.targetWorkerId = targetWorkerId;
+    }
+
+    public java.util.UUID getTargetOwnerUserId() {
+        return targetOwnerUserId;
+    }
+
+    public void setTargetOwnerUserId(java.util.UUID targetOwnerUserId) {
+        this.targetOwnerUserId = targetOwnerUserId;
+    }
 
     public StartSuiteExecutionRequest() {
     }

@@ -92,10 +92,23 @@ public class GridCancellationWatchdogService {
             return true;
         }
 
+        Instant now = Instant.now();
         exec.setStatus(ExecutionStatus.CANCEL_PENDING);
         exec.setCancellationReason(reason != null ? reason : "User cancellation");
-        exec.setCancellationRequestedAt(Instant.now());
+        exec.setCancellationRequestedAt(now);
         executionRepository.save(exec);
+
+        if (exec.getExecutionTarget() == com.openautomate.model.execution.ExecutionTarget.PERSONAL_AGENT
+                && exec.getCurrentAssignmentId() != null) {
+            assignmentRepository.findByAssignmentId(exec.getCurrentAssignmentId()).ifPresent(asgn -> {
+                if (asgn.getCancelAckExpiresAt() == null) {
+                    Instant anchor = asgn.getLastHeartbeatAt() != null ? asgn.getLastHeartbeatAt()
+                            : (exec.getLastHeartbeatAt() != null ? exec.getLastHeartbeatAt() : now);
+                    asgn.setCancelAckExpiresAt(anchor.plusSeconds(120));
+                    assignmentRepository.save(asgn);
+                }
+            });
+        }
 
         log.info("Execution [{}] transitioned to CANCEL_PENDING; cancel frame staged", executionId);
         return true;

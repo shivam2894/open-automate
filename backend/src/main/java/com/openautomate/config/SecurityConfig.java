@@ -78,6 +78,7 @@ public class SecurityConfig {
     private final MustChangePasswordFilter mustChangePasswordFilter;
     private final ApiTokenAuthenticationFilter apiTokenAuthenticationFilter;
     private final GridBootstrapAuthenticationFilter gridBootstrapAuthenticationFilter;
+    private final LocalAgentAuthenticationFilter localAgentAuthenticationFilter;
 
     public SecurityConfig(
             @org.springframework.beans.factory.annotation.Autowired(required = false) CustomUserDetailsService userDetailsService,
@@ -87,7 +88,8 @@ public class SecurityConfig {
             @org.springframework.beans.factory.annotation.Autowired(required = false) AccountStatusFilter accountStatusFilter,
             @org.springframework.beans.factory.annotation.Autowired(required = false) MustChangePasswordFilter mustChangePasswordFilter,
             @org.springframework.context.annotation.Lazy ApiTokenAuthenticationFilter apiTokenAuthenticationFilter,
-            @org.springframework.context.annotation.Lazy GridBootstrapAuthenticationFilter gridBootstrapAuthenticationFilter) {
+            @org.springframework.context.annotation.Lazy GridBootstrapAuthenticationFilter gridBootstrapAuthenticationFilter,
+            @org.springframework.context.annotation.Lazy @org.springframework.beans.factory.annotation.Autowired(required = false) LocalAgentAuthenticationFilter localAgentAuthenticationFilter) {
         this.userDetailsService = userDetailsService;
         this.authenticationEntryPoint = authenticationEntryPoint != null ? authenticationEntryPoint
                 : new JsonAuthenticationEntryPoint();
@@ -99,6 +101,7 @@ public class SecurityConfig {
                 : new MustChangePasswordFilter();
         this.apiTokenAuthenticationFilter = apiTokenAuthenticationFilter;
         this.gridBootstrapAuthenticationFilter = gridBootstrapAuthenticationFilter;
+        this.localAgentAuthenticationFilter = localAgentAuthenticationFilter;
     }
 
     @Bean
@@ -143,7 +146,7 @@ public class SecurityConfig {
                             String auth = request.getHeader("Authorization");
                             return auth != null && (auth.startsWith("Bearer oat_") || auth.startsWith("Bearer owk_"));
                         })
-                        .ignoringRequestMatchers("/api/v1/incidents/webhook", "/api/v1/auth/bootstrap-dev-admin", "/ws/**"))
+                        .ignoringRequestMatchers("/api/v1/incidents/webhook", "/api/v1/auth/bootstrap-dev-admin", "/api/v1/local-agents/register", "/api/v1/local-agents/auth/session", "/api/v1/local-agents/runtime/**", "/ws/**"))
                 .headers(headers -> headers
                         .frameOptions(frameOptions -> frameOptions.sameOrigin()))
                 .httpBasic(AbstractHttpConfigurer::disable)
@@ -180,6 +183,9 @@ public class SecurityConfig {
                                 "/admin/**",
                                 "/projects/**"
                         ).permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/v1/local-agents/register").permitAll()
+                        .requestMatchers("/api/v1/local-agents/auth/session").hasAuthority(LocalAgentPrincipal.ROLE_PERSONAL_AGENT)
+                        .requestMatchers("/api/v1/local-agents/runtime/**").hasAuthority(LocalAgentPrincipal.ROLE_PERSONAL_AGENT)
                         .requestMatchers("/api/v1/grid/**").hasAuthority(GridWorkerPrincipal.ROLE_GRID_WORKER)
                         .requestMatchers("/api/v1/admin/**").hasAnyAuthority("ROLE_ADMIN", "ROLE_DEV_ADMIN")
                         .requestMatchers("/actuator/**").hasAnyAuthority("ROLE_ADMIN", "ROLE_DEV_ADMIN")
@@ -198,6 +204,10 @@ public class SecurityConfig {
 
         if (apiTokenAuthenticationFilter != null) {
             http.addFilterBefore(apiTokenAuthenticationFilter, BasicAuthenticationFilter.class);
+        }
+
+        if (localAgentAuthenticationFilter != null) {
+            http.addFilterBefore(localAgentAuthenticationFilter, BasicAuthenticationFilter.class);
         }
 
         if (gridBootstrapAuthenticationFilter != null) {
