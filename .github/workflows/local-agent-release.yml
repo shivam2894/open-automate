@@ -73,6 +73,12 @@ jobs:
           java-version: ${{ env.JAVA_VERSION }}
           cache: maven
 
+      - name: Install Playwright Linux System Dependencies
+        run: |
+          mvn -pl execution-core test-compile exec:java \
+            -Dexec.mainClass=com.microsoft.playwright.CLI \
+            -Dexec.args="install-deps" -B
+
       - name: Stage 2 — Java Validation (execution-core, local-agent, backend)
         run: |
           mvn -pl execution-core,local-agent test -B
@@ -189,6 +195,13 @@ jobs:
           /opt/openautomate-local-agent/bin/openautomate-local-agent status
           ./local-agent/packaging/linux/uninstall-linux.sh
 
+      - name: Stage 5B — Install Playwright Linux System Dependencies
+        if: matrix.platform == 'linux'
+        run: |
+          mvn -pl execution-core test-compile exec:java \
+            -Dexec.mainClass=com.microsoft.playwright.CLI \
+            -Dexec.args="install-deps" -B
+
       - name: Stage 6 — Browser & Local Agent E2E Verification
         run: |
           mvn -pl local-agent test -Dtest=BrowserProvisioningAndLockTests,AgentInstanceLockProcessTest,LocalAgentUnitTests,LocalAgentPlaywrightIntegrationTest -B
@@ -227,6 +240,9 @@ jobs:
 
       - name: Build & Install Linux Package + Provision Chromium
         run: |
+          mvn -pl execution-core test-compile exec:java \
+            -Dexec.mainClass=com.microsoft.playwright.CLI \
+            -Dexec.args="install-deps chromium" -B
           chmod +x local-agent/packaging/common/*.sh local-agent/packaging/linux/*.sh
           ./local-agent/packaging/linux/package-linux.sh --build
           sudo dpkg -i local-agent/dist/*.deb
