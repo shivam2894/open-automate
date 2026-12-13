@@ -205,6 +205,7 @@ jobs:
 
       - name: Stage 6 — Browser & Local Agent E2E Verification
         run: |
+          mvn -pl execution-core -am install -DskipTests -B
           mvn -pl local-agent test "-Dtest=BrowserProvisioningAndLockTests,AgentInstanceLockProcessTest,LocalAgentUnitTests,LocalAgentPlaywrightIntegrationTest" -B
 
       - name: Stage 7 — Release Gate & Checksum Validation (Unix)
