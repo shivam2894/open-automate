@@ -1,0 +1,275 @@
+name: OpenAutomate Local Agent Release Matrix
+
+on:
+  pull_request:
+    paths:
+      - 'local-agent/**'
+      - 'execution-core/**'
+      - 'backend/src/main/java/com/openautomate/controller/LocalAgent*'
+      - 'frontend/src/pages/LocalAgentsPage.tsx'
+      - 'frontend/src/api/localAgents.ts'
+      - '.github/workflows/local-agent-release.yml'
+  push:
+    branches:
+      - main
+      - local_agent
+    tags:
+      - 'local-agent-v*'
+  workflow_dispatch:
+    inputs:
+      release_channel:
+        description: 'Release channel (DEVELOPMENT, RELEASE_CANDIDATE, STABLE)'
+        required: true
+        default: 'DEVELOPMENT'
+        type: choice
+        options:
+          - DEVELOPMENT
+          - RELEASE_CANDIDATE
+          - STABLE
+
+permissions:
+  contents: read
+
+env:
+  JAVA_VERSION: '21'
+
+jobs:
+  source-and-core-validation:
+    name: Stage 1-3 — Source, Java & Frontend Validation
+    runs-on: ubuntu-latest
+    outputs:
+      agent_version: ${{ steps.meta.outputs.agent_version }}
+      protocol_version: ${{ steps.meta.outputs.protocol_version }}
+      release_channel: ${{ steps.meta.outputs.release_channel }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Stage 1 — Resolve Version & Release Channel
+        id: meta
+        run: |
+          AGENT_VERSION=$(sed -n 's|.*<local-agent.version>\([^<]*\)</local-agent.version>.*|\1|p' pom.xml | head -n 1 | tr -d '[:space:]')
+          PROTOCOL_VERSION=$(sed -n 's|.*<local-agent.protocol-version>\([^<]*\)</local-agent.protocol-version>.*|\1|p' pom.xml | head -n 1 | tr -d '[:space:]')
+          CHANNEL="${{ inputs.release_channel || 'DEVELOPMENT' }}"
+          if [[ "${{ github.ref }}" == refs/tags/local-agent-v* ]]; then
+            TAG_VER="${GITHUB_REF_NAME#local-agent-v}"
+            if [[ "$TAG_VER" == *-rc* ]]; then
+              CHANNEL="RELEASE_CANDIDATE"
+            else
+              CHANNEL="STABLE"
+            fi
+            if [[ "$TAG_VER" != "$AGENT_VERSION"* ]]; then
+              echo "ERROR: Tag version ($TAG_VER) does not match pom.xml local-agent.version ($AGENT_VERSION)" >&2
+              exit 1
+            fi
+          fi
+          echo "agent_version=$AGENT_VERSION" >> "$GITHUB_OUTPUT"
+          echo "protocol_version=$PROTOCOL_VERSION" >> "$GITHUB_OUTPUT"
+          echo "release_channel=$CHANNEL" >> "$GITHUB_OUTPUT"
+
+      - name: Setup JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: ${{ env.JAVA_VERSION }}
+          cache: maven
+
+      - name: Stage 2 — Java Validation (execution-core, local-agent, backend)
+        run: |
+          mvn -pl execution-core,local-agent test -B
+          mvn -pl backend test -Dtest=LocalAgentDownloadControllerTest,ExecutionTargetResolverTest -B
+
+      - name: Setup Node 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Stage 3 — Frontend Validation
+        working-directory: frontend
+        run: |
+          npm ci
+          npm run typecheck:prod
+          npm run build
+          npx vitest run src/test/PersonalAgentPhase5.test.tsx src/test/LocalAgentPhase6Downloads.test.tsx
+
+  native-matrix:
+    name: Stage 4-7 — Native Package & Verification (${{ matrix.target }})
+    needs: source-and-core-validation
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          - target: macos-x86_64
+            os: macos-13
+            platform: macos
+            arch: x86_64
+          - target: macos-arm64
+            os: macos-14
+            platform: macos
+            arch: arm64
+          - target: windows-x86_64
+            os: windows-latest
+            platform: windows
+            arch: x86_64
+          - target: linux-x86_64
+            os: ubuntu-latest
+            platform: linux
+            arch: x86_64
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: ${{ env.JAVA_VERSION }}
+          cache: maven
+
+      - name: Stage 4 — Build & Package (macOS)
+        if: matrix.platform == 'macos'
+        env:
+          AGENT_VERSION: ${{ needs.source-and-core-validation.outputs.agent_version }}
+          PROTOCOL_VERSION: ${{ needs.source-and-core-validation.outputs.protocol_version }}
+          RELEASE_CHANNEL: ${{ needs.source-and-core-validation.outputs.release_channel }}
+          # Secrets are only injected on non-PR builds in protected environments
+          APPLE_SIGNING_IDENTITY: ${{ github.event_name != 'pull_request' && secrets.APPLE_SIGNING_IDENTITY || '' }}
+          APPLE_NOTARY_PROFILE: ${{ github.event_name != 'pull_request' && secrets.APPLE_NOTARY_PROFILE || '' }}
+        run: |
+          chmod +x local-agent/packaging/common/*.sh local-agent/packaging/macos/*.sh
+          ./local-agent/packaging/macos/package-macos.sh --build
+
+      - name: Stage 4 — Build & Package (Windows)
+        if: matrix.platform == 'windows'
+        shell: pwsh
+        env:
+          AGENT_VERSION: ${{ needs.source-and-core-validation.outputs.agent_version }}
+          WINDOWS_CERT_THUMBPRINT: ${{ github.event_name != 'pull_request' && secrets.WINDOWS_CERT_THUMBPRINT || '' }}
+        run: |
+          ./local-agent/packaging/windows/package-windows.ps1 -AgentVersion "${env:AGENT_VERSION}" -BuildJar
+
+      - name: Stage 4 — Build & Package (Linux)
+        if: matrix.platform == 'linux'
+        env:
+          AGENT_VERSION: ${{ needs.source-and-core-validation.outputs.agent_version }}
+          PROTOCOL_VERSION: ${{ needs.source-and-core-validation.outputs.protocol_version }}
+          RELEASE_CHANNEL: ${{ needs.source-and-core-validation.outputs.release_channel }}
+        run: |
+          chmod +x local-agent/packaging/common/*.sh local-agent/packaging/linux/*.sh
+          ./local-agent/packaging/linux/package-linux.sh --build
+
+      - name: Stage 5 — Verify Built App (macOS)
+        if: matrix.platform == 'macos'
+        run: |
+          APP_BIN="local-agent/target/packaging/macos-app/OpenAutomate Local Agent.app/Contents/MacOS/OpenAutomate Local Agent"
+          test -d "local-agent/target/packaging/macos-app/OpenAutomate Local Agent.app/Contents/runtime"
+          "$APP_BIN" version
+          "$APP_BIN" doctor
+          "$APP_BIN" status
+
+      - name: Stage 5 — Verify Built Installer (Windows)
+        if: matrix.platform == 'windows'
+        shell: pwsh
+        run: |
+          $msi = Get-ChildItem -Path local-agent/dist -Filter *.msi | Select-Object -First 1
+          if (-not $msi) { throw "Missing .msi installer in local-agent/dist" }
+          $hash = (Get-FileHash -Path $msi.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+          Write-Host "Verified Windows MSI: $($msi.Name) ($($msi.Length) bytes, sha256=$hash)"
+
+      - name: Stage 5 — Install & Verify Package (Linux)
+        if: matrix.platform == 'linux'
+        run: |
+          DEB_FILE=$(find local-agent/dist -maxdepth 1 -name '*.deb' | head -n 1)
+          test -n "$DEB_FILE"
+          dpkg-deb --info "$DEB_FILE"
+          sudo dpkg -i "$DEB_FILE"
+          /opt/openautomate-local-agent/bin/openautomate-local-agent version
+          /opt/openautomate-local-agent/bin/openautomate-local-agent doctor
+          /opt/openautomate-local-agent/bin/openautomate-local-agent status
+          ./local-agent/packaging/linux/uninstall-linux.sh
+
+      - name: Stage 6 — Browser & Local Agent E2E Verification
+        run: |
+          mvn -pl local-agent test -Dtest=BrowserProvisioningAndLockTests,AgentInstanceLockProcessTest,LocalAgentUnitTests,LocalAgentPlaywrightIntegrationTest -B
+
+      - name: Stage 7 — Release Gate & Checksum Validation (Unix)
+        if: matrix.platform != 'windows'
+        run: |
+          ./local-agent/packaging/common/verify-release.sh local-agent/dist
+
+      - name: Upload Platform Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: local-agent-${{ matrix.target }}
+          path: |
+            local-agent/dist/*.dmg
+            local-agent/dist/*.msi
+            local-agent/dist/*.deb
+            local-agent/dist/*.sha256
+            local-agent/dist/manifest.json
+            local-agent/dist/RELEASE-NOTES.md
+          if-no-files-found: error
+
+  real-backend-e2e-gate:
+    name: Stage 6B — Real Backend + Packaged Local Agent E2E Gate
+    needs: source-and-core-validation
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: ${{ env.JAVA_VERSION }}
+          cache: maven
+
+      - name: Build & Install Linux Package + Provision Chromium
+        run: |
+          chmod +x local-agent/packaging/common/*.sh local-agent/packaging/linux/*.sh
+          ./local-agent/packaging/linux/package-linux.sh --build
+          sudo dpkg -i local-agent/dist/*.deb
+          /opt/openautomate-local-agent/bin/openautomate-local-agent install-browsers --browsers=chromium
+
+      - name: Execute LocalAgentRealBackendE2EIT (Isolated Testcontainers PostgreSQL & Redis)
+        run: mvn -pl backend test -Dtest=LocalAgentRealBackendE2EIT -Dlocal-agent.e2e.require-dist=true -B
+
+      - name: Uninstall Linux Package After E2E
+        if: always()
+        run: ./local-agent/packaging/linux/uninstall-linux.sh
+
+  publish-release:
+    name: Stage 8 — Consolidated Manifest & Release Publish
+    needs:
+      - source-and-core-validation
+      - native-matrix
+      - real-backend-e2e-gate
+    if: github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/local-agent-v')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download All Verified Matrix Artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: dist-staging
+          pattern: local-agent-*
+          merge-multiple: true
+
+      - name: Generate & Gate-Check Consolidated Release Manifest
+        env:
+          AGENT_VERSION: ${{ needs.source-and-core-validation.outputs.agent_version }}
+          PROTOCOL_VERSION: ${{ needs.source-and-core-validation.outputs.protocol_version }}
+          RELEASE_CHANNEL: ${{ needs.source-and-core-validation.outputs.release_channel }}
+        run: |
+          chmod +x local-agent/packaging/common/*.sh
+          ./local-agent/packaging/common/generate-manifest.sh dist-staging
+          ./local-agent/packaging/common/verify-release.sh dist-staging
+
+      - name: Upload Consolidated Release Bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: openautomate-local-agent-release-${{ needs.source-and-core-validation.outputs.agent_version }}
+          path: dist-staging/*
+          if-no-files-found: error
