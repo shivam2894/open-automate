@@ -8,14 +8,15 @@ import {
   Check,
   Info,
   Globe,
-  Cpu,
   Video,
 } from 'lucide-react';
 import { BrowserEngine } from '../../types';
 import {
   ExecutionSettings,
   DEFAULT_EXECUTION_SETTINGS,
+  resolveEffectiveExecutionTarget,
 } from '../../utils/executionSettings';
+import { ExecutionTargetSelector } from './ExecutionTargetSelector';
 
 interface ExecutionSettingsModalProps {
   isOpen: boolean;
@@ -347,36 +348,23 @@ export const ExecutionSettingsModal: React.FC<ExecutionSettingsModalProps> = ({
             </p>
           </div>
 
-          {/* Section 4: Distributed Execution Grid */}
-          <div className="space-y-3 pt-2 border-t border-slate-800">
-            <div className="flex items-center justify-between">
-              <label className="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
-                <Cpu className="w-4 h-4 text-emerald-400" />
-                <span>Execution Runner Dispatch</span>
-              </label>
-              <span className={`text-[11px] font-mono px-2 py-0.5 rounded border ${
-                settings.distributed !== false
-                  ? 'bg-emerald-950/60 text-emerald-300 border-emerald-700/40'
-                  : 'bg-slate-800 text-slate-400 border-slate-700'
-              }`}>
-                {settings.distributed !== false ? 'DISTRIBUTED GRID' : 'LOCAL ENGINE'}
-              </span>
-            </div>
-
-            <label className="flex items-start justify-between gap-3 p-3 rounded-xl bg-slate-800/50 border border-slate-700/70 hover:bg-slate-800 cursor-pointer transition-colors">
-              <div className="space-y-0.5">
-                <div className="text-xs font-semibold text-white">Route to Distributed Execution Grid</div>
-                <p className="text-[11px] text-slate-400 leading-snug">
-                  Dispatches browser execution to connected Grid Worker daemons (Playwright runtime containers) via the central PostgreSQL queue.
-                </p>
-              </div>
-              <input
-                type="checkbox"
-                checked={settings.distributed !== false}
-                onChange={() => onSettingsChange({ ...settings, distributed: settings.distributed === false })}
-                className="mt-0.5 w-4 h-4 rounded border-slate-600 bg-slate-700 text-brand-600 focus:ring-brand-500"
-              />
-            </label>
+          {/* Section 4: Execution Target Selector (Local Engine / Distributed Grid / My Local PC) */}
+          <div className="pt-2 border-t border-slate-800">
+            <ExecutionTargetSelector
+              executionTarget={resolveEffectiveExecutionTarget(settings)}
+              targetWorkerId={settings.targetWorkerId}
+              headless={settings.headless}
+              browserEngine={settings.browserEngine || 'CHROMIUM'}
+              onChange={({ executionTarget, distributed, targetWorkerId, headless }) =>
+                onSettingsChange({
+                  ...settings,
+                  executionTarget,
+                  distributed,
+                  targetWorkerId,
+                  ...(headless !== undefined ? { headless } : {}),
+                })
+              }
+            />
           </div>
 
           {/* Section 5: Video Recording & Diagnostics (Phase 10) */}
@@ -432,11 +420,18 @@ export const ExecutionSettingsModal: React.FC<ExecutionSettingsModalProps> = ({
                 Engine: {settings.browserEngine || 'CHROMIUM'}
               </span>
               <span className={`px-2 py-0.5 rounded font-mono border ${
-                settings.distributed !== false
-                  ? 'bg-emerald-950 text-emerald-300 border-emerald-800/60'
-                  : 'bg-slate-800 text-slate-400 border-slate-700'
+                resolveEffectiveExecutionTarget(settings) === 'PERSONAL_AGENT'
+                  ? 'bg-sky-950 text-sky-300 border-sky-800/60'
+                  : resolveEffectiveExecutionTarget(settings) === 'DISTRIBUTED_GRID'
+                    ? 'bg-emerald-950 text-emerald-300 border-emerald-800/60'
+                    : 'bg-slate-800 text-slate-400 border-slate-700'
               }`}>
-                Dispatch: {settings.distributed !== false ? 'GRID' : 'LOCAL'}
+                Dispatch:{' '}
+                {resolveEffectiveExecutionTarget(settings) === 'PERSONAL_AGENT'
+                  ? 'MY LOCAL PC'
+                  : resolveEffectiveExecutionTarget(settings) === 'DISTRIBUTED_GRID'
+                    ? 'GRID'
+                    : 'LOCAL'}
               </span>
               <span className="px-2 py-0.5 rounded bg-indigo-950 text-indigo-300 border border-indigo-800/60 font-mono">
                 Tracing: {settings.traceRecordingMode}

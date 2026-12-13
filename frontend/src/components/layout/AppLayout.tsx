@@ -37,6 +37,7 @@ import {
   Menu,
   X,
   BookOpen,
+  Laptop,
 } from 'lucide-react';
 import { api } from '../../api/client';
 import { ProjectDetails, ProjectSummary } from '../../types';
@@ -1230,6 +1231,17 @@ export const AppLayout: React.FC = () => {
                             <span>Personal Access Tokens</span>
                           </div>
                           <span className="text-[10px] font-mono text-muted-foreground/60 group-hover:text-muted-foreground">API</span>
+                        </Link>
+                        <Link
+                          to="/settings/local-agents"
+                          onClick={() => setIsUserMenuOpen(false)}
+                          className="flex items-center justify-between px-2.5 py-2 rounded-xl text-xs text-muted-foreground hover:text-foreground hover:bg-surface-raised/80 transition-colors group"
+                        >
+                          <div className="flex items-center gap-2.5">
+                            <Laptop className="w-4 h-4 text-muted-foreground group-hover:text-primary transition-colors" />
+                            <span>Local Agents</span>
+                          </div>
+                          <span className="text-[10px] font-mono text-muted-foreground/60 group-hover:text-muted-foreground">PC</span>
                         </Link>
                       </div>
 

@@ -10,6 +10,7 @@ import { ProjectWorkspacePage } from './pages/ProjectWorkspacePage';
 import { UsersManagementPage } from './pages/UsersManagementPage';
 import { AdminProjectsPage } from './pages/AdminProjectsPage';
 import { PersonalAccessTokensPage } from './pages/PersonalAccessTokensPage';
+import { LocalAgentsPage } from './pages/LocalAgentsPage';
 import { AdminAuditLogPage } from './pages/AdminAuditLogPage';
 import { AdminMaintenancePage } from './pages/AdminMaintenancePage';
 import { AdminLogExplorerPage } from './pages/AdminLogExplorerPage';
@@ -39,6 +40,7 @@ export const App: React.FC = () => {
               <Route index element={<ProjectsListPage />} />
               <Route path="workspace/:id" element={<ProjectWorkspacePage />} />
               <Route path="settings/tokens" element={<PersonalAccessTokensPage />} />
+              <Route path="settings/local-agents" element={<LocalAgentsPage />} />
               <Route
                 path="feature-explorer"
                 element={

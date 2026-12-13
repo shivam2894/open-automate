@@ -1171,7 +1171,11 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
                     Engine: {execution.browser || 'CHROMIUM'}
                   </span>
                   <span className="px-2 py-0.5 rounded bg-blue-950/70 text-blue-300 border border-blue-700/50 font-mono text-[11px]">
-                    Dispatch: {execution.distributed ? 'GRID' : 'LOCAL'}
+                    Target: {execution.executionTarget === 'PERSONAL_AGENT'
+                      ? (execution.targetAgentName ? `My Local PC — ${execution.targetAgentName}` : 'My Local PC')
+                      : execution.executionTarget === 'DISTRIBUTED_GRID' || (!execution.executionTarget && execution.distributed)
+                        ? 'Distributed Grid'
+                        : 'Local Engine'}
                   </span>
                   <span className="px-2 py-0.5 rounded bg-indigo-950/70 text-indigo-300 border border-indigo-700/50 font-mono text-[11px]">
                     Tracing: {execution.traceMode || 'ON_FAILURE'}

@@ -15,6 +15,7 @@ import { ExecutionSummary } from '../../types';
 import { ExecutionResultsModal } from './ExecutionResultsModal';
 import { ExpandableErrorMessage } from '../common/ExpandableErrorMessage';
 import { ds, TopCardHighlight } from '../../styles/design-system';
+import { formatExecutionTargetLabel } from '../../utils/executionSettings';
 
 interface ExecutionHistorySectionProps {
   projectId: string;
@@ -228,6 +229,10 @@ export const ExecutionHistorySection: React.FC<ExecutionHistorySectionProps> = (
                       </span>
                       <span>•</span>
                       <span>{formatTimestamp(item.startTime)}</span>
+                      <span>•</span>
+                      <span className="font-mono text-[10px] px-1.5 py-0.5 rounded bg-surface-raised border border-border text-muted-foreground">
+                        {formatExecutionTargetLabel(item)}
+                      </span>
                       {item.gitCommitSha && (
                         <>
                           <span>•</span>

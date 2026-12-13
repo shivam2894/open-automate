@@ -49,6 +49,9 @@ describe('ExecutionSettings', () => {
       expect(loaded).toEqual({
         ...custom,
         gitRevision: undefined,
+        executionTarget: 'LOCAL_ENGINE',
+        targetWorkerId: undefined,
+        headless: true,
       });
     });
 
