@@ -32,8 +32,6 @@ mkdir -p "${PKG_STAGING}"
   --main-jar "openautomate-local-agent.jar" \
   --main-class "org.springframework.boot.loader.launch.JarLauncher" \
   --runtime-image "${WORK_DIR}/runtime" \
-  --linux-shortcut \
-  --linux-menu-group "Development" \
   --dest "${PKG_STAGING}"
 
 BUILT_PKG="$(find "${PKG_STAGING}" -maxdepth 1 -type f | head -n 1)"
