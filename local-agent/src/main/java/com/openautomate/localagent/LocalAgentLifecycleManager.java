@@ -1,0 +1,405 @@
+package com.openautomate.localagent;
+
+import com.openautomate.dto.grid.ExecutionAssignmentPackage;
+import com.openautomate.localagent.config.AgentIdentityStore;
+import com.openautomate.localagent.config.AgentInstanceLock;
+import com.openautomate.localagent.config.LocalAgentProperties;
+import com.openautomate.localagent.execution.ActiveAssignmentContext;
+import com.openautomate.localagent.execution.BrowserProvisioningService;
+import com.openautomate.localagent.execution.LocalExecutionRunner;
+import com.openautomate.localagent.execution.ProcessTreeManager;
+import com.openautomate.localagent.net.ControlPlaneException;
+import com.openautomate.localagent.net.LocalAgentControlPlaneClient;
+import com.openautomate.localagent.security.LocalAgentAuthSessionManager;
+import com.openautomate.localagent.security.SecretMasker;
+import com.openautomate.model.execution.BrowserEngine;
+import jakarta.annotation.PreDestroy;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.ApplicationArguments;
+import org.springframework.boot.ApplicationRunner;
+import org.springframework.stereotype.Component;
+
+import java.util.*;
+import java.util.concurrent.*;
+import java.util.concurrent.atomic.AtomicBoolean;
+
+/**
+ * Manages the Local Agent CLI and runtime lifecycle:
+ * - CLI commands: pair, status, unpair, start (default)
+ * - 15s Control Plane heartbeat + keyset validation
+ * - 15s active assignment lease heartbeat + cancellation/revocation handling
+ * - Outbound assignment polling bounded by maxConcurrency + duplicate prevention
+ * - Graceful shutdown on SIGTERM / SIGINT
+ */
+@Component
+public class LocalAgentLifecycleManager implements ApplicationRunner {
+
+    private static final Logger log = LoggerFactory.getLogger(LocalAgentLifecycleManager.class);
+    private static final List<String> SUPPORTED_ENGINES = List.of("CHROMIUM", "FIREFOX", "WEBKIT");
+
+    private final LocalAgentProperties properties;
+    private final AgentIdentityStore identityStore;
+    private final LocalAgentAuthSessionManager authManager;
+    private final LocalAgentControlPlaneClient client;
+    private final LocalExecutionRunner executionRunner;
+    private final ProcessTreeManager processTreeManager;
+    private final BrowserProvisioningService browserProvisioningService;
+    private final AgentInstanceLock instanceLock;
+
+    private final ConcurrentHashMap<String, ActiveAssignmentContext> activeAssignments = new ConcurrentHashMap<>();
+    private final Set<String> seenAssignmentIds = ConcurrentHashMap.newKeySet();
+    private final AtomicBoolean shuttingDown = new AtomicBoolean(false);
+    private final CountDownLatch exitLatch = new CountDownLatch(1);
+
+    private ScheduledExecutorService scheduler;
+    private ExecutorService executionPool;
+
+    public LocalAgentLifecycleManager(
+            LocalAgentProperties properties,
+            AgentIdentityStore identityStore,
+            LocalAgentAuthSessionManager authManager,
+            LocalAgentControlPlaneClient client,
+            LocalExecutionRunner executionRunner,
+            ProcessTreeManager processTreeManager) {
+        this(properties, identityStore, authManager, client, executionRunner, processTreeManager,
+                new BrowserProvisioningService(properties), new AgentInstanceLock(properties));
+    }
+
+    @Autowired
+    public LocalAgentLifecycleManager(
+            LocalAgentProperties properties,
+            AgentIdentityStore identityStore,
+            LocalAgentAuthSessionManager authManager,
+            LocalAgentControlPlaneClient client,
+            LocalExecutionRunner executionRunner,
+            ProcessTreeManager processTreeManager,
+            BrowserProvisioningService browserProvisioningService,
+            AgentInstanceLock instanceLock) {
+        this.properties = properties;
+        this.identityStore = identityStore;
+        this.authManager = authManager;
+        this.client = client;
+        this.executionRunner = executionRunner;
+        this.processTreeManager = processTreeManager;
+        this.browserProvisioningService = browserProvisioningService;
+        this.instanceLock = instanceLock;
+    }
+
+    @Override
+    public void run(ApplicationArguments args) {
+        List<String> nonOptionArgs = args.getNonOptionArgs();
+        String command = nonOptionArgs.isEmpty() ? "start" : nonOptionArgs.get(0).trim().toLowerCase(Locale.ROOT);
+
+        if ("status".equals(command)) {
+            printStatus();
+            return;
+        }
+        if ("version".equals(command) || args.containsOption("version")) {
+            log.info("OpenAutomate Local Agent v{} (protocol {})",
+                    properties.getAgentVersion(), properties.getProtocolVersion());
+            return;
+        }
+        if ("doctor".equals(command)) {
+            printDoctor();
+            return;
+        }
+        if ("install-browsers".equals(command)) {
+            String rawBrowsers = args.containsOption("all")
+                    ? "all"
+                    : (args.containsOption("browsers") && !args.getOptionValues("browsers").isEmpty()
+                            ? args.getOptionValues("browsers").get(0)
+                            : "chromium");
+            browserProvisioningService.installEngines(BrowserProvisioningService.parseBrowserList(rawBrowsers));
+            return;
+        }
+        if ("unpair".equals(command)) {
+            authManager.unpair();
+            return;
+        }
+
+        String pairToken = resolvePairToken(args);
+        if ("pair".equals(command) || pairToken != null) {
+            if (pairToken == null || pairToken.isBlank()) {
+                throw new IllegalArgumentException("Pairing requires --pair-token=<token> or --token=<token>");
+            }
+            authManager.pairAndRegister(pairToken);
+            if ("pair".equals(command) && !args.containsOption("start")) {
+                log.info("Pairing complete. Start the agent with 'start' or without subcommand to run.");
+                return;
+            }
+        }
+
+        // Default 'start' daemon lifecycle
+        startRuntimeLoop();
+    }
+
+    public void startRuntimeLoop() {
+        instanceLock.acquire();
+        try {
+            browserProvisioningService.ensureDefaultBrowserReady();
+            authManager.establishSession();
+        } catch (RuntimeException e) {
+            instanceLock.release();
+            throw e;
+        }
+
+        this.scheduler = Executors.newScheduledThreadPool(3, r -> {
+            Thread t = new Thread(r, "local-agent-sched");
+            t.setDaemon(true);
+            return t;
+        });
+        this.executionPool = Executors.newFixedThreadPool(Math.max(1, properties.getMaxConcurrency()), r -> {
+            Thread t = new Thread(r, "local-agent-exec");
+            t.setDaemon(true);
+            return t;
+        });
+
+        long hbSeconds = properties.getHeartbeatIntervalSeconds(); // frozen 15s
+        scheduler.scheduleAtFixedRate(this::sendAgentHeartbeatSafe, hbSeconds, hbSeconds, TimeUnit.SECONDS);
+        scheduler.scheduleAtFixedRate(this::renewActiveAssignmentLeasesSafe, hbSeconds, hbSeconds, TimeUnit.SECONDS);
+        scheduler.scheduleWithFixedDelay(this::pollOnceSafe, 200L, properties.getPollIntervalMs(), TimeUnit.MILLISECONDS);
+
+        log.info("OpenAutomate Local Agent started (workerId={}, incarnationId={}, serverUrl={}, maxConcurrency={})",
+                authManager.getWorkerId(), authManager.getIncarnationId(),
+                properties.getServerUrl(), properties.getMaxConcurrency());
+
+        try {
+            exitLatch.await();
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+    }
+
+    void sendAgentHeartbeatSafe() {
+        if (shuttingDown.get() || authManager.isAuthInvalidated()) {
+            return;
+        }
+        try {
+            String tok = authManager.ensureAuthenticatedSession();
+            Map<String, Object> body = Map.of(
+                    "workerIncarnationId", authManager.getIncarnationId(),
+                    "activeConcurrency", activeAssignments.size(),
+                    "agentVersion", properties.getAgentVersion(),
+                    "protocolVersion", properties.getProtocolVersion()
+            );
+            Map<String, Object> resp = client.heartbeat(
+                    authManager.getWorkerId(), authManager.getIncarnationId(), tok, body);
+            authManager.validateKeysetFromMap(resp);
+        } catch (ControlPlaneException cpe) {
+            if (cpe.isAuthInvalid()) {
+                handleAuthInvalidation("agent heartbeat rejected (" + cpe.getStatusCode() + ")");
+            } else {
+                log.warn("Agent heartbeat transient error: {}", cpe.getMessage());
+            }
+        } catch (Exception e) {
+            log.warn("Agent heartbeat failed: {}", SecretMasker.mask(e.getMessage()));
+        }
+    }
+
+    void renewActiveAssignmentLeasesSafe() {
+        if (activeAssignments.isEmpty()) {
+            return;
+        }
+        String workerId = authManager.getWorkerId();
+        String incarnationId = authManager.getIncarnationId();
+
+        for (ActiveAssignmentContext ctx : activeAssignments.values()) {
+            try {
+                String tok = authManager.getSessionTokenOrNull();
+                if (tok == null) {
+                    continue;
+                }
+                LocalAgentControlPlaneClient.AssignmentLeaseResponse resp = client.renewAssignmentLease(
+                        workerId, incarnationId, tok,
+                        ctx.getAssignmentId(), ctx.getExecutionId(), ctx.getClaimGeneration());
+                if (resp != null && resp.isCancellationRequested()) {
+                    log.info("Control Plane requested cancellation for assignment={}", ctx.getAssignmentId());
+                    ctx.requestCancellation();
+                }
+            } catch (ControlPlaneException cpe) {
+                if (cpe.isAuthInvalid()) {
+                    handleAuthInvalidation("assignment lease rejected (" + cpe.getStatusCode() + ")");
+                } else if (cpe.isFenced()) {
+                    log.warn("Assignment {} fenced by Control Plane; cancelling local execution.", ctx.getAssignmentId());
+                    ctx.requestCancellation();
+                } else {
+                    log.warn("Assignment lease renewal transient failure for {}: {}",
+                            ctx.getAssignmentId(), cpe.getMessage());
+                }
+            } catch (Exception e) {
+                log.warn("Assignment lease renewal error for {}: {}",
+                        ctx.getAssignmentId(), SecretMasker.mask(e.getMessage()));
+            }
+        }
+    }
+
+    void pollOnceSafe() {
+        if (shuttingDown.get() || authManager.isAuthInvalidated()) {
+            return;
+        }
+        if (activeAssignments.size() >= properties.getMaxConcurrency()) {
+            return;
+        }
+        try {
+            String tok = authManager.ensureAuthenticatedSession();
+            List<String> availableEngines = browserProvisioningService.resolveAvailableEngineNames();
+            if (availableEngines.isEmpty()) {
+                availableEngines = SUPPORTED_ENGINES;
+            }
+            LocalAgentControlPlaneClient.PollResponse resp = client.pollAssignments(
+                    authManager.getWorkerId(), authManager.getIncarnationId(), tok, availableEngines);
+            if (resp == null || !resp.isAssignmentAvailable() || resp.getAssignment() == null) {
+                return;
+            }
+            ExecutionAssignmentPackage pkg = resp.getAssignment();
+            if (!isValidAssignmentPackage(pkg)) {
+                log.warn("Rejected malformed assignment package from Control Plane");
+                return;
+            }
+            if (!seenAssignmentIds.add(pkg.getAssignmentId())) {
+                log.info("Ignoring duplicate assignment delivery for assignmentId={}", pkg.getAssignmentId());
+                return;
+            }
+            if (activeAssignments.size() >= properties.getMaxConcurrency()) {
+                client.rejectAssignment(authManager.getWorkerId(), authManager.getIncarnationId(), tok,
+                        pkg.getAssignmentId(), pkg.getExecutionId(), pkg.getClaimGeneration(),
+                        "Local Agent concurrency limit reached", true);
+                seenAssignmentIds.remove(pkg.getAssignmentId());
+                return;
+            }
+
+            ActiveAssignmentContext ctx = new ActiveAssignmentContext(
+                    pkg.getAssignmentId(),
+                    pkg.getExecutionId(),
+                    pkg.getClaimGeneration(),
+                    pkg.getCancelAckToken(),
+                    pkg.getArtifactUploadToken());
+            activeAssignments.put(pkg.getAssignmentId(), ctx);
+
+            executionPool.submit(() -> {
+                try {
+                    executionRunner.executeAssignment(pkg, ctx);
+                } finally {
+                    activeAssignments.remove(pkg.getAssignmentId());
+                }
+            });
+        } catch (ControlPlaneException cpe) {
+            if (cpe.isAuthInvalid()) {
+                handleAuthInvalidation("poll rejected (" + cpe.getStatusCode() + ")");
+            } else {
+                log.warn("Polling transient failure: {}", cpe.getMessage());
+            }
+        } catch (Exception e) {
+            log.warn("Polling error: {}", SecretMasker.mask(e.getMessage()));
+        }
+    }
+
+    private boolean isValidAssignmentPackage(ExecutionAssignmentPackage pkg) {
+        return pkg.getAssignmentId() != null && !pkg.getAssignmentId().isBlank()
+                && pkg.getExecutionId() != null && !pkg.getExecutionId().isBlank()
+                && pkg.getProjectId() != null && !pkg.getProjectId().isBlank()
+                && pkg.getClaimGeneration() > 0L
+                && pkg.getTestCase() != null;
+    }
+
+    private void handleAuthInvalidation(String reason) {
+        log.error("Personal Agent authentication invalidated ({}). Stopping new work and cancelling active assignments.", reason);
+        authManager.markAuthInvalidated();
+        for (ActiveAssignmentContext ctx : activeAssignments.values()) {
+            ctx.requestCancellation();
+        }
+    }
+
+    @PreDestroy
+    public void shutdownGracefully() {
+        if (!shuttingDown.compareAndSet(false, true)) {
+            return;
+        }
+        log.info("Shutting down OpenAutomate Local Agent gracefully...");
+        for (ActiveAssignmentContext ctx : activeAssignments.values()) {
+            ctx.requestCancellation();
+        }
+        if (scheduler != null) {
+            scheduler.shutdownNow();
+        }
+        if (executionPool != null) {
+            executionPool.shutdown();
+            try {
+                if (!executionPool.awaitTermination(5, TimeUnit.SECONDS)) {
+                    executionPool.shutdownNow();
+                }
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                executionPool.shutdownNow();
+            }
+        }
+        for (String asgnId : new ArrayList<>(activeAssignments.keySet())) {
+            processTreeManager.terminateAssignmentProcessTree(asgnId);
+        }
+        try {
+            String tok = authManager.getSessionTokenOrNull();
+            if (tok != null && authManager.getWorkerId() != null && !authManager.isAuthInvalidated()) {
+                client.deregister(authManager.getWorkerId(), authManager.getIncarnationId(), tok,
+                        Map.of("workerIncarnationId", authManager.getIncarnationId()));
+            }
+        } catch (Exception e) {
+            log.debug("Graceful deregister skipped/failed: {}", e.getMessage());
+        }
+        instanceLock.release();
+        exitLatch.countDown();
+    }
+
+    public void stopForTest() {
+        shutdownGracefully();
+    }
+
+    private void printStatus() {
+        Optional<AgentIdentityStore.AgentIdentityRecord> recOpt = identityStore.load();
+        if (recOpt.isEmpty()) {
+            log.info("Local Agent status: UNPAIRED (stateDir={})", properties.resolveStateDirectory());
+            return;
+        }
+        AgentIdentityStore.AgentIdentityRecord rec = recOpt.get();
+        boolean hasCred = false;
+        try {
+            hasCred = authManager.getCredentialStore().retrieveCredential(rec.getWorkerId()).isPresent();
+        } catch (Exception ignored) {
+        }
+        log.info("Local Agent status: PAIRED workerId={} serverUrl={} agentName={} store={} credentialPresent={} installedBrowsers={}",
+                rec.getWorkerId(), rec.getServerUrl(), rec.getAgentName(),
+                rec.getCredentialProviderType(), hasCred, browserProvisioningService.detectInstalledEngines());
+    }
+
+    private void printDoctor() {
+        List<BrowserEngine> installed = browserProvisioningService.detectInstalledEngines();
+        boolean lockHeld = instanceLock.isHeldByAnotherProcess();
+        Optional<AgentIdentityStore.AgentIdentityRecord> recOpt = identityStore.load();
+        log.info("OpenAutomate Local Agent Doctor:");
+        log.info("  agentVersion={} protocolVersion={} java={} os={} arch={}",
+                properties.getAgentVersion(),
+                properties.getProtocolVersion(),
+                System.getProperty("java.version"),
+                System.getProperty("os.name"),
+                System.getProperty("os.arch"));
+        log.info("  stateDir={} browsersDir={} installedBrowsers={} anotherInstanceRunning={}",
+                properties.resolveStateDirectory(),
+                browserProvisioningService.resolveBrowsersDirectory(),
+                installed,
+                lockHeld);
+        log.info("  paired={} serverUrl={}",
+                recOpt.isPresent(),
+                recOpt.map(AgentIdentityStore.AgentIdentityRecord::getServerUrl).orElse(properties.getServerUrl()));
+    }
+
+    private String resolvePairToken(ApplicationArguments args) {
+        if (args.containsOption("pair-token") && !args.getOptionValues("pair-token").isEmpty()) {
+            return args.getOptionValues("pair-token").get(0);
+        }
+        if (args.containsOption("token") && !args.getOptionValues("token").isEmpty()) {
+            return args.getOptionValues("token").get(0);
+        }
+        return properties.getPairingToken();
+    }
+}
