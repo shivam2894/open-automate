@@ -67,10 +67,16 @@ else
   echo "INFO: APPLE_SIGNING_IDENTITY not set — building unsigned macOS development package."
 fi
 
-echo "Building macOS .app image..."
+ICON_OPTS=()
+if [[ -f "${REPO_ROOT}/local-agent-gui/build/icon.icns" ]]; then
+  ICON_OPTS+=(--icon "${REPO_ROOT}/local-agent-gui/build/icon.icns")
+fi
+
+echo "Building macOS .app daemon image..."
 "${JAVA_HOME}/bin/jpackage" \
   --type app-image \
   "${COMMON_OPTS[@]}" \
+  ${ICON_OPTS[@]+"${ICON_OPTS[@]}"} \
   ${SIGNING_OPTS[@]+"${SIGNING_OPTS[@]}"} \
   --dest "${WORK_DIR}/macos-app"
 
@@ -84,24 +90,38 @@ if [[ "${IS_SIGNED}" == true ]]; then
 fi
 
 echo "Building macOS .dmg installer..."
-DMG_STAGING="${WORK_DIR}/macos-dmg-out"
-rm -rf "${DMG_STAGING}"
-mkdir -p "${DMG_STAGING}"
-
-"${JAVA_HOME}/bin/jpackage" \
-  --type dmg \
-  "${COMMON_OPTS[@]}" \
-  ${SIGNING_OPTS[@]+"${SIGNING_OPTS[@]}"} \
-  --dest "${DMG_STAGING}"
-
-BUILT_DMG="$(find "${DMG_STAGING}" -maxdepth 1 -name '*.dmg' | head -n 1)"
-if [[ -z "${BUILT_DMG}" ]]; then
-  echo "ERROR: jpackage did not produce a .dmg file" >&2
-  exit 1
-fi
-
 TARGET_DMG="${DIST_DIR}/openautomate-local-agent-${AGENT_VERSION}-macos-${ARCH}.dmg"
-mv -f "${BUILT_DMG}" "${TARGET_DMG}"
+GUI_DIR="${REPO_ROOT}/local-agent-gui"
+
+if [[ "${USE_ELECTRON_BUILDER:-true}" == "true" && -d "${GUI_DIR}/node_modules/electron-builder" ]]; then
+  echo "Packaging native Electron + Java macOS .dmg via electron-builder..."
+  rm -rf "${GUI_DIR}/release"
+  (cd "${GUI_DIR}" && npm run pack:mac)
+  BUILT_DMG="$(find "${GUI_DIR}/release" -maxdepth 1 -name '*.dmg' | head -n 1)"
+  if [[ -z "${BUILT_DMG}" ]]; then
+    echo "ERROR: electron-builder did not produce a .dmg file" >&2
+    exit 1
+  fi
+  mv -f "${BUILT_DMG}" "${TARGET_DMG}"
+else
+  DMG_STAGING="${WORK_DIR}/macos-dmg-out"
+  rm -rf "${DMG_STAGING}"
+  mkdir -p "${DMG_STAGING}"
+
+  "${JAVA_HOME}/bin/jpackage" \
+    --type dmg \
+    "${COMMON_OPTS[@]}" \
+    ${ICON_OPTS[@]+"${ICON_OPTS[@]}"} \
+    ${SIGNING_OPTS[@]+"${SIGNING_OPTS[@]}"} \
+    --dest "${DMG_STAGING}"
+
+  BUILT_DMG="$(find "${DMG_STAGING}" -maxdepth 1 -name '*.dmg' | head -n 1)"
+  if [[ -z "${BUILT_DMG}" ]]; then
+    echo "ERROR: jpackage did not produce a .dmg file" >&2
+    exit 1
+  fi
+  mv -f "${BUILT_DMG}" "${TARGET_DMG}"
+fi
 
 rm -f "${TARGET_DMG}.signed" "${TARGET_DMG}.signing_failed"
 if [[ "${IS_SIGNED}" == true ]]; then

@@ -149,7 +149,10 @@ class LocalAgentUnitTests {
     @Test
     void processTreeManagerTracksAndCleansUpOnlyOwnedAssignmentProcesses() throws Exception {
         ProcessTreeManager ptm = new ProcessTreeManager();
-        Process proc = new ProcessBuilder("sleep", "5").start();
+        boolean isWin = System.getProperty("os.name", "").toLowerCase(java.util.Locale.ROOT).contains("win");
+        Process proc = isWin
+                ? new ProcessBuilder("powershell", "-NoProfile", "-Command", "Start-Sleep 5").start()
+                : new ProcessBuilder("sleep", "5").start();
         try {
             ptm.registerPid("asgn-test-pid", proc.pid());
             assertTrue(proc.isAlive());

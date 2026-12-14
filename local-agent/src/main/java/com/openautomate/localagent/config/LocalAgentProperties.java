@@ -49,6 +49,9 @@ public class LocalAgentProperties {
     private boolean allowLoopback = true;
     private boolean allowPrivateNetworks = true;
 
+    // Local zero-TCP IPC server for Desktop GUI management
+    private boolean ipcEnabled = true;
+
     @PostConstruct
     public void validate() {
         if (serverUrl == null || serverUrl.isBlank()) {
@@ -302,5 +305,13 @@ public class LocalAgentProperties {
 
     public void setAutoInstallBrowsers(boolean autoInstallBrowsers) {
         this.autoInstallBrowsers = autoInstallBrowsers;
+    }
+
+    public boolean isIpcEnabled() {
+        return ipcEnabled;
+    }
+
+    public void setIpcEnabled(boolean ipcEnabled) {
+        this.ipcEnabled = ipcEnabled;
     }
 }

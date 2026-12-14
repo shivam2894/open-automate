@@ -1,0 +1,111 @@
+{
+  "name": "openautomate-local-agent-gui",
+  "version": "1.0.0",
+  "private": true,
+  "description": "OpenAutomate Local Agent Desktop Application",
+  "homepage": "https://github.com/shivam2894/open-automate",
+  "author": "OpenAutomate <support@openautomate.local>",
+  "main": "dist-electron/electron/main.js",
+  "scripts": {
+    "dev:ui": "vite",
+    "build:ui": "vite build",
+    "build:electron": "tsc -p tsconfig.electron.json",
+    "build": "npm run build:ui && npm run build:electron",
+    "typecheck": "tsc --noEmit && tsc -p tsconfig.electron.json --noEmit",
+    "start": "npm run build:electron && electron .",
+    "test": "vitest run",
+    "pack:mac": "npm run build && electron-builder --mac dmg --publish never",
+    "pack:win": "npm run build && electron-builder --win msi --x64 --publish never",
+    "pack:linux": "npm run build && electron-builder --linux deb --x64 --publish never"
+  },
+  "build": {
+    "appId": "com.openautomate.localagent",
+    "productName": "OpenAutomate Local Agent",
+    "directories": {
+      "output": "release",
+      "buildResources": "build"
+    },
+    "files": [
+      "dist/**/*",
+      "dist-electron/**/*",
+      "package.json"
+    ],
+    "mac": {
+      "category": "public.app-category.developer-tools",
+      "icon": "build/icon.icns",
+      "identity": null,
+      "target": [
+        {
+          "target": "dmg"
+        }
+      ],
+      "extraResources": [
+        {
+          "from": "../local-agent/target/packaging/macos-app/OpenAutomate Local Agent.app",
+          "to": "daemon/OpenAutomate Local Agent.app"
+        }
+      ]
+    },
+    "win": {
+      "icon": "build/icon.ico",
+      "target": [
+        {
+          "target": "msi",
+          "arch": ["x64"]
+        }
+      ],
+      "extraResources": [
+        {
+          "from": "../local-agent/target/packaging/windows-app/OpenAutomate Local Agent",
+          "to": "daemon"
+        }
+      ]
+    },
+    "linux": {
+      "category": "Development",
+      "maintainer": "OpenAutomate <support@openautomate.local>",
+      "icon": "build/icon.png",
+      "executableName": "openautomate-local-agent-gui",
+      "desktop": {
+        "entry": {
+          "Name": "OpenAutomate Local Agent",
+          "Comment": "OpenAutomate Personal Local Agent Desktop Application",
+          "StartupWMClass": "OpenAutomate Local Agent"
+        }
+      },
+      "target": [
+        {
+          "target": "deb",
+          "arch": ["x64"]
+        }
+      ],
+      "extraResources": [
+        {
+          "from": "../local-agent/target/packaging/linux-app/openautomate-local-agent",
+          "to": "daemon"
+        }
+      ]
+    }
+  },
+  "dependencies": {
+    "lucide-react": "^0.468.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  },
+  "devDependencies": {
+    "@testing-library/jest-dom": "^6.6.3",
+    "@testing-library/react": "^16.1.0",
+    "@types/node": "^22.10.2",
+    "@types/react": "^18.3.18",
+    "@types/react-dom": "^18.3.5",
+    "@vitejs/plugin-react": "^4.3.4",
+    "autoprefixer": "^10.4.20",
+    "electron": "^33.3.1",
+    "electron-builder": "^26.18.0",
+    "jsdom": "^25.0.1",
+    "postcss": "^8.4.49",
+    "tailwindcss": "^3.4.17",
+    "typescript": "^5.7.2",
+    "vitest": "^2.1.9"
+  }
+}

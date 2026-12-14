@@ -3,6 +3,7 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 LOCAL_AGENT_DIR="$(cd "${SCRIPT_DIR}/../.." && pwd)"
+REPO_ROOT="$(cd "${LOCAL_AGENT_DIR}/.." && pwd)"
 DIST_DIR="${LOCAL_AGENT_DIR}/dist"
 WORK_DIR="${LOCAL_AGENT_DIR}/target/packaging"
 
@@ -27,11 +28,16 @@ fi
 
 mkdir -p "${DIST_DIR}"
 PKG_STAGING="${WORK_DIR}/linux-pkg-out"
-rm -rf "${PKG_STAGING}"
-mkdir -p "${PKG_STAGING}"
+rm -rf "${PKG_STAGING}" "${WORK_DIR}/linux-app"
+mkdir -p "${PKG_STAGING}" "${WORK_DIR}/linux-app"
+
+ICON_OPTS=()
+if [[ -f "${REPO_ROOT}/local-agent-gui/build/icon.png" ]]; then
+  ICON_OPTS+=(--icon "${REPO_ROOT}/local-agent-gui/build/icon.png")
+fi
 
 "${JAVA_HOME}/bin/jpackage" \
-  --type "${PKG_TYPE}" \
+  --type app-image \
   --name "openautomate-local-agent" \
   --app-version "${AGENT_VERSION}" \
   --vendor "OpenAutomate" \
@@ -40,16 +46,42 @@ mkdir -p "${PKG_STAGING}"
   --main-jar "openautomate-local-agent.jar" \
   --main-class "org.springframework.boot.loader.launch.JarLauncher" \
   --runtime-image "${WORK_DIR}/runtime" \
-  --dest "${PKG_STAGING}"
-
-BUILT_PKG="$(find "${PKG_STAGING}" -maxdepth 1 -type f | head -n 1)"
-if [[ -z "${BUILT_PKG}" ]]; then
-  echo "ERROR: jpackage did not produce a Linux package" >&2
-  exit 1
-fi
+  ${ICON_OPTS[@]+"${ICON_OPTS[@]}"} \
+  --dest "${WORK_DIR}/linux-app"
 
 TARGET_PKG="${DIST_DIR}/openautomate-local-agent-${AGENT_VERSION}-linux-${ARCH}.${PKG_TYPE}"
-mv -f "${BUILT_PKG}" "${TARGET_PKG}"
+GUI_DIR="${REPO_ROOT}/local-agent-gui"
+if [[ "${USE_ELECTRON_BUILDER:-true}" == "true" && "${PKG_TYPE}" == "deb" && -d "${GUI_DIR}/node_modules/electron-builder" ]]; then
+  echo "Packaging native Electron + Java Linux .deb via electron-builder..."
+  rm -rf "${GUI_DIR}/release"
+  (cd "${GUI_DIR}" && npm run pack:linux)
+  BUILT_PKG="$(find "${GUI_DIR}/release" -maxdepth 1 -name '*.deb' | head -n 1)"
+  if [[ -z "${BUILT_PKG}" ]]; then
+    echo "ERROR: electron-builder did not produce a .deb package" >&2
+    exit 1
+  fi
+  mv -f "${BUILT_PKG}" "${TARGET_PKG}"
+else
+  "${JAVA_HOME}/bin/jpackage" \
+    --type "${PKG_TYPE}" \
+    --name "openautomate-local-agent" \
+    --app-version "${AGENT_VERSION}" \
+    --vendor "OpenAutomate" \
+    --description "OpenAutomate Personal Local Agent Runtime" \
+    --input "${WORK_DIR}/input" \
+    --main-jar "openautomate-local-agent.jar" \
+    --main-class "org.springframework.boot.loader.launch.JarLauncher" \
+    --runtime-image "${WORK_DIR}/runtime" \
+    ${ICON_OPTS[@]+"${ICON_OPTS[@]}"} \
+    --dest "${PKG_STAGING}"
+
+  BUILT_PKG="$(find "${PKG_STAGING}" -maxdepth 1 -type f | head -n 1)"
+  if [[ -z "${BUILT_PKG}" ]]; then
+    echo "ERROR: jpackage did not produce a Linux package" >&2
+    exit 1
+  fi
+  mv -f "${BUILT_PKG}" "${TARGET_PKG}"
+fi
 rm -f "${TARGET_PKG}.signed" "${TARGET_PKG}.signing_failed" "${TARGET_PKG}.asc"
 
 if [[ -n "${LINUX_GPG_PRIVATE_KEY:-}" ]]; then

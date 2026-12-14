@@ -33,6 +33,15 @@ if (Test-Path $RuntimeDir) { Remove-Item -Recurse -Force $RuntimeDir }
 New-Item -ItemType Directory -Force -Path $InputDir, $DistDir | Out-Null
 Copy-Item $JarPath (Join-Path $InputDir "openautomate-local-agent.jar")
 
+$GuiDir = Join-Path $RepoRoot "local-agent-gui"
+if ((Test-Path (Join-Path $GuiDir "dist")) -and (Test-Path (Join-Path $GuiDir "dist-electron"))) {
+    $GuiOut = Join-Path $InputDir "gui"
+    New-Item -ItemType Directory -Force -Path $GuiOut | Out-Null
+    Copy-Item -Recurse -Force (Join-Path $GuiDir "dist") (Join-Path $GuiOut "dist")
+    Copy-Item -Recurse -Force (Join-Path $GuiDir "dist-electron") (Join-Path $GuiOut "dist-electron")
+    Copy-Item -Force (Join-Path $GuiDir "package.json") (Join-Path $GuiOut "package.json")
+}
+
 $JlinkModules = "java.base,java.compiler,java.desktop,java.instrument,java.management,java.naming,java.net.http,java.prefs,java.scripting,java.sql,jdk.jfr,jdk.unsupported,jdk.crypto.ec,jdk.zipfs"
 & (Join-Path $env:JAVA_HOME "bin\jlink.exe") `
     --add-modules $JlinkModules `
@@ -43,12 +52,19 @@ $JlinkModules = "java.base,java.compiler,java.desktop,java.instrument,java.manag
     --output $RuntimeDir
 
 $MsiOut = Join-Path $WorkDir "windows-msi-out"
+$WinAppOut = Join-Path $WorkDir "windows-app"
 if (Test-Path $MsiOut) { Remove-Item -Recurse -Force $MsiOut }
-New-Item -ItemType Directory -Force -Path $MsiOut | Out-Null
+if (Test-Path $WinAppOut) { Remove-Item -Recurse -Force $WinAppOut }
+New-Item -ItemType Directory -Force -Path $MsiOut, $WinAppOut | Out-Null
 
-# Per-user MSI avoids elevation prompts and keeps %LOCALAPPDATA%\OpenAutomate\LocalAgent per-user
+$IconPath = Join-Path $GuiDir "build\icon.ico"
+$IconOpts = @()
+if (Test-Path $IconPath) {
+    $IconOpts = @("--icon", $IconPath)
+}
+
 & (Join-Path $env:JAVA_HOME "bin\jpackage.exe") `
-    --type msi `
+    --type app-image `
     --name "OpenAutomate Local Agent" `
     --app-version $AgentVersion `
     --vendor "OpenAutomate" `
@@ -57,20 +73,52 @@ New-Item -ItemType Directory -Force -Path $MsiOut | Out-Null
     --main-jar "openautomate-local-agent.jar" `
     --main-class "org.springframework.boot.loader.launch.JarLauncher" `
     --runtime-image $RuntimeDir `
-    --win-per-user-install `
-    --win-dir-chooser `
-    --win-menu `
-    --win-shortcut `
-    --dest $MsiOut
-
-$BuiltMsi = Get-ChildItem -Path $MsiOut -Filter *.msi | Select-Object -First 1
-if (-not $BuiltMsi) {
-    throw "jpackage did not produce a .msi installer"
-}
+    @IconOpts `
+    --dest $WinAppOut
 
 $Arch = if ([Environment]::Is64BitOperatingSystem) { "x86_64" } else { "x86" }
 $TargetMsi = Join-Path $DistDir "openautomate-local-agent-$AgentVersion-windows-$Arch.msi"
-Move-Item -Force $BuiltMsi.FullName $TargetMsi
+
+if ($env:USE_ELECTRON_BUILDER -ne "false" -and (Test-Path (Join-Path $GuiDir "node_modules\electron-builder"))) {
+    Write-Host "Packaging native Electron + Java Windows .msi via electron-builder..."
+    $ReleaseDir = Join-Path $GuiDir "release"
+    if (Test-Path $ReleaseDir) { Remove-Item -Recurse -Force $ReleaseDir }
+    Push-Location $GuiDir
+    try {
+        npm run pack:win
+    } finally {
+        Pop-Location
+    }
+    $BuiltMsi = Get-ChildItem -Path $ReleaseDir -Filter *.msi | Select-Object -First 1
+    if (-not $BuiltMsi) {
+        throw "electron-builder did not produce a .msi installer"
+    }
+    Move-Item -Force $BuiltMsi.FullName $TargetMsi
+} else {
+    # Per-user MSI avoids elevation prompts and keeps %LOCALAPPDATA%\OpenAutomate\LocalAgent per-user
+    & (Join-Path $env:JAVA_HOME "bin\jpackage.exe") `
+        --type msi `
+        --name "OpenAutomate Local Agent" `
+        --app-version $AgentVersion `
+        --vendor "OpenAutomate" `
+        --description "OpenAutomate Personal Local Agent Runtime" `
+        --input $InputDir `
+        --main-jar "openautomate-local-agent.jar" `
+        --main-class "org.springframework.boot.loader.launch.JarLauncher" `
+        --runtime-image $RuntimeDir `
+        @IconOpts `
+        --win-per-user-install `
+        --win-dir-chooser `
+        --win-menu `
+        --win-shortcut `
+        --dest $MsiOut
+
+    $BuiltMsi = Get-ChildItem -Path $MsiOut -Filter *.msi | Select-Object -First 1
+    if (-not $BuiltMsi) {
+        throw "jpackage did not produce a .msi installer"
+    }
+    Move-Item -Force $BuiltMsi.FullName $TargetMsi
+}
 
 $ReleaseChannel = if ($env:RELEASE_CHANNEL) { $env:RELEASE_CHANNEL } else { "DEVELOPMENT" }
 $RequireSigning = ($ReleaseChannel -eq "STABLE") -or ($ReleaseChannel -eq "RELEASE_CANDIDATE" -and $env:ALLOW_UNSIGNED_RC -ne "true")

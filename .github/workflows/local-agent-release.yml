@@ -90,6 +90,19 @@ jobs:
           java-version: ${{ env.JAVA_VERSION }}
           cache: maven
 
+      - name: Setup Node.js & Desktop GUI Dependencies
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+          cache-dependency-path: local-agent-gui/package-lock.json
+
+      - name: Install & Test Desktop GUI
+        run: |
+          npm --prefix local-agent-gui ci
+          npm --prefix local-agent-gui run typecheck
+          npm --prefix local-agent-gui test
+
       - name: Install Playwright Linux System Dependencies
         run: |
           mvn -pl execution-core test-compile exec:java \
@@ -153,6 +166,19 @@ jobs:
           distribution: temurin
           java-version: ${{ env.JAVA_VERSION }}
           cache: maven
+
+      - name: Setup Node.js & Desktop GUI Dependencies
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+          cache-dependency-path: local-agent-gui/package-lock.json
+
+      - name: Install & Test Desktop GUI
+        run: |
+          npm --prefix local-agent-gui ci
+          npm --prefix local-agent-gui run typecheck
+          npm --prefix local-agent-gui test
 
       - name: Stage 3B — Setup macOS Signing & Notarization
         if: matrix.platform == 'macos'
@@ -305,11 +331,15 @@ jobs:
           DEB_FILE=$(find local-agent/dist -maxdepth 1 -name '*.deb' | head -n 1)
           test -n "$DEB_FILE"
           dpkg-deb --info "$DEB_FILE"
-          sudo dpkg -i "$DEB_FILE"
-          /opt/openautomate-local-agent/bin/openautomate-local-agent version
-          /opt/openautomate-local-agent/bin/openautomate-local-agent doctor
-          /opt/openautomate-local-agent/bin/openautomate-local-agent status
-          ./local-agent/packaging/linux/uninstall-linux.sh
+          sudo dpkg -i "$DEB_FILE" || (sudo apt-get update && sudo apt-get install -f -y)
+          test -x "/opt/OpenAutomate Local Agent/openautomate-local-agent-gui"
+          test -f "/usr/share/applications/openautomate-local-agent-gui.desktop"
+          DAEMON_BIN="/opt/OpenAutomate Local Agent/resources/daemon/bin/openautomate-local-agent"
+          test -x "$DAEMON_BIN"
+          "$DAEMON_BIN" version
+          "$DAEMON_BIN" doctor
+          "$DAEMON_BIN" status
+          sudo apt-get remove -y openautomate-local-agent-gui || ./local-agent/packaging/linux/uninstall-linux.sh
 
       - name: Stage 5B — Install Playwright Linux System Dependencies
         if: matrix.platform == 'linux'
@@ -321,7 +351,7 @@ jobs:
       - name: Stage 6 — Browser & Local Agent E2E Verification
         run: |
           mvn -pl execution-core -am install -DskipTests -B
-          mvn -pl local-agent test "-Dtest=BrowserProvisioningAndLockTests,AgentInstanceLockProcessTest,LocalAgentUnitTests,LocalAgentPlaywrightIntegrationTest" -B
+          mvn -pl local-agent test "-Dtest=BrowserProvisioningAndLockTests,AgentInstanceLockProcessTest,LocalAgentUnitTests,LocalIpcServerTest,LocalAgentPlaywrightIntegrationTest" -B
 
       - name: Stage 7 — Release Gate & Checksum Validation
         shell: bash
@@ -380,6 +410,19 @@ jobs:
           distribution: temurin
           java-version: ${{ env.JAVA_VERSION }}
           cache: maven
+
+      - name: Setup Node.js & Desktop GUI Dependencies
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+          cache-dependency-path: local-agent-gui/package-lock.json
+
+      - name: Install & Test Desktop GUI
+        run: |
+          npm --prefix local-agent-gui ci
+          npm --prefix local-agent-gui run typecheck
+          npm --prefix local-agent-gui test
 
       - name: Build & Install Linux Package + Provision Chromium
         run: |

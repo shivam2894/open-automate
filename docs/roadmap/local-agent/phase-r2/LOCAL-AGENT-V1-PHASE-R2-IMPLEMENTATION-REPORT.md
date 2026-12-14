@@ -171,3 +171,21 @@ Implement Phase R2 of [LOCAL-AGENT-V1-RELEASE-READINESS-ASSESSMENT-AND-PLAN.md](
 
 ### 5. Updated Final Disposition
 **`PASS WITH QUALIFICATIONS`** — Both material Stage 8 defects are corrected and verified locally; ready for separate commit/push authorization.
+
+---
+
+## Remote Full CI Verification Evidence (Run 49222155335)
+
+After commit and push of Phase R2 (`85f2ed52ea9059044357cf8ccd61995e1f20a6c0`), a controlled manual `workflow_dispatch` execution was completed on GitHub Actions:
+
+- **Run ID:** `49222155335`
+- **Commit:** `85f2ed52ea9059044357cf8ccd61995e1f20a6c0` (`local_agent`)
+- **Trigger:** `workflow_dispatch` (`verification_mode=full`, `release_channel=DEVELOPMENT`, `publish_release=false`)
+- **Total Duration:** `11m 22s`
+- **Stage 1–3 (`source-and-core-validation`):** **PASS** (`execution-core` 537/537, `local-agent` 13/13, `backend` `LocalAgentDownloadControllerTest` + `ExecutionTargetResolverTest` 12/12, frontend Phase 5/6 Vitest 2 files / 7 tests)
+- **Stage 4–7 (`native-matrix`):** **PASS** across all four native targets (`linux`, `windows`, `macos-x86_64`, `macos-arm64`), each passing 18/18 Local Agent packaging/smoke checks
+- **Stage 6B (`real-backend-e2e-gate`):** **PASS** (1/1 `LocalAgentRealBackendE2EIT`)
+- **Stage 8 (`release-publish`):** **SKIPPED** intentionally (`publish_release=false`, `DEVELOPMENT` channel)
+- **Releases & Tags:** `0` GitHub Releases created, `0` Git tags created
+
+**Post-CI Disposition:** **`PASS WITH QUALIFICATIONS`** — Full four-platform `DEVELOPMENT` CI and real-backend E2E gate verified remotely; production `STABLE` signing secrets (`APPLE_SIGNING_IDENTITY`, `APPLE_NOTARY_PROFILE`, `WINDOWS_CERT_THUMBPRINT`, `LINUX_GPG_PRIVATE_KEY`) remain unconfigured for unsigned CI runs.

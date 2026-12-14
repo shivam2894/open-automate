@@ -131,19 +131,122 @@ export async function fetchLocalAgentDownloadManifest(): Promise<LocalAgentDownl
   return handleResponse<LocalAgentDownloadManifest>(response);
 }
 
-export function detectUserPlatform(): { os: 'macos' | 'windows' | 'linux' | 'unknown'; label: string } {
+export type LocalAgentPlatformFilter =
+  | 'all'
+  | 'macos-arm64'
+  | 'macos-x86_64'
+  | 'windows-x86_64'
+  | 'linux-x86_64';
+
+export interface DetectedUserPlatform {
+  os: 'macos' | 'windows' | 'linux' | 'unknown';
+  label: string;
+  arch?: 'x86_64' | 'arm64' | 'unknown';
+  archReliable?: boolean;
+}
+
+export const LOCAL_AGENT_PLATFORM_OPTIONS: Array<{
+  id: LocalAgentPlatformFilter;
+  label: string;
+  os?: 'macos' | 'windows' | 'linux';
+  arch?: 'arm64' | 'x86_64';
+}> = [
+  { id: 'all', label: 'All Platforms' },
+  { id: 'macos-arm64', label: 'macOS (Apple Silicon)', os: 'macos', arch: 'arm64' },
+  { id: 'macos-x86_64', label: 'macOS (Intel)', os: 'macos', arch: 'x86_64' },
+  { id: 'windows-x86_64', label: 'Windows (64-bit)', os: 'windows', arch: 'x86_64' },
+  { id: 'linux-x86_64', label: 'Linux (64-bit .deb)', os: 'linux', arch: 'x86_64' },
+];
+
+export function detectUserPlatform(): DetectedUserPlatform {
   if (typeof navigator === 'undefined') {
-    return { os: 'unknown', label: 'Unknown OS' };
+    return { os: 'unknown', label: 'Unknown OS', arch: 'unknown', archReliable: false };
   }
   const ua = `${navigator.platform || ''} ${navigator.userAgent || ''}`.toLowerCase();
   if (ua.includes('mac')) {
-    return { os: 'macos', label: 'macOS' };
+    return { os: 'macos', label: 'macOS', arch: 'unknown', archReliable: false };
   }
   if (ua.includes('win')) {
-    return { os: 'windows', label: 'Windows' };
+    const isX64 = ua.includes('win64') || ua.includes('x86_64') || ua.includes('wow64');
+    return {
+      os: 'windows',
+      label: 'Windows',
+      arch: isX64 ? 'x86_64' : 'unknown',
+      archReliable: isX64,
+    };
   }
   if (ua.includes('linux')) {
-    return { os: 'linux', label: 'Linux' };
+    const isArm = ua.includes('aarch64') || ua.includes('arm64');
+    const isX64 = ua.includes('x86_64') || ua.includes('amd64');
+    return {
+      os: 'linux',
+      label: 'Linux',
+      arch: isArm ? 'arm64' : isX64 ? 'x86_64' : 'unknown',
+      archReliable: isArm || isX64,
+    };
   }
-  return { os: 'unknown', label: 'Unknown OS' };
+  return { os: 'unknown', label: 'Unknown OS', arch: 'unknown', archReliable: false };
+}
+
+export async function detectHighEntropyArchitecture(): Promise<'arm64' | 'x86_64' | 'unknown'> {
+  if (typeof navigator === 'undefined') {
+    return 'unknown';
+  }
+  const nav = navigator as Navigator & {
+    userAgentData?: { getHighEntropyValues?: (hints: string[]) => Promise<{ architecture?: string }> };
+  };
+  try {
+    const data = await nav.userAgentData?.getHighEntropyValues?.(['architecture']);
+    const arch = (data?.architecture || '').toLowerCase();
+    if (arch === 'arm' || arch === 'arm64') return 'arm64';
+    if (arch === 'x86' || arch === 'x86_64') return 'x86_64';
+  } catch {
+    // High-entropy client hints unavailable
+  }
+  return 'unknown';
+}
+
+export function getPlatformDisplayLabel(os: string, arch?: string): string {
+  const normalizedOs = os.toLowerCase();
+  const normalizedArch = (arch || '').toLowerCase();
+  if (normalizedOs === 'macos') {
+    if (normalizedArch === 'arm64' || normalizedArch === 'aarch64') {
+      return 'macOS (Apple Silicon / ARM64)';
+    }
+    if (normalizedArch === 'x86_64' || normalizedArch === 'amd64') {
+      return 'macOS (Intel / x86_64)';
+    }
+    return 'macOS';
+  }
+  if (normalizedOs === 'windows') {
+    return 'Windows (x86_64)';
+  }
+  if (normalizedOs === 'linux') {
+    return 'Linux (x86_64 .deb)';
+  }
+  return `${os}${arch ? ` (${arch})` : ''}`;
+}
+
+export function matchesPlatformFilter(
+  artifact: Pick<LocalAgentDownloadArtifact, 'os' | 'arch'>,
+  filter: LocalAgentPlatformFilter
+): boolean {
+  if (filter === 'all') {
+    return true;
+  }
+  const option = LOCAL_AGENT_PLATFORM_OPTIONS.find((item) => item.id === filter);
+  if (!option || !option.os) {
+    return true;
+  }
+  if (artifact.os.toLowerCase() !== option.os) {
+    return false;
+  }
+  if (!option.arch) {
+    return true;
+  }
+  const artifactArch = artifact.arch.toLowerCase();
+  if (option.arch === 'arm64') {
+    return artifactArch === 'arm64' || artifactArch === 'aarch64';
+  }
+  return artifactArch === 'x86_64' || artifactArch === 'amd64';
 }

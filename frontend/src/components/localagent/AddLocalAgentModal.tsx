@@ -11,7 +11,36 @@ import {
   AlertTriangle,
 } from 'lucide-react';
 import { LocalAgentSummary, PairingTokenResponse } from '../../types';
-import { createPairingToken, fetchLocalAgents } from '../../api/localAgents';
+import { createPairingToken, detectUserPlatform, fetchLocalAgents } from '../../api/localAgents';
+
+type PairingRuntimeMode = 'installed-macos' | 'installed-windows' | 'installed-linux' | 'jar';
+
+const RUNTIME_MODES: Array<{ id: PairingRuntimeMode; label: string; prefix: string; startCmd: string }> = [
+  {
+    id: 'installed-macos',
+    label: 'macOS App',
+    prefix: '"/Applications/OpenAutomate Local Agent.app/Contents/MacOS/OpenAutomate Local Agent"',
+    startCmd: '"/Applications/OpenAutomate Local Agent.app/Contents/MacOS/OpenAutomate Local Agent" start',
+  },
+  {
+    id: 'installed-windows',
+    label: 'Windows App',
+    prefix: '"%LOCALAPPDATA%\\OpenAutomate Local Agent\\OpenAutomate Local Agent.exe"',
+    startCmd: '"%LOCALAPPDATA%\\OpenAutomate Local Agent\\OpenAutomate Local Agent.exe" start',
+  },
+  {
+    id: 'installed-linux',
+    label: 'Linux App',
+    prefix: '/opt/openautomate-local-agent/bin/openautomate-local-agent',
+    startCmd: '/opt/openautomate-local-agent/bin/openautomate-local-agent start',
+  },
+  {
+    id: 'jar',
+    label: 'Standalone JAR (Java 21+)',
+    prefix: 'java -jar openautomate-local-agent.jar',
+    startCmd: 'java -jar openautomate-local-agent.jar',
+  },
+];
 
 interface AddLocalAgentModalProps {
   isOpen: boolean;
@@ -34,6 +63,14 @@ export const AddLocalAgentModal: React.FC<AddLocalAgentModalProps> = ({
   const [copiedCommand, setCopiedCommand] = useState(false);
   const [remainingSeconds, setRemainingSeconds] = useState<number>(0);
   const [pairedAgent, setPairedAgent] = useState<LocalAgentSummary | null>(null);
+  const detectedPlatform = detectUserPlatform();
+  const [runtimeMode, setRuntimeMode] = useState<PairingRuntimeMode>(
+    detectedPlatform.os === 'windows'
+      ? 'installed-windows'
+      : detectedPlatform.os === 'linux'
+        ? 'installed-linux'
+        : 'installed-macos'
+  );
 
   const serverOrigin =
     typeof window !== 'undefined' && window.location?.origin
@@ -99,8 +136,9 @@ export const AddLocalAgentModal: React.FC<AddLocalAgentModalProps> = ({
 
   if (!isOpen) return null;
 
+  const selectedRuntime = RUNTIME_MODES.find((m) => m.id === runtimeMode) ?? RUNTIME_MODES[0];
   const cliCommand = tokenData
-    ? `java -jar openautomate-local-agent.jar pair --token=${tokenData.pairingCode} --server=${serverOrigin}`
+    ? `${selectedRuntime.prefix} pair --token=${tokenData.pairingCode} --server=${serverOrigin}`
     : '';
 
   const copyText = async (value: string, kind: 'token' | 'cmd') => {
@@ -190,9 +228,9 @@ export const AddLocalAgentModal: React.FC<AddLocalAgentModalProps> = ({
                 Computer Paired Successfully
               </div>
               <p className="text-xs text-slate-300">
-                <span className="font-semibold text-white">{pairedAgent.displayName}</span> is now connected to your account. Start the agent daemon with{' '}
-                <code className="px-1.5 py-0.5 rounded bg-slate-950 text-sky-300">
-                  java -jar openautomate-local-agent.jar
+                <span className="font-semibold text-white">{pairedAgent.displayName}</span> is now connected to your account. Start the agent with{' '}
+                <code className="px-1.5 py-0.5 rounded bg-slate-950 text-sky-300 break-all">
+                  {selectedRuntime.startCmd}
                 </code>{' '}
                 if it is not already running.
               </p>
@@ -244,10 +282,10 @@ export const AddLocalAgentModal: React.FC<AddLocalAgentModalProps> = ({
               )}
 
               <div className="space-y-2">
-                <div className="flex items-center justify-between text-xs">
+                <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                   <span className="font-semibold text-slate-300 flex items-center gap-1.5">
                     <Terminal className="w-3.5 h-3.5 text-sky-400" />
-                    Run this command on your computer (Java 21+)
+                    Run this command on your computer
                   </span>
                   <button
                     type="button"
@@ -258,6 +296,23 @@ export const AddLocalAgentModal: React.FC<AddLocalAgentModalProps> = ({
                     {copiedCommand ? 'Copied command' : 'Copy command'}
                   </button>
                 </div>
+                <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Select Local Agent runtime">
+                  {RUNTIME_MODES.map((mode) => (
+                    <button
+                      key={mode.id}
+                      type="button"
+                      aria-pressed={runtimeMode === mode.id}
+                      onClick={() => setRuntimeMode(mode.id)}
+                      className={`px-2 py-1 rounded-lg text-[11px] font-medium border transition-colors ${
+                        runtimeMode === mode.id
+                          ? 'bg-sky-500/20 text-sky-200 border-sky-500/50'
+                          : 'bg-slate-950 text-slate-400 border-slate-800 hover:text-slate-200'
+                      }`}
+                    >
+                      {mode.label}
+                    </button>
+                  ))}
+                </div>
                 <pre className="p-3 rounded-xl bg-slate-950 border border-slate-800 text-[11px] font-mono text-slate-300 whitespace-pre-wrap break-all">
                   {cliCommand}
                 </pre>
@@ -266,8 +321,8 @@ export const AddLocalAgentModal: React.FC<AddLocalAgentModalProps> = ({
               <div className="text-[11px] text-slate-400 space-y-1 bg-slate-800/40 rounded-xl p-3 border border-slate-800">
                 <p className="font-medium text-slate-300">Waiting for your computer to register...</p>
                 <p>
-                  If your computer does not appear after running the command, verify Java 21 is active, outbound HTTPS/HTTP access to{' '}
-                  <span className="font-mono text-slate-300">{serverOrigin}</span> works, and the token has not expired.
+                  If your computer does not appear after running the command, verify outbound HTTPS/HTTP access to{' '}
+                  <span className="font-mono text-slate-300">{serverOrigin}</span> works, the token has not expired, and (if using the Standalone JAR) Java 21+ is active.
                 </p>
               </div>
             </>

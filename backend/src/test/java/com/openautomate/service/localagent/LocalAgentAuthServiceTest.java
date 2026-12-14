@@ -80,7 +80,7 @@ class LocalAgentAuthServiceTest {
         req.setWorkerId("pc-1");
         req.setWorkerIncarnationId("inc-1");
         req.setAgentVersion("1.0.0");
-        req.setProtocolVersion("1");
+        req.setProtocolVersion("1.0");
         req.setOs("macOS");
         req.setArch("x86_64");
 
@@ -130,7 +130,7 @@ class LocalAgentAuthServiceTest {
         req.setWorkerId("pc-1");
         req.setWorkerIncarnationId("inc-new");
         req.setAgentVersion("1.0.0");
-        req.setProtocolVersion("1");
+        req.setProtocolVersion("1.0");
         req.setOs("macOS");
         req.setArch("x64");
 

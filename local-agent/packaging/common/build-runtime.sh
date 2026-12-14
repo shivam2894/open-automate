@@ -34,6 +34,23 @@ rm -rf "${INPUT_DIR}" "${RUNTIME_DIR}"
 mkdir -p "${INPUT_DIR}"
 cp "${JAR_PATH}" "${INPUT_DIR}/openautomate-local-agent.jar"
 
+GUI_DIR="${REPO_ROOT}/local-agent-gui"
+if [[ -d "${GUI_DIR}" && -f "${GUI_DIR}/package.json" ]]; then
+  if [[ ! -d "${GUI_DIR}/dist" || ! -d "${GUI_DIR}/dist-electron" ]]; then
+    if command -v npm >/dev/null 2>&1 && [[ -d "${GUI_DIR}/node_modules" ]]; then
+      echo "Building local-agent-gui assets..."
+      (cd "${GUI_DIR}" && npm run build)
+    fi
+  fi
+  if [[ -d "${GUI_DIR}/dist" && -d "${GUI_DIR}/dist-electron" ]]; then
+    mkdir -p "${INPUT_DIR}/gui"
+    cp -R "${GUI_DIR}/dist" "${INPUT_DIR}/gui/dist"
+    cp -R "${GUI_DIR}/dist-electron" "${INPUT_DIR}/gui/dist-electron"
+    cp "${GUI_DIR}/package.json" "${INPUT_DIR}/gui/package.json"
+    echo "Bundled local-agent-gui assets into ${INPUT_DIR}/gui"
+  fi
+fi
+
 # Modules verified via jdeps against openautomate-local-agent.jar + jdk.crypto.ec for HTTPS TLS + jdk.zipfs
 JLINK_MODULES="java.base,java.compiler,java.desktop,java.instrument,java.management,java.naming,java.net.http,java.prefs,java.scripting,java.sql,jdk.jfr,jdk.unsupported,jdk.crypto.ec,jdk.zipfs"
 

@@ -58,13 +58,15 @@ export const SystemOverviewSection: React.FC<SystemOverviewSectionProps> = ({
             </h2>
             <p className={ds.typography.bodyMuted}>
               OpenAutomate is a self-hosted browser automation platform. Its repository comprises{' '}
-              <strong className="text-foreground">three Maven reactor modules</strong> (
+              <strong className="text-foreground">four Maven reactor modules</strong> (
               <code className={ds.typography.codeSnippet}>execution-core</code>,{' '}
               <code className={ds.typography.codeSnippet}>backend</code>,{' '}
-              <code className={ds.typography.codeSnippet}>worker</code>) and{' '}
-              <strong className="text-foreground">two npm/Vite projects</strong> (
+              <code className={ds.typography.codeSnippet}>worker</code>,{' '}
+              <code className={ds.typography.codeSnippet}>local-agent</code>) and{' '}
+              <strong className="text-foreground">three npm/Vite projects</strong> (
               <code className={ds.typography.codeSnippet}>frontend</code>,{' '}
-              <code className={ds.typography.codeSnippet}>extension</code>).
+              <code className={ds.typography.codeSnippet}>extension</code>,{' '}
+              <code className={ds.typography.codeSnippet}>local-agent-gui</code>).
             </p>
           </div>
 

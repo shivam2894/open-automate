@@ -3,11 +3,14 @@ package com.openautomate.localagent;
 import com.openautomate.dto.grid.ExecutionAssignmentPackage;
 import com.openautomate.localagent.config.AgentIdentityStore;
 import com.openautomate.localagent.config.AgentInstanceLock;
+import com.openautomate.localagent.config.AgentSettingsStore;
 import com.openautomate.localagent.config.LocalAgentProperties;
 import com.openautomate.localagent.execution.ActiveAssignmentContext;
 import com.openautomate.localagent.execution.BrowserProvisioningService;
 import com.openautomate.localagent.execution.LocalExecutionRunner;
 import com.openautomate.localagent.execution.ProcessTreeManager;
+import com.openautomate.localagent.ipc.AgentRuntimeTelemetry;
+import com.openautomate.localagent.ipc.LocalIpcServer;
 import com.openautomate.localagent.net.ControlPlaneException;
 import com.openautomate.localagent.net.LocalAgentControlPlaneClient;
 import com.openautomate.localagent.security.LocalAgentAuthSessionManager;
@@ -20,6 +23,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.stereotype.Component;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 
 import java.util.*;
 import java.util.concurrent.*;
@@ -47,14 +52,19 @@ public class LocalAgentLifecycleManager implements ApplicationRunner {
     private final ProcessTreeManager processTreeManager;
     private final BrowserProvisioningService browserProvisioningService;
     private final AgentInstanceLock instanceLock;
+    private final AgentSettingsStore settingsStore;
+    private final AgentRuntimeTelemetry telemetry;
+    private final ObjectMapper objectMapper;
 
     private final ConcurrentHashMap<String, ActiveAssignmentContext> activeAssignments = new ConcurrentHashMap<>();
     private final Set<String> seenAssignmentIds = ConcurrentHashMap.newKeySet();
     private final AtomicBoolean shuttingDown = new AtomicBoolean(false);
+    private final AtomicBoolean daemonLoopRunning = new AtomicBoolean(false);
     private final CountDownLatch exitLatch = new CountDownLatch(1);
 
     private ScheduledExecutorService scheduler;
     private ExecutorService executionPool;
+    private LocalIpcServer ipcServer;
 
     public LocalAgentLifecycleManager(
             LocalAgentProperties properties,
@@ -67,7 +77,6 @@ public class LocalAgentLifecycleManager implements ApplicationRunner {
                 new BrowserProvisioningService(properties), new AgentInstanceLock(properties));
     }
 
-    @Autowired
     public LocalAgentLifecycleManager(
             LocalAgentProperties properties,
             AgentIdentityStore identityStore,
@@ -77,6 +86,26 @@ public class LocalAgentLifecycleManager implements ApplicationRunner {
             ProcessTreeManager processTreeManager,
             BrowserProvisioningService browserProvisioningService,
             AgentInstanceLock instanceLock) {
+        this(properties, identityStore, authManager, client, executionRunner, processTreeManager,
+                browserProvisioningService, instanceLock,
+                new AgentSettingsStore(properties, JsonMapper.builder().build()),
+                new AgentRuntimeTelemetry(),
+                JsonMapper.builder().build());
+    }
+
+    @Autowired
+    public LocalAgentLifecycleManager(
+            LocalAgentProperties properties,
+            AgentIdentityStore identityStore,
+            LocalAgentAuthSessionManager authManager,
+            LocalAgentControlPlaneClient client,
+            LocalExecutionRunner executionRunner,
+            ProcessTreeManager processTreeManager,
+            BrowserProvisioningService browserProvisioningService,
+            AgentInstanceLock instanceLock,
+            AgentSettingsStore settingsStore,
+            AgentRuntimeTelemetry telemetry,
+            ObjectMapper objectMapper) {
         this.properties = properties;
         this.identityStore = identityStore;
         this.authManager = authManager;
@@ -85,6 +114,9 @@ public class LocalAgentLifecycleManager implements ApplicationRunner {
         this.processTreeManager = processTreeManager;
         this.browserProvisioningService = browserProvisioningService;
         this.instanceLock = instanceLock;
+        this.settingsStore = settingsStore;
+        this.telemetry = telemetry;
+        this.objectMapper = objectMapper;
     }
 
     @Override
@@ -116,6 +148,11 @@ public class LocalAgentLifecycleManager implements ApplicationRunner {
         }
         if ("unpair".equals(command)) {
             authManager.unpair();
+            telemetry.setConnectionState(AgentRuntimeTelemetry.ConnectionState.UNPAIRED);
+            return;
+        }
+        if ("standby".equals(command)) {
+            startStandbyLoop();
             return;
         }
 
@@ -135,16 +172,47 @@ public class LocalAgentLifecycleManager implements ApplicationRunner {
         startRuntimeLoop();
     }
 
+    public void startStandbyLoop() {
+        instanceLock.acquire();
+        try {
+            applySavedSettingsIfUnconfigured();
+            telemetry.setConnectionState(identityStore.load().isPresent()
+                    ? AgentRuntimeTelemetry.ConnectionState.STANDBY
+                    : AgentRuntimeTelemetry.ConnectionState.UNPAIRED);
+            startIpcServerIfEnabled();
+            log.info("OpenAutomate Local Agent running in GUI standby mode (paired={}).", identityStore.load().isPresent());
+            exitLatch.await();
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        } finally {
+            shutdownGracefully();
+        }
+    }
+
     public void startRuntimeLoop() {
         instanceLock.acquire();
         try {
+            applySavedSettingsIfUnconfigured();
+            startIpcServerIfEnabled();
             browserProvisioningService.ensureDefaultBrowserReady();
+            telemetry.setConnectionState(AgentRuntimeTelemetry.ConnectionState.CONNECTING);
             authManager.establishSession();
+            startSchedulerAndPool();
+            exitLatch.await();
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
         } catch (RuntimeException e) {
+            telemetry.addRecentError("startup", e.getMessage());
+            stopIpcServer();
             instanceLock.release();
             throw e;
         }
+    }
 
+    private synchronized void startSchedulerAndPool() {
+        if (!daemonLoopRunning.compareAndSet(false, true)) {
+            return;
+        }
         this.scheduler = Executors.newScheduledThreadPool(3, r -> {
             Thread t = new Thread(r, "local-agent-sched");
             t.setDaemon(true);
@@ -157,18 +225,74 @@ public class LocalAgentLifecycleManager implements ApplicationRunner {
         });
 
         long hbSeconds = properties.getHeartbeatIntervalSeconds(); // frozen 15s
-        scheduler.scheduleAtFixedRate(this::sendAgentHeartbeatSafe, hbSeconds, hbSeconds, TimeUnit.SECONDS);
+        scheduler.scheduleAtFixedRate(this::sendAgentHeartbeatSafe, 0L, hbSeconds, TimeUnit.SECONDS);
         scheduler.scheduleAtFixedRate(this::renewActiveAssignmentLeasesSafe, hbSeconds, hbSeconds, TimeUnit.SECONDS);
         scheduler.scheduleWithFixedDelay(this::pollOnceSafe, 200L, properties.getPollIntervalMs(), TimeUnit.MILLISECONDS);
 
         log.info("OpenAutomate Local Agent started (workerId={}, incarnationId={}, serverUrl={}, maxConcurrency={})",
                 authManager.getWorkerId(), authManager.getIncarnationId(),
                 properties.getServerUrl(), properties.getMaxConcurrency());
+    }
 
+    private void applySavedSettingsIfUnconfigured() {
         try {
-            exitLatch.await();
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
+            AgentSettingsStore.AgentSettings saved = settingsStore.load();
+            if (saved.getServerUrl() != null && !saved.getServerUrl().isBlank()
+                    && "http://localhost:8080".equals(properties.getServerUrl())) {
+                properties.setServerUrl(saved.getServerUrl());
+            }
+            if ((properties.getAgentName() == null || properties.getAgentName().isBlank())
+                    && saved.getAgentName() != null && !saved.getAgentName().isBlank()) {
+                properties.setAgentName(saved.getAgentName());
+            }
+        } catch (Exception e) {
+            log.debug("Could not load saved agent settings: {}", e.getMessage());
+        }
+    }
+
+    private void startIpcServerIfEnabled() {
+        if (!properties.isIpcEnabled() || ipcServer != null) {
+            return;
+        }
+        ipcServer = new LocalIpcServer(
+                properties,
+                identityStore,
+                settingsStore,
+                instanceLock,
+                browserProvisioningService,
+                authManager,
+                telemetry,
+                objectMapper,
+                new LocalIpcServer.LifecycleDelegate() {
+                    @Override
+                    public boolean isDaemonLoopRunning() {
+                        return daemonLoopRunning.get();
+                    }
+
+                    @Override
+                    public int getActiveAssignmentsCount() {
+                        return activeAssignments.size();
+                    }
+
+                    @Override
+                    public void startRuntimeAfterPairing() {
+                        telemetry.setConnectionState(AgentRuntimeTelemetry.ConnectionState.CONNECTING);
+                        authManager.establishSession();
+                        startSchedulerAndPool();
+                    }
+
+                    @Override
+                    public void requestStop() {
+                        shutdownGracefully();
+                    }
+                });
+        ipcServer.start();
+    }
+
+    private void stopIpcServer() {
+        if (ipcServer != null) {
+            ipcServer.stop();
+            ipcServer = null;
         }
     }
 
@@ -187,13 +311,17 @@ public class LocalAgentLifecycleManager implements ApplicationRunner {
             Map<String, Object> resp = client.heartbeat(
                     authManager.getWorkerId(), authManager.getIncarnationId(), tok, body);
             authManager.validateKeysetFromMap(resp);
+            telemetry.recordHeartbeatSuccess();
         } catch (ControlPlaneException cpe) {
             if (cpe.isAuthInvalid()) {
+                telemetry.recordHeartbeatFailure(cpe.getMessage(), true);
                 handleAuthInvalidation("agent heartbeat rejected (" + cpe.getStatusCode() + ")");
             } else {
+                telemetry.recordHeartbeatFailure(cpe.getMessage(), false);
                 log.warn("Agent heartbeat transient error: {}", cpe.getMessage());
             }
         } catch (Exception e) {
+            telemetry.recordHeartbeatFailure(e.getMessage(), false);
             log.warn("Agent heartbeat failed: {}", SecretMasker.mask(e.getMessage()));
         }
     }
@@ -306,6 +434,7 @@ public class LocalAgentLifecycleManager implements ApplicationRunner {
 
     private void handleAuthInvalidation(String reason) {
         log.error("Personal Agent authentication invalidated ({}). Stopping new work and cancelling active assignments.", reason);
+        telemetry.recordHeartbeatFailure(reason, true);
         authManager.markAuthInvalidated();
         for (ActiveAssignmentContext ctx : activeAssignments.values()) {
             ctx.requestCancellation();
@@ -317,7 +446,9 @@ public class LocalAgentLifecycleManager implements ApplicationRunner {
         if (!shuttingDown.compareAndSet(false, true)) {
             return;
         }
+        daemonLoopRunning.set(false);
         log.info("Shutting down OpenAutomate Local Agent gracefully...");
+        stopIpcServer();
         for (ActiveAssignmentContext ctx : activeAssignments.values()) {
             ctx.requestCancellation();
         }

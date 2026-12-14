@@ -623,4 +623,45 @@ export const SECTION_PLAIN_LANGUAGE_GUIDES: Readonly<
     ],
     keyTermIds: ['term-react-hooks-context', 'term-websocket-stomp', 'term-api-rest'],
   },
+  'local-agent': {
+    sectionTabId: 'local-agent',
+    title: 'Local Agent, Desktop GUI & Zero-TCP Local IPC',
+    plainSummary:
+      'Local Agent V1 lets users run Playwright browser tests on their own workstation ("My Local PC") using a bundled Java 21 Spring Boot daemon managed by an Electron + React Desktop GUI or the CLI over owner-only local IPC.',
+    whyItExists:
+      'Tests against localhost, internal corporate apps, or VPN-gated environments cannot be reached by shared server Grid containers. Running a user-owned Personal Agent locally solves private-network execution without opening inbound ports.',
+    whenUsed:
+      'Whenever a user downloads and installs the desktop app, pairs their computer with a one-time oap_... token, manages Playwright browsers, or runs a Test Case or Test Suite targeting My Local PC.',
+    howItWorksSteps: [
+      'The Electron main process (local-agent-gui/electron/main.ts) communicates with the bundled Java 21 daemon over Unix domain sockets (0600, macOS/Linux) or Win32 Named Pipes (SDDL O:BAG:DUD:(A;;FA;;;OW), Windows) authenticated by a per-session 256-bit ipc.token.',
+      'The daemon redeems a single-use pairing token via outbound HTTPS POST /api/v1/local-agents/register and stores the long-lived oat_pa_... credential in macOS Keychain, Windows Credential Manager, or Linux Secret Service.',
+      'For PERSONAL_AGENT runs, the Control Plane enqueues scoped assignments in execution_dispatch_queue; the daemon polls via outbound HTTPS with zero direct PostgreSQL, Redis, or RabbitMQ access.',
+      'Closing the Electron window leaves an active daemon running; both the GUI and CLI attach to the same daemon guarded by AgentInstanceLock on <stateDir>/agent.lock.',
+    ],
+    implementationNotes: [
+      'Backend Control Plane: LocalAgentController, LocalAgentRuntimeController, LocalAgentDownloadController, LocalAgentAuthService, PersonalAgentLifecycleService.',
+      'Database: Flyway V4__personal_agent_support.sql and V5__personal_agent_concurrent_indexes.sql (Control Plane only).',
+      'Local Agent daemon: local-agent/src/main/java/com/openautomate/localagent/ (LocalIpcServer, WindowsNamedPipeIpcTransport, AgentInstanceLock).',
+      'Desktop GUI: local-agent-gui/ (contextIsolation: true, nodeIntegration: false, sandbox: true, contextBridge window.openAutomateDesktop).',
+    ],
+    failureAndRecovery:
+      'If the Local Agent disconnects mid-execution, claimGeneration fencing and 120-second lease recovery in PersonalAgentRecoveryService transition abandoned assignments safely; duplicate daemon launches fail via FileChannel.tryLock().',
+    howToModify:
+      'Keep Control Plane APIs in backend/, daemon/IPC in local-agent/, desktop shell in local-agent-gui/, and web download/management UI in frontend/ without bypassing zero-TCP or Revision 2.6 boundaries.',
+    migratedDocInsights: [
+      {
+        title: 'GUI and CLI Share One Java Daemon',
+        detail:
+          'The Electron GUI and CLI commands (standby, pair, status, doctor, unpair) are two interfaces to the exact same Java 21 daemon process and <stateDir>/agent.lock.',
+        evidenceStatus: 'VERIFIED',
+      },
+      {
+        title: 'Unsigned Website Distribution Integrity',
+        detail:
+          'Initial website installers (.dmg, .msi, .deb) are distributed unsigned per Phase R5; SHA-256 checksums verify download integrity, not publisher identity.',
+        evidenceStatus: 'VERIFIED',
+      },
+    ],
+    keyTermIds: ['term-control-vs-execution-plane', 'term-api-rest'],
+  },
 };
