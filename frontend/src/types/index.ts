@@ -692,6 +692,7 @@ export interface ExecutionResult {
   testCaseName: string;
   status: ExecutionStatus;
   browser?: BrowserEngine;
+  headless?: boolean;
   startTime?: string;
   endTime?: string;
   durationMs: number;

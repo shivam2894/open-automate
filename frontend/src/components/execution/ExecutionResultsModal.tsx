@@ -1071,7 +1071,7 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
                 <div className="truncate">
                   <span className="text-[10px] font-medium text-slate-400 uppercase tracking-wider block">Engine</span>
                   <span className="text-xs font-semibold text-slate-200 truncate block">
-                    Playwright {formatBrowserEngineName(execution?.browser)} (Headless)
+                    Playwright {formatBrowserEngineName(execution?.browser)} ({execution?.headless === false ? 'Headed' : 'Headless'})
                   </span>
                 </div>
               </div>

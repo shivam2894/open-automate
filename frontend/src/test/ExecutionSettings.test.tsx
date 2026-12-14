@@ -43,6 +43,7 @@ describe('ExecutionSettings', () => {
         distributed: false,
         recordVideo: true,
         captureConsoleLogs: true,
+        slowMoMs: 500,
       };
       saveExecutionSettings(custom);
       const loaded = loadExecutionSettings();

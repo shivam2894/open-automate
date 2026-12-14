@@ -71,7 +71,7 @@ export const TestCaseListSection: React.FC<TestCaseListSectionProps> = ({ projec
     setExecutionErrorMessage(null);
     try {
       const active = customSettings || executionSettings;
-      const payload = toExecutionRequestPayload(active, { headless: true });
+      const payload = toExecutionRequestPayload(active);
       const res = await api.startExecution(projectId, tc.id, payload);
       setActiveExecutionId(res.executionId);
     } catch (err: unknown) {

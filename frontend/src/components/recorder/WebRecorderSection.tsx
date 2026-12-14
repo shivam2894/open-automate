@@ -84,7 +84,7 @@ export const WebRecorderSection: React.FC<WebRecorderSectionProps> = ({
     }
     try {
       const settings = loadExecutionSettings();
-      const payload = toExecutionRequestPayload(settings, { headless: true });
+      const payload = toExecutionRequestPayload(settings);
       const res = await api.startExecution(projectId, savedTestCase.id, payload);
       setActiveExecutionId(res.executionId);
     } catch (err: unknown) {

@@ -462,11 +462,19 @@ public class LocalIpcServer {
         if (params.hasNonNull("diagnosticLogging")) {
             current.setDiagnosticLogging(params.get("diagnosticLogging").asText());
         }
+        if (params.has("allowSelfSignedTls")) {
+            current.setAllowSelfSignedTls(params.get("allowSelfSignedTls").asBoolean(false));
+        }
+        if (params.hasNonNull("customCaCertPath")) {
+            current.setCustomCaCertPath(params.get("customCaCertPath").asText());
+        }
         AgentSettingsStore.AgentSettings saved = settingsStore.save(current);
         properties.setServerUrl(saved.getServerUrl());
         if (saved.getAgentName() != null && !saved.getAgentName().isBlank()) {
             properties.setAgentName(saved.getAgentName());
         }
+        properties.setAllowSelfSignedTls(saved.isAllowSelfSignedTls());
+        properties.setCustomCaCertPath(saved.getCustomCaCertPath());
         return saved;
     }
 
@@ -482,11 +490,19 @@ public class LocalIpcServer {
             if (params.hasNonNull("agentName")) {
                 s.setAgentName(params.get("agentName").asText());
             }
+            if (params.has("allowSelfSignedTls")) {
+                s.setAllowSelfSignedTls(params.get("allowSelfSignedTls").asBoolean(false));
+            }
+            if (params.hasNonNull("customCaCertPath")) {
+                s.setCustomCaCertPath(params.get("customCaCertPath").asText());
+            }
             settingsStore.save(s);
             properties.setServerUrl(s.getServerUrl());
             if (s.getAgentName() != null && !s.getAgentName().isBlank()) {
                 properties.setAgentName(s.getAgentName());
             }
+            properties.setAllowSelfSignedTls(s.isAllowSelfSignedTls());
+            properties.setCustomCaCertPath(s.getCustomCaCertPath());
         }
         authManager.pairAndRegister(pairingToken);
         lifecycleDelegate.startRuntimeAfterPairing();

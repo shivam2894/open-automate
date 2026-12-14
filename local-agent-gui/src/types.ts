@@ -67,12 +67,15 @@ export interface AgentSettings {
   autoStartDaemon: boolean;
   theme: 'dark' | 'light' | 'system';
   diagnosticLogging: 'INFO' | 'DEBUG' | 'WARN';
+  allowSelfSignedTls?: boolean;
+  customCaCertPath?: string;
 }
 
 export interface PairRequest {
   serverUrl: string;
   pairingToken: string;
   agentName?: string;
+  allowSelfSignedTls?: boolean;
 }
 
 export interface OpenAutomateDesktopBridge {

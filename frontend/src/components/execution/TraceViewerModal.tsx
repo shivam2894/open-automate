@@ -47,7 +47,9 @@ export const TraceViewerModal: React.FC<TraceViewerModalProps> = ({
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [iframeLoading, setIframeLoading] = useState(true);
   const [iframeError, setIframeError] = useState<string | null>(null);
-  const [key, setKey] = useState(0); // For retry reloading
+  const [key, setKey] = useState(0);
+  const iframeRef = React.useRef<HTMLIFrameElement | null>(null);
+  const tracePollTimerRef = React.useRef<number | null>(null); // For retry reloading
   const [showCertHelpModal, setShowCertHelpModal] = useState(false);
   const [helpOsTab, setHelpOsTab] = useState<'windows' | 'mac'>(() =>
     typeof navigator !== 'undefined' && /Mac|iPhone|iPad/i.test(navigator.platform || navigator.userAgent)
@@ -76,6 +78,12 @@ export const TraceViewerModal: React.FC<TraceViewerModalProps> = ({
       setIframeLoading(true);
       setIframeError(null);
     }
+    return () => {
+      if (tracePollTimerRef.current !== null) {
+        window.clearInterval(tracePollTimerRef.current);
+        tracePollTimerRef.current = null;
+      }
+    };
   }, [isOpen, executionId, customViewerUrl, key]);
 
   if (!isOpen) return null;
@@ -149,7 +157,48 @@ export const TraceViewerModal: React.FC<TraceViewerModalProps> = ({
   };
 
   const handleIframeLoad = () => {
-    setIframeLoading(false);
+    if (tracePollTimerRef.current !== null) {
+      window.clearInterval(tracePollTimerRef.current);
+      tracePollTimerRef.current = null;
+    }
+
+    const isTracePopulated = (): boolean => {
+      try {
+        const doc = iframeRef.current?.contentDocument;
+        if (!doc || !doc.body) return false;
+        // Playwright Trace Viewer renders action rows once the trace archive finishes downloading & extracting.
+        const entries = doc.querySelectorAll('.list-view-entry, [role="listitem"], [role="treeitem"]');
+        if (entries.length > 0) {
+          return true;
+        }
+        // Fallback: if Playwright shows an explicit error banner inside the viewer, reveal it immediately.
+        const text = doc.body.innerText || '';
+        if (text.includes('Could not load trace') || text.includes('Failed to fetch')) {
+          return true;
+        }
+        return false;
+      } catch {
+        // Cross-origin iframe fallback: reveal immediately
+        return true;
+      }
+    };
+
+    if (isTracePopulated()) {
+      setIframeLoading(false);
+      return;
+    }
+
+    const startedAt = Date.now();
+    const maxWaitMs = 20000;
+    tracePollTimerRef.current = window.setInterval(() => {
+      if (isTracePopulated() || Date.now() - startedAt >= maxWaitMs) {
+        if (tracePollTimerRef.current !== null) {
+          window.clearInterval(tracePollTimerRef.current);
+          tracePollTimerRef.current = null;
+        }
+        setIframeLoading(false);
+      }
+    }, 250);
   };
 
   const currentOrigin =
@@ -349,15 +398,18 @@ sudo security add-trusted-cert -d -r trustRoot -k /Library/Keychains/System.keyc
                     <Activity className="w-5 h-5 text-indigo-400 absolute inset-0 m-auto" />
                   </div>
                   <p className="mt-4 text-sm font-medium text-slate-200">
-                    Loading Playwright Trace Viewer...
+                    {formattedSize
+                      ? `Loading Playwright Trace Viewer (${formattedSize})...`
+                      : 'Loading Playwright Trace Viewer...'}
                   </p>
                   <p className="mt-1 text-xs text-slate-500">
-                    Parsing DOM snapshots, network recordings, and timeline actions
+                    Downloading &amp; extracting DOM snapshots, network recordings, and timeline actions
                   </p>
                 </div>
               )}
 
               <iframe
+                ref={iframeRef}
                 key={key}
                 src={viewerUrl}
                 title="Playwright Trace Viewer"

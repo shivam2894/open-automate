@@ -115,12 +115,16 @@ export const AddLocalAgentModal: React.FC<AddLocalAgentModalProps> = ({
     return () => window.clearInterval(timer);
   }, [isOpen, tokenData, pairedAgent]);
 
+  const hasTimeRemaining = remainingSeconds > 0;
+
   // Poll backend to detect newly registered Local Agent
   useEffect(() => {
-    if (!isOpen || !tokenData || remainingSeconds <= 0 || pairedAgent) return;
-    const poll = window.setInterval(async () => {
+    if (!isOpen || !tokenData || !hasTimeRemaining || pairedAgent) return;
+    let cancelled = false;
+    const pollOnce = async () => {
       try {
         const list = await fetchLocalAgents();
+        if (cancelled) return;
         const newlyPaired = list.find((a) => !existingWorkerIds.includes(a.workerId));
         if (newlyPaired) {
           setPairedAgent(newlyPaired);
@@ -130,9 +134,16 @@ export const AddLocalAgentModal: React.FC<AddLocalAgentModalProps> = ({
       } catch {
         // Ignore transient poll errors
       }
-    }, 3000);
-    return () => window.clearInterval(poll);
-  }, [isOpen, tokenData, remainingSeconds, pairedAgent, existingWorkerIds, onPaired]);
+    };
+    void pollOnce();
+    const poll = window.setInterval(() => {
+      void pollOnce();
+    }, 2500);
+    return () => {
+      cancelled = true;
+      window.clearInterval(poll);
+    };
+  }, [isOpen, tokenData, hasTimeRemaining, pairedAgent, existingWorkerIds, onPaired]);
 
   if (!isOpen) return null;
 

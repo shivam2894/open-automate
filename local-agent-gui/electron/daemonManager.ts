@@ -355,6 +355,7 @@ export class DaemonManager {
       this.writeSettingsOffline({
         serverUrl: req.serverUrl.trim(),
         ...(req.agentName ? { agentName: req.agentName.trim() } : {}),
+        ...(typeof req.allowSelfSignedTls === 'boolean' ? { allowSelfSignedTls: req.allowSelfSignedTls } : {}),
       });
       await this.startAgent('standby');
     }
@@ -367,6 +368,7 @@ export class DaemonManager {
           serverUrl: req.serverUrl.trim(),
           pairingToken: req.pairingToken.trim(),
           ...(req.agentName ? { agentName: req.agentName.trim() } : {}),
+          ...(typeof req.allowSelfSignedTls === 'boolean' ? { allowSelfSignedTls: req.allowSelfSignedTls } : {}),
         },
         20_000
       );

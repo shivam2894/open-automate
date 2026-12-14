@@ -1,13 +1,16 @@
 package com.openautomate.service.localagent;
 
 import com.openautomate.dto.localagent.*;
+import com.openautomate.model.grid.BrowserEngine;
 import com.openautomate.model.grid.WorkerStatus;
 import com.openautomate.repository.ExecutionWorkerJpaRepository;
 import com.openautomate.repository.LocalAgentCredentialJpaRepository;
 import com.openautomate.repository.LocalAgentPairingTokenJpaRepository;
+import com.openautomate.repository.WorkerCapabilityJpaRepository;
 import com.openautomate.repository.entity.ExecutionWorkerEntity;
 import com.openautomate.repository.entity.LocalAgentCredentialEntity;
 import com.openautomate.repository.entity.LocalAgentPairingTokenEntity;
+import com.openautomate.repository.entity.WorkerCapabilityEntity;
 import com.openautomate.security.LocalAgentAuthenticationToken;
 import com.openautomate.security.LocalAgentPrincipal;
 import com.openautomate.service.auth.SecurityAuditService;
@@ -48,6 +51,7 @@ public class LocalAgentAuthService {
     private final LocalAgentPairingTokenJpaRepository pairingTokenRepository;
     private final LocalAgentCredentialJpaRepository credentialRepository;
     private final ExecutionWorkerJpaRepository workerRepository;
+    private final WorkerCapabilityJpaRepository capabilityRepository;
     private final JdbcTemplate jdbcTemplate;
     private final SecurityAuditService auditService;
     private final ObjectMapper objectMapper;
@@ -72,17 +76,29 @@ public class LocalAgentAuthService {
     @Value("${openautomate.local-agent.pairing-rate-limit-per-minute:10}")
     private int pairingRateLimitPerMinute = 10;
 
+    public LocalAgentAuthService(
+            LocalAgentPairingTokenJpaRepository pairingTokenRepository,
+            LocalAgentCredentialJpaRepository credentialRepository,
+            ExecutionWorkerJpaRepository workerRepository,
+            JdbcTemplate jdbcTemplate,
+            SecurityAuditService auditService,
+            ObjectMapper objectMapper) {
+        this(pairingTokenRepository, credentialRepository, workerRepository, null, jdbcTemplate, auditService, objectMapper);
+    }
+
     @Autowired
     public LocalAgentAuthService(
             LocalAgentPairingTokenJpaRepository pairingTokenRepository,
             LocalAgentCredentialJpaRepository credentialRepository,
             ExecutionWorkerJpaRepository workerRepository,
+            @Autowired(required = false) WorkerCapabilityJpaRepository capabilityRepository,
             JdbcTemplate jdbcTemplate,
             @Autowired(required = false) SecurityAuditService auditService,
             @Autowired(required = false) ObjectMapper objectMapper) {
         this.pairingTokenRepository = pairingTokenRepository;
         this.credentialRepository = credentialRepository;
         this.workerRepository = workerRepository;
+        this.capabilityRepository = capabilityRepository;
         this.jdbcTemplate = jdbcTemplate;
         this.auditService = auditService;
         this.objectMapper = objectMapper != null ? objectMapper : new ObjectMapper();
@@ -565,6 +581,33 @@ public class LocalAgentAuthService {
             worker.setMetadata("{}");
         }
         workerRepository.save(worker);
+
+        if (capabilityRepository != null) {
+            capabilityRepository.deleteByWorkerIdAndWorkerIncarnationId(workerId, incarnationId);
+            capabilityRepository.flush();
+            if (capabilities != null) {
+                for (LocalAgentRegisterRequest.BrowserCapabilityDto capDto : capabilities) {
+                    if (capDto == null || capDto.getBrowserEngine() == null || capDto.getBrowserEngine().isBlank()) {
+                        continue;
+                    }
+                    try {
+                        BrowserEngine engine = BrowserEngine.valueOf(capDto.getBrowserEngine().trim().toUpperCase(Locale.ROOT));
+                        WorkerCapabilityEntity capEntity = new WorkerCapabilityEntity(
+                                workerId,
+                                incarnationId,
+                                engine,
+                                null,
+                                capDto.getBrowserVersion(),
+                                null
+                        );
+                        capEntity.setSupportsHeadless(true);
+                        capEntity.setSupportsHeaded(true);
+                        capabilityRepository.save(capEntity);
+                    } catch (IllegalArgumentException ignored) {
+                    }
+                }
+            }
+        }
     }
 
     private void extractMetadataFields(String metadataJson, LocalAgentSummaryDto dto) {

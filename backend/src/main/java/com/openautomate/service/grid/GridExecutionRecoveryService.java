@@ -565,7 +565,9 @@ public class GridExecutionRecoveryService {
         if (startupReadinessCoordinator != null && !startupReadinessCoordinator.isBackgroundSchedulingAllowed()) {
             return 0;
         }
-        return (self != null ? self : this).sweepWorkerLiveness();
+        int markedOfflineCount = (self != null ? self : this).sweepWorkerLiveness();
+        (self != null ? self : this).pruneTerminatedWorkersSafely();
+        return markedOfflineCount;
     }
 
     /**
@@ -624,9 +626,24 @@ public class GridExecutionRecoveryService {
             }
         }
 
-        // Prune terminated workers older than retention days
+        return markedOfflineCount;
+    }
+
+    /**
+     * Prunes terminated workers older than retention days in an isolated transaction
+     * so any FK constraint or cleanup error cannot roll back the liveness sweep.
+     */
+    @Transactional(propagation = org.springframework.transaction.annotation.Propagation.REQUIRES_NEW)
+    public void pruneTerminatedWorkersSafely() {
+        if (!isLeaderNode()) {
+            return;
+        }
+        OpenAutomateProperties.GridProperties gridProps = properties.getGrid();
+        if (gridProps == null || !gridProps.isEnabled()) {
+            return;
+        }
         int pruneDays = gridProps.getWorkerPruneRetentionDays() > 0 ? gridProps.getWorkerPruneRetentionDays() : 7;
-        Instant pruneCutoff = now.minus(Duration.ofDays(pruneDays));
+        Instant pruneCutoff = Instant.now().minus(Duration.ofDays(pruneDays));
         try {
             int prunedWorkers = workerRepository.pruneTerminatedWorkers(pruneCutoff);
             if (prunedWorkers > 0) {
@@ -635,8 +652,6 @@ public class GridExecutionRecoveryService {
         } catch (Exception e) {
             log.warn("Failed to prune terminated workers: {}", e.getMessage());
         }
-
-        return markedOfflineCount;
     }
 
     /**

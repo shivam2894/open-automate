@@ -47,7 +47,7 @@ describe('Phase 6: Local Agent Download Manifest UI', () => {
     expect(screen.queryByRole('link', { name: /Download/i })).not.toBeInTheDocument();
   });
 
-  it('renders published installer with checksum, unsigned label, and recommended badge', async () => {
+  it('renders published installer with unsigned label and recommended badge', async () => {
     vi.mocked(localAgentsApi.fetchLocalAgentDownloadManifest).mockResolvedValue({
       available: true,
       agentVersion: '1.0.0',
@@ -90,7 +90,7 @@ describe('Phase 6: Local Agent Download Manifest UI', () => {
       'href',
       '/api/v1/downloads/local-agent/release-notes'
     );
-    expect(screen.getByText(/SHA-256: deadbeef12345678/)).toBeInTheDocument();
+    expect(screen.queryByText(/SHA-256:/)).not.toBeInTheDocument();
     const link = screen.getByRole('link', { name: /Download/i });
     expect(link).toHaveAttribute(
       'href',
@@ -98,10 +98,7 @@ describe('Phase 6: Local Agent Download Manifest UI', () => {
     );
   });
 
-  it('supports manual platform filtering, macOS arch notice, .sha256 download, and copy checksum', async () => {
-    const writeText = vi.fn().mockResolvedValue(undefined);
-    Object.assign(navigator, { clipboard: { writeText } });
-
+  it('supports manual platform filtering and macOS arch notice without checksum clutter', async () => {
     vi.mocked(localAgentsApi.fetchLocalAgentDownloadManifest).mockResolvedValue({
       available: true,
       agentVersion: '1.0.0',
@@ -149,18 +146,7 @@ describe('Phase 6: Local Agent Download Manifest UI', () => {
     });
     expect(screen.getByText('Stable')).toBeInTheDocument();
     expect(screen.getByText(/macOS CPU architecture cannot be detected reliably/i)).toBeInTheDocument();
-
-    const copyBtn = screen.getByRole('button', {
-      name: /Copy full SHA-256 checksum for openautomate-local-agent-1\.0\.0-macos-arm64\.dmg/i,
-    });
-    fireEvent.click(copyBtn);
-    expect(writeText).toHaveBeenCalledWith('aaaa1111bbbb2222cccc3333dddd4444');
-
-    const shaLinks = screen.getAllByRole('link', { name: '.sha256' });
-    expect(shaLinks[0]).toHaveAttribute(
-      'href',
-      '/api/v1/downloads/local-agent/artifacts/openautomate-local-agent-1.0.0-macos-arm64.dmg.sha256'
-    );
+    expect(screen.queryByRole('link', { name: '.sha256' })).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'Windows (64-bit)' }));
     expect(screen.queryByText(/openautomate-local-agent-1\.0\.0-macos-arm64\.dmg/)).not.toBeInTheDocument();
@@ -188,11 +174,11 @@ describe('Phase 6: Local Agent Download Manifest UI', () => {
       expect(screen.getByRole('alert')).toHaveTextContent(/Could not load desktop installer list: Network offline/);
     });
 
-    const guideToggle = screen.getByRole('button', { name: /Setup, Checksum Verification & Troubleshooting/i });
+    const guideToggle = screen.getByRole('button', { name: /Setup & Troubleshooting/i });
     expect(guideToggle).toHaveAttribute('aria-expanded', 'false');
     fireEvent.click(guideToggle);
     expect(guideToggle).toHaveAttribute('aria-expanded', 'true');
-    expect(screen.getByText(/shasum -a 256/)).toBeInTheDocument();
+    expect(screen.queryByText(/shasum -a 256/)).not.toBeInTheDocument();
   });
 
   it('switches pairing command between native installer and Standalone JAR in AddLocalAgentModal', async () => {

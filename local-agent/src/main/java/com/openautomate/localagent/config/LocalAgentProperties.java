@@ -52,6 +52,10 @@ public class LocalAgentProperties {
     // Local zero-TCP IPC server for Desktop GUI management
     private boolean ipcEnabled = true;
 
+    // TLS trust configuration (OS native truststores are always included automatically)
+    private boolean allowSelfSignedTls = false;
+    private String customCaCertPath;
+
     @PostConstruct
     public void validate() {
         if (serverUrl == null || serverUrl.isBlank()) {
@@ -313,5 +317,21 @@ public class LocalAgentProperties {
 
     public void setIpcEnabled(boolean ipcEnabled) {
         this.ipcEnabled = ipcEnabled;
+    }
+
+    public boolean isAllowSelfSignedTls() {
+        return allowSelfSignedTls;
+    }
+
+    public void setAllowSelfSignedTls(boolean allowSelfSignedTls) {
+        this.allowSelfSignedTls = allowSelfSignedTls;
+    }
+
+    public String getCustomCaCertPath() {
+        return customCaCertPath;
+    }
+
+    public void setCustomCaCertPath(String customCaCertPath) {
+        this.customCaCertPath = customCaCertPath;
     }
 }

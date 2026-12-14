@@ -937,7 +937,7 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
         await executeSave();
       }
       const active = customSettings || executionSettings;
-      const payload = toExecutionRequestPayload(active, { headless: true });
+      const payload = toExecutionRequestPayload(active);
       const res = await api.startExecution(projectId, testCaseId, payload);
       setActiveExecutionId(res.executionId);
     } catch (err: unknown) {

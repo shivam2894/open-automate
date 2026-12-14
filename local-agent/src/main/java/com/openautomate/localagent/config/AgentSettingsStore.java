@@ -96,6 +96,11 @@ public class AgentSettingsStore {
             throw new IllegalArgumentException("diagnosticLogging must be INFO, DEBUG, or WARN");
         }
         updated.setDiagnosticLogging(logLevel);
+        if (updated.getCustomCaCertPath() != null) {
+            updated.setCustomCaCertPath(updated.getCustomCaCertPath().trim());
+        } else {
+            updated.setCustomCaCertPath("");
+        }
 
         Path dir = properties.resolveStateDirectory();
         try {
@@ -121,6 +126,8 @@ public class AgentSettingsStore {
         private boolean autoStartDaemon = true;
         private String theme = "dark";
         private String diagnosticLogging = "INFO";
+        private boolean allowSelfSignedTls = false;
+        private String customCaCertPath = "";
 
         public String getServerUrl() {
             return serverUrl;
@@ -168,6 +175,22 @@ public class AgentSettingsStore {
 
         public void setDiagnosticLogging(String diagnosticLogging) {
             this.diagnosticLogging = diagnosticLogging;
+        }
+
+        public boolean isAllowSelfSignedTls() {
+            return allowSelfSignedTls;
+        }
+
+        public void setAllowSelfSignedTls(boolean allowSelfSignedTls) {
+            this.allowSelfSignedTls = allowSelfSignedTls;
+        }
+
+        public String getCustomCaCertPath() {
+            return customCaCertPath;
+        }
+
+        public void setCustomCaCertPath(String customCaCertPath) {
+            this.customCaCertPath = customCaCertPath;
         }
     }
 }

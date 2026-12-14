@@ -14,6 +14,7 @@ export interface ExecutionSettings {
   headless?: boolean;
   recordVideo?: boolean;
   captureConsoleLogs?: boolean;
+  slowMoMs?: number;
 }
 
 export const DEFAULT_EXECUTION_SETTINGS: ExecutionSettings = {
@@ -30,6 +31,7 @@ export const DEFAULT_EXECUTION_SETTINGS: ExecutionSettings = {
   headless: true,
   recordVideo: false,
   captureConsoleLogs: false,
+  slowMoMs: 0,
 };
 
 export function resolveEffectiveExecutionTarget(settings: ExecutionSettings): ExecutionTarget {
@@ -119,6 +121,10 @@ export function loadExecutionSettings(): ExecutionSettings {
       headless: typeof parsed.headless === 'boolean' ? parsed.headless : DEFAULT_EXECUTION_SETTINGS.headless,
       recordVideo: typeof parsed.recordVideo === 'boolean' ? parsed.recordVideo : DEFAULT_EXECUTION_SETTINGS.recordVideo,
       captureConsoleLogs: typeof parsed.captureConsoleLogs === 'boolean' ? parsed.captureConsoleLogs : DEFAULT_EXECUTION_SETTINGS.captureConsoleLogs,
+      slowMoMs:
+        typeof parsed.slowMoMs === 'number' && Number.isFinite(parsed.slowMoMs)
+          ? Math.max(0, Math.min(5000, Math.round(parsed.slowMoMs)))
+          : DEFAULT_EXECUTION_SETTINGS.slowMoMs,
     };
   } catch {
     return { ...DEFAULT_EXECUTION_SETTINGS };
@@ -164,6 +170,10 @@ export function saveExecutionSettings(settings: ExecutionSettings): void {
       headless: typeof settings.headless === 'boolean' ? settings.headless : true,
       recordVideo: Boolean(settings.recordVideo),
       captureConsoleLogs: Boolean(settings.captureConsoleLogs),
+      slowMoMs:
+        typeof settings.slowMoMs === 'number' && Number.isFinite(settings.slowMoMs)
+          ? Math.max(0, Math.min(5000, Math.round(settings.slowMoMs)))
+          : 0,
     };
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(safePayload));
   } catch (err) {
@@ -206,6 +216,10 @@ export function toExecutionRequestPayload(
     gitRevision: settings.gitRevision && settings.gitRevision.trim() !== '' ? settings.gitRevision.trim() : undefined,
     recordVideo: settings.recordVideo,
     captureConsoleLogs: settings.captureConsoleLogs,
+    slowMoMs:
+      typeof settings.slowMoMs === 'number' && Number.isFinite(settings.slowMoMs)
+        ? Math.max(0, Math.min(5000, Math.round(settings.slowMoMs)))
+        : 0,
     ...overrides,
   };
 }
@@ -244,6 +258,10 @@ export function toSuiteExecutionPayload(
     gitRevision: settings.gitRevision && settings.gitRevision.trim() !== '' ? settings.gitRevision.trim() : undefined,
     recordVideo: settings.recordVideo,
     captureConsoleLogs: settings.captureConsoleLogs,
+    slowMoMs:
+      typeof settings.slowMoMs === 'number' && Number.isFinite(settings.slowMoMs)
+        ? Math.max(0, Math.min(5000, Math.round(settings.slowMoMs)))
+        : 0,
     ...overrides,
   };
 }

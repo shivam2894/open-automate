@@ -145,6 +145,16 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({ settings, onSave
             />
             <span>Automatically start paired agent daemon when desktop app opens</span>
           </label>
+
+          <label className="flex items-center gap-2.5 text-xs text-foreground cursor-pointer">
+            <input
+              type="checkbox"
+              checked={Boolean(form.allowSelfSignedTls)}
+              onChange={(e) => setForm({ ...form, allowSelfSignedTls: e.target.checked })}
+              className="rounded border-input text-primary focus:ring-ring"
+            />
+            <span>Trust self-signed TLS certificates (for internal / self-hosted servers)</span>
+          </label>
         </div>
 
         <button

@@ -407,6 +407,63 @@ export const ExecutionSettingsModal: React.FC<ExecutionSettingsModalProps> = ({
                 className="mt-0.5 w-4 h-4 rounded border-slate-600 bg-slate-700 text-brand-600 focus:ring-brand-500"
               />
             </label>
+
+            {/* slowMoMs */}
+            <div className="p-3 rounded-xl bg-slate-800/50 border border-slate-700/70 space-y-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <div>
+                  <div className="text-xs font-semibold text-white">Step Execution Speed (Slow Motion)</div>
+                  <p className="text-[11px] text-slate-400 leading-snug">
+                    Adds a delay before each Playwright action so both the live browser window and recorded WebM video are easier to follow.
+                  </p>
+                </div>
+                <span className="px-2 py-0.5 rounded bg-slate-900 border border-slate-700 text-[11px] font-mono text-sky-300 shrink-0">
+                  {(settings.slowMoMs ?? 0) === 0 ? 'Normal (0 ms)' : `${settings.slowMoMs} ms`}
+                </span>
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {[
+                  { label: 'Normal (0 ms)', value: 0 },
+                  { label: '250 ms', value: 250 },
+                  { label: '500 ms', value: 500 },
+                  { label: '1000 ms', value: 1000 },
+                  { label: '1500 ms', value: 1500 },
+                ].map((preset) => {
+                  const active = (settings.slowMoMs ?? 0) === preset.value;
+                  return (
+                    <button
+                      key={preset.value}
+                      type="button"
+                      onClick={() => onSettingsChange({ ...settings, slowMoMs: preset.value })}
+                      className={`px-2.5 py-1 rounded-lg text-[11px] font-medium border transition-colors ${
+                        active
+                          ? 'bg-sky-500/20 text-sky-200 border-sky-500/60'
+                          : 'bg-slate-900 text-slate-400 border-slate-700 hover:text-slate-200'
+                      }`}
+                    >
+                      {preset.label}
+                    </button>
+                  );
+                })}
+              </div>
+              <div className="flex items-center gap-3">
+                <input
+                  type="range"
+                  aria-label="Step Execution Speed (ms)"
+                  min={0}
+                  max={2000}
+                  step={50}
+                  value={Math.min(2000, settings.slowMoMs ?? 0)}
+                  onChange={(e) =>
+                    onSettingsChange({ ...settings, slowMoMs: Math.max(0, Math.min(5000, Number(e.target.value) || 0)) })
+                  }
+                  className="flex-1 accent-sky-500 cursor-pointer"
+                />
+                <span className="text-[11px] font-mono text-slate-400 w-16 text-right">
+                  {settings.slowMoMs ?? 0} ms
+                </span>
+              </div>
+            </div>
           </div>
 
           {/* Effective Configuration Summary Preview */}
@@ -464,6 +521,11 @@ export const ExecutionSettingsModal: React.FC<ExecutionSettingsModalProps> = ({
               {settings.captureFullPageScreenshots && (
                 <span className="px-2 py-0.5 rounded bg-amber-950/60 text-amber-300 border border-amber-800/60 font-mono">
                   Full Page
+                </span>
+              )}
+              {(settings.slowMoMs ?? 0) > 0 && (
+                <span className="px-2 py-0.5 rounded bg-sky-950/60 text-sky-300 border border-sky-800/60 font-mono">
+                  SlowMo: {settings.slowMoMs}ms
                 </span>
               )}
               <span

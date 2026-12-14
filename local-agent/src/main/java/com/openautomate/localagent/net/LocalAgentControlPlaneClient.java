@@ -40,13 +40,43 @@ public class LocalAgentControlPlaneClient {
 
     private final LocalAgentProperties properties;
     private final ObjectMapper objectMapper;
-    private final HttpClient httpClient;
+    private volatile HttpClient httpClient;
+    private volatile boolean configuredAllowSelfSigned;
+    private volatile String configuredCustomCaPath;
 
     public LocalAgentControlPlaneClient(LocalAgentProperties properties, ObjectMapper objectMapper) {
         this.properties = properties;
         this.objectMapper = objectMapper;
-        this.httpClient = HttpClient.newBuilder()
+        this.httpClient = buildHttpClient();
+    }
+
+    private HttpClient httpClient() {
+        boolean allowSelfSigned = properties.isAllowSelfSignedTls();
+        String caPath = properties.getCustomCaCertPath();
+        String normalizedCa = caPath == null ? "" : caPath.trim();
+        if (httpClient == null
+                || allowSelfSigned != configuredAllowSelfSigned
+                || !normalizedCa.equals(configuredCustomCaPath)) {
+            synchronized (this) {
+                if (httpClient == null
+                        || allowSelfSigned != configuredAllowSelfSigned
+                        || !normalizedCa.equals(configuredCustomCaPath)) {
+                    this.httpClient = buildHttpClient();
+                }
+            }
+        }
+        return httpClient;
+    }
+
+    private HttpClient buildHttpClient() {
+        boolean allowSelfSigned = properties.isAllowSelfSignedTls();
+        String caPath = properties.getCustomCaCertPath();
+        String normalizedCa = caPath == null ? "" : caPath.trim();
+        this.configuredAllowSelfSigned = allowSelfSigned;
+        this.configuredCustomCaPath = normalizedCa;
+        return HttpClient.newBuilder()
                 .connectTimeout(Duration.ofMillis(properties.getConnectTimeoutMs()))
+                .sslContext(LocalAgentSslContextFactory.buildSslContext(allowSelfSigned, normalizedCa))
                 .build();
     }
 
@@ -267,7 +297,7 @@ public class LocalAgentControlPlaneClient {
                 .GET()
                 .build();
         try {
-            HttpResponse<byte[]> resp = httpClient.send(req, HttpResponse.BodyHandlers.ofByteArray());
+            HttpResponse<byte[]> resp = httpClient().send(req, HttpResponse.BodyHandlers.ofByteArray());
             if (resp.statusCode() >= 200 && resp.statusCode() < 300) {
                 return resp.body();
             }
@@ -322,7 +352,7 @@ public class LocalAgentControlPlaneClient {
         long backoffMs = 500L;
         for (int attempt = 1; attempt <= maxAttempts; attempt++) {
             try {
-                HttpResponse<String> resp = httpClient.send(builder.build(), HttpResponse.BodyHandlers.ofString());
+                HttpResponse<String> resp = httpClient().send(builder.build(), HttpResponse.BodyHandlers.ofString());
                 int code = resp.statusCode();
                 if (code >= 200 && code < 300) {
                     if (resp.body() == null || resp.body().isBlank()) {

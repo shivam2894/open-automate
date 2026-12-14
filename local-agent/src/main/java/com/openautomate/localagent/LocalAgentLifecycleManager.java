@@ -245,6 +245,13 @@ public class LocalAgentLifecycleManager implements ApplicationRunner {
                     && saved.getAgentName() != null && !saved.getAgentName().isBlank()) {
                 properties.setAgentName(saved.getAgentName());
             }
+            if (!properties.isAllowSelfSignedTls() && saved.isAllowSelfSignedTls()) {
+                properties.setAllowSelfSignedTls(true);
+            }
+            if ((properties.getCustomCaCertPath() == null || properties.getCustomCaCertPath().isBlank())
+                    && saved.getCustomCaCertPath() != null && !saved.getCustomCaCertPath().isBlank()) {
+                properties.setCustomCaCertPath(saved.getCustomCaCertPath());
+            }
         } catch (Exception e) {
             log.debug("Could not load saved agent settings: {}", e.getMessage());
         }

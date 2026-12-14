@@ -15,7 +15,6 @@ import {
   ShieldCheck,
   Check,
   X,
-  Copy,
   HelpCircle,
   ChevronDown,
   ChevronUp,
@@ -65,7 +64,6 @@ export const LocalAgentsPage: React.FC = () => {
     getDefaultPlatformFilter(userPlatform, initialArch)
   );
   const [userOverrodeFilter, setUserOverrodeFilter] = useState(false);
-  const [copiedShaFilename, setCopiedShaFilename] = useState<string | null>(null);
   const [guideOpen, setGuideOpen] = useState(false);
   const [guideOs, setGuideOs] = useState<'macos' | 'windows' | 'linux'>(
     userPlatform.os === 'windows' || userPlatform.os === 'linux' ? userPlatform.os : 'macos'
@@ -124,19 +122,6 @@ export const LocalAgentsPage: React.FC = () => {
     }, 10000);
     return () => window.clearInterval(interval);
   }, []);
-
-  const handleCopySha = async (filename: string, sha256: string) => {
-    try {
-      if (navigator.clipboard?.writeText) {
-        await navigator.clipboard.writeText(sha256);
-        setCopiedShaFilename(filename);
-        window.setTimeout(() => setCopiedShaFilename(null), 2000);
-        toast.success('Full SHA-256 checksum copied.');
-      }
-    } catch {
-      toast.error('Unable to copy checksum to clipboard.');
-    }
-  };
 
   const handleStartRename = (agent: LocalAgentSummary) => {
     setEditingWorkerId(agent.workerId);
@@ -509,7 +494,6 @@ export const LocalAgentsPage: React.FC = () => {
                 const osMatches = userPlatform.os !== 'unknown' && art.os.toLowerCase() === userPlatform.os;
                 const isRecommended = osMatches && (detectedArch === 'unknown' || art.arch.toLowerCase() === detectedArch);
                 const sizeMb = (art.sizeBytes / (1024 * 1024)).toFixed(1);
-                const shaCopied = copiedShaFilename === art.filename;
                 return (
                   <div
                     key={art.filename}
@@ -547,27 +531,6 @@ export const LocalAgentsPage: React.FC = () => {
                           </span>
                         )}
                       </div>
-                      <p className="text-[10px] text-muted-foreground">
-                        {art.signed
-                          ? 'Signed installer for standard OS verification.'
-                          : 'Unsigned package — SHA-256 verifies integrity only (not publisher identity). See Setup & Troubleshooting below.'}
-                      </p>
-                      {art.sha256 && (
-                        <div className="flex items-center justify-between gap-1.5 pt-0.5">
-                          <span className="font-mono text-[10px] text-muted-foreground truncate" title={art.sha256}>
-                            SHA-256: {art.sha256.slice(0, 16)}…
-                          </span>
-                          <button
-                            type="button"
-                            onClick={() => void handleCopySha(art.filename, art.sha256)}
-                            aria-label={`Copy full SHA-256 checksum for ${art.filename}`}
-                            className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-surface-raised border border-border text-[10px] text-slate-300 hover:text-white transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
-                          >
-                            {shaCopied ? <Check className="w-2.5 h-2.5 text-emerald-400" /> : <Copy className="w-2.5 h-2.5" />}
-                            {shaCopied ? 'Copied' : 'Copy SHA-256'}
-                          </button>
-                        </div>
-                      )}
                     </div>
 
                     <div className="pt-1 flex flex-wrap items-center gap-2">
@@ -579,15 +542,6 @@ export const LocalAgentsPage: React.FC = () => {
                         <Download className="w-3.5 h-3.5" />
                         Download
                       </a>
-                      {art.sha256 && (
-                        <a
-                          href={`${art.downloadUrl}.sha256`}
-                          download={`${art.filename}.sha256`}
-                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-medium border border-border bg-background hover:bg-surface-raised text-muted-foreground hover:text-foreground transition-colors"
-                        >
-                          .sha256
-                        </a>
-                      )}
                     </div>
                   </div>
                 );
@@ -621,7 +575,7 @@ export const LocalAgentsPage: React.FC = () => {
             <div className="flex items-center gap-2">
               <HelpCircle className="w-4 h-4 text-sky-400 shrink-0" />
               <div>
-                <h2 className="text-sm font-semibold text-foreground">Setup, Checksum Verification &amp; Troubleshooting</h2>
+                <h2 className="text-sm font-semibold text-foreground">Setup &amp; Troubleshooting</h2>
                 <p className="text-[11px] text-muted-foreground">
                   Step-by-step instructions to install, pair, run your first test on My Local PC, and uninstall cleanly.
                 </p>
@@ -647,9 +601,9 @@ export const LocalAgentsPage: React.FC = () => {
           <div className="pt-2 border-t border-border space-y-4 text-xs text-muted-foreground">
             <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
               <div className="p-3 rounded-xl bg-background/60 border border-border space-y-1">
-                <div className="font-semibold text-foreground">1. Install &amp; Verify</div>
+                <div className="font-semibold text-foreground">1. Install</div>
                 <p className="text-[11px]">
-                  Download your OS installer above, verify its SHA-256 checksum if needed, and install the app.
+                  Download your OS installer above and install the app.
                 </p>
               </div>
               <div className="p-3 rounded-xl bg-background/60 border border-border space-y-1">
@@ -687,7 +641,6 @@ export const LocalAgentsPage: React.FC = () => {
             {guideOs === 'macos' && (
               <div className="p-3.5 rounded-xl bg-background/60 border border-border space-y-2 text-[11px]">
                 <div><strong className="text-foreground">Install:</strong> Open the <code>.dmg</code> and drag <code>OpenAutomate Local Agent.app</code> into <code>/Applications</code>.</div>
-                <div><strong className="text-foreground">Verify checksum:</strong> <code>shasum -a 256 OpenAutomate-Local-Agent-*.dmg</code></div>
                 <div><strong className="text-foreground">Unsigned dev build prompt:</strong> If macOS Gatekeeper blocks an unsigned development build, Control-click the app in Applications and choose <strong>Open</strong>, or run <code>xattr -dr com.apple.quarantine "/Applications/OpenAutomate Local Agent.app"</code>.</div>
                 <div><strong className="text-foreground">Health check &amp; browsers:</strong> Run <code>"/Applications/OpenAutomate Local Agent.app/Contents/MacOS/OpenAutomate Local Agent" doctor</code> and <code>install-browsers</code>.</div>
                 <div><strong className="text-foreground">Uninstall:</strong> Run the packaged uninstall script or remove <code>/Applications/OpenAutomate Local Agent.app</code> and <code>~/.openautomate-local-agent</code>.</div>
@@ -697,7 +650,6 @@ export const LocalAgentsPage: React.FC = () => {
             {guideOs === 'windows' && (
               <div className="p-3.5 rounded-xl bg-background/60 border border-border space-y-2 text-[11px]">
                 <div><strong className="text-foreground">Install:</strong> Run the <code>.msi</code> installer (installs per-user under <code>%LOCALAPPDATA%\OpenAutomate Local Agent\</code>).</div>
-                <div><strong className="text-foreground">Verify checksum:</strong> <code>certutil -hashfile OpenAutomate-Local-Agent-*.msi SHA256</code></div>
                 <div><strong className="text-foreground">Unsigned dev build prompt:</strong> If Windows SmartScreen warns on an unsigned development build, click <strong>More info</strong> → <strong>Run anyway</strong>.</div>
                 <div><strong className="text-foreground">Health check &amp; browsers:</strong> Run <code>"%LOCALAPPDATA%\OpenAutomate Local Agent\OpenAutomate Local Agent.exe" doctor</code> and <code>install-browsers</code>.</div>
                 <div><strong className="text-foreground">Uninstall:</strong> Use <strong>Settings → Apps → Installed apps → OpenAutomate Local Agent</strong> and optionally clear <code>%LOCALAPPDATA%\OpenAutomate\LocalAgent</code>.</div>
@@ -707,7 +659,6 @@ export const LocalAgentsPage: React.FC = () => {
             {guideOs === 'linux' && (
               <div className="p-3.5 rounded-xl bg-background/60 border border-border space-y-2 text-[11px]">
                 <div><strong className="text-foreground">Install:</strong> <code>sudo dpkg -i OpenAutomate-Local-Agent-*.deb &amp;&amp; sudo apt-get install -f</code></div>
-                <div><strong className="text-foreground">Verify checksum:</strong> <code>sha256sum OpenAutomate-Local-Agent-*.deb</code></div>
                 <div><strong className="text-foreground">Health check &amp; browsers:</strong> Run <code>/opt/openautomate-local-agent/bin/openautomate-local-agent doctor</code> and <code>install-browsers</code>.</div>
                 <div><strong className="text-foreground">Uninstall:</strong> <code>sudo apt remove openautomate-local-agent</code> (remove <code>~/.openautomate-local-agent</code> if you also want to clear credentials).</div>
               </div>

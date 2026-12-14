@@ -18,6 +18,7 @@ export const PairScreen: React.FC<PairScreenProps> = ({
   const [serverUrl, setServerUrl] = useState(status.serverUrl || 'http://localhost:8080');
   const [agentName, setAgentName] = useState(status.agentName || '');
   const [pairingToken, setPairingToken] = useState('');
+  const [allowSelfSignedTls, setAllowSelfSignedTls] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
 
@@ -40,6 +41,7 @@ export const PairScreen: React.FC<PairScreenProps> = ({
         serverUrl: trimmedUrl,
         pairingToken: trimmedToken,
         agentName: agentName.trim() || undefined,
+        allowSelfSignedTls: allowSelfSignedTls || undefined,
       });
       // Immediately clear ephemeral token from React state after submission
       setPairingToken('');
@@ -172,6 +174,18 @@ export const PairScreen: React.FC<PairScreenProps> = ({
               Used once to register this computer and cleared from memory immediately. Never saved in plain text.
             </p>
           </div>
+
+          <label className="flex items-start gap-2.5 text-xs text-foreground cursor-pointer pt-1">
+            <input
+              type="checkbox"
+              checked={allowSelfSignedTls}
+              onChange={(e) => setAllowSelfSignedTls(e.target.checked)}
+              className="mt-0.5 rounded border-input text-primary focus:ring-ring"
+            />
+            <span className="leading-relaxed">
+              Trust self-signed TLS certificates (only for internal/self-hosted servers whose certificate is not in your OS trust store)
+            </span>
+          </label>
 
           <button
             type="submit"

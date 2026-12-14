@@ -28,57 +28,7 @@ By default, OpenAutomate executes tests on server-side Grid workers. When you pa
 
 ---
 
-## 3. Download, Integrity & Signature Verification
-
-1. Sign in to OpenAutomate and open **Developer Settings → Local Agents**.
-2. In the **Desktop Installers** section, note the release channel badge (**Development**, **Release Candidate**, or **Stable**) and use the platform filter buttons if needed, then click **Download** for your operating system.
-3. Verify the download integrity using the **Copy SHA-256** button or the **.sha256** sidecar file:
-   - **macOS:**
-     ```bash
-     shasum -a 256 OpenAutomate-Local-Agent-*.dmg
-     ```
-   - **Windows (Command Prompt / PowerShell):**
-     ```bat
-     certutil -hashfile OpenAutomate-Local-Agent-*.msi SHA256
-     ```
-   - **Linux:**
-     ```bash
-     sha256sum OpenAutomate-Local-Agent-*.deb
-     ```
-   Confirm the printed hash matches the SHA-256 checksum published on the Local Agents page.
-
-### Why the Initial Release Is Unsigned (and What That Means)
-
-OpenAutomate Local Agent is initially distributed directly through the official OpenAutomate website without Apple App Store, Microsoft Store, Apple Developer ID / notarization, Windows Authenticode, or Linux GPG signing certificates.
-
-- **Why OS warnings appear:** Operating systems (macOS Gatekeeper and Windows Microsoft Defender SmartScreen) display warnings whenever an installer lacks a paid third-party publisher certificate. An unsigned warning does **not** automatically mean the application is malicious.
-- **How to verify your download:** Always download installers **only from your official OpenAutomate website**, then verify the **SHA-256** checksum against the checksum published on **Developer Settings → Local Agents** (or the `.sha256` sidecar file).
-- **What SHA-256 proves (and does not prove):** SHA-256 verifies **file integrity** (confirming the file was not corrupted or tampered with after being published on the OpenAutomate server). SHA-256 does **not** establish publisher identity or replace code signing.
-- **Stay safe:** Never disable operating-system security protections globally (do not turn off Gatekeeper, SmartScreen, or antivirus), and never ignore genuine malware detections. Note that some managed enterprise computers or Windows 11 **Smart App Control** configurations may prohibit installing unsigned applications.
-
-### Handling OS Security Prompts
-
-#### macOS Gatekeeper
-1. Download the `.dmg` matching your Mac's CPU (`Apple Silicon / ARM64` or `Intel / x86_64`), verify its SHA-256 checksum, and drag **OpenAutomate Local Agent.app** into `/Applications`.
-2. Because the initial package is unsigned and unnotarized, macOS Gatekeeper will warn that the developer cannot be verified.
-3. **Standard approval procedure (where permitted):**
-   - Try opening **OpenAutomate Local Agent.app** once so macOS records the attempt.
-   - Open **System Settings → Privacy & Security**, scroll to **Security**, review the notice for **OpenAutomate Local Agent**, and click **Open Anyway**, then authenticate with your macOS password or Touch ID.
-4. **Managed device limitation:** On organization-managed Macs (MDM), IT security policies may block Gatekeeper overrides and prevent unsigned apps from running.
-
-#### Windows SmartScreen & Smart App Control
-1. Download the `.msi` installer, verify its SHA-256 checksum, and double-click to install (per-user under `%LOCALAPPDATA%\OpenAutomate Local Agent\`).
-2. Because the initial package is unsigned, **Microsoft Defender SmartScreen** may display *"Windows protected your PC"*.
-3. **Standard approval procedure (where permitted):** Click **More info**, verify the filename and SHA-256 you checked, and click **Run anyway**. Do **not** disable SmartScreen or antivirus globally.
-4. **Windows 11 Smart App Control limitation:** On Windows 11 PCs with **Smart App Control** enabled in enforcement mode, Windows may block unsigned installers without offering a **Run anyway** option.
-
-#### Linux (`.deb`)
-- The initial `.deb` package is unsigned (no GPG signature) and relies on HTTPS download + mandatory **SHA-256** checksum verification (`sha256sum`).
-- Installing and removing system packages via `dpkg` / `apt` requires administrative (`sudo`) privileges.
-
----
-
-## 4. Install & Provision Browsers
+## 3. Install & Provision Browsers
 
 ### macOS (`.dmg`)
 1. Open the downloaded `.dmg` file and drag **OpenAutomate Local Agent.app** into **Applications**.
@@ -96,9 +46,8 @@ OpenAutomate Local Agent is initially distributed directly through the official 
    ```
 
 ### Linux (`.deb`)
-1. Verify SHA-256, then install the package and resolve system library dependencies (`sudo` required):
+1. Install the package and resolve system library dependencies (`sudo` required):
    ```bash
-   sha256sum -c openautomate-local-agent-*-linux-x86_64.deb.sha256
    sudo dpkg -i openautomate-local-agent-*-linux-x86_64.deb
    sudo apt-get install -f
    ```

@@ -15,6 +15,7 @@ import com.openautomate.model.TestObjectLocator;
 import com.openautomate.model.execution.BrowserEngine;
 import com.openautomate.model.execution.StepExecutionResult;
 import com.openautomate.model.execution.StepExecutionStatus;
+import com.openautomate.model.execution.VideoArtifact;
 import com.openautomate.model.flow.TestNode;
 import com.openautomate.service.data.VariableInterpolator;
 import com.openautomate.service.execution.BrowserSessionContext;
@@ -225,22 +226,123 @@ public class LocalExecutionRunner {
                         if (tok == null) {
                             return;
                         }
+                        int stepSeq = event.getExecutionSeq() > 0 ? event.getExecutionSeq() : event.getStepIndex();
+                        int iterIdx = pkg.getDataIterationIndex() > 0 ? pkg.getDataIterationIndex() : 1;
                         AssignmentProgressRequestDto progressReq = new AssignmentProgressRequestDto();
                         progressReq.setExecutionId(executionId);
                         progressReq.setWorkerIncarnationId(incarnationId);
                         progressReq.setClaimGeneration(claimGen);
-                        progressReq.setEventId(UUID.randomUUID().toString());
-                        progressReq.setInvocationRevision(revision);
-                        progressReq.setStepIndex(event.getStepIndex());
-                        progressReq.setExecutionSeq(context.nextProgressSequence());
+                        progressReq.setEventId(event.getEventId() != null ? event.getEventId() : UUID.randomUUID().toString());
+                        progressReq.setInvocationRevision(Math.max(revision, event.getInvocationRevision()));
+                        progressReq.setStepIndex(stepSeq);
+                        progressReq.setExecutionSeq(stepSeq);
+                        progressReq.setDataIterationIndex(iterIdx);
                         progressReq.setInvocationId(event.getInvocationId());
+                        progressReq.setAuthoredNodeId(event.getAuthoredNodeId() != null ? event.getAuthoredNodeId() : event.getStepId());
+                        progressReq.setParentInvocationId(event.getParentInvocationId());
+                        progressReq.setComponentId(event.getComponentId());
+                        progressReq.setExecutionPath(event.getExecutionPath());
+                        progressReq.setDepth(event.getDepth());
+                        progressReq.setNodeType(event.getNodeType() != null ? event.getNodeType().name() : "ACTION");
+                        progressReq.setBranchKey(event.getBranchKey());
+                        progressReq.setLoopIteration(event.getLoopIteration());
+                        progressReq.setAttemptNumber(event.getAttemptNumber());
+                        progressReq.setSkipReason(event.getSkipReason());
+                        progressReq.setConditionOutcome(event.getConditionOutcome());
+                        progressReq.setConditionSummary(event.getConditionSummary());
+                        progressReq.setErrorCode(event.getErrorCode());
+                        progressReq.setStepId(event.getStepId());
                         progressReq.setStepName(event.getStepName());
+                        progressReq.setAction(event.getAction() != null ? event.getAction().name() : null);
                         progressReq.setStatus(event.getStatus() != null ? event.getStatus().name() : "RUNNING");
                         progressReq.setDurationMs(event.getDurationMs());
                         progressReq.setErrorMessage(SecretMasker.mask(event.getErrorMessage()));
+                        progressReq.setResolvedObjectId(event.getResolvedObjectId());
+                        progressReq.setResolvedObjectName(event.getResolvedObjectName());
+                        if (event.getMatchedLocatorStrategy() != null) {
+                            progressReq.setMatchedLocatorStrategy(event.getMatchedLocatorStrategy().name());
+                        }
                         client.reportProgress(workerId, incarnationId, tok, assignmentId, progressReq);
                     } catch (Exception ex) {
                         log.debug("Progress telemetry failed for assignment={}: {}", assignmentId, ex.getMessage());
+                    }
+                }
+            };
+
+            final boolean fullPageShot = cfg != null && cfg.isFullPageScreenshot();
+            final boolean shotBeforeStep = cfg != null && cfg.isScreenshotBeforeStep();
+            final boolean shotAfterStep = cfg != null && cfg.isScreenshotAfterStep();
+            final boolean shotOnFailure = cfg == null || cfg.isScreenshotOnFailure();
+            final int iterationIdx = pkg.getDataIterationIndex() > 0 ? pkg.getDataIterationIndex() : 1;
+            final boolean[] stepFailureShotCaptured = new boolean[]{false};
+
+            ActionStepPreparer preparer = (interpolatedStep, nodeCtx) -> {
+                if (guard.isFenced() || context.isCancellationRequested()) {
+                    return null;
+                }
+                if (shotBeforeStep) {
+                    captureAndUploadStepScreenshot(
+                            sessionContext.getActivePage(),
+                            stagingDir,
+                            workerId,
+                            incarnationId,
+                            context,
+                            "STEP_BEFORE",
+                            "BEFORE",
+                            nodeCtx.getExecutionSeq(),
+                            iterationIdx,
+                            nodeCtx.getInvocationId(),
+                            fullPageShot);
+                }
+                return null;
+            };
+
+            ActionStepPostProcessor postProcessor = (interpolatedStep, stepResult, nodeCtx) -> {
+                if (context.isCancellationRequested() || guard.isFenced()) {
+                    return;
+                }
+                int stepSeq = nodeCtx.getExecutionSeq();
+                boolean stepFailed = stepResult.getStatus() == StepExecutionStatus.FAILED
+                        || stepResult.getStatus() == StepExecutionStatus.ERROR;
+                if (stepFailed && shotOnFailure) {
+                    if (captureAndUploadStepScreenshot(
+                            sessionContext.getActivePage(),
+                            stagingDir,
+                            workerId,
+                            incarnationId,
+                            context,
+                            "STEP_FAILURE",
+                            "FAILURE",
+                            stepSeq,
+                            iterationIdx,
+                            nodeCtx.getInvocationId(),
+                            fullPageShot)) {
+                        stepFailureShotCaptured[0] = true;
+                    }
+                } else if (!stepFailed && shotAfterStep) {
+                    captureAndUploadStepScreenshot(
+                            sessionContext.getActivePage(),
+                            stagingDir,
+                            workerId,
+                            incarnationId,
+                            context,
+                            "STEP_AFTER",
+                            "AFTER",
+                            stepSeq,
+                            iterationIdx,
+                            nodeCtx.getInvocationId(),
+                            fullPageShot);
+                }
+                if (stepResult.getDownloadArtifact() != null && stepResult.getStatus() == StepExecutionStatus.PASSED) {
+                    try {
+                        Path dlPath = sessionContext.getArtifactBaseDir()
+                                .resolve(stepResult.getDownloadArtifact().getStorageKey()).normalize();
+                        if (Files.isRegularFile(dlPath)) {
+                            uploadArtifactIfPresent(workerId, incarnationId, context, "DOWNLOAD",
+                                    dlPath, stepSeq, iterationIdx, null, nodeCtx.getInvocationId());
+                        }
+                    } catch (Exception de) {
+                        log.debug("Download artifact upload failed for step {}: {}", stepSeq, de.getMessage());
                     }
                 }
             };
@@ -258,8 +360,8 @@ public class LocalExecutionRunner {
                     Collections.emptyMap(),
                     guard,
                     sink,
-                    null,
-                    null,
+                    preparer,
+                    postProcessor,
                     Collections.emptyMap()
             );
 
@@ -271,45 +373,71 @@ public class LocalExecutionRunner {
             // 6. Capture failure screenshot / trace / console log & upload artifacts
             boolean failedOrError = flowResult.getStatus() == FlowExecutionStatus.FAILED
                     || flowResult.getStatus() == FlowExecutionStatus.ERROR;
-            if (failedOrError && cfg != null && cfg.isScreenshotOnFailure() && !context.isCancellationRequested()) {
+            if (failedOrError && shotOnFailure && !stepFailureShotCaptured[0] && !context.isCancellationRequested()) {
                 try {
                     Path shot = stagingDir.resolve("failure-" + assignmentId + ".png");
-                    page.screenshot(new Page.ScreenshotOptions().setPath(shot).setFullPage(cfg.isFullPageScreenshot()));
-                    uploadArtifactIfPresent(workerId, incarnationId, context, "SCREENSHOT", shot, null, pkg.getDataIterationIndex());
+                    Page active = sessionContext.getActivePage();
+                    if (active != null && !active.isClosed()) {
+                        active.screenshot(new Page.ScreenshotOptions().setPath(shot).setFullPage(fullPageShot));
+                        uploadArtifactIfPresent(workerId, incarnationId, context, "SCREENSHOT", shot, null, iterationIdx);
+                    }
                 } catch (Exception se) {
                     log.debug("Failure screenshot capture failed: {}", se.getMessage());
                 }
             }
             if (tracingActive) {
-                boolean saveTrace = "ON".equalsIgnoreCase(traceMode) || ("ON_FAILURE".equalsIgnoreCase(traceMode) && failedOrError);
+                boolean saveTrace = "ALL".equalsIgnoreCase(traceMode)
+                        || "ON".equalsIgnoreCase(traceMode)
+                        || "ALWAYS".equalsIgnoreCase(traceMode)
+                        || ("ON_FAILURE".equalsIgnoreCase(traceMode) && failedOrError);
                 try {
                     if (saveTrace && !context.isCancellationRequested()) {
-                        Path tracePath = stagingDir.resolve("trace-" + assignmentId + ".zip");
+                        Path tracePath = stagingDir.resolve("trace.zip");
                         browserContext.tracing().stop(new Tracing.StopOptions().setPath(tracePath));
                         uploadArtifactIfPresent(workerId, incarnationId, context, "TRACE", tracePath, null, pkg.getDataIterationIndex());
                     } else {
                         browserContext.tracing().stop();
                     }
                 } catch (Exception te) {
-                    log.debug("Trace finalization failed: {}", te.getMessage());
-                }
-            }
-            if (consoleLogs != null && !consoleLogs.isEmpty() && !context.isCancellationRequested()) {
-                try {
-                    Path logFile = stagingDir.resolve("console-" + assignmentId + ".log");
-                    Files.writeString(logFile, String.join("\n", consoleLogs), StandardCharsets.UTF_8);
-                    uploadArtifactIfPresent(workerId, incarnationId, context, "CONSOLE_LOG", logFile, null, pkg.getDataIterationIndex());
-                } catch (Exception ce) {
-                    log.debug("Console log upload failed: {}", ce.getMessage());
+                    log.warn("Trace finalization failed: {}", te.getMessage());
                 }
             }
 
-            // Close browser cleanly BEFORE reporting completion or cancel-ack
+            // Close browser cleanly BEFORE finalizing videos/console logs or reporting completion
             closeBrowserQuietly(browserContext, browser, playwright);
             browserContext = null;
             browser = null;
             playwright = null;
             processTreeManager.terminateAssignmentProcessTree(assignmentId);
+
+            if (recordVideo && !context.isCancellationRequested()) {
+                try {
+                    Path videoDestDir = stagingDir.resolve("final-videos");
+                    List<VideoArtifact> finalizedVideos = sessionContext.finalizeVideos(videoDestDir);
+                    for (VideoArtifact video : finalizedVideos) {
+                        Path videoFile = videoDestDir.resolve(video.getFilename());
+                        uploadArtifactIfPresent(workerId, incarnationId, context, "VIDEO", videoFile, null, pkg.getDataIterationIndex());
+                    }
+                } catch (Exception ve) {
+                    log.warn("Video finalization/upload failed for assignment={}: {}", assignmentId, ve.getMessage());
+                }
+            }
+
+            if (captureConsole && !context.isCancellationRequested()) {
+                try {
+                    Path logsDir = stagingDir.resolve("logs");
+                    Path consoleJsonPath = sessionContext.saveConsoleLogArtifact(logsDir);
+                    if (consoleJsonPath != null && Files.exists(consoleJsonPath)) {
+                        uploadArtifactIfPresent(workerId, incarnationId, context, "CONSOLE_LOG", consoleJsonPath, null, pkg.getDataIterationIndex());
+                    } else if (consoleLogs != null && !consoleLogs.isEmpty()) {
+                        Path logFile = stagingDir.resolve("console-" + assignmentId + ".log");
+                        Files.writeString(logFile, String.join("\n", consoleLogs), StandardCharsets.UTF_8);
+                        uploadArtifactIfPresent(workerId, incarnationId, context, "CONSOLE_LOG", logFile, null, pkg.getDataIterationIndex());
+                    }
+                } catch (Exception ce) {
+                    log.debug("Console log upload failed: {}", ce.getMessage());
+                }
+            }
 
             if (context.isCancellationRequested()) {
                 sendCancelAckSafely(workerId, incarnationId, context, "CLEANED", "CANCELLED");
@@ -396,6 +524,35 @@ public class LocalExecutionRunner {
         }
     }
 
+    private boolean captureAndUploadStepScreenshot(
+            Page activePage,
+            Path stagingDir,
+            String workerId,
+            String incarnationId,
+            ActiveAssignmentContext context,
+            String artifactType,
+            String phase,
+            int stepIndex,
+            int iterationIndex,
+            String invocationId,
+            boolean fullPage) {
+        if (activePage == null || activePage.isClosed() || context.getUploadToken() == null) {
+            return false;
+        }
+        try {
+            Path shotsDir = stagingDir.resolve("screenshots");
+            Files.createDirectories(shotsDir);
+            Path shotFile = shotsDir.resolve("step-" + stepIndex + "-" + phase.toLowerCase(Locale.ROOT) + ".png");
+            activePage.screenshot(new Page.ScreenshotOptions().setPath(shotFile).setFullPage(fullPage));
+            uploadArtifactIfPresent(workerId, incarnationId, context, artifactType, shotFile,
+                    stepIndex, iterationIndex, phase, invocationId);
+            return true;
+        } catch (Exception e) {
+            log.debug("Step screenshot capture failed (type={}, step={}): {}", artifactType, stepIndex, e.getMessage());
+            return false;
+        }
+    }
+
     private void uploadArtifactIfPresent(
             String workerId,
             String incarnationId,
@@ -404,6 +561,19 @@ public class LocalExecutionRunner {
             Path file,
             Integer stepIndex,
             Integer iterationIndex) {
+        uploadArtifactIfPresent(workerId, incarnationId, context, type, file, stepIndex, iterationIndex, "EXECUTION", null);
+    }
+
+    private void uploadArtifactIfPresent(
+            String workerId,
+            String incarnationId,
+            ActiveAssignmentContext context,
+            String type,
+            Path file,
+            Integer stepIndex,
+            Integer iterationIndex,
+            String phase,
+            String invocationId) {
         if (file == null || !Files.exists(file) || context.getUploadToken() == null) {
             return;
         }
@@ -412,9 +582,12 @@ public class LocalExecutionRunner {
             if (tok == null) {
                 return;
             }
+            String idemp = context.getAssignmentId() + "-" + type
+                    + (stepIndex != null ? "-s" + stepIndex : "")
+                    + (phase != null ? "-" + phase : "");
             client.uploadArtifact(workerId, incarnationId, tok, context.getAssignmentId(),
-                    context.getUploadToken(), type, context.getAssignmentId() + "-" + type,
-                    file, stepIndex, iterationIndex, "EXECUTION", null);
+                    context.getUploadToken(), type, idemp,
+                    file, stepIndex, iterationIndex, phase, invocationId);
         } catch (Exception e) {
             log.warn("Artifact upload failed (type={}, assignment={}): {}", type, context.getAssignmentId(), e.getMessage());
         }
