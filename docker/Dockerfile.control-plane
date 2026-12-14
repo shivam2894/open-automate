@@ -20,6 +20,7 @@ COPY pom.xml ./
 COPY execution-core/pom.xml ./execution-core/
 COPY backend/pom.xml ./backend/
 COPY worker/pom.xml ./worker/
+COPY local-agent/pom.xml ./local-agent/
 RUN --mount=type=cache,target=/root/.m2 mvn -B dependency:go-offline -pl backend -am || true
 
 # Copy backend and shared core source trees

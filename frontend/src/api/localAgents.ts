@@ -224,14 +224,33 @@ export function getPlatformDisplayLabel(os: string, arch?: string): string {
   if (normalizedOs === 'linux') {
     return 'Linux (x86_64 .deb)';
   }
+  if (normalizedOs === 'cross-platform') {
+    return 'CLI Tool (Java 21 Standalone JAR)';
+  }
   return `${os}${arch ? ` (${arch})` : ''}`;
 }
 
+export function getDefaultPlatformFilter(
+  platform: DetectedUserPlatform,
+  arch: 'arm64' | 'x86_64' | 'unknown'
+): LocalAgentPlatformFilter {
+  if (platform.os === 'windows') return 'windows-x86_64';
+  if (platform.os === 'linux') return 'linux-x86_64';
+  if (platform.os === 'macos') {
+    if (arch === 'arm64') return 'macos-arm64';
+    if (arch === 'x86_64') return 'macos-x86_64';
+  }
+  return 'all';
+}
+
 export function matchesPlatformFilter(
-  artifact: Pick<LocalAgentDownloadArtifact, 'os' | 'arch'>,
+  artifact: Pick<LocalAgentDownloadArtifact, 'os' | 'arch' | 'packageType'>,
   filter: LocalAgentPlatformFilter
 ): boolean {
   if (filter === 'all') {
+    return true;
+  }
+  if (artifact.os.toLowerCase() === 'cross-platform' || artifact.packageType.toLowerCase() === 'cli-jar') {
     return true;
   }
   const option = LOCAL_AGENT_PLATFORM_OPTIONS.find((item) => item.id === filter);

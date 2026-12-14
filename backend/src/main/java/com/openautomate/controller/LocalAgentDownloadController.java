@@ -34,7 +34,7 @@ public class LocalAgentDownloadController {
     private static final Logger log = LoggerFactory.getLogger(LocalAgentDownloadController.class);
     private static final Pattern SAFE_FILENAME_PATTERN = Pattern.compile("^[a-zA-Z0-9._-]+$");
     private static final List<String> ALLOWED_EXTENSIONS = List.of(
-            ".dmg", ".msi", ".exe", ".deb", ".rpm", ".tar.gz", ".zip", ".sha256"
+            ".dmg", ".msi", ".exe", ".deb", ".rpm", ".tar.gz", ".zip", ".jar", ".pdf", ".sha256"
     );
 
     private final Path distDir;
@@ -146,7 +146,9 @@ public class LocalAgentDownloadController {
 
             MediaType mediaType = filename.endsWith(".sha256")
                     ? MediaType.TEXT_PLAIN
-                    : MediaType.APPLICATION_OCTET_STREAM;
+                    : filename.endsWith(".pdf")
+                            ? MediaType.APPLICATION_PDF
+                            : MediaType.APPLICATION_OCTET_STREAM;
 
             return ResponseEntity.ok()
                     .contentType(mediaType)

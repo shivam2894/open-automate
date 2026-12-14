@@ -248,6 +248,7 @@ services:
       OPENAUTOMATE_BASE_DIR: /data/open-automate
       OPENAUTOMATE_DEFAULT_WORKSPACE: /data/open-automate/projects
       OPENAUTOMATE_STORAGE_ARTIFACTS_DIR: /data/open-automate/artifacts
+      OPENAUTOMATE_LOCAL_AGENT_DIST_DIR: /data/open-automate/local-agent-dist
       OPENAUTOMATE_LOGGING_DIR: /app/tmp/logs
       OPENAUTOMATE_TRUSTED_PROXY_IP: 172.20.0.2
       OPENAUTOMATE_SECURITY_TRUSTED_PROXIES: "127.0.0.1,::1,172.20.0.2,172.26.0.2"
@@ -278,6 +279,7 @@ services:
     volumes:
       - projects-data:/data/open-automate/projects:rw,z
       - artifacts-data:/data/open-automate/artifacts:rw,z
+      - /data/open-automate/downloads/local-agent:/data/open-automate/local-agent-dist:ro,z
       - /data/open-automate/portainer/admin_pass:/etc/portainer/admin_pass:ro
     networks:
       frontend-net:

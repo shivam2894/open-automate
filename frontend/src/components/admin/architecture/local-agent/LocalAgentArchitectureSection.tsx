@@ -363,8 +363,9 @@ export const LocalAgentArchitectureSection: React.FC<LocalAgentArchitectureSecti
             <p>
               GitHub Actions (<code className={ds.typography.codeSnippet}>.github/workflows/local-agent-release.yml</code>) builds all 4 native targets, runs{' '}
               <code className={ds.typography.codeSnippet}>LocalAgentRealBackendE2EIT</code>, enforces 4-platform completeness via{' '}
-              <code className={ds.typography.codeSnippet}>verify-release.sh</code>, and serves artifacts through{' '}
-              <code className={ds.typography.codeSnippet}>LocalAgentDownloadController</code> (<code className={ds.typography.codeSnippet}>/api/v1/downloads/local-agent/*</code>).
+              <code className={ds.typography.codeSnippet}>verify-release.sh</code>, and serves both native Desktop GUI installers and the cross-platform CLI JAR (<code className={ds.typography.codeSnippet}>.jar</code>, <code className={ds.typography.codeSnippet}>.pdf</code>, <code className={ds.typography.codeSnippet}>.sha256</code>) through{' '}
+              <code className={ds.typography.codeSnippet}>LocalAgentDownloadController</code> (<code className={ds.typography.codeSnippet}>/api/v1/downloads/local-agent/*</code>, backed by <code className={ds.typography.codeSnippet}>OPENAUTOMATE_LOCAL_AGENT_DIST_DIR</code>).
+              <code className={ds.typography.codeSnippet}>LocalAgentsPage</code> autodetects and preselects the user’s OS &amp; architecture (<code className={ds.typography.codeSnippet}>getDefaultPlatformFilter</code>) and links directly to the <code className={ds.typography.codeSnippet}>OpenAutomate-Local-Agent-Setup-and-Troubleshooting-Guide.pdf</code> guide.
               Initial website distribution is intentionally <strong className="text-foreground">unsigned</strong> (no Apple notarization, Windows Authenticode, or Linux GPG):{' '}
               <strong className="text-foreground">SHA-256 checksums verify download integrity, not publisher identity</strong>.
             </p>

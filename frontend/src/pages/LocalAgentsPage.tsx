@@ -27,6 +27,7 @@ import {
   detectUserPlatform,
   fetchLocalAgentDownloadManifest,
   fetchLocalAgents,
+  getDefaultPlatformFilter,
   getLocalAgentFriendlyStatus,
   getPlatformDisplayLabel,
   LOCAL_AGENT_PLATFORM_OPTIONS,
@@ -56,12 +57,15 @@ export const LocalAgentsPage: React.FC = () => {
   const [downloadManifest, setDownloadManifest] = useState<LocalAgentDownloadManifest | null>(null);
   const [manifestLoading, setManifestLoading] = useState(true);
   const [manifestError, setManifestError] = useState<string | null>(null);
-  const [platformFilter, setPlatformFilter] = useState<LocalAgentPlatformFilter>('all');
-  const [copiedShaFilename, setCopiedShaFilename] = useState<string | null>(null);
   const userPlatform = detectUserPlatform();
-  const [detectedArch, setDetectedArch] = useState<'arm64' | 'x86_64' | 'unknown'>(
-    userPlatform.archReliable && userPlatform.arch ? userPlatform.arch : 'unknown'
+  const initialArch: 'arm64' | 'x86_64' | 'unknown' =
+    userPlatform.archReliable && userPlatform.arch ? userPlatform.arch : 'unknown';
+  const [detectedArch, setDetectedArch] = useState<'arm64' | 'x86_64' | 'unknown'>(initialArch);
+  const [platformFilter, setPlatformFilter] = useState<LocalAgentPlatformFilter>(() =>
+    getDefaultPlatformFilter(userPlatform, initialArch)
   );
+  const [userOverrodeFilter, setUserOverrodeFilter] = useState(false);
+  const [copiedShaFilename, setCopiedShaFilename] = useState<string | null>(null);
   const [guideOpen, setGuideOpen] = useState(false);
   const [guideOs, setGuideOs] = useState<'macos' | 'windows' | 'linux'>(
     userPlatform.os === 'windows' || userPlatform.os === 'linux' ? userPlatform.os : 'macos'
@@ -107,6 +111,9 @@ export const LocalAgentsPage: React.FC = () => {
       void detectHighEntropyArchitecture().then((arch) => {
         if (arch !== 'unknown') {
           setDetectedArch(arch);
+          if (!userOverrodeFilter) {
+            setPlatformFilter(getDefaultPlatformFilter(userPlatform, arch));
+          }
         }
       });
     }
@@ -479,7 +486,10 @@ export const LocalAgentsPage: React.FC = () => {
                   key={option.id}
                   type="button"
                   aria-pressed={active}
-                  onClick={() => setPlatformFilter(option.id)}
+                  onClick={() => {
+                    setUserOverrodeFilter(true);
+                    setPlatformFilter(option.id);
+                  }}
                   className={`px-2.5 py-1 rounded-lg text-[11px] font-medium border transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 active:scale-[0.98] ${
                     active
                       ? 'bg-sky-500/20 text-sky-200 border-sky-500/50'
@@ -601,27 +611,37 @@ export const LocalAgentsPage: React.FC = () => {
 
       {/* Setup, Verification & Troubleshooting Guide */}
       <div className="p-5 rounded-2xl bg-surface border border-border space-y-3">
-        <button
-          type="button"
-          aria-expanded={guideOpen}
-          onClick={() => setGuideOpen((prev) => !prev)}
-          className="w-full flex items-center justify-between gap-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 rounded-lg"
-        >
-          <div className="flex items-center gap-2">
-            <HelpCircle className="w-4 h-4 text-sky-400 shrink-0" />
-            <div>
-              <h2 className="text-sm font-semibold text-foreground">Setup, Checksum Verification &amp; Troubleshooting</h2>
-              <p className="text-[11px] text-muted-foreground">
-                Step-by-step instructions to install, pair, run your first test on My Local PC, and uninstall cleanly.
-              </p>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <button
+            type="button"
+            aria-expanded={guideOpen}
+            onClick={() => setGuideOpen((prev) => !prev)}
+            className="flex-1 flex items-center justify-between gap-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 rounded-lg"
+          >
+            <div className="flex items-center gap-2">
+              <HelpCircle className="w-4 h-4 text-sky-400 shrink-0" />
+              <div>
+                <h2 className="text-sm font-semibold text-foreground">Setup, Checksum Verification &amp; Troubleshooting</h2>
+                <p className="text-[11px] text-muted-foreground">
+                  Step-by-step instructions to install, pair, run your first test on My Local PC, and uninstall cleanly.
+                </p>
+              </div>
             </div>
-          </div>
-          {guideOpen ? (
-            <ChevronUp className="w-4 h-4 text-muted-foreground shrink-0" />
-          ) : (
-            <ChevronDown className="w-4 h-4 text-muted-foreground shrink-0" />
-          )}
-        </button>
+            {guideOpen ? (
+              <ChevronUp className="w-4 h-4 text-muted-foreground shrink-0" />
+            ) : (
+              <ChevronDown className="w-4 h-4 text-muted-foreground shrink-0" />
+            )}
+          </button>
+          <a
+            href="/OpenAutomate-Local-Agent-Setup-and-Troubleshooting-Guide.pdf"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-medium border border-sky-500/40 bg-sky-500/10 text-sky-300 hover:bg-sky-500/20 transition-colors shrink-0"
+          >
+            Setup &amp; Troubleshooting Guide (PDF)
+          </a>
+        </div>
 
         {guideOpen && (
           <div className="pt-2 border-t border-border space-y-4 text-xs text-muted-foreground">
