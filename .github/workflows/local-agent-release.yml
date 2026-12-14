@@ -432,7 +432,11 @@ jobs:
           chmod +x local-agent/packaging/common/*.sh local-agent/packaging/linux/*.sh
           ./local-agent/packaging/linux/package-linux.sh --build
           sudo dpkg -i local-agent/dist/*.deb || (sudo apt-get update && sudo apt-get install -f -y)
-          /opt/openautomate-local-agent/bin/openautomate-local-agent install-browsers --browsers=chromium
+          if [ -x "/opt/OpenAutomate Local Agent/resources/daemon/bin/openautomate-local-agent" ]; then
+            "/opt/OpenAutomate Local Agent/resources/daemon/bin/openautomate-local-agent" install-browsers --browsers=chromium
+          else
+            /opt/openautomate-local-agent/bin/openautomate-local-agent install-browsers --browsers=chromium
+          fi
 
       - name: Execute LocalAgentRealBackendE2EIT (Isolated Testcontainers PostgreSQL & Redis)
         run: |

@@ -596,9 +596,10 @@ public class LocalAgentAuthService {
                                 workerId,
                                 incarnationId,
                                 engine,
-                                null,
-                                capDto.getBrowserVersion(),
-                                null
+                                engine.name().toLowerCase(Locale.ROOT),
+                                capDto.getBrowserVersion() != null && !capDto.getBrowserVersion().isBlank()
+                                        ? capDto.getBrowserVersion() : "playwright",
+                                "1.49.0"
                         );
                         capEntity.setSupportsHeadless(true);
                         capEntity.setSupportsHeaded(true);

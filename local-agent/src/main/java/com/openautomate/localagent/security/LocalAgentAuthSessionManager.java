@@ -189,6 +189,7 @@ public class LocalAgentAuthSessionManager {
         req.put("os", System.getProperty("os.name", "Unknown"));
         req.put("arch", System.getProperty("os.arch", "Unknown"));
         req.put("hostname", resolveHostname());
+        req.put("capabilities", browserProvisioningService.buildCapabilityPayloads());
 
         try {
             Map<String, Object> resp = client.establishSession(credential, wId, req);
