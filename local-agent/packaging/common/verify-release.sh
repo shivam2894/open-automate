@@ -2,12 +2,42 @@
 set -euo pipefail
 
 # Release Gate Validator for OpenAutomate Local Agent distribution artifacts.
-# Ensures manifest integrity, SHA-256 checksums, file presence, and cryptographic
-# signature verification before any release promotion or publishing.
+# Ensures manifest integrity, SHA-256 checksums, 4-platform completeness,
+# release notes presence, and cryptographic signature verification before publishing.
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 LOCAL_AGENT_DIR="$(cd "${SCRIPT_DIR}/../.." && pwd)"
-DIST_DIR="${1:-${LOCAL_AGENT_DIR}/dist}"
+
+REQUIRE_TARGETS="${REQUIRE_TARGETS:-}"
+REQUIRE_RELEASE_NOTES="${REQUIRE_RELEASE_NOTES:-false}"
+DIST_DIR=""
+
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --require-targets=*)
+      REQUIRE_TARGETS="${1#--require-targets=}"
+      shift
+      ;;
+    --require-targets)
+      REQUIRE_TARGETS="${2:-}"
+      shift 2
+      ;;
+    --require-release-notes)
+      REQUIRE_RELEASE_NOTES="true"
+      shift
+      ;;
+    -*)
+      echo "FAIL: Unknown option: $1" >&2
+      exit 2
+      ;;
+    *)
+      DIST_DIR="$1"
+      shift
+      ;;
+  esac
+done
+
+DIST_DIR="${DIST_DIR:-${LOCAL_AGENT_DIR}/dist}"
 MANIFEST_PATH="${DIST_DIR}/manifest.json"
 
 if [[ ! -f "${MANIFEST_PATH}" ]]; then
@@ -15,7 +45,7 @@ if [[ ! -f "${MANIFEST_PATH}" ]]; then
   exit 1
 fi
 
-python3 - "${DIST_DIR}" "${MANIFEST_PATH}" <<'PY'
+python3 - "${DIST_DIR}" "${MANIFEST_PATH}" "${REQUIRE_TARGETS}" "${REQUIRE_RELEASE_NOTES}" <<'PY'
 import hashlib
 import json
 import os
@@ -25,7 +55,9 @@ import subprocess
 import sys
 import tempfile
 
-dist_dir, manifest_path = sys.argv[1], sys.argv[2]
+dist_dir, manifest_path, require_targets_raw, require_release_notes_raw = sys.argv[1:5]
+require_release_notes = require_release_notes_raw.lower() == "true"
+required_targets = [t.strip().lower() for t in require_targets_raw.split(",") if t.strip()]
 
 with open(manifest_path, "r", encoding="utf-8") as fh:
     manifest = json.load(fh)
@@ -35,6 +67,12 @@ artifacts = manifest.get("artifacts", [])
 if not isinstance(artifacts, list) or len(artifacts) == 0:
     print("FAIL: Manifest contains zero artifacts.", file=sys.stderr)
     sys.exit(1)
+
+if require_release_notes:
+    notes_path = os.path.join(dist_dir, "RELEASE-NOTES.md")
+    if not manifest.get("releaseNotesAvailable") or not os.path.isfile(notes_path):
+        print("FAIL: RELEASE-NOTES.md is required for release publication.", file=sys.stderr)
+        sys.exit(1)
 
 host_os = platform.system()
 expected_gpg_fp = (os.environ.get("LINUX_GPG_KEY_FINGERPRINT") or "").replace(" ", "").upper()
@@ -46,6 +84,12 @@ if not gpg_pub_key and gpg_pub_file and os.path.isfile(gpg_pub_file):
 
 expected_win_thumb = (os.environ.get("WINDOWS_CERT_THUMBPRINT") or "").replace(" ", "").upper()
 allow_unsigned_rc = os.environ.get("ALLOW_UNSIGNED_RC", "false").lower() == "true"
+
+EXPECTED_PKG_TYPE = {
+    "linux": "deb",
+    "windows": "msi",
+    "macos": "dmg",
+}
 
 
 def verify_linux_gpg(fpath: str, require_trusted_key: bool) -> list[str]:
@@ -152,12 +196,31 @@ def verify_windows_msi(fpath: str) -> list[str]:
     return ["windows-authenticode-verified"]
 
 
+seen_targets = set()
 checks_summary = []
+
 for art in artifacts:
     fname = art.get("filename", "")
     if not fname or "/" in fname or "\\" in fname or ".." in fname:
         print(f"FAIL: Invalid artifact filename in manifest: {fname!r}", file=sys.stderr)
         sys.exit(1)
+
+    art_os = (art.get("os") or "").lower()
+    art_arch = (art.get("arch") or "").lower()
+    pkg_type = (art.get("packageType") or "").lower()
+    target_key = f"{art_os}/{art_arch}"
+
+    if art_os not in EXPECTED_PKG_TYPE or art_arch not in ("x86_64", "arm64"):
+        print(f"FAIL: Invalid platform/architecture metadata for {fname}: {target_key}", file=sys.stderr)
+        sys.exit(1)
+    if pkg_type != EXPECTED_PKG_TYPE[art_os]:
+        print(f"FAIL: Package type mismatch for {fname}: os={art_os}, packageType={pkg_type}", file=sys.stderr)
+        sys.exit(1)
+    if target_key in seen_targets:
+        print(f"FAIL: Duplicate platform artifact for target {target_key}: {fname}", file=sys.stderr)
+        sys.exit(1)
+    seen_targets.add(target_key)
+
     fpath = os.path.join(dist_dir, fname)
     if not os.path.isfile(fpath):
         print(f"FAIL: Missing artifact referenced by manifest: {fpath}", file=sys.stderr)
@@ -207,7 +270,6 @@ for art in artifacts:
             )
             sys.exit(1)
 
-        art_os = (art.get("os") or "").lower()
         try:
             if art_os == "linux":
                 checks_summary.extend(verify_linux_gpg(fpath, require_trusted_key=(channel == "STABLE")))
@@ -215,8 +277,6 @@ for art in artifacts:
                 checks_summary.extend(verify_macos_dmg(fpath))
             elif art_os == "windows":
                 checks_summary.extend(verify_windows_msi(fpath))
-            else:
-                raise RuntimeError(f"Unsupported OS {art_os!r} for signed artifact {fname}")
         except RuntimeError as exc:
             print(f"FAIL: {exc}", file=sys.stderr)
             sys.exit(1)
@@ -239,8 +299,19 @@ for art in artifacts:
         else:
             checks_summary.append(f"{fname}: unsigned-dev-sha256-verified")
 
+if required_targets:
+    missing = [t for t in required_targets if t not in seen_targets]
+    if missing:
+        print(
+            f"FAIL: Incomplete release bundle; missing required target(s): {', '.join(missing)} "
+            f"(present: {', '.join(sorted(seen_targets))})",
+            file=sys.stderr,
+        )
+        sys.exit(1)
+
 print(
     f"PASS: Verified {len(artifacts)} artifact(s) in {manifest_path} "
-    f"(version={manifest.get('agentVersion')}, channel={channel}, checks={'; '.join(checks_summary)})."
+    f"(version={manifest.get('agentVersion')}, channel={channel}, targets={','.join(sorted(seen_targets))}, "
+    f"checks={'; '.join(checks_summary)})."
 )
 PY

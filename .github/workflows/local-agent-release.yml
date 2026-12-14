@@ -17,6 +17,14 @@ on:
       - 'local-agent-v*'
   workflow_dispatch:
     inputs:
+      verification_mode:
+        description: 'Verification mode (lightweight = Stage 1-3 only; full = 4-platform matrix + Stage 6B)'
+        required: true
+        default: 'lightweight'
+        type: choice
+        options:
+          - lightweight
+          - full
       release_channel:
         description: 'Release channel (DEVELOPMENT, RELEASE_CANDIDATE, STABLE)'
         required: true
@@ -26,6 +34,11 @@ on:
           - DEVELOPMENT
           - RELEASE_CANDIDATE
           - STABLE
+      publish_release:
+        description: 'Publish GitHub Release in Stage 8 (requires verification_mode=full)'
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   contents: read
@@ -47,6 +60,10 @@ jobs:
       - name: Stage 1 — Resolve Version & Release Channel
         id: meta
         run: |
+          if [[ "${{ github.event_name }}" == "workflow_dispatch" && "${{ inputs.verification_mode }}" == "lightweight" && "${{ inputs.publish_release }}" == "true" ]]; then
+            echo "ERROR: Lightweight verification_mode cannot publish a release." >&2
+            exit 1
+          fi
           AGENT_VERSION=$(sed -n 's|.*<local-agent.version>\([^<]*\)</local-agent.version>.*|\1|p' pom.xml | head -n 1 | tr -d '[:space:]')
           PROTOCOL_VERSION=$(sed -n 's|.*<local-agent.protocol-version>\([^<]*\)</local-agent.protocol-version>.*|\1|p' pom.xml | head -n 1 | tr -d '[:space:]')
           CHANNEL="${{ inputs.release_channel || 'DEVELOPMENT' }}"
@@ -103,6 +120,9 @@ jobs:
   native-matrix:
     name: Stage 4-7 — Native Package & Verification (${{ matrix.target }})
     needs: source-and-core-validation
+    if: >-
+      startsWith(github.ref, 'refs/tags/local-agent-v') ||
+      (github.event_name == 'workflow_dispatch' && inputs.verification_mode == 'full')
     strategy:
       fail-fast: true
       matrix:
@@ -347,6 +367,9 @@ jobs:
   real-backend-e2e-gate:
     name: Stage 6B — Real Backend + Packaged Local Agent E2E Gate
     needs: source-and-core-validation
+    if: >-
+      startsWith(github.ref, 'refs/tags/local-agent-v') ||
+      (github.event_name == 'workflow_dispatch' && inputs.verification_mode == 'full')
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
@@ -379,11 +402,15 @@ jobs:
 
   publish-release:
     name: Stage 8 — Consolidated Manifest & Release Publish
+    permissions:
+      contents: write
     needs:
       - source-and-core-validation
       - native-matrix
       - real-backend-e2e-gate
-    if: github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/local-agent-v')
+    if: >-
+      startsWith(github.ref, 'refs/tags/local-agent-v') ||
+      (github.event_name == 'workflow_dispatch' && inputs.verification_mode == 'full' && inputs.publish_release == true)
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
@@ -395,7 +422,7 @@ jobs:
           pattern: local-agent-*
           merge-multiple: true
 
-      - name: Generate & Gate-Check Consolidated Release Manifest
+      - name: Generate & Gate-Check Consolidated Release Manifest (4-Platform Completeness)
         env:
           AGENT_VERSION: ${{ needs.source-and-core-validation.outputs.agent_version }}
           PROTOCOL_VERSION: ${{ needs.source-and-core-validation.outputs.protocol_version }}
@@ -405,11 +432,44 @@ jobs:
         run: |
           chmod +x local-agent/packaging/common/*.sh
           ./local-agent/packaging/common/generate-manifest.sh dist-staging
-          ./local-agent/packaging/common/verify-release.sh dist-staging
+          ./local-agent/packaging/common/verify-release.sh \
+            --require-targets=linux/x86_64,windows/x86_64,macos/x86_64,macos/arm64 \
+            --require-release-notes \
+            dist-staging
+          ./local-agent/packaging/common/sync-dist.sh dist-staging dist-published
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          AGENT_VERSION: ${{ needs.source-and-core-validation.outputs.agent_version }}
+          RELEASE_CHANNEL: ${{ needs.source-and-core-validation.outputs.release_channel }}
+        run: |
+          if [[ "${{ github.ref }}" == refs/tags/local-agent-v* ]]; then
+            RELEASE_TAG="${GITHUB_REF_NAME}"
+          else
+            RELEASE_TAG="local-agent-v${AGENT_VERSION}"
+            if [[ "${RELEASE_CHANNEL}" == "RELEASE_CANDIDATE" ]]; then
+              RELEASE_TAG="${RELEASE_TAG}-rc"
+            elif [[ "${RELEASE_CHANNEL}" == "DEVELOPMENT" ]]; then
+              RELEASE_TAG="${RELEASE_TAG}-dev-${GITHUB_RUN_NUMBER}"
+            fi
+          fi
+          export RELEASE_TAG
+          ./local-agent/packaging/common/publish-github-release.sh dist-published
+
+      - name: Sync Verified Bundle to Backend Distribution Directory (Optional Remote)
+        env:
+          SYNC_HOST: ${{ secrets.LOCAL_AGENT_DIST_SYNC_SSH_HOST || '' }}
+          SYNC_USER: ${{ secrets.LOCAL_AGENT_DIST_SYNC_SSH_USER || '' }}
+          SYNC_KEY: ${{ secrets.LOCAL_AGENT_DIST_SYNC_SSH_KEY || '' }}
+          SYNC_PATH: ${{ secrets.LOCAL_AGENT_DIST_SYNC_PATH || '' }}
+          RUN_ID: ${{ github.run_id }}
+        run: |
+          ./local-agent/packaging/common/sync-remote-dist.sh dist-published
 
       - name: Upload Consolidated Release Bundle
         uses: actions/upload-artifact@v4
         with:
           name: openautomate-local-agent-release-${{ needs.source-and-core-validation.outputs.agent_version }}
-          path: dist-staging/*
+          path: dist-published/*
           if-no-files-found: error
