@@ -137,7 +137,7 @@ jobs:
       startsWith(github.ref, 'refs/tags/local-agent-v') ||
       (github.event_name == 'workflow_dispatch' && inputs.verification_mode == 'full')
     strategy:
-      fail-fast: true
+      fail-fast: false
       matrix:
         include:
           - target: macos-x86_64
@@ -431,7 +431,7 @@ jobs:
             -Dexec.args="install-deps chromium" -B
           chmod +x local-agent/packaging/common/*.sh local-agent/packaging/linux/*.sh
           ./local-agent/packaging/linux/package-linux.sh --build
-          sudo dpkg -i local-agent/dist/*.deb
+          sudo dpkg -i local-agent/dist/*.deb || (sudo apt-get update && sudo apt-get install -f -y)
           /opt/openautomate-local-agent/bin/openautomate-local-agent install-browsers --browsers=chromium
 
       - name: Execute LocalAgentRealBackendE2EIT (Isolated Testcontainers PostgreSQL & Redis)

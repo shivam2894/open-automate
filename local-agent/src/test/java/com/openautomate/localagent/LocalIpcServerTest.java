@@ -204,11 +204,23 @@ class LocalIpcServerTest {
     private JsonNode sendIpc(LocalIpcServer server, boolean isWin, Map<String, Object> payload) throws Exception {
         String json = objectMapper.writeValueAsString(payload);
         if (isWin) {
-            try (RandomAccessFile pipe = new RandomAccessFile(server.getWindowsPipeName(), "rw")) {
-                pipe.write((json + "\n").getBytes(StandardCharsets.UTF_8));
+            RandomAccessFile pipe = null;
+            for (int attempt = 0; attempt < 40; attempt++) {
+                try {
+                    pipe = new RandomAccessFile(server.getWindowsPipeName(), "rw");
+                    break;
+                } catch (java.io.FileNotFoundException e) {
+                    if (attempt == 39) {
+                        throw e;
+                    }
+                    Thread.sleep(50);
+                }
+            }
+            try (RandomAccessFile activePipe = pipe) {
+                activePipe.write((json + "\n").getBytes(StandardCharsets.UTF_8));
                 ByteArrayOutputStream out = new ByteArrayOutputStream();
                 int b;
-                while ((b = pipe.read()) != -1) {
+                while ((b = activePipe.read()) != -1) {
                     if (b == '\n') {
                         break;
                     }
