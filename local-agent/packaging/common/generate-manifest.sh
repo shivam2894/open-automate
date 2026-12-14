@@ -94,6 +94,11 @@ for f in "${DIST_DIR}"/*.dmg "${DIST_DIR}"/*.msi "${DIST_DIR}"/*.exe "${DIST_DIR
     signing_status="SIGNED_RELEASE"
   fi
 
+  signature_file_json=""
+  if [[ -f "${f}.asc" ]]; then
+    signature_file_json="\"signatureFile\": \"${fname}.asc\","
+  fi
+
   entry=$(cat <<EOF
     {
       "filename": "${fname}",
@@ -102,6 +107,7 @@ for f in "${DIST_DIR}"/*.dmg "${DIST_DIR}"/*.msi "${DIST_DIR}"/*.exe "${DIST_DIR
       "packageType": "${pkg_type}",
       "sizeBytes": ${size},
       "sha256": "${hash}",
+      ${signature_file_json}
       "signed": ${signed},
       "signatureVerified": ${signature_verified},
       "signingStatus": "${signing_status}",

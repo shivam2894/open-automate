@@ -72,22 +72,36 @@ $Arch = if ([Environment]::Is64BitOperatingSystem) { "x86_64" } else { "x86" }
 $TargetMsi = Join-Path $DistDir "openautomate-local-agent-$AgentVersion-windows-$Arch.msi"
 Move-Item -Force $BuiltMsi.FullName $TargetMsi
 
+$ReleaseChannel = if ($env:RELEASE_CHANNEL) { $env:RELEASE_CHANNEL } else { "DEVELOPMENT" }
+$RequireSigning = ($ReleaseChannel -eq "STABLE") -or ($ReleaseChannel -eq "RELEASE_CANDIDATE" -and $env:ALLOW_UNSIGNED_RC -ne "true")
+
+if ($RequireSigning -and [string]::IsNullOrWhiteSpace($env:WINDOWS_CERT_THUMBPRINT)) {
+    throw "Signing is mandatory for RELEASE_CHANNEL=$ReleaseChannel, but WINDOWS_CERT_THUMBPRINT is not set."
+}
+
 $Signed = $false
+if (Test-Path "$TargetMsi.signed") { Remove-Item -Force "$TargetMsi.signed" }
+if (Test-Path "$TargetMsi.signing_failed") { Remove-Item -Force "$TargetMsi.signing_failed" }
+
 if ($env:WINDOWS_CERT_THUMBPRINT) {
-    Write-Host "Signing MSI with certificate thumbprint $($env:WINDOWS_CERT_THUMBPRINT)..."
+    $ExpectedThumbprint = ($env:WINDOWS_CERT_THUMBPRINT -replace '\s+', '').ToUpperInvariant()
+    Write-Host "Signing MSI with certificate thumbprint $ExpectedThumbprint..."
     $TimestampUrl = if ($env:WINDOWS_TIMESTAMP_URL) { $env:WINDOWS_TIMESTAMP_URL } else { "http://timestamp.digicert.com" }
-    signtool.exe sign /sha1 $env:WINDOWS_CERT_THUMBPRINT /fd SHA256 /tr $TimestampUrl /td SHA256 $TargetMsi
-    $sig = Get-AuthenticodeSignature -FilePath $TargetMsi
-    if ($sig.Status -ne 'Valid') {
+    & signtool.exe sign /sha1 $ExpectedThumbprint /fd SHA256 /tr $TimestampUrl /td SHA256 $TargetMsi
+    if ($LASTEXITCODE -ne 0) {
         New-Item -ItemType File -Force -Path "$TargetMsi.signing_failed" | Out-Null
-        throw "Authenticode signature verification failed for $TargetMsi (Status=$($sig.Status))"
+        throw "signtool.exe failed with exit code $LASTEXITCODE for $TargetMsi"
+    }
+    $sig = Get-AuthenticodeSignature -FilePath $TargetMsi
+    $actualThumbprint = if ($sig.SignerCertificate) { ($sig.SignerCertificate.Thumbprint -replace '\s+', '').ToUpperInvariant() } else { "" }
+    if ($sig.Status -ne 'Valid' -or $actualThumbprint -ne $ExpectedThumbprint -or -not $sig.TimeStamperCertificate) {
+        New-Item -ItemType File -Force -Path "$TargetMsi.signing_failed" | Out-Null
+        throw "Authenticode signature verification failed for $TargetMsi (Status=$($sig.Status), Thumbprint=$actualThumbprint, Expected=$ExpectedThumbprint, Timestamped=$($null -ne $sig.TimeStamperCertificate))"
     }
     $Signed = $true
-    if (Test-Path "$TargetMsi.signing_failed") { Remove-Item -Force "$TargetMsi.signing_failed" }
     New-Item -ItemType File -Force -Path "$TargetMsi.signed" | Out-Null
 } else {
     Write-Host "INFO: WINDOWS_CERT_THUMBPRINT not set - building unsigned Windows development MSI."
-    if (Test-Path "$TargetMsi.signed") { Remove-Item -Force "$TargetMsi.signed" }
 }
 
 $Hash = (Get-FileHash -Path $TargetMsi -Algorithm SHA256).Hash.ToLowerInvariant()

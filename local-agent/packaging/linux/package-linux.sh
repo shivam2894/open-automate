@@ -7,6 +7,14 @@ DIST_DIR="${LOCAL_AGENT_DIR}/dist"
 WORK_DIR="${LOCAL_AGENT_DIR}/target/packaging"
 
 AGENT_VERSION="${AGENT_VERSION:-1.0.0}"
+PROTOCOL_VERSION="${PROTOCOL_VERSION:-1.0}"
+RELEASE_CHANNEL="${RELEASE_CHANNEL:-DEVELOPMENT}"
+REQUIRE_SIGNING="${REQUIRE_SIGNING:-false}"
+if [[ "${RELEASE_CHANNEL}" == "STABLE" ]]; then
+  REQUIRE_SIGNING="true"
+elif [[ "${RELEASE_CHANNEL}" == "RELEASE_CANDIDATE" && "${ALLOW_UNSIGNED_RC:-false}" != "true" ]]; then
+  REQUIRE_SIGNING="true"
+fi
 PKG_TYPE="${LINUX_PACKAGE_TYPE:-deb}"
 ARCH="$(uname -m)"
 
@@ -42,7 +50,61 @@ fi
 
 TARGET_PKG="${DIST_DIR}/openautomate-local-agent-${AGENT_VERSION}-linux-${ARCH}.${PKG_TYPE}"
 mv -f "${BUILT_PKG}" "${TARGET_PKG}"
-rm -f "${TARGET_PKG}.signed"
+rm -f "${TARGET_PKG}.signed" "${TARGET_PKG}.signing_failed" "${TARGET_PKG}.asc"
+
+if [[ -n "${LINUX_GPG_PRIVATE_KEY:-}" ]]; then
+  if [[ -z "${LINUX_GPG_KEY_FINGERPRINT:-}" ]]; then
+    touch "${TARGET_PKG}.signing_failed"
+    echo "ERROR: LINUX_GPG_KEY_FINGERPRINT is required when LINUX_GPG_PRIVATE_KEY is set." >&2
+    exit 1
+  fi
+  if ! command -v gpg >/dev/null 2>&1; then
+    touch "${TARGET_PKG}.signing_failed"
+    echo "ERROR: gpg is required to sign Linux packages." >&2
+    exit 1
+  fi
+
+  TEMP_GNUPGHOME="$(mktemp -d)"
+  chmod 700 "${TEMP_GNUPGHOME}"
+  cleanup_gpg() {
+    rm -rf "${TEMP_GNUPGHOME}"
+  }
+  trap cleanup_gpg EXIT
+
+  mark_linux_signing_failed() {
+    touch "${TARGET_PKG}.signing_failed"
+    rm -f "${TARGET_PKG}.signed" "${TARGET_PKG}.asc"
+  }
+  trap 'mark_linux_signing_failed; cleanup_gpg' ERR
+
+  EXPECTED_FP="$(printf '%s' "${LINUX_GPG_KEY_FINGERPRINT}" | tr -d '[:space:]' | tr '[:lower:]' '[:upper:]')"
+  printf '%s' "${LINUX_GPG_PRIVATE_KEY}" | gpg --homedir "${TEMP_GNUPGHOME}" --batch --import >/dev/null 2>&1
+
+  ACTUAL_FPS="$(gpg --homedir "${TEMP_GNUPGHOME}" --with-colons --fingerprint --list-secret-keys | awk -F: '/^fpr:/ {print toupper($10)}')"
+  if ! printf '%s\n' "${ACTUAL_FPS}" | grep -qx "${EXPECTED_FP}"; then
+    echo "ERROR: Imported GPG secret key fingerprint does not match expected LINUX_GPG_KEY_FINGERPRINT (${EXPECTED_FP})." >&2
+    exit 1
+  fi
+
+  echo "Signing Linux package with GPG key ${EXPECTED_FP}..."
+  printf '%s' "${LINUX_GPG_PASSPHRASE:-}" | gpg --homedir "${TEMP_GNUPGHOME}" --batch --yes \
+    --armor --detach-sign --digest-algo SHA256 \
+    --pinentry-mode loopback --passphrase-fd 0 \
+    --local-user "${EXPECTED_FP}" \
+    --output "${TARGET_PKG}.asc" "${TARGET_PKG}"
+
+  gpg --homedir "${TEMP_GNUPGHOME}" --batch --verify "${TARGET_PKG}.asc" "${TARGET_PKG}"
+  trap - ERR
+  cleanup_gpg
+  trap - EXIT
+  touch "${TARGET_PKG}.signed"
+else
+  if [[ "${REQUIRE_SIGNING}" == "true" ]]; then
+    echo "ERROR: GPG signing is mandatory for RELEASE_CHANNEL=${RELEASE_CHANNEL}, but LINUX_GPG_PRIVATE_KEY is not set." >&2
+    exit 1
+  fi
+  echo "INFO: LINUX_GPG_PRIVATE_KEY not set — building unsigned Linux development package."
+fi
 
 "${SCRIPT_DIR}/../common/generate-manifest.sh" "${DIST_DIR}"
 echo "Linux package ready at: ${TARGET_PKG}"
