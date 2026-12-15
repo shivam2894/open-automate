@@ -263,7 +263,12 @@ export class DaemonManager {
     this.assertNotBusy('starting agent');
     try {
       if (await this.ipc.isReachable()) {
-        return await this.getStatus();
+        const status = await this.getStatus();
+        if (mode === 'auto' && status.paired && !status.daemonLoopRunning) {
+          await this.ipc.call('startDaemon', {}, 15_000);
+          return await this.getStatus();
+        }
+        return status;
       }
       const runtime = this.locateDaemonRuntime();
       if (!runtime) {

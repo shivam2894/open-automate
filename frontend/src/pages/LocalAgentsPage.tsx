@@ -19,6 +19,7 @@ import {
   ChevronDown,
   ChevronUp,
   AlertTriangle,
+  Copy,
 } from 'lucide-react';
 import { LocalAgentSummary } from '../types';
 import {
@@ -68,6 +69,24 @@ export const LocalAgentsPage: React.FC = () => {
   const [guideOs, setGuideOs] = useState<'macos' | 'windows' | 'linux'>(
     userPlatform.os === 'windows' || userPlatform.os === 'linux' ? userPlatform.os : 'macos'
   );
+  const [cleanupOpen, setCleanupOpen] = useState(false);
+  const [cleanupOs, setCleanupOs] = useState<'macos' | 'windows' | 'linux'>(
+    userPlatform.os === 'windows' || userPlatform.os === 'linux' ? userPlatform.os : 'macos'
+  );
+  const [copiedCommandId, setCopiedCommandId] = useState<string | null>(null);
+
+  const handleCopyCommand = async (id: string, command: string) => {
+    try {
+      await navigator.clipboard.writeText(command);
+      setCopiedCommandId(id);
+      toast.success('Command copied to clipboard.');
+      setTimeout(() => {
+        setCopiedCommandId((prev) => (prev === id ? null : prev));
+      }, 2000);
+    } catch {
+      toast.error('Failed to copy command.');
+    }
+  };
 
   const loadAgents = async (quiet = false) => {
     if (!quiet) setLoading(true);
@@ -673,6 +692,174 @@ export const LocalAgentsPage: React.FC = () => {
                 <div><strong className="text-foreground">Install:</strong> <code>sudo dpkg -i OpenAutomate-Local-Agent-*.deb &amp;&amp; sudo apt-get install -f</code></div>
                 <div><strong className="text-foreground">Health check &amp; browsers:</strong> Run <code>/opt/openautomate-local-agent/bin/openautomate-local-agent doctor</code> and <code>install-browsers</code>.</div>
                 <div><strong className="text-foreground">Uninstall:</strong> <code>sudo apt remove openautomate-local-agent</code> (remove <code>~/.openautomate-local-agent</code> if you also want to clear credentials).</div>
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+
+      {/* Complete Uninstall & Cleanup Guide */}
+      <div className="p-5 rounded-2xl bg-surface border border-border space-y-3">
+        <button
+          type="button"
+          aria-expanded={cleanupOpen}
+          onClick={() => setCleanupOpen((prev) => !prev)}
+          className="w-full flex items-center justify-between gap-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 rounded-lg"
+        >
+          <div className="flex items-center gap-2">
+            <Trash2 className="w-4 h-4 text-rose-400 shrink-0" />
+            <div>
+              <h2 className="text-sm font-semibold text-foreground">Complete Uninstall &amp; Cleanup (Desktop App &amp; CLI)</h2>
+              <p className="text-[11px] text-muted-foreground">
+                Step-by-step commands to completely remove the Local Agent desktop app, CLI JAR, background services, logs, and saved credentials.
+              </p>
+            </div>
+          </div>
+          {cleanupOpen ? (
+            <ChevronUp className="w-4 h-4 text-muted-foreground shrink-0" />
+          ) : (
+            <ChevronDown className="w-4 h-4 text-muted-foreground shrink-0" />
+          )}
+        </button>
+
+        {cleanupOpen && (
+          <div className="pt-3 border-t border-border space-y-4 text-xs text-muted-foreground">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Cleanup operating system">
+                {(['macos', 'windows', 'linux'] as const).map((osKey) => (
+                  <button
+                    key={osKey}
+                    type="button"
+                    aria-pressed={cleanupOs === osKey}
+                    onClick={() => setCleanupOs(osKey)}
+                    className={`px-2.5 py-1 rounded-lg text-[11px] font-medium border transition-colors ${
+                      cleanupOs === osKey
+                        ? 'bg-sky-500/20 text-sky-200 border-sky-500/50'
+                        : 'bg-background/60 text-muted-foreground border-border hover:text-foreground'
+                    }`}
+                  >
+                    {osKey === 'macos' ? 'macOS' : osKey === 'windows' ? 'Windows (PowerShell)' : 'Linux (.deb / CLI)'}
+                  </button>
+                ))}
+              </div>
+              <span className="text-[11px] text-muted-foreground">
+                Tip: Also click <strong className="text-foreground">Revoke Access</strong> on the paired computer card above if retiring the machine.
+              </span>
+            </div>
+
+            {cleanupOs === 'macos' && (
+              <div className="space-y-3 text-[11px]">
+                {[
+                  {
+                    id: 'mac-stop',
+                    title: '1. Stop running agent processes & unload LaunchAgent',
+                    cmd: `launchctl bootout "gui/$(id -u)" "$HOME/Library/LaunchAgents/com.openautomate.localagent.plist" 2>/dev/null || true\npkill -f "OpenAutomate Local Agent" 2>/dev/null || true\npkill -f "openautomate-local-agent" 2>/dev/null || true`,
+                  },
+                  {
+                    id: 'mac-files',
+                    title: '2. Remove Desktop App, state directory, GUI settings, LaunchAgent & logs',
+                    cmd: `rm -rf "/Applications/OpenAutomate Local Agent.app" \\\n       "$HOME/Applications/OpenAutomate Local Agent.app" \\\n       "$HOME/.openautomate-local-agent" \\\n       "$HOME/Library/Application Support/openautomate-local-agent-gui" \\\n       "$HOME/Library/LaunchAgents/com.openautomate.localagent.plist" \\\n       "$HOME/Library/Logs/OpenAutomate Local Agent" \\\n       "$HOME/Library/Caches/com.openautomate.local-agent" \\\n       "$HOME/Library/Preferences/com.openautomate.local-agent.plist"`,
+                  },
+                  {
+                    id: 'mac-keychain',
+                    title: '3. Remove saved Keychain pairing credential & any downloaded CLI JAR',
+                    cmd: `security delete-generic-password -s "com.openautomate.local-agent" 2>/dev/null || true\nrm -f "$HOME/Downloads/openautomate-local-agent-"*.jar "$HOME/Downloads/openautomate-local-agent-"*.dmg`,
+                  },
+                ].map((step) => (
+                  <div key={step.id} className="p-3 rounded-xl bg-background/60 border border-border space-y-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-semibold text-foreground">{step.title}</span>
+                      <button
+                        type="button"
+                        onClick={() => void handleCopyCommand(step.id, step.cmd)}
+                        className="inline-flex items-center gap-1 px-2 py-1 rounded-md text-[10px] font-medium border border-border bg-surface hover:bg-muted text-muted-foreground hover:text-foreground transition-colors"
+                      >
+                        {copiedCommandId === step.id ? <Check className="w-3 h-3 text-emerald-400" /> : <Copy className="w-3 h-3" />}
+                        {copiedCommandId === step.id ? 'Copied' : 'Copy'}
+                      </button>
+                    </div>
+                    <pre className="p-2.5 rounded-lg bg-black/40 border border-border/60 font-mono text-[10px] text-foreground/90 overflow-x-auto whitespace-pre-wrap break-all">{step.cmd}</pre>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {cleanupOs === 'windows' && (
+              <div className="space-y-3 text-[11px]">
+                {[
+                  {
+                    id: 'win-stop',
+                    title: '1. Stop running Desktop App and Local Agent daemon processes',
+                    cmd: `taskkill /F /IM "OpenAutomate Local Agent.exe" /T 2>$null\nGet-CimInstance Win32_Process -Filter "CommandLine LIKE '%openautomate-local-agent%'" | ForEach-Object { Stop-Process -Id $_.ProcessId -Force }`,
+                  },
+                  {
+                    id: 'win-uninstall',
+                    title: '2. Uninstall the MSI package (via Settings → Apps → OpenAutomate Local Agent, or PowerShell)',
+                    cmd: `Get-Package -Name "*OpenAutomate Local Agent*" -ErrorAction SilentlyContinue | Uninstall-Package -Force`,
+                  },
+                  {
+                    id: 'win-files',
+                    title: '3. Remove user state, Electron GUI data, startup entry & downloaded files',
+                    cmd: `Remove-Item -Recurse -Force "$env:USERPROFILE\\.openautomate-local-agent", "$env:APPDATA\\openautomate-local-agent-gui", "$env:LOCALAPPDATA\\OpenAutomate", "$env:LOCALAPPDATA\\OpenAutomate Local Agent" -ErrorAction SilentlyContinue\nRemove-ItemProperty -Path "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Run" -Name "OpenAutomateLocalAgent" -ErrorAction SilentlyContinue\nRemove-Item "$env:USERPROFILE\\Downloads\\openautomate-local-agent-*.jar", "$env:USERPROFILE\\Downloads\\openautomate-local-agent-*.msi" -ErrorAction SilentlyContinue`,
+                  },
+                  {
+                    id: 'win-cred',
+                    title: '4. Remove saved Windows Credential Manager entries',
+                    cmd: `cmdkey /list | Select-String "com.openautomate.local-agent" | ForEach-Object { if ($_ -match "Target:\\s*(.+)$") { cmdkey /delete:$($Matches[1].Trim()) } }`,
+                  },
+                ].map((step) => (
+                  <div key={step.id} className="p-3 rounded-xl bg-background/60 border border-border space-y-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-semibold text-foreground">{step.title}</span>
+                      <button
+                        type="button"
+                        onClick={() => void handleCopyCommand(step.id, step.cmd)}
+                        className="inline-flex items-center gap-1 px-2 py-1 rounded-md text-[10px] font-medium border border-border bg-surface hover:bg-muted text-muted-foreground hover:text-foreground transition-colors"
+                      >
+                        {copiedCommandId === step.id ? <Check className="w-3 h-3 text-emerald-400" /> : <Copy className="w-3 h-3" />}
+                        {copiedCommandId === step.id ? 'Copied' : 'Copy'}
+                      </button>
+                    </div>
+                    <pre className="p-2.5 rounded-lg bg-black/40 border border-border/60 font-mono text-[10px] text-foreground/90 overflow-x-auto whitespace-pre-wrap break-all">{step.cmd}</pre>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {cleanupOs === 'linux' && (
+              <div className="space-y-3 text-[11px]">
+                {[
+                  {
+                    id: 'lin-stop',
+                    title: '1. Stop running processes & disable systemd user service',
+                    cmd: `systemctl --user disable --now openautomate-local-agent.service 2>/dev/null || true\npkill -f "OpenAutomate Local Agent" 2>/dev/null || true\npkill -f "openautomate-local-agent" 2>/dev/null || true`,
+                  },
+                  {
+                    id: 'lin-pkg',
+                    title: '2. Purge the .deb package',
+                    cmd: `sudo apt-get remove --purge -y openautomate-local-agent`,
+                  },
+                  {
+                    id: 'lin-files',
+                    title: '3. Remove user state, GUI config, autostart files, keyring secret & downloaded JAR',
+                    cmd: `rm -rf "$HOME/.openautomate-local-agent" \\\n       "$HOME/.config/openautomate-local-agent-gui" \\\n       "$HOME/.config/systemd/user/openautomate-local-agent.service" \\\n       "$HOME/.config/autostart/openautomate-local-agent.desktop"\nsecret-tool clear service com.openautomate.local-agent 2>/dev/null || true\nrm -f "$HOME/Downloads/openautomate-local-agent-"*.jar "$HOME/Downloads/openautomate-local-agent-"*.deb`,
+                  },
+                ].map((step) => (
+                  <div key={step.id} className="p-3 rounded-xl bg-background/60 border border-border space-y-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-semibold text-foreground">{step.title}</span>
+                      <button
+                        type="button"
+                        onClick={() => void handleCopyCommand(step.id, step.cmd)}
+                        className="inline-flex items-center gap-1 px-2 py-1 rounded-md text-[10px] font-medium border border-border bg-surface hover:bg-muted text-muted-foreground hover:text-foreground transition-colors"
+                      >
+                        {copiedCommandId === step.id ? <Check className="w-3 h-3 text-emerald-400" /> : <Copy className="w-3 h-3" />}
+                        {copiedCommandId === step.id ? 'Copied' : 'Copy'}
+                      </button>
+                    </div>
+                    <pre className="p-2.5 rounded-lg bg-black/40 border border-border/60 font-mono text-[10px] text-foreground/90 overflow-x-auto whitespace-pre-wrap break-all">{step.cmd}</pre>
+                  </div>
+                ))}
               </div>
             )}
           </div>

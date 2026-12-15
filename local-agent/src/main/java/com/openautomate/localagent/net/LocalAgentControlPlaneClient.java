@@ -110,6 +110,15 @@ public class LocalAgentControlPlaneClient {
                 body, sessionToken, workerId, incarnationId, Map.class, false);
     }
 
+    public void unpair(
+            String workerId,
+            String incarnationId,
+            String sessionToken) {
+        postJson("/api/v1/local-agents/runtime/" + workerId + "/unpair",
+                Map.of("workerIncarnationId", incarnationId),
+                sessionToken, workerId, incarnationId, Map.class, false);
+    }
+
     public PollResponse pollAssignments(
             String workerId,
             String incarnationId,

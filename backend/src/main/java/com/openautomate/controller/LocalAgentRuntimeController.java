@@ -16,6 +16,7 @@ import com.openautomate.service.execution.ResourceSecurityException;
 import com.openautomate.service.grid.CanonicalExecutionCoordinationService;
 import com.openautomate.service.grid.ExecutionDispatchService;
 import com.openautomate.service.grid.GridArtifactService;
+import com.openautomate.service.localagent.LocalAgentAuthService;
 import com.openautomate.service.localagent.PersonalAgentLifecycleService;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -57,6 +58,22 @@ public class LocalAgentRuntimeController {
     private final ProjectJpaRepository projectRepository;
     private final ProjectFilesystemService projectFilesystemService;
     private final ProjectResourcePathValidator pathValidator;
+    private final LocalAgentAuthService localAgentAuthService;
+
+    public LocalAgentRuntimeController(
+            PersonalAgentLifecycleService lifecycleService,
+            ExecutionDispatchService dispatchService,
+            CanonicalExecutionCoordinationService coordinationService,
+            GridArtifactService artifactService,
+            ExecutionWorkerAssignmentJpaRepository assignmentRepository,
+            ExecutionJpaRepository executionRepository,
+            ProjectJpaRepository projectRepository,
+            ProjectFilesystemService projectFilesystemService,
+            ProjectResourcePathValidator pathValidator) {
+        this(lifecycleService, dispatchService, coordinationService, artifactService,
+                assignmentRepository, executionRepository, projectRepository,
+                projectFilesystemService, pathValidator, null);
+    }
 
     @Autowired
     public LocalAgentRuntimeController(
@@ -68,7 +85,8 @@ public class LocalAgentRuntimeController {
             @Autowired(required = false) ExecutionJpaRepository executionRepository,
             @Autowired(required = false) ProjectJpaRepository projectRepository,
             @Autowired(required = false) ProjectFilesystemService projectFilesystemService,
-            @Autowired(required = false) ProjectResourcePathValidator pathValidator) {
+            @Autowired(required = false) ProjectResourcePathValidator pathValidator,
+            @Autowired(required = false) LocalAgentAuthService localAgentAuthService) {
         this.lifecycleService = lifecycleService;
         this.dispatchService = dispatchService;
         this.coordinationService = coordinationService;
@@ -78,6 +96,7 @@ public class LocalAgentRuntimeController {
         this.projectRepository = projectRepository;
         this.projectFilesystemService = projectFilesystemService;
         this.pathValidator = pathValidator;
+        this.localAgentAuthService = localAgentAuthService;
     }
 
     @PostMapping("/heartbeat")
@@ -102,6 +121,19 @@ public class LocalAgentRuntimeController {
                 request != null ? request.getWorkerIncarnationId() : null);
         lifecycleService.deregister(workerId, incarnationId, principal.getOwnerUserId());
         return ResponseEntity.ok(Map.of("deregistered", true, "workerId", workerId));
+    }
+
+    @PostMapping("/unpair")
+    public ResponseEntity<Map<String, Object>> unpair(
+            @PathVariable String workerId,
+            @AuthenticationPrincipal LocalAgentPrincipal principal) {
+        validateSessionPrincipal(principal, workerId);
+        if (localAgentAuthService != null) {
+            localAgentAuthService.revokeAgent(principal.getOwnerUserId(), null, workerId);
+        } else {
+            lifecycleService.deregister(workerId, principal.getIncarnationId(), principal.getOwnerUserId());
+        }
+        return ResponseEntity.ok(Map.of("unpaired", true, "workerId", workerId));
     }
 
     @PostMapping("/assignments/poll")

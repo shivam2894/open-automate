@@ -215,6 +215,24 @@ public class LocalAgentAuthSessionManager {
 
     public void unpair() {
         identityStore.load().ifPresent(rec -> {
+            String wId = rec.getWorkerId();
+            try {
+                String tok = this.sessionToken;
+                if (tok == null || tok.isBlank()) {
+                    tok = establishSession();
+                }
+                client.unpair(wId, incarnationId, tok);
+                log.info("Notified Control Plane to unpair/revoke Local Agent workerId={}.", wId);
+            } catch (Exception e) {
+                log.warn("Control Plane unpair notification skipped/failed for workerId={}: {}",
+                        wId, SecretMasker.mask(e.getMessage()));
+            }
+        });
+        unpairLocalOnly();
+    }
+
+    public void unpairLocalOnly() {
+        identityStore.load().ifPresent(rec -> {
             try {
                 getCredentialStore().deleteCredential(rec.getWorkerId());
             } catch (Exception e) {
@@ -225,6 +243,7 @@ public class LocalAgentAuthSessionManager {
         this.workerId = null;
         this.sessionToken = null;
         this.sessionExpiresAt = null;
+        this.authInvalidated.set(false);
         log.info("Local Agent unpaired and local identity/credentials removed.");
     }
 

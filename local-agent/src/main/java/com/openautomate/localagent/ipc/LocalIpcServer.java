@@ -56,6 +56,7 @@ public class LocalIpcServer {
         boolean isDaemonLoopRunning();
         int getActiveAssignmentsCount();
         void startRuntimeAfterPairing();
+        default void stopDaemonLoopForUnpair() {}
         void requestStop();
     }
 
@@ -302,6 +303,12 @@ public class LocalIpcServer {
             case "updateSettings" -> handleUpdateSettings(params);
             case "pair" -> handlePair(params);
             case "unpair" -> handleUnpair();
+            case "startDaemon" -> {
+                if (!lifecycleDelegate.isDaemonLoopRunning() && identityStore.load().isPresent()) {
+                    lifecycleDelegate.startRuntimeAfterPairing();
+                }
+                yield buildStatusPayload();
+            }
             case "installBrowsers" -> handleInstallBrowsers(params);
             case "stopDaemon" -> {
                 Thread stopper = new Thread(() -> {
@@ -510,6 +517,7 @@ public class LocalIpcServer {
     }
 
     private Map<String, Object> handleUnpair() {
+        lifecycleDelegate.stopDaemonLoopForUnpair();
         authManager.unpair();
         telemetry.setConnectionState(AgentRuntimeTelemetry.ConnectionState.UNPAIRED);
         return buildStatusPayload();

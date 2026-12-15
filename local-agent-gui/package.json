@@ -85,6 +85,12 @@
           "to": "daemon"
         }
       ]
+    },
+    "deb": {
+      "afterRemove": "build/deb-postremove.sh",
+      "fpm": [
+        "--before-remove=build/deb-preremove.sh"
+      ]
     }
   },
   "dependencies": {

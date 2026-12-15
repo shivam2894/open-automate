@@ -196,8 +196,19 @@ public class LocalAgentLifecycleManager implements ApplicationRunner {
             startIpcServerIfEnabled();
             browserProvisioningService.ensureDefaultBrowserReady();
             telemetry.setConnectionState(AgentRuntimeTelemetry.ConnectionState.CONNECTING);
-            authManager.establishSession();
-            startSchedulerAndPool();
+            try {
+                authManager.establishSession();
+                startSchedulerAndPool();
+            } catch (ControlPlaneException cpe) {
+                if (cpe.isAuthInvalid() && properties.isIpcEnabled()) {
+                    log.warn("Stored Local Agent credential was revoked on the Control Plane; clearing local pairing and entering GUI standby mode.");
+                    authManager.unpairLocalOnly();
+                    telemetry.setConnectionState(AgentRuntimeTelemetry.ConnectionState.UNPAIRED);
+                    telemetry.addRecentError("auth", "This computer's access was revoked from the OpenAutomate web app. Generate a new pairing token to reconnect.");
+                } else {
+                    throw cpe;
+                }
+            }
             exitLatch.await();
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
@@ -283,9 +294,18 @@ public class LocalAgentLifecycleManager implements ApplicationRunner {
 
                     @Override
                     public void startRuntimeAfterPairing() {
+                        stopDaemonLoop();
                         telemetry.setConnectionState(AgentRuntimeTelemetry.ConnectionState.CONNECTING);
                         authManager.establishSession();
                         startSchedulerAndPool();
+                    }
+
+                    @Override
+                    public void stopDaemonLoopForUnpair() {
+                        for (ActiveAssignmentContext ctx : activeAssignments.values()) {
+                            ctx.requestCancellation();
+                        }
+                        stopDaemonLoop();
                     }
 
                     @Override
@@ -304,6 +324,11 @@ public class LocalAgentLifecycleManager implements ApplicationRunner {
     }
 
     void sendAgentHeartbeatSafe() {
+        if (isBundledAppUninstalled()) {
+            log.info("Installed OpenAutomate Local Agent application was removed; shutting down daemon.");
+            shutdownGracefully();
+            return;
+        }
         if (shuttingDown.get() || authManager.isAuthInvalidated()) {
             return;
         }
@@ -440,13 +465,57 @@ public class LocalAgentLifecycleManager implements ApplicationRunner {
                 && pkg.getTestCase() != null;
     }
 
+    private synchronized void stopDaemonLoop() {
+        daemonLoopRunning.set(false);
+        if (scheduler != null) {
+            scheduler.shutdownNow();
+            scheduler = null;
+        }
+        if (executionPool != null) {
+            executionPool.shutdownNow();
+            executionPool = null;
+        }
+    }
+
+    private boolean isBundledAppUninstalled() {
+        try {
+            var codeSource = LocalAgentLifecycleManager.class.getProtectionDomain().getCodeSource();
+            if (codeSource == null || codeSource.getLocation() == null) {
+                return false;
+            }
+            Path jarPath = Path.of(codeSource.getLocation().toURI());
+            String normalized = jarPath.toString().replace('\\', '/');
+            int macIdx = normalized.indexOf("/Applications/OpenAutomate Local Agent.app/");
+            if (macIdx >= 0 && !normalized.contains("/.Trash/")) {
+                Path appBundle = Path.of(normalized.substring(0, macIdx + "/Applications/OpenAutomate Local Agent.app".length()));
+                return !Files.exists(appBundle);
+            }
+            int daemonIdx = normalized.indexOf("/resources/daemon/");
+            if (daemonIdx > 0) {
+                Path resourcesDir = Path.of(normalized.substring(0, daemonIdx + "/resources".length()));
+                Path appRoot = resourcesDir.getParent();
+                if (appRoot != null) {
+                    boolean hasExe = Files.exists(appRoot.resolve("OpenAutomate Local Agent.exe"));
+                    boolean hasLinuxBin = Files.exists(appRoot.resolve("openautomate-local-agent-gui"));
+                    boolean hasAsar = Files.exists(resourcesDir.resolve("app.asar"));
+                    return !hasExe && !hasLinuxBin && !hasAsar;
+                }
+            }
+        } catch (Exception ignored) {
+        }
+        return false;
+    }
+
     private void handleAuthInvalidation(String reason) {
-        log.error("Personal Agent authentication invalidated ({}). Stopping new work and cancelling active assignments.", reason);
+        log.error("Personal Agent authentication invalidated ({}). Stopping new work and clearing local pairing.", reason);
         telemetry.recordHeartbeatFailure(reason, true);
-        authManager.markAuthInvalidated();
+        stopDaemonLoop();
         for (ActiveAssignmentContext ctx : activeAssignments.values()) {
             ctx.requestCancellation();
         }
+        authManager.unpairLocalOnly();
+        telemetry.setConnectionState(AgentRuntimeTelemetry.ConnectionState.UNPAIRED);
+        telemetry.addRecentError("auth", "This computer's access was revoked from the OpenAutomate web app. Generate a new pairing token to reconnect.");
     }
 
     @PreDestroy
