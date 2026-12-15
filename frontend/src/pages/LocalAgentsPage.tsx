@@ -210,7 +210,7 @@ export const LocalAgentsPage: React.FC = () => {
 
       {/* Empty State */}
       {!loading && !error && agents.length === 0 && (
-        <div className="p-6 sm:p-8 rounded-2xl bg-surface border border-border space-y-4">
+        <div className="p-6 sm:p-8 rounded-2xl bg-surface border border-border">
           <div className="flex items-start gap-3">
             <div className="p-2.5 rounded-xl bg-sky-500/10 border border-sky-500/20 text-sky-400 shrink-0">
               <Laptop className="w-6 h-6" />
@@ -222,43 +222,6 @@ export const LocalAgentsPage: React.FC = () => {
                 Use it when your tests need local network access, corporate VPN connectivity, or localhost applications.
               </p>
             </div>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-2">
-            <div className="p-3.5 rounded-xl bg-background/60 border border-border space-y-1.5">
-              <div className="text-xs font-semibold text-foreground flex items-center gap-1.5">
-                <Terminal className="w-3.5 h-3.5 text-sky-400" />
-                CLI Setup (Available Now)
-              </div>
-              <p className="text-[11px] text-muted-foreground">
-                Requires Java 21+ and <code className="text-sky-300">openautomate-local-agent.jar</code>. Click{' '}
-                <strong className="text-foreground">Add Local Agent</strong> to generate a pairing token and CLI command.
-              </p>
-            </div>
-            <div className="p-3.5 rounded-xl bg-background/60 border border-border space-y-1.5">
-              <div className="text-xs font-semibold text-foreground flex items-center gap-1.5">
-                <Download className="w-3.5 h-3.5 text-sky-400" />
-                {downloadManifest?.available && downloadManifest.artifacts.length > 0
-                  ? 'Desktop Installers (Published)'
-                  : 'Desktop Installers (Not Published Yet)'}
-              </div>
-              <p className="text-[11px] text-muted-foreground">
-                {downloadManifest?.available && downloadManifest.artifacts.length > 0
-                  ? 'Download a self-contained installer below (includes Java 21 runtime). Run "install-browsers" or start the agent to provision Playwright browsers.'
-                  : 'No pre-built desktop installers are published on this server yet. Use the CLI Setup with Java 21+ or publish installers to enable one-click downloads.'}
-              </p>
-            </div>
-          </div>
-
-          <div>
-            <button
-              type="button"
-              onClick={() => setIsAddModalOpen(true)}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold bg-sky-600 hover:bg-sky-500 text-white transition-colors"
-            >
-              <Plus className="w-4 h-4" />
-              Add Local Agent
-            </button>
           </div>
         </div>
       )}
@@ -542,6 +505,24 @@ export const LocalAgentsPage: React.FC = () => {
                         <Download className="w-3.5 h-3.5" />
                         Download
                       </a>
+                      {art.os.toLowerCase() === 'linux' && art.signed && (
+                        <>
+                          <a
+                            href={`/${art.filename}.asc`}
+                            download={`${art.filename}.asc`}
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-medium border border-emerald-500/40 bg-emerald-500/10 text-emerald-300 hover:bg-emerald-500/20 transition-colors"
+                          >
+                            GPG Signature (.asc)
+                          </a>
+                          <a
+                            href="/openautomate-local-agent-signing-key.asc"
+                            download="openautomate-local-agent-signing-key.asc"
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-medium border border-border bg-background/60 text-muted-foreground hover:text-foreground transition-colors"
+                          >
+                            Public Key
+                          </a>
+                        </>
+                      )}
                     </div>
                   </div>
                 );
@@ -562,6 +543,37 @@ export const LocalAgentsPage: React.FC = () => {
           )}
         </div>
       )}
+
+      {/* Standalone CLI Tool & Commands Guide */}
+      <div className="p-5 rounded-2xl bg-surface border border-border flex flex-wrap items-center justify-between gap-4">
+        <div className="space-y-1">
+          <h2 className="text-sm font-semibold text-foreground flex items-center gap-2">
+            <Terminal className="w-4 h-4 text-sky-400" />
+            <span>Standalone CLI Tool (Cross-Platform JAR)</span>
+          </h2>
+          <p className="text-[11px] text-muted-foreground">
+            Same <code>openautomate-local-agent-1.0.0.jar</code> file works on macOS, Windows, and Linux (requires Java 21+).
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <a
+            href="/api/v1/downloads/local-agent/artifacts/openautomate-local-agent-1.0.0.jar"
+            download="openautomate-local-agent-1.0.0.jar"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-sky-600 hover:bg-sky-500 text-white transition-colors"
+          >
+            <Download className="w-3.5 h-3.5" />
+            Download CLI JAR
+          </a>
+          <a
+            href="/OpenAutomate-Local-Agent-CLI-Commands-Guide.pdf"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-medium border border-sky-500/40 bg-sky-500/10 text-sky-300 hover:bg-sky-500/20 transition-colors"
+          >
+            CLI Commands Guide (PDF)
+          </a>
+        </div>
+      </div>
 
       {/* Setup, Verification & Troubleshooting Guide */}
       <div className="p-5 rounded-2xl bg-surface border border-border space-y-3">

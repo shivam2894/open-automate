@@ -37,8 +37,8 @@ const RUNTIME_MODES: Array<{ id: PairingRuntimeMode; label: string; prefix: stri
   {
     id: 'jar',
     label: 'Standalone JAR (Java 21+)',
-    prefix: 'java -jar openautomate-local-agent.jar',
-    startCmd: 'java -jar openautomate-local-agent.jar',
+    prefix: 'java -jar openautomate-local-agent-1.0.0.jar',
+    startCmd: 'java -jar openautomate-local-agent-1.0.0.jar',
   },
 ];
 
@@ -149,7 +149,7 @@ export const AddLocalAgentModal: React.FC<AddLocalAgentModalProps> = ({
 
   const selectedRuntime = RUNTIME_MODES.find((m) => m.id === runtimeMode) ?? RUNTIME_MODES[0];
   const cliCommand = tokenData
-    ? `${selectedRuntime.prefix} pair --token=${tokenData.pairingCode} --server=${serverOrigin}`
+    ? `${selectedRuntime.prefix} pair --token=${tokenData.pairingCode} --openautomate.local-agent.server-url=${serverOrigin}`
     : '';
 
   const copyText = async (value: string, kind: 'token' | 'cmd') => {
@@ -327,6 +327,25 @@ export const AddLocalAgentModal: React.FC<AddLocalAgentModalProps> = ({
                 <pre className="p-3 rounded-xl bg-slate-950 border border-slate-800 text-[11px] font-mono text-slate-300 whitespace-pre-wrap break-all">
                   {cliCommand}
                 </pre>
+                {runtimeMode === 'jar' && (
+                  <div className="flex flex-wrap items-center gap-3 text-[11px]">
+                    <a
+                      href="/api/v1/downloads/local-agent/artifacts/openautomate-local-agent-1.0.0.jar"
+                      download="openautomate-local-agent-1.0.0.jar"
+                      className="text-sky-400 hover:text-sky-300 font-medium underline underline-offset-2"
+                    >
+                      Download openautomate-local-agent-1.0.0.jar
+                    </a>
+                    <a
+                      href="/OpenAutomate-Local-Agent-CLI-Commands-Guide.pdf"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-slate-300 hover:text-white underline underline-offset-2"
+                    >
+                      CLI Commands Guide (PDF)
+                    </a>
+                  </div>
+                )}
               </div>
 
               <div className="text-[11px] text-slate-400 space-y-1 bg-slate-800/40 rounded-xl p-3 border border-slate-800">

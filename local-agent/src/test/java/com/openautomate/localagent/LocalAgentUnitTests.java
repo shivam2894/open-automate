@@ -13,7 +13,10 @@ import com.openautomate.localagent.net.LocalAgentControlPlaneClient;
 import com.openautomate.localagent.security.KeysetTrustValidator;
 import com.openautomate.localagent.security.LocalAgentAuthSessionManager;
 import com.openautomate.localagent.security.SecretMasker;
+import com.openautomate.localagent.credentials.WindowsCredentialStoreProvider;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.EnabledOnOs;
+import org.junit.jupiter.api.condition.OS;
 import org.junit.jupiter.api.io.TempDir;
 import tools.jackson.databind.ObjectMapper;
 
@@ -171,5 +174,21 @@ class LocalAgentUnitTests {
         ctx.requestCancellation();
         ctx.requestCancellation();
         assertEquals(1, calls[0]);
+    }
+
+    @Test
+    @EnabledOnOs(OS.WINDOWS)
+    void windowsCredentialStoreRoundTripsAndDeletesRealCredential() {
+        WindowsCredentialStoreProvider provider = new WindowsCredentialStoreProvider();
+        assertTrue(provider.isAvailable());
+        String workerId = "test-win-" + System.currentTimeMillis();
+        String secret = "oas_test_secret_!@#$_12345";
+        try {
+            provider.storeCredential(workerId, secret);
+            assertEquals(Optional.of(secret), provider.retrieveCredential(workerId));
+        } finally {
+            provider.deleteCredential(workerId);
+        }
+        assertEquals(Optional.empty(), provider.retrieveCredential(workerId));
     }
 }

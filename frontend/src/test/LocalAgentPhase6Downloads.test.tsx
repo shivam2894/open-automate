@@ -42,9 +42,18 @@ describe('Phase 6: Local Agent Download Manifest UI', () => {
     );
 
     await waitFor(() => {
-      expect(screen.getByText('Desktop Installers (Not Published Yet)')).toBeInTheDocument();
+      expect(screen.getByText('No computers paired yet')).toBeInTheDocument();
     });
-    expect(screen.queryByRole('link', { name: /Download/i })).not.toBeInTheDocument();
+    expect(screen.queryByText(/Desktop Installers \(v/)).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /^Download$/i })).not.toBeInTheDocument();
+    expect(screen.getAllByRole('link', { name: /Download CLI JAR/i })[0]).toHaveAttribute(
+      'href',
+      '/api/v1/downloads/local-agent/artifacts/openautomate-local-agent-1.0.0.jar'
+    );
+    expect(screen.getAllByRole('link', { name: /CLI Commands Guide \(PDF\)/i })[0]).toHaveAttribute(
+      'href',
+      '/OpenAutomate-Local-Agent-CLI-Commands-Guide.pdf'
+    );
   });
 
   it('renders published installer with unsigned label and recommended badge', async () => {
@@ -91,7 +100,7 @@ describe('Phase 6: Local Agent Download Manifest UI', () => {
       '/api/v1/downloads/local-agent/release-notes'
     );
     expect(screen.queryByText(/SHA-256:/)).not.toBeInTheDocument();
-    const link = screen.getByRole('link', { name: /Download/i });
+    const link = screen.getByRole('link', { name: /^Download$/i });
     expect(link).toHaveAttribute(
       'href',
       '/api/v1/downloads/local-agent/artifacts/openautomate-local-agent-1.0.0-macos-x86_64.dmg'
@@ -206,7 +215,7 @@ describe('Phase 6: Local Agent Download Manifest UI', () => {
     expect(screen.getByText(/OpenAutomate Local Agent\.exe" pair --token=oap_test_token_123/)).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'Standalone JAR (Java 21+)' }));
-    expect(screen.getByText(/java -jar openautomate-local-agent\.jar pair --token=oap_test_token_123/)).toBeInTheDocument();
+    expect(screen.getByText(/java -jar openautomate-local-agent-1\.0\.0\.jar pair --token=oap_test_token_123/)).toBeInTheDocument();
   });
 
   it('uses high-entropy macOS architecture detection to recommend only the matching DMG and hides uncertainty banner', async () => {
