@@ -156,10 +156,17 @@ public class WindowsCredentialStoreProvider implements CredentialStoreProvider {
         String ps = WIN32_CRED_TYPE_DEF + """
             $res = [OpenAutomateWinCred]::ReadBase64($env:OA_CRED_TARGET)
             if ($null -ne $res) {
-                [Console]::Out.Write($res)
+                [Console]::Out.Write("OA_CRED_B64:" + $res)
             }
             """;
         String out = runPowerShell(ps, target, null).trim();
+        if (out.isEmpty()) {
+            return Optional.empty();
+        }
+        int marker = out.lastIndexOf("OA_CRED_B64:");
+        if (marker >= 0) {
+            out = out.substring(marker + "OA_CRED_B64:".length()).trim();
+        }
         if (out.isEmpty()) {
             return Optional.empty();
         }
@@ -189,7 +196,6 @@ public class WindowsCredentialStoreProvider implements CredentialStoreProvider {
             ProcessBuilder pb = new ProcessBuilder(
                     "powershell.exe", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-EncodedCommand", encodedCommand);
             pb.environment().put("OA_CRED_TARGET", target);
-            pb.redirectErrorStream(true);
             Process p = pb.start();
             try (OutputStream os = p.getOutputStream()) {
                 if (stdinPayload != null) {
@@ -197,13 +203,14 @@ public class WindowsCredentialStoreProvider implements CredentialStoreProvider {
                     os.flush();
                 }
             }
-            String output = readAll(p.getInputStream());
+            String stdout = readAll(p.getInputStream());
+            String stderr = readAll(p.getErrorStream());
             boolean finished = p.waitFor(15, TimeUnit.SECONDS);
             if (!finished || p.exitValue() != 0) {
                 p.destroyForcibly();
-                throw new CredentialStoreException("Windows Credential Manager operation failed: " + output.trim());
+                throw new CredentialStoreException("Windows Credential Manager operation failed: " + (stderr.isBlank() ? stdout : stderr).trim());
             }
-            return output;
+            return stdout;
         } catch (IOException | InterruptedException ex) {
             if (ex instanceof InterruptedException) {
                 Thread.currentThread().interrupt();
