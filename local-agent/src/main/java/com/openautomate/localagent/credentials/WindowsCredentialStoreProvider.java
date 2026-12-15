@@ -34,7 +34,7 @@ public class WindowsCredentialStoreProvider implements CredentialStoreProvider {
                 public uint Type;
                 public string TargetName;
                 public string Comment;
-                public FILETIME LastWritten;
+                public System.Runtime.InteropServices.ComTypes.FILETIME LastWritten;
                 public uint CredentialBlobSize;
                 public IntPtr CredentialBlob;
                 public uint Persist;
