@@ -1,10 +1,12 @@
 package com.openautomate.service.localagent;
 
+import com.openautomate.dto.localagent.LocalAgentRegisterRequest;
 import com.openautomate.dto.localagent.PersonalAgentCancelAckRequestDto;
 import com.openautomate.dto.localagent.PersonalAgentCancelAckResponseDto;
 import com.openautomate.dto.localagent.PersonalAgentHeartbeatRequestDto;
 import com.openautomate.dto.localagent.PersonalAgentHeartbeatResponseDto;
 import com.openautomate.exception.StaleWorkerFencedException;
+import com.openautomate.model.execution.BrowserEngine;
 import com.openautomate.model.execution.ExecutionStatus;
 import com.openautomate.model.grid.AssignmentStatus;
 import com.openautomate.model.grid.DispatchQueueStatus;
@@ -14,10 +16,14 @@ import com.openautomate.repository.ExecutionJpaRepository;
 import com.openautomate.repository.ExecutionWorkerAssignmentJpaRepository;
 import com.openautomate.repository.ExecutionWorkerJpaRepository;
 import com.openautomate.repository.LocalAgentCredentialJpaRepository;
+import com.openautomate.repository.WorkerCapabilityJpaRepository;
 import com.openautomate.repository.entity.ExecutionEntity;
 import com.openautomate.repository.entity.ExecutionWorkerAssignmentEntity;
 import com.openautomate.repository.entity.ExecutionWorkerEntity;
 import com.openautomate.repository.entity.LocalAgentCredentialEntity;
+import com.openautomate.repository.entity.WorkerCapabilityEntity;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -58,6 +64,12 @@ public class PersonalAgentLifecycleService {
     private final ExecutionWorkerAssignmentJpaRepository assignmentRepository;
     private final ExecutionDispatchQueueJpaRepository queueRepository;
     private final Clock clock;
+
+    @Autowired(required = false)
+    private WorkerCapabilityJpaRepository capabilityRepository;
+
+    @Autowired(required = false)
+    private ObjectMapper objectMapper;
 
     @Value("${openautomate.local-agent.session-ttl-seconds:1800}")
     private long sessionTtlSeconds = 1800L;
@@ -122,6 +134,9 @@ public class PersonalAgentLifecycleService {
         } else if (worker.getStatus() == WorkerStatus.REGISTERED || worker.getStatus() == WorkerStatus.OFFLINE) {
             worker.setStatus(worker.getActiveConcurrency() >= worker.getMaxConcurrency()
                     ? WorkerStatus.BUSY : WorkerStatus.ONLINE);
+        }
+        if (request != null && request.getCapabilities() != null) {
+            syncCapabilities(worker, request.getAgentVersion(), request.getProtocolVersion(), request.getCapabilities());
         }
         workerRepository.save(worker);
 
@@ -366,6 +381,85 @@ public class PersonalAgentLifecycleService {
             return HexFormat.of().formatHex(md.digest(raw.getBytes(StandardCharsets.UTF_8)));
         } catch (NoSuchAlgorithmException e) {
             throw new IllegalStateException("SHA-256 unavailable", e);
+        }
+    }
+
+    @SuppressWarnings("unchecked")
+    private void syncCapabilities(
+            ExecutionWorkerEntity worker,
+            String agentVersion,
+            String protocolVersion,
+            List<LocalAgentRegisterRequest.BrowserCapabilityDto> capabilities) {
+        ObjectMapper mapper = objectMapper != null ? objectMapper : JsonMapper.builder().build();
+        try {
+            java.util.Map<String, Object> meta = new java.util.LinkedHashMap<>();
+            if (worker.getMetadata() != null && !worker.getMetadata().isBlank()) {
+                java.util.Map<String, Object> existing = mapper.readValue(worker.getMetadata(), java.util.Map.class);
+                if (existing != null) {
+                    meta.putAll(existing);
+                }
+            }
+            if (agentVersion != null && !agentVersion.isBlank()) {
+                meta.put("agentVersion", agentVersion);
+            }
+            if (protocolVersion != null && !protocolVersion.isBlank()) {
+                meta.put("protocolVersion", protocolVersion);
+            }
+            meta.put("capabilities", capabilities);
+            worker.setMetadata(mapper.writeValueAsString(meta));
+        } catch (Exception ignored) {
+        }
+
+        if (capabilityRepository == null) {
+            return;
+        }
+        java.util.Set<String> incomingKeys = new java.util.LinkedHashSet<>();
+        for (LocalAgentRegisterRequest.BrowserCapabilityDto capDto : capabilities) {
+            if (capDto == null || capDto.getBrowserEngine() == null || capDto.getBrowserEngine().isBlank()) {
+                continue;
+            }
+            try {
+                BrowserEngine engine = BrowserEngine.valueOf(capDto.getBrowserEngine().trim().toUpperCase(java.util.Locale.ROOT));
+                String ver = capDto.getBrowserVersion() != null && !capDto.getBrowserVersion().isBlank()
+                        ? capDto.getBrowserVersion().trim() : "playwright";
+                incomingKeys.add(engine.name() + ":" + ver);
+            } catch (IllegalArgumentException ignored) {
+            }
+        }
+        List<WorkerCapabilityEntity> existingCaps =
+                capabilityRepository.findByWorkerIdAndWorkerIncarnationId(worker.getWorkerId(), worker.getWorkerIncarnationId());
+        java.util.Set<String> existingKeys = new java.util.LinkedHashSet<>();
+        for (WorkerCapabilityEntity c : existingCaps) {
+            if (c.getBrowserEngine() != null) {
+                existingKeys.add(c.getBrowserEngine().name() + ":" + (c.getBrowserVersion() != null ? c.getBrowserVersion() : "playwright"));
+            }
+        }
+        if (incomingKeys.equals(existingKeys)) {
+            return;
+        }
+        capabilityRepository.deleteByWorkerIdAndWorkerIncarnationId(worker.getWorkerId(), worker.getWorkerIncarnationId());
+        capabilityRepository.flush();
+        for (LocalAgentRegisterRequest.BrowserCapabilityDto capDto : capabilities) {
+            if (capDto == null || capDto.getBrowserEngine() == null || capDto.getBrowserEngine().isBlank()) {
+                continue;
+            }
+            try {
+                BrowserEngine engine = BrowserEngine.valueOf(capDto.getBrowserEngine().trim().toUpperCase(java.util.Locale.ROOT));
+                String ver = capDto.getBrowserVersion() != null && !capDto.getBrowserVersion().isBlank()
+                        ? capDto.getBrowserVersion().trim() : "playwright";
+                WorkerCapabilityEntity capEntity = new WorkerCapabilityEntity(
+                        worker.getWorkerId(),
+                        worker.getWorkerIncarnationId(),
+                        engine,
+                        engine.name().toLowerCase(java.util.Locale.ROOT),
+                        ver,
+                        "1.49.0"
+                );
+                capEntity.setSupportsHeadless(true);
+                capEntity.setSupportsHeaded(true);
+                capabilityRepository.save(capEntity);
+            } catch (IllegalArgumentException ignored) {
+            }
         }
     }
 }

@@ -595,11 +595,20 @@ public class GridExecutionRecoveryService {
                 ? gridProps.getWorkerOfflineThresholdSeconds()
                 : 15;
         Instant threshold = now.minusSeconds(offlineThresholdSeconds);
+        // Personal Agents heartbeat every 15s (vs 5s for Grid workers); allow 3 missed beats (45s) before marking OFFLINE.
+        int personalAgentOfflineThresholdSeconds = Math.max(45, offlineThresholdSeconds * 3);
+        Instant personalAgentThreshold = now.minusSeconds(personalAgentOfflineThresholdSeconds);
 
         List<ExecutionWorkerEntity> staleWorkers = workerRepository.findStaleActiveWorkers(threshold);
         int markedOfflineCount = 0;
 
         for (ExecutionWorkerEntity worker : staleWorkers) {
+            boolean isPersonalAgent = "PERSONAL_AGENT".equals(worker.getWorkerScope());
+            if (isPersonalAgent && worker.getLastHeartbeatAt() != null
+                    && !worker.getLastHeartbeatAt().isBefore(personalAgentThreshold)) {
+                continue;
+            }
+            int effectiveThreshold = isPersonalAgent ? personalAgentOfflineThresholdSeconds : offlineThresholdSeconds;
             worker.setStatus(WorkerStatus.OFFLINE);
             workerRepository.save(worker);
             markedOfflineCount++;
@@ -609,7 +618,7 @@ public class GridExecutionRecoveryService {
             }
 
             log.warn("Worker [{}:{}] marked OFFLINE after missing heartbeats for > {}s (last heartbeat: {})",
-                    worker.getWorkerId(), worker.getWorkerIncarnationId(), offlineThresholdSeconds,
+                    worker.getWorkerId(), worker.getWorkerIncarnationId(), effectiveThreshold,
                     worker.getLastHeartbeatAt());
 
             if (auditService != null) {

@@ -313,7 +313,8 @@ public class LocalAgentLifecycleManager implements ApplicationRunner {
                     "workerIncarnationId", authManager.getIncarnationId(),
                     "activeConcurrency", activeAssignments.size(),
                     "agentVersion", properties.getAgentVersion(),
-                    "protocolVersion", properties.getProtocolVersion()
+                    "protocolVersion", properties.getProtocolVersion(),
+                    "capabilities", browserProvisioningService.buildCapabilityPayloads()
             );
             Map<String, Object> resp = client.heartbeat(
                     authManager.getWorkerId(), authManager.getIncarnationId(), tok, body);

@@ -135,6 +135,7 @@ export const AppLayout: React.FC = () => {
     '/admin/architecture',
     '/admin/workers',
     '/admin/queues',
+    '/admin/local-agent-reports',
   ];
 
   const isAdminPathActive = ADMIN_ROUTES.some(
@@ -515,23 +516,6 @@ export const AppLayout: React.FC = () => {
                         />
                         <span>Workspace Maintenance</span>
                       </Link>
-
-                      <Link
-                        to="/admin/local-agent-reports"
-                        className={`w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
-                          location.pathname === '/admin/local-agent-reports'
-                            ? 'bg-rose-500/20 text-rose-200 border border-rose-500/40 font-semibold shadow-sm'
-                            : 'text-muted-foreground hover:text-foreground hover:bg-surface-raised/60'
-                        }`}
-                        title="Local Agent Error Reports"
-                      >
-                        <ShieldAlert
-                          className={`w-3.5 h-3.5 shrink-0 ${
-                            location.pathname === '/admin/local-agent-reports' ? 'text-rose-400' : 'text-muted-foreground'
-                          }`}
-                        />
-                        <span>Local Agent Reports</span>
-                      </Link>
                     </div>
                   )}
                 </div>
@@ -630,6 +614,23 @@ export const AppLayout: React.FC = () => {
                           }`}
                         />
                         <span>Incident Center</span>
+                      </Link>
+
+                      <Link
+                        to="/admin/local-agent-reports"
+                        className={`w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
+                          location.pathname === '/admin/local-agent-reports'
+                            ? 'bg-rose-500/20 text-rose-200 border border-rose-500/40 font-semibold shadow-sm'
+                            : 'text-muted-foreground hover:text-foreground hover:bg-surface-raised/60'
+                        }`}
+                        title="Local Agent Error Reports"
+                      >
+                        <ShieldAlert
+                          className={`w-3.5 h-3.5 shrink-0 ${
+                            location.pathname === '/admin/local-agent-reports' ? 'text-rose-400' : 'text-muted-foreground'
+                          }`}
+                        />
+                        <span>Local Agent Reports</span>
                       </Link>
 
                       <Link

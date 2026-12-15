@@ -188,6 +188,7 @@ public class SecurityConfig {
                         .requestMatchers("/api/v1/local-agents/auth/session").hasAuthority(LocalAgentPrincipal.ROLE_PERSONAL_AGENT)
                         .requestMatchers("/api/v1/local-agents/runtime/**").hasAuthority(LocalAgentPrincipal.ROLE_PERSONAL_AGENT)
                         .requestMatchers("/api/v1/grid/**").hasAuthority(GridWorkerPrincipal.ROLE_GRID_WORKER)
+                        .requestMatchers("/api/v1/admin/local-agent-error-reports/**").hasAuthority("ROLE_DEV_ADMIN")
                         .requestMatchers("/api/v1/admin/**").hasAnyAuthority("ROLE_ADMIN", "ROLE_DEV_ADMIN")
                         .requestMatchers("/actuator/**").hasAnyAuthority("ROLE_ADMIN", "ROLE_DEV_ADMIN")
                         .requestMatchers("/api/v1/auth/**").authenticated()

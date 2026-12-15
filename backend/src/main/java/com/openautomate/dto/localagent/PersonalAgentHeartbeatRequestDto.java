@@ -1,11 +1,14 @@
 package com.openautomate.dto.localagent;
 
+import java.util.List;
+
 public class PersonalAgentHeartbeatRequestDto {
     private String workerIncarnationId;
     private String status;
     private Integer activeConcurrency;
     private String agentVersion;
     private String protocolVersion;
+    private List<LocalAgentRegisterRequest.BrowserCapabilityDto> capabilities;
 
     public String getWorkerIncarnationId() {
         return workerIncarnationId;
@@ -45,5 +48,13 @@ public class PersonalAgentHeartbeatRequestDto {
 
     public void setProtocolVersion(String protocolVersion) {
         this.protocolVersion = protocolVersion;
+    }
+
+    public List<LocalAgentRegisterRequest.BrowserCapabilityDto> getCapabilities() {
+        return capabilities;
+    }
+
+    public void setCapabilities(List<LocalAgentRegisterRequest.BrowserCapabilityDto> capabilities) {
+        this.capabilities = capabilities;
     }
 }
