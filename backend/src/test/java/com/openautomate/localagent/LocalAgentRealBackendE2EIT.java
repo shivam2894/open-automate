@@ -132,6 +132,27 @@ class LocalAgentRealBackendE2EIT {
                         ON executions (execution_target, target_worker_id, start_time DESC)
                         WHERE execution_target IS NOT NULL
                 """);
+                st.execute("""
+                    CREATE TABLE IF NOT EXISTS local_agent_error_reports (
+                        id UUID PRIMARY KEY,
+                        worker_id VARCHAR(128),
+                        platform_os VARCHAR(64) NOT NULL,
+                        os_version VARCHAR(128),
+                        architecture VARCHAR(32),
+                        app_version VARCHAR(64) NOT NULL,
+                        agent_version VARCHAR(64),
+                        action VARCHAR(128) NOT NULL,
+                        server_url VARCHAR(512),
+                        friendly_message TEXT NOT NULL,
+                        raw_error TEXT NOT NULL,
+                        user_note TEXT,
+                        status VARCHAR(32) NOT NULL DEFAULT 'OPEN',
+                        occurred_at TIMESTAMPTZ NOT NULL,
+                        reported_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+                        acknowledged_by VARCHAR(128),
+                        resolved_at TIMESTAMPTZ
+                    )
+                """);
             } catch (Exception e) {
                 throw new IllegalStateException("Failed to apply V5 indexes in test container", e);
             }

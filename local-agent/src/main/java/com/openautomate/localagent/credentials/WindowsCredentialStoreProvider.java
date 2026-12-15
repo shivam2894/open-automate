@@ -185,8 +185,9 @@ public class WindowsCredentialStoreProvider implements CredentialStoreProvider {
 
     private String runPowerShell(String script, String target, String stdinPayload) {
         try {
+            String encodedCommand = Base64.getEncoder().encodeToString(script.getBytes(StandardCharsets.UTF_16LE));
             ProcessBuilder pb = new ProcessBuilder(
-                    "powershell.exe", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command", script);
+                    "powershell.exe", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-EncodedCommand", encodedCommand);
             pb.environment().put("OA_CRED_TARGET", target);
             pb.redirectErrorStream(true);
             Process p = pb.start();
