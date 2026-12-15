@@ -105,6 +105,7 @@ jobs:
 
       - name: Install Playwright Linux System Dependencies
         run: |
+          sudo dpkg --configure -a || true
           mvn -pl execution-core test-compile exec:java \
             -Dexec.mainClass=com.microsoft.playwright.CLI \
             -Dexec.args="install-deps" -B
@@ -331,6 +332,7 @@ jobs:
           DEB_FILE=$(find local-agent/dist -maxdepth 1 -name '*.deb' | head -n 1)
           test -n "$DEB_FILE"
           dpkg-deb --info "$DEB_FILE"
+          sudo dpkg --configure -a || true
           sudo dpkg -i "$DEB_FILE" || (sudo apt-get update && sudo apt-get install -f -y)
           test -x "/opt/OpenAutomate Local Agent/openautomate-local-agent-gui"
           test -f "/usr/share/applications/openautomate-local-agent-gui.desktop"
@@ -344,6 +346,7 @@ jobs:
       - name: Stage 5B — Install Playwright Linux System Dependencies
         if: matrix.platform == 'linux'
         run: |
+          sudo dpkg --configure -a || true
           mvn -pl execution-core test-compile exec:java \
             -Dexec.mainClass=com.microsoft.playwright.CLI \
             -Dexec.args="install-deps" -B
@@ -426,6 +429,7 @@ jobs:
 
       - name: Build & Install Linux Package + Provision Chromium
         run: |
+          sudo dpkg --configure -a || true
           mvn -pl execution-core test-compile exec:java \
             -Dexec.mainClass=com.microsoft.playwright.CLI \
             -Dexec.args="install-deps chromium" -B
