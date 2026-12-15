@@ -7,6 +7,7 @@ import {
   ApiError,
   TestObjectSummary,
   TestObject,
+  LocatorStrategy,
   CreateTestObjectPayload,
   UpdateTestObjectPayload,
   TestCaseSummary,
@@ -416,6 +417,25 @@ export const api = {
       },
       body: JSON.stringify(payload),
     });
+    return handleResponse<TestObject>(res);
+  },
+
+  async applyHealedLocator(
+    projectId: string,
+    objectId: string,
+    payload: { strategy?: LocatorStrategy; value: string; replaceBrokenValue?: string },
+  ): Promise<TestObject> {
+    const res = await authFetch(
+      `${BASE_URL}/projects/${encodeURIComponent(projectId)}/objects/${encodeURIComponent(objectId)}/apply-healed-locator`,
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
+        },
+        body: JSON.stringify(payload),
+      },
+    );
     return handleResponse<TestObject>(res);
   },
 

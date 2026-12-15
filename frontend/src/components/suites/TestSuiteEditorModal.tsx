@@ -20,6 +20,7 @@ import {
   ChevronDown,
   ChevronRight,
   FileSpreadsheet,
+  Mail,
 } from 'lucide-react';
 import { api } from '../../api/client';
 import { getUserFriendlyError } from '../../utils/errorHandler';
@@ -33,6 +34,8 @@ import {
   SuiteValidationResult,
   DatasetMetadata,
   DatasetVariableMapping,
+  NotificationTrigger,
+  SuiteNotificationConfig,
 } from '../../types';
 
 interface TestSuiteEditorModalProps {
@@ -73,6 +76,13 @@ export const TestSuiteEditorModal: React.FC<TestSuiteEditorModalProps> = ({
   const [availableDatasets, setAvailableDatasets] = useState<DatasetMetadata[]>([]);
   const [datasetMappingsMap, setDatasetMappingsMap] = useState<Record<string, DatasetVariableMapping[]>>({});
 
+  // Email Notification State
+  const [emailEnabled, setEmailEnabled] = useState<boolean>(false);
+  const [notifyOn, setNotifyOn] = useState<NotificationTrigger>('ALWAYS');
+  const [recipientEmails, setRecipientEmails] = useState<string[]>([]);
+  const [emailInput, setEmailInput] = useState<string>('');
+  const [emailInputError, setEmailInputError] = useState<string | null>(null);
+
   // Load available project test cases, datasets & suite if editing
   useEffect(() => {
     if (!isOpen) return;
@@ -103,6 +113,11 @@ export const TestSuiteEditorModal: React.FC<TestSuiteEditorModalProps> = ({
           setBrowser(suite.browser || 'CHROMIUM');
           setParallelWorkers(suite.parallelWorkers && suite.parallelWorkers >= 1 ? suite.parallelWorkers : 1);
           setTestCases(suite.testCases || []);
+          setEmailEnabled(Boolean(suite.notifications?.emailEnabled));
+          setNotifyOn(suite.notifications?.notifyOn || 'ALWAYS');
+          setRecipientEmails(suite.notifications?.recipientEmails || []);
+          setEmailInput('');
+          setEmailInputError(null);
 
           // Preload mappings for any test case with a datasetId
           for (const tc of suite.testCases || []) {
@@ -122,6 +137,11 @@ export const TestSuiteEditorModal: React.FC<TestSuiteEditorModalProps> = ({
           setBrowser('CHROMIUM');
           setParallelWorkers(1);
           setTestCases([]);
+          setEmailEnabled(false);
+          setNotifyOn('ALWAYS');
+          setRecipientEmails([]);
+          setEmailInput('');
+          setEmailInputError(null);
         }
       } catch (err: unknown) {
         setErrorMessage(
@@ -136,6 +156,26 @@ export const TestSuiteEditorModal: React.FC<TestSuiteEditorModalProps> = ({
   }, [isOpen, projectId, suiteId]);
 
   if (!isOpen) return null;
+
+  const handleAddRecipientEmail = () => {
+    const candidate = emailInput.replace(/,/g, '').trim().toLowerCase();
+    if (!candidate) return;
+    if (!/^[A-Za-z0-9+_.-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/.test(candidate)) {
+      setEmailInputError('Please enter a valid email address.');
+      return;
+    }
+    if (recipientEmails.includes(candidate)) {
+      setEmailInputError('This email is already added.');
+      return;
+    }
+    if (recipientEmails.length >= 20) {
+      setEmailInputError('Maximum 20 recipient emails allowed.');
+      return;
+    }
+    setRecipientEmails([...recipientEmails, candidate]);
+    setEmailInput('');
+    setEmailInputError(null);
+  };
 
   const handleAddTestCase = () => {
     if (!selectedTcId) return;
@@ -350,6 +390,18 @@ export const TestSuiteEditorModal: React.FC<TestSuiteEditorModalProps> = ({
       .map((t) => t.trim())
       .filter((t) => t.length > 0);
 
+    if (emailEnabled && recipientEmails.length === 0) {
+      setErrorMessage('Please add at least one recipient email when email notifications are enabled.');
+      return;
+    }
+
+    const hasNotificationConfig = emailEnabled || recipientEmails.length > 0;
+    const notificationsPayload: SuiteNotificationConfig | undefined = hasNotificationConfig
+      ? { emailEnabled, recipientEmails, notifyOn }
+      : suiteId
+      ? { emailEnabled: false, recipientEmails: [], notifyOn }
+      : undefined;
+
     try {
       let savedSuite: TestSuite;
       if (suiteId) {
@@ -361,6 +413,7 @@ export const TestSuiteEditorModal: React.FC<TestSuiteEditorModalProps> = ({
           browserMode,
           browser,
           parallelWorkers: browserMode === 'SHARED_SESSION' ? 1 : parallelWorkers,
+          notifications: notificationsPayload,
           testCases: testCases.map((tc, idx) => ({
             id: tc.id,
             testCaseId: tc.testCaseId,
@@ -377,6 +430,7 @@ export const TestSuiteEditorModal: React.FC<TestSuiteEditorModalProps> = ({
           browserMode,
           browser,
           parallelWorkers: browserMode === 'SHARED_SESSION' ? 1 : parallelWorkers,
+          notifications: notificationsPayload,
           testCaseIds: testCases.map((tc) => tc.testCaseId),
         });
         if (testCases.some((tc) => tc.dataProvider?.datasetId)) {
@@ -388,6 +442,7 @@ export const TestSuiteEditorModal: React.FC<TestSuiteEditorModalProps> = ({
             browserMode: savedSuite.browserMode,
             browser: savedSuite.browser || browser,
             parallelWorkers: savedSuite.parallelWorkers,
+            notifications: notificationsPayload,
             testCases: testCases.map((tc, idx) => ({
               id: savedSuite.testCases[idx]?.id || tc.id,
               testCaseId: tc.testCaseId,
@@ -790,6 +845,139 @@ export const TestSuiteEditorModal: React.FC<TestSuiteEditorModalProps> = ({
                     ? 'Test cases execute one-by-one in sequential order.'
                     : `Executes up to ${parallelWorkers} test cases concurrently with thread-confined isolated browser sessions (global cap: 16, project cap: 8).`}
                 </p>
+              </div>
+            )}
+          </div>
+
+          {/* Email Notifications Configuration */}
+          <div className="space-y-3 pt-2 border-t border-slate-800">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <Mail className="w-4 h-4 text-sky-400" />
+                <div>
+                  <h3 className="text-sm font-bold text-slate-200">
+                    Email Notifications
+                  </h3>
+                  <p className="text-xs text-slate-400">
+                    Automatically send an execution summary email when this suite finishes running.
+                  </p>
+                </div>
+              </div>
+              <label className="inline-flex items-center gap-2 cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  checked={emailEnabled}
+                  onChange={(e) => {
+                    setEmailEnabled(e.target.checked);
+                    setEmailInputError(null);
+                  }}
+                  className="w-4 h-4 rounded border-slate-700 bg-slate-950 text-sky-500 focus:ring-sky-500 focus:ring-offset-slate-900"
+                />
+                <span className="text-xs font-semibold text-slate-200">
+                  {emailEnabled ? 'Enabled' : 'Disabled'}
+                </span>
+              </label>
+            </div>
+
+            {emailEnabled && (
+              <div className="p-3.5 bg-slate-950/60 border border-slate-800 rounded-xl space-y-3">
+                <div className="space-y-1.5">
+                  <label className="block text-xs font-semibold uppercase tracking-wider text-slate-300">
+                    Notify When
+                  </label>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <label
+                      className={`flex items-center gap-2.5 p-2.5 rounded-lg border cursor-pointer text-xs ${
+                        notifyOn === 'ALWAYS'
+                          ? 'bg-sky-950/40 border-sky-500/80 text-sky-200'
+                          : 'bg-slate-900/60 border-slate-800 text-slate-400 hover:border-slate-700'
+                      }`}
+                    >
+                      <input
+                        type="radio"
+                        name="notifyOn"
+                        value="ALWAYS"
+                        checked={notifyOn === 'ALWAYS'}
+                        onChange={() => setNotifyOn('ALWAYS')}
+                        className="text-sky-500 focus:ring-sky-500 focus:ring-offset-slate-900"
+                      />
+                      <span className="font-semibold">Always (Pass, Fail, or Error)</span>
+                    </label>
+                    <label
+                      className={`flex items-center gap-2.5 p-2.5 rounded-lg border cursor-pointer text-xs ${
+                        notifyOn === 'ON_FAILURE'
+                          ? 'bg-sky-950/40 border-sky-500/80 text-sky-200'
+                          : 'bg-slate-900/60 border-slate-800 text-slate-400 hover:border-slate-700'
+                      }`}
+                    >
+                      <input
+                        type="radio"
+                        name="notifyOn"
+                        value="ON_FAILURE"
+                        checked={notifyOn === 'ON_FAILURE'}
+                        onChange={() => setNotifyOn('ON_FAILURE')}
+                        className="text-sky-500 focus:ring-sky-500 focus:ring-offset-slate-900"
+                      />
+                      <span className="font-semibold">Only on Failure / Error</span>
+                    </label>
+                  </div>
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className="block text-xs font-semibold uppercase tracking-wider text-slate-300">
+                    Recipient Emails <span className="text-red-400">*</span>
+                  </label>
+                  <div className="flex gap-2">
+                    <input
+                      type="email"
+                      value={emailInput}
+                      onChange={(e) => {
+                        setEmailInput(e.target.value);
+                        if (emailInputError) setEmailInputError(null);
+                      }}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ',') {
+                          e.preventDefault();
+                          handleAddRecipientEmail();
+                        }
+                      }}
+                      placeholder="qa-team@example.com (press Enter or Add)"
+                      className="flex-1 bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-sky-500"
+                    />
+                    <button
+                      type="button"
+                      onClick={handleAddRecipientEmail}
+                      className="inline-flex items-center gap-1.5 px-3 py-2 bg-sky-600 hover:bg-sky-500 text-white text-xs font-semibold rounded-lg transition-colors cursor-pointer"
+                    >
+                      <Plus className="w-3.5 h-3.5" />
+                      Add
+                    </button>
+                  </div>
+                  {emailInputError && (
+                    <p className="text-xs text-red-400">{emailInputError}</p>
+                  )}
+                  {recipientEmails.length > 0 && (
+                    <div className="flex flex-wrap gap-1.5 pt-1">
+                      {recipientEmails.map((email) => (
+                        <span
+                          key={email}
+                          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-800 border border-slate-700 text-xs text-slate-200"
+                        >
+                          <span>{email}</span>
+                          <button
+                            type="button"
+                            onClick={() => setRecipientEmails(recipientEmails.filter((e) => e !== email))}
+                            className="text-slate-400 hover:text-red-400 cursor-pointer"
+                            title={`Remove ${email}`}
+                            aria-label={`Remove ${email}`}
+                          >
+                            <X className="w-3 h-3" />
+                          </button>
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                </div>
               </div>
             )}
           </div>

@@ -26,6 +26,7 @@ import {
   Search,
   Trash2,
   HardDrive,
+  Sparkles,
 } from 'lucide-react';
 import { api } from '../../api/client';
 import { getUserFriendlyError } from '../../utils/errorHandler';
@@ -178,6 +179,8 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
 
   const [expandedDiagnostics, setExpandedDiagnostics] = useState<Record<number, boolean>>({});
   const [showTopTechnicalDetails, setShowTopTechnicalDetails] = useState(false);
+  const [applyingHealedKey, setApplyingHealedKey] = useState<string | null>(null);
+  const [appliedHealedKeys, setAppliedHealedKeys] = useState<Record<string, boolean>>({});
   const [copiedTop, setCopiedTop] = useState(false);
   const [copiedStepIdx, setCopiedStepIdx] = useState<number | null>(null);
   const [previewScreenshotUrl, setPreviewScreenshotUrl] = useState<string | null>(null);
@@ -2248,6 +2251,69 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
                                   <span className="inline-flex items-center gap-1 px-1.5 py-0.2 rounded bg-brand-500/10 text-brand-300 border border-brand-500/20 font-mono text-[10px]">
                                     {step.matchedLocatorStrategy}: {step.matchedLocatorValue}
                                   </span>
+                                )}
+                                {step.healed && (
+                                  <>
+                                    <span
+                                      className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30 font-semibold text-[10px]"
+                                      title={step.healingReason || 'Locator self-healed at runtime'}
+                                    >
+                                      <Sparkles className="w-3 h-3" />
+                                      Self-Healed
+                                      {typeof step.healingConfidence === 'number'
+                                        ? ` (${Math.round(step.healingConfidence * 100)}%)`
+                                        : ''}
+                                    </span>
+                                    {step.healedFromLocator && (
+                                      <span className="text-[10px] text-slate-500 font-mono truncate max-w-xs" title={step.healedFromLocator}>
+                                        from: {step.healedFromLocator}
+                                      </span>
+                                    )}
+                                    {step.resolvedObjectId && step.matchedLocatorValue && (
+                                      (() => {
+                                        const healKey = `${step.resolvedObjectId}:${step.stepIndex}`;
+                                        const isApplied = appliedHealedKeys[healKey];
+                                        const isApplying = applyingHealedKey === healKey;
+                                        return (
+                                          <button
+                                            type="button"
+                                            disabled={isApplied || isApplying}
+                                            onClick={async (e) => {
+                                              e.stopPropagation();
+                                              setApplyingHealedKey(healKey);
+                                              try {
+                                                await api.applyHealedLocator(projectId, step.resolvedObjectId!, {
+                                                  strategy: step.matchedLocatorStrategy || 'XPATH',
+                                                  value: step.matchedLocatorValue!,
+                                                });
+                                                setAppliedHealedKeys((prev) => ({ ...prev, [healKey]: true }));
+                                              } catch (err) {
+                                                console.error('Failed to apply healed locator', err);
+                                              } finally {
+                                                setApplyingHealedKey(null);
+                                              }
+                                            }}
+                                            className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-semibold border transition-colors ${
+                                              isApplied
+                                                ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
+                                                : 'bg-sky-500/15 text-sky-300 border-sky-500/30 hover:bg-sky-500/25 cursor-pointer'
+                                            }`}
+                                          >
+                                            {isApplied ? (
+                                              <>
+                                                <Check className="w-3 h-3" />
+                                                Saved to Object Repo
+                                              </>
+                                            ) : isApplying ? (
+                                              'Saving...'
+                                            ) : (
+                                              'Apply Healed XPath'
+                                            )}
+                                          </button>
+                                        );
+                                      })()
+                                    )}
+                                  </>
                                 )}
                               </div>
                             )}

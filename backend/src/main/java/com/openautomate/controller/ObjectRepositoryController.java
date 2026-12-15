@@ -24,17 +24,20 @@ public class ObjectRepositoryController {
 
     @Autowired
     public ObjectRepositoryController(ObjectRepositoryService objectRepositoryService,
-                                      ProjectRegistryService projectRegistryService,
-                                      GitRepositoryService gitRepositoryService,
-                                      com.openautomate.service.auth.ProjectSecurityService securityService) {
-        this.objectRepositoryService = java.util.Objects.requireNonNull(objectRepositoryService, "ObjectRepositoryService must not be null");
+            ProjectRegistryService projectRegistryService,
+            GitRepositoryService gitRepositoryService,
+            com.openautomate.service.auth.ProjectSecurityService securityService) {
+        this.objectRepositoryService = java.util.Objects.requireNonNull(objectRepositoryService,
+                "ObjectRepositoryService must not be null");
         this.projectRegistryService = projectRegistryService;
         this.gitRepositoryService = gitRepositoryService;
-        this.securityService = java.util.Objects.requireNonNull(securityService, "ProjectSecurityService must not be null");
+        this.securityService = java.util.Objects.requireNonNull(securityService,
+                "ProjectSecurityService must not be null");
     }
 
     private String resolveHeadSha(String projectId) {
-        if (gitRepositoryService == null || projectRegistryService == null) return null;
+        if (gitRepositoryService == null || projectRegistryService == null)
+            return null;
         return projectRegistryService.findById(projectId)
                 .map(p -> gitRepositoryService.getCurrentRevision(Path.of(p.getPath())))
                 .orElse(null);
@@ -92,6 +95,21 @@ public class ObjectRepositoryController {
         TestObjectResponse response = (ifMatch != null)
                 ? objectRepositoryService.updateObject(projectId, objectId, request, ifMatch)
                 : objectRepositoryService.updateObject(projectId, objectId, request);
+        String sha = resolveHeadSha(projectId);
+        var resp = ResponseEntity.ok();
+        if (sha != null) {
+            resp.eTag(sha);
+        }
+        return resp.body(response);
+    }
+
+    @PostMapping("/{objectId}/apply-healed-locator")
+    public ResponseEntity<TestObjectResponse> applyHealedLocator(
+            @PathVariable String projectId,
+            @PathVariable String objectId,
+            @Valid @RequestBody ApplyHealedLocatorRequest request) {
+        securityService.requirePermission(projectId, com.openautomate.model.auth.ProjectPermission.OBJECT_WRITE);
+        TestObjectResponse response = objectRepositoryService.applyHealedLocator(projectId, objectId, request);
         String sha = resolveHeadSha(projectId);
         var resp = ResponseEntity.ok();
         if (sha != null) {

@@ -262,15 +262,23 @@ public class StepExecutor {
             AdvancedElementDispatcher advancedElementDispatcher,
             NetworkRouteStrategyHandler networkRouteStrategyHandler,
             BrowserPermissionStrategyHandler browserPermissionStrategyHandler) {
-        this.locatorResolver = java.util.Objects.requireNonNull(locatorResolver, "PlaywrightLocatorResolver must not be null");
-        this.networkSafetyValidator = java.util.Objects.requireNonNull(networkSafetyValidator, "NetworkSafetyValidator must not be null");
-        this.pathValidator = java.util.Objects.requireNonNull(pathValidator, "ProjectResourcePathValidator must not be null");
+        this.locatorResolver = java.util.Objects.requireNonNull(locatorResolver,
+                "PlaywrightLocatorResolver must not be null");
+        this.networkSafetyValidator = java.util.Objects.requireNonNull(networkSafetyValidator,
+                "NetworkSafetyValidator must not be null");
+        this.pathValidator = java.util.Objects.requireNonNull(pathValidator,
+                "ProjectResourcePathValidator must not be null");
         this.projectResourceResolver = projectResourceResolver;
-        this.waitActionHandler = java.util.Objects.requireNonNull(waitActionHandler, "WaitActionHandler must not be null");
-        this.assertionActionHandler = java.util.Objects.requireNonNull(assertionActionHandler, "AssertionActionHandler must not be null");
-        this.advancedElementDispatcher = java.util.Objects.requireNonNull(advancedElementDispatcher, "AdvancedElementDispatcher must not be null");
-        this.networkRouteStrategyHandler = java.util.Objects.requireNonNull(networkRouteStrategyHandler, "NetworkRouteStrategyHandler must not be null");
-        this.browserPermissionStrategyHandler = java.util.Objects.requireNonNull(browserPermissionStrategyHandler, "BrowserPermissionStrategyHandler must not be null");
+        this.waitActionHandler = java.util.Objects.requireNonNull(waitActionHandler,
+                "WaitActionHandler must not be null");
+        this.assertionActionHandler = java.util.Objects.requireNonNull(assertionActionHandler,
+                "AssertionActionHandler must not be null");
+        this.advancedElementDispatcher = java.util.Objects.requireNonNull(advancedElementDispatcher,
+                "AdvancedElementDispatcher must not be null");
+        this.networkRouteStrategyHandler = java.util.Objects.requireNonNull(networkRouteStrategyHandler,
+                "NetworkRouteStrategyHandler must not be null");
+        this.browserPermissionStrategyHandler = java.util.Objects.requireNonNull(browserPermissionStrategyHandler,
+                "BrowserPermissionStrategyHandler must not be null");
     }
 
     public ProjectResourcePathValidator getPathValidator() {
@@ -848,7 +856,8 @@ public class StepExecutor {
         } finally {
             if (sessionContext.getConsoleMessageCollector() != null) {
                 try {
-                    java.util.List<String> stepErrors = sessionContext.getConsoleMessageCollector().getStepErrorTexts(stepIndex, 10);
+                    java.util.List<String> stepErrors = sessionContext.getConsoleMessageCollector()
+                            .getStepErrorTexts(stepIndex, 10);
                     if (!stepErrors.isEmpty()) {
                         result.setConsoleErrors(stepErrors);
                     }
@@ -1822,6 +1831,12 @@ public class StepExecutor {
             result.setMatchedLocatorStrategy(resolved.getMatchedLocator().getStrategy());
             result.setMatchedLocatorValue(resolved.getMatchedLocator().getValue());
         }
+        if (resolved.isHealed()) {
+            result.setHealed(true);
+            result.setHealedFromLocator(resolved.getHealedFromLocator());
+            result.setHealingConfidence(resolved.getHealingConfidence());
+            result.setHealingReason(resolved.getHealingReason());
+        }
 
         return resolved;
     }
@@ -2162,9 +2177,10 @@ public class StepExecutor {
         String instruction = params.get("instruction") != null && !String.valueOf(params.get("instruction")).isBlank()
                 ? String.valueOf(params.get("instruction")).trim()
                 : "Execution paused. Download any captured file, edit it, and upload the modified file to resume.";
-        String outputVariable = params.get("outputVariable") != null && !String.valueOf(params.get("outputVariable")).isBlank()
-                ? String.valueOf(params.get("outputVariable")).trim()
-                : "editedFile";
+        String outputVariable = params.get("outputVariable") != null
+                && !String.valueOf(params.get("outputVariable")).isBlank()
+                        ? String.valueOf(params.get("outputVariable")).trim()
+                        : "editedFile";
 
         int timeoutSeconds = 900;
         if (params.get("timeoutMinutes") != null) {

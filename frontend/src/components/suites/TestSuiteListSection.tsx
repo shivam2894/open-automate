@@ -19,6 +19,7 @@ import {
   Settings,
   Users,
   Clock,
+  Mail,
 } from 'lucide-react';
 import { api } from '../../api/client';
 import { getUserFriendlyError } from '../../utils/errorHandler';
@@ -489,6 +490,17 @@ export const TestSuiteListSection: React.FC<TestSuiteListSectionProps> = ({ proj
                       <span className={ds.badge.tech}>
                         {suite.testCasesCount || suite.testCases?.length || 0} Test Cases
                       </span>
+
+                      {/* Email Notification Badge */}
+                      {suite.notifications?.emailEnabled && (suite.notifications.recipientEmails?.length || 0) > 0 && (
+                        <span
+                          className={ds.badge.cyan}
+                          title={`Email notifications (${suite.notifications.notifyOn}): ${suite.notifications.recipientEmails.join(', ')}`}
+                        >
+                          <Mail className="w-3 h-3 text-cyan" />
+                          {suite.notifications.recipientEmails.length} Email{suite.notifications.recipientEmails.length > 1 ? 's' : ''}
+                        </span>
+                      )}
 
                       {/* Last Execution Status Badge if available */}
                       {lastExec && (

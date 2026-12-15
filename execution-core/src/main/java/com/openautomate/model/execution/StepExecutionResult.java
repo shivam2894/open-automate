@@ -220,7 +220,9 @@ public class StepExecutionResult {
     }
 
     public void setSensitiveParameterKeys(java.util.Set<String> sensitiveParameterKeys) {
-        this.sensitiveParameterKeys = sensitiveParameterKeys != null ? new java.util.LinkedHashSet<>(sensitiveParameterKeys) : new java.util.LinkedHashSet<>();
+        this.sensitiveParameterKeys = sensitiveParameterKeys != null
+                ? new java.util.LinkedHashSet<>(sensitiveParameterKeys)
+                : new java.util.LinkedHashSet<>();
     }
 
     private java.util.List<String> consoleErrors = new java.util.ArrayList<>();
@@ -248,7 +250,8 @@ public class StepExecutionResult {
     }
 
     public void setConsoleErrors(java.util.List<String> consoleErrors) {
-        this.consoleErrors = consoleErrors != null ? new java.util.ArrayList<>(consoleErrors) : new java.util.ArrayList<>();
+        this.consoleErrors = consoleErrors != null ? new java.util.ArrayList<>(consoleErrors)
+                : new java.util.ArrayList<>();
     }
 
     public String getInvocationId() {
@@ -404,5 +407,42 @@ public class StepExecutionResult {
 
     public void setCapturedVariableValue(String capturedVariableValue) {
         this.capturedVariableValue = capturedVariableValue;
+    }
+
+    private Boolean healed;
+    private String healedFromLocator;
+    private Double healingConfidence;
+    private String healingReason;
+
+    public Boolean getHealed() {
+        return healed;
+    }
+
+    public void setHealed(Boolean healed) {
+        this.healed = healed;
+    }
+
+    public String getHealedFromLocator() {
+        return healedFromLocator;
+    }
+
+    public void setHealedFromLocator(String healedFromLocator) {
+        this.healedFromLocator = healedFromLocator;
+    }
+
+    public Double getHealingConfidence() {
+        return healingConfidence;
+    }
+
+    public void setHealingConfidence(Double healingConfidence) {
+        this.healingConfidence = healingConfidence;
+    }
+
+    public String getHealingReason() {
+        return healingReason;
+    }
+
+    public void setHealingReason(String healingReason) {
+        this.healingReason = healingReason;
     }
 }

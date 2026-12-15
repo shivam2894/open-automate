@@ -21,6 +21,7 @@ public class TestSuite {
     private SuiteBrowserMode browserMode = SuiteBrowserMode.ISOLATED;
     private com.openautomate.model.execution.BrowserEngine browser = com.openautomate.model.execution.BrowserEngine.CHROMIUM;
     private int parallelWorkers = 1;
+    private SuiteNotificationConfig notifications;
     private List<TestSuiteTestCaseLink> testCases = new ArrayList<>();
     private String createdAt;
     private String updatedAt;
@@ -159,6 +160,14 @@ public class TestSuite {
 
     public void setUpdatedAt(String updatedAt) {
         this.updatedAt = updatedAt;
+    }
+
+    public SuiteNotificationConfig getNotifications() {
+        return notifications;
+    }
+
+    public void setNotifications(SuiteNotificationConfig notifications) {
+        this.notifications = notifications;
     }
 
     @Override

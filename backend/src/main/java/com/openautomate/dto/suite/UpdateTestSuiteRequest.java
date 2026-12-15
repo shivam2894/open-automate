@@ -3,6 +3,7 @@ package com.openautomate.dto.suite;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.openautomate.model.suite.FailurePolicy;
 import com.openautomate.model.suite.SuiteBrowserMode;
+import com.openautomate.model.suite.SuiteNotificationConfig;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 
@@ -32,6 +33,8 @@ public class UpdateTestSuiteRequest {
     private Integer parallelWorkers;
 
     private List<TestSuiteTestCaseLinkDto> testCases = new ArrayList<>();
+
+    private SuiteNotificationConfig notifications;
 
     public UpdateTestSuiteRequest() {
     }
@@ -116,5 +119,13 @@ public class UpdateTestSuiteRequest {
 
     public void setBrowser(com.openautomate.model.execution.BrowserEngine browser) {
         this.browser = browser;
+    }
+
+    public SuiteNotificationConfig getNotifications() {
+        return notifications;
+    }
+
+    public void setNotifications(SuiteNotificationConfig notifications) {
+        this.notifications = notifications;
     }
 }
