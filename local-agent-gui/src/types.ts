@@ -78,6 +78,34 @@ export interface PairRequest {
   allowSelfSignedTls?: boolean;
 }
 
+export interface ErrorReportRequest {
+  id?: string;
+  serverUrl: string;
+  action: string;
+  friendlyMessage: string;
+  rawError: string;
+  userNote?: string;
+  occurredAt: string;
+  allowSelfSignedTls?: boolean;
+}
+
+export interface ErrorReportResponse {
+  id: string;
+  status: string;
+  reportedAt: string;
+}
+
+export interface LocalErrorLogEntry {
+  id: string;
+  action: string;
+  serverUrl: string;
+  friendlyMessage: string;
+  rawError: string;
+  occurredAt: string;
+  reportedAt?: string;
+  reportId?: string;
+}
+
 export interface OpenAutomateDesktopBridge {
   getStatus: () => Promise<AgentStatusSnapshot>;
   startAgent: () => Promise<AgentStatusSnapshot>;
@@ -91,6 +119,9 @@ export interface OpenAutomateDesktopBridge {
   getDiagnostics: () => Promise<AgentDiagnosticsReport>;
   exportDiagnostics: () => Promise<{ savedPath: string | null; redacted: boolean }>;
   openExternalUrl: (url: string) => Promise<boolean>;
+  logError?: (entry: Omit<LocalErrorLogEntry, 'id'>) => Promise<LocalErrorLogEntry>;
+  getErrorLog?: () => Promise<LocalErrorLogEntry[]>;
+  sendErrorReport?: (req: ErrorReportRequest) => Promise<ErrorReportResponse>;
 }
 
 declare global {

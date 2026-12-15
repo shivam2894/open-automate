@@ -1,12 +1,21 @@
 import React, { useState } from 'react';
-import { Link2, CheckCircle2, AlertTriangle, Unlink } from 'lucide-react';
-import type { AgentStatusSnapshot, PairRequest } from '../types';
+import { Link2, CheckCircle2, AlertTriangle, Unlink, Send } from 'lucide-react';
+import type {
+  AgentStatusSnapshot,
+  ErrorReportRequest,
+  ErrorReportResponse,
+  LocalErrorLogEntry,
+  PairRequest,
+} from '../types';
+import { formatUserFriendlyError } from '../utils/errorReporting';
 
 interface PairScreenProps {
   status: AgentStatusSnapshot;
   busyAction: string | null;
   onPair: (req: PairRequest) => Promise<void>;
   onUnpair: () => Promise<void>;
+  onLogError?: (entry: Omit<LocalErrorLogEntry, 'id'>) => Promise<LocalErrorLogEntry>;
+  onSendErrorReport?: (req: ErrorReportRequest) => Promise<ErrorReportResponse>;
 }
 
 export const PairScreen: React.FC<PairScreenProps> = ({
@@ -14,17 +23,35 @@ export const PairScreen: React.FC<PairScreenProps> = ({
   busyAction,
   onPair,
   onUnpair,
+  onLogError,
+  onSendErrorReport,
 }) => {
-  const [serverUrl, setServerUrl] = useState(status.serverUrl || 'http://localhost:8080');
+  const [serverUrl, setServerUrl] = useState(status.serverUrl || 'https://egov-oam.pune.cdac.in');
   const [agentName, setAgentName] = useState(status.agentName || '');
   const [pairingToken, setPairingToken] = useState('');
   const [allowSelfSignedTls, setAllowSelfSignedTls] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [rawError, setRawError] = useState<string | null>(null);
+  const [isTlsError, setIsTlsError] = useState(false);
+  const [loggedErrorId, setLoggedErrorId] = useState<string | undefined>(undefined);
+  const [occurredAt, setOccurredAt] = useState<string | null>(null);
+  const [userNote, setUserNote] = useState('');
+  const [sendingReport, setSendingReport] = useState(false);
+  const [reportSentMsg, setReportSentMsg] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
+
+  const clearErrorState = () => {
+    setError(null);
+    setRawError(null);
+    setIsTlsError(false);
+    setLoggedErrorId(undefined);
+    setOccurredAt(null);
+    setReportSentMsg(null);
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setError(null);
+    clearErrorState();
     setSuccessMsg(null);
     const trimmedToken = pairingToken.trim();
     const trimmedUrl = serverUrl.trim();
@@ -47,18 +74,69 @@ export const PairScreen: React.FC<PairScreenProps> = ({
       setPairingToken('');
       setSuccessMsg('Computer paired and registered with OpenAutomate.');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Pairing failed.');
+      const formatted = formatUserFriendlyError(err, 'pairing');
+      const ts = new Date().toISOString();
+      setError(formatted.friendlyMessage);
+      setRawError(formatted.rawError);
+      setIsTlsError(formatted.isTlsError);
+      setOccurredAt(ts);
+      if (onLogError) {
+        void onLogError({
+          action: 'Pair Computer',
+          serverUrl: trimmedUrl,
+          friendlyMessage: formatted.friendlyMessage,
+          rawError: formatted.rawError,
+          occurredAt: ts,
+        }).then((saved) => setLoggedErrorId(saved.id)).catch(() => {});
+      }
     }
   };
 
   const handleUnpairClick = async () => {
-    setError(null);
+    clearErrorState();
     setSuccessMsg(null);
     try {
       await onUnpair();
       setSuccessMsg('Computer unpaired and local credentials cleared.');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unpair failed.');
+      const formatted = formatUserFriendlyError(err, 'unpairing');
+      const ts = new Date().toISOString();
+      setError(formatted.friendlyMessage);
+      setRawError(formatted.rawError);
+      setIsTlsError(formatted.isTlsError);
+      setOccurredAt(ts);
+      if (onLogError) {
+        void onLogError({
+          action: 'Unpair Computer',
+          serverUrl: status.serverUrl || serverUrl,
+          friendlyMessage: formatted.friendlyMessage,
+          rawError: formatted.rawError,
+          occurredAt: ts,
+        }).then((saved) => setLoggedErrorId(saved.id)).catch(() => {});
+      }
+    }
+  };
+
+  const handleSendReport = async () => {
+    if (!onSendErrorReport || !rawError || !error) return;
+    setSendingReport(true);
+    try {
+      const res = await onSendErrorReport({
+        id: loggedErrorId,
+        serverUrl: serverUrl.trim() || status.serverUrl || 'https://egov-oam.pune.cdac.in',
+        action: 'Pair Computer',
+        friendlyMessage: error,
+        rawError,
+        userNote: userNote.trim() || undefined,
+        occurredAt: occurredAt || new Date().toISOString(),
+        allowSelfSignedTls: allowSelfSignedTls || isTlsError,
+      });
+      setReportSentMsg(`Error report sent to OpenAutomate Admin (Ref: ${res.id.slice(0, 8)}).`);
+      setUserNote('');
+    } catch (err) {
+      setReportSentMsg(`Could not send report: ${err instanceof Error ? err.message : 'Network error'}`);
+    } finally {
+      setSendingReport(false);
     }
   };
 
@@ -72,9 +150,48 @@ export const PairScreen: React.FC<PairScreenProps> = ({
       </div>
 
       {error && (
-        <div role="alert" className="p-3.5 rounded-xl bg-rose-500/10 border border-rose-500/30 text-xs text-rose-300 flex items-center gap-2">
-          <AlertTriangle className="w-4 h-4 shrink-0" />
-          <span>{error}</span>
+        <div role="alert" className="p-4 rounded-xl bg-rose-500/10 border border-rose-500/30 text-xs text-rose-200 space-y-3">
+          <div className="flex items-start gap-2">
+            <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 text-rose-400" />
+            <span className="leading-relaxed">{error}</span>
+          </div>
+          {isTlsError && !allowSelfSignedTls && (
+            <div>
+              <button
+                type="button"
+                onClick={() => setAllowSelfSignedTls(true)}
+                className="px-3 py-1.5 rounded-lg text-[11px] font-semibold bg-amber-500/20 text-amber-200 border border-amber-500/40 hover:bg-amber-500/30 transition-colors"
+              >
+                Enable &ldquo;Trust self-signed TLS certificates&rdquo;
+              </button>
+            </div>
+          )}
+          {rawError && onSendErrorReport && (
+            <div className="pt-2 border-t border-rose-500/20 space-y-2">
+              {!reportSentMsg ? (
+                <div className="flex flex-wrap items-center gap-2">
+                  <input
+                    type="text"
+                    value={userNote}
+                    onChange={(e) => setUserNote(e.target.value)}
+                    placeholder="Optional note for admin (what were you doing?)"
+                    className="flex-1 min-w-[200px] px-2.5 py-1.5 rounded-lg bg-background/80 border border-border text-[11px] text-foreground focus:outline-none focus:ring-1 focus:ring-rose-400"
+                  />
+                  <button
+                    type="button"
+                    disabled={sendingReport}
+                    onClick={() => void handleSendReport()}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[11px] font-semibold bg-rose-500/20 text-rose-200 border border-rose-500/40 hover:bg-rose-500/30 disabled:opacity-50 transition-colors"
+                  >
+                    <Send className="w-3 h-3" />
+                    {sendingReport ? 'Sending...' : 'Send Error Report to Admin'}
+                  </button>
+                </div>
+              ) : (
+                <div className="text-[11px] text-emerald-300">{reportSentMsg}</div>
+              )}
+            </div>
+          )}
         </div>
       )}
 

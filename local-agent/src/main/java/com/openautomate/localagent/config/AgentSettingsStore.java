@@ -120,7 +120,7 @@ public class AgentSettingsStore {
     }
 
     public static class AgentSettings {
-        private String serverUrl = "http://localhost:8080";
+        private String serverUrl = "https://egov-oam.pune.cdac.in";
         private String agentName = "";
         private boolean startAtLogin = false;
         private boolean autoStartDaemon = true;

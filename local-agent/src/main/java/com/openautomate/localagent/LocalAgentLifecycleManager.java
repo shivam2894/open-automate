@@ -238,7 +238,7 @@ public class LocalAgentLifecycleManager implements ApplicationRunner {
         try {
             AgentSettingsStore.AgentSettings saved = settingsStore.load();
             if (saved.getServerUrl() != null && !saved.getServerUrl().isBlank()
-                    && "http://localhost:8080".equals(properties.getServerUrl())) {
+                    && "https://egov-oam.pune.cdac.in".equals(properties.getServerUrl())) {
                 properties.setServerUrl(saved.getServerUrl());
             }
             if ((properties.getAgentName() == null || properties.getAgentName().isBlank())

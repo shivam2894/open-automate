@@ -1,5 +1,11 @@
 import { contextBridge, ipcRenderer } from 'electron';
-import type { OpenAutomateDesktopBridge, PairRequest, AgentSettings } from '../src/types';
+import type {
+  OpenAutomateDesktopBridge,
+  PairRequest,
+  AgentSettings,
+  ErrorReportRequest,
+  LocalErrorLogEntry,
+} from '../src/types';
 
 const bridge: OpenAutomateDesktopBridge = {
   getStatus: () => ipcRenderer.invoke('oa:get-status'),
@@ -14,6 +20,9 @@ const bridge: OpenAutomateDesktopBridge = {
   getDiagnostics: () => ipcRenderer.invoke('oa:get-diagnostics'),
   exportDiagnostics: () => ipcRenderer.invoke('oa:export-diagnostics'),
   openExternalUrl: (url: string) => ipcRenderer.invoke('oa:open-external-url', url),
+  logError: (entry: Omit<LocalErrorLogEntry, 'id'>) => ipcRenderer.invoke('oa:log-error', entry),
+  getErrorLog: () => ipcRenderer.invoke('oa:get-error-log'),
+  sendErrorReport: (req: ErrorReportRequest) => ipcRenderer.invoke('oa:send-error-report', req),
 };
 
 contextBridge.exposeInMainWorld('openAutomateDesktop', bridge);

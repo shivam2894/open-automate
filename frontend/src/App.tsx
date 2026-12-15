@@ -22,6 +22,7 @@ import { DlqRecordsPage } from './pages/admin/DlqRecordsPage';
 import { GrafanaConsolePage } from './pages/admin/GrafanaConsolePage';
 import { RabbitMqConsolePage } from './pages/admin/RabbitMqConsolePage';
 import { PortainerConsolePage } from './pages/admin/PortainerConsolePage';
+import { LocalAgentErrorReportsPage } from './pages/admin/LocalAgentErrorReportsPage';
 import { AdminRoute } from './components/auth/AdminRoute';
 import { DevAdminRoute } from './components/auth/DevAdminRoute';
 
@@ -62,6 +63,7 @@ export const App: React.FC = () => {
                 <Route path="admin/grid/queue" element={<GridQueuePage />} />
                 <Route path="admin/audit" element={<AdminAuditLogPage />} />
                 <Route path="admin/maintenance" element={<AdminMaintenancePage />} />
+                <Route path="admin/local-agent-reports" element={<LocalAgentErrorReportsPage />} />
               </Route>
               <Route element={<DevAdminRoute />}>
                 <Route path="admin/workers" element={<GridWorkersPage />} />

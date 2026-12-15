@@ -109,7 +109,7 @@ describe('OpenAutomate Local Agent Desktop GUI', () => {
     fireEvent.click(screen.getByRole('button', { name: /Connect Computer/i }));
 
     await waitFor(() => {
-      expect(screen.getByRole('alert')).toHaveTextContent('Pairing token expired');
+      expect(screen.getByRole('alert')).toHaveTextContent(/pairing token is invalid, expired/i);
     });
 
     fireEvent.click(screen.getByRole('button', { name: /Connect Computer/i }));

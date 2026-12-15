@@ -1,20 +1,56 @@
 import React, { useState } from 'react';
-import { Download, RefreshCw, ShieldCheck, AlertTriangle, CheckCircle2 } from 'lucide-react';
-import type { AgentDiagnosticsReport } from '../types';
+import { Download, RefreshCw, ShieldCheck, AlertTriangle, CheckCircle2, Send } from 'lucide-react';
+import type {
+  AgentDiagnosticsReport,
+  ErrorReportRequest,
+  ErrorReportResponse,
+  LocalErrorLogEntry,
+} from '../types';
 
 interface DiagnosticsScreenProps {
   diagnostics: AgentDiagnosticsReport | null;
+  errorLog?: LocalErrorLogEntry[];
+  serverUrl?: string;
   onRefresh: () => Promise<void>;
   onExport: () => Promise<{ savedPath: string | null; redacted: boolean }>;
+  onSendErrorReport?: (req: ErrorReportRequest) => Promise<ErrorReportResponse>;
 }
 
 export const DiagnosticsScreen: React.FC<DiagnosticsScreenProps> = ({
   diagnostics,
+  errorLog = [],
+  serverUrl = 'https://egov-oam.pune.cdac.in',
   onRefresh,
   onExport,
+  onSendErrorReport,
 }) => {
   const [exportMsg, setExportMsg] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [sendingId, setSendingId] = useState<string | null>(null);
+  const [reportFeedback, setReportFeedback] = useState<Record<string, string>>({});
+
+  const handleSendLoggedError = async (entry: LocalErrorLogEntry) => {
+    if (!onSendErrorReport) return;
+    setSendingId(entry.id);
+    try {
+      const res = await onSendErrorReport({
+        id: entry.id,
+        serverUrl: entry.serverUrl || serverUrl,
+        action: entry.action,
+        friendlyMessage: entry.friendlyMessage,
+        rawError: entry.rawError,
+        occurredAt: entry.occurredAt,
+      });
+      setReportFeedback((prev) => ({ ...prev, [entry.id]: `Sent (Ref: ${res.id.slice(0, 8)})` }));
+    } catch (err) {
+      setReportFeedback((prev) => ({
+        ...prev,
+        [entry.id]: err instanceof Error ? err.message : 'Failed to send report',
+      }));
+    } finally {
+      setSendingId(null);
+    }
+  };
 
   const handleExport = async () => {
     setError(null);
@@ -103,6 +139,50 @@ export const DiagnosticsScreen: React.FC<DiagnosticsScreenProps> = ({
           </ul>
         </div>
       )}
+
+      <div className="p-4 rounded-2xl bg-surface border border-border space-y-2.5">
+        <div className="text-xs font-semibold text-foreground">App Error Log &amp; Admin Reporting</div>
+        {errorLog.length === 0 ? (
+          <p className="text-xs text-muted-foreground">No desktop application errors logged.</p>
+        ) : (
+          <div className="space-y-2 max-h-64 overflow-y-auto">
+            {errorLog.map((entry) => (
+              <div key={entry.id} className="p-3 rounded-xl bg-background border border-border space-y-1.5 text-xs">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="font-semibold text-foreground">{entry.action}</span>
+                  <span className="text-[11px] text-muted-foreground">{entry.occurredAt}</span>
+                </div>
+                <p className="text-rose-300 text-[11px]">{entry.friendlyMessage}</p>
+                <details className="text-[10px] text-muted-foreground">
+                  <summary className="cursor-pointer hover:text-foreground">Technical details</summary>
+                  <pre className="mt-1 p-2 rounded bg-surface border border-border whitespace-pre-wrap break-all font-mono">
+                    {entry.rawError}
+                  </pre>
+                </details>
+                {onSendErrorReport && (
+                  <div className="pt-1 flex items-center justify-between gap-2">
+                    {entry.reportedAt || reportFeedback[entry.id] ? (
+                      <span className="text-[11px] text-emerald-400">
+                        {reportFeedback[entry.id] || `Reported at ${entry.reportedAt}`}
+                      </span>
+                    ) : (
+                      <button
+                        type="button"
+                        disabled={sendingId === entry.id}
+                        onClick={() => void handleSendLoggedError(entry)}
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-medium bg-primary/15 text-primary border border-primary/30 hover:bg-primary/25 disabled:opacity-50"
+                      >
+                        <Send className="w-3 h-3" />
+                        {sendingId === entry.id ? 'Sending...' : 'Send Error Report to Admin'}
+                      </button>
+                    )}
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
 
       <div className="p-4 rounded-2xl bg-surface border border-border space-y-2">
         <div className="text-xs font-semibold text-foreground">Recent Masked Errors</div>

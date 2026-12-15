@@ -20,7 +20,7 @@ public class LocalAgentProperties {
     public static final int FROZEN_LEASE_TTL_SECONDS = 90;
     public static final int FROZEN_RECOVERY_WINDOW_SECONDS = 120;
 
-    private String serverUrl = "http://localhost:8080";
+    private String serverUrl = "https://egov-oam.pune.cdac.in";
     private String agentId;
     private String agentName;
     private String agentVersion = "1.0.0";

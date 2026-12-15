@@ -15,9 +15,13 @@ import type {
   AgentDiagnosticsReport,
   AgentSettings,
   AgentStatusSnapshot,
+  ErrorReportRequest,
+  ErrorReportResponse,
+  LocalErrorLogEntry,
   OpenAutomateDesktopBridge,
   PairRequest,
 } from './types';
+import { formatUserFriendlyError } from './utils/errorReporting';
 import { OverviewScreen } from './components/OverviewScreen';
 import { PairScreen } from './components/PairScreen';
 import { ControlsScreen } from './components/ControlsScreen';
@@ -43,7 +47,7 @@ const FALLBACK_STATUS: AgentStatusSnapshot = {
   workerId: null,
   incarnationId: null,
   agentName: 'Local Computer',
-  serverUrl: 'http://localhost:8080',
+  serverUrl: 'https://egov-oam.pune.cdac.in',
   connectionState: 'STOPPED',
   lastHeartbeatAt: null,
   lastHeartbeatError: null,
@@ -63,7 +67,7 @@ const FALLBACK_STATUS: AgentStatusSnapshot = {
 };
 
 const DEFAULT_SETTINGS: AgentSettings = {
-  serverUrl: 'http://localhost:8080',
+  serverUrl: 'https://egov-oam.pune.cdac.in',
   agentName: '',
   startAtLogin: false,
   autoStartDaemon: true,
@@ -81,6 +85,7 @@ export const App: React.FC<AppProps> = ({ bridge }) => {
   const [status, setStatus] = useState<AgentStatusSnapshot>(FALLBACK_STATUS);
   const [settings, setSettings] = useState<AgentSettings>(DEFAULT_SETTINGS);
   const [diagnostics, setDiagnostics] = useState<AgentDiagnosticsReport | null>(null);
+  const [errorLog, setErrorLog] = useState<LocalErrorLogEntry[]>([]);
   const [busyAction, setBusyAction] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
 
@@ -134,6 +139,49 @@ export const App: React.FC<AppProps> = ({ bridge }) => {
     }
   }, [activeTab, refreshDiagnostics]);
 
+  const handleLogError = useCallback(
+    async (entry: Omit<LocalErrorLogEntry, 'id'>): Promise<LocalErrorLogEntry> => {
+      if (api?.logError) {
+        const saved = await api.logError(entry);
+        setErrorLog((prev) => [saved, ...prev].slice(0, 100));
+        return saved;
+      }
+      const fallback: LocalErrorLogEntry = {
+        ...entry,
+        id: `err-${Date.now()}`,
+      };
+      setErrorLog((prev) => [fallback, ...prev].slice(0, 100));
+      return fallback;
+    },
+    [api]
+  );
+
+  const handleSendErrorReport = useCallback(
+    async (req: ErrorReportRequest): Promise<ErrorReportResponse> => {
+      if (!api?.sendErrorReport) {
+        throw new Error('Error reporting is not available in this environment.');
+      }
+      const res = await api.sendErrorReport(req);
+      if (req.id) {
+        setErrorLog((prev) =>
+          prev.map((e) => (e.id === req.id ? { ...e, reportId: res.id, reportedAt: res.reportedAt } : e))
+        );
+      }
+      return res;
+    },
+    [api]
+  );
+
+  const refreshErrorLog = useCallback(async () => {
+    if (!api?.getErrorLog) return;
+    try {
+      const list = await api.getErrorLog();
+      setErrorLog(list);
+    } catch {
+      // Non-fatal
+    }
+  }, [api]);
+
   const runAction = async (key: string, fn: () => Promise<void>) => {
     if (busyAction !== null) return;
     setActionError(null);
@@ -141,7 +189,15 @@ export const App: React.FC<AppProps> = ({ bridge }) => {
     try {
       await fn();
     } catch (err) {
-      setActionError(err instanceof Error ? err.message : 'Operation failed');
+      const formatted = formatUserFriendlyError(err, key);
+      setActionError(formatted.friendlyMessage);
+      void handleLogError({
+        action: key,
+        serverUrl: status.serverUrl || settings.serverUrl || 'https://egov-oam.pune.cdac.in',
+        friendlyMessage: formatted.friendlyMessage,
+        rawError: formatted.rawError,
+        occurredAt: new Date().toISOString(),
+      });
     } finally {
       setBusyAction(null);
     }
@@ -305,6 +361,8 @@ export const App: React.FC<AppProps> = ({ bridge }) => {
             busyAction={busyAction}
             onPair={handlePair}
             onUnpair={handleUnpair}
+            onLogError={handleLogError}
+            onSendErrorReport={handleSendErrorReport}
           />
         )}
         {activeTab === 'controls' && (
@@ -332,8 +390,14 @@ export const App: React.FC<AppProps> = ({ bridge }) => {
         {activeTab === 'diagnostics' && (
           <DiagnosticsScreen
             diagnostics={diagnostics}
-            onRefresh={refreshDiagnostics}
+            errorLog={errorLog}
+            serverUrl={status.serverUrl || settings.serverUrl || 'https://egov-oam.pune.cdac.in'}
+            onRefresh={async () => {
+              await refreshDiagnostics();
+              await refreshErrorLog();
+            }}
             onExport={() => (api ? api.exportDiagnostics() : Promise.resolve({ savedPath: null, redacted: true }))}
+            onSendErrorReport={handleSendErrorReport}
           />
         )}
         {activeTab === 'about' && (
