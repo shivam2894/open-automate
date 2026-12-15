@@ -219,11 +219,18 @@ function postErrorReport(targetUrl: string, body: string, allowInsecure: boolean
     });
 
   return sendOnce(allowInsecure).catch((err) => {
-    const msg = String(err?.message || '').toLowerCase();
+    const aggMsg =
+      err && typeof err === 'object' && 'errors' in err && Array.isArray((err as { errors?: unknown[] }).errors)
+        ? (err as { errors: Array<{ message?: string; code?: string }> }).errors
+            .map((e) => e?.message || e?.code)
+            .filter(Boolean)
+            .join('; ')
+        : '';
+    const msg = String(err?.message || aggMsg || '').toLowerCase();
     if (!allowInsecure && (msg.includes('certificate') || msg.includes('self-signed') || msg.includes('unable to verify'))) {
       return sendOnce(true);
     }
-    throw err;
+    throw new Error(aggMsg || err?.message || 'Could not reach the OpenAutomate server to send the error report.');
   });
 }
 

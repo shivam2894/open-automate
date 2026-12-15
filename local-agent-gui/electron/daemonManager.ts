@@ -19,7 +19,7 @@ export interface DaemonCommandSpec {
 }
 
 const DEFAULT_SETTINGS: AgentSettings = {
-  serverUrl: 'http://localhost:8080',
+  serverUrl: 'https://egov-oam.pune.cdac.in',
   agentName: '',
   startAtLogin: false,
   autoStartDaemon: true,

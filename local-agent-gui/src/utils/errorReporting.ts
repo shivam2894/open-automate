@@ -37,32 +37,36 @@ export function formatUserFriendlyError(err: unknown, action: string): Formatted
   }
 
   if (
-    lower.includes('invalid or expired') ||
-    lower.includes('already redeemed') ||
-    lower.includes('pairing token') ||
-    lower.includes('401') ||
-    lower.includes('404')
+    lower.includes('connection refused') ||
+    lower.includes('unknownhostexception') ||
+    lower.includes('connectexception') ||
+    lower.includes('enotfound') ||
+    lower.includes('econnrefused') ||
+    lower.includes('aggregateerror') ||
+    lower.includes('timed out') ||
+    lower.includes('network')
   ) {
     return {
       friendlyMessage:
-        'This pairing token is invalid, expired, or has already been used. Open OpenAutomate → Developer Settings → Local Agents → Add Local Agent, generate a fresh token, and try again.',
+        'Could not reach the OpenAutomate server. Please check your internet or VPN connection and verify the Server URL (default: https://egov-oam.pune.cdac.in).',
       rawError,
       isTlsError: false,
     };
   }
 
   if (
-    lower.includes('connection refused') ||
-    lower.includes('unknownhostexception') ||
-    lower.includes('connectexception') ||
-    lower.includes('enotfound') ||
-    lower.includes('econnrefused') ||
-    lower.includes('timed out') ||
-    lower.includes('network')
+    lower.includes('invalid or expired') ||
+    lower.includes('already redeemed') ||
+    lower.includes('invalid pairing') ||
+    lower.includes('token expired') ||
+    lower.includes('http 401') ||
+    lower.includes('http 404') ||
+    lower.includes('401') ||
+    lower.includes('404')
   ) {
     return {
       friendlyMessage:
-        'Could not reach the OpenAutomate server. Please check your internet or VPN connection and verify the Server URL.',
+        'This pairing token is invalid, expired, or has already been used. Open OpenAutomate → Developer Settings → Local Agents → Add Local Agent, generate a fresh token, and try again.',
       rawError,
       isTlsError: false,
     };
