@@ -131,7 +131,7 @@ public class LocalAgentRuntimeController {
         if (localAgentAuthService != null) {
             localAgentAuthService.revokeAgent(principal.getOwnerUserId(), null, workerId);
         } else {
-            lifecycleService.deregister(workerId, principal.getIncarnationId(), principal.getOwnerUserId());
+            lifecycleService.deregister(workerId, principal.getWorkerIncarnationId(), principal.getOwnerUserId());
         }
         return ResponseEntity.ok(Map.of("unpaired", true, "workerId", workerId));
     }
