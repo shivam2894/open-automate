@@ -6,7 +6,7 @@ import com.openautomate.dto.localagent.PersonalAgentCancelAckResponseDto;
 import com.openautomate.dto.localagent.PersonalAgentHeartbeatRequestDto;
 import com.openautomate.dto.localagent.PersonalAgentHeartbeatResponseDto;
 import com.openautomate.exception.StaleWorkerFencedException;
-import com.openautomate.model.execution.BrowserEngine;
+import com.openautomate.model.grid.BrowserEngine;
 import com.openautomate.model.execution.ExecutionStatus;
 import com.openautomate.model.grid.AssignmentStatus;
 import com.openautomate.model.grid.DispatchQueueStatus;
