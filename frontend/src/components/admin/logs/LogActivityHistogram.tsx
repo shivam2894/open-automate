@@ -43,15 +43,15 @@ export const LogActivityHistogram: React.FC<LogActivityHistogramProps> = ({
   const endTimeStr = formatAxisLabel(endTime);
 
   return (
-    <div className="mx-4 lg:mx-6 mb-4 p-3.5 rounded-xl border border-slate-800 bg-slate-900/60 relative">
+    <div className="mx-4 lg:mx-6 mb-4 p-3.5 rounded-xl border border-border bg-card/85 relative">
       <div className="flex items-center justify-between mb-2">
         <div className="flex items-center gap-2">
-          <BarChart2 className="w-3.5 h-3.5 text-slate-400" />
-          <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+          <BarChart2 className="w-3.5 h-3.5 text-muted-foreground" />
+          <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
             Activity Volume Over Time
           </span>
         </div>
-        <div className="flex items-center gap-3 text-[10px] text-slate-400">
+        <div className="flex items-center gap-3 text-[10px] text-muted-foreground">
           <span className="flex items-center gap-1">
             <span className="w-2 h-2 rounded-sm bg-red-500" /> Error
           </span>
@@ -123,7 +123,7 @@ export const LogActivityHistogram: React.FC<LogActivityHistogramProps> = ({
                     className="w-full bg-red-500 transition-all"
                   />
                 )}
-                {total === 0 && <div className="w-full h-full bg-slate-800/40" />}
+                {total === 0 && <div className="w-full h-full bg-surface-raised/80" />}
               </div>
             </div>
           );
@@ -131,7 +131,7 @@ export const LogActivityHistogram: React.FC<LogActivityHistogramProps> = ({
       </div>
 
       {/* Time axis range */}
-      <div className="flex items-center justify-between text-[10px] text-slate-500 font-mono mt-1.5 px-0.5">
+      <div className="flex items-center justify-between text-[10px] text-muted-foreground font-mono mt-1.5 px-0.5">
         <span>{startTimeStr}</span>
         <span>{endTimeStr}</span>
       </div>
@@ -139,15 +139,15 @@ export const LogActivityHistogram: React.FC<LogActivityHistogramProps> = ({
       {/* Floating Tooltip */}
       {hoveredBucket && (
         <div
-          className="fixed z-50 pointer-events-none transform -translate-x-1/2 -translate-y-full mb-2 px-2.5 py-1.5 rounded-lg bg-slate-950/95 border border-slate-700 shadow-2xl text-[11px] text-slate-200"
+          className="fixed z-50 pointer-events-none transform -translate-x-1/2 -translate-y-full mb-2 px-2.5 py-1.5 rounded-lg bg-surface/60 border border-border shadow-2xl text-[11px] text-foreground"
           style={{ left: hoveredBucket.x, top: hoveredBucket.y - 8 }}
         >
-          <div className="font-semibold text-white font-mono text-[10px] pb-1 border-b border-slate-800">
+          <div className="font-semibold text-foreground font-mono text-[10px] pb-1 border-b border-border">
             {formatBucketRange(hoveredBucket.bucket.bucketStart, hoveredBucket.bucket.bucketEnd)}
           </div>
           <div className="grid grid-cols-2 gap-x-3 gap-y-0.5 pt-1 text-[10px]">
-            <span className="text-slate-400">Total:</span>
-            <span className="font-bold text-white text-right">{hoveredBucket.bucket.total}</span>
+            <span className="text-muted-foreground">Total:</span>
+            <span className="font-bold text-foreground text-right">{hoveredBucket.bucket.total}</span>
             {hoveredBucket.bucket.error > 0 && (
               <>
                 <span className="text-red-400">Error:</span>

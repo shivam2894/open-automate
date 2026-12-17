@@ -73,10 +73,10 @@ export const LogRecordInspector: React.FC<LogRecordInspectorProps> = ({
       case 'INFO':
         return 'bg-sky-500/20 text-sky-300 border-sky-500/40 shadow-sky-500/10 shadow-sm';
       case 'DEBUG':
-        return 'bg-slate-800 text-slate-300 border-slate-700';
+        return 'bg-surface-raised text-foreground/85 border-border';
       case 'TRACE':
       default:
-        return 'bg-slate-900 text-slate-400 border-slate-800';
+        return 'bg-card text-muted-foreground border-border';
     }
   };
 
@@ -87,15 +87,15 @@ export const LogRecordInspector: React.FC<LogRecordInspectorProps> = ({
       role="dialog"
       aria-modal="true"
       aria-label="Log Record Inspector"
-      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-slate-950/80 backdrop-blur-md animate-in fade-in duration-200"
+      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-black/70 backdrop-blur-md animate-in fade-in duration-200"
       onClick={onClose}
     >
       <div
-        className="bg-slate-900 border border-slate-750 rounded-2xl shadow-2xl flex flex-col w-full max-w-4xl max-h-[90vh] overflow-hidden animate-in zoom-in-95 duration-200"
+        className="bg-card border border-slate-750 rounded-2xl shadow-2xl flex flex-col w-full max-w-4xl max-h-[90vh] overflow-hidden animate-in zoom-in-95 duration-200"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Modal Header */}
-        <div className="px-6 py-4 border-b border-slate-800 bg-slate-950/70 flex items-center justify-between shrink-0">
+        <div className="px-6 py-4 border-b border-border bg-surface/60 flex items-center justify-between shrink-0">
           <div className="flex items-center gap-3 min-w-0">
             <span
               className={`px-2.5 py-1 rounded-lg text-xs font-mono font-bold border ${getSeverityBadgeClass(
@@ -106,20 +106,20 @@ export const LogRecordInspector: React.FC<LogRecordInspectorProps> = ({
             </span>
             <div className="min-w-0">
               <div className="flex items-center gap-2 flex-wrap">
-                <h2 className="text-base font-bold text-white tracking-tight truncate">
+                <h2 className="text-base font-bold text-foreground tracking-tight truncate">
                   Log Event Details
                 </h2>
-                <span className="px-2 py-0.5 rounded text-[11px] font-mono bg-slate-800 border border-slate-700 text-slate-300">
+                <span className="px-2 py-0.5 rounded text-[11px] font-mono bg-surface-raised border border-border text-foreground/85">
                   {entry.source}
                 </span>
                 {entry.appName && (
-                  <span className="text-xs text-slate-400 font-mono hidden sm:inline">
+                  <span className="text-xs text-muted-foreground font-mono hidden sm:inline">
                     {entry.appName} {entry.appVersion ? `v${entry.appVersion}` : ''}
                   </span>
                 )}
               </div>
-              <p className="text-xs text-slate-400 font-mono mt-0.5 flex items-center gap-1.5">
-                <Clock className="w-3 h-3 text-slate-500" />
+              <p className="text-xs text-muted-foreground font-mono mt-0.5 flex items-center gap-1.5">
+                <Clock className="w-3 h-3 text-muted-foreground" />
                 <span>{formatFullDateTime(entry.timestamp)}</span>
               </p>
             </div>
@@ -131,7 +131,7 @@ export const LogRecordInspector: React.FC<LogRecordInspectorProps> = ({
               onClick={onClose}
               aria-label="Close Inspector"
               title="Close Inspector (Esc)"
-              className="p-2 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
+              className="p-2 rounded-xl text-muted-foreground hover:text-foreground hover:bg-surface-raised transition-colors"
             >
               <X className="w-5 h-5" />
             </button>
@@ -139,16 +139,16 @@ export const LogRecordInspector: React.FC<LogRecordInspectorProps> = ({
         </div>
 
         {/* Diagnostic Actions & View Tabs Bar */}
-        <div className="px-6 py-2.5 bg-slate-950/40 border-b border-slate-800 flex items-center justify-between flex-wrap gap-2 text-xs shrink-0">
+        <div className="px-6 py-2.5 bg-surface/60 border-b border-border flex items-center justify-between flex-wrap gap-2 text-xs shrink-0">
           {/* Tabs Switcher */}
-          <div className="flex items-center bg-slate-900 border border-slate-800 rounded-xl p-0.5">
+          <div className="flex items-center bg-card border border-border rounded-xl p-0.5">
             <button
               type="button"
               onClick={() => setActiveTab('overview')}
               className={`flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-medium transition-all ${
                 activeTab === 'overview'
                   ? 'bg-brand-500 text-white shadow-sm'
-                  : 'text-slate-400 hover:text-slate-200'
+                  : 'text-muted-foreground hover:text-foreground'
               }`}
             >
               <FileText className="w-3.5 h-3.5" />
@@ -175,8 +175,8 @@ export const LogRecordInspector: React.FC<LogRecordInspectorProps> = ({
               onClick={() => setActiveTab('json')}
               className={`flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-medium transition-all ${
                 activeTab === 'json'
-                  ? 'bg-slate-700 text-white shadow-sm'
-                  : 'text-slate-400 hover:text-slate-200'
+                  ? 'bg-surface-raised text-foreground shadow-sm'
+                  : 'text-muted-foreground hover:text-foreground'
               }`}
             >
               <Code className="w-3.5 h-3.5" />
@@ -189,13 +189,13 @@ export const LogRecordInspector: React.FC<LogRecordInspectorProps> = ({
             <button
               type="button"
               onClick={() => handleCopy(JSON.stringify(entry, null, 2), 'json')}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800/80 hover:bg-slate-700 text-slate-300 border border-slate-700/60 text-xs transition-colors"
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-surface-raised/80 hover:bg-surface-raised text-foreground/85 border border-border text-xs transition-colors"
               title="Copy entire log event as JSON"
             >
               {copiedField === 'json' ? (
                 <Check className="w-3.5 h-3.5 text-emerald-400" />
               ) : (
-                <Copy className="w-3.5 h-3.5 text-slate-400" />
+                <Copy className="w-3.5 h-3.5 text-muted-foreground" />
               )}
               <span>{copiedField === 'json' ? 'Copied' : 'Copy JSON'}</span>
             </button>
@@ -245,7 +245,7 @@ export const LogRecordInspector: React.FC<LogRecordInspectorProps> = ({
             <button
               type="button"
               onClick={() => setCopyError(null)}
-              className="text-red-400 hover:text-white underline text-xs"
+              className="text-red-400 hover:text-foreground underline text-xs"
             >
               Dismiss
             </button>
@@ -258,12 +258,12 @@ export const LogRecordInspector: React.FC<LogRecordInspectorProps> = ({
             <>
               {/* Message Block */}
               <div>
-                <div className="flex items-center justify-between text-xs font-semibold text-slate-400 mb-2">
+                <div className="flex items-center justify-between text-xs font-semibold text-muted-foreground mb-2">
                   <span className="uppercase tracking-wider">Log Message</span>
                   <button
                     type="button"
                     onClick={() => handleCopy(entry.message, 'message')}
-                    className="text-xs text-slate-400 hover:text-slate-200 flex items-center gap-1 transition-colors"
+                    className="text-xs text-muted-foreground hover:text-foreground flex items-center gap-1 transition-colors"
                   >
                     {copiedField === 'message' ? (
                       <>
@@ -278,7 +278,7 @@ export const LogRecordInspector: React.FC<LogRecordInspectorProps> = ({
                     )}
                   </button>
                 </div>
-                <div className="p-4 rounded-xl bg-slate-950 border border-slate-800 text-sm text-slate-200 font-mono break-words whitespace-pre-wrap leading-relaxed select-text shadow-inner">
+                <div className="p-4 rounded-xl bg-surface border border-border text-sm text-foreground font-mono break-words whitespace-pre-wrap leading-relaxed select-text shadow-inner">
                   {entry.message}
                 </div>
               </div>
@@ -297,7 +297,7 @@ export const LogRecordInspector: React.FC<LogRecordInspectorProps> = ({
                       <button
                         type="button"
                         onClick={() => setActiveTab('stackTrace')}
-                        className="text-xs text-red-400 hover:text-white font-medium underline flex items-center gap-1 shrink-0"
+                        className="text-xs text-red-400 hover:text-foreground font-medium underline flex items-center gap-1 shrink-0"
                       >
                         <span>View Full Stack Trace</span>
                         <ExternalLink className="w-3 h-3" />
@@ -314,35 +314,35 @@ export const LogRecordInspector: React.FC<LogRecordInspectorProps> = ({
 
               {/* Structured Metadata Fields Grid */}
               <div>
-                <div className="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2.5">
+                <div className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2.5">
                   Metadata Fields
                 </div>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs font-mono">
                   {/* Timestamp */}
-                  <div className="p-3 rounded-xl border border-slate-800 bg-slate-950/80 flex items-center justify-between gap-2">
-                    <span className="text-slate-500 font-sans">Timestamp</span>
+                  <div className="p-3 rounded-xl border border-border bg-black/70 flex items-center justify-between gap-2">
+                    <span className="text-muted-foreground font-sans">Timestamp</span>
                     <div className="flex flex-col items-end">
-                      <span className="text-slate-200 select-all font-semibold" title={entry.timestamp}>
+                      <span className="text-foreground select-all font-semibold" title={entry.timestamp}>
                         {formatFullDateTime(entry.timestamp)}
                       </span>
-                      <span className="text-[10px] text-slate-500 select-all">
+                      <span className="text-[10px] text-muted-foreground select-all">
                         {entry.timestamp}
                       </span>
                     </div>
                   </div>
 
                   {/* Logger */}
-                  <div className="p-3 rounded-xl border border-slate-800 bg-slate-950/80 flex items-center justify-between gap-2">
-                    <span className="text-slate-500 font-sans">Logger</span>
+                  <div className="p-3 rounded-xl border border-border bg-black/70 flex items-center justify-between gap-2">
+                    <span className="text-muted-foreground font-sans">Logger</span>
                     <div className="flex items-center gap-1.5 min-w-0">
-                      <span className="text-slate-300 truncate" title={entry.logger}>
+                      <span className="text-foreground/85 truncate" title={entry.logger}>
                         {entry.logger}
                       </span>
                       {onFilterByLogger && (
                         <button
                           type="button"
                           onClick={() => onFilterByLogger(entry.logger)}
-                          className="p-1 rounded text-slate-500 hover:text-brand-400 hover:bg-slate-800 shrink-0"
+                          className="p-1 rounded text-muted-foreground hover:text-brand-400 hover:bg-surface-raised shrink-0"
                           title="Filter logs by this logger"
                         >
                           <Filter className="w-3 h-3" />
@@ -352,20 +352,20 @@ export const LogRecordInspector: React.FC<LogRecordInspectorProps> = ({
                   </div>
 
                   {/* Thread Name */}
-                  <div className="p-3 rounded-xl border border-slate-800 bg-slate-950/80 flex items-center justify-between">
-                    <span className="text-slate-500 font-sans">Thread</span>
-                    <span className="text-slate-300 truncate">{entry.threadName || '—'}</span>
+                  <div className="p-3 rounded-xl border border-border bg-black/70 flex items-center justify-between">
+                    <span className="text-muted-foreground font-sans">Thread</span>
+                    <span className="text-foreground/85 truncate">{entry.threadName || '—'}</span>
                   </div>
 
                   {/* Node ID */}
-                  <div className="p-3 rounded-xl border border-slate-800 bg-slate-950/80 flex items-center justify-between">
-                    <span className="text-slate-500 font-sans">Cluster Node</span>
-                    <span className="text-slate-300">{entry.nodeId || '—'}</span>
+                  <div className="p-3 rounded-xl border border-border bg-black/70 flex items-center justify-between">
+                    <span className="text-muted-foreground font-sans">Cluster Node</span>
+                    <span className="text-foreground/85">{entry.nodeId || '—'}</span>
                   </div>
 
                   {/* Correlation ID */}
-                  <div className="p-3 rounded-xl border border-slate-800 bg-slate-950/80 flex items-center justify-between gap-2">
-                    <span className="text-slate-500 font-sans">Correlation ID</span>
+                  <div className="p-3 rounded-xl border border-border bg-black/70 flex items-center justify-between gap-2">
+                    <span className="text-muted-foreground font-sans">Correlation ID</span>
                     <div className="flex items-center gap-1.5">
                       <span className="text-purple-300 select-all font-semibold">
                         {entry.correlationId || '—'}
@@ -374,7 +374,7 @@ export const LogRecordInspector: React.FC<LogRecordInspectorProps> = ({
                         <button
                           type="button"
                           onClick={() => handleCopy(entry.correlationId!, 'corr')}
-                          className="p-1 rounded text-slate-500 hover:text-white hover:bg-slate-800"
+                          className="p-1 rounded text-muted-foreground hover:text-foreground hover:bg-surface-raised"
                           title="Copy Correlation ID"
                         >
                           {copiedField === 'corr' ? (
@@ -388,8 +388,8 @@ export const LogRecordInspector: React.FC<LogRecordInspectorProps> = ({
                   </div>
 
                   {/* Execution ID */}
-                  <div className="p-3 rounded-xl border border-slate-800 bg-slate-950/80 flex items-center justify-between gap-2">
-                    <span className="text-slate-500 font-sans">Execution ID</span>
+                  <div className="p-3 rounded-xl border border-border bg-black/70 flex items-center justify-between gap-2">
+                    <span className="text-muted-foreground font-sans">Execution ID</span>
                     <div className="flex items-center gap-1.5">
                       <span className="text-indigo-300 select-all font-semibold">
                         {entry.executionId || '—'}
@@ -398,7 +398,7 @@ export const LogRecordInspector: React.FC<LogRecordInspectorProps> = ({
                         <button
                           type="button"
                           onClick={() => handleCopy(entry.executionId!, 'exec')}
-                          className="p-1 rounded text-slate-500 hover:text-white hover:bg-slate-800"
+                          className="p-1 rounded text-muted-foreground hover:text-foreground hover:bg-surface-raised"
                           title="Copy Execution ID"
                         >
                           {copiedField === 'exec' ? (
@@ -413,32 +413,32 @@ export const LogRecordInspector: React.FC<LogRecordInspectorProps> = ({
 
                   {/* Project ID */}
                   {entry.projectId && (
-                    <div className="p-3 rounded-xl border border-slate-800 bg-slate-950/80 flex items-center justify-between">
-                      <span className="text-slate-500 font-sans">Project ID</span>
+                    <div className="p-3 rounded-xl border border-border bg-black/70 flex items-center justify-between">
+                      <span className="text-muted-foreground font-sans">Project ID</span>
                       <span className="text-brand-300 select-all">{entry.projectId}</span>
                     </div>
                   )}
 
                   {/* Suite ID */}
                   {entry.suiteId && (
-                    <div className="p-3 rounded-xl border border-slate-800 bg-slate-950/80 flex items-center justify-between">
-                      <span className="text-slate-500 font-sans">Suite ID</span>
-                      <span className="text-slate-300 select-all">{entry.suiteId}</span>
+                    <div className="p-3 rounded-xl border border-border bg-black/70 flex items-center justify-between">
+                      <span className="text-muted-foreground font-sans">Suite ID</span>
+                      <span className="text-foreground/85 select-all">{entry.suiteId}</span>
                     </div>
                   )}
 
                   {/* Test Case ID */}
                   {entry.testCaseId && (
-                    <div className="p-3 rounded-xl border border-slate-800 bg-slate-950/80 flex items-center justify-between">
-                      <span className="text-slate-500 font-sans">Test Case ID</span>
-                      <span className="text-slate-300 select-all">{entry.testCaseId}</span>
+                    <div className="p-3 rounded-xl border border-border bg-black/70 flex items-center justify-between">
+                      <span className="text-muted-foreground font-sans">Test Case ID</span>
+                      <span className="text-foreground/85 select-all">{entry.testCaseId}</span>
                     </div>
                   )}
 
                   {/* Application Info */}
-                  <div className="p-3 rounded-xl border border-slate-800 bg-slate-950/80 flex items-center justify-between">
-                    <span className="text-slate-500 font-sans">Application</span>
-                    <span className="text-slate-300">
+                  <div className="p-3 rounded-xl border border-border bg-black/70 flex items-center justify-between">
+                    <span className="text-muted-foreground font-sans">Application</span>
+                    <span className="text-foreground/85">
                       {entry.appName} {entry.appVersion ? `v${entry.appVersion}` : ''}
                     </span>
                   </div>
@@ -483,13 +483,13 @@ export const LogRecordInspector: React.FC<LogRecordInspectorProps> = ({
               </div>
 
               {entry.stackTrace ? (
-                <div className="rounded-xl border border-red-900/50 bg-slate-950 p-4 overflow-hidden shadow-inner">
+                <div className="rounded-xl border border-red-900/50 bg-surface p-4 overflow-hidden shadow-inner">
                   <pre className="text-xs text-red-300/95 font-mono leading-relaxed whitespace-pre-wrap break-words select-text max-h-[55vh] overflow-y-auto">
                     {entry.stackTrace}
                   </pre>
                 </div>
               ) : (
-                <div className="p-8 text-center text-slate-500 font-sans">
+                <div className="p-8 text-center text-muted-foreground font-sans">
                   No stack trace recorded for this event.
                 </div>
               )}
@@ -499,13 +499,13 @@ export const LogRecordInspector: React.FC<LogRecordInspectorProps> = ({
           {activeTab === 'json' && (
             <div className="space-y-2">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider">
+                <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
                   Complete Serialized Event Payload
                 </span>
                 <button
                   type="button"
                   onClick={() => handleCopy(JSON.stringify(entry, null, 2), 'rawJson')}
-                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs transition-colors"
+                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-surface-raised hover:bg-surface-raised text-foreground border border-border text-xs transition-colors"
                 >
                   {copiedField === 'rawJson' ? (
                     <>
@@ -521,7 +521,7 @@ export const LogRecordInspector: React.FC<LogRecordInspectorProps> = ({
                 </button>
               </div>
 
-              <div className="rounded-xl border border-slate-800 bg-slate-950 p-4 font-mono text-xs shadow-inner">
+              <div className="rounded-xl border border-border bg-surface p-4 font-mono text-xs shadow-inner">
                 <pre className="overflow-x-auto text-emerald-300/90 whitespace-pre leading-relaxed select-text max-h-[55vh] overflow-y-auto">
                   {JSON.stringify(entry, null, 2)}
                 </pre>
@@ -531,14 +531,14 @@ export const LogRecordInspector: React.FC<LogRecordInspectorProps> = ({
         </div>
 
         {/* Modal Footer */}
-        <div className="px-6 py-3 border-t border-slate-800 bg-slate-950/60 flex items-center justify-between text-xs text-slate-400 shrink-0">
-          <span className="font-mono text-[11px] text-slate-500">
+        <div className="px-6 py-3 border-t border-border bg-surface/60 flex items-center justify-between text-xs text-muted-foreground shrink-0">
+          <span className="font-mono text-[11px] text-muted-foreground">
             ID: {entry.id}
           </span>
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-medium transition-colors"
+            className="px-4 py-1.5 rounded-xl bg-surface-raised hover:bg-surface-raised text-foreground font-medium transition-colors"
           >
             Close
           </button>

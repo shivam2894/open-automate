@@ -209,7 +209,7 @@ export const TestCaseListSection: React.FC<TestCaseListSectionProps> = ({ projec
           {onOpenWebRecorder && (
             <button
               onClick={onOpenWebRecorder}
-              className="inline-flex items-center gap-2 px-3.5 py-2 bg-rose-500/15 hover:bg-rose-500 text-rose-300 hover:text-white rounded-lg font-semibold text-xs transition-all border border-rose-500/30 shadow-sm cursor-pointer"
+              className="inline-flex items-center gap-2 px-3.5 py-2 bg-rose-500/15 hover:bg-rose-600 text-rose-700 dark:text-rose-300 hover:text-white rounded-lg font-semibold text-xs transition-all border border-rose-500/30 shadow-sm cursor-pointer"
               title="Launch Web Recorder session"
             >
               <Radio className="w-3.5 h-3.5" />

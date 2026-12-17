@@ -297,13 +297,13 @@ export const UsersManagementPage: React.FC = () => {
   return (
     <div className="space-y-6 animate-fadeIn">
       {/* Top Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-slate-800">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-border">
         <div>
-          <h1 className="text-2xl font-bold text-white tracking-tight flex items-center gap-2.5">
+          <h1 className="text-2xl font-bold text-foreground tracking-tight flex items-center gap-2.5">
             <Users className="w-7 h-7 text-brand-400" />
             <span>User Directory & Lifecycle</span>
           </h1>
-          <p className="mt-1 text-sm text-slate-400">
+          <p className="mt-1 text-sm text-muted-foreground">
             Provision platform accounts, manage authentication status, and perform administrative recovery.
           </p>
         </div>
@@ -313,7 +313,7 @@ export const UsersManagementPage: React.FC = () => {
             type="button"
             onClick={() => fetchUsers(page)}
             disabled={isLoading}
-            className="p-2.5 rounded-xl bg-slate-800/80 hover:bg-slate-700 text-slate-300 hover:text-white border border-slate-700 transition-colors disabled:opacity-50"
+            className="p-2.5 rounded-xl bg-surface-raised/80 hover:bg-surface-raised text-foreground/85 hover:text-foreground border border-border transition-colors disabled:opacity-50"
             title="Refresh Users"
           >
             <RefreshCw className={`w-4 h-4 ${isLoading ? 'animate-spin' : ''}`} />
@@ -363,20 +363,20 @@ export const UsersManagementPage: React.FC = () => {
       )}
 
       {/* Filters Bar */}
-      <div className="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between bg-slate-900/60 p-3 rounded-2xl border border-slate-800">
+      <div className="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between bg-card/85 p-3 rounded-2xl border border-border">
         <div className="relative flex-1 max-w-md">
-          <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500" />
+          <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
           <input
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search users by name or email..."
-            className="w-full pl-10 pr-4 py-2 bg-slate-950 border border-slate-800 rounded-xl text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:border-brand-500/50"
+            className="w-full pl-10 pr-4 py-2 bg-surface border border-border rounded-xl text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-brand-500/50"
           />
         </div>
 
         <div className="flex items-center gap-2">
-          <span className="text-xs text-slate-400 font-medium hidden sm:inline">Status:</span>
+          <span className="text-xs text-muted-foreground font-medium hidden sm:inline">Status:</span>
           {(['ALL', 'ACTIVE', 'SUSPENDED', 'DEACTIVATED'] as const).map((s) => (
             <button
               key={s}
@@ -385,7 +385,7 @@ export const UsersManagementPage: React.FC = () => {
               className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-colors ${
                 statusFilter === s
                   ? 'bg-brand-500/20 text-brand-300 border border-brand-500/30'
-                  : 'bg-slate-800/50 text-slate-400 hover:text-slate-200 border border-transparent'
+                  : 'bg-surface-raised/80 text-muted-foreground hover:text-foreground border border-transparent'
               }`}
             >
               {s.charAt(0) + s.slice(1).toLowerCase()}
@@ -395,11 +395,11 @@ export const UsersManagementPage: React.FC = () => {
       </div>
 
       {/* Users Table */}
-      <div className="bg-slate-900 border border-slate-800 rounded-2xl shadow-xl overflow-hidden">
+      <div className="bg-card border border-border rounded-2xl shadow-xl overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs border-collapse">
             <thead>
-              <tr className="border-b border-slate-800 bg-slate-950/40 text-slate-400 font-semibold uppercase tracking-wider">
+              <tr className="border-b border-border bg-surface/60 text-muted-foreground font-semibold uppercase tracking-wider">
                 <th className="py-3 px-4">User</th>
                 <th className="py-3 px-4">Roles</th>
                 <th className="py-3 px-4">Status</th>
@@ -409,17 +409,17 @@ export const UsersManagementPage: React.FC = () => {
                 <th className="py-3 px-4 text-center">Reset Password</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-800/60 text-slate-300 font-normal">
+            <tbody className="divide-y divide-border/60 text-foreground/85 font-normal">
               {isLoading && users.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="py-12 text-center text-slate-500">
+                  <td colSpan={7} className="py-12 text-center text-muted-foreground">
                     <RefreshCw className="w-6 h-6 animate-spin mx-auto mb-2 text-brand-400" />
                     Loading platform user directory...
                   </td>
                 </tr>
               ) : users.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="py-12 text-center text-slate-500">
+                  <td colSpan={7} className="py-12 text-center text-muted-foreground">
                     No platform users found matching your filters.
                   </td>
                 </tr>
@@ -429,12 +429,12 @@ export const UsersManagementPage: React.FC = () => {
                   const isBusy = actionInProgressId === u.id;
 
                   return (
-                    <tr key={u.id} className="hover:bg-slate-800/30 transition-colors">
+                    <tr key={u.id} className="hover:bg-surface-raised/80 transition-colors">
                       {/* Name & Email */}
                       <td className="py-3 px-4">
                         <div className="flex items-center gap-2">
                           <div className="min-w-0">
-                            <div className="font-semibold text-white flex items-center gap-2">
+                            <div className="font-semibold text-foreground flex items-center gap-2">
                               <span>{u.fullName}</span>
                               {isCurrent && (
                                 <span className="px-1.5 py-0.5 rounded text-[10px] font-mono bg-brand-500/20 text-brand-300 border border-brand-500/30">
@@ -442,7 +442,7 @@ export const UsersManagementPage: React.FC = () => {
                                 </span>
                               )}
                             </div>
-                            <div className="text-slate-400 font-mono text-[11px] truncate max-w-[200px]">
+                            <div className="text-muted-foreground font-mono text-[11px] truncate max-w-[200px]">
                               {u.email}
                             </div>
                           </div>
@@ -454,7 +454,7 @@ export const UsersManagementPage: React.FC = () => {
                               setEditEmail(u.email);
                             }}
                             disabled={isBusy}
-                            className="p-1 rounded-md text-slate-400 hover:text-brand-300 hover:bg-brand-500/10 border border-transparent hover:border-brand-500/20 transition-all"
+                            className="p-1 rounded-md text-muted-foreground hover:text-brand-300 hover:bg-brand-500/10 border border-transparent hover:border-brand-500/20 transition-all"
                             title={`Edit name or username for ${u.fullName || u.email}`}
                           >
                             <Pencil className="w-3.5 h-3.5" />
@@ -478,7 +478,7 @@ export const UsersManagementPage: React.FC = () => {
                                 Admin
                               </span>
                             )}
-                            <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-slate-800 text-slate-300 border border-slate-700 text-[11px]">
+                            <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-surface-raised text-foreground/85 border border-border text-[11px]">
                               User
                             </span>
                           </div>
@@ -488,7 +488,7 @@ export const UsersManagementPage: React.FC = () => {
                               setRoleEditUser(u);
                               setRoleEditIsAdmin(u.roles.includes('ROLE_ADMIN'));
                             }}
-                            className="p-1 rounded-md text-slate-400 hover:text-purple-300 hover:bg-purple-500/10 border border-transparent hover:border-purple-500/20 transition-all"
+                            className="p-1 rounded-md text-muted-foreground hover:text-purple-300 hover:bg-purple-500/10 border border-transparent hover:border-purple-500/20 transition-all"
                             title={`Change platform role for ${u.fullName || u.email}`}
                           >
                             <Pencil className="w-3.5 h-3.5" />
@@ -530,7 +530,7 @@ export const UsersManagementPage: React.FC = () => {
                               setSelectedTargetStatus(u.status === 'ACTIVE' ? 'SUSPENDED' : 'ACTIVE');
                             }}
                             disabled={isBusy}
-                            className="p-1 rounded-md text-slate-400 hover:text-amber-300 hover:bg-amber-500/10 border border-transparent hover:border-amber-500/20 transition-all"
+                            className="p-1 rounded-md text-muted-foreground hover:text-amber-300 hover:bg-amber-500/10 border border-transparent hover:border-amber-500/20 transition-all"
                             title={`Change account status (${u.status}) for ${u.fullName || u.email}`}
                           >
                             <Pencil className="w-3.5 h-3.5" />
@@ -540,8 +540,8 @@ export const UsersManagementPage: React.FC = () => {
 
                       {/* Projects Owned */}
                       <td className="py-3 px-4">
-                        <div className="flex items-center gap-1.5 font-medium text-slate-300">
-                          <FolderKanban className="w-3.5 h-3.5 text-slate-500" />
+                        <div className="flex items-center gap-1.5 font-medium text-foreground/85">
+                          <FolderKanban className="w-3.5 h-3.5 text-muted-foreground" />
                           <span>{u.ownedProjectCount}</span>
                         </div>
                       </td>
@@ -553,14 +553,14 @@ export const UsersManagementPage: React.FC = () => {
                             Change Required
                           </span>
                         ) : (
-                          <span className="text-slate-500 text-[11px]">Established</span>
+                          <span className="text-muted-foreground text-[11px]">Established</span>
                         )}
                       </td>
 
                       {/* Created / Last Login */}
-                      <td className="py-3 px-4 text-[11px] text-slate-400">
+                      <td className="py-3 px-4 text-[11px] text-muted-foreground">
                         <div>Created {new Date(u.createdAt).toLocaleDateString()}</div>
-                        <div className="text-[10px] text-slate-500">
+                        <div className="text-[10px] text-muted-foreground">
                           {u.lastLoginAt ? `Login ${new Date(u.lastLoginAt).toLocaleDateString()}` : 'Never logged in'}
                         </div>
                       </td>
@@ -586,7 +586,7 @@ export const UsersManagementPage: React.FC = () => {
                             type="button"
                             onClick={() => setResetConfirmUser(u)}
                             disabled={isBusy}
-                            className="p-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-slate-800 border border-slate-700 transition-colors disabled:opacity-50"
+                            className="p-1.5 rounded-lg text-foreground/85 hover:text-foreground hover:bg-surface-raised border border-border transition-colors disabled:opacity-50"
                             title="Reset User Password"
                           >
                             <KeyRound className="w-3.5 h-3.5" />
@@ -633,7 +633,7 @@ export const UsersManagementPage: React.FC = () => {
 
         {/* Pagination Footer */}
         {totalPages > 1 && (
-          <div className="flex items-center justify-between px-4 py-3 border-t border-slate-800 bg-slate-950/30 text-xs text-slate-400">
+          <div className="flex items-center justify-between px-4 py-3 border-t border-border bg-surface/60 text-xs text-muted-foreground">
             <div>
               Showing {users.length} of {totalElements} platform users
             </div>
@@ -642,18 +642,18 @@ export const UsersManagementPage: React.FC = () => {
                 type="button"
                 onClick={() => fetchUsers(page - 1)}
                 disabled={page === 0 || isLoading}
-                className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 disabled:opacity-50 transition-colors"
+                className="px-3 py-1.5 rounded-lg bg-surface-raised hover:bg-surface-raised text-foreground/85 disabled:opacity-50 transition-colors"
               >
                 Previous
               </button>
-              <span className="font-semibold text-slate-300">
+              <span className="font-semibold text-foreground/85">
                 Page {page + 1} of {totalPages}
               </span>
               <button
                 type="button"
                 onClick={() => fetchUsers(page + 1)}
                 disabled={page >= totalPages - 1 || isLoading}
-                className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 disabled:opacity-50 transition-colors"
+                className="px-3 py-1.5 rounded-lg bg-surface-raised hover:bg-surface-raised text-foreground/85 disabled:opacity-50 transition-colors"
               >
                 Next
               </button>
@@ -664,36 +664,36 @@ export const UsersManagementPage: React.FC = () => {
 
       {/* Password Reset Confirmation Modal */}
       {resetConfirmUser && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm animate-fadeIn">
-          <div className="relative w-full max-w-md bg-slate-900 border border-slate-800 rounded-2xl shadow-2xl overflow-hidden p-6 space-y-4">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-800">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm animate-fadeIn">
+          <div className="relative w-full max-w-md bg-card border border-border rounded-2xl shadow-2xl overflow-hidden p-6 space-y-4">
+            <div className="flex items-center justify-between pb-3 border-b border-border">
               <div className="flex items-center gap-2.5">
                 <div className="w-9 h-9 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-400 flex items-center justify-center">
                   <KeyRound className="w-5 h-5" />
                 </div>
                 <div>
-                  <h3 className="text-base font-bold text-white">Reset Account Password</h3>
-                  <p className="text-xs text-slate-400">Single disclosure temporary credential</p>
+                  <h3 className="text-base font-bold text-foreground">Reset Account Password</h3>
+                  <p className="text-xs text-muted-foreground">Single disclosure temporary credential</p>
                 </div>
               </div>
               <button
                 type="button"
                 onClick={() => setResetConfirmUser(null)}
-                className="p-1 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
+                className="p-1 rounded-lg text-muted-foreground hover:text-foreground hover:bg-surface-raised transition-colors"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            <div className="space-y-3 text-xs text-slate-300">
+            <div className="space-y-3 text-xs text-foreground/85">
               <p>
                 Are you sure you want to generate a temporary password reset for{' '}
-                <strong className="text-white">{resetConfirmUser.email}</strong>?
+                <strong className="text-foreground">{resetConfirmUser.email}</strong>?
               </p>
-              <div className="p-3 rounded-xl bg-slate-950 border border-slate-800 space-y-1 text-slate-400">
+              <div className="p-3 rounded-xl bg-surface border border-border space-y-1 text-muted-foreground">
                 <div className="flex items-center justify-between">
                   <span>User Name:</span>
-                  <span className="text-white font-medium">{resetConfirmUser.fullName || 'N/A'}</span>
+                  <span className="text-foreground font-medium">{resetConfirmUser.fullName || 'N/A'}</span>
                 </div>
                 <div className="flex items-center justify-between">
                   <span>Current Status:</span>
@@ -708,17 +708,17 @@ export const UsersManagementPage: React.FC = () => {
                   </span>
                 </div>
               </div>
-              <p className="text-slate-400 leading-relaxed">
+              <p className="text-muted-foreground leading-relaxed">
                 The user’s current password will be invalidated immediately. A one-time temporary password will be generated, and the user will be forced to change their password on their next login.
               </p>
             </div>
 
-            <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-800">
+            <div className="flex items-center justify-end gap-3 pt-3 border-t border-border">
               <button
                 type="button"
                 onClick={() => setResetConfirmUser(null)}
                 disabled={actionInProgressId === resetConfirmUser.id}
-                className="px-4 py-2 text-xs font-semibold rounded-xl text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
+                className="px-4 py-2 text-xs font-semibold rounded-xl text-muted-foreground hover:text-foreground hover:bg-surface-raised transition-colors"
               >
                 Cancel
               </button>
@@ -738,35 +738,35 @@ export const UsersManagementPage: React.FC = () => {
 
       {/* Account Status Management Modal */}
       {statusModalUser && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm animate-fadeIn">
-          <div className="relative w-full max-w-lg bg-slate-900 border border-slate-800 rounded-2xl shadow-2xl overflow-hidden p-6 space-y-4">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-800">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm animate-fadeIn">
+          <div className="relative w-full max-w-lg bg-card border border-border rounded-2xl shadow-2xl overflow-hidden p-6 space-y-4">
+            <div className="flex items-center justify-between pb-3 border-b border-border">
               <div className="flex items-center gap-2.5">
                 <div className="w-9 h-9 rounded-xl bg-indigo-500/10 border border-indigo-500/20 text-indigo-400 flex items-center justify-center">
                   <ShieldAlert className="w-5 h-5" />
                 </div>
                 <div>
-                  <h3 className="text-base font-bold text-white">Manage Account Lifecycle Status</h3>
-                  <p className="text-xs text-slate-400">Update platform access and session authorization</p>
+                  <h3 className="text-base font-bold text-foreground">Manage Account Lifecycle Status</h3>
+                  <p className="text-xs text-muted-foreground">Update platform access and session authorization</p>
                 </div>
               </div>
               <button
                 type="button"
                 onClick={() => setStatusModalUser(null)}
-                className="p-1 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
+                className="p-1 rounded-lg text-muted-foreground hover:text-foreground hover:bg-surface-raised transition-colors"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
             {/* User Details Preview */}
-            <div className="p-3 bg-slate-950/80 rounded-xl border border-slate-800/80 text-xs space-y-1.5">
+            <div className="p-3 bg-black/70 rounded-xl border border-border/70 text-xs space-y-1.5">
               <div className="flex items-center justify-between">
-                <span className="text-slate-400">Target User:</span>
-                <span className="text-white font-medium">{statusModalUser.fullName} ({statusModalUser.email})</span>
+                <span className="text-muted-foreground">Target User:</span>
+                <span className="text-foreground font-medium">{statusModalUser.fullName} ({statusModalUser.email})</span>
               </div>
               <div className="flex items-center justify-between">
-                <span className="text-slate-400">Current Status:</span>
+                <span className="text-muted-foreground">Current Status:</span>
                 <span className={`px-2 py-0.5 rounded-full text-[10px] font-semibold ${
                   statusModalUser.status === 'ACTIVE'
                     ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20'
@@ -778,14 +778,14 @@ export const UsersManagementPage: React.FC = () => {
                 </span>
               </div>
               <div className="flex items-center justify-between">
-                <span className="text-slate-400">Primary Project Ownership:</span>
-                <span className="text-slate-300 font-medium">{statusModalUser.ownedProjectCount} project(s)</span>
+                <span className="text-muted-foreground">Primary Project Ownership:</span>
+                <span className="text-foreground/85 font-medium">{statusModalUser.ownedProjectCount} project(s)</span>
               </div>
             </div>
 
             {/* Select Status Options */}
             <div className="space-y-2.5">
-              <label className="block text-xs font-semibold text-slate-300">
+              <label className="block text-xs font-semibold text-foreground/85">
                 Select New Account Status:
               </label>
 
@@ -795,7 +795,7 @@ export const UsersManagementPage: React.FC = () => {
                 className={`p-3 rounded-xl border cursor-pointer transition-all ${
                   selectedTargetStatus === 'ACTIVE'
                     ? 'bg-emerald-500/10 border-emerald-500/40 text-emerald-300'
-                    : 'bg-slate-950/50 border-slate-800 hover:border-slate-700 text-slate-300'
+                    : 'bg-surface/60 border-border hover:border-border text-foreground/85'
                 }`}
               >
                 <div className="flex items-center justify-between mb-1">
@@ -807,7 +807,7 @@ export const UsersManagementPage: React.FC = () => {
                     <span className="text-[10px] bg-emerald-500/20 text-emerald-300 px-2 py-0.5 rounded-full font-bold">Selected</span>
                   )}
                 </div>
-                <p className="text-[11px] text-slate-400 leading-relaxed">
+                <p className="text-[11px] text-muted-foreground leading-relaxed">
                   Full platform access. The user can authenticate, author tests, execute suites, and participate in projects.
                 </p>
               </div>
@@ -818,7 +818,7 @@ export const UsersManagementPage: React.FC = () => {
                 className={`p-3 rounded-xl border cursor-pointer transition-all ${
                   selectedTargetStatus === 'SUSPENDED'
                     ? 'bg-amber-500/10 border-amber-500/40 text-amber-300'
-                    : 'bg-slate-950/50 border-slate-800 hover:border-slate-700 text-slate-300'
+                    : 'bg-surface/60 border-border hover:border-border text-foreground/85'
                 }`}
               >
                 <div className="flex items-center justify-between mb-1">
@@ -830,7 +830,7 @@ export const UsersManagementPage: React.FC = () => {
                     <span className="text-[10px] bg-amber-500/20 text-amber-300 px-2 py-0.5 rounded-full font-bold">Selected</span>
                   )}
                 </div>
-                <p className="text-[11px] text-slate-400 leading-relaxed">
+                <p className="text-[11px] text-muted-foreground leading-relaxed">
                   Temporary hold. Active sessions are revoked immediately on the next request, and login is blocked. The user retains their memberships and data for easy reinstatement once the hold is cleared.
                 </p>
               </div>
@@ -841,7 +841,7 @@ export const UsersManagementPage: React.FC = () => {
                 className={`p-3 rounded-xl border cursor-pointer transition-all ${
                   selectedTargetStatus === 'DEACTIVATED'
                     ? 'bg-rose-500/10 border-rose-500/40 text-rose-300'
-                    : 'bg-slate-950/50 border-slate-800 hover:border-slate-700 text-slate-300'
+                    : 'bg-surface/60 border-border hover:border-border text-foreground/85'
                 }`}
               >
                 <div className="flex items-center justify-between mb-1">
@@ -853,7 +853,7 @@ export const UsersManagementPage: React.FC = () => {
                     <span className="text-[10px] bg-rose-500/20 text-rose-300 px-2 py-0.5 rounded-full font-bold">Selected</span>
                   )}
                 </div>
-                <p className="text-[11px] text-slate-400 leading-relaxed">
+                <p className="text-[11px] text-muted-foreground leading-relaxed">
                   Permanent offboarding. Active sessions are revoked immediately, authentication is disabled, and the user cannot be added to projects or designated as an owner.
                 </p>
               </div>
@@ -877,12 +877,12 @@ export const UsersManagementPage: React.FC = () => {
               </div>
             )}
 
-            <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-800">
+            <div className="flex items-center justify-end gap-3 pt-3 border-t border-border">
               <button
                 type="button"
                 onClick={() => setStatusModalUser(null)}
                 disabled={actionInProgressId === statusModalUser.id}
-                className="px-4 py-2 text-xs font-semibold rounded-xl text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
+                className="px-4 py-2 text-xs font-semibold rounded-xl text-muted-foreground hover:text-foreground hover:bg-surface-raised transition-colors"
               >
                 Cancel
               </button>
@@ -907,36 +907,36 @@ export const UsersManagementPage: React.FC = () => {
 
       {/* Role Management Modal */}
       {roleEditUser && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm animate-fadeIn">
-          <div className="relative w-full max-w-md bg-slate-900 border border-slate-800 rounded-2xl shadow-2xl overflow-hidden p-6 space-y-4">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-800">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm animate-fadeIn">
+          <div className="relative w-full max-w-md bg-card border border-border rounded-2xl shadow-2xl overflow-hidden p-6 space-y-4">
+            <div className="flex items-center justify-between pb-3 border-b border-border">
               <div className="flex items-center gap-2.5">
                 <div className="w-9 h-9 rounded-xl bg-purple-500/10 border border-purple-500/20 text-purple-400 flex items-center justify-center">
                   <Shield className="w-5 h-5" />
                 </div>
                 <div>
-                  <h3 className="text-base font-bold text-white">Edit Platform Roles</h3>
-                  <p className="text-xs text-slate-400">Modify platform authorization privileges</p>
+                  <h3 className="text-base font-bold text-foreground">Edit Platform Roles</h3>
+                  <p className="text-xs text-muted-foreground">Modify platform authorization privileges</p>
                 </div>
               </div>
               <button
                 type="button"
                 onClick={() => setRoleEditUser(null)}
-                className="p-1 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
+                className="p-1 rounded-lg text-muted-foreground hover:text-foreground hover:bg-surface-raised transition-colors"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
             <div className="space-y-4 text-xs">
-              <div className="p-3 rounded-xl bg-slate-950 border border-slate-800 space-y-1 text-slate-400">
+              <div className="p-3 rounded-xl bg-surface border border-border space-y-1 text-muted-foreground">
                 <div className="flex items-center justify-between">
                   <span>User:</span>
-                  <span className="text-white font-medium">{roleEditUser.fullName}</span>
+                  <span className="text-foreground font-medium">{roleEditUser.fullName}</span>
                 </div>
                 <div className="flex items-center justify-between">
                   <span>Email:</span>
-                  <span className="font-mono text-slate-300">{roleEditUser.email}</span>
+                  <span className="font-mono text-foreground/85">{roleEditUser.email}</span>
                 </div>
                 <div className="flex items-center justify-between">
                   <span>Current Roles:</span>
@@ -960,26 +960,26 @@ export const UsersManagementPage: React.FC = () => {
               )}
 
               <div className="space-y-2.5">
-                <label className="block text-xs font-semibold text-slate-300 uppercase tracking-wider">
+                <label className="block text-xs font-semibold text-foreground/85 uppercase tracking-wider">
                   Platform Privileges
                 </label>
 
                 {/* Base Platform User (Mandatory) */}
-                <div className="p-3.5 rounded-xl border border-slate-800 bg-slate-950/60 flex items-start gap-3 opacity-90">
+                <div className="p-3.5 rounded-xl border border-border bg-surface/60 flex items-start gap-3 opacity-90">
                   <input
                     type="checkbox"
                     checked={true}
                     disabled={true}
-                    className="mt-0.5 rounded border-slate-700 text-brand-500 focus:ring-0 cursor-not-allowed"
+                    className="mt-0.5 rounded border-border text-brand-500 focus:ring-0 cursor-not-allowed"
                   />
                   <div className="flex-1">
                     <div className="flex items-center justify-between">
-                      <span className="font-semibold text-white">Platform User</span>
-                      <span className="px-1.5 py-0.5 rounded text-[10px] bg-slate-800 text-slate-400 border border-slate-700 font-medium">
+                      <span className="font-semibold text-foreground">Platform User</span>
+                      <span className="px-1.5 py-0.5 rounded text-[10px] bg-surface-raised text-muted-foreground border border-border font-medium">
                         Standard
                       </span>
                     </div>
-                    <p className="text-slate-400 text-[11px] mt-0.5 leading-relaxed">
+                    <p className="text-muted-foreground text-[11px] mt-0.5 leading-relaxed">
                       Author tests, inspect web objects, execute test suites, and collaborate on assigned projects.
                     </p>
                   </div>
@@ -990,7 +990,7 @@ export const UsersManagementPage: React.FC = () => {
                   className={`p-3.5 rounded-xl border transition-all flex items-start gap-3 cursor-pointer ${
                     roleEditIsAdmin
                       ? 'bg-purple-500/10 border-purple-500/30'
-                      : 'bg-slate-950/40 border-slate-800 hover:border-slate-700'
+                      : 'bg-surface/60 border-border hover:border-border'
                   } ${roleEditUser.id === currentUser?.id ? 'cursor-not-allowed opacity-80' : ''}`}
                 >
                   <input
@@ -1003,11 +1003,11 @@ export const UsersManagementPage: React.FC = () => {
                       setRoleEditIsAdmin(e.target.checked);
                     }}
                     disabled={roleEditUser.id === currentUser?.id}
-                    className="mt-0.5 rounded border-slate-700 text-purple-500 focus:ring-0 focus:ring-offset-0 disabled:cursor-not-allowed"
+                    className="mt-0.5 rounded border-border text-purple-500 focus:ring-0 focus:ring-offset-0 disabled:cursor-not-allowed"
                   />
                   <div className="flex-1">
                     <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-1.5 font-semibold text-white">
+                      <div className="flex items-center gap-1.5 font-semibold text-foreground">
                         <ShieldCheck className="w-3.5 h-3.5 text-purple-400" />
                         <span>Platform Administrator</span>
                       </div>
@@ -1017,7 +1017,7 @@ export const UsersManagementPage: React.FC = () => {
                         </span>
                       )}
                     </div>
-                    <p className="text-slate-400 text-[11px] mt-0.5 leading-relaxed">
+                    <p className="text-muted-foreground text-[11px] mt-0.5 leading-relaxed">
                       Full access to User Directory, Project Governance, Account Unlocks, and System Security Audit Logs.
                     </p>
                   </div>
@@ -1045,12 +1045,12 @@ export const UsersManagementPage: React.FC = () => {
               )}
             </div>
 
-            <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-800">
+            <div className="flex items-center justify-end gap-3 pt-3 border-t border-border">
               <button
                 type="button"
                 onClick={() => setRoleEditUser(null)}
                 disabled={actionInProgressId === roleEditUser.id}
-                className="px-4 py-2 text-xs font-semibold rounded-xl text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
+                className="px-4 py-2 text-xs font-semibold rounded-xl text-muted-foreground hover:text-foreground hover:bg-surface-raised transition-colors"
               >
                 Cancel
               </button>
@@ -1073,22 +1073,22 @@ export const UsersManagementPage: React.FC = () => {
 
       {/* DevAdmin Transfer Modal */}
       {devAdminTransferUser && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm animate-fadeIn">
-          <div className="relative w-full max-w-lg bg-slate-900 border border-amber-500/30 rounded-2xl shadow-2xl overflow-hidden p-6 space-y-4">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-800">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm animate-fadeIn">
+          <div className="relative w-full max-w-lg bg-card border border-amber-500/30 rounded-2xl shadow-2xl overflow-hidden p-6 space-y-4">
+            <div className="flex items-center justify-between pb-3 border-b border-border">
               <div className="flex items-center gap-2.5">
                 <div className="w-9 h-9 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-400 flex items-center justify-center">
                   <Crown className="w-5 h-5" />
                 </div>
                 <div>
-                  <h3 className="text-base font-bold text-white">Transfer DEV_ADMIN Authority</h3>
+                  <h3 className="text-base font-bold text-foreground">Transfer DEV_ADMIN Authority</h3>
                   <p className="text-xs text-amber-400/90 font-medium">Irreversible Singleton Authority Handover</p>
                 </div>
               </div>
               <button
                 type="button"
                 onClick={() => setDevAdminTransferUser(null)}
-                className="p-1 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
+                className="p-1 rounded-lg text-muted-foreground hover:text-foreground hover:bg-surface-raised transition-colors"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -1096,14 +1096,14 @@ export const UsersManagementPage: React.FC = () => {
 
             <div className="space-y-3 text-xs">
               {/* Target User Info */}
-              <div className="p-3 rounded-xl bg-slate-950 border border-slate-800 space-y-1 text-slate-400">
+              <div className="p-3 rounded-xl bg-surface border border-border space-y-1 text-muted-foreground">
                 <div className="flex items-center justify-between">
                   <span>Target Recipient:</span>
-                  <span className="text-white font-semibold">{devAdminTransferUser.fullName}</span>
+                  <span className="text-foreground font-semibold">{devAdminTransferUser.fullName}</span>
                 </div>
                 <div className="flex items-center justify-between">
                   <span>Recipient Email:</span>
-                  <span className="font-mono text-slate-300">{devAdminTransferUser.email}</span>
+                  <span className="font-mono text-foreground/85">{devAdminTransferUser.email}</span>
                 </div>
                 <div className="flex items-center justify-between">
                   <span>Status:</span>
@@ -1132,7 +1132,7 @@ export const UsersManagementPage: React.FC = () => {
 
               {/* Transfer Reason */}
               <div className="space-y-1.5">
-                <label className="block text-xs font-semibold text-slate-300">
+                <label className="block text-xs font-semibold text-foreground/85">
                   Mandatory Transfer Reason <span className="text-rose-400">*</span>
                 </label>
                 <textarea
@@ -1140,13 +1140,13 @@ export const UsersManagementPage: React.FC = () => {
                   onChange={(e) => setDevAdminTransferReason(e.target.value)}
                   placeholder="Provide audit justification for handing over DEV_ADMIN ownership (min 5 characters)..."
                   rows={3}
-                  className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white placeholder-slate-500 text-xs focus:outline-none focus:border-amber-500/50 resize-none"
+                  className="w-full px-3 py-2 rounded-xl bg-surface border border-border text-foreground placeholder:text-muted-foreground text-xs focus:outline-none focus:border-amber-500/50 resize-none"
                 />
               </div>
 
               {/* Confirmation Phrase */}
               <div className="space-y-1.5">
-                <label className="block text-xs font-semibold text-slate-300">
+                <label className="block text-xs font-semibold text-foreground/85">
                   Type <span className="font-mono text-amber-400 font-bold">TRANSFER</span> to confirm:
                 </label>
                 <input
@@ -1154,17 +1154,17 @@ export const UsersManagementPage: React.FC = () => {
                   value={devAdminTransferConfirmText}
                   onChange={(e) => setDevAdminTransferConfirmText(e.target.value)}
                   placeholder="Type TRANSFER"
-                  className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white placeholder-slate-500 text-xs font-mono focus:outline-none focus:border-amber-500/50"
+                  className="w-full px-3 py-2 rounded-xl bg-surface border border-border text-foreground placeholder:text-muted-foreground text-xs font-mono focus:outline-none focus:border-amber-500/50"
                 />
               </div>
             </div>
 
-            <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-800">
+            <div className="flex items-center justify-end gap-3 pt-3 border-t border-border">
               <button
                 type="button"
                 onClick={() => setDevAdminTransferUser(null)}
                 disabled={isTransferringDevAdmin}
-                className="px-4 py-2 text-xs font-semibold rounded-xl text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
+                className="px-4 py-2 text-xs font-semibold rounded-xl text-muted-foreground hover:text-foreground hover:bg-surface-raised transition-colors"
               >
                 Cancel
               </button>
@@ -1188,25 +1188,25 @@ export const UsersManagementPage: React.FC = () => {
 
       {/* Edit User Name / Username Modal */}
       {editProfileUser && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm animate-fadeIn">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm animate-fadeIn">
           <form
             onSubmit={handleSaveProfile}
-            className="relative w-full max-w-md bg-slate-900 border border-slate-800 rounded-2xl shadow-2xl overflow-hidden p-6 space-y-4"
+            className="relative w-full max-w-md bg-card border border-border rounded-2xl shadow-2xl overflow-hidden p-6 space-y-4"
           >
-            <div className="flex items-center justify-between pb-3 border-b border-slate-800">
+            <div className="flex items-center justify-between pb-3 border-b border-border">
               <div className="flex items-center gap-2.5">
                 <div className="w-9 h-9 rounded-xl bg-brand-500/10 border border-brand-500/20 text-brand-400 flex items-center justify-center">
                   <Pencil className="w-5 h-5" />
                 </div>
                 <div>
-                  <h3 className="text-base font-bold text-white">Edit User Details</h3>
-                  <p className="text-xs text-slate-400">Update display name or username (email)</p>
+                  <h3 className="text-base font-bold text-foreground">Edit User Details</h3>
+                  <p className="text-xs text-muted-foreground">Update display name or username (email)</p>
                 </div>
               </div>
               <button
                 type="button"
                 onClick={() => setEditProfileUser(null)}
-                className="p-1 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
+                className="p-1 rounded-lg text-muted-foreground hover:text-foreground hover:bg-surface-raised transition-colors"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -1214,7 +1214,7 @@ export const UsersManagementPage: React.FC = () => {
 
             <div className="space-y-3">
               <div>
-                <label className="block text-xs font-semibold text-slate-300 mb-1.5">
+                <label className="block text-xs font-semibold text-foreground/85 mb-1.5">
                   Full Name
                 </label>
                 <input
@@ -1223,13 +1223,13 @@ export const UsersManagementPage: React.FC = () => {
                   maxLength={128}
                   value={editFullName}
                   onChange={(e) => setEditFullName(e.target.value)}
-                  className="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-xl text-xs text-white placeholder-slate-500 focus:outline-none focus:border-brand-500"
+                  className="w-full px-3 py-2 bg-surface border border-border rounded-xl text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-brand-500"
                   placeholder="Enter full name"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-300 mb-1.5">
+                <label className="block text-xs font-semibold text-foreground/85 mb-1.5">
                   Username (Email)
                 </label>
                 <input
@@ -1238,7 +1238,7 @@ export const UsersManagementPage: React.FC = () => {
                   maxLength={255}
                   value={editEmail}
                   onChange={(e) => setEditEmail(e.target.value)}
-                  className="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-xl text-xs font-mono text-white placeholder-slate-500 focus:outline-none focus:border-brand-500"
+                  className="w-full px-3 py-2 bg-surface border border-border rounded-xl text-xs font-mono text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-brand-500"
                   placeholder="user@example.com"
                 />
               </div>
@@ -1251,12 +1251,12 @@ export const UsersManagementPage: React.FC = () => {
               )}
             </div>
 
-            <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-800">
+            <div className="flex items-center justify-end gap-3 pt-3 border-t border-border">
               <button
                 type="button"
                 onClick={() => setEditProfileUser(null)}
                 disabled={actionInProgressId === editProfileUser.id}
-                className="px-4 py-2 text-xs font-semibold rounded-xl text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
+                className="px-4 py-2 text-xs font-semibold rounded-xl text-muted-foreground hover:text-foreground hover:bg-surface-raised transition-colors"
               >
                 Cancel
               </button>
@@ -1281,36 +1281,36 @@ export const UsersManagementPage: React.FC = () => {
 
       {/* Permanently Delete Deactivated User Modal */}
       {deleteConfirmUser && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm animate-fadeIn">
-          <div className="relative w-full max-w-md bg-slate-900 border border-rose-500/30 rounded-2xl shadow-2xl overflow-hidden p-6 space-y-4">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-800">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm animate-fadeIn">
+          <div className="relative w-full max-w-md bg-card border border-rose-500/30 rounded-2xl shadow-2xl overflow-hidden p-6 space-y-4">
+            <div className="flex items-center justify-between pb-3 border-b border-border">
               <div className="flex items-center gap-2.5">
                 <div className="w-9 h-9 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-400 flex items-center justify-center">
                   <Trash2 className="w-5 h-5" />
                 </div>
                 <div>
-                  <h3 className="text-base font-bold text-white">Permanently Delete User</h3>
-                  <p className="text-xs text-slate-400">This action cannot be undone</p>
+                  <h3 className="text-base font-bold text-foreground">Permanently Delete User</h3>
+                  <p className="text-xs text-muted-foreground">This action cannot be undone</p>
                 </div>
               </div>
               <button
                 type="button"
                 onClick={() => setDeleteConfirmUser(null)}
-                className="p-1 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
+                className="p-1 rounded-lg text-muted-foreground hover:text-foreground hover:bg-surface-raised transition-colors"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            <div className="space-y-3 text-xs text-slate-300">
-              <div className="p-3 rounded-xl bg-slate-950 border border-slate-800 space-y-1 text-slate-400">
+            <div className="space-y-3 text-xs text-foreground/85">
+              <div className="p-3 rounded-xl bg-surface border border-border space-y-1 text-muted-foreground">
                 <div className="flex items-center justify-between">
                   <span>Full Name:</span>
-                  <span className="text-white font-medium">{deleteConfirmUser.fullName}</span>
+                  <span className="text-foreground font-medium">{deleteConfirmUser.fullName}</span>
                 </div>
                 <div className="flex items-center justify-between">
                   <span>Username (Email):</span>
-                  <span className="font-mono text-slate-300">{deleteConfirmUser.email}</span>
+                  <span className="font-mono text-foreground/85">{deleteConfirmUser.email}</span>
                 </div>
                 <div className="flex items-center justify-between">
                   <span>Status:</span>
@@ -1326,12 +1326,12 @@ export const UsersManagementPage: React.FC = () => {
               </div>
             </div>
 
-            <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-800">
+            <div className="flex items-center justify-end gap-3 pt-3 border-t border-border">
               <button
                 type="button"
                 onClick={() => setDeleteConfirmUser(null)}
                 disabled={actionInProgressId === deleteConfirmUser.id}
-                className="px-4 py-2 text-xs font-semibold rounded-xl text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
+                className="px-4 py-2 text-xs font-semibold rounded-xl text-muted-foreground hover:text-foreground hover:bg-surface-raised transition-colors"
               >
                 Cancel
               </button>

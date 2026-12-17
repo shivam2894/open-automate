@@ -79,6 +79,7 @@ export const RabbitMqConsolePage: React.FC = () => {
           key={iframeKey}
           src="/rabbitmq/"
           title="RabbitMQ Management Console"
+          sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-downloads"
           className="w-full h-full border-0"
         />
       </div>

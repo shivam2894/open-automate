@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import {
   CheckCircle2,
   AlertCircle,
@@ -28,43 +28,64 @@ export const ExecutionHistorySection: React.FC<ExecutionHistorySectionProps> = (
 
   const [selectedExecutionId, setSelectedExecutionId] = useState<string | null>(null);
 
-  const fetchHistory = async () => {
+  const isMountedRef = useRef(true);
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+    };
+  }, []);
+
+  const fetchHistory = useCallback(async () => {
     setIsLoading(true);
     setErrorMessage(null);
     try {
       const list = await api.listExecutions(projectId);
-      setExecutions(list);
+      if (isMountedRef.current) {
+        setExecutions(list);
+      }
     } catch (err: unknown) {
-      setErrorMessage(
-        getUserFriendlyError(err, 'Unable to load execution history. Please try again.', 'ExecutionHistorySection.loadHistory'),
-      );
+      if (isMountedRef.current) {
+        setErrorMessage(
+          getUserFriendlyError(err, 'Unable to load execution history. Please try again.', 'ExecutionHistorySection.loadHistory'),
+        );
+      }
     } finally {
-      setIsLoading(false);
+      if (isMountedRef.current) {
+        setIsLoading(false);
+      }
     }
-  };
+  }, [projectId]);
 
   useEffect(() => {
-    fetchHistory();
-  }, [projectId]);
+    void fetchHistory();
+  }, [fetchHistory]);
+
+  const hasActiveExecution = executions.some(
+    (e) => e.status === 'RUNNING' || e.status === 'QUEUED' || e.status === 'CANCEL_PENDING'
+  );
 
   // Auto-refresh execution list in background when any execution is RUNNING, QUEUED, or CANCEL_PENDING
   useEffect(() => {
-    const hasActive = executions.some(
-      (e) => e.status === 'RUNNING' || e.status === 'QUEUED' || e.status === 'CANCEL_PENDING'
-    );
-    if (!hasActive) return;
+    if (!hasActiveExecution) return;
+    let cancelled = false;
 
     const interval = setInterval(async () => {
       try {
         const list = await api.listExecutions(projectId);
-        setExecutions(list);
+        if (!cancelled) {
+          setExecutions(list);
+        }
       } catch {
         // Silent catch during background poll
       }
     }, 2000);
 
-    return () => clearInterval(interval);
-  }, [executions, projectId]);
+    return () => {
+      cancelled = true;
+      clearInterval(interval);
+    };
+  }, [hasActiveExecution, projectId]);
 
   const formatTimestamp = (iso?: string) => {
     if (!iso) return '-';
@@ -180,11 +201,11 @@ export const ExecutionHistorySection: React.FC<ExecutionHistorySectionProps> = (
                       <span
                         className={`text-[10px] font-mono font-bold px-2 py-0.5 rounded-full uppercase tracking-wider ${
                           isPassed
-                            ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30'
+                            ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30'
                             : isFailed
-                            ? 'bg-rose-500/15 text-rose-300 border border-rose-500/30'
+                            ? 'bg-rose-500/15 text-rose-700 dark:text-rose-300 border border-rose-500/30'
                             : isError
-                            ? 'bg-amber-500/15 text-amber-300 border border-amber-500/30'
+                            ? 'bg-amber-500/15 text-amber-800 dark:text-amber-300 border border-amber-500/30'
                             : 'bg-primary/15 text-primary border border-primary/30 animate-pulse'
                         }`}
                       >
@@ -197,7 +218,7 @@ export const ExecutionHistorySection: React.FC<ExecutionHistorySectionProps> = (
                       )}
                       {item.claimedByWorker && (
                         <span
-                          className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-purple-500/10 text-purple-300 border border-purple-500/25 flex items-center gap-1"
+                          className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-purple-500/10 text-purple-700 dark:text-purple-300 border border-purple-500/25 flex items-center gap-1"
                           title={`Worker: ${item.claimedByWorker}`}
                         >
                           <Cpu className="w-2.5 h-2.5" />

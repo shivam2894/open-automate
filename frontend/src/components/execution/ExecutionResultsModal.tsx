@@ -769,10 +769,10 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-[70] overflow-y-auto bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
-      <div className="bg-slate-900 border border-slate-700/80 rounded-2xl w-full max-w-4xl shadow-2xl flex flex-col max-h-[90vh] overflow-hidden animate-fadeIn">
+    <div className="fixed inset-0 !mt-0 z-[70] overflow-y-auto bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+      <div className="bg-card border border-border rounded-2xl w-full max-w-4xl shadow-2xl flex flex-col max-h-[90vh] overflow-hidden animate-fadeIn">
         {/* Header */}
-        <div className="p-5 border-b border-slate-800 flex items-center justify-between gap-4 bg-slate-900/90 shrink-0">
+        <div className="p-5 border-b border-border flex items-center justify-between gap-4 bg-card/85 shrink-0">
           <div className="flex items-center gap-3">
             <div
               className={`p-2 rounded-xl border ${isRunning
@@ -794,7 +794,7 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
             </div>
             <div>
               <div className="flex items-center gap-2.5">
-                <h3 className="text-base font-bold text-white tracking-tight">
+                <h3 className="text-base font-bold text-foreground tracking-tight">
                   {execution ? execution.testCaseName : 'Executing Test Case...'}
                 </h3>
                 {execution && (
@@ -802,16 +802,16 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
                     className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold ${isRunning
                       ? 'bg-blue-500/20 text-blue-300 border border-blue-500/30 animate-pulse'
                       : isQueued
-                        ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
+                        ? 'bg-amber-500/20 text-amber-700 dark:text-amber-300 border border-amber-500/30'
                         : isCancelPending
-                          ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30 animate-pulse'
+                          ? 'bg-amber-500/20 text-amber-700 dark:text-amber-300 border border-amber-500/30 animate-pulse'
                           : isCancelled
-                            ? 'bg-slate-500/20 text-slate-300 border border-slate-500/30'
+                            ? 'bg-slate-500/20 text-foreground/85 border border-slate-500/30'
                             : isPassed
-                              ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
+                              ? 'bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30'
                               : isFailed
-                                ? 'bg-rose-500/20 text-rose-300 border border-rose-500/30'
-                                : 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
+                                ? 'bg-rose-500/20 text-rose-700 dark:text-rose-300 border border-rose-500/30'
+                                : 'bg-amber-500/20 text-amber-700 dark:text-amber-300 border border-amber-500/30'
                       }`}
                   >
                     {isRunning && `Running in ${formatBrowserEngineName(execution?.browser)}`}
@@ -824,29 +824,29 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
                   </span>
                 )}
                 {execution && execution.dataIterationIndex !== undefined && execution.dataIterationIndex !== null && (
-                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-purple-950/80 text-purple-300 border border-purple-800">
+                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-purple-500/10 dark:bg-purple-950/60 text-purple-700 dark:text-purple-300 border border-purple-800">
                     Iteration {execution.dataIterationIndex}{execution.totalIterations ? ` of ${execution.totalIterations}` : ''}
                   </span>
                 )}
               </div>
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-slate-400 mt-0.5">
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-muted-foreground mt-0.5">
                 <span>
-                  Execution ID: <span className="font-mono text-slate-300">{execution?.executionId || currentExecutionId || executionId}</span>
+                  Execution ID: <span className="font-mono text-foreground/85">{execution?.executionId || currentExecutionId || executionId}</span>
                 </span>
                 {execution?.claimGeneration && (
-                  <span className="text-slate-400">
-                    Gen: <span className="font-mono text-slate-300">{execution.claimGeneration}</span>
+                  <span className="text-muted-foreground">
+                    Gen: <span className="font-mono text-foreground/85">{execution.claimGeneration}</span>
                   </span>
                 )}
                 {execution?.claimedByWorker && (
-                  <span className="text-slate-400">
-                    Worker: <span className="font-mono text-slate-300">{execution.claimedByWorker}</span>
+                  <span className="text-muted-foreground">
+                    Worker: <span className="font-mono text-foreground/85">{execution.claimedByWorker}</span>
                   </span>
                 )}
                 {execution?.cleanupStatus && execution.cleanupStatus !== 'NOT_APPLICABLE' && (
-                  <span className={`text-[10px] px-1.5 py-0.5 rounded font-mono ${execution.cleanupStatus === 'CLEAN_EXIT' ? 'bg-emerald-950/60 text-emerald-400 border border-emerald-800/40' :
-                    execution.cleanupStatus === 'UNCONFIRMED_TIMEOUT' ? 'bg-rose-950/60 text-rose-400 border border-rose-800/40' :
-                      'bg-slate-800 text-slate-400 border border-slate-700'
+                  <span className={`text-[10px] px-1.5 py-0.5 rounded font-mono ${execution.cleanupStatus === 'CLEAN_EXIT' ? 'bg-emerald-500/10 dark:bg-emerald-950/60 text-emerald-400 border border-emerald-800/40' :
+                    execution.cleanupStatus === 'UNCONFIRMED_TIMEOUT' ? 'bg-rose-500/10 dark:bg-rose-950/60 text-rose-400 border border-rose-800/40' :
+                      'bg-surface-raised text-muted-foreground border border-border'
                     }`}>
                     {execution.cleanupStatus}
                   </span>
@@ -857,7 +857,7 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
 
           <button
             onClick={onClose}
-            className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
+            className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-surface-raised transition-colors"
             title="Close modal"
           >
             <X className="w-5 h-5" />
@@ -870,13 +870,13 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
           {isLoading && !execution && (
             <div className="py-16 text-center space-y-3">
               <RefreshCw className="w-8 h-8 text-brand-400 animate-spin mx-auto" />
-              <p className="text-sm font-medium text-slate-300">Launching isolated browser session...</p>
+              <p className="text-sm font-medium text-foreground/85">Launching isolated browser session...</p>
             </div>
           )}
 
           {/* Reconnecting / Degraded Transport Notice */}
           {isReconnecting && (
-            <div className="p-3 rounded-xl bg-amber-950/40 border border-amber-800/50 text-amber-200 text-xs flex items-center gap-2">
+            <div className="p-3 rounded-xl bg-amber-500/10 dark:bg-amber-950/60 border border-amber-800/50 text-amber-800 dark:text-amber-200 text-xs flex items-center gap-2">
               <RefreshCw className="w-4 h-4 text-amber-400 animate-spin shrink-0" />
               <span>Live stream degraded or reconnecting. Operating under adaptive PostgreSQL polling...</span>
             </div>
@@ -892,7 +892,7 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
 
           {/* Fetch Error */}
           {fetchError && (
-            <div className="p-4 rounded-xl bg-red-950/40 border border-red-800/50 text-red-200 text-xs">
+            <div className="p-4 rounded-xl bg-red-500/10 dark:bg-red-950/60 border border-red-800/50 text-red-800 dark:text-red-200 text-xs">
               <div className="flex items-center gap-2 font-semibold mb-1">
                 <AlertCircle className="w-4 h-4 text-red-400" />
                 <span>Error Loading Execution</span>
@@ -903,7 +903,7 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
 
           {/* Cancel Error */}
           {cancelError && (
-            <div className="p-3 rounded-xl bg-red-950/40 border border-red-800/50 text-red-200 text-xs flex items-center gap-2">
+            <div className="p-3 rounded-xl bg-red-500/10 dark:bg-red-950/60 border border-red-800/50 text-red-800 dark:text-red-200 text-xs flex items-center gap-2">
               <AlertCircle className="w-4 h-4 text-red-400 shrink-0" />
               <span>{cancelError}</span>
             </div>
@@ -911,7 +911,7 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
 
           {/* Cancellation Notice */}
           {isCancelled && execution?.cancellationReason && (
-            <div className="p-3 rounded-xl bg-slate-800/80 border border-slate-700 text-slate-300 text-xs flex items-center gap-2">
+            <div className="p-3 rounded-xl bg-surface-raised/80 border border-border text-foreground/85 text-xs flex items-center gap-2">
               <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0" />
               <span>Cancellation Reason: {execution.cancellationReason}</span>
             </div>
@@ -919,7 +919,7 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
 
           {/* Unconfirmed Cleanup Warning */}
           {execution?.cleanupStatus === 'UNCONFIRMED_TIMEOUT' && (
-            <div className="p-3 rounded-xl bg-rose-950/40 border border-rose-800/50 text-rose-200 text-xs flex items-center gap-2">
+            <div className="p-3 rounded-xl bg-rose-500/10 dark:bg-rose-950/60 border border-rose-800/50 text-rose-800 dark:text-rose-200 text-xs flex items-center gap-2">
               <AlertTriangle className="w-4 h-4 text-rose-400 shrink-0" />
               <span>Browser cleanup unconfirmed: worker thread timed out or became unresponsive. Concurrency capacity quarantined.</span>
             </div>
@@ -927,9 +927,9 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
 
           {/* Data-Driven Iteration Context */}
           {execution && (Boolean(execution.dataIterationIndex != null) || execution.iterationDataSummary || execution.datasetPath || (execution.totalIterations && execution.totalIterations > 1)) && (
-            <div className="p-3.5 rounded-xl bg-purple-950/30 border border-purple-800/60 text-purple-200 text-xs flex flex-wrap items-center justify-between gap-3">
+            <div className="p-3.5 rounded-xl bg-purple-500/10 dark:bg-purple-950/60 border border-purple-800/60 text-purple-800 dark:text-purple-200 text-xs flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-2 flex-wrap">
-                <span className="px-2 py-0.5 rounded bg-purple-900/60 border border-purple-700 font-bold text-[11px] text-purple-200">
+                <span className="px-2 py-0.5 rounded bg-purple-500/15 dark:bg-purple-900/60 border border-purple-700 font-bold text-[11px] text-purple-800 dark:text-purple-200">
                   {execution.dataIterationIndex != null
                     ? `Iteration ${execution.dataIterationIndex}${execution.totalIterations ? ` / ${execution.totalIterations}` : ''}`
                     : `Data-Driven Execution (${execution.totalIterations || 1} Iterations)`}
@@ -938,7 +938,7 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
                   <button
                     type="button"
                     onClick={() => setIsViewingDataset(true)}
-                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold text-purple-300 bg-purple-900/60 hover:bg-purple-900 border border-purple-700 hover:border-purple-500 transition-colors shadow-sm"
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold text-purple-700 dark:text-purple-300 bg-purple-500/15 dark:bg-purple-900/60 hover:bg-purple-900 border border-purple-700 hover:border-purple-500 transition-colors shadow-sm"
                     title="View iteration dataset variables"
                   >
                     <Database className="w-3.5 h-3.5 text-purple-400" />
@@ -950,7 +950,7 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
                     type="button"
                     onClick={handleViewIterations}
                     disabled={isLoadingIterations}
-                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold text-purple-300 bg-purple-900/60 hover:bg-purple-900 border border-purple-700 hover:border-purple-500 transition-colors shadow-sm disabled:opacity-50"
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold text-purple-700 dark:text-purple-300 bg-purple-500/15 dark:bg-purple-900/60 hover:bg-purple-900 border border-purple-700 hover:border-purple-500 transition-colors shadow-sm disabled:opacity-50"
                     title="View all iterations of this execution"
                   >
                     <Layers className={`w-3.5 h-3.5 text-purple-400 ${isLoadingIterations ? 'animate-spin' : ''}`} />
@@ -961,7 +961,7 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
                   <button
                     type="button"
                     onClick={() => setOverrideExecutionId(execution.parentExecutionId!)}
-                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold text-slate-300 bg-slate-800 hover:bg-slate-700 border border-slate-700 hover:border-slate-500 transition-colors shadow-sm"
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold text-foreground/85 bg-surface-raised hover:bg-surface-raised border border-border hover:border-slate-500 transition-colors shadow-sm"
                     title="Return to parent execution overview"
                   >
                     <span>&larr; Back to Parent</span>
@@ -969,10 +969,10 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
                 )}
               </div>
               {execution.datasetPath && (
-                <div className="flex items-center gap-2 text-slate-400 font-mono text-[11px]">
+                <div className="flex items-center gap-2 text-muted-foreground font-mono text-[11px]">
                   <span>Source: {execution.datasetPath}</span>
                   {execution.datasetSha256 && (
-                    <span className="text-[10px] text-slate-500" title={`SHA-256: ${execution.datasetSha256}`}>
+                    <span className="text-[10px] text-muted-foreground" title={`SHA-256: ${execution.datasetSha256}`}>
                       ({execution.datasetSha256.substring(0, 8)}...)
                     </span>
                   )}
@@ -987,24 +987,24 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
                   <AlertCircle className="w-4 h-4 text-amber-400 shrink-0" />
-                  <span className="text-xs font-bold text-amber-300 uppercase tracking-wider">
+                  <span className="text-xs font-bold text-amber-700 dark:text-amber-300 uppercase tracking-wider">
                     Paused — Action Required (WAITING_FOR_USER)
                   </span>
                 </div>
                 {execution.pauseVariableName && (
-                  <span className="text-[11px] font-mono px-2 py-0.5 rounded bg-slate-900/80 text-amber-200 border border-amber-500/20">
+                  <span className="text-[11px] font-mono px-2 py-0.5 rounded bg-card/85 text-amber-800 dark:text-amber-200 border border-amber-500/20">
                     Binds to ${'{' + execution.pauseVariableName + '}'}
                   </span>
                 )}
               </div>
 
-              <p className="text-xs text-slate-200 leading-relaxed">
+              <p className="text-xs text-foreground leading-relaxed">
                 {execution.pauseInstruction ||
                   'Download any captured file below, edit it locally, and upload the modified file to resume execution.'}
               </p>
 
               {resumeError && (
-                <div className="p-2.5 rounded-lg bg-rose-500/10 border border-rose-500/30 text-xs text-rose-300">
+                <div className="p-2.5 rounded-lg bg-rose-500/10 border border-rose-500/30 text-xs text-rose-700 dark:text-rose-300">
                   {resumeError}
                 </div>
               )}
@@ -1014,7 +1014,7 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
                   type="file"
                   onChange={(e) => setResumeFile(e.target.files?.[0] || null)}
                   disabled={isResuming}
-                  className="flex-1 text-xs text-slate-300 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-slate-800 file:text-slate-200 hover:file:bg-slate-700 bg-slate-900/70 border border-slate-700 rounded-lg p-1"
+                  className="flex-1 text-xs text-foreground/85 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-surface-raised file:text-foreground hover:file:bg-surface-raised bg-card/85 border border-border rounded-lg p-1"
                 />
                 <button
                   type="button"
@@ -1032,13 +1032,13 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
           {/* Execution Overview Stats */}
           {execution && (
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-              <div className="p-3 rounded-xl bg-slate-800/60 border border-slate-700/60 flex items-center gap-3 overflow-hidden">
-                <div className="p-2 rounded-lg bg-slate-700 text-slate-300 shrink-0">
+              <div className="p-3 rounded-xl bg-surface-raised/80 border border-border flex items-center gap-3 overflow-hidden">
+                <div className="p-2 rounded-lg bg-surface-raised text-foreground/85 shrink-0">
                   <Clock className="w-4 h-4" />
                 </div>
                 <div className="min-w-0">
-                  <span className="text-[10px] font-medium text-slate-400 uppercase tracking-wider block truncate">Duration</span>
-                  <span className="text-sm font-bold text-white truncate block">
+                  <span className="text-[10px] font-medium text-muted-foreground uppercase tracking-wider block truncate">Duration</span>
+                  <span className="text-sm font-bold text-foreground truncate block">
                     {execution.durationMs > 0
                       ? `${(execution.durationMs / 1000).toFixed(2)}s`
                       : liveElapsedSec !== null
@@ -1052,25 +1052,25 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
                 </div>
               </div>
 
-              <div className="p-3 rounded-xl bg-slate-800/60 border border-slate-700/60 flex items-center gap-3">
-                <div className="p-2 rounded-lg bg-slate-700 text-slate-300">
+              <div className="p-3 rounded-xl bg-surface-raised/80 border border-border flex items-center gap-3">
+                <div className="p-2 rounded-lg bg-surface-raised text-foreground/85">
                   <Layers className="w-4 h-4" />
                 </div>
                 <div>
-                  <span className="text-[10px] font-medium text-slate-400 uppercase tracking-wider block">Steps</span>
-                  <span className="text-sm font-bold text-white">
+                  <span className="text-[10px] font-medium text-muted-foreground uppercase tracking-wider block">Steps</span>
+                  <span className="text-sm font-bold text-foreground">
                     {passedSteps} / {totalSteps} Passed
                   </span>
                 </div>
               </div>
 
-              <div className="p-3 rounded-xl bg-slate-800/60 border border-slate-700/60 flex items-center gap-3 col-span-2">
-                <div className="p-2 rounded-lg bg-slate-700 text-slate-300">
+              <div className="p-3 rounded-xl bg-surface-raised/80 border border-border flex items-center gap-3 col-span-2">
+                <div className="p-2 rounded-lg bg-surface-raised text-foreground/85">
                   <Target className="w-4 h-4" />
                 </div>
                 <div className="truncate">
-                  <span className="text-[10px] font-medium text-slate-400 uppercase tracking-wider block">Engine</span>
-                  <span className="text-xs font-semibold text-slate-200 truncate block">
+                  <span className="text-[10px] font-medium text-muted-foreground uppercase tracking-wider block">Engine</span>
+                  <span className="text-xs font-semibold text-foreground truncate block">
                     Playwright {formatBrowserEngineName(execution?.browser)} ({execution?.headless === false ? 'Headed' : 'Headless'})
                   </span>
                 </div>
@@ -1080,18 +1080,18 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
 
           {/* Step Outcome Summary & Duration Analysis */}
           {execution && totalSteps > 0 && (
-            <div className="p-3.5 rounded-xl bg-slate-800/40 border border-slate-700/60 space-y-3">
+            <div className="p-3.5 rounded-xl bg-surface-raised/80 border border-border space-y-3">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
-                <div className="flex items-center gap-2 font-semibold text-slate-200">
+                <div className="flex items-center gap-2 font-semibold text-foreground">
                   <BarChart3 className="w-4 h-4 text-indigo-400" />
                   <span>Step Execution Breakdown</span>
                 </div>
-                <div className="flex items-center gap-3 text-slate-300 font-mono text-[11px]">
-                  <span>Total: <strong className="text-white">{totalSteps}</strong></span>
+                <div className="flex items-center gap-3 text-foreground/85 font-mono text-[11px]">
+                  <span>Total: <strong className="text-foreground">{totalSteps}</strong></span>
                   <span className="text-emerald-400">Passed: <strong>{passedSteps}</strong></span>
                   {failedSteps > 0 && <span className="text-rose-400">Failed: <strong>{failedSteps}</strong></span>}
                   {(skippedSteps > 0 || notRunSteps > 0) && (
-                    <span className="text-slate-400">Skipped/Not run: <strong>{skippedSteps + notRunSteps}</strong></span>
+                    <span className="text-muted-foreground">Skipped/Not run: <strong>{skippedSteps + notRunSteps}</strong></span>
                   )}
                 </div>
               </div>
@@ -1109,8 +1109,8 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
 
               {/* Slowest Steps Ranking */}
               {slowestSteps.length > 0 && (
-                <div className="mt-3 pt-3 border-t border-slate-700/40 space-y-1.5">
-                  <div className="flex items-center justify-between text-[11px] text-slate-400 font-medium">
+                <div className="mt-3 pt-3 border-t border-border space-y-1.5">
+                  <div className="flex items-center justify-between text-[11px] text-muted-foreground font-medium">
                     <span>Slowest Steps Performance Ranking</span>
                     <span>Duration</span>
                   </div>
@@ -1120,24 +1120,24 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
                       const pct = Math.max(5, Math.min(100, ((step.durationMs || 0) / maxDuration) * 100));
                       const isStepFail = step.status === 'FAILED' || step.status === 'ERROR';
                       return (
-                        <div key={idx} className="flex items-center justify-between gap-3 text-xs bg-slate-900/40 p-1.5 rounded-lg border border-slate-800">
+                        <div key={idx} className="flex items-center justify-between gap-3 text-xs bg-card/85 p-1.5 rounded-lg border border-border">
                           <div className="flex items-center gap-2 min-w-0 flex-1">
-                            <span className="font-mono text-[10px] text-slate-400 w-5 shrink-0">#{step.stepIndex}</span>
-                            <span className="truncate text-slate-300 font-medium">{step.stepName}</span>
+                            <span className="font-mono text-[10px] text-muted-foreground w-5 shrink-0">#{step.stepIndex}</span>
+                            <span className="truncate text-foreground/85 font-medium">{step.stepName}</span>
                             {isStepFail && (
-                              <span className="rounded bg-rose-950/60 text-rose-400 border border-rose-800/40 px-1 py-0.2 text-[9px] font-semibold shrink-0">
+                              <span className="rounded bg-rose-500/10 dark:bg-rose-950/60 text-rose-400 border border-rose-800/40 px-1 py-0.2 text-[9px] font-semibold shrink-0">
                                 Failed
                               </span>
                             )}
                           </div>
                           <div className="flex items-center gap-2 shrink-0">
-                            <div className="w-20 h-1.5 bg-slate-800 rounded-full overflow-hidden hidden sm:block">
+                            <div className="w-20 h-1.5 bg-surface-raised rounded-full overflow-hidden hidden sm:block">
                               <div
                                 className={`h-full rounded-full ${isStepFail ? 'bg-rose-500' : 'bg-indigo-500'}`}
                                 style={{ width: `${pct}%` }}
                               />
                             </div>
-                            <span className="font-mono text-xs font-semibold text-slate-200 w-14 text-right">
+                            <span className="font-mono text-xs font-semibold text-foreground w-14 text-right">
                               {((step.durationMs || 0) / 1000).toFixed(2)}s
                             </span>
                           </div>
@@ -1163,11 +1163,11 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
             );
 
             return (
-              <div className="p-3 rounded-xl bg-slate-800/40 border border-slate-700/60 flex flex-wrap items-center justify-between gap-2 text-xs">
-                <div className="flex items-center gap-2 text-slate-300 flex-wrap">
+              <div className="p-3 rounded-xl bg-surface-raised/80 border border-border flex flex-wrap items-center justify-between gap-2 text-xs">
+                <div className="flex items-center gap-2 text-foreground/85 flex-wrap">
                   <Sliders className="w-3.5 h-3.5 text-brand-400 shrink-0" />
-                  <span className="font-semibold text-slate-200">Execution Settings:</span>
-                  <span className="px-2 py-0.5 rounded bg-sky-950/70 text-sky-300 border border-sky-700/50 font-mono text-[11px]">
+                  <span className="font-semibold text-foreground">Execution Settings:</span>
+                  <span className="px-2 py-0.5 rounded bg-sky-500/10 dark:bg-sky-950/60 text-sky-700 dark:text-sky-300 border border-sky-700/50 font-mono text-[11px]">
                     Engine: {execution.browser || 'CHROMIUM'}
                   </span>
                   <span className="px-2 py-0.5 rounded bg-blue-950/70 text-blue-300 border border-blue-700/50 font-mono text-[11px]">
@@ -1177,28 +1177,28 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
                         ? 'Distributed Grid'
                         : 'Local Engine'}
                   </span>
-                  <span className="px-2 py-0.5 rounded bg-indigo-950/70 text-indigo-300 border border-indigo-700/50 font-mono text-[11px]">
+                  <span className="px-2 py-0.5 rounded bg-indigo-500/10 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border border-indigo-700/50 font-mono text-[11px]">
                     Tracing: {execution.traceMode || 'ON_FAILURE'}
                   </span>
-                  <span className="px-2 py-0.5 rounded bg-rose-950/60 text-rose-300 border border-rose-800/50 font-mono text-[11px]">
+                  <span className="px-2 py-0.5 rounded bg-rose-500/10 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 border border-rose-800/50 font-mono text-[11px]">
                     Fail Shot: {execution.screenshotOnFailure !== false ? 'ON' : 'OFF'}
                   </span>
-                  <span className="px-2 py-0.5 rounded bg-emerald-950/60 text-emerald-300 border border-emerald-800/50 font-mono text-[11px]">
+                  <span className="px-2 py-0.5 rounded bg-emerald-500/10 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-800/50 font-mono text-[11px]">
                     Step Shots: {execution.screenshotBeforeStep && execution.screenshotAfterStep ? 'Before & After' : execution.screenshotBeforeStep ? 'Before' : execution.screenshotAfterStep ? 'After' : 'NONE'}
                   </span>
                   {execution.fullPageScreenshot && (
-                    <span className="px-2 py-0.5 rounded bg-amber-950/60 text-amber-300 border border-amber-800/50 font-mono text-[11px]">
+                    <span className="px-2 py-0.5 rounded bg-amber-500/10 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border border-amber-800/50 font-mono text-[11px]">
                       Full Page
                     </span>
                   )}
-                  <span className={`px-2 py-0.5 rounded border font-mono text-[11px] ${isVideoEffective ? 'bg-purple-950/60 text-purple-300 border-purple-800/50' : 'bg-slate-800 text-slate-400 border-slate-700'}`}>
+                  <span className={`px-2 py-0.5 rounded border font-mono text-[11px] ${isVideoEffective ? 'bg-purple-500/10 dark:bg-purple-950/60 text-purple-700 dark:text-purple-300 border-purple-800/50' : 'bg-surface-raised text-muted-foreground border-border'}`}>
                     Video: {isVideoEffective ? 'ON' : 'OFF'}
                   </span>
-                  <span className={`px-2 py-0.5 rounded border font-mono text-[11px] ${isConsoleEffective ? 'bg-cyan-950/60 text-cyan-300 border-cyan-800/50' : 'bg-slate-800 text-slate-400 border-slate-700'}`}>
+                  <span className={`px-2 py-0.5 rounded border font-mono text-[11px] ${isConsoleEffective ? 'bg-cyan-500/10 dark:bg-cyan-950/60 text-cyan-700 dark:text-cyan-300 border-cyan-800/50' : 'bg-surface-raised text-muted-foreground border-border'}`}>
                     Console: {isConsoleEffective ? 'ON' : 'OFF'}
                   </span>
                   {execution.gitCommitSha && (
-                    <span className="px-2 py-0.5 rounded bg-brand-950/70 text-brand-300 border border-brand-700/50 font-mono text-[11px]" title={`Git revision: ${execution.gitCommitSha}`}>
+                    <span className="px-2 py-0.5 rounded bg-brand-500/10 dark:bg-brand-950/60 text-brand-700 dark:text-brand-300 border border-brand-700/50 font-mono text-[11px]" title={`Git revision: ${execution.gitCommitSha}`}>
                       Git: {execution.gitCommitSha.substring(0, 7)}
                     </span>
                   )}
@@ -1217,9 +1217,9 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
 
             return (
               <>
-                <div className="p-3.5 rounded-xl bg-slate-800/40 border border-slate-700/60 space-y-3">
+                <div className="p-3.5 rounded-xl bg-surface-raised/80 border border-border space-y-3">
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                    <div className="flex items-center gap-2 text-xs font-semibold text-slate-300">
+                    <div className="flex items-center gap-2 text-xs font-semibold text-foreground/85">
                       <FileText className="w-4 h-4 text-brand-400" />
                       <span>Execution Evidence & Reports</span>
                     </div>
@@ -1229,7 +1229,7 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
                         href={api.getExecutionHtmlReportUrl ? api.getExecutionHtmlReportUrl(projectId, currentExecId) : '#'}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium border border-slate-700 transition-colors"
+                        className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-surface-raised hover:bg-surface-raised text-foreground text-xs font-medium border border-border transition-colors"
                         title="Download standalone HTML execution report"
                       >
                         <Download className="w-3 h-3 text-brand-400" />
@@ -1240,7 +1240,7 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
                         href={api.getExecutionJsonReportUrl ? api.getExecutionJsonReportUrl(projectId, currentExecId) : '#'}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium border border-slate-700 transition-colors"
+                        className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-surface-raised hover:bg-surface-raised text-foreground text-xs font-medium border border-border transition-colors"
                         title="Download structured JSON execution report"
                       >
                         <FileCode className="w-3 h-3 text-emerald-400" />
@@ -1275,7 +1275,7 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
                           <a
                             href={api.getExecutionTraceUrl ? api.getExecutionTraceUrl(projectId, currentExecId, execution.traceArtifact.filename || 'trace.zip') : '#'}
                             download={execution.traceArtifact.filename || 'trace.zip'}
-                            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-indigo-950/60 hover:bg-indigo-900/60 text-indigo-300 text-xs font-medium border border-indigo-700/60 transition-colors"
+                            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-indigo-500/10 dark:bg-indigo-950/60 hover:bg-indigo-500/15 dark:bg-indigo-900/60 text-indigo-700 dark:text-indigo-300 text-xs font-medium border border-indigo-700/60 transition-colors"
                             title="Download Playwright trace archive (.zip)"
                           >
                             <Film className="w-3 h-3 text-indigo-400" />
@@ -1288,8 +1288,8 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
                         type="button"
                         onClick={() => setShowConsoleDrawer(!showConsoleDrawer)}
                         className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium border transition-colors ${showConsoleDrawer
-                          ? 'bg-cyan-900/60 text-cyan-200 border-cyan-500 shadow-sm'
-                          : 'bg-slate-800 hover:bg-slate-700 text-slate-200 border-slate-700'
+                          ? 'bg-cyan-500/15 dark:bg-cyan-900/60 text-cyan-800 dark:text-cyan-200 border-cyan-500 shadow-sm'
+                          : 'bg-surface-raised hover:bg-surface-raised text-foreground border-border'
                           }`}
                         title="Toggle Browser Console Telemetry Logs"
                       >
@@ -1301,21 +1301,21 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
 
                   {/* Playwright Tracing Status Card */}
                   {isDataDrivenParent ? (
-                    <div className="p-3 rounded-xl bg-slate-900/90 border border-slate-800">
+                    <div className="p-3 rounded-xl bg-card/85 border border-border">
                       <div className="flex items-center justify-between gap-2 flex-wrap text-xs">
                         <div className="flex items-center gap-2">
                           <Film className="w-3.5 h-3.5 text-indigo-400 shrink-0" />
-                          <span className="text-slate-400 font-medium">Playwright Tracing:</span>
+                          <span className="text-muted-foreground font-medium">Playwright Tracing:</span>
                           {execution.traceMode === 'OFF' ? (
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-semibold bg-slate-800 text-slate-400 border border-slate-700">
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-semibold bg-surface-raised text-muted-foreground border border-border">
                               DISABLED (Tracing switched off)
                             </span>
                           ) : execution.traceMode === 'ALL' ? (
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-semibold bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-semibold bg-indigo-500/20 text-indigo-700 dark:text-indigo-300 border border-indigo-500/30">
                               <Check className="w-2.5 h-2.5" /> CAPTURED PER ITERATION ({execution.totalIterations} Iterations)
                             </span>
                           ) : (
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-semibold bg-amber-500/20 text-amber-300 border border-amber-500/30">
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-semibold bg-amber-500/20 text-amber-700 dark:text-amber-300 border border-amber-500/30">
                               RETAINED ON FAILURE ({execution.totalIterations} Iterations)
                             </span>
                           )}
@@ -1324,7 +1324,7 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
                           type="button"
                           onClick={handleViewIterations}
                           disabled={isLoadingIterations}
-                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-indigo-600/30 hover:bg-indigo-600/50 text-indigo-200 border border-indigo-500/40 text-xs font-medium transition-colors cursor-pointer disabled:opacity-50"
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-indigo-600/30 hover:bg-indigo-600/50 text-indigo-800 dark:text-indigo-200 border border-indigo-500/40 text-xs font-medium transition-colors cursor-pointer disabled:opacity-50"
                         >
                           <Database className="w-3 h-3 text-indigo-400" />
                           <span>{isLoadingIterations ? 'Loading...' : 'View Iterations'}</span>
@@ -1332,38 +1332,38 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
                       </div>
                     </div>
                   ) : execution.traceArtifact ? (
-                    <div className="p-3 rounded-xl bg-slate-900/90 border border-slate-800">
+                    <div className="p-3 rounded-xl bg-card/85 border border-border">
                       <div className="flex items-center gap-2 flex-wrap text-xs">
                         <Film className="w-3.5 h-3.5 text-indigo-400 shrink-0" />
-                        <span className="text-slate-400 font-medium">Playwright Tracing:</span>
+                        <span className="text-muted-foreground font-medium">Playwright Tracing:</span>
                         {execution.traceArtifact.status === 'RECORDED' && (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-semibold bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30">
                             <Check className="w-2.5 h-2.5" /> RECORDED ({Math.max(1, Math.round((execution.traceArtifact.fileSizeBytes || 0) / 1024))} KB)
                           </span>
                         )}
                         {execution.traceArtifact.status === 'DISCARDED' && (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-semibold bg-slate-800 text-slate-400 border border-slate-700">
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-semibold bg-surface-raised text-muted-foreground border border-border">
                             DISCARDED (Passed in ON_FAILURE mode)
                           </span>
                         )}
                         {execution.traceArtifact.status === 'DISABLED' && (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-semibold bg-slate-800 text-slate-400 border border-slate-700">
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-semibold bg-surface-raised text-muted-foreground border border-border">
                             DISABLED (Tracing switched off)
                           </span>
                         )}
                         {execution.traceArtifact.status === 'FAILED' && (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-semibold bg-rose-500/20 text-rose-300 border border-rose-500/30">
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-semibold bg-rose-500/20 text-rose-700 dark:text-rose-300 border border-rose-500/30">
                             FAILED ({execution.traceArtifact.errorMessage || 'Capture failed'})
                           </span>
                         )}
                       </div>
                     </div>
                   ) : execution.traceMode && execution.traceMode !== 'OFF' ? (
-                    <div className="p-3 rounded-xl bg-slate-900/90 border border-slate-800">
+                    <div className="p-3 rounded-xl bg-card/85 border border-border">
                       <div className="flex items-center gap-2 flex-wrap text-xs">
                         <Film className="w-3.5 h-3.5 text-indigo-400 shrink-0" />
-                        <span className="text-slate-400 font-medium">Playwright Tracing:</span>
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-semibold bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">
+                        <span className="text-muted-foreground font-medium">Playwright Tracing:</span>
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-semibold bg-indigo-500/20 text-indigo-700 dark:text-indigo-300 border border-indigo-500/30">
                           CAPTURING ({execution.traceMode})
                         </span>
                       </div>
@@ -1373,19 +1373,19 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
 
                 {/* Phase 10: Execution Video Player */}
                 {allVideoArtifacts.length > 0 && (
-                  <div className="p-3.5 rounded-xl bg-slate-800/40 border border-slate-700/60 space-y-3">
+                  <div className="p-3.5 rounded-xl bg-surface-raised/80 border border-border space-y-3">
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                       <div className="flex items-center gap-2">
                         <Film className="w-4 h-4 text-purple-400" />
-                        <span className="text-xs font-semibold text-slate-200">Execution Video Recording</span>
-                        <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-purple-950/70 text-purple-300 border border-purple-700/50">
+                        <span className="text-xs font-semibold text-foreground">Execution Video Recording</span>
+                        <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-purple-500/10 dark:bg-purple-950/60 text-purple-700 dark:text-purple-300 border border-purple-700/50">
                           1280×720 HD
                         </span>
                       </div>
 
                       <div className="flex items-center gap-2 flex-wrap">
                         {allVideoArtifacts.length > 1 && (
-                          <div className="flex items-center rounded-lg bg-slate-900 border border-slate-700 p-0.5">
+                          <div className="flex items-center rounded-lg bg-card border border-border p-0.5">
                             {allVideoArtifacts.map((vid) => (
                               <button
                                 key={vid.filename}
@@ -1396,7 +1396,7 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
                                 }}
                                 className={`px-2 py-1 rounded text-[11px] font-semibold transition-colors ${selectedVideoFilename === vid.filename
                                   ? 'bg-purple-600 text-white shadow-sm'
-                                  : 'text-slate-400 hover:text-white'
+                                  : 'text-muted-foreground hover:text-foreground'
                                   }`}
                               >
                                 {vid.label}
@@ -1410,7 +1410,7 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
                             <a
                               href={api.getExecutionVideoUrl ? api.getExecutionVideoUrl(projectId, currentExecId, selectedVideoObj.filename) : '#'}
                               download={selectedVideoObj.filename}
-                              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-purple-950/60 hover:bg-purple-900/60 text-purple-300 text-xs font-medium border border-purple-700/60 transition-colors"
+                              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-purple-500/10 dark:bg-purple-950/60 hover:bg-purple-500/15 dark:bg-purple-900/60 text-purple-700 dark:text-purple-300 text-xs font-medium border border-purple-700/60 transition-colors"
                               title="Download WebM video file"
                             >
                               <Download className="w-3 h-3 text-purple-400" />
@@ -1420,15 +1420,15 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
                               <button
                                 type="button"
                                 onClick={() => setConfirmDeleteVideo(true)}
-                                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-rose-950/50 hover:bg-rose-900/60 text-rose-300 text-xs font-medium border border-rose-800/60 transition-colors"
+                                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-rose-500/10 dark:bg-rose-950/60 hover:bg-rose-500/15 dark:bg-rose-900/60 text-rose-700 dark:text-rose-300 text-xs font-medium border border-rose-800/60 transition-colors"
                                 title="Delete video from server to save disk space"
                               >
                                 <Trash2 className="w-3 h-3 text-rose-400" />
                                 <span>Delete Server Video</span>
                               </button>
                             ) : (
-                              <div className="inline-flex items-center gap-1.5 bg-rose-950/70 border border-rose-700/70 rounded-lg px-2 py-1">
-                                <span className="text-[11px] text-rose-200">Delete from server?</span>
+                              <div className="inline-flex items-center gap-1.5 bg-rose-500/10 dark:bg-rose-950/60 border border-rose-700/70 rounded-lg px-2 py-1">
+                                <span className="text-[11px] text-rose-800 dark:text-rose-200">Delete from server?</span>
                                 <button
                                   type="button"
                                   onClick={handleDeleteVideo}
@@ -1441,7 +1441,7 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
                                   type="button"
                                   onClick={() => setConfirmDeleteVideo(false)}
                                   disabled={deletingVideo}
-                                  className="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 text-[11px]"
+                                  className="px-2 py-0.5 rounded bg-surface-raised hover:bg-surface-raised text-foreground/85 text-[11px]"
                                 >
                                   Cancel
                                 </button>
@@ -1453,16 +1453,16 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
                     </div>
 
                     {/* 15-day video retention notice */}
-                    <div className="flex items-start gap-2.5 px-3 py-2 rounded-lg bg-amber-950/30 border border-amber-700/40 text-amber-200/90 text-[11px]">
+                    <div className="flex items-start gap-2.5 px-3 py-2 rounded-lg bg-amber-500/10 dark:bg-amber-950/60 border border-amber-700/40 text-amber-800 dark:text-amber-200/90 text-[11px]">
                       <Clock className="w-3.5 h-3.5 text-amber-400 mt-0.5 shrink-0" />
                       <div className="space-y-0.5">
                         <p>
-                          <span className="font-semibold text-amber-300">15-Day Retention Policy:</span>{' '}
+                          <span className="font-semibold text-amber-700 dark:text-amber-300">15-Day Retention Policy:</span>{' '}
                           Recorded video evidence is automatically deleted from the server after <span className="font-semibold">15 days</span> to conserve disk space.
                           Download it to preserve a copy on your local storage, and optionally record your local file path below.
                         </p>
                         {selectedVideoObj?.retentionExpiresAt && !selectedVideoObj.deletedAt && (
-                          <p className="text-[10px] text-amber-300/80 font-mono">
+                          <p className="text-[10px] text-amber-700 dark:text-amber-300/80 font-mono">
                             Scheduled server deletion: {new Date(selectedVideoObj.retentionExpiresAt).toLocaleString()}
                           </p>
                         )}
@@ -1470,36 +1470,36 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
                     </div>
 
                     {videoActionError && (
-                      <div className="px-3 py-2 rounded-lg bg-rose-950/50 border border-rose-700/60 text-rose-200 text-xs">
+                      <div className="px-3 py-2 rounded-lg bg-rose-500/10 dark:bg-rose-950/60 border border-rose-700/60 text-rose-800 dark:text-rose-200 text-xs">
                         {videoActionError}
                       </div>
                     )}
 
-                    <div className="relative rounded-xl overflow-hidden bg-slate-950 border border-slate-800 flex flex-col items-center justify-center min-h-[220px]">
+                    <div className="relative rounded-xl overflow-hidden bg-surface border border-border flex flex-col items-center justify-center min-h-[220px]">
                       {selectedVideoObj?.deletedAt ? (
                         <div className="p-6 text-center space-y-3 max-w-lg">
                           <HardDrive className="w-9 h-9 text-purple-400 mx-auto" />
                           <div className="space-y-1">
-                            <p className="text-xs font-semibold text-slate-100">
+                            <p className="text-xs font-semibold text-foreground">
                               {selectedVideoObj.deletionReason === 'RETENTION_EXPIRED_15D'
                                 ? 'Video evidence expired and was removed after 15 days'
                                 : 'Video evidence deleted from server to conserve disk space'}
                             </p>
-                            <p className="text-[11px] text-slate-400">
+                            <p className="text-[11px] text-muted-foreground">
                               Removed on {new Date(selectedVideoObj.deletedAt).toLocaleString()}
                             </p>
                           </div>
                           {selectedVideoObj.localReferencePath ? (
-                            <div className="mt-2 p-3 rounded-lg bg-slate-900/90 border border-purple-700/50 text-left space-y-1">
-                              <div className="text-[10px] uppercase tracking-wider text-purple-300 font-semibold">
+                            <div className="mt-2 p-3 rounded-lg bg-card/85 border border-purple-700/50 text-left space-y-1">
+                              <div className="text-[10px] uppercase tracking-wider text-purple-700 dark:text-purple-300 font-semibold">
                                 Saved Local Storage Reference
                               </div>
-                              <p className="text-xs text-slate-200 font-mono break-all">
+                              <p className="text-xs text-foreground font-mono break-all">
                                 You stored this video at: {selectedVideoObj.localReferencePath}
                               </p>
                             </div>
                           ) : (
-                            <p className="text-[11px] text-slate-400">
+                            <p className="text-[11px] text-muted-foreground">
                               No local storage reference path was saved for this recording. You can still add one below if you downloaded it earlier.
                             </p>
                           )}
@@ -1507,15 +1507,15 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
                       ) : videoError ? (
                         <div className="p-6 text-center space-y-2">
                           <AlertTriangle className="w-8 h-8 text-amber-400 mx-auto" />
-                          <p className="text-xs font-semibold text-slate-200">Unable to stream video in browser</p>
-                          <p className="text-[11px] text-slate-400 max-w-sm">
+                          <p className="text-xs font-semibold text-foreground">Unable to stream video in browser</p>
+                          <p className="text-[11px] text-muted-foreground max-w-sm">
                             {videoError}. You can download the recorded video file directly to view locally.
                           </p>
                           {selectedVideoObj && (
                             <a
                               href={api.getExecutionVideoUrl ? api.getExecutionVideoUrl(projectId, currentExecId, selectedVideoObj.filename) : '#'}
                               download={selectedVideoObj.filename}
-                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-white text-xs font-medium border border-slate-700 mt-2"
+                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-surface-raised hover:bg-surface-raised text-foreground text-xs font-medium border border-border mt-2"
                             >
                               <Download className="w-3.5 h-3.5 text-purple-400" />
                               <span>Download {selectedVideoObj.filename}</span>
@@ -1539,9 +1539,9 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
                     {selectedVideoObj && (
                       <form
                         onSubmit={handleSaveLocalReference}
-                        className="flex flex-col sm:flex-row sm:items-center gap-2 p-2.5 rounded-lg bg-slate-900/70 border border-slate-800"
+                        className="flex flex-col sm:flex-row sm:items-center gap-2 p-2.5 rounded-lg bg-card/85 border border-border"
                       >
-                        <div className="flex items-center gap-1.5 text-[11px] text-slate-300 shrink-0">
+                        <div className="flex items-center gap-1.5 text-[11px] text-foreground/85 shrink-0">
                           <HardDrive className="w-3.5 h-3.5 text-purple-400" />
                           <span className="font-medium">Local Storage Path:</span>
                         </div>
@@ -1551,7 +1551,7 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
                           onChange={(e) => setLocalRefInput(e.target.value)}
                           maxLength={1024}
                           placeholder="e.g. ~/Videos/OpenAutomate/exec-123/video.webm or D:\QA\videos\run.webm"
-                          className="flex-1 px-2.5 py-1.5 rounded-md bg-slate-950 border border-slate-700/80 text-xs text-slate-100 placeholder:text-slate-500 font-mono focus:outline-none focus:border-purple-500"
+                          className="flex-1 px-2.5 py-1.5 rounded-md bg-surface border border-border text-xs text-foreground placeholder:text-muted-foreground font-mono focus:outline-none focus:border-purple-500"
                         />
                         <button
                           type="submit"
@@ -1570,7 +1570,7 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
                     )}
 
                     {selectedVideoObj && (
-                      <div className="flex items-center justify-between text-[10px] text-slate-400 px-1 font-mono">
+                      <div className="flex items-center justify-between text-[10px] text-muted-foreground px-1 font-mono">
                         <span>File: {selectedVideoObj.filename}</span>
                         <div className="flex items-center gap-3">
                           {selectedVideoObj.fileSizeBytes !== undefined && (
@@ -1589,12 +1589,12 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
 
                 {/* Phase 10: Browser Console Telemetry Viewer Drawer */}
                 {showConsoleDrawer && (
-                  <div className="p-3.5 rounded-xl bg-slate-900/90 border border-slate-700/80 space-y-3">
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-800 pb-2.5">
+                  <div className="p-3.5 rounded-xl bg-card/85 border border-border space-y-3">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-border pb-2.5">
                       <div className="flex items-center gap-2">
                         <Terminal className="w-4 h-4 text-cyan-400" />
-                        <span className="text-xs font-bold text-white">Browser Console &amp; Error Telemetry</span>
-                        <span className="text-[10px] text-slate-400 font-mono">
+                        <span className="text-xs font-bold text-foreground">Browser Console &amp; Error Telemetry</span>
+                        <span className="text-[10px] text-muted-foreground font-mono">
                           {filteredLogs.length} of {consoleLogs.length} messages
                         </span>
                       </div>
@@ -1612,11 +1612,11 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
                               onClick={() => setConsoleLogLevel(lvl)}
                               className={`px-2 py-0.5 rounded text-[10px] font-semibold border transition-colors ${consoleLogLevel === lvl
                                 ? lvl === 'ERROR'
-                                  ? 'bg-rose-950/80 text-rose-300 border-rose-500 ring-1 ring-rose-500'
+                                  ? 'bg-rose-500/10 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 border-rose-500 ring-1 ring-rose-500'
                                   : lvl === 'WARN'
-                                    ? 'bg-amber-950/80 text-amber-300 border-amber-500 ring-1 ring-amber-500'
-                                    : 'bg-cyan-950/80 text-cyan-300 border-cyan-500 ring-1 ring-cyan-500'
-                                : 'bg-slate-800 text-slate-400 border-slate-700 hover:text-white'
+                                    ? 'bg-amber-500/10 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border-amber-500 ring-1 ring-amber-500'
+                                    : 'bg-cyan-500/10 dark:bg-cyan-950/60 text-cyan-700 dark:text-cyan-300 border-cyan-500 ring-1 ring-cyan-500'
+                                : 'bg-surface-raised text-muted-foreground border-border hover:text-foreground'
                                 }`}
                             >
                               {lvl} ({count})
@@ -1629,13 +1629,13 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
                     {/* Filter Inputs: Search & Step Filter */}
                     <div className="flex flex-col sm:flex-row items-center gap-2">
                       <div className="relative flex-1 w-full">
-                        <Search className="w-3.5 h-3.5 text-slate-500 absolute left-2.5 top-1/2 -translate-y-1/2" />
+                        <Search className="w-3.5 h-3.5 text-muted-foreground absolute left-2.5 top-1/2 -translate-y-1/2" />
                         <input
                           type="text"
                           value={consoleSearch}
                           onChange={(e) => setConsoleSearch(e.target.value)}
                           placeholder="Search console message text or location..."
-                          className="w-full pl-8 pr-3 py-1.5 bg-slate-950 border border-slate-800 rounded-lg text-xs font-mono text-white placeholder-slate-500 focus:outline-none focus:border-cyan-500"
+                          className="w-full pl-8 pr-3 py-1.5 bg-surface border border-border rounded-lg text-xs font-mono text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-cyan-500"
                         />
                       </div>
 
@@ -1643,7 +1643,7 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
                         aria-label="Filter console logs by invocation or step"
                         value={consoleStepFilter}
                         onChange={(e) => setConsoleStepFilter(e.target.value)}
-                        className="px-2.5 py-1.5 bg-slate-950 border border-slate-800 rounded-lg text-xs text-white focus:outline-none focus:border-cyan-500"
+                        className="px-2.5 py-1.5 bg-surface border border-border rounded-lg text-xs text-foreground focus:outline-none focus:border-cyan-500"
                       >
                         <option value="ALL">All Invocations / Steps</option>
                         {(() => {
@@ -1677,11 +1677,11 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
                     </div>
 
                     {/* Console Log Items List */}
-                    <div className="max-h-72 overflow-y-auto space-y-1 p-2 rounded-lg bg-slate-950 border border-slate-800 font-mono text-[11px]">
+                    <div className="max-h-72 overflow-y-auto space-y-1 p-2 rounded-lg bg-surface border border-border font-mono text-[11px]">
                       {isLoadingLogs ? (
-                        <div className="py-6 text-center text-slate-500">Loading console telemetry...</div>
+                        <div className="py-6 text-center text-muted-foreground">Loading console telemetry...</div>
                       ) : filteredLogs.length === 0 ? (
-                        <div className="py-6 text-center text-slate-500 italic">
+                        <div className="py-6 text-center text-muted-foreground italic">
                           No console telemetry logs match the current filters.
                         </div>
                       ) : (
@@ -1689,39 +1689,39 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
                           <div
                             key={lIdx}
                             className={`p-1.5 rounded flex items-start gap-2 border leading-relaxed ${log.level === 'ERROR'
-                              ? 'bg-rose-950/30 border-rose-900/50 text-rose-200'
+                              ? 'bg-rose-500/10 dark:bg-rose-950/60 border-rose-900/50 text-rose-800 dark:text-rose-200'
                               : log.level === 'WARN'
-                                ? 'bg-amber-950/20 border-amber-900/40 text-amber-200'
+                                ? 'bg-amber-500/10 dark:bg-amber-950/60 border-amber-900/40 text-amber-800 dark:text-amber-200'
                                 : log.level === 'DEBUG'
-                                  ? 'bg-slate-900/40 border-slate-800 text-slate-400'
-                                  : 'bg-slate-900/60 border-slate-800 text-slate-300'
+                                  ? 'bg-card/85 border-border text-muted-foreground'
+                                  : 'bg-card/85 border-border text-foreground/85'
                               }`}
                           >
                             <span
                               className={`px-1 rounded text-[9px] font-bold uppercase shrink-0 ${log.level === 'ERROR'
-                                ? 'bg-rose-900/80 text-rose-200 border border-rose-700'
+                                ? 'bg-rose-500/15 dark:bg-rose-900/60 text-rose-800 dark:text-rose-200 border border-rose-700'
                                 : log.level === 'WARN'
-                                  ? 'bg-amber-900/80 text-amber-200 border border-amber-700'
+                                  ? 'bg-amber-500/15 dark:bg-amber-900/60 text-amber-800 dark:text-amber-200 border border-amber-700'
                                   : log.level === 'DEBUG'
-                                    ? 'bg-slate-800 text-slate-400 border border-slate-700'
-                                    : 'bg-sky-900/80 text-sky-200 border border-sky-700'
+                                    ? 'bg-surface-raised text-muted-foreground border border-border'
+                                    : 'bg-sky-500/15 dark:bg-sky-900/60 text-sky-800 dark:text-sky-200 border border-sky-700'
                                 }`}
                             >
                               {log.level}
                             </span>
                             {log.timestamp && (
-                              <span className="text-[10px] text-slate-500 shrink-0">
+                              <span className="text-[10px] text-muted-foreground shrink-0">
                                 {log.timestamp.includes('T') ? log.timestamp.split('T')[1].replace('Z', '') : log.timestamp}
                               </span>
                             )}
                             {log.stepIndex !== undefined && (
-                              <span className="px-1 rounded text-[9px] font-bold bg-slate-800 text-purple-300 border border-slate-700 shrink-0">
+                              <span className="px-1 rounded text-[9px] font-bold bg-surface-raised text-purple-700 dark:text-purple-300 border border-border shrink-0">
                                 Step #{log.stepIndex}
                               </span>
                             )}
                             <span className="flex-1 break-all select-text">{maskSensitive(log.text)}</span>
                             {log.location && (
-                              <span className="text-[10px] text-slate-500 shrink-0 max-w-[140px] truncate" title={log.location}>
+                              <span className="text-[10px] text-muted-foreground shrink-0 max-w-[140px] truncate" title={log.location}>
                                 {log.location}
                               </span>
                             )}
@@ -1734,13 +1734,13 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
 
                 {/* Captured Downloads (Worker -> Control Plane -> User PC) */}
                 {downloadedFiles.length > 0 && (
-                  <div className="p-3.5 rounded-xl bg-slate-800/40 border border-slate-700/60 space-y-2.5">
+                  <div className="p-3.5 rounded-xl bg-surface-raised/80 border border-border space-y-2.5">
                     <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-2 text-xs font-semibold text-slate-300">
+                      <div className="flex items-center gap-2 text-xs font-semibold text-foreground/85">
                         <Download className="w-4 h-4 text-emerald-400" />
                         <span>Captured Downloads ({downloadedFiles.length})</span>
                       </div>
-                      <span className="text-[11px] text-slate-400">
+                      <span className="text-[11px] text-muted-foreground">
                         Files captured during DOWNLOAD_FILE steps
                       </span>
                     </div>
@@ -1760,19 +1760,19 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
                         return (
                           <div
                             key={file.id}
-                            className="flex items-center justify-between gap-3 px-3 py-2 rounded-lg bg-slate-900/80 border border-slate-800"
+                            className="flex items-center justify-between gap-3 px-3 py-2 rounded-lg bg-card/85 border border-border"
                           >
                             <div className="min-w-0 flex items-center gap-2.5">
                               <FileText className="w-4 h-4 text-emerald-400 shrink-0" />
                               <div className="min-w-0">
-                                <div className="text-xs font-medium text-slate-200 truncate">
+                                <div className="text-xs font-medium text-foreground truncate">
                                   {file.filename}
                                 </div>
-                                <div className="text-[11px] text-slate-400 flex items-center gap-2">
+                                <div className="text-[11px] text-muted-foreground flex items-center gap-2">
                                   {file.stepIndex != null && <span>Step #{file.stepIndex}</span>}
                                   <span>{sizeLabel}</span>
                                   {file.contentType && (
-                                    <span className="font-mono text-[10px] text-slate-500">
+                                    <span className="font-mono text-[10px] text-muted-foreground">
                                       {file.contentType}
                                     </span>
                                   )}
@@ -1797,13 +1797,13 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
 
                 {/* Evidence Screenshots Gallery */}
                 {screenshotList.length > 0 && (
-                  <div className="p-3.5 rounded-xl bg-slate-800/40 border border-slate-700/60 space-y-3">
+                  <div className="p-3.5 rounded-xl bg-surface-raised/80 border border-border space-y-3">
                     <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-2 text-xs font-semibold text-slate-300">
+                      <div className="flex items-center gap-2 text-xs font-semibold text-foreground/85">
                         <Camera className="w-4 h-4 text-rose-400" />
                         <span>Execution Screenshots ({screenshotList.length})</span>
                       </div>
-                      <span className="text-[11px] text-slate-400">Click thumbnail to expand</span>
+                      <span className="text-[11px] text-muted-foreground">Click thumbnail to expand</span>
                     </div>
 
                     <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
@@ -1819,13 +1819,13 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
                               setPreviewScreenshotUrl(shotUrl);
                               setPreviewScreenshotTitle(`Step ${shot.stepIndex} (${shot.phase}) - ${shot.filename}`);
                             }}
-                            className="group cursor-pointer rounded-lg overflow-hidden border border-slate-700/80 bg-slate-900 hover:border-brand-500 transition-all flex flex-col"
+                            className="group cursor-pointer rounded-lg overflow-hidden border border-border bg-card hover:border-brand-500 transition-all flex flex-col"
                           >
-                            <div className="h-24 bg-slate-950 overflow-hidden relative flex items-center justify-center">
+                            <div className="h-24 bg-surface overflow-hidden relative flex items-center justify-center">
                               {isImageFailed ? (
-                                <div className="flex flex-col items-center justify-center p-2 text-center text-slate-500">
+                                <div className="flex flex-col items-center justify-center p-2 text-center text-muted-foreground">
                                   <AlertTriangle className="w-5 h-5 text-amber-500/70 mb-1" />
-                                  <span className="text-[10px] text-slate-400">Image unavailable</span>
+                                  <span className="text-[10px] text-muted-foreground">Image unavailable</span>
                                 </div>
                               ) : (
                                 <>
@@ -1836,19 +1836,19 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
                                     loading="lazy"
                                     onError={() => setFailedImages((prev) => ({ ...prev, [shotUrl]: true }))}
                                   />
-                                  <div className="absolute inset-0 bg-slate-950/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
-                                    <Eye className="w-5 h-5 text-white" />
+                                  <div className="absolute inset-0 bg-surface/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                                    <Eye className="w-5 h-5 text-foreground" />
                                   </div>
                                 </>
                               )}
                             </div>
-                            <div className="p-2 text-[10px] flex items-center justify-between border-t border-slate-800 bg-slate-900/90">
-                              <span className="font-semibold text-slate-300 truncate">
+                            <div className="p-2 text-[10px] flex items-center justify-between border-t border-border bg-card/85">
+                              <span className="font-semibold text-foreground/85 truncate">
                                 {shot.executionSeq ? `Seq #${shot.executionSeq}` : `Step #${shot.stepIndex}`}
                               </span>
                               <span
                                 className={`px-1.5 py-0.2 rounded font-semibold text-[9px] uppercase ${isFailPhase
-                                  ? 'bg-rose-500/20 text-rose-300 border border-rose-500/30'
+                                  ? 'bg-rose-500/20 text-rose-700 dark:text-rose-300 border border-rose-500/30'
                                   : 'bg-blue-500/20 text-blue-300 border border-blue-500/30'
                                   }`}
                               >
@@ -1869,8 +1869,8 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
           {errorInfo && (
             <div
               className={`rounded-xl border text-xs p-4 space-y-3 ${isFailed
-                ? 'bg-rose-950/25 border-rose-800/60 text-rose-200'
-                : 'bg-amber-950/25 border-amber-800/60 text-amber-200'
+                ? 'bg-rose-500/10 dark:bg-rose-950/60 border-rose-800/60 text-rose-800 dark:text-rose-200'
+                : 'bg-amber-500/10 dark:bg-amber-950/60 border-amber-800/60 text-amber-800 dark:text-amber-200'
                 }`}
             >
               {/* Top Failure Header */}
@@ -1887,14 +1887,14 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
                           ? 'Test Execution Failed'
                           : 'Infrastructure / Browser Error'}
                     </span>
-                    <h4 className="text-sm font-bold text-white tracking-tight">
+                    <h4 className="text-sm font-bold text-foreground tracking-tight">
                       {isDataDrivenParent ? (
                         <span>One or more data iterations failed</span>
                       ) : (
                         <span>Step {errorInfo.failedStepIndex} of {totalSteps} failed</span>
                       )}
                     </h4>
-                    <p className="text-xs text-rose-300/90 font-medium mt-0.5">
+                    <p className="text-xs text-rose-700 dark:text-rose-300/90 font-medium mt-0.5">
                       {isDataDrivenParent ? (
                         <span>
                           Dataset: {execution?.datasetPath || 'data source'} &bull; Detailed step progression and failures are recorded per iteration.
@@ -1909,13 +1909,13 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
                   </div>
                 </div>
 
-                <span className="px-2 py-0.5 rounded text-[10px] font-semibold uppercase tracking-wider bg-rose-500/20 text-rose-300 border border-rose-500/30 shrink-0">
+                <span className="px-2 py-0.5 rounded text-[10px] font-semibold uppercase tracking-wider bg-rose-500/20 text-rose-700 dark:text-rose-300 border border-rose-500/30 shrink-0">
                   {isFailed ? 'Execution Failure' : 'System Error'}
                 </span>
               </div>
 
               {/* Human-Readable Message */}
-              <div className="p-3 rounded-lg bg-slate-900/80 border border-rose-900/40 text-slate-200 text-xs leading-relaxed">
+              <div className="p-3 rounded-lg bg-card/85 border border-rose-900/40 text-foreground text-xs leading-relaxed">
                 {isDataDrivenParent && (!errorInfo.humanMessage || errorInfo.humanMessage === 'An error occurred during step execution.')
                   ? 'One or more iterations in this dataset failed. Click "Inspect All Iterations" or "View Iteration Traces" below to review each iteration’s steps, diagnostics, and Playwright traces.'
                   : errorInfo.humanMessage}
@@ -1924,12 +1924,12 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
               {/* Assertion Mismatch Comparison */}
               {(errorInfo.expectedValue || errorInfo.actualValue) && (
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px] font-mono">
-                  <div className="p-2.5 rounded-lg bg-slate-950/80 border border-slate-800">
-                    <span className="text-slate-400 block text-[10px] uppercase font-sans font-semibold mb-0.5">Expected Value</span>
+                  <div className="p-2.5 rounded-lg bg-black/70 border border-border">
+                    <span className="text-muted-foreground block text-[10px] uppercase font-sans font-semibold mb-0.5">Expected Value</span>
                     <span className="text-emerald-400 break-all">{errorInfo.expectedValue || '<none>'}</span>
                   </div>
-                  <div className="p-2.5 rounded-lg bg-slate-950/80 border border-slate-800">
-                    <span className="text-slate-400 block text-[10px] uppercase font-sans font-semibold mb-0.5">Actual Value</span>
+                  <div className="p-2.5 rounded-lg bg-black/70 border border-border">
+                    <span className="text-muted-foreground block text-[10px] uppercase font-sans font-semibold mb-0.5">Actual Value</span>
                     <span className="text-rose-400 break-all">{errorInfo.actualValue || '<none>'}</span>
                   </div>
                 </div>
@@ -1937,14 +1937,14 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
 
               {/* Structured Locator Attempts Table */}
               {errorInfo.locatorAttempts.length > 0 && (
-                <div className="rounded-lg border border-slate-800 bg-slate-950/70 overflow-hidden">
-                  <div className="px-3 py-2 bg-slate-900/80 border-b border-slate-800 flex items-center justify-between text-[11px] font-semibold text-slate-300">
+                <div className="rounded-lg border border-border bg-surface/60 overflow-hidden">
+                  <div className="px-3 py-2 bg-card/85 border-b border-border flex items-center justify-between text-[11px] font-semibold text-foreground/85">
                     <span>Evaluated Locator Candidates ({errorInfo.locatorAttempts.length})</span>
-                    <span className="text-[10px] text-slate-400 font-normal">Cascaded in priority order</span>
+                    <span className="text-[10px] text-muted-foreground font-normal">Cascaded in priority order</span>
                   </div>
                   <div className="overflow-x-auto">
                     <table className="w-full text-left text-[11px] font-mono">
-                      <thead className="bg-slate-900/90 text-slate-400 border-b border-slate-800 text-[10px] uppercase tracking-wider">
+                      <thead className="bg-card/85 text-muted-foreground border-b border-border text-[10px] uppercase tracking-wider">
                         <tr>
                           <th className="px-3 py-1.5 w-16">Priority</th>
                           <th className="px-3 py-1.5 w-28">Strategy</th>
@@ -1954,19 +1954,19 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
                       </thead>
                       <tbody className="divide-y divide-slate-850">
                         {errorInfo.locatorAttempts.map((att) => (
-                          <tr key={att.priority} className="hover:bg-slate-900/50 transition-colors">
-                            <td className="px-3 py-2 text-slate-400 font-bold">#{att.priority}</td>
+                          <tr key={att.priority} className="hover:bg-card/85 transition-colors">
+                            <td className="px-3 py-2 text-muted-foreground font-bold">#{att.priority}</td>
                             <td className="px-3 py-2">
-                              <span className="px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700 text-[10px] font-semibold">
+                              <span className="px-1.5 py-0.5 rounded bg-surface-raised text-foreground/85 border border-border text-[10px] font-semibold">
                                 {att.strategy}
                               </span>
                             </td>
-                            <td className="px-3 py-2 text-slate-200 break-all select-all">
-                              <code className="text-brand-300 bg-slate-900 px-1.5 py-0.5 rounded border border-slate-800 text-[10.5px]">
+                            <td className="px-3 py-2 text-foreground break-all select-all">
+                              <code className="text-brand-700 dark:text-brand-300 bg-card px-1.5 py-0.5 rounded border border-border text-[10.5px]">
                                 {att.locatorValue}
                               </code>
                             </td>
-                            <td className="px-3 py-2 text-rose-300 text-[10.5px] leading-snug">
+                            <td className="px-3 py-2 text-rose-700 dark:text-rose-300 text-[10.5px] leading-snug">
                               {att.message || att.status}
                             </td>
                           </tr>
@@ -1979,26 +1979,26 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
 
               {/* Collapsible Technical Details */}
               {errorInfo.technicalDetails && (
-                <div className="rounded-lg border border-slate-800 bg-slate-950/60 overflow-hidden">
-                  <div className="w-full px-3 py-2 flex items-center justify-between text-xs text-slate-300 bg-slate-900/50">
+                <div className="rounded-lg border border-border bg-surface/60 overflow-hidden">
+                  <div className="w-full px-3 py-2 flex items-center justify-between text-xs text-foreground/85 bg-card/85">
                     <button
                       type="button"
                       onClick={() => setShowTopTechnicalDetails(!showTopTechnicalDetails)}
-                      className="flex items-center gap-1.5 font-semibold text-slate-300 hover:text-white transition-colors"
+                      className="flex items-center gap-1.5 font-semibold text-foreground/85 hover:text-foreground transition-colors"
                     >
-                      <Terminal className="w-3.5 h-3.5 text-slate-400" />
+                      <Terminal className="w-3.5 h-3.5 text-muted-foreground" />
                       <span>Technical details</span>
                       {showTopTechnicalDetails ? (
-                        <ChevronUp className="w-3.5 h-3.5 text-slate-400 ml-1" />
+                        <ChevronUp className="w-3.5 h-3.5 text-muted-foreground ml-1" />
                       ) : (
-                        <ChevronDown className="w-3.5 h-3.5 text-slate-400 ml-1" />
+                        <ChevronDown className="w-3.5 h-3.5 text-muted-foreground ml-1" />
                       )}
                     </button>
 
                     <button
                       type="button"
                       onClick={() => handleCopy(errorInfo.technicalDetails, true)}
-                      className="inline-flex items-center gap-1 px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white text-[11px] font-medium border border-slate-700 transition-colors"
+                      className="inline-flex items-center gap-1 px-2 py-1 rounded bg-surface-raised hover:bg-surface-raised text-foreground/85 hover:text-foreground text-[11px] font-medium border border-border transition-colors"
                       title="Copy raw diagnostics to clipboard"
                     >
                       {copiedTop ? (
@@ -2008,7 +2008,7 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
                         </>
                       ) : (
                         <>
-                          <Copy className="w-3 h-3 text-slate-400" />
+                          <Copy className="w-3 h-3 text-muted-foreground" />
                           <span>Copy Diagnostics</span>
                         </>
                       )}
@@ -2016,7 +2016,7 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
                   </div>
 
                   {showTopTechnicalDetails && (
-                    <div className="p-3 border-t border-slate-800 max-h-52 overflow-y-auto font-mono text-[11px] text-slate-300 whitespace-pre-wrap break-all bg-slate-950/90 leading-relaxed">
+                    <div className="p-3 border-t border-border max-h-52 overflow-y-auto font-mono text-[11px] text-foreground/85 whitespace-pre-wrap break-all bg-surface/60 leading-relaxed">
                       {errorInfo.technicalDetails}
                     </div>
                   )}
@@ -2025,12 +2025,12 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
 
               {/* Uncaught Browser Console Errors Detected at Failure */}
               {errorInfo.failedStepConsoleErrors && errorInfo.failedStepConsoleErrors.length > 0 && (
-                <div className="p-3 rounded-xl bg-rose-950/40 border border-rose-800/80 space-y-2 text-xs">
-                  <div className="flex items-center gap-1.5 font-semibold text-rose-200">
+                <div className="p-3 rounded-xl bg-rose-500/10 dark:bg-rose-950/60 border border-rose-800/80 space-y-2 text-xs">
+                  <div className="flex items-center gap-1.5 font-semibold text-rose-800 dark:text-rose-200">
                     <Terminal className="w-4 h-4 text-rose-400" />
                     <span>Uncaught Console Errors at Failed Step #{errorInfo.failedStepIndex} ({errorInfo.failedStepConsoleErrors.length})</span>
                   </div>
-                  <div className="space-y-1 font-mono text-[11px] text-rose-300 max-h-36 overflow-y-auto bg-slate-950/70 p-2 rounded-lg border border-rose-900/40">
+                  <div className="space-y-1 font-mono text-[11px] text-rose-700 dark:text-rose-300 max-h-36 overflow-y-auto bg-surface/60 p-2 rounded-lg border border-rose-900/40">
                     {errorInfo.failedStepConsoleErrors.map((err, errIdx) => (
                       <div key={errIdx} className="break-all flex items-start gap-1.5 leading-relaxed">
                         <span className="text-rose-400 font-bold shrink-0">[{err.level}]</span>
@@ -2046,10 +2046,10 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
 
           {/* Pending / Active Execution Placeholder */}
           {execution && (!execution.stepResults || execution.stepResults.length === 0) && isQueued && (
-            <div className="p-8 text-center border border-dashed border-amber-800/40 rounded-xl bg-amber-950/10 space-y-2">
+            <div className="p-8 text-center border border-dashed border-amber-800/40 rounded-xl bg-amber-500/10 dark:bg-amber-950/60 space-y-2">
               <RefreshCw className="w-6 h-6 animate-spin text-amber-400 mx-auto" />
-              <div className="text-sm font-semibold text-amber-200">Execution Queued in Worker Fleet</div>
-              <p className="text-xs text-slate-400 max-w-md mx-auto">
+              <div className="text-sm font-semibold text-amber-800 dark:text-amber-200">Execution Queued in Worker Fleet</div>
+              <p className="text-xs text-muted-foreground max-w-md mx-auto">
                 Waiting for an available browser worker to claim and dispatch the test. Steps will appear live as each action executes.
               </p>
             </div>
@@ -2057,18 +2057,18 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
 
           {execution && (!execution.stepResults || execution.stepResults.length === 0) && isRunning && (
             <div className={`p-8 text-center border border-dashed rounded-xl space-y-3 ${execution.totalIterations && execution.totalIterations > 1
-              ? 'border-purple-800/40 bg-purple-950/10'
-              : 'border-brand-800/40 bg-brand-950/10'
+              ? 'border-purple-800/40 bg-purple-500/10 dark:bg-purple-950/60'
+              : 'border-brand-800/40 bg-brand-500/10 dark:bg-brand-950/60'
               }`}>
               <RefreshCw className={`w-6 h-6 animate-spin mx-auto ${execution.totalIterations && execution.totalIterations > 1 ? 'text-purple-400' : 'text-brand-400'
                 }`} />
-              <div className={`text-sm font-semibold ${execution.totalIterations && execution.totalIterations > 1 ? 'text-purple-200' : 'text-brand-200'
+              <div className={`text-sm font-semibold ${execution.totalIterations && execution.totalIterations > 1 ? 'text-purple-800 dark:text-purple-200' : 'text-brand-800 dark:text-brand-200'
                 }`}>
                 {execution.totalIterations && execution.totalIterations > 1
                   ? `Executing Data-Driven Iterations (${execution.totalIterations} Total)...`
                   : `Executing Steps in ${formatBrowserEngineName(execution?.browser)}...`}
               </div>
-              <p className="text-xs text-slate-400 max-w-md mx-auto">
+              <p className="text-xs text-muted-foreground max-w-md mx-auto">
                 {execution.totalIterations && execution.totalIterations > 1
                   ? 'Browser workers are executing iterations across dataset rows in sequence. You can inspect individual iterations and their live progression.'
                   : 'Browser worker has launched the Playwright engine. Step progression will update automatically.'}
@@ -2078,7 +2078,7 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
                   <button
                     type="button"
                     onClick={handleViewIterations}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-purple-200 bg-purple-900/80 hover:bg-purple-800 border border-purple-600 transition-colors shadow-sm"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-purple-800 dark:text-purple-200 bg-purple-500/15 dark:bg-purple-900/60 hover:bg-purple-800 border border-purple-600 transition-colors shadow-sm"
                   >
                     <Layers className="w-4 h-4 text-purple-400" />
                     <span>View All Iterations</span>
@@ -2089,21 +2089,21 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
           )}
 
           {execution && (!execution.stepResults || execution.stepResults.length === 0) && !isRunning && !isQueued && execution.totalIterations && execution.totalIterations > 1 && execution.dataIterationIndex == null && (
-            <div className="p-8 text-center border border-slate-800 rounded-xl bg-slate-900/60 space-y-3">
+            <div className="p-8 text-center border border-border rounded-xl bg-card/85 space-y-3">
               <div className="p-3 bg-purple-500/10 text-purple-400 rounded-full w-12 h-12 flex items-center justify-center mx-auto border border-purple-500/20">
                 <Layers className="w-6 h-6" />
               </div>
-              <div className="text-sm font-semibold text-slate-200">
+              <div className="text-sm font-semibold text-foreground">
                 Data-Driven Execution ({execution.totalIterations} Iterations)
               </div>
-              <p className="text-xs text-slate-400 max-w-md mx-auto">
+              <p className="text-xs text-muted-foreground max-w-md mx-auto">
                 Detailed step executions, logs, and screenshots are organized per data iteration. Click below to inspect each iteration.
               </p>
               <div className="pt-1">
                 <button
                   type="button"
                   onClick={handleViewIterations}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-purple-200 bg-purple-900/80 hover:bg-purple-800 border border-purple-600 transition-colors shadow-sm"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-purple-800 dark:text-purple-200 bg-purple-500/15 dark:bg-purple-900/60 hover:bg-purple-800 border border-purple-600 transition-colors shadow-sm"
                 >
                   <Layers className="w-4 h-4 text-purple-400" />
                   <span>Inspect All Iterations</span>
@@ -2149,9 +2149,9 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
                       key={step.invocationId || step.stepId || idx}
                       style={stepDepth > 0 ? { paddingLeft: `${12 + Math.min(stepDepth, 5) * 20}px` } : undefined}
                       className={`p-3 transition-colors ${isStepFailed
-                        ? 'bg-rose-950/20 border-l-4 border-rose-500'
+                        ? 'bg-rose-500/10 dark:bg-rose-950/60 border-l-4 border-rose-500'
                         : isStepError
-                          ? 'bg-amber-950/20 border-l-4 border-amber-500'
+                          ? 'bg-amber-500/10 dark:bg-amber-950/60 border-l-4 border-amber-500'
                           : isStepSkipped
                             ? 'opacity-60 hover:opacity-85'
                             : 'hover:bg-slate-850'
@@ -2161,13 +2161,13 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
                         <div className="flex items-start gap-2.5 min-w-0">
                           {/* Step Index & Status Icon */}
                           <div className="flex items-center gap-1.5 shrink-0 pt-0.5">
-                            <span className="text-[11px] font-mono font-bold text-slate-400">#{stepSeq}</span>
+                            <span className="text-[11px] font-mono font-bold text-muted-foreground">#{stepSeq}</span>
                             {isStepPassed && <CheckCircle2 className="w-4 h-4 text-emerald-400" />}
                             {isStepFailed && <AlertCircle className="w-4 h-4 text-rose-400" />}
                             {isStepError && <AlertTriangle className="w-4 h-4 text-amber-400" />}
                             {isStepRunning && <RefreshCw className="w-3.5 h-3.5 text-sky-400 animate-spin" />}
                             {(isStepSkipped || isStepQueued) && (
-                              <div className="w-3.5 h-3.5 rounded-full border border-slate-600/70 bg-slate-800/80 flex items-center justify-center">
+                              <div className="w-3.5 h-3.5 rounded-full border border-border/70 bg-surface-raised/80 flex items-center justify-center">
                                 <div className="w-1.5 h-1.5 rounded-full bg-slate-500/50" />
                               </div>
                             )}
@@ -2178,18 +2178,18 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
                             <div className="flex items-center gap-2 flex-wrap">
                               <span
                                 className={`px-2 py-0.5 rounded text-[10px] font-mono font-semibold border ${isStepFailed
-                                  ? 'bg-rose-950/60 text-rose-300 border-rose-800/60'
+                                  ? 'bg-rose-500/10 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 border-rose-800/60'
                                   : isStepError
-                                    ? 'bg-amber-950/60 text-amber-300 border-amber-800/60'
+                                    ? 'bg-amber-500/10 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border-amber-800/60'
                                     : isStepSkipped
-                                      ? 'bg-slate-800/50 text-slate-400 border-slate-700/50'
-                                      : 'bg-slate-800 text-slate-200 border-slate-700'
+                                      ? 'bg-surface-raised/80 text-muted-foreground border-border'
+                                      : 'bg-surface-raised text-foreground border-border'
                                   }`}
                               >
                                 {stepActionLabel}
                               </span>
                               <span
-                                className={`text-xs truncate ${isStepSkipped ? 'text-slate-400 font-normal' : 'text-white font-semibold'
+                                className={`text-xs truncate ${isStepSkipped ? 'text-muted-foreground font-normal' : 'text-foreground font-semibold'
                                   }`}
                               >
                                 {step.stepName || `Step ${stepSeq}`}
@@ -2198,30 +2198,30 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
                                 <span
                                   className={`px-1.5 py-0.5 rounded text-[9px] font-mono border ${
                                     isBranchNotTaken
-                                      ? 'bg-slate-800/90 text-slate-300 border-slate-600/70'
-                                      : 'bg-slate-800/80 text-slate-400 border-slate-700/60'
+                                      ? 'bg-surface-raised/80 text-foreground/85 border-border/70'
+                                      : 'bg-surface-raised/80 text-muted-foreground border-border'
                                   }`}
                                 >
                                   {step.skipReason}
                                 </span>
                               )}
                               {isConditionEvalError && (
-                                <span className="px-2 py-0.5 rounded text-[10px] font-semibold bg-rose-950/70 text-rose-300 border border-rose-700/60">
+                                <span className="px-2 py-0.5 rounded text-[10px] font-semibold bg-rose-500/10 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 border border-rose-700/60">
                                   Condition Evaluation Error
                                 </span>
                               )}
                               {isConditionalNode && !isStepError && !isBranchNotTaken && step.conditionOutcome === true && (
-                                <span className="px-1.5 py-0.5 rounded text-[10px] font-mono font-bold bg-emerald-950/70 text-emerald-300 border border-emerald-700/60">
+                                <span className="px-1.5 py-0.5 rounded text-[10px] font-mono font-bold bg-emerald-500/10 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-700/60">
                                   TRUE
                                 </span>
                               )}
                               {isConditionalNode && !isStepError && !isBranchNotTaken && step.conditionOutcome === false && (
-                                <span className="px-1.5 py-0.5 rounded text-[10px] font-mono font-bold bg-slate-800 text-slate-300 border border-slate-600">
+                                <span className="px-1.5 py-0.5 rounded text-[10px] font-mono font-bold bg-surface-raised text-foreground/85 border border-border">
                                   FALSE
                                 </span>
                               )}
                               {step.branchKey && (
-                                <span className="px-1.5 py-0.5 rounded text-[10px] font-mono bg-indigo-950/60 text-indigo-300 border border-indigo-700/50">
+                                <span className="px-1.5 py-0.5 rounded text-[10px] font-mono bg-indigo-500/10 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border border-indigo-700/50">
                                   Branch: {step.branchKey}
                                 </span>
                               )}
@@ -2230,7 +2230,7 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
                             {isConditionalNode && (step.conditionSummary || isConditionEvalError) && (
                               <div
                                 className={`mt-1 text-[11px] font-mono ${
-                                  isConditionEvalError ? 'text-amber-300' : 'text-slate-400'
+                                  isConditionEvalError ? 'text-amber-700 dark:text-amber-300' : 'text-muted-foreground'
                                 }`}
                               >
                                 {isConditionEvalError
@@ -2241,15 +2241,15 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
 
                             {/* Object & Locator details */}
                             {(step.resolvedObjectName || step.matchedLocatorStrategy) && (
-                              <div className="flex items-center gap-2 mt-1 flex-wrap text-[11px] text-slate-400">
+                              <div className="flex items-center gap-2 mt-1 flex-wrap text-[11px] text-muted-foreground">
                                 {step.resolvedObjectName && (
                                   <span>
                                     Target:{' '}
-                                    <strong className="text-slate-300 font-mono">{step.resolvedObjectName}</strong>
+                                    <strong className="text-foreground/85 font-mono">{step.resolvedObjectName}</strong>
                                   </span>
                                 )}
                                 {step.matchedLocatorStrategy && (
-                                  <span className="inline-flex items-center gap-1 px-1.5 py-0.2 rounded bg-brand-500/10 text-brand-300 border border-brand-500/20 font-mono text-[10px]">
+                                  <span className="inline-flex items-center gap-1 px-1.5 py-0.2 rounded bg-brand-500/10 text-brand-700 dark:text-brand-300 border border-brand-500/20 font-mono text-[10px]">
                                     {step.matchedLocatorStrategy}: {step.matchedLocatorValue}
                                   </span>
                                 )}
@@ -2261,11 +2261,11 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
                         {/* Timing, Status & Diagnostic Toggle */}
                         <div className="flex items-center gap-2 shrink-0">
                           {isStepSkipped ? (
-                            <span className="px-2 py-0.5 rounded text-[10px] font-semibold bg-slate-800 text-slate-400 border border-slate-700">
+                            <span className="px-2 py-0.5 rounded text-[10px] font-semibold bg-surface-raised text-muted-foreground border border-border">
                               Skipped
                             </span>
                           ) : (
-                            <span className="text-[11px] font-mono text-slate-400">
+                            <span className="text-[11px] font-mono text-muted-foreground">
                               {step.durationMs}ms
                             </span>
                           )}
@@ -2313,8 +2313,8 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
                                   }}
                                   className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-semibold border transition-colors ${
                                     isFail
-                                      ? 'bg-rose-500/10 text-rose-300 hover:bg-rose-500/20 border-rose-500/30'
-                                      : 'bg-sky-500/10 text-sky-300 hover:bg-sky-500/20 border-sky-500/30'
+                                      ? 'bg-rose-500/10 text-rose-700 dark:text-rose-300 hover:bg-rose-500/20 border-rose-500/30'
+                                      : 'bg-sky-500/10 text-sky-700 dark:text-sky-300 hover:bg-sky-500/20 border-sky-500/30'
                                   }`}
                                   title={`View ${label.toLowerCase()} screenshot`}
                                 >
@@ -2329,7 +2329,7 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
                             <button
                               type="button"
                               onClick={() => toggleDiagnostic(idx)}
-                              className="p-1 rounded text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
+                              className="p-1 rounded text-muted-foreground hover:text-foreground hover:bg-surface-raised transition-colors"
                               title="Toggle step diagnostic"
                             >
                               {expandedDiagnostics[idx] ? (
@@ -2344,7 +2344,7 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
 
                       {/* Expandable Step Failure Details */}
                       {hasDiagnostic && expandedDiagnostics[idx] && (
-                        <div className="mt-2.5 p-3 rounded-lg bg-slate-950/80 border border-slate-800 text-xs space-y-2.5">
+                        <div className="mt-2.5 p-3 rounded-lg bg-black/70 border border-border text-xs space-y-2.5">
                           {/* Concise Summary */}
                           <div className="font-medium">
                             <ExpandableErrorMessage
@@ -2356,12 +2356,12 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
                           {/* Assertion expected vs actual */}
                           {(stepFailure?.expectedValue || stepFailure?.actualValue) && (
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px] font-mono">
-                              <div className="p-2 rounded bg-slate-900 border border-slate-800">
-                                <span className="text-slate-400 text-[10px] uppercase font-sans font-semibold block">Expected</span>
+                              <div className="p-2 rounded bg-card border border-border">
+                                <span className="text-muted-foreground text-[10px] uppercase font-sans font-semibold block">Expected</span>
                                 <span className="text-emerald-400 break-all">{stepFailure.expectedValue}</span>
                               </div>
-                              <div className="p-2 rounded bg-slate-900 border border-slate-800">
-                                <span className="text-slate-400 text-[10px] uppercase font-sans font-semibold block">Actual</span>
+                              <div className="p-2 rounded bg-card border border-border">
+                                <span className="text-muted-foreground text-[10px] uppercase font-sans font-semibold block">Actual</span>
                                 <span className="text-rose-400 break-all">{stepFailure.actualValue}</span>
                               </div>
                             </div>
@@ -2369,9 +2369,9 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
 
                           {/* Locator attempts table */}
                           {stepAttempts.length > 0 && (
-                            <div className="rounded border border-slate-800 overflow-hidden">
+                            <div className="rounded border border-border overflow-hidden">
                               <table className="w-full text-left text-[10.5px] font-mono">
-                                <thead className="bg-slate-900 text-slate-400 border-b border-slate-800 text-[10px] uppercase">
+                                <thead className="bg-card text-muted-foreground border-b border-border text-[10px] uppercase">
                                   <tr>
                                     <th className="px-2.5 py-1 w-14">Priority</th>
                                     <th className="px-2.5 py-1 w-24">Strategy</th>
@@ -2382,14 +2382,14 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
                                 <tbody className="divide-y divide-slate-850">
                                   {stepAttempts.map((att) => (
                                     <tr key={att.priority}>
-                                      <td className="px-2.5 py-1 text-slate-400 font-bold">#{att.priority}</td>
-                                      <td className="px-2.5 py-1 text-slate-300 font-semibold">{att.strategy}</td>
-                                      <td className="px-2.5 py-1 text-brand-300 break-all font-sans">
-                                        <code className="text-brand-300 font-mono text-[10px] bg-slate-900 px-1 py-0.5 rounded">
+                                      <td className="px-2.5 py-1 text-muted-foreground font-bold">#{att.priority}</td>
+                                      <td className="px-2.5 py-1 text-foreground/85 font-semibold">{att.strategy}</td>
+                                      <td className="px-2.5 py-1 text-brand-700 dark:text-brand-300 break-all font-sans">
+                                        <code className="text-brand-700 dark:text-brand-300 font-mono text-[10px] bg-card px-1 py-0.5 rounded">
                                           {att.locatorValue}
                                         </code>
                                       </td>
-                                      <td className="px-2.5 py-1 text-rose-300 text-[10px]">
+                                      <td className="px-2.5 py-1 text-rose-700 dark:text-rose-300 text-[10px]">
                                         {att.message || att.status}
                                       </td>
                                     </tr>
@@ -2403,13 +2403,13 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
                           {stepTechnical && (
                             <div className="pt-1">
                               <div className="flex items-center justify-between mb-1">
-                                <span className="text-[10px] uppercase font-semibold text-slate-400 flex items-center gap-1">
+                                <span className="text-[10px] uppercase font-semibold text-muted-foreground flex items-center gap-1">
                                   <Terminal className="w-3 h-3" /> Technical details
                                 </span>
                                 <button
                                   type="button"
                                   onClick={() => handleCopy(stepTechnical, false, idx)}
-                                  className="text-[10px] text-slate-400 hover:text-white inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-slate-900 hover:bg-slate-800 border border-slate-800"
+                                  className="text-[10px] text-muted-foreground hover:text-foreground inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-card hover:bg-surface-raised border border-border"
                                 >
                                   {copiedStepIdx === idx ? (
                                     <>
@@ -2424,7 +2424,7 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
                                   )}
                                 </button>
                               </div>
-                              <pre className="p-2.5 rounded bg-slate-950 border border-slate-800 font-mono text-[10.5px] text-slate-400 max-h-36 overflow-y-auto whitespace-pre-wrap break-all leading-snug">
+                              <pre className="p-2.5 rounded bg-surface border border-border font-mono text-[10.5px] text-muted-foreground max-h-36 overflow-y-auto whitespace-pre-wrap break-all leading-snug">
                                 {stepTechnical}
                               </pre>
                             </div>
@@ -2441,14 +2441,14 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
                             );
                             if (matchedErrors.length === 0) return null;
                             return (
-                              <div className="p-2.5 rounded-lg bg-rose-950/40 border border-rose-900/60 space-y-1">
-                                <div className="flex items-center gap-1.5 text-xs font-semibold text-rose-300">
+                              <div className="p-2.5 rounded-lg bg-rose-500/10 dark:bg-rose-950/60 border border-rose-900/60 space-y-1">
+                                <div className="flex items-center gap-1.5 text-xs font-semibold text-rose-700 dark:text-rose-300">
                                   <Terminal className="w-3.5 h-3.5 text-rose-400" />
                                   <span>Correlated Browser Console Errors ({matchedErrors.length})</span>
                                 </div>
                                 <div className="space-y-1 font-mono text-[10px]">
                                   {matchedErrors.map((err, eIdx) => (
-                                    <div key={eIdx} className="text-rose-200 break-all">
+                                    <div key={eIdx} className="text-rose-800 dark:text-rose-200 break-all">
                                       • {maskSensitive(err.text)}
                                       {err.location && <span className="text-rose-400 ml-1">({err.location})</span>}
                                     </div>
@@ -2466,27 +2466,27 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
             return (
               <div className="space-y-2">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h4 className="text-xs font-bold uppercase tracking-wider text-slate-400">Step Results</h4>
+                  <h4 className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Step Results</h4>
                   <div className="flex items-center gap-3">
-                    <label className="inline-flex items-center gap-1.5 text-[11px] text-slate-300 cursor-pointer">
+                    <label className="inline-flex items-center gap-1.5 text-[11px] text-foreground/85 cursor-pointer">
                       <input
                         type="checkbox"
                         checked={hideBranchNotTaken}
                         onChange={(e) => setHideBranchNotTaken(e.target.checked)}
-                        className="rounded border-slate-700 bg-slate-900 text-brand-500"
+                        className="rounded border-border bg-card text-brand-500"
                       />
                       <span>Hide Branch-Not-Taken</span>
                     </label>
-                    <label className="inline-flex items-center gap-1.5 text-[11px] text-slate-300 cursor-pointer">
+                    <label className="inline-flex items-center gap-1.5 text-[11px] text-foreground/85 cursor-pointer">
                       <input
                         type="checkbox"
                         checked={showFailurePathOnly}
                         onChange={(e) => setShowFailurePathOnly(e.target.checked)}
-                        className="rounded border-slate-700 bg-slate-900 text-rose-500"
+                        className="rounded border-border bg-card text-rose-500"
                       />
                       <span>Show Failure Path</span>
                     </label>
-                    <span className="text-xs text-slate-500 font-mono">
+                    <span className="text-xs text-muted-foreground font-mono">
                       {execution.stepResults.length} / {totalSteps} steps recorded
                     </span>
                   </div>
@@ -2501,7 +2501,7 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
                     renderInvocationRow={renderStepInvocationRow}
                   />
                 ) : (
-                  <div className="border border-slate-800 rounded-xl overflow-hidden divide-y divide-slate-800/80 bg-slate-900/60">
+                  <div className="border border-border rounded-xl overflow-hidden divide-y divide-border/60 bg-card/85">
                     {execution.stepResults
                       .filter((step) => !hideBranchNotTaken || step.skipReason !== 'BRANCH_NOT_TAKEN')
                       .filter((step) => !showFailurePathOnly || step.status === 'FAILED' || step.status === 'ERROR')
@@ -2514,8 +2514,8 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
         </div>
 
         {/* Footer Actions */}
-        <div className="p-4 border-t border-slate-800 bg-slate-900/90 flex items-center justify-between gap-3 shrink-0">
-          <div className="text-xs text-slate-400">
+        <div className="p-4 border-t border-border bg-card/85 flex items-center justify-between gap-3 shrink-0">
+          <div className="text-xs text-muted-foreground">
             {isQueued ? (
               <span className="flex items-center gap-1.5 text-amber-400">
                 <RefreshCw className="w-3 h-3 animate-spin" /> Queued • Waiting for worker...
@@ -2533,7 +2533,7 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
                 <AlertCircle className="w-3.5 h-3.5" /> Execution failed
               </span>
             ) : isCancelled ? (
-              <span className="flex items-center gap-1.5 text-slate-400 font-medium">
+              <span className="flex items-center gap-1.5 text-muted-foreground font-medium">
                 <X className="w-3.5 h-3.5" /> Execution cancelled
               </span>
             ) : (
@@ -2547,7 +2547,7 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
                 type="button"
                 onClick={handleCancel}
                 disabled={isCancelPending || isCancelling}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-rose-950/40 hover:bg-rose-900/60 text-rose-300 border border-rose-800/60 rounded-lg text-xs font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-rose-500/10 dark:bg-rose-950/60 hover:bg-rose-500/15 dark:bg-rose-900/60 text-rose-700 dark:text-rose-300 border border-rose-800/60 rounded-lg text-xs font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 {isCancelPending || isCancelling ? (
                   <>
@@ -2566,7 +2566,7 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
               <button
                 type="button"
                 onClick={() => onReRun(execution.testCaseId, execution)}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-lg text-xs font-semibold transition-colors border border-slate-700"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-surface-raised hover:bg-surface-raised text-foreground rounded-lg text-xs font-semibold transition-colors border border-border"
               >
                 <Play className="w-3.5 h-3.5 text-brand-400" />
                 <span>Re-run</span>
@@ -2586,15 +2586,15 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
       {/* Screenshot Lightbox Modal */}
       {previewScreenshotUrl && (
         <div
-          className="fixed inset-0 z-[60] bg-slate-950/90 backdrop-blur-md flex items-center justify-center p-4 animate-fadeIn"
+          className="fixed inset-0 !mt-0 z-[60] bg-surface/60 backdrop-blur-md flex items-center justify-center p-4 animate-fadeIn"
           onClick={() => setPreviewScreenshotUrl(null)}
         >
           <div
-            className="relative max-w-5xl w-full bg-slate-900 border border-slate-700 rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]"
+            className="relative max-w-5xl w-full bg-card border border-border rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="px-5 py-3 border-b border-slate-800 flex items-center justify-between bg-slate-900/95">
-              <div className="flex items-center gap-2 text-xs font-semibold text-white truncate">
+            <div className="px-5 py-3 border-b border-border flex items-center justify-between bg-card/85">
+              <div className="flex items-center gap-2 text-xs font-semibold text-foreground truncate">
                 <Camera className="w-4 h-4 text-rose-400 shrink-0" />
                 <span className="truncate">{previewScreenshotTitle || 'Execution Screenshot'}</span>
               </div>
@@ -2604,7 +2604,7 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
                   download
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
+                  className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-surface-raised transition-colors"
                   title="Download image"
                 >
                   <Download className="w-4 h-4" />
@@ -2612,25 +2612,25 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
                 <button
                   type="button"
                   onClick={() => setPreviewScreenshotUrl(null)}
-                  className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
+                  className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-surface-raised transition-colors"
                 >
                   <X className="w-4 h-4" />
                 </button>
               </div>
             </div>
 
-            <div className="p-4 overflow-auto flex items-center justify-center bg-slate-950/60 max-h-[calc(90vh-60px)]">
+            <div className="p-4 overflow-auto flex items-center justify-center bg-surface/60 max-h-[calc(90vh-60px)]">
               {failedImages[previewScreenshotUrl] ? (
-                <div className="py-16 text-center space-y-2 text-slate-400">
+                <div className="py-16 text-center space-y-2 text-muted-foreground">
                   <AlertTriangle className="w-8 h-8 text-amber-400 mx-auto" />
-                  <p className="text-sm font-medium text-slate-200">Unable to load screenshot</p>
-                  <p className="text-xs text-slate-500">The screenshot file could not be retrieved from the server.</p>
+                  <p className="text-sm font-medium text-foreground">Unable to load screenshot</p>
+                  <p className="text-xs text-muted-foreground">The screenshot file could not be retrieved from the server.</p>
                 </div>
               ) : (
                 <img
                   src={previewScreenshotUrl}
                   alt="Execution Screenshot"
-                  className="max-h-[75vh] max-w-full rounded-lg shadow-xl object-contain border border-slate-800"
+                  className="max-h-[75vh] max-w-full rounded-lg shadow-xl object-contain border border-border"
                   onError={() => setFailedImages((prev) => ({ ...prev, [previewScreenshotUrl]: true }))}
                 />
               )}

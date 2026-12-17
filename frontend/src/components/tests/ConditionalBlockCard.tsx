@@ -195,11 +195,11 @@ export const ConditionalBlockCard: React.FC<ConditionalBlockCardProps> = ({
           ? 'bg-indigo-950/35 border-indigo-400 ring-2 ring-indigo-500/40'
           : directErrors.length > 0
           ? 'bg-red-950/20 border-red-500/80 shadow-[0_0_15px_rgba(239,68,68,0.15)]'
-          : 'bg-slate-900/70 border-indigo-500/40 hover:border-indigo-400/70'
+          : 'bg-card/85 border-indigo-500/40 hover:border-indigo-400/70'
       }`}
     >
       {/* Header */}
-      <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 border-b border-slate-700/60 bg-indigo-950/25 rounded-t-xl">
+      <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 border-b border-border bg-indigo-950/25 rounded-t-xl">
         <div className="flex items-center gap-2.5 flex-wrap">
           <button
             type="button"
@@ -228,10 +228,10 @@ export const ConditionalBlockCard: React.FC<ConditionalBlockCardProps> = ({
               onUpdateNode(node.id, (curr) => ({ ...curr, name: e.target.value }))
             }
             placeholder="Conditional Block Name..."
-            className="px-2.5 py-1 bg-slate-900/80 border border-slate-700/70 rounded-md text-xs text-white placeholder-slate-500 focus:outline-none focus:border-indigo-400 font-medium w-52"
+            className="px-2.5 py-1 bg-card/85 border border-border rounded-md text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-indigo-400 font-medium w-52"
           />
 
-          <span className="px-2 py-0.5 rounded bg-slate-800 border border-slate-700 text-[10px] font-mono text-slate-300">
+          <span className="px-2 py-0.5 rounded bg-surface-raised border border-border text-[10px] font-mono text-foreground/85">
             Depth {depth + 1}/{MAX_CONDITIONAL_DEPTH}
           </span>
 
@@ -257,7 +257,7 @@ export const ConditionalBlockCard: React.FC<ConditionalBlockCardProps> = ({
                 bKey === '__ROOT__' ? null : bKey
               );
             }}
-            className="px-2 py-1 bg-slate-900 border border-slate-700 rounded text-[11px] text-slate-300 focus:outline-none focus:border-indigo-400 max-w-[190px]"
+            className="px-2 py-1 bg-card border border-border rounded text-[11px] text-foreground/85 focus:outline-none focus:border-indigo-400 max-w-[190px]"
             title="Move conditional block to another container"
           >
             {moveOptions.map((opt) => {
@@ -278,7 +278,7 @@ export const ConditionalBlockCard: React.FC<ConditionalBlockCardProps> = ({
             type="button"
             onClick={() => onReorderNode(parentCondId, branchKey, siblingIndex, 'up')}
             disabled={siblingIndex === 0}
-            className="p-1 rounded text-slate-400 hover:text-white hover:bg-slate-700/60 disabled:opacity-20 transition-colors"
+            className="p-1 rounded text-muted-foreground hover:text-foreground hover:bg-surface-raised disabled:opacity-20 transition-colors"
             title="Move block up"
             aria-label={`Move block ${node.name || node.id} up`}
           >
@@ -288,7 +288,7 @@ export const ConditionalBlockCard: React.FC<ConditionalBlockCardProps> = ({
             type="button"
             onClick={() => onReorderNode(parentCondId, branchKey, siblingIndex, 'down')}
             disabled={siblingIndex === siblingCount - 1}
-            className="p-1 rounded text-slate-400 hover:text-white hover:bg-slate-700/60 disabled:opacity-20 transition-colors"
+            className="p-1 rounded text-muted-foreground hover:text-foreground hover:bg-surface-raised disabled:opacity-20 transition-colors"
             title="Move block down"
             aria-label={`Move block ${node.name || node.id} down`}
           >
@@ -297,7 +297,7 @@ export const ConditionalBlockCard: React.FC<ConditionalBlockCardProps> = ({
           <button
             type="button"
             onClick={() => onDeleteNode(node.id)}
-            className="p-1 rounded text-slate-400 hover:text-red-400 hover:bg-red-500/10 transition-colors ml-1"
+            className="p-1 rounded text-muted-foreground hover:text-red-400 hover:bg-red-500/10 transition-colors ml-1"
             title="Delete conditional block and all nested steps"
             aria-label={`Delete conditional block ${node.name || node.id}`}
           >
@@ -333,7 +333,7 @@ export const ConditionalBlockCard: React.FC<ConditionalBlockCardProps> = ({
               <div
                 key={branch.branchKey}
                 data-testid={`branch-${node.id}-${branch.branchKey}`}
-                className="rounded-lg border border-slate-700/70 bg-slate-950/50 p-3 space-y-3"
+                className="rounded-lg border border-border bg-surface/60 p-3 space-y-3"
               >
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
@@ -364,7 +364,7 @@ export const ConditionalBlockCard: React.FC<ConditionalBlockCardProps> = ({
                         })
                       }
                       placeholder={isPrimaryIf ? 'IF condition label...' : 'ELSE IF label...'}
-                      className="px-2 py-0.5 bg-slate-900 border border-slate-700/70 rounded text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:border-indigo-400 w-44"
+                      className="px-2 py-0.5 bg-card border border-border rounded text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-indigo-400 w-44"
                     />
                   </div>
 
@@ -372,7 +372,7 @@ export const ConditionalBlockCard: React.FC<ConditionalBlockCardProps> = ({
                     <button
                       type="button"
                       onClick={() => handleRemoveBranch(branch.branchKey)}
-                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] text-slate-400 hover:text-red-300 hover:bg-red-500/10 transition-colors"
+                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] text-muted-foreground hover:text-red-300 hover:bg-red-500/10 transition-colors"
                       aria-label={`Remove branch ${branch.branchKey}`}
                     >
                       <Trash2 className="w-3 h-3" />
@@ -440,7 +440,7 @@ export const ConditionalBlockCard: React.FC<ConditionalBlockCardProps> = ({
           {node.elseNodes !== undefined && (
             <div
               data-testid={`branch-${node.id}-else`}
-              className="rounded-lg border border-amber-500/30 bg-slate-950/50 p-3 space-y-3"
+              className="rounded-lg border border-amber-500/30 bg-surface/60 p-3 space-y-3"
             >
               <div className="flex items-center justify-between gap-2">
                 <span className="px-2 py-0.5 rounded text-[11px] font-bold uppercase tracking-wider bg-amber-500/20 text-amber-300 border border-amber-500/30">
@@ -449,7 +449,7 @@ export const ConditionalBlockCard: React.FC<ConditionalBlockCardProps> = ({
                 <button
                   type="button"
                   onClick={handleRemoveElse}
-                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] text-slate-400 hover:text-red-300 hover:bg-red-500/10 transition-colors"
+                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] text-muted-foreground hover:text-red-300 hover:bg-red-500/10 transition-colors"
                   aria-label={`Remove ELSE branch from ${node.name || node.id}`}
                 >
                   <Trash2 className="w-3 h-3" />

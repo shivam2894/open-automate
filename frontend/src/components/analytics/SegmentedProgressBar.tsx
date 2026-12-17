@@ -27,21 +27,21 @@ export const SegmentedProgressBar: React.FC<SegmentedProgressBarProps> = ({
   return (
     <div className={`space-y-1.5 ${className}`}>
       {showLabels && (
-        <div className="flex flex-wrap items-center justify-between text-xs text-slate-400 gap-2">
+        <div className="flex flex-wrap items-center justify-between text-xs text-muted-foreground gap-2">
           <div className="flex flex-wrap items-center gap-3">
             {segments.map((seg) => (
               <span key={seg.label} className="flex items-center gap-1.5">
                 <span className="w-2 h-2 rounded-full" style={{ backgroundColor: seg.color }} />
-                <span className="text-slate-300 font-medium">{seg.count}</span>
-                <span className="text-slate-500">{seg.label}</span>
+                <span className="text-foreground/85 font-medium">{seg.count}</span>
+                <span className="text-muted-foreground">{seg.label}</span>
               </span>
             ))}
           </div>
-          <span className="font-mono text-slate-400">Total: {safeTotal}</span>
+          <span className="font-mono text-muted-foreground">Total: {safeTotal}</span>
         </div>
       )}
 
-      <div className={`w-full ${height} bg-slate-800 rounded-full overflow-hidden flex`}>
+      <div className={`w-full ${height} bg-surface-raised rounded-full overflow-hidden flex`}>
         {segments.map((seg) => {
           if (seg.count <= 0) return null;
           const pct = safeTotal > 0 ? (seg.count / safeTotal) * 100 : 0;

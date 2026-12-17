@@ -74,10 +74,10 @@ export const LoopControlNodeCard: React.FC<LoopControlNodeCardProps> = ({
       data-testid={`loop-control-node-${node.id}`}
       className={`rounded-xl border transition-all p-3 ${
         isFocused
-          ? 'border-fuchsia-400 ring-2 ring-fuchsia-500/30 bg-slate-800/95'
+          ? 'border-fuchsia-400 ring-2 ring-fuchsia-500/30 bg-surface-raised/80'
           : errors.length > 0
-          ? 'border-red-500/60 bg-slate-800/80'
-          : 'border-fuchsia-500/40 bg-slate-800/75'
+          ? 'border-red-500/60 bg-surface-raised/80'
+          : 'border-fuchsia-500/40 bg-surface-raised/80'
       }`}
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -95,7 +95,7 @@ export const LoopControlNodeCard: React.FC<LoopControlNodeCardProps> = ({
                 controlType: e.target.value as 'BREAK' | 'CONTINUE',
               }))
             }
-            className="px-2 py-1 bg-slate-900 border border-slate-700 rounded-md text-xs text-white focus:outline-none focus:border-fuchsia-400"
+            className="px-2 py-1 bg-card border border-border rounded-md text-xs text-foreground focus:outline-none focus:border-fuchsia-400"
           >
             <option value="BREAK">BREAK (Exit nearest loop)</option>
             <option value="CONTINUE">CONTINUE (Next iteration)</option>
@@ -106,7 +106,7 @@ export const LoopControlNodeCard: React.FC<LoopControlNodeCardProps> = ({
             value={node.name || ''}
             onChange={(e) => onUpdateNode(node.id, (curr) => ({ ...curr, name: e.target.value }))}
             placeholder="Optional label..."
-            className="px-2 py-1 bg-slate-900/80 border border-slate-700/70 rounded-md text-xs text-white placeholder-slate-500 focus:outline-none focus:border-fuchsia-400 w-40"
+            className="px-2 py-1 bg-card/85 border border-border rounded-md text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-fuchsia-400 w-40"
           />
           {errors.length > 0 && (
             <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold bg-red-500/20 text-red-300 border border-red-500/30">
@@ -129,7 +129,7 @@ export const LoopControlNodeCard: React.FC<LoopControlNodeCardProps> = ({
                   bKey === '__ROOT__' ? null : bKey
                 );
               }}
-              className="px-2 py-1 bg-slate-900 border border-slate-700 rounded text-[11px] text-slate-300 focus:outline-none focus:border-fuchsia-400 max-w-[170px]"
+              className="px-2 py-1 bg-card border border-border rounded text-[11px] text-foreground/85 focus:outline-none focus:border-fuchsia-400 max-w-[170px]"
             >
               {moveOptions.map((opt) => {
                 const val = `${opt.parentCondId ?? '__ROOT__'}::${opt.branchKey ?? '__ROOT__'}`;
@@ -145,7 +145,7 @@ export const LoopControlNodeCard: React.FC<LoopControlNodeCardProps> = ({
             type="button"
             onClick={() => onReorderNode(parentCondId, branchKey, siblingIndex, 'up')}
             disabled={siblingIndex === 0}
-            className="p-1 rounded text-slate-400 hover:text-white hover:bg-slate-700/60 disabled:opacity-20"
+            className="p-1 rounded text-muted-foreground hover:text-foreground hover:bg-surface-raised disabled:opacity-20"
             title="Move up"
           >
             <ChevronUp className="w-4 h-4" />
@@ -154,7 +154,7 @@ export const LoopControlNodeCard: React.FC<LoopControlNodeCardProps> = ({
             type="button"
             onClick={() => onReorderNode(parentCondId, branchKey, siblingIndex, 'down')}
             disabled={siblingIndex === siblingCount - 1}
-            className="p-1 rounded text-slate-400 hover:text-white hover:bg-slate-700/60 disabled:opacity-20"
+            className="p-1 rounded text-muted-foreground hover:text-foreground hover:bg-surface-raised disabled:opacity-20"
             title="Move down"
           >
             <ChevronDown className="w-4 h-4" />
@@ -162,7 +162,7 @@ export const LoopControlNodeCard: React.FC<LoopControlNodeCardProps> = ({
           <button
             type="button"
             onClick={() => onDeleteNode(node.id)}
-            className="p-1 rounded text-slate-400 hover:text-red-400 hover:bg-red-500/10 ml-1"
+            className="p-1 rounded text-muted-foreground hover:text-red-400 hover:bg-red-500/10 ml-1"
             title="Delete loop control"
             aria-label={`Delete loop control ${node.name || node.id}`}
           >

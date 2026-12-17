@@ -47,7 +47,7 @@ export const ExpandableErrorMessage: React.FC<ExpandableErrorMessageProps> = ({
 
   if (!isLong) {
     return (
-      <div className={`text-xs text-rose-400 font-mono truncate max-w-[200px] ${className}`} title={sanitized}>
+      <div className={`text-xs text-rose-700 dark:text-rose-400 font-mono truncate max-w-[200px] ${className}`} title={sanitized}>
         {sanitized}
       </div>
     );
@@ -69,20 +69,20 @@ export const ExpandableErrorMessage: React.FC<ExpandableErrorMessageProps> = ({
         <button
           type="button"
           onClick={() => setIsModalOpen(true)}
-          className="inline-flex items-center gap-1.5 text-left text-xs font-mono text-rose-400 hover:text-rose-300 bg-rose-950/20 hover:bg-rose-950/40 border border-rose-900/40 hover:border-rose-700/60 px-2 py-0.5 rounded-md transition-all cursor-pointer focus:outline-none focus:ring-1 focus:ring-rose-500 max-w-full"
+          className="inline-flex items-center gap-1.5 text-left text-xs font-mono text-rose-700 dark:text-rose-400 hover:text-rose-900 dark:hover:text-rose-300 bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 hover:border-rose-500/50 px-2 py-0.5 rounded-md transition-all cursor-pointer focus:outline-none focus:ring-1 focus:ring-rose-500 max-w-full"
           title="Click to view full un-truncated error message"
           aria-label="Click to view full un-truncated error message"
         >
-          <AlertCircle className="w-3.5 h-3.5 text-rose-400 shrink-0" />
+          <AlertCircle className="w-3.5 h-3.5 text-rose-600 dark:text-rose-400 shrink-0" />
           <span className="truncate max-w-[150px] sm:max-w-[190px]">{preview}</span>
-          <span className="text-[10px] font-bold text-rose-300 bg-rose-900/50 px-1 rounded border border-rose-800/60 shrink-0 whitespace-nowrap">
+          <span className="text-[10px] font-bold text-rose-800 dark:text-rose-300 bg-rose-500/15 px-1 rounded border border-rose-500/30 shrink-0 whitespace-nowrap">
             View Full
           </span>
         </button>
 
         {/* Hover Tooltip Overlay */}
-        <div className="hidden group-hover:block absolute z-[60] bottom-full left-0 mb-2 w-max max-w-md sm:max-w-lg p-3 bg-slate-950 border border-slate-700 rounded-lg shadow-2xl text-[11px] font-mono text-rose-300 whitespace-pre-wrap break-words leading-relaxed pointer-events-none animate-fadeIn">
-          <div className="font-sans font-bold text-[10px] text-slate-400 uppercase tracking-wider mb-1">
+        <div className="hidden group-hover:block absolute z-[60] bottom-full left-0 mb-2 w-max max-w-md sm:max-w-lg p-3 bg-card border border-border rounded-lg shadow-2xl text-[11px] font-mono text-rose-700 dark:text-rose-300 whitespace-pre-wrap break-words leading-relaxed pointer-events-none animate-fadeIn">
+          <div className="font-sans font-bold text-[10px] text-muted-foreground uppercase tracking-wider mb-1">
             Complete Failure Message (Click to copy)
           </div>
           {sanitized}

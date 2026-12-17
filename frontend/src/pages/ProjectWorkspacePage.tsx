@@ -471,13 +471,13 @@ export const ProjectWorkspacePage: React.FC = () => {
               {project.descriptor ? (
                 <div className="p-4 rounded-xl bg-background/80 font-mono text-xs text-foreground border border-border space-y-1 overflow-x-auto shadow-inner">
                   <div className="text-muted-foreground/60"># OpenAutomate Project Descriptor</div>
-                  <div><span className="text-primary font-semibold">schemaVersion</span>: <span className="text-amber-300">"{project.descriptor.schemaVersion}"</span></div>
-                  <div><span className="text-primary font-semibold">name</span>: <span className="text-amber-300">"{project.descriptor.name}"</span></div>
+                  <div><span className="text-primary font-semibold">schemaVersion</span>: <span className="text-amber-700 dark:text-amber-300">"{project.descriptor.schemaVersion}"</span></div>
+                  <div><span className="text-primary font-semibold">name</span>: <span className="text-amber-700 dark:text-amber-300">"{project.descriptor.name}"</span></div>
                   {project.descriptor.description && (
-                    <div><span className="text-primary font-semibold">description</span>: <span className="text-amber-300">"{project.descriptor.description}"</span></div>
+                    <div><span className="text-primary font-semibold">description</span>: <span className="text-amber-700 dark:text-amber-300">"{project.descriptor.description}"</span></div>
                   )}
-                  <div><span className="text-primary font-semibold">projectType</span>: <span className="text-amber-300">"{project.descriptor.projectType}"</span></div>
-                  <div><span className="text-primary font-semibold">createdAt</span>: <span className="text-amber-300">"{project.descriptor.createdAt}"</span></div>
+                  <div><span className="text-primary font-semibold">projectType</span>: <span className="text-amber-700 dark:text-amber-300">"{project.descriptor.projectType}"</span></div>
+                  <div><span className="text-primary font-semibold">createdAt</span>: <span className="text-amber-700 dark:text-amber-300">"{project.descriptor.createdAt}"</span></div>
                 </div>
               ) : (
                 <div className="p-6 text-center rounded-xl bg-background/80 border border-border text-muted-foreground text-sm">
@@ -620,13 +620,13 @@ export const ProjectWorkspacePage: React.FC = () => {
               {project.descriptor ? (
                 <div className="p-4 rounded-xl bg-background/80 font-mono text-xs text-foreground border border-border space-y-1 overflow-x-auto shadow-inner">
                   <div className="text-muted-foreground/60"># OpenAutomate Project Descriptor</div>
-                  <div><span className="text-primary font-semibold">schemaVersion</span>: <span className="text-amber-300">"{project.descriptor.schemaVersion}"</span></div>
-                  <div><span className="text-primary font-semibold">name</span>: <span className="text-amber-300">"{project.descriptor.name}"</span></div>
+                  <div><span className="text-primary font-semibold">schemaVersion</span>: <span className="text-amber-700 dark:text-amber-300">"{project.descriptor.schemaVersion}"</span></div>
+                  <div><span className="text-primary font-semibold">name</span>: <span className="text-amber-700 dark:text-amber-300">"{project.descriptor.name}"</span></div>
                   {project.descriptor.description && (
-                    <div><span className="text-primary font-semibold">description</span>: <span className="text-amber-300">"{project.descriptor.description}"</span></div>
+                    <div><span className="text-primary font-semibold">description</span>: <span className="text-amber-700 dark:text-amber-300">"{project.descriptor.description}"</span></div>
                   )}
-                  <div><span className="text-primary font-semibold">projectType</span>: <span className="text-amber-300">"{project.descriptor.projectType}"</span></div>
-                  <div><span className="text-primary font-semibold">createdAt</span>: <span className="text-amber-300">"{project.descriptor.createdAt}"</span></div>
+                  <div><span className="text-primary font-semibold">projectType</span>: <span className="text-amber-700 dark:text-amber-300">"{project.descriptor.projectType}"</span></div>
+                  <div><span className="text-primary font-semibold">createdAt</span>: <span className="text-amber-700 dark:text-amber-300">"{project.descriptor.createdAt}"</span></div>
                 </div>
               ) : (
                 <div className="p-6 text-center rounded-xl bg-background/80 border border-border text-muted-foreground text-sm">

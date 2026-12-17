@@ -108,7 +108,7 @@ export const TestNodeTreeEditor: React.FC<TestNodeTreeEditorProps> = ({
   return (
     <div className="space-y-3">
       {nodes.length === 0 ? (
-        <div className="p-4 text-center rounded-xl bg-slate-900/40 border border-slate-700/50 border-dashed text-xs text-slate-400">
+        <div className="p-4 text-center rounded-xl bg-card/85 border border-border border-dashed text-xs text-muted-foreground">
           No steps in this {parentCondId ? 'branch' : 'test case'} yet.
         </div>
       ) : (
@@ -441,7 +441,7 @@ export const TestNodeTreeEditor: React.FC<TestNodeTreeEditorProps> = ({
             <button
               type="button"
               onClick={() => onAddTryCatchNode(parentCondId, branchKey)}
-              className="inline-flex items-center gap-1 px-2.5 py-1 bg-violet-600/80 hover:bg-violet-500 text-white rounded-lg text-xs font-semibold transition-colors"
+              className="inline-flex items-center gap-1 px-2.5 py-1 bg-violet-600/80 hover:bg-violet-500 text-foreground rounded-lg text-xs font-semibold transition-colors"
             >
               <ShieldAlert className="w-3.5 h-3.5" />
               <span>Add Try/Catch</span>
@@ -451,7 +451,7 @@ export const TestNodeTreeEditor: React.FC<TestNodeTreeEditorProps> = ({
             <button
               type="button"
               onClick={() => onAddLoopNode(parentCondId, branchKey)}
-              className="inline-flex items-center gap-1 px-2.5 py-1 bg-lime-600/80 hover:bg-lime-500 text-white rounded-lg text-xs font-semibold transition-colors"
+              className="inline-flex items-center gap-1 px-2.5 py-1 bg-lime-600/80 hover:bg-lime-500 text-foreground rounded-lg text-xs font-semibold transition-colors"
             >
               <Repeat className="w-3.5 h-3.5" />
               <span>Add Loop</span>
@@ -472,7 +472,7 @@ export const TestNodeTreeEditor: React.FC<TestNodeTreeEditorProps> = ({
               <button
                 type="button"
                 onClick={() => onAddLoopControlNode(parentCondId, branchKey, 'BREAK')}
-                className="inline-flex items-center gap-1 px-2.5 py-1 bg-fuchsia-600/80 hover:bg-fuchsia-500 text-white rounded-lg text-xs font-semibold transition-colors"
+                className="inline-flex items-center gap-1 px-2.5 py-1 bg-fuchsia-600/80 hover:bg-fuchsia-500 text-foreground rounded-lg text-xs font-semibold transition-colors"
               >
                 <OctagonX className="w-3.5 h-3.5" />
                 <span>Add Break</span>
@@ -480,7 +480,7 @@ export const TestNodeTreeEditor: React.FC<TestNodeTreeEditorProps> = ({
               <button
                 type="button"
                 onClick={() => onAddLoopControlNode(parentCondId, branchKey, 'CONTINUE')}
-                className="inline-flex items-center gap-1 px-2.5 py-1 bg-pink-600/80 hover:bg-pink-500 text-white rounded-lg text-xs font-semibold transition-colors"
+                className="inline-flex items-center gap-1 px-2.5 py-1 bg-pink-600/80 hover:bg-pink-500 text-foreground rounded-lg text-xs font-semibold transition-colors"
               >
                 <CornerDownRight className="w-3.5 h-3.5" />
                 <span>Add Continue</span>

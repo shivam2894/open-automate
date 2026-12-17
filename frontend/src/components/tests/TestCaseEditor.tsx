@@ -1022,9 +1022,9 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
   if (isLoading) {
     return (
       <div className="p-8 space-y-4 animate-pulse">
-        <div className="h-6 bg-slate-800 rounded w-48" />
-        <div className="h-28 bg-slate-800 rounded-xl" />
-        <div className="h-64 bg-slate-800 rounded-xl" />
+        <div className="h-6 bg-surface-raised rounded w-48" />
+        <div className="h-28 bg-surface-raised rounded-xl" />
+        <div className="h-64 bg-surface-raised rounded-xl" />
       </div>
     );
   }
@@ -1032,18 +1032,18 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
   return (
     <div className="space-y-6 animate-fadeIn">
       {/* Top Header / Actions Bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-700/80">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-border">
         <div className="flex items-center gap-3">
           <button
             onClick={handleBackClick}
-            className="p-2 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
+            className="p-2 rounded-lg text-muted-foreground hover:text-foreground hover:bg-surface-raised transition-colors"
             title="Back to test cases"
           >
             <ArrowLeft className="w-5 h-5" />
           </button>
           <div>
             <div className="flex items-center gap-2">
-              <h2 className="text-xl font-bold text-white tracking-tight">
+              <h2 className="text-xl font-bold text-foreground tracking-tight">
                 {isEditing ? 'Edit Test Case' : 'New Test Case'}
               </h2>
               {isDirty && (
@@ -1052,7 +1052,7 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                 </span>
               )}
             </div>
-            <p className="text-xs text-slate-400 mt-0.5">
+            <p className="text-xs text-muted-foreground mt-0.5">
               Sequence prioritized steps, actions, and assertions with Object Repository elements.
             </p>
           </div>
@@ -1063,7 +1063,7 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
             type="button"
             onClick={handleValidate}
             disabled={isValidating || isSubmitting}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-lg text-xs font-semibold transition-colors border border-slate-700 disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-surface-raised hover:bg-surface-raised text-foreground rounded-lg text-xs font-semibold transition-colors border border-border disabled:opacity-50"
           >
             {isValidating ? (
               <span className="w-3.5 h-3.5 border-2 border-white/20 border-t-white rounded-full animate-spin" />
@@ -1092,11 +1092,11 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
               <button
                 type="button"
                 onClick={() => setIsSettingsOpen(true)}
-                className="inline-flex items-center gap-1.5 px-2.5 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-lg text-xs font-semibold transition-colors border border-slate-700 shadow-sm"
+                className="inline-flex items-center gap-1.5 px-2.5 py-2 bg-surface-raised hover:bg-surface-raised text-foreground/85 rounded-lg text-xs font-semibold transition-colors border border-border shadow-sm"
                 title="Configure Execution & Evidence Settings"
                 aria-label="Execution Settings"
               >
-                <Settings className="w-3.5 h-3.5 text-slate-400" />
+                <Settings className="w-3.5 h-3.5 text-muted-foreground" />
                 <span className="text-[10px] font-mono px-1 py-0.2 rounded bg-indigo-950 text-indigo-300 border border-indigo-700/60">
                   {executionSettings.traceRecordingMode}
                 </span>
@@ -1124,7 +1124,7 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
           </div>
           <button
             onClick={() => setErrorMessage(null)}
-            className="text-red-400 hover:text-white"
+            className="text-red-400 hover:text-foreground"
           >
             Dismiss
           </button>
@@ -1139,7 +1139,7 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
           </div>
           <button
             onClick={() => setSuccessMessage(null)}
-            className="text-emerald-400 hover:text-white"
+            className="text-emerald-400 hover:text-foreground"
           >
             Dismiss
           </button>
@@ -1157,12 +1157,12 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
       )}
 
       {/* Test Case Metadata Section */}
-      <div className="p-5 rounded-2xl bg-slate-800/80 border border-slate-700/80 shadow-sm space-y-4">
+      <div className="p-5 rounded-2xl bg-surface-raised/80 border border-border shadow-sm space-y-4">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
             <label
               htmlFor="testCaseName"
-              className="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1.5"
+              className="block text-xs font-semibold text-foreground/85 uppercase tracking-wider mb-1.5"
             >
               Test Case Name <span className="text-red-400">*</span>
             </label>
@@ -1175,18 +1175,18 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                 setIsDirty(true);
               }}
               placeholder="e.g. Verify_Successful_Login"
-              className="w-full px-3.5 py-2 bg-slate-900 border border-slate-700 rounded-lg text-sm text-white placeholder-slate-500 focus:outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500/20 transition-colors"
+              className="w-full px-3.5 py-2 bg-card border border-border rounded-lg text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500/20 transition-colors"
             />
           </div>
 
           <div>
             <label
               htmlFor="testCaseTags"
-              className="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1.5 flex items-center gap-1.5"
+              className="block text-xs font-semibold text-foreground/85 uppercase tracking-wider mb-1.5 flex items-center gap-1.5"
             >
-              <Tag className="w-3.5 h-3.5 text-slate-400" />
+              <Tag className="w-3.5 h-3.5 text-muted-foreground" />
               <span>Tags</span>
-              <span className="text-slate-500 font-normal lowercase">(comma-separated)</span>
+              <span className="text-muted-foreground font-normal lowercase">(comma-separated)</span>
             </label>
             <input
               id="testCaseTags"
@@ -1197,7 +1197,7 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                 setIsDirty(true);
               }}
               placeholder="e.g. smoke, auth, regression"
-              className="w-full px-3.5 py-2 bg-slate-900 border border-slate-700 rounded-lg text-sm text-white placeholder-slate-500 focus:outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500/20 transition-colors"
+              className="w-full px-3.5 py-2 bg-card border border-border rounded-lg text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500/20 transition-colors"
             />
           </div>
         </div>
@@ -1205,9 +1205,9 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
         <div>
           <label
             htmlFor="testCaseDescription"
-            className="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1.5"
+            className="block text-xs font-semibold text-foreground/85 uppercase tracking-wider mb-1.5"
           >
-            Description <span className="text-slate-500 font-normal lowercase">(optional)</span>
+            Description <span className="text-muted-foreground font-normal lowercase">(optional)</span>
           </label>
           <input
             id="testCaseDescription"
@@ -1218,50 +1218,50 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
               setIsDirty(true);
             }}
             placeholder="e.g. Verifies valid user authentication flow and welcome redirection"
-            className="w-full px-3.5 py-2 bg-slate-900 border border-slate-700 rounded-lg text-sm text-white placeholder-slate-500 focus:outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500/20 transition-colors"
+            className="w-full px-3.5 py-2 bg-card border border-border rounded-lg text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500/20 transition-colors"
           />
         </div>
       </div>
 
       {/* Data Provider Configuration Panel */}
-      <div className="bg-slate-800/80 rounded-2xl border border-slate-700/80 p-5 shadow-lg space-y-4">
+      <div className="bg-surface-raised/80 rounded-2xl border border-border p-5 shadow-lg space-y-4">
         <div className="flex items-center justify-between cursor-pointer" onClick={() => setIsDataProviderExpanded(!isDataProviderExpanded)}>
           <div className="flex items-center gap-3">
-            <div className={`p-2 rounded-xl ${dataProvider?.datasetId ? 'bg-purple-500/10 text-purple-400 border border-purple-500/20' : 'bg-slate-700/60 text-slate-400'}`}>
+            <div className={`p-2 rounded-xl ${dataProvider?.datasetId ? 'bg-purple-500/10 text-purple-400 border border-purple-500/20' : 'bg-surface-raised text-muted-foreground'}`}>
               <Database className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="text-sm font-bold text-white flex items-center gap-2">
+              <h3 className="text-sm font-bold text-foreground flex items-center gap-2">
                 <span>Data-Driven Testing (Data Provider)</span>
                 {dataProvider?.datasetId ? (
                   <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-purple-500/20 text-purple-300 border border-purple-500/30">
                     Active Dataset
                   </span>
                 ) : (
-                  <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-700 text-slate-400">
+                  <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-surface-raised text-muted-foreground">
                     Disabled
                   </span>
                 )}
               </h3>
-              <p className="text-xs text-slate-400">
+              <p className="text-xs text-muted-foreground">
                 Execute this test case across multiple dataset rows with parameter substitution.
               </p>
             </div>
           </div>
           <button
             type="button"
-            className="text-xs font-semibold text-slate-400 hover:text-white px-2.5 py-1 rounded-lg bg-slate-700/50 hover:bg-slate-700 transition-colors"
+            className="text-xs font-semibold text-muted-foreground hover:text-foreground px-2.5 py-1 rounded-lg bg-surface-raised hover:bg-surface-raised transition-colors"
           >
             {isDataProviderExpanded ? 'Collapse' : 'Configure'}
           </button>
         </div>
 
         {isDataProviderExpanded && (
-          <div className="pt-4 border-t border-slate-700/60 space-y-4">
+          <div className="pt-4 border-t border-border space-y-4">
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               {/* Dataset Selector */}
               <div>
-                <label className="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1.5">
+                <label className="block text-xs font-semibold text-foreground/85 uppercase tracking-wider mb-1.5">
                   Dataset Source
                 </label>
                 <select
@@ -1280,7 +1280,7 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                     }
                     setIsDirty(true);
                   }}
-                  className="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-lg text-xs text-white focus:outline-none focus:border-brand-500"
+                  className="w-full px-3 py-2 bg-card border border-border rounded-lg text-xs text-foreground focus:outline-none focus:border-brand-500"
                 >
                   <option value="">{isLoadingDatasets ? 'Loading datasets...' : 'None (Single static execution)'}</option>
                   {availableDatasets.map((ds) => (
@@ -1294,7 +1294,7 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
               {/* Saved Mapping Profile Selector */}
               {dataProvider?.datasetId && datasetMappings.length > 0 && (
                 <div>
-                  <label className="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1.5">
+                  <label className="block text-xs font-semibold text-foreground/85 uppercase tracking-wider mb-1.5">
                     Saved Mapping Profile
                   </label>
                   <select
@@ -1314,7 +1314,7 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                         setIsDirty(true);
                       }
                     }}
-                    className="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-lg text-xs text-white focus:outline-none focus:border-brand-500"
+                    className="w-full px-3 py-2 bg-card border border-border rounded-lg text-xs text-foreground focus:outline-none focus:border-brand-500"
                   >
                     <option value="">Apply saved profile...</option>
                     {datasetMappings.map((m) => (
@@ -1329,7 +1329,7 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
               {/* Failure Policy */}
               {dataProvider?.datasetId && (
                 <div>
-                  <label className="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1.5">
+                  <label className="block text-xs font-semibold text-foreground/85 uppercase tracking-wider mb-1.5">
                     Iteration Failure Policy
                   </label>
                   <select
@@ -1341,7 +1341,7 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                       } : null);
                       setIsDirty(true);
                     }}
-                    className="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-lg text-xs text-white focus:outline-none focus:border-brand-500"
+                    className="w-full px-3 py-2 bg-card border border-border rounded-lg text-xs text-foreground focus:outline-none focus:border-brand-500"
                   >
                     <option value="CONTINUE_ON_FAILURE">Continue on Failure (Run all iterations)</option>
                     <option value="STOP_ON_FAILURE">Stop on Failure (Abort remaining iterations)</option>
@@ -1352,8 +1352,8 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
               {/* Max Iterations */}
               {dataProvider?.datasetId && (
                 <div>
-                  <label className="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1.5">
-                    Max Iterations <span className="text-slate-500 font-normal lowercase">(optional limit)</span>
+                  <label className="block text-xs font-semibold text-foreground/85 uppercase tracking-wider mb-1.5">
+                    Max Iterations <span className="text-muted-foreground font-normal lowercase">(optional limit)</span>
                   </label>
                   <input
                     type="number"
@@ -1365,7 +1365,7 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                       setIsDirty(true);
                     }}
                     placeholder="All rows"
-                    className="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-lg text-xs text-white placeholder-slate-500 focus:outline-none focus:border-brand-500"
+                    className="w-full px-3 py-2 bg-card border border-border rounded-lg text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-brand-500"
                   />
                 </div>
               )}
@@ -1376,10 +1376,10 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
               <div className="space-y-3 pt-2">
                 <div className="flex items-center justify-between">
                   <div>
-                    <h4 className="text-xs font-bold text-slate-300 uppercase tracking-wider">
+                    <h4 className="text-xs font-bold text-foreground/85 uppercase tracking-wider">
                       Parameter Mappings (Step Variables &rarr; Dataset Columns)
                     </h4>
-                    <p className="text-[11px] text-slate-400">
+                    <p className="text-[11px] text-muted-foreground">
                       Map variables referenced in steps (e.g. <code className="text-indigo-300">&#36;&#123;username&#125;</code>) to dataset column headers.
                     </p>
                   </div>
@@ -1397,7 +1397,7 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                     <button
                       type="button"
                       onClick={handleAddOverride}
-                      className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-slate-700 hover:bg-slate-600 text-slate-200 rounded-lg text-xs font-semibold transition-colors"
+                      className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-surface-raised hover:bg-slate-600 text-foreground rounded-lg text-xs font-semibold transition-colors"
                     >
                       <Plus className="w-3.5 h-3.5" />
                       <span>Add Mapping</span>
@@ -1407,36 +1407,36 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
 
                 {/* Overrides Table */}
                 {Object.entries(dataProvider.mappingOverrides || {}).length > 0 ? (
-                  <div className="rounded-xl border border-slate-700/60 overflow-hidden bg-slate-900/60">
+                  <div className="rounded-xl border border-border overflow-hidden bg-card/85">
                     <table className="w-full text-xs text-left">
-                      <thead className="bg-slate-800/80 text-slate-400 text-[10px] uppercase font-semibold border-b border-slate-700/60">
+                      <thead className="bg-surface-raised/80 text-muted-foreground text-[10px] uppercase font-semibold border-b border-border">
                         <tr>
                           <th className="px-3 py-2">Test Step Variable</th>
                           <th className="px-3 py-2">Dataset Column Header</th>
                           <th className="px-3 py-2 w-12 text-center">Action</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-slate-800">
+                      <tbody className="divide-y divide-border">
                         {Object.entries(dataProvider.mappingOverrides || {}).map(([varKey, colVal]) => (
                           <tr key={varKey}>
                             <td className="px-3 py-1.5">
                               <div className="flex items-center gap-1">
-                                <span className="text-slate-500 font-mono text-xs">&#36;&#123;</span>
+                                <span className="text-muted-foreground font-mono text-xs">&#36;&#123;</span>
                                 <input
                                   type="text"
                                   value={varKey}
                                   onChange={(e) => handleUpdateOverride(varKey, e.target.value, colVal)}
                                   placeholder="variable_name"
-                                  className="px-2 py-1 bg-slate-950 border border-slate-700 rounded text-xs font-mono text-indigo-300 focus:outline-none focus:border-brand-500"
+                                  className="px-2 py-1 bg-surface border border-border rounded text-xs font-mono text-indigo-300 focus:outline-none focus:border-brand-500"
                                 />
-                                <span className="text-slate-500 font-mono text-xs">&#125;</span>
+                                <span className="text-muted-foreground font-mono text-xs">&#125;</span>
                               </div>
                             </td>
                             <td className="px-3 py-1.5">
                               <select
                                 value={colVal}
                                 onChange={(e) => handleUpdateOverride(varKey, varKey, e.target.value)}
-                                className="px-2 py-1 bg-slate-950 border border-slate-700 rounded text-xs font-mono text-emerald-300 focus:outline-none focus:border-brand-500"
+                                className="px-2 py-1 bg-surface border border-border rounded text-xs font-mono text-emerald-300 focus:outline-none focus:border-brand-500"
                               >
                                 <option value="">Select column...</option>
                                 {datasetPreviewGrid?.columns.map((colName) => (
@@ -1450,7 +1450,7 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                               <button
                                 type="button"
                                 onClick={() => handleRemoveOverride(varKey)}
-                                className="p-1 text-slate-400 hover:text-red-400 rounded transition-colors"
+                                className="p-1 text-muted-foreground hover:text-red-400 rounded transition-colors"
                                 title="Remove mapping"
                               >
                                 <Trash2 className="w-3.5 h-3.5" />
@@ -1462,50 +1462,50 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                     </table>
                   </div>
                 ) : (
-                  <p className="text-xs text-slate-500 italic py-1">
+                  <p className="text-xs text-muted-foreground italic py-1">
                     No custom overrides configured. Variables matching dataset column names directly will be automatically interpolated.
                   </p>
                 )}
 
                 {/* 5-Row Interactive Preview Grid */}
                 {isLoadingPreview ? (
-                  <div className="mt-4 pt-3 border-t border-slate-800 text-center py-4 text-xs text-slate-400">
+                  <div className="mt-4 pt-3 border-t border-border text-center py-4 text-xs text-muted-foreground">
                     Loading dataset preview...
                   </div>
                 ) : datasetPreviewGrid && (
-                  <div className="mt-4 pt-3 border-t border-slate-800 space-y-2">
+                  <div className="mt-4 pt-3 border-t border-border space-y-2">
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-2">
                         <Table className="w-4 h-4 text-purple-400" />
-                        <span className="text-xs font-bold text-slate-300">
+                        <span className="text-xs font-bold text-foreground/85">
                           Dataset Preview (First {Math.min(5, datasetPreviewGrid.rows.length)} of {datasetPreviewGrid.totalRows} rows)
                         </span>
                       </div>
-                      <span className="text-[11px] text-slate-500">
+                      <span className="text-[11px] text-muted-foreground">
                         {datasetPreviewGrid.columns.length} columns available
                       </span>
                     </div>
 
-                    <div className="rounded-xl border border-slate-700/60 overflow-x-auto bg-slate-900/60 max-h-48">
+                    <div className="rounded-xl border border-border overflow-x-auto bg-card/85 max-h-48">
                       <table className="w-full text-xs text-left">
-                        <thead className="bg-slate-800 text-slate-400 text-[10px] uppercase font-semibold border-b border-slate-700/60">
+                        <thead className="bg-surface-raised text-muted-foreground text-[10px] uppercase font-semibold border-b border-border">
                           <tr>
-                            <th className="px-3 py-1.5 w-10 text-center font-mono text-slate-500">#</th>
+                            <th className="px-3 py-1.5 w-10 text-center font-mono text-muted-foreground">#</th>
                             {datasetPreviewGrid.columns.map((colName) => (
-                              <th key={colName} className="px-3 py-1.5 font-mono text-slate-300">
+                              <th key={colName} className="px-3 py-1.5 font-mono text-foreground/85">
                                 {colName}
                               </th>
                             ))}
                           </tr>
                         </thead>
-                        <tbody className="divide-y divide-slate-800">
+                        <tbody className="divide-y divide-border">
                           {datasetPreviewGrid.rows.slice(0, 5).map((row, rIdx) => (
-                            <tr key={rIdx} className="hover:bg-slate-800/40">
-                              <td className="px-3 py-1.5 text-center font-mono text-[10px] text-slate-500">
+                            <tr key={rIdx} className="hover:bg-surface-raised/80">
+                              <td className="px-3 py-1.5 text-center font-mono text-[10px] text-muted-foreground">
                                 {rIdx + 1}
                               </td>
                               {datasetPreviewGrid.columns.map((colName) => (
-                                <td key={colName} className="px-3 py-1.5 font-mono text-[11px] text-slate-300 truncate max-w-xs">
+                                <td key={colName} className="px-3 py-1.5 font-mono text-[11px] text-foreground/85 truncate max-w-xs">
                                   {String(row[colName] ?? '')}
                                 </td>
                               ))}
@@ -1526,13 +1526,13 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
       <div className="space-y-4">
         <div className="flex items-center justify-between pb-2">
           <div>
-            <h3 className="text-base font-bold text-white flex items-center gap-2">
+            <h3 className="text-base font-bold text-foreground flex items-center gap-2">
               <span>Test Steps</span>
               <span className="px-2 py-0.5 rounded-full text-xs font-mono font-semibold bg-brand-500/10 text-brand-300 border border-brand-500/20">
                 {collectNodePaths(nodes).length}
               </span>
             </h3>
-            <p className="text-xs text-slate-400">
+            <p className="text-xs text-muted-foreground">
               Steps execute sequentially from top to bottom.
             </p>
           </div>
@@ -1581,7 +1581,7 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
             <button
               type="button"
               onClick={() => handleAddTryCatchNode(null, null)}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-violet-600 hover:bg-violet-500 text-white rounded-lg text-xs font-semibold transition-colors shadow-sm"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-violet-600 hover:bg-violet-500 text-foreground rounded-lg text-xs font-semibold transition-colors shadow-sm"
             >
               <ShieldAlert className="w-3.5 h-3.5" />
               <span>Add Try/Catch</span>
@@ -1589,7 +1589,7 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
             <button
               type="button"
               onClick={() => handleAddLoopNode(null, null)}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-lime-600 hover:bg-lime-500 text-white rounded-lg text-xs font-semibold transition-colors shadow-sm"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-lime-600 hover:bg-lime-500 text-foreground rounded-lg text-xs font-semibold transition-colors shadow-sm"
             >
               <Repeat className="w-3.5 h-3.5" />
               <span>Add Loop</span>
@@ -1606,10 +1606,10 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
         </div>
 
         {nodes.length === 0 ? (
-          <div className="p-8 text-center rounded-2xl bg-slate-800/40 border border-slate-700/60 border-dashed">
+          <div className="p-8 text-center rounded-2xl bg-surface-raised/80 border border-border border-dashed">
             <Target className="w-8 h-8 text-slate-600 mx-auto mb-2" />
-            <h4 className="text-sm font-semibold text-white">No Steps Added Yet</h4>
-            <p className="text-xs text-slate-400 mt-1 max-w-sm mx-auto">
+            <h4 className="text-sm font-semibold text-foreground">No Steps Added Yet</h4>
+            <p className="text-xs text-muted-foreground mt-1 max-w-sm mx-auto">
               Add your first test step to navigate to a page, click an element, input text, or verify expectations.
             </p>
             <div className="mt-4 flex items-center justify-center gap-2">
@@ -1702,13 +1702,13 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                       ? 'bg-red-950/20 border-red-500/80 shadow-[0_0_15px_rgba(239,68,68,0.15)]'
                       : stepWarnings.length > 0
                       ? 'bg-amber-950/20 border-amber-500/80'
-                      : 'bg-slate-800/80 border-slate-700/80 hover:border-slate-600'
+                      : 'bg-surface-raised/80 border-border hover:border-border'
                   }`}
                 >
                   {/* Step Header */}
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-700/60">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-border">
                     <div className="flex items-center gap-3">
-                      <span className="w-6 h-6 rounded-full bg-slate-900 border border-slate-700 flex items-center justify-center text-xs font-bold font-mono text-brand-400">
+                      <span className="w-6 h-6 rounded-full bg-card border border-border flex items-center justify-center text-xs font-bold font-mono text-brand-400">
                         {idx + 1}
                       </span>
                       <input
@@ -1716,7 +1716,7 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                         value={step.name || ''}
                         onChange={(e) => handleUpdateStep(idx, { name: e.target.value })}
                         placeholder={`Step ${idx + 1} Description...`}
-                        className="px-2.5 py-1 bg-slate-900/60 border border-slate-700/60 rounded-md text-xs text-white placeholder-slate-500 focus:outline-none focus:border-brand-500 font-medium sm:w-64"
+                        className="px-2.5 py-1 bg-card/85 border border-border rounded-md text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-brand-500 font-medium sm:w-64"
                       />
                       {stepErrors.length > 0 && (
                         <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold bg-red-500/20 text-red-300 border border-red-500/30 flex-shrink-0">
@@ -1739,7 +1739,7 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                               bKey === '__ROOT__' ? null : bKey
                             );
                           }}
-                          className="px-2 py-1 bg-slate-900 border border-slate-700 rounded text-[11px] text-slate-300 focus:outline-none focus:border-brand-500 max-w-[170px]"
+                          className="px-2 py-1 bg-card border border-border rounded text-[11px] text-foreground/85 focus:outline-none focus:border-brand-500 max-w-[170px]"
                           title="Move step to another container"
                         >
                           {moveOptions.map((opt) => {
@@ -1756,7 +1756,7 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                         type="button"
                         onClick={() => handleReorderNode(meta.parentCondId, meta.branchKey, idx, 'up')}
                         disabled={idx === 0}
-                        className="p-1 rounded text-slate-400 hover:text-white hover:bg-slate-700/60 disabled:opacity-20 transition-colors"
+                        className="p-1 rounded text-muted-foreground hover:text-foreground hover:bg-surface-raised disabled:opacity-20 transition-colors"
                         title="Move step up"
                       >
                         <ChevronUp className="w-4 h-4" />
@@ -1765,7 +1765,7 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                         type="button"
                         onClick={() => handleReorderNode(meta.parentCondId, meta.branchKey, idx, 'down')}
                         disabled={idx === meta.siblingCount - 1}
-                        className="p-1 rounded text-slate-400 hover:text-white hover:bg-slate-700/60 disabled:opacity-20 transition-colors"
+                        className="p-1 rounded text-muted-foreground hover:text-foreground hover:bg-surface-raised disabled:opacity-20 transition-colors"
                         title="Move step down"
                       >
                         <ChevronDown className="w-4 h-4" />
@@ -1773,7 +1773,7 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                       <button
                         type="button"
                         onClick={() => handleDeleteNodeById(step.id)}
-                        className="p-1 rounded text-slate-400 hover:text-red-400 hover:bg-red-500/10 transition-colors ml-1"
+                        className="p-1 rounded text-muted-foreground hover:text-red-400 hover:bg-red-500/10 transition-colors ml-1"
                         title="Delete step"
                       >
                         <Trash2 className="w-4 h-4" />
@@ -1785,13 +1785,13 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                   <div className="pt-3 grid grid-cols-1 md:grid-cols-12 gap-3.5 items-start">
                     {/* Action Selector */}
                     <div className="md:col-span-4 space-y-1">
-                      <label className="block text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
+                      <label className="block text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">
                         Action
                       </label>
                       <select
                         value={step.action}
                         onChange={(e) => handleActionChange(idx, e.target.value as ActionType)}
-                        className="w-full px-3 py-1.5 bg-slate-900 border border-slate-700 rounded-lg text-xs font-semibold text-white focus:outline-none focus:border-brand-500"
+                        className="w-full px-3 py-1.5 bg-card border border-border rounded-lg text-xs font-semibold text-foreground focus:outline-none focus:border-brand-500"
                       >
                         <optgroup label="Navigation">
                           <option value="OPEN_URL">Open URL</option>
@@ -1882,7 +1882,7 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                           <option value="PAUSE_FOR_USER">Pause for User (Upload & Resume)</option>
                         </optgroup>
                       </select>
-                      <p className="text-[10px] text-slate-500 italic line-clamp-1">
+                      <p className="text-[10px] text-muted-foreground italic line-clamp-1">
                         {actionDef?.desc}
                       </p>
                     </div>
@@ -1890,7 +1890,7 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                     {/* Object Repository Selector (when required or optional) */}
                     {(actionDef?.requiresObject || step.action === 'PRESS_KEY' || step.action === 'SCROLL_PAGE' || step.action === 'HANDLE_DIALOG' || step.action === 'DOWNLOAD_FILE' || step.action === 'SWITCH_FRAME' || step.action === 'WAIT_FOR_NETWORK_RESPONSE') && (
                       <div className="md:col-span-4 space-y-1">
-                        <label className="block text-[11px] font-semibold text-slate-400 uppercase tracking-wider flex items-center justify-between">
+                        <label className="block text-[11px] font-semibold text-muted-foreground uppercase tracking-wider flex items-center justify-between">
                           <span>Target Web Object {actionDef?.requiresObject ? '' : '(Optional Trigger / Container)'}</span>
                           {isOrphanObject && (
                             <span className="text-[10px] font-bold text-red-400 bg-red-500/10 px-1.5 py-0.2 rounded border border-red-500/20">
@@ -1901,10 +1901,10 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                         <select
                           value={step.objectId || ''}
                           onChange={(e) => handleUpdateStep(idx, { objectId: e.target.value || undefined })}
-                          className={`w-full px-3 py-1.5 bg-slate-900 border rounded-lg text-xs font-medium text-white focus:outline-none ${
+                          className={`w-full px-3 py-1.5 bg-card border rounded-lg text-xs font-medium text-foreground focus:outline-none ${
                             isOrphanObject
                               ? 'border-red-500 focus:border-red-500'
-                              : 'border-slate-700 focus:border-brand-500'
+                              : 'border-border focus:border-brand-500'
                           }`}
                         >
                           <option value="">
@@ -1926,7 +1926,7 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
 
                         {selectedObject && (
                           <div className="space-y-1">
-                            <div className="flex items-center gap-1.5 text-[10px] text-slate-400 font-mono line-clamp-1">
+                            <div className="flex items-center gap-1.5 text-[10px] text-muted-foreground font-mono line-clamp-1">
                               {selectedObject.isIframeContainer && (
                                 <span className="px-1 rounded bg-purple-900/60 border border-purple-600 text-purple-300 font-bold">
                                   Container
@@ -1937,7 +1937,7 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                                   In-Frame
                                 </span>
                               )}
-                              <span className="px-1 rounded bg-slate-900 border border-slate-700 text-brand-300">
+                              <span className="px-1 rounded bg-card border border-border text-brand-300">
                                 {selectedObject.primaryStrategy}
                               </span>
                               <span className="truncate">{selectedObject.primaryValue}</span>
@@ -1961,8 +1961,8 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                       {step.action === 'OPEN_URL' && (
                         <>
                           <div className="flex items-center justify-between">
-                            <label className="block text-[11px] font-semibold text-slate-400 uppercase tracking-wider flex items-center gap-1">
-                              <Globe className="w-3 h-3 text-slate-500" />
+                            <label className="block text-[11px] font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-1">
+                              <Globe className="w-3 h-3 text-muted-foreground" />
                               <span>Target URL</span>
                             </label>
                             <span className="text-[10px] text-purple-400 font-mono">Supports {'${var}'} or {'{var}'}</span>
@@ -1976,7 +1976,7 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                               })
                             }
                             placeholder="https://example.com/login or ${url}"
-                            className="w-full px-3 py-1.5 bg-slate-900 border border-slate-700 rounded-lg text-xs font-mono text-white placeholder-slate-600 focus:outline-none focus:border-brand-500"
+                            className="w-full px-3 py-1.5 bg-card border border-border rounded-lg text-xs font-mono text-foreground placeholder-slate-600 focus:outline-none focus:border-brand-500"
                           />
                         </>
                       )}
@@ -1984,8 +1984,8 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                       {step.action === 'SET_TEXT' && (
                         <div className="space-y-2">
                           <div className="flex items-center justify-between">
-                            <label className="block text-[11px] font-semibold text-slate-400 uppercase tracking-wider flex items-center gap-1">
-                              <Type className="w-3 h-3 text-slate-500" />
+                            <label className="block text-[11px] font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-1">
+                              <Type className="w-3 h-3 text-muted-foreground" />
                               <span>Input Text</span>
                             </label>
                             <span className="text-[10px] text-purple-400 font-mono">Supports {'${var}'} or {'{var}'}</span>
@@ -1999,10 +1999,10 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                               })
                             }
                             placeholder="e.g. test_user@example.com"
-                            className="w-full px-3 py-1.5 bg-slate-900 border border-slate-700 rounded-lg text-xs text-white placeholder-slate-600 focus:outline-none focus:border-brand-500"
+                            className="w-full px-3 py-1.5 bg-card border border-border rounded-lg text-xs text-foreground placeholder-slate-600 focus:outline-none focus:border-brand-500"
                           />
                           <div className="flex items-center gap-4 pt-0.5">
-                            <label className="flex items-center gap-1.5 text-xs text-slate-300 cursor-pointer">
+                            <label className="flex items-center gap-1.5 text-xs text-foreground/85 cursor-pointer">
                               <input
                                 type="checkbox"
                                 checked={Boolean(step.parameters?.append)}
@@ -2011,11 +2011,11 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                                     parameters: { ...step.parameters, append: e.target.checked },
                                   })
                                 }
-                                className="rounded border-slate-700 bg-slate-900 text-brand-500 focus:ring-0"
+                                className="rounded border-border bg-card text-brand-500 focus:ring-0"
                               />
                               <span>Append</span>
                             </label>
-                            <div className="flex items-center gap-1.5 text-xs text-slate-300">
+                            <div className="flex items-center gap-1.5 text-xs text-foreground/85">
                               <span>Delay:</span>
                               <input
                                 type="number"
@@ -2030,9 +2030,9 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                                     },
                                   })
                                 }
-                                className="w-14 px-1.5 py-0.5 bg-slate-900 border border-slate-700 rounded text-xs text-white text-center focus:outline-none focus:border-brand-500"
+                                className="w-14 px-1.5 py-0.5 bg-card border border-border rounded text-xs text-foreground text-center focus:outline-none focus:border-brand-500"
                               />
-                              <span className="text-slate-500 text-[10px]">ms</span>
+                              <span className="text-muted-foreground text-[10px]">ms</span>
                             </div>
                           </div>
                         </div>
@@ -2040,12 +2040,12 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
 
                       {step.action === 'SELECT_OPTION' && (
                         <div className="space-y-2">
-                          <label className="block text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
+                          <label className="block text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">
                             Selection Strategy
                           </label>
                           <div className="grid grid-cols-2 gap-2">
                             <div>
-                              <span className="text-[10px] text-slate-400">By Value:</span>
+                              <span className="text-[10px] text-muted-foreground">By Value:</span>
                               <input
                                 type="text"
                                 value={step.parameters?.optionValue ?? ''}
@@ -2055,11 +2055,11 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                                   })
                                 }
                                 placeholder="e.g. US"
-                                className="w-full px-2.5 py-1 bg-slate-900 border border-slate-700 rounded text-xs text-white placeholder-slate-600 focus:outline-none focus:border-brand-500"
+                                className="w-full px-2.5 py-1 bg-card border border-border rounded text-xs text-foreground placeholder-slate-600 focus:outline-none focus:border-brand-500"
                               />
                             </div>
                             <div>
-                              <span className="text-[10px] text-slate-400">By Label:</span>
+                              <span className="text-[10px] text-muted-foreground">By Label:</span>
                               <input
                                 type="text"
                                 value={step.parameters?.optionLabel ?? ''}
@@ -2069,13 +2069,13 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                                   })
                                 }
                                 placeholder="e.g. United States"
-                                className="w-full px-2.5 py-1 bg-slate-900 border border-slate-700 rounded text-xs text-white placeholder-slate-600 focus:outline-none focus:border-brand-500"
+                                className="w-full px-2.5 py-1 bg-card border border-border rounded text-xs text-foreground placeholder-slate-600 focus:outline-none focus:border-brand-500"
                               />
                             </div>
                           </div>
                           <div className="grid grid-cols-2 gap-2">
                             <div>
-                              <span className="text-[10px] text-slate-400">By Index (0-based):</span>
+                              <span className="text-[10px] text-muted-foreground">By Index (0-based):</span>
                               <input
                                 type="number"
                                 min="0"
@@ -2089,11 +2089,11 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                                   })
                                 }
                                 placeholder="e.g. 1"
-                                className="w-full px-2.5 py-1 bg-slate-900 border border-slate-700 rounded text-xs text-white placeholder-slate-600 focus:outline-none focus:border-brand-500"
+                                className="w-full px-2.5 py-1 bg-card border border-border rounded text-xs text-foreground placeholder-slate-600 focus:outline-none focus:border-brand-500"
                               />
                             </div>
                             <div>
-                              <span className="text-[10px] text-slate-400">Multi-select Values (comma-separated):</span>
+                              <span className="text-[10px] text-muted-foreground">Multi-select Values (comma-separated):</span>
                               <input
                                 type="text"
                                 value={Array.isArray(step.parameters?.optionValues) ? step.parameters.optionValues.join(', ') : ''}
@@ -2109,7 +2109,7 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                                   });
                                 }}
                                 placeholder="e.g. java, python"
-                                className="w-full px-2.5 py-1 bg-slate-900 border border-slate-700 rounded text-xs text-white placeholder-slate-600 focus:outline-none focus:border-brand-500"
+                                className="w-full px-2.5 py-1 bg-card border border-border rounded text-xs text-foreground placeholder-slate-600 focus:outline-none focus:border-brand-500"
                               />
                             </div>
                           </div>
@@ -2119,7 +2119,7 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                       {step.action === 'SELECT_CUSTOM_OPTION' && (
                         <div className="space-y-2">
                           <div>
-                            <label className="block text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-1">
+                            <label className="block text-[11px] font-semibold text-muted-foreground uppercase tracking-wider mb-1">
                               Trigger Object <span className="text-red-400">*</span>
                             </label>
                             <select
@@ -2129,7 +2129,7 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                                   parameters: { ...step.parameters, triggerObjectId: e.target.value },
                                 })
                               }
-                              className="w-full px-2.5 py-1.5 bg-slate-900 border border-slate-700 rounded text-xs text-white focus:outline-none focus:border-brand-500"
+                              className="w-full px-2.5 py-1.5 bg-card border border-border rounded text-xs text-foreground focus:outline-none focus:border-brand-500"
                             >
                               <option value="">-- Select Dropdown Trigger --</option>
                               {availableObjects.map((obj) => (
@@ -2141,7 +2141,7 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                           </div>
                           <div className="grid grid-cols-2 gap-2">
                             <div>
-                              <span className="text-[10px] text-slate-400">Option Object (Preferred):</span>
+                              <span className="text-[10px] text-muted-foreground">Option Object (Preferred):</span>
                               <select
                                 value={step.parameters?.optionObjectId || ''}
                                 onChange={(e) =>
@@ -2153,7 +2153,7 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                                     },
                                   })
                                 }
-                                className="w-full px-2 py-1 bg-slate-900 border border-slate-700 rounded text-xs text-white focus:outline-none focus:border-brand-500"
+                                className="w-full px-2 py-1 bg-card border border-border rounded text-xs text-foreground focus:outline-none focus:border-brand-500"
                               >
                                 <option value="">-- None / Use Text --</option>
                                 {availableObjects.map((obj) => (
@@ -2164,7 +2164,7 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                               </select>
                             </div>
                             <div>
-                              <span className="text-[10px] text-slate-400">Option Text (Accessible):</span>
+                              <span className="text-[10px] text-muted-foreground">Option Text (Accessible):</span>
                               <input
                                 type="text"
                                 value={step.parameters?.optionText ?? ''}
@@ -2178,13 +2178,13 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                                   })
                                 }
                                 placeholder="e.g. India"
-                                className="w-full px-2 py-1 bg-slate-900 border border-slate-700 rounded text-xs text-white placeholder-slate-600 focus:outline-none focus:border-brand-500"
+                                className="w-full px-2 py-1 bg-card border border-border rounded text-xs text-foreground placeholder-slate-600 focus:outline-none focus:border-brand-500"
                               />
                             </div>
                           </div>
                           <div className="grid grid-cols-2 gap-2">
                             <div>
-                              <span className="text-[10px] text-slate-400">Search Query (Optional):</span>
+                              <span className="text-[10px] text-muted-foreground">Search Query (Optional):</span>
                               <input
                                 type="text"
                                 value={step.parameters?.searchQuery ?? ''}
@@ -2194,11 +2194,11 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                                   })
                                 }
                                 placeholder="e.g. Ind"
-                                className="w-full px-2 py-1 bg-slate-900 border border-slate-700 rounded text-xs text-white placeholder-slate-600 focus:outline-none focus:border-brand-500"
+                                className="w-full px-2 py-1 bg-card border border-border rounded text-xs text-foreground placeholder-slate-600 focus:outline-none focus:border-brand-500"
                               />
                             </div>
                             <div>
-                              <span className="text-[10px] text-slate-400">Portal Root (Optional):</span>
+                              <span className="text-[10px] text-muted-foreground">Portal Root (Optional):</span>
                               <input
                                 type="text"
                                 value={step.parameters?.portalRoot ?? ''}
@@ -2208,12 +2208,12 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                                   })
                                 }
                                 placeholder="e.g. .MuiAutocomplete-popper"
-                                className="w-full px-2 py-1 bg-slate-900 border border-slate-700 rounded text-xs text-white placeholder-slate-600 focus:outline-none focus:border-brand-500"
+                                className="w-full px-2 py-1 bg-card border border-border rounded text-xs text-foreground placeholder-slate-600 focus:outline-none focus:border-brand-500"
                               />
                             </div>
                           </div>
                           <div className="grid grid-cols-2 gap-2 pt-1">
-                            <label className="flex items-center gap-1.5 text-xs text-slate-300 cursor-pointer">
+                            <label className="flex items-center gap-1.5 text-xs text-foreground/85 cursor-pointer">
                               <input
                                 type="checkbox"
                                 checked={Boolean(step.parameters?.isMultiSelect)}
@@ -2222,12 +2222,12 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                                     parameters: { ...step.parameters, isMultiSelect: e.target.checked },
                                   })
                                 }
-                                className="rounded border-slate-700 bg-slate-900 text-brand-500 focus:ring-0"
+                                className="rounded border-border bg-card text-brand-500 focus:ring-0"
                               />
                               <span>Keep Menu Open (Multi-Select)</span>
                             </label>
-                            <div className="flex items-center gap-1 text-xs text-slate-300">
-                              <span className="text-[10px] text-slate-400">Timeout:</span>
+                            <div className="flex items-center gap-1 text-xs text-foreground/85">
+                              <span className="text-[10px] text-muted-foreground">Timeout:</span>
                               <input
                                 type="number"
                                 min="500"
@@ -2238,9 +2238,9 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                                     parameters: { ...step.parameters, timeoutMs: parseInt(e.target.value, 10) || 5000 },
                                   })
                                 }
-                                className="w-16 px-1.5 py-0.5 bg-slate-900 border border-slate-700 rounded text-xs text-white text-center focus:outline-none focus:border-brand-500"
+                                className="w-16 px-1.5 py-0.5 bg-card border border-border rounded text-xs text-foreground text-center focus:outline-none focus:border-brand-500"
                               />
-                              <span className="text-slate-500 text-[10px]">ms</span>
+                              <span className="text-muted-foreground text-[10px]">ms</span>
                             </div>
                           </div>
                         </div>
@@ -2248,11 +2248,11 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
 
                       {step.action === 'SET_CHECKED' && (
                         <div className="space-y-1">
-                          <label className="block text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
+                          <label className="block text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">
                             Desired State
                           </label>
                           <div className="flex items-center gap-4 pt-1">
-                            <label className="flex items-center gap-1.5 text-xs text-slate-300 cursor-pointer">
+                            <label className="flex items-center gap-1.5 text-xs text-foreground/85 cursor-pointer">
                               <input
                                 type="radio"
                                 name={`checked-${idx}`}
@@ -2262,11 +2262,11 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                                     parameters: { ...step.parameters, checked: true },
                                   })
                                 }
-                                className="text-brand-500 bg-slate-900 border-slate-700"
+                                className="text-brand-500 bg-card border-border"
                               />
                               <span>Checked (True)</span>
                             </label>
-                            <label className="flex items-center gap-1.5 text-xs text-slate-300 cursor-pointer">
+                            <label className="flex items-center gap-1.5 text-xs text-foreground/85 cursor-pointer">
                               <input
                                 type="radio"
                                 name={`checked-${idx}`}
@@ -2276,7 +2276,7 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                                     parameters: { ...step.parameters, checked: false },
                                   })
                                 }
-                                className="text-brand-500 bg-slate-900 border-slate-700"
+                                className="text-brand-500 bg-card border-border"
                               />
                               <span>Unchecked (False)</span>
                             </label>
@@ -2286,7 +2286,7 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
 
                       {step.action === 'SET_RANGE_VALUE' && (
                         <div className="space-y-1">
-                          <label className="block text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
+                          <label className="block text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">
                             Target Range Value
                           </label>
                           <input
@@ -2299,14 +2299,14 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                               })
                             }
                             placeholder="e.g. 50"
-                            className="w-full px-3 py-1.5 bg-slate-900 border border-slate-700 rounded-lg text-xs text-white placeholder-slate-600 focus:outline-none focus:border-brand-500"
+                            className="w-full px-3 py-1.5 bg-card border border-border rounded-lg text-xs text-foreground placeholder-slate-600 focus:outline-none focus:border-brand-500"
                           />
                         </div>
                       )}
 
                       {step.action === 'SET_COLOR' && (
                         <div className="space-y-1">
-                          <label className="block text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
+                          <label className="block text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">
                             Hex Color (#rrggbb)
                           </label>
                           <div className="flex items-center gap-2">
@@ -2318,7 +2318,7 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                                   parameters: { ...step.parameters, value: e.target.value },
                                 })
                               }
-                              className="w-8 h-8 rounded border border-slate-700 bg-slate-900 cursor-pointer p-0.5"
+                              className="w-8 h-8 rounded border border-border bg-card cursor-pointer p-0.5"
                             />
                             <input
                               type="text"
@@ -2329,7 +2329,7 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                                 })
                               }
                               placeholder="#3b82f6"
-                              className="w-full px-3 py-1.5 bg-slate-900 border border-slate-700 rounded-lg text-xs font-mono text-white placeholder-slate-600 focus:outline-none focus:border-brand-500"
+                              className="w-full px-3 py-1.5 bg-card border border-border rounded-lg text-xs font-mono text-foreground placeholder-slate-600 focus:outline-none focus:border-brand-500"
                             />
                           </div>
                         </div>
@@ -2337,7 +2337,7 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
 
                       {step.action === 'SET_DATE_TIME' && (
                         <div className="space-y-1">
-                          <label className="block text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
+                          <label className="block text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">
                             Date / Time ISO Value
                           </label>
                           <input
@@ -2349,14 +2349,14 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                               })
                             }
                             placeholder="YYYY-MM-DD or HH:mm or YYYY-MM-DDTHH:mm"
-                            className="w-full px-3 py-1.5 bg-slate-900 border border-slate-700 rounded-lg text-xs font-mono text-white placeholder-slate-600 focus:outline-none focus:border-brand-500"
+                            className="w-full px-3 py-1.5 bg-card border border-border rounded-lg text-xs font-mono text-foreground placeholder-slate-600 focus:outline-none focus:border-brand-500"
                           />
                         </div>
                       )}
 
                       {step.action === 'UPLOAD_FILE' && (
                         <div className="space-y-2">
-                          <label className="block text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
+                          <label className="block text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">
                             File Upload Configuration (Project-relative inside resources/)
                           </label>
 
@@ -2364,11 +2364,11 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                             <div className="p-2 bg-amber-500/10 border border-amber-500/30 rounded text-[11px] text-amber-300">
                               <span className="font-semibold">Recorded local file:</span> {String(step.parameters?.recordedFileName || (step.parameters?.recordedFileNames as string[] || []).join(', '))} (Unassociated).
                               <br/>
-                              Please place the resource file in the project's <code className="px-1 py-0.5 bg-slate-900 rounded text-amber-200">resources/</code> folder and specify its relative path below.
+                              Please place the resource file in the project's <code className="px-1 py-0.5 bg-card rounded text-amber-200">resources/</code> folder and specify its relative path below.
                             </div>
                           )}
 
-                          <div className="flex items-center gap-4 text-xs text-slate-300">
+                          <div className="flex items-center gap-4 text-xs text-foreground/85">
                             <label className="flex items-center gap-1.5 cursor-pointer">
                               <input
                                 type="radio"
@@ -2430,7 +2430,7 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                           {!step.parameters?.clear && !Array.isArray(step.parameters?.filePaths) && (
                             <div className="space-y-1.5">
                               <div className="flex items-center justify-between">
-                                <span className="text-[10px] text-slate-400">File Path (relative to resources/):</span>
+                                <span className="text-[10px] text-muted-foreground">File Path (relative to resources/):</span>
                                 <label className="flex items-center gap-1 text-[10px] text-brand-400 hover:text-brand-300 cursor-pointer">
                                   <Upload className="w-3 h-3" />
                                   <span>{isUploadingResource ? 'Uploading...' : '+ Upload New File'}</span>
@@ -2458,7 +2458,7 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                                       handleUpdateStep(idx, { parameters: newParams });
                                     }
                                   }}
-                                  className="w-full px-2.5 py-1.5 bg-slate-900 border border-slate-700 rounded-lg text-xs text-white focus:outline-none focus:border-brand-500"
+                                  className="w-full px-2.5 py-1.5 bg-card border border-border rounded-lg text-xs text-foreground focus:outline-none focus:border-brand-500"
                                 >
                                   <option value="">-- Choose from Project Resources ({projectResources.length} files) --</option>
                                   {projectResources.map((res) => (
@@ -2485,7 +2485,7 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                                   handleUpdateStep(idx, { parameters: newParams });
                                 }}
                                 placeholder="documents/sample.pdf or ${filePath}"
-                                className="w-full px-3 py-1.5 bg-slate-900 border border-slate-700 rounded-lg text-xs font-mono text-white placeholder-slate-600 focus:outline-none focus:border-brand-500"
+                                className="w-full px-3 py-1.5 bg-card border border-border rounded-lg text-xs font-mono text-foreground placeholder-slate-600 focus:outline-none focus:border-brand-500"
                               />
                             </div>
                           )}
@@ -2493,7 +2493,7 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                           {!step.parameters?.clear && Array.isArray(step.parameters?.filePaths) && (
                             <div className="space-y-1.5">
                               <div className="flex items-center justify-between">
-                                <span className="text-[10px] text-slate-400">File Paths (one per line or comma-separated):</span>
+                                <span className="text-[10px] text-muted-foreground">File Paths (one per line or comma-separated):</span>
                                 <label className="flex items-center gap-1 text-[10px] text-brand-400 hover:text-brand-300 cursor-pointer">
                                   <Upload className="w-3 h-3" />
                                   <span>{isUploadingResource ? 'Uploading...' : '+ Upload New File'}</span>
@@ -2522,7 +2522,7 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                                       }
                                     }
                                   }}
-                                  className="w-full px-2.5 py-1.5 bg-slate-900 border border-slate-700 rounded-lg text-xs text-white focus:outline-none focus:border-brand-500"
+                                  className="w-full px-2.5 py-1.5 bg-card border border-border rounded-lg text-xs text-foreground focus:outline-none focus:border-brand-500"
                                 >
                                   <option value="">+ Add file from Project Resources...</option>
                                   {projectResources.map((res) => (
@@ -2548,7 +2548,7 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                                   handleUpdateStep(idx, { parameters: newParams });
                                 }}
                                 placeholder="documents/file1.pdf&#10;documents/file2.pdf"
-                                className="w-full px-3 py-1.5 bg-slate-900 border border-slate-700 rounded-lg text-xs font-mono text-white placeholder-slate-600 focus:outline-none focus:border-brand-500"
+                                className="w-full px-3 py-1.5 bg-card border border-border rounded-lg text-xs font-mono text-foreground placeholder-slate-600 focus:outline-none focus:border-brand-500"
                               />
                             </div>
                           )}
@@ -2565,7 +2565,7 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                         <div className="space-y-2">
                           <div className="grid grid-cols-2 gap-2">
                             <div>
-                              <label className="block text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-1">
+                              <label className="block text-[11px] font-semibold text-muted-foreground uppercase tracking-wider mb-1">
                                 Selection Mode
                               </label>
                               <select
@@ -2575,7 +2575,7 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                                     parameters: { ...step.parameters, selectionMode: e.target.value },
                                   })
                                 }
-                                className="w-full px-2.5 py-1.5 bg-slate-900 border border-slate-700 rounded text-xs text-white focus:outline-none focus:border-brand-500"
+                                className="w-full px-2.5 py-1.5 bg-card border border-border rounded text-xs text-foreground focus:outline-none focus:border-brand-500"
                               >
                                 <option value="SINGLE">Single Selection</option>
                                 <option value="MULTI">Multi-Selection (Tokens)</option>
@@ -2584,7 +2584,7 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                               </select>
                             </div>
                             <div>
-                              <label className="block text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-1">
+                              <label className="block text-[11px] font-semibold text-muted-foreground uppercase tracking-wider mb-1">
                                 Search Query (Pre-filter)
                               </label>
                               <input
@@ -2596,7 +2596,7 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                                   })
                                 }
                                 placeholder="e.g. Calif"
-                                className="w-full px-2.5 py-1.5 bg-slate-900 border border-slate-700 rounded text-xs text-white placeholder-slate-600 focus:outline-none focus:border-brand-500"
+                                className="w-full px-2.5 py-1.5 bg-card border border-border rounded text-xs text-foreground placeholder-slate-600 focus:outline-none focus:border-brand-500"
                               />
                             </div>
                           </div>
@@ -2604,7 +2604,7 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                           {(step.parameters?.selectionMode === 'SINGLE' || !step.parameters?.selectionMode) && (
                             <div className="grid grid-cols-3 gap-2">
                               <div>
-                                <span className="text-[10px] text-slate-400">Option Text:</span>
+                                <span className="text-[10px] text-muted-foreground">Option Text:</span>
                                 <input
                                   type="text"
                                   value={step.parameters?.optionText ?? ''}
@@ -2614,11 +2614,11 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                                     })
                                   }
                                   placeholder="e.g. California"
-                                  className="w-full px-2 py-1 bg-slate-900 border border-slate-700 rounded text-xs text-white placeholder-slate-600 focus:outline-none focus:border-brand-500"
+                                  className="w-full px-2 py-1 bg-card border border-border rounded text-xs text-foreground placeholder-slate-600 focus:outline-none focus:border-brand-500"
                                 />
                               </div>
                               <div>
-                                <span className="text-[10px] text-slate-400">Option Value:</span>
+                                <span className="text-[10px] text-muted-foreground">Option Value:</span>
                                 <input
                                   type="text"
                                   value={step.parameters?.optionValue ?? ''}
@@ -2628,11 +2628,11 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                                     })
                                   }
                                   placeholder="e.g. CA"
-                                  className="w-full px-2 py-1 bg-slate-900 border border-slate-700 rounded text-xs text-white placeholder-slate-600 focus:outline-none focus:border-brand-500"
+                                  className="w-full px-2 py-1 bg-card border border-border rounded text-xs text-foreground placeholder-slate-600 focus:outline-none focus:border-brand-500"
                                 />
                               </div>
                               <div>
-                                <span className="text-[10px] text-slate-400">Option Index (0-based):</span>
+                                <span className="text-[10px] text-muted-foreground">Option Index (0-based):</span>
                                 <input
                                   type="number"
                                   min="0"
@@ -2646,7 +2646,7 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                                     })
                                   }
                                   placeholder="e.g. 0"
-                                  className="w-full px-2 py-1 bg-slate-900 border border-slate-700 rounded text-xs text-white placeholder-slate-600 focus:outline-none focus:border-brand-500"
+                                  className="w-full px-2 py-1 bg-card border border-border rounded text-xs text-foreground placeholder-slate-600 focus:outline-none focus:border-brand-500"
                                 />
                               </div>
                             </div>
@@ -2654,7 +2654,7 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
 
                           {step.parameters?.selectionMode === 'MULTI' && (
                             <div className="space-y-1">
-                              <span className="text-[10px] text-slate-400">Option Values or Labels (comma-separated):</span>
+                              <span className="text-[10px] text-muted-foreground">Option Values or Labels (comma-separated):</span>
                               <input
                                 type="text"
                                 value={Array.isArray(step.parameters?.optionValues) ? step.parameters.optionValues.join(', ') : (step.parameters?.optionText ?? '')}
@@ -2670,14 +2670,14 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                                   });
                                 }}
                                 placeholder="e.g. React, Vue, Angular"
-                                className="w-full px-2.5 py-1.5 bg-slate-900 border border-slate-700 rounded text-xs text-white placeholder-slate-600 focus:outline-none focus:border-brand-500"
+                                className="w-full px-2.5 py-1.5 bg-card border border-border rounded text-xs text-foreground placeholder-slate-600 focus:outline-none focus:border-brand-500"
                               />
                             </div>
                           )}
 
                           <div className="grid grid-cols-2 gap-2">
                             <div>
-                              <span className="text-[10px] text-slate-400">Portal Root Selector (Optional):</span>
+                              <span className="text-[10px] text-muted-foreground">Portal Root Selector (Optional):</span>
                               <input
                                 type="text"
                                 value={step.parameters?.portalRoot ?? ''}
@@ -2687,11 +2687,11 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                                   })
                                 }
                                 placeholder="e.g. .MuiAutocomplete-popper, [role='listbox']"
-                                className="w-full px-2 py-1 bg-slate-900 border border-slate-700 rounded text-xs text-white placeholder-slate-600 focus:outline-none focus:border-brand-500"
+                                className="w-full px-2 py-1 bg-card border border-border rounded text-xs text-foreground placeholder-slate-600 focus:outline-none focus:border-brand-500"
                               />
                             </div>
-                            <div className="flex items-center gap-1 text-xs text-slate-300 pt-3">
-                              <span className="text-[10px] text-slate-400">Timeout:</span>
+                            <div className="flex items-center gap-1 text-xs text-foreground/85 pt-3">
+                              <span className="text-[10px] text-muted-foreground">Timeout:</span>
                               <input
                                 type="number"
                                 min="500"
@@ -2702,14 +2702,14 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                                     parameters: { ...step.parameters, timeoutMs: parseInt(e.target.value, 10) || 5000 },
                                   })
                                 }
-                                className="w-20 px-1.5 py-0.5 bg-slate-900 border border-slate-700 rounded text-xs text-white text-center focus:outline-none focus:border-brand-500"
+                                className="w-20 px-1.5 py-0.5 bg-card border border-border rounded text-xs text-foreground text-center focus:outline-none focus:border-brand-500"
                               />
-                              <span className="text-slate-500 text-[10px]">ms</span>
+                              <span className="text-muted-foreground text-[10px]">ms</span>
                             </div>
                           </div>
 
                           <div className="flex items-center gap-4 pt-1">
-                            <label className="flex items-center gap-1.5 text-xs text-slate-300 cursor-pointer">
+                            <label className="flex items-center gap-1.5 text-xs text-foreground/85 cursor-pointer">
                               <input
                                 type="checkbox"
                                 checked={Boolean(step.parameters?.exactMatch)}
@@ -2718,12 +2718,12 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                                     parameters: { ...step.parameters, exactMatch: e.target.checked },
                                   })
                                 }
-                                className="rounded border-slate-700 bg-slate-900 text-brand-500 focus:ring-0"
+                                className="rounded border-border bg-card text-brand-500 focus:ring-0"
                               />
                               <span>Exact Match</span>
                             </label>
 
-                            <label className="flex items-center gap-1.5 text-xs text-slate-300 cursor-pointer">
+                            <label className="flex items-center gap-1.5 text-xs text-foreground/85 cursor-pointer">
                               <input
                                 type="checkbox"
                                 checked={step.parameters?.closeAfterSelect !== false}
@@ -2732,13 +2732,13 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                                     parameters: { ...step.parameters, closeAfterSelect: e.target.checked },
                                   })
                                 }
-                                className="rounded border-slate-700 bg-slate-900 text-brand-500 focus:ring-0"
+                                className="rounded border-border bg-card text-brand-500 focus:ring-0"
                               />
                               <span>Close After Select</span>
                             </label>
 
                             {step.parameters?.selectionMode === 'MULTI' && (
-                              <label className="flex items-center gap-1.5 text-xs text-slate-300 cursor-pointer">
+                              <label className="flex items-center gap-1.5 text-xs text-foreground/85 cursor-pointer">
                                 <input
                                   type="checkbox"
                                   checked={Boolean(step.parameters?.preserveExisting)}
@@ -2747,7 +2747,7 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                                       parameters: { ...step.parameters, preserveExisting: e.target.checked },
                                     })
                                   }
-                                  className="rounded border-slate-700 bg-slate-900 text-brand-500 focus:ring-0"
+                                  className="rounded border-border bg-card text-brand-500 focus:ring-0"
                                 />
                                 <span>Preserve Existing Selections</span>
                               </label>
@@ -2760,7 +2760,7 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                         <div className="space-y-2">
                           <div className="grid grid-cols-2 gap-2">
                             <div>
-                              <label className="block text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-1">
+                              <label className="block text-[11px] font-semibold text-muted-foreground uppercase tracking-wider mb-1">
                                 Target Value <span className="text-red-400">*</span>
                               </label>
                               <input
@@ -2773,11 +2773,11 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                                   })
                                 }
                                 placeholder="e.g. 50"
-                                className="w-full px-2.5 py-1.5 bg-slate-900 border border-slate-700 rounded text-xs text-white placeholder-slate-600 focus:outline-none focus:border-brand-500"
+                                className="w-full px-2.5 py-1.5 bg-card border border-border rounded text-xs text-foreground placeholder-slate-600 focus:outline-none focus:border-brand-500"
                               />
                             </div>
                             <div>
-                              <label className="block text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-1">
+                              <label className="block text-[11px] font-semibold text-muted-foreground uppercase tracking-wider mb-1">
                                 Handle Target
                               </label>
                               <select
@@ -2787,7 +2787,7 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                                     parameters: { ...step.parameters, handle: e.target.value },
                                   })
                                 }
-                                className="w-full px-2.5 py-1.5 bg-slate-900 border border-slate-700 rounded text-xs text-white focus:outline-none focus:border-brand-500"
+                                className="w-full px-2.5 py-1.5 bg-card border border-border rounded text-xs text-foreground focus:outline-none focus:border-brand-500"
                               >
                                 <option value="PRIMARY">PRIMARY (Default Single Handle)</option>
                                 <option value="START">START (Range Minimum / Start)</option>
@@ -2798,7 +2798,7 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
 
                           <div className="grid grid-cols-3 gap-2">
                             <div>
-                              <span className="text-[10px] text-slate-400">Interaction Mode:</span>
+                              <span className="text-[10px] text-muted-foreground">Interaction Mode:</span>
                               <select
                                 value={step.parameters?.interactionMode || 'AUTO'}
                                 onChange={(e) =>
@@ -2806,7 +2806,7 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                                     parameters: { ...step.parameters, interactionMode: e.target.value },
                                   })
                                 }
-                                className="w-full px-2 py-1 bg-slate-900 border border-slate-700 rounded text-xs text-white focus:outline-none focus:border-brand-500"
+                                className="w-full px-2 py-1 bg-card border border-border rounded text-xs text-foreground focus:outline-none focus:border-brand-500"
                               >
                                 <option value="AUTO">AUTO (Drag + Nudge Refinement)</option>
                                 <option value="DRAG">DRAG (Pointer Drag Only)</option>
@@ -2815,7 +2815,7 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                               </select>
                             </div>
                             <div>
-                              <span className="text-[10px] text-slate-400">Tolerance:</span>
+                              <span className="text-[10px] text-muted-foreground">Tolerance:</span>
                               <input
                                 type="number"
                                 step="any"
@@ -2830,11 +2830,11 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                                   })
                                 }
                                 placeholder="0.001"
-                                className="w-full px-2 py-1 bg-slate-900 border border-slate-700 rounded text-xs text-white placeholder-slate-600 focus:outline-none focus:border-brand-500"
+                                className="w-full px-2 py-1 bg-card border border-border rounded text-xs text-foreground placeholder-slate-600 focus:outline-none focus:border-brand-500"
                               />
                             </div>
                             <div>
-                              <span className="text-[10px] text-slate-400">Timeout:</span>
+                              <span className="text-[10px] text-muted-foreground">Timeout:</span>
                               <div className="flex items-center gap-1">
                                 <input
                                   type="number"
@@ -2846,15 +2846,15 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                                       parameters: { ...step.parameters, timeoutMs: parseInt(e.target.value, 10) || 5000 },
                                     })
                                   }
-                                  className="w-full px-2 py-1 bg-slate-900 border border-slate-700 rounded text-xs text-white text-center focus:outline-none focus:border-brand-500"
+                                  className="w-full px-2 py-1 bg-card border border-border rounded text-xs text-foreground text-center focus:outline-none focus:border-brand-500"
                                 />
-                                <span className="text-slate-500 text-[10px]">ms</span>
+                                <span className="text-muted-foreground text-[10px]">ms</span>
                               </div>
                             </div>
                           </div>
 
                           <div className="pt-1">
-                            <label className="flex items-center gap-1.5 text-xs text-slate-300 cursor-pointer">
+                            <label className="flex items-center gap-1.5 text-xs text-foreground/85 cursor-pointer">
                               <input
                                 type="checkbox"
                                 checked={Boolean(step.parameters?.relative)}
@@ -2863,7 +2863,7 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                                     parameters: { ...step.parameters, relative: e.target.checked },
                                   })
                                 }
-                                className="rounded border-slate-700 bg-slate-900 text-brand-500 focus:ring-0"
+                                className="rounded border-border bg-card text-brand-500 focus:ring-0"
                               />
                               <span>Relative Delta Adjustment (offset from current value)</span>
                             </label>
@@ -2875,7 +2875,7 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                         <div className="space-y-2">
                           <div className="grid grid-cols-2 gap-2">
                             <div>
-                              <label className="block text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-1">
+                              <label className="block text-[11px] font-semibold text-muted-foreground uppercase tracking-wider mb-1">
                                 Text Insertion Mode
                               </label>
                               <select
@@ -2885,7 +2885,7 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                                     parameters: { ...step.parameters, mode: e.target.value },
                                   })
                                 }
-                                className="w-full px-2.5 py-1.5 bg-slate-900 border border-slate-700 rounded text-xs text-white focus:outline-none focus:border-brand-500"
+                                className="w-full px-2.5 py-1.5 bg-card border border-border rounded text-xs text-foreground focus:outline-none focus:border-brand-500"
                               >
                                 <option value="REPLACE">REPLACE (Overwrite entire content)</option>
                                 <option value="APPEND">APPEND (Add at end)</option>
@@ -2896,7 +2896,7 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                             </div>
                             <div className="grid grid-cols-2 gap-2">
                               <div>
-                                <label className="block text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-1">
+                                <label className="block text-[11px] font-semibold text-muted-foreground uppercase tracking-wider mb-1">
                                   Typing Delay (ms)
                                 </label>
                                 <input
@@ -2910,11 +2910,11 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                                     })
                                   }
                                   placeholder="0"
-                                  className="w-full px-2.5 py-1.5 bg-slate-900 border border-slate-700 rounded text-xs text-white placeholder-slate-600 focus:outline-none focus:border-brand-500"
+                                  className="w-full px-2.5 py-1.5 bg-card border border-border rounded text-xs text-foreground placeholder-slate-600 focus:outline-none focus:border-brand-500"
                                 />
                               </div>
                               <div>
-                                <label className="block text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-1">
+                                <label className="block text-[11px] font-semibold text-muted-foreground uppercase tracking-wider mb-1">
                                   Timeout (ms)
                                 </label>
                                 <input
@@ -2927,7 +2927,7 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                                       parameters: { ...step.parameters, timeoutMs: parseInt(e.target.value, 10) || 5000 },
                                     })
                                   }
-                                  className="w-full px-2.5 py-1.5 bg-slate-900 border border-slate-700 rounded text-xs text-white placeholder-slate-600 focus:outline-none focus:border-brand-500"
+                                  className="w-full px-2.5 py-1.5 bg-card border border-border rounded text-xs text-foreground placeholder-slate-600 focus:outline-none focus:border-brand-500"
                                 />
                               </div>
                             </div>
@@ -2935,7 +2935,7 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
 
                           {step.parameters?.mode !== 'CLEAR' && step.parameters?.mode !== 'INSERT_HTML' && (
                             <div>
-                              <label className="block text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-1">
+                              <label className="block text-[11px] font-semibold text-muted-foreground uppercase tracking-wider mb-1">
                                 Text to Enter
                               </label>
                               <textarea
@@ -2947,14 +2947,14 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                                   })
                                 }
                                 placeholder="Enter contenteditable text (supports ${var} interpolation)..."
-                                className="w-full px-2.5 py-1.5 bg-slate-900 border border-slate-700 rounded text-xs text-white placeholder-slate-600 focus:outline-none focus:border-brand-500"
+                                className="w-full px-2.5 py-1.5 bg-card border border-border rounded text-xs text-foreground placeholder-slate-600 focus:outline-none focus:border-brand-500"
                               />
                             </div>
                           )}
 
                           {step.parameters?.mode === 'INSERT_HTML' && (
                             <div>
-                              <label className="block text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-1">
+                              <label className="block text-[11px] font-semibold text-muted-foreground uppercase tracking-wider mb-1">
                                 HTML Markup (Sanitized Whitelist)
                               </label>
                               <textarea
@@ -2966,13 +2966,13 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                                   })
                                 }
                                 placeholder="e.g. <p><strong>Important:</strong> item list</p>"
-                                className="w-full px-2.5 py-1.5 bg-slate-900 border border-slate-700 rounded text-xs text-white font-mono placeholder-slate-600 focus:outline-none focus:border-brand-500"
+                                className="w-full px-2.5 py-1.5 bg-card border border-border rounded text-xs text-foreground font-mono placeholder-slate-600 focus:outline-none focus:border-brand-500"
                               />
                             </div>
                           )}
 
                           <div className="flex items-center gap-4 pt-1">
-                            <label className="flex items-center gap-1.5 text-xs text-slate-300 cursor-pointer">
+                            <label className="flex items-center gap-1.5 text-xs text-foreground/85 cursor-pointer">
                               <input
                                 type="checkbox"
                                 checked={Boolean(step.parameters?.clearBefore)}
@@ -2981,11 +2981,11 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                                     parameters: { ...step.parameters, clearBefore: e.target.checked },
                                   })
                                 }
-                                className="rounded border-slate-700 bg-slate-900 text-brand-500 focus:ring-0"
+                                className="rounded border-border bg-card text-brand-500 focus:ring-0"
                               />
                               <span>Clear Before Typing</span>
                             </label>
-                            <label className="flex items-center gap-1.5 text-xs text-slate-300 cursor-pointer">
+                            <label className="flex items-center gap-1.5 text-xs text-foreground/85 cursor-pointer">
                               <input
                                 type="checkbox"
                                 checked={Boolean(step.parameters?.pressEnterAfter)}
@@ -2994,7 +2994,7 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                                     parameters: { ...step.parameters, pressEnterAfter: e.target.checked },
                                   })
                                 }
-                                className="rounded border-slate-700 bg-slate-900 text-brand-500 focus:ring-0"
+                                className="rounded border-border bg-card text-brand-500 focus:ring-0"
                               />
                               <span>Press Enter After</span>
                             </label>
@@ -3006,7 +3006,7 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                         <div className="space-y-2">
                           <div className="grid grid-cols-2 gap-2">
                             <div>
-                              <label className="block text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-1">
+                              <label className="block text-[11px] font-semibold text-muted-foreground uppercase tracking-wider mb-1">
                                 Formatting Command <span className="text-red-400">*</span>
                               </label>
                               <select
@@ -3016,7 +3016,7 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                                     parameters: { ...step.parameters, command: e.target.value },
                                   })
                                 }
-                                className="w-full px-2.5 py-1.5 bg-slate-900 border border-slate-700 rounded text-xs text-white focus:outline-none focus:border-brand-500"
+                                className="w-full px-2.5 py-1.5 bg-card border border-border rounded text-xs text-foreground focus:outline-none focus:border-brand-500"
                               >
                                 <option value="BOLD">BOLD (Control+B / Toolbar / API)</option>
                                 <option value="ITALIC">ITALIC (Control+I / Toolbar / API)</option>
@@ -3029,7 +3029,7 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                               </select>
                             </div>
                             <div>
-                              <span className="text-[10px] text-slate-400">Timeout:</span>
+                              <span className="text-[10px] text-muted-foreground">Timeout:</span>
                               <div className="flex items-center gap-1 pt-1">
                                 <input
                                   type="number"
@@ -3041,16 +3041,16 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                                       parameters: { ...step.parameters, timeoutMs: parseInt(e.target.value, 10) || 5000 },
                                     })
                                   }
-                                  className="w-full px-2 py-1 bg-slate-900 border border-slate-700 rounded text-xs text-white text-center focus:outline-none focus:border-brand-500"
+                                  className="w-full px-2 py-1 bg-card border border-border rounded text-xs text-foreground text-center focus:outline-none focus:border-brand-500"
                                 />
-                                <span className="text-slate-500 text-[10px]">ms</span>
+                                <span className="text-muted-foreground text-[10px]">ms</span>
                               </div>
                             </div>
                           </div>
 
                           {step.parameters?.command === 'LINK' && (
                             <div>
-                              <label className="block text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-1">
+                              <label className="block text-[11px] font-semibold text-muted-foreground uppercase tracking-wider mb-1">
                                 Target Link URL <span className="text-red-400">*</span>
                               </label>
                               <input
@@ -3062,13 +3062,13 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                                   })
                                 }
                                 placeholder="https://example.com"
-                                className="w-full px-2.5 py-1.5 bg-slate-900 border border-slate-700 rounded text-xs text-white placeholder-slate-600 focus:outline-none focus:border-brand-500"
+                                className="w-full px-2.5 py-1.5 bg-card border border-border rounded text-xs text-foreground placeholder-slate-600 focus:outline-none focus:border-brand-500"
                               />
                             </div>
                           )}
 
                           <div className="pt-1">
-                            <label className="flex items-center gap-1.5 text-xs text-slate-300 cursor-pointer">
+                            <label className="flex items-center gap-1.5 text-xs text-foreground/85 cursor-pointer">
                               <input
                                 type="checkbox"
                                 checked={step.parameters?.selectAll !== false}
@@ -3077,7 +3077,7 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                                     parameters: { ...step.parameters, selectAll: e.target.checked },
                                   })
                                 }
-                                className="rounded border-slate-700 bg-slate-900 text-brand-500 focus:ring-0"
+                                className="rounded border-border bg-card text-brand-500 focus:ring-0"
                               />
                               <span>Select Entire Editor (apply formatting to all contents)</span>
                             </label>
@@ -3089,7 +3089,7 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                         <div className="space-y-2">
                           <div className="grid grid-cols-2 gap-2">
                             <div>
-                              <label className="block text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-1">
+                              <label className="block text-[11px] font-semibold text-muted-foreground uppercase tracking-wider mb-1">
                                 Target Date (YYYY-MM-DD) <span className="text-red-400">*</span>
                               </label>
                               <input
@@ -3101,11 +3101,11 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                                   })
                                 }
                                 placeholder="YYYY-MM-DD"
-                                className="w-full px-2.5 py-1.5 bg-slate-900 border border-slate-700 rounded text-xs text-white placeholder-slate-600 focus:outline-none focus:border-brand-500"
+                                className="w-full px-2.5 py-1.5 bg-card border border-border rounded text-xs text-foreground placeholder-slate-600 focus:outline-none focus:border-brand-500"
                               />
                             </div>
                             <div>
-                              <label className="block text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-1">
+                              <label className="block text-[11px] font-semibold text-muted-foreground uppercase tracking-wider mb-1">
                                 Range End Date (Optional)
                               </label>
                               <input
@@ -3117,14 +3117,14 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                                   })
                                 }
                                 placeholder="YYYY-MM-DD"
-                                className="w-full px-2.5 py-1.5 bg-slate-900 border border-slate-700 rounded text-xs text-white placeholder-slate-600 focus:outline-none focus:border-brand-500"
+                                className="w-full px-2.5 py-1.5 bg-card border border-border rounded text-xs text-foreground placeholder-slate-600 focus:outline-none focus:border-brand-500"
                               />
                             </div>
                           </div>
 
                           <div className="grid grid-cols-3 gap-2">
                             <div>
-                              <span className="text-[10px] text-slate-400">Interaction Mode:</span>
+                              <span className="text-[10px] text-muted-foreground">Interaction Mode:</span>
                               <select
                                 value={step.parameters?.interactionMode || 'AUTO'}
                                 onChange={(e) =>
@@ -3132,7 +3132,7 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                                     parameters: { ...step.parameters, interactionMode: e.target.value },
                                   })
                                 }
-                                className="w-full px-2 py-1 bg-slate-900 border border-slate-700 rounded text-xs text-white focus:outline-none focus:border-brand-500"
+                                className="w-full px-2 py-1 bg-card border border-border rounded text-xs text-foreground focus:outline-none focus:border-brand-500"
                               >
                                 <option value="AUTO">AUTO (Native or Calendar Popover)</option>
                                 <option value="CALENDAR_ONLY">CALENDAR_ONLY (Popover Traversal Only)</option>
@@ -3140,7 +3140,7 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                               </select>
                             </div>
                             <div>
-                              <span className="text-[10px] text-slate-400">Format Pattern:</span>
+                              <span className="text-[10px] text-muted-foreground">Format Pattern:</span>
                               <input
                                 type="text"
                                 value={step.parameters?.format ?? ''}
@@ -3150,11 +3150,11 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                                   })
                                 }
                                 placeholder="YYYY-MM-DD"
-                                className="w-full px-2 py-1 bg-slate-900 border border-slate-700 rounded text-xs text-white placeholder-slate-600 focus:outline-none focus:border-brand-500"
+                                className="w-full px-2 py-1 bg-card border border-border rounded text-xs text-foreground placeholder-slate-600 focus:outline-none focus:border-brand-500"
                               />
                             </div>
                             <div>
-                              <span className="text-[10px] text-slate-400">Timeout:</span>
+                              <span className="text-[10px] text-muted-foreground">Timeout:</span>
                               <div className="flex items-center gap-1">
                                 <input
                                   type="number"
@@ -3166,9 +3166,9 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                                       parameters: { ...step.parameters, timeoutMs: parseInt(e.target.value, 10) || 5000 },
                                     })
                                   }
-                                  className="w-full px-2 py-1 bg-slate-900 border border-slate-700 rounded text-xs text-white text-center focus:outline-none focus:border-brand-500"
+                                  className="w-full px-2 py-1 bg-card border border-border rounded text-xs text-foreground text-center focus:outline-none focus:border-brand-500"
                                 />
-                                <span className="text-slate-500 text-[10px]">ms</span>
+                                <span className="text-muted-foreground text-[10px]">ms</span>
                               </div>
                             </div>
                           </div>
@@ -3179,7 +3179,7 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                         <div className="space-y-2">
                           <div className="grid grid-cols-4 gap-2">
                             <div>
-                              <span className="text-[10px] text-slate-400">Operation:</span>
+                              <span className="text-[10px] text-muted-foreground">Operation:</span>
                               <select
                                 value={step.parameters?.operation || 'CLICK'}
                                 onChange={(e) =>
@@ -3187,7 +3187,7 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                                     parameters: { ...step.parameters, operation: e.target.value },
                                   })
                                 }
-                                className="w-full px-2 py-1 bg-slate-900 border border-slate-700 rounded text-xs text-white focus:outline-none focus:border-brand-500"
+                                className="w-full px-2 py-1 bg-card border border-border rounded text-xs text-foreground focus:outline-none focus:border-brand-500"
                               >
                                 <option value="CLICK">CLICK</option>
                                 <option value="DOUBLE_CLICK">DOUBLE_CLICK</option>
@@ -3201,7 +3201,7 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                               </select>
                             </div>
                             <div>
-                              <span className="text-[10px] text-slate-400">Column Header:</span>
+                              <span className="text-[10px] text-muted-foreground">Column Header:</span>
                               <input
                                 type="text"
                                 value={step.parameters?.columnHeader ?? ''}
@@ -3211,11 +3211,11 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                                   })
                                 }
                                 placeholder="Status, User, etc."
-                                className="w-full px-2 py-1 bg-slate-900 border border-slate-700 rounded text-xs text-white placeholder-slate-600 focus:outline-none focus:border-brand-500"
+                                className="w-full px-2 py-1 bg-card border border-border rounded text-xs text-foreground placeholder-slate-600 focus:outline-none focus:border-brand-500"
                               />
                             </div>
                             <div>
-                              <span className="text-[10px] text-slate-400">Column Index:</span>
+                              <span className="text-[10px] text-muted-foreground">Column Index:</span>
                               <input
                                 type="number"
                                 min="0"
@@ -3226,11 +3226,11 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                                   })
                                 }
                                 placeholder="0, 1, 2..."
-                                className="w-full px-2 py-1 bg-slate-900 border border-slate-700 rounded text-xs text-white placeholder-slate-600 focus:outline-none focus:border-brand-500"
+                                className="w-full px-2 py-1 bg-card border border-border rounded text-xs text-foreground placeholder-slate-600 focus:outline-none focus:border-brand-500"
                               />
                             </div>
                             <div>
-                              <span className="text-[10px] text-slate-400">Timeout:</span>
+                              <span className="text-[10px] text-muted-foreground">Timeout:</span>
                               <div className="flex items-center gap-1">
                                 <input
                                   type="number"
@@ -3242,16 +3242,16 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                                       parameters: { ...step.parameters, timeoutMs: parseInt(e.target.value, 10) || 5000 },
                                     })
                                   }
-                                  className="w-full px-2 py-1 bg-slate-900 border border-slate-700 rounded text-xs text-white text-center focus:outline-none focus:border-brand-500"
+                                  className="w-full px-2 py-1 bg-card border border-border rounded text-xs text-foreground text-center focus:outline-none focus:border-brand-500"
                                 />
-                                <span className="text-slate-500 text-[10px]">ms</span>
+                                <span className="text-muted-foreground text-[10px]">ms</span>
                               </div>
                             </div>
                           </div>
 
                           <div className="grid grid-cols-4 gap-2">
                             <div>
-                              <span className="text-[10px] text-slate-400">Row Index (0-based):</span>
+                              <span className="text-[10px] text-muted-foreground">Row Index (0-based):</span>
                               <input
                                 type="number"
                                 min="0"
@@ -3262,11 +3262,11 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                                   })
                                 }
                                 placeholder="0, 1, 2..."
-                                className="w-full px-2 py-1 bg-slate-900 border border-slate-700 rounded text-xs text-white placeholder-slate-600 focus:outline-none focus:border-brand-500"
+                                className="w-full px-2 py-1 bg-card border border-border rounded text-xs text-foreground placeholder-slate-600 focus:outline-none focus:border-brand-500"
                               />
                             </div>
                             <div>
-                              <span className="text-[10px] text-slate-400">Or Row Key:</span>
+                              <span className="text-[10px] text-muted-foreground">Or Row Key:</span>
                               <input
                                 type="text"
                                 value={step.parameters?.rowKey ?? ''}
@@ -3276,11 +3276,11 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                                   })
                                 }
                                 placeholder="row-42, key_10..."
-                                className="w-full px-2 py-1 bg-slate-900 border border-slate-700 rounded text-xs text-white placeholder-slate-600 focus:outline-none focus:border-brand-500"
+                                className="w-full px-2 py-1 bg-card border border-border rounded text-xs text-foreground placeholder-slate-600 focus:outline-none focus:border-brand-500"
                               />
                             </div>
                             <div>
-                              <span className="text-[10px] text-slate-400">Or Match Column:</span>
+                              <span className="text-[10px] text-muted-foreground">Or Match Column:</span>
                               <input
                                 type="text"
                                 value={step.parameters?.rowMatchColumn ?? ''}
@@ -3290,11 +3290,11 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                                   })
                                 }
                                 placeholder="Email, ID, etc."
-                                className="w-full px-2 py-1 bg-slate-900 border border-slate-700 rounded text-xs text-white placeholder-slate-600 focus:outline-none focus:border-brand-500"
+                                className="w-full px-2 py-1 bg-card border border-border rounded text-xs text-foreground placeholder-slate-600 focus:outline-none focus:border-brand-500"
                               />
                             </div>
                             <div>
-                              <span className="text-[10px] text-slate-400">Match Value:</span>
+                              <span className="text-[10px] text-muted-foreground">Match Value:</span>
                               <input
                                 type="text"
                                 value={step.parameters?.rowMatchValue ?? ''}
@@ -3304,7 +3304,7 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                                   })
                                 }
                                 placeholder="user@example.com"
-                                className="w-full px-2 py-1 bg-slate-900 border border-slate-700 rounded text-xs text-white placeholder-slate-600 focus:outline-none focus:border-brand-500"
+                                className="w-full px-2 py-1 bg-card border border-border rounded text-xs text-foreground placeholder-slate-600 focus:outline-none focus:border-brand-500"
                               />
                             </div>
                           </div>
@@ -3312,7 +3312,7 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                           {(step.parameters?.operation === 'SET_VALUE' || step.parameters?.operation === 'VERIFY_VALUE') && (
                             <div className="grid grid-cols-2 gap-2">
                               <div>
-                                <span className="text-[10px] text-slate-400">Cell Value / Expected:</span>
+                                <span className="text-[10px] text-muted-foreground">Cell Value / Expected:</span>
                                 <input
                                   type="text"
                                   value={step.parameters?.cellValue ?? ''}
@@ -3322,11 +3322,11 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                                     })
                                   }
                                   placeholder="New cell value"
-                                  className="w-full px-2 py-1 bg-slate-900 border border-slate-700 rounded text-xs text-white placeholder-slate-600 focus:outline-none focus:border-brand-500"
+                                  className="w-full px-2 py-1 bg-card border border-border rounded text-xs text-foreground placeholder-slate-600 focus:outline-none focus:border-brand-500"
                                 />
                               </div>
                               <div>
-                                <span className="text-[10px] text-slate-400">Commit Mode:</span>
+                                <span className="text-[10px] text-muted-foreground">Commit Mode:</span>
                                 <select
                                   value={step.parameters?.commitMode || 'AUTO'}
                                   onChange={(e) =>
@@ -3334,7 +3334,7 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                                       parameters: { ...step.parameters, commitMode: e.target.value },
                                     })
                                   }
-                                  className="w-full px-2 py-1 bg-slate-900 border border-slate-700 rounded text-xs text-white focus:outline-none focus:border-brand-500"
+                                  className="w-full px-2 py-1 bg-card border border-border rounded text-xs text-foreground focus:outline-none focus:border-brand-500"
                                 >
                                   <option value="AUTO">AUTO (Enter & Blur)</option>
                                   <option value="ENTER">ENTER</option>
@@ -3355,7 +3355,7 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                       {step.action === 'EXPAND_TREE_NODE' && (
                         <div className="space-y-2">
                           <div>
-                            <label className="block text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-1">
+                            <label className="block text-[11px] font-semibold text-muted-foreground uppercase tracking-wider mb-1">
                               Node Path (Hierarchy) <span className="text-red-400">*</span>
                             </label>
                             <input
@@ -3380,14 +3380,14 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                                 }
                               }}
                               placeholder="Applications > Administration > Users"
-                              className="w-full px-2.5 py-1.5 bg-slate-900 border border-slate-700 rounded text-xs text-white placeholder-slate-600 focus:outline-none focus:border-brand-500 font-mono"
+                              className="w-full px-2.5 py-1.5 bg-card border border-border rounded text-xs text-foreground placeholder-slate-600 focus:outline-none focus:border-brand-500 font-mono"
                             />
-                            <span className="text-[10px] text-slate-500">Separate path levels with &gt; or /</span>
+                            <span className="text-[10px] text-muted-foreground">Separate path levels with &gt; or /</span>
                           </div>
 
                           <div className="grid grid-cols-3 gap-2">
                             <div>
-                              <span className="text-[10px] text-slate-400">Desired State:</span>
+                              <span className="text-[10px] text-muted-foreground">Desired State:</span>
                               <select
                                 value={step.parameters?.desiredState || (step.parameters?.collapsed ? 'COLLAPSE' : 'EXPAND')}
                                 onChange={(e) =>
@@ -3395,7 +3395,7 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                                     parameters: { ...step.parameters, desiredState: e.target.value, collapsed: e.target.value === 'COLLAPSE' },
                                   })
                                 }
-                                className="w-full px-2 py-1 bg-slate-900 border border-slate-700 rounded text-xs text-white focus:outline-none focus:border-brand-500"
+                                className="w-full px-2 py-1 bg-card border border-border rounded text-xs text-foreground focus:outline-none focus:border-brand-500"
                               >
                                 <option value="EXPAND">EXPAND (Ensure Expanded)</option>
                                 <option value="COLLAPSE">COLLAPSE (Ensure Collapsed)</option>
@@ -3403,7 +3403,7 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                               </select>
                             </div>
                             <div>
-                              <span className="text-[10px] text-slate-400">Lazy Load Timeout:</span>
+                              <span className="text-[10px] text-muted-foreground">Lazy Load Timeout:</span>
                               <div className="flex items-center gap-1">
                                 <input
                                   type="number"
@@ -3415,13 +3415,13 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                                       parameters: { ...step.parameters, lazyLoadTimeoutMs: parseInt(e.target.value, 10) || 5000 },
                                     })
                                   }
-                                  className="w-full px-2 py-1 bg-slate-900 border border-slate-700 rounded text-xs text-white text-center focus:outline-none focus:border-brand-500"
+                                  className="w-full px-2 py-1 bg-card border border-border rounded text-xs text-foreground text-center focus:outline-none focus:border-brand-500"
                                 />
-                                <span className="text-slate-500 text-[10px]">ms</span>
+                                <span className="text-muted-foreground text-[10px]">ms</span>
                               </div>
                             </div>
                             <div>
-                              <span className="text-[10px] text-slate-400">Timeout:</span>
+                              <span className="text-[10px] text-muted-foreground">Timeout:</span>
                               <div className="flex items-center gap-1">
                                 <input
                                   type="number"
@@ -3433,9 +3433,9 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                                       parameters: { ...step.parameters, timeoutMs: parseInt(e.target.value, 10) || 5000 },
                                     })
                                   }
-                                  className="w-full px-2 py-1 bg-slate-900 border border-slate-700 rounded text-xs text-white text-center focus:outline-none focus:border-brand-500"
+                                  className="w-full px-2 py-1 bg-card border border-border rounded text-xs text-foreground text-center focus:outline-none focus:border-brand-500"
                                 />
-                                <span className="text-slate-500 text-[10px]">ms</span>
+                                <span className="text-muted-foreground text-[10px]">ms</span>
                               </div>
                             </div>
                           </div>
@@ -3445,7 +3445,7 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                       {step.action === 'SELECT_TREE_NODE' && (
                         <div className="space-y-2">
                           <div>
-                            <label className="block text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-1">
+                            <label className="block text-[11px] font-semibold text-muted-foreground uppercase tracking-wider mb-1">
                               Node Path to Target Leaf <span className="text-red-400">*</span>
                             </label>
                             <input
@@ -3470,14 +3470,14 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                                 }
                               }}
                               placeholder="Applications > Administration > User.txt"
-                              className="w-full px-2.5 py-1.5 bg-slate-900 border border-slate-700 rounded text-xs text-white placeholder-slate-600 focus:outline-none focus:border-brand-500 font-mono"
+                              className="w-full px-2.5 py-1.5 bg-card border border-border rounded text-xs text-foreground placeholder-slate-600 focus:outline-none focus:border-brand-500 font-mono"
                             />
-                            <span className="text-[10px] text-slate-500">Separate path levels with &gt; or /</span>
+                            <span className="text-[10px] text-muted-foreground">Separate path levels with &gt; or /</span>
                           </div>
 
                           <div className="grid grid-cols-2 gap-2">
                             <div>
-                              <span className="text-[10px] text-slate-400">Selection Mode:</span>
+                              <span className="text-[10px] text-muted-foreground">Selection Mode:</span>
                               <select
                                 value={step.parameters?.selectionMode || 'SELECT'}
                                 onChange={(e) =>
@@ -3485,7 +3485,7 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                                     parameters: { ...step.parameters, selectionMode: e.target.value },
                                   })
                                 }
-                                className="w-full px-2 py-1 bg-slate-900 border border-slate-700 rounded text-xs text-white focus:outline-none focus:border-brand-500"
+                                className="w-full px-2 py-1 bg-card border border-border rounded text-xs text-foreground focus:outline-none focus:border-brand-500"
                               >
                                 <option value="SELECT">SELECT (Single Selection)</option>
                                 <option value="SINGLE">SINGLE</option>
@@ -3498,7 +3498,7 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                               </select>
                             </div>
                             <div>
-                              <span className="text-[10px] text-slate-400">Timeout:</span>
+                              <span className="text-[10px] text-muted-foreground">Timeout:</span>
                               <div className="flex items-center gap-1">
                                 <input
                                   type="number"
@@ -3510,9 +3510,9 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                                       parameters: { ...step.parameters, timeoutMs: parseInt(e.target.value, 10) || 5000 },
                                     })
                                   }
-                                  className="w-full px-2 py-1 bg-slate-900 border border-slate-700 rounded text-xs text-white text-center focus:outline-none focus:border-brand-500"
+                                  className="w-full px-2 py-1 bg-card border border-border rounded text-xs text-foreground text-center focus:outline-none focus:border-brand-500"
                                 />
-                                <span className="text-slate-500 text-[10px]">ms</span>
+                                <span className="text-muted-foreground text-[10px]">ms</span>
                               </div>
                             </div>
                           </div>
@@ -3523,7 +3523,7 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                         <div className="space-y-2">
                           <div className="grid grid-cols-3 gap-2">
                             <div>
-                              <label className="block text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-1">
+                              <label className="block text-[11px] font-semibold text-muted-foreground uppercase tracking-wider mb-1">
                                 Target Item Text
                               </label>
                               <input
@@ -3535,11 +3535,11 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                                   })
                                 }
                                 placeholder="Item #50"
-                                className="w-full px-2.5 py-1.5 bg-slate-900 border border-slate-700 rounded text-xs text-white placeholder-slate-600 focus:outline-none focus:border-brand-500"
+                                className="w-full px-2.5 py-1.5 bg-card border border-border rounded text-xs text-foreground placeholder-slate-600 focus:outline-none focus:border-brand-500"
                               />
                             </div>
                             <div>
-                              <label className="block text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-1">
+                              <label className="block text-[11px] font-semibold text-muted-foreground uppercase tracking-wider mb-1">
                                 Or Target Selector
                               </label>
                               <input
@@ -3551,11 +3551,11 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                                   })
                                 }
                                 placeholder="[data-testid='row-50']"
-                                className="w-full px-2.5 py-1.5 bg-slate-900 border border-slate-700 rounded text-xs text-white placeholder-slate-600 focus:outline-none focus:border-brand-500"
+                                className="w-full px-2.5 py-1.5 bg-card border border-border rounded text-xs text-foreground placeholder-slate-600 focus:outline-none focus:border-brand-500"
                               />
                             </div>
                             <div>
-                              <label className="block text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-1">
+                              <label className="block text-[11px] font-semibold text-muted-foreground uppercase tracking-wider mb-1">
                                 Or Item Key
                               </label>
                               <input
@@ -3567,14 +3567,14 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                                   })
                                 }
                                 placeholder="item-50"
-                                className="w-full px-2.5 py-1.5 bg-slate-900 border border-slate-700 rounded text-xs text-white placeholder-slate-600 focus:outline-none focus:border-brand-500"
+                                className="w-full px-2.5 py-1.5 bg-card border border-border rounded text-xs text-foreground placeholder-slate-600 focus:outline-none focus:border-brand-500"
                               />
                             </div>
                           </div>
 
                           <div className="grid grid-cols-5 gap-2">
                             <div>
-                              <span className="text-[10px] text-slate-400">Direction:</span>
+                              <span className="text-[10px] text-muted-foreground">Direction:</span>
                               <select
                                 value={step.parameters?.direction || 'DOWN'}
                                 onChange={(e) =>
@@ -3582,7 +3582,7 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                                     parameters: { ...step.parameters, direction: e.target.value },
                                   })
                                 }
-                                className="w-full px-2 py-1 bg-slate-900 border border-slate-700 rounded text-xs text-white focus:outline-none focus:border-brand-500"
+                                className="w-full px-2 py-1 bg-card border border-border rounded text-xs text-foreground focus:outline-none focus:border-brand-500"
                               >
                                 <option value="DOWN">DOWN</option>
                                 <option value="UP">UP</option>
@@ -3591,7 +3591,7 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                               </select>
                             </div>
                             <div>
-                              <span className="text-[10px] text-slate-400">Scroll Delta (px):</span>
+                              <span className="text-[10px] text-muted-foreground">Scroll Delta (px):</span>
                               <input
                                 type="number"
                                 min="50"
@@ -3602,11 +3602,11 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                                     parameters: { ...step.parameters, scrollDelta: parseInt(e.target.value, 10) || 400 },
                                   })
                                 }
-                                className="w-full px-2 py-1 bg-slate-900 border border-slate-700 rounded text-xs text-white text-center focus:outline-none focus:border-brand-500"
+                                className="w-full px-2 py-1 bg-card border border-border rounded text-xs text-foreground text-center focus:outline-none focus:border-brand-500"
                               />
                             </div>
                             <div>
-                              <span className="text-[10px] text-slate-400">Max Iterations:</span>
+                              <span className="text-[10px] text-muted-foreground">Max Iterations:</span>
                               <input
                                 type="number"
                                 min="1"
@@ -3617,11 +3617,11 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                                     parameters: { ...step.parameters, maxScrollIterations: parseInt(e.target.value, 10) || 25 },
                                   })
                                 }
-                                className="w-full px-2 py-1 bg-slate-900 border border-slate-700 rounded text-xs text-white text-center focus:outline-none focus:border-brand-500"
+                                className="w-full px-2 py-1 bg-card border border-border rounded text-xs text-foreground text-center focus:outline-none focus:border-brand-500"
                               />
                             </div>
                             <div>
-                              <span className="text-[10px] text-slate-400">Alignment:</span>
+                              <span className="text-[10px] text-muted-foreground">Alignment:</span>
                               <select
                                 value={step.parameters?.alignment || 'NEAREST'}
                                 onChange={(e) =>
@@ -3629,7 +3629,7 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                                     parameters: { ...step.parameters, alignment: e.target.value },
                                   })
                                 }
-                                className="w-full px-2 py-1 bg-slate-900 border border-slate-700 rounded text-xs text-white focus:outline-none focus:border-brand-500"
+                                className="w-full px-2 py-1 bg-card border border-border rounded text-xs text-foreground focus:outline-none focus:border-brand-500"
                               >
                                 <option value="NEAREST">NEAREST</option>
                                 <option value="START">START</option>
@@ -3638,7 +3638,7 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                               </select>
                             </div>
                             <div>
-                              <span className="text-[10px] text-slate-400">Timeout:</span>
+                              <span className="text-[10px] text-muted-foreground">Timeout:</span>
                               <div className="flex items-center gap-1">
                                 <input
                                   type="number"
@@ -3650,9 +3650,9 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                                       parameters: { ...step.parameters, timeoutMs: parseInt(e.target.value, 10) || 5000 },
                                     })
                                   }
-                                  className="w-full px-2 py-1 bg-slate-900 border border-slate-700 rounded text-xs text-white text-center focus:outline-none focus:border-brand-500"
+                                  className="w-full px-2 py-1 bg-card border border-border rounded text-xs text-foreground text-center focus:outline-none focus:border-brand-500"
                                 />
-                                <span className="text-slate-500 text-[10px]">ms</span>
+                                <span className="text-muted-foreground text-[10px]">ms</span>
                               </div>
                             </div>
                           </div>
@@ -3661,12 +3661,12 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
 
                       {step.action === 'VERIFY_SELECTED_OPTION' && (
                         <div className="space-y-2">
-                          <label className="block text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
+                          <label className="block text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">
                             Expected Selection (Choose Single or Multi)
                           </label>
                           <div className="grid grid-cols-2 gap-2">
                             <div>
-                              <span className="text-[10px] text-slate-400">Single Value:</span>
+                              <span className="text-[10px] text-muted-foreground">Single Value:</span>
                               <input
                                 type="text"
                                 value={step.parameters?.expectedValue ?? ''}
@@ -3682,11 +3682,11 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                                   })
                                 }
                                 placeholder="e.g. US"
-                                className="w-full px-2.5 py-1 bg-slate-900 border border-slate-700 rounded text-xs text-white placeholder-slate-600 focus:outline-none focus:border-brand-500"
+                                className="w-full px-2.5 py-1 bg-card border border-border rounded text-xs text-foreground placeholder-slate-600 focus:outline-none focus:border-brand-500"
                               />
                             </div>
                             <div>
-                              <span className="text-[10px] text-slate-400">Single Label:</span>
+                              <span className="text-[10px] text-muted-foreground">Single Label:</span>
                               <input
                                 type="text"
                                 value={step.parameters?.expectedLabel ?? ''}
@@ -3702,13 +3702,13 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                                   })
                                 }
                                 placeholder="e.g. United States"
-                                className="w-full px-2.5 py-1 bg-slate-900 border border-slate-700 rounded text-xs text-white placeholder-slate-600 focus:outline-none focus:border-brand-500"
+                                className="w-full px-2.5 py-1 bg-card border border-border rounded text-xs text-foreground placeholder-slate-600 focus:outline-none focus:border-brand-500"
                               />
                             </div>
                           </div>
                           <div className="grid grid-cols-2 gap-2">
                             <div>
-                              <span className="text-[10px] text-slate-400">Multi Values (comma-separated):</span>
+                              <span className="text-[10px] text-muted-foreground">Multi Values (comma-separated):</span>
                               <input
                                 type="text"
                                 value={Array.isArray(step.parameters?.expectedValues) ? step.parameters.expectedValues.join(', ') : ''}
@@ -3726,11 +3726,11 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                                   });
                                 }}
                                 placeholder="e.g. java, python"
-                                className="w-full px-2.5 py-1 bg-slate-900 border border-slate-700 rounded text-xs text-white placeholder-slate-600 focus:outline-none focus:border-brand-500"
+                                className="w-full px-2.5 py-1 bg-card border border-border rounded text-xs text-foreground placeholder-slate-600 focus:outline-none focus:border-brand-500"
                               />
                             </div>
                             <div>
-                              <span className="text-[10px] text-slate-400">Multi Labels (comma-separated):</span>
+                              <span className="text-[10px] text-muted-foreground">Multi Labels (comma-separated):</span>
                               <input
                                 type="text"
                                 value={Array.isArray(step.parameters?.expectedLabels) ? step.parameters.expectedLabels.join(', ') : ''}
@@ -3748,11 +3748,11 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                                   });
                                 }}
                                 placeholder="e.g. Java, Python"
-                                className="w-full px-2.5 py-1 bg-slate-900 border border-slate-700 rounded text-xs text-white placeholder-slate-600 focus:outline-none focus:border-brand-500"
+                                className="w-full px-2.5 py-1 bg-card border border-border rounded text-xs text-foreground placeholder-slate-600 focus:outline-none focus:border-brand-500"
                               />
                             </div>
                           </div>
-                          <label className="flex items-center gap-1.5 text-xs text-slate-300 cursor-pointer pt-1">
+                          <label className="flex items-center gap-1.5 text-xs text-foreground/85 cursor-pointer pt-1">
                             <input
                               type="checkbox"
                               checked={Boolean(step.parameters?.matchExactOrder)}
@@ -3761,7 +3761,7 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                                   parameters: { ...step.parameters, matchExactOrder: e.target.checked },
                                 })
                               }
-                              className="rounded border-slate-700 bg-slate-900 text-brand-500 focus:ring-0"
+                              className="rounded border-border bg-card text-brand-500 focus:ring-0"
                             />
                             <span>Match Exact Order (for multi-select)</span>
                           </label>
@@ -3771,10 +3771,10 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                       {step.action === 'PRESS_KEY' && (
                         <div className="space-y-1">
                           <div className="flex items-center justify-between">
-                            <label className="block text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
+                            <label className="block text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">
                               Key or Modifier Shortcut <span className="text-red-400">*</span>
                             </label>
-                            <span className="text-[10px] text-slate-500">
+                            <span className="text-[10px] text-muted-foreground">
                               e.g. Enter, Tab, Escape, Control+A, Shift+Tab
                             </span>
                           </div>
@@ -3787,7 +3787,7 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                               })
                             }
                             placeholder="Enter, Tab, Control+A, Shift+Tab, ArrowDown, F1-F12"
-                            className="w-full px-3 py-1.5 bg-slate-900 border border-slate-700 rounded-lg text-xs font-mono text-white placeholder-slate-600 focus:outline-none focus:border-brand-500"
+                            className="w-full px-3 py-1.5 bg-card border border-border rounded-lg text-xs font-mono text-foreground placeholder-slate-600 focus:outline-none focus:border-brand-500"
                           />
                         </div>
                       )}
@@ -3795,7 +3795,7 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                       {step.action === 'DRAG_TO' && (
                         <div className="space-y-3">
                           <div className="space-y-1">
-                            <label className="block text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
+                            <label className="block text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">
                               Destination Object (Drop Target) <span className="text-red-400">*</span>
                             </label>
                             <select
@@ -3805,7 +3805,7 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                                   parameters: { ...step.parameters, destinationObjectId: e.target.value },
                                 })
                               }
-                              className="w-full px-3 py-1.5 bg-slate-900 border border-slate-700 rounded-lg text-xs font-mono text-white focus:outline-none focus:border-brand-500"
+                              className="w-full px-3 py-1.5 bg-card border border-border rounded-lg text-xs font-mono text-foreground focus:outline-none focus:border-brand-500"
                             >
                               <option value="">-- Select Destination Object --</option>
                               {availableObjects.map((obj) => (
@@ -3825,9 +3825,9 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                                   parameters: { ...step.parameters, force: e.target.checked },
                                 })
                               }
-                              className="rounded border-slate-700 bg-slate-900 text-brand-500 focus:ring-0"
+                              className="rounded border-border bg-card text-brand-500 focus:ring-0"
                             />
-                            <label htmlFor={`force-drag-${idx}`} className="text-xs text-slate-300">
+                            <label htmlFor={`force-drag-${idx}`} className="text-xs text-foreground/85">
                               Force Drag (bypass hit-testing)
                             </label>
                           </div>
@@ -3838,7 +3838,7 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                         <div className="space-y-3">
                           <div className="grid grid-cols-2 gap-2">
                             <div className="space-y-1">
-                              <label className="block text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
+                              <label className="block text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">
                                 Direction
                               </label>
                               <select
@@ -3848,7 +3848,7 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                                     parameters: { ...step.parameters, direction: e.target.value },
                                   })
                                 }
-                                className="w-full px-3 py-1.5 bg-slate-900 border border-slate-700 rounded-lg text-xs text-white focus:outline-none focus:border-brand-500"
+                                className="w-full px-3 py-1.5 bg-card border border-border rounded-lg text-xs text-foreground focus:outline-none focus:border-brand-500"
                               >
                                 <option value="DOWN">Down (Default)</option>
                                 <option value="UP">Up</option>
@@ -3857,7 +3857,7 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                               </select>
                             </div>
                             <div className="space-y-1">
-                              <label className="block text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
+                              <label className="block text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">
                                 Distance (Pixels)
                               </label>
                               <input
@@ -3872,7 +3872,7 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                                     },
                                   })
                                 }
-                                className="w-full px-3 py-1.5 bg-slate-900 border border-slate-700 rounded-lg text-xs font-mono text-white focus:outline-none focus:border-brand-500"
+                                className="w-full px-3 py-1.5 bg-card border border-border rounded-lg text-xs font-mono text-foreground focus:outline-none focus:border-brand-500"
                               />
                             </div>
                           </div>
@@ -3882,7 +3882,7 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                       {step.action === 'VERIFY_TEXT' && (
                         <div className="space-y-3">
                           <div>
-                            <label className="block text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-1">
+                            <label className="block text-[11px] font-semibold text-muted-foreground uppercase tracking-wider mb-1">
                               Expected Text
                             </label>
                             <input
@@ -3894,12 +3894,12 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                                 })
                               }
                               placeholder="e.g. Welcome"
-                              className="w-full px-3 py-1.5 bg-slate-900 border border-slate-700 rounded-lg text-xs text-white placeholder-slate-600 focus:outline-none focus:border-brand-500"
+                              className="w-full px-3 py-1.5 bg-card border border-border rounded-lg text-xs text-foreground placeholder-slate-600 focus:outline-none focus:border-brand-500"
                             />
                           </div>
                           <div className="grid grid-cols-2 gap-2">
                             <div>
-                              <label className="block text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-1">
+                              <label className="block text-[11px] font-semibold text-muted-foreground uppercase tracking-wider mb-1">
                                 Comparison Mode
                               </label>
                               <select
@@ -3909,7 +3909,7 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                                     parameters: { ...step.parameters, comparisonMode: e.target.value },
                                   })
                                 }
-                                className="w-full px-2.5 py-1.5 bg-slate-900 border border-slate-700 rounded text-xs text-white focus:outline-none focus:border-brand-500"
+                                className="w-full px-2.5 py-1.5 bg-card border border-border rounded text-xs text-foreground focus:outline-none focus:border-brand-500"
                               >
                                 <option value="CONTAINS">CONTAINS (Substring)</option>
                                 <option value="EQUALS">EQUALS (Exact)</option>
@@ -3918,7 +3918,7 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                               </select>
                             </div>
                             <div>
-                              <label className="block text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-1">
+                              <label className="block text-[11px] font-semibold text-muted-foreground uppercase tracking-wider mb-1">
                                 Text Source
                               </label>
                               <select
@@ -3928,7 +3928,7 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                                     parameters: { ...step.parameters, textSource: e.target.value },
                                   })
                                 }
-                                className="w-full px-2.5 py-1.5 bg-slate-900 border border-slate-700 rounded text-xs text-white focus:outline-none focus:border-brand-500"
+                                className="w-full px-2.5 py-1.5 bg-card border border-border rounded text-xs text-foreground focus:outline-none focus:border-brand-500"
                               >
                                 <option value="INNER_TEXT">INNER_TEXT (Visible Text)</option>
                                 <option value="TEXT_CONTENT">TEXT_CONTENT (DOM Text)</option>
@@ -3936,7 +3936,7 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                             </div>
                           </div>
                           <div className="flex items-center gap-4 pt-1">
-                            <label className="flex items-center gap-2 cursor-pointer text-xs text-slate-300">
+                            <label className="flex items-center gap-2 cursor-pointer text-xs text-foreground/85">
                               <input
                                 type="checkbox"
                                 checked={!!step.parameters?.ignoreCase}
@@ -3945,11 +3945,11 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                                     parameters: { ...step.parameters, ignoreCase: e.target.checked },
                                   })
                                 }
-                                className="rounded bg-slate-900 border-slate-700 text-brand-500 focus:ring-0"
+                                className="rounded bg-card border-border text-brand-500 focus:ring-0"
                               />
                               Ignore Case
                             </label>
-                            <label className="flex items-center gap-2 cursor-pointer text-xs text-slate-300">
+                            <label className="flex items-center gap-2 cursor-pointer text-xs text-foreground/85">
                               <input
                                 type="checkbox"
                                 checked={step.parameters?.trimWhitespace ?? true}
@@ -3958,7 +3958,7 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                                     parameters: { ...step.parameters, trimWhitespace: e.target.checked },
                                   })
                                 }
-                                className="rounded bg-slate-900 border-slate-700 text-brand-500 focus:ring-0"
+                                className="rounded bg-card border-border text-brand-500 focus:ring-0"
                               />
                               Trim Whitespace
                             </label>
@@ -3970,7 +3970,7 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                         <div className="space-y-3">
                           <div className="grid grid-cols-2 gap-2">
                             <div>
-                              <label className="block text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-1">
+                              <label className="block text-[11px] font-semibold text-muted-foreground uppercase tracking-wider mb-1">
                                 Attribute Name
                               </label>
                               <input
@@ -3982,11 +3982,11 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                                   })
                                 }
                                 placeholder="e.g. href, data-id, class"
-                                className="w-full px-3 py-1.5 bg-slate-900 border border-slate-700 rounded-lg text-xs text-white placeholder-slate-600 focus:outline-none focus:border-brand-500"
+                                className="w-full px-3 py-1.5 bg-card border border-border rounded-lg text-xs text-foreground placeholder-slate-600 focus:outline-none focus:border-brand-500"
                               />
                             </div>
                             <div>
-                              <label className="block text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-1">
+                              <label className="block text-[11px] font-semibold text-muted-foreground uppercase tracking-wider mb-1">
                                 Comparison Mode
                               </label>
                               <select
@@ -3996,7 +3996,7 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                                     parameters: { ...step.parameters, comparisonMode: e.target.value },
                                   })
                                 }
-                                className="w-full px-2.5 py-1.5 bg-slate-900 border border-slate-700 rounded text-xs text-white focus:outline-none focus:border-brand-500"
+                                className="w-full px-2.5 py-1.5 bg-card border border-border rounded text-xs text-foreground focus:outline-none focus:border-brand-500"
                               >
                                 <option value="EQUALS">EQUALS</option>
                                 <option value="CONTAINS">CONTAINS</option>
@@ -4009,7 +4009,7 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                           </div>
                           {step.parameters?.comparisonMode !== 'EXISTS' && step.parameters?.comparisonMode !== 'ABSENT' && (
                             <div>
-                              <label className="block text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-1">
+                              <label className="block text-[11px] font-semibold text-muted-foreground uppercase tracking-wider mb-1">
                                 Expected Attribute Value
                               </label>
                               <input
@@ -4021,12 +4021,12 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                                   })
                                 }
                                 placeholder="e.g. /home, active"
-                                className="w-full px-3 py-1.5 bg-slate-900 border border-slate-700 rounded-lg text-xs text-white placeholder-slate-600 focus:outline-none focus:border-brand-500"
+                                className="w-full px-3 py-1.5 bg-card border border-border rounded-lg text-xs text-foreground placeholder-slate-600 focus:outline-none focus:border-brand-500"
                               />
                             </div>
                           )}
                           <div className="flex items-center gap-4 pt-1">
-                            <label className="flex items-center gap-2 cursor-pointer text-xs text-slate-300">
+                            <label className="flex items-center gap-2 cursor-pointer text-xs text-foreground/85">
                               <input
                                 type="checkbox"
                                 checked={!!step.parameters?.ignoreCase}
@@ -4035,7 +4035,7 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                                     parameters: { ...step.parameters, ignoreCase: e.target.checked },
                                   })
                                 }
-                                className="rounded bg-slate-900 border-slate-700 text-brand-500 focus:ring-0"
+                                className="rounded bg-card border-border text-brand-500 focus:ring-0"
                               />
                               Ignore Case
                             </label>
@@ -4046,7 +4046,7 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                       {step.action === 'VERIFY_INPUT_VALUE' && (
                         <div className="space-y-3">
                           <div>
-                            <label className="block text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-1">
+                            <label className="block text-[11px] font-semibold text-muted-foreground uppercase tracking-wider mb-1">
                               Expected Value
                             </label>
                             <input
@@ -4058,12 +4058,12 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                                 })
                               }
                               placeholder="e.g. test@example.com"
-                              className="w-full px-3 py-1.5 bg-slate-900 border border-slate-700 rounded-lg text-xs text-white placeholder-slate-600 focus:outline-none focus:border-brand-500"
+                              className="w-full px-3 py-1.5 bg-card border border-border rounded-lg text-xs text-foreground placeholder-slate-600 focus:outline-none focus:border-brand-500"
                             />
                           </div>
                           <div className="grid grid-cols-2 gap-2">
                             <div>
-                              <label className="block text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-1">
+                              <label className="block text-[11px] font-semibold text-muted-foreground uppercase tracking-wider mb-1">
                                 Comparison Mode
                               </label>
                               <select
@@ -4073,7 +4073,7 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                                     parameters: { ...step.parameters, comparisonMode: e.target.value },
                                   })
                                 }
-                                className="w-full px-2.5 py-1.5 bg-slate-900 border border-slate-700 rounded text-xs text-white focus:outline-none focus:border-brand-500"
+                                className="w-full px-2.5 py-1.5 bg-card border border-border rounded text-xs text-foreground focus:outline-none focus:border-brand-500"
                               >
                                 <option value="EQUALS">EQUALS</option>
                                 <option value="CONTAINS">CONTAINS</option>
@@ -4082,7 +4082,7 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                               </select>
                             </div>
                             <div className="flex items-center gap-4 pt-5">
-                              <label className="flex items-center gap-2 cursor-pointer text-xs text-slate-300">
+                              <label className="flex items-center gap-2 cursor-pointer text-xs text-foreground/85">
                                 <input
                                   type="checkbox"
                                   checked={!!step.parameters?.ignoreCase}
@@ -4091,11 +4091,11 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                                       parameters: { ...step.parameters, ignoreCase: e.target.checked },
                                     })
                                   }
-                                  className="rounded bg-slate-900 border-slate-700 text-brand-500 focus:ring-0"
+                                  className="rounded bg-card border-border text-brand-500 focus:ring-0"
                                 />
                                 Ignore Case
                               </label>
-                              <label className="flex items-center gap-2 cursor-pointer text-xs text-slate-300">
+                              <label className="flex items-center gap-2 cursor-pointer text-xs text-foreground/85">
                                 <input
                                   type="checkbox"
                                   checked={step.parameters?.trimWhitespace ?? true}
@@ -4104,7 +4104,7 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                                       parameters: { ...step.parameters, trimWhitespace: e.target.checked },
                                     })
                                   }
-                                  className="rounded bg-slate-900 border-slate-700 text-brand-500 focus:ring-0"
+                                  className="rounded bg-card border-border text-brand-500 focus:ring-0"
                                 />
                                 Trim Whitespace
                               </label>
@@ -4117,7 +4117,7 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                         <div className="space-y-3">
                           <div className="grid grid-cols-2 gap-2">
                             <div>
-                              <label className="block text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-1">
+                              <label className="block text-[11px] font-semibold text-muted-foreground uppercase tracking-wider mb-1">
                                 Expected Count (&gt;= 0)
                               </label>
                               <input
@@ -4129,11 +4129,11 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                                     parameters: { ...step.parameters, expectedCount: Math.max(0, parseInt(e.target.value) || 0) },
                                   })
                                 }
-                                className="w-full px-3 py-1.5 bg-slate-900 border border-slate-700 rounded-lg text-xs font-mono text-white focus:outline-none focus:border-brand-500"
+                                className="w-full px-3 py-1.5 bg-card border border-border rounded-lg text-xs font-mono text-foreground focus:outline-none focus:border-brand-500"
                               />
                             </div>
                             <div>
-                              <label className="block text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-1">
+                              <label className="block text-[11px] font-semibold text-muted-foreground uppercase tracking-wider mb-1">
                                 Comparison Mode
                               </label>
                               <select
@@ -4143,7 +4143,7 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                                     parameters: { ...step.parameters, comparisonMode: e.target.value },
                                   })
                                 }
-                                className="w-full px-2.5 py-1.5 bg-slate-900 border border-slate-700 rounded text-xs text-white focus:outline-none focus:border-brand-500"
+                                className="w-full px-2.5 py-1.5 bg-card border border-border rounded text-xs text-foreground focus:outline-none focus:border-brand-500"
                               >
                                 <option value="EQUALS">EQUALS (==)</option>
                                 <option value="GREATER_THAN">GREATER_THAN (&gt;)</option>
@@ -4159,7 +4159,7 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                       {step.action === 'VERIFY_PAGE_TITLE' && (
                         <div className="space-y-3">
                           <div>
-                            <label className="block text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-1">
+                            <label className="block text-[11px] font-semibold text-muted-foreground uppercase tracking-wider mb-1">
                               Expected Page Title
                             </label>
                             <input
@@ -4171,12 +4171,12 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                                 })
                               }
                               placeholder="e.g. OpenAutomate Dashboard"
-                              className="w-full px-3 py-1.5 bg-slate-900 border border-slate-700 rounded-lg text-xs text-white placeholder-slate-600 focus:outline-none focus:border-brand-500"
+                              className="w-full px-3 py-1.5 bg-card border border-border rounded-lg text-xs text-foreground placeholder-slate-600 focus:outline-none focus:border-brand-500"
                             />
                           </div>
                           <div className="grid grid-cols-2 gap-2">
                             <div>
-                              <label className="block text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-1">
+                              <label className="block text-[11px] font-semibold text-muted-foreground uppercase tracking-wider mb-1">
                                 Comparison Mode
                               </label>
                               <select
@@ -4186,7 +4186,7 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                                     parameters: { ...step.parameters, comparisonMode: e.target.value },
                                   })
                                 }
-                                className="w-full px-2.5 py-1.5 bg-slate-900 border border-slate-700 rounded text-xs text-white focus:outline-none focus:border-brand-500"
+                                className="w-full px-2.5 py-1.5 bg-card border border-border rounded text-xs text-foreground focus:outline-none focus:border-brand-500"
                               >
                                 <option value="EQUALS">EQUALS</option>
                                 <option value="CONTAINS">CONTAINS</option>
@@ -4195,7 +4195,7 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                               </select>
                             </div>
                             <div className="flex items-center gap-4 pt-5">
-                              <label className="flex items-center gap-2 cursor-pointer text-xs text-slate-300">
+                              <label className="flex items-center gap-2 cursor-pointer text-xs text-foreground/85">
                                 <input
                                   type="checkbox"
                                   checked={!!step.parameters?.ignoreCase}
@@ -4204,11 +4204,11 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                                       parameters: { ...step.parameters, ignoreCase: e.target.checked },
                                     })
                                   }
-                                  className="rounded bg-slate-900 border-slate-700 text-brand-500 focus:ring-0"
+                                  className="rounded bg-card border-border text-brand-500 focus:ring-0"
                                 />
                                 Ignore Case
                               </label>
-                              <label className="flex items-center gap-2 cursor-pointer text-xs text-slate-300">
+                              <label className="flex items-center gap-2 cursor-pointer text-xs text-foreground/85">
                                 <input
                                   type="checkbox"
                                   checked={step.parameters?.trimWhitespace ?? true}
@@ -4217,7 +4217,7 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                                       parameters: { ...step.parameters, trimWhitespace: e.target.checked },
                                     })
                                   }
-                                  className="rounded bg-slate-900 border-slate-700 text-brand-500 focus:ring-0"
+                                  className="rounded bg-card border-border text-brand-500 focus:ring-0"
                                 />
                                 Trim Whitespace
                               </label>
@@ -4229,7 +4229,7 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                       {step.action === 'VERIFY_URL' && (
                         <div className="space-y-3">
                           <div>
-                            <label className="block text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-1">
+                            <label className="block text-[11px] font-semibold text-muted-foreground uppercase tracking-wider mb-1">
                               Expected URL
                             </label>
                             <input
@@ -4241,12 +4241,12 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                                 })
                               }
                               placeholder="e.g. https://example.com/dashboard"
-                              className="w-full px-3 py-1.5 bg-slate-900 border border-slate-700 rounded-lg text-xs font-mono text-white placeholder-slate-600 focus:outline-none focus:border-brand-500"
+                              className="w-full px-3 py-1.5 bg-card border border-border rounded-lg text-xs font-mono text-foreground placeholder-slate-600 focus:outline-none focus:border-brand-500"
                             />
                           </div>
                           <div className="grid grid-cols-2 gap-2">
                             <div>
-                              <label className="block text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-1">
+                              <label className="block text-[11px] font-semibold text-muted-foreground uppercase tracking-wider mb-1">
                                 Comparison Mode
                               </label>
                               <select
@@ -4256,7 +4256,7 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                                     parameters: { ...step.parameters, comparisonMode: e.target.value },
                                   })
                                 }
-                                className="w-full px-2.5 py-1.5 bg-slate-900 border border-slate-700 rounded text-xs text-white focus:outline-none focus:border-brand-500"
+                                className="w-full px-2.5 py-1.5 bg-card border border-border rounded text-xs text-foreground focus:outline-none focus:border-brand-500"
                               >
                                 <option value="EQUALS">EQUALS</option>
                                 <option value="CONTAINS">CONTAINS</option>
@@ -4265,7 +4265,7 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                               </select>
                             </div>
                             <div className="flex items-center gap-4 pt-5">
-                              <label className="flex items-center gap-2 cursor-pointer text-xs text-slate-300">
+                              <label className="flex items-center gap-2 cursor-pointer text-xs text-foreground/85">
                                 <input
                                   type="checkbox"
                                   checked={!!step.parameters?.ignoreCase}
@@ -4274,11 +4274,11 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                                       parameters: { ...step.parameters, ignoreCase: e.target.checked },
                                     })
                                   }
-                                  className="rounded bg-slate-900 border-slate-700 text-brand-500 focus:ring-0"
+                                  className="rounded bg-card border-border text-brand-500 focus:ring-0"
                                 />
                                 Ignore Case
                               </label>
-                              <label className="flex items-center gap-2 cursor-pointer text-xs text-slate-300">
+                              <label className="flex items-center gap-2 cursor-pointer text-xs text-foreground/85">
                                 <input
                                   type="checkbox"
                                   checked={step.parameters?.normalize ?? true}
@@ -4287,7 +4287,7 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                                       parameters: { ...step.parameters, normalize: e.target.checked },
                                     })
                                   }
-                                  className="rounded bg-slate-900 border-slate-700 text-brand-500 focus:ring-0"
+                                  className="rounded bg-card border-border text-brand-500 focus:ring-0"
                                 />
                                 Normalize URL
                               </label>
@@ -4300,7 +4300,7 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                         <div className="space-y-2">
                           <div className="grid grid-cols-2 gap-2">
                             <div>
-                              <label className="block text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-1">
+                              <label className="block text-[11px] font-semibold text-muted-foreground uppercase tracking-wider mb-1">
                                 Operation
                               </label>
                               <select
@@ -4310,14 +4310,14 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                                     parameters: { ...step.parameters, operation: e.target.value },
                                   })
                                 }
-                                className="w-full px-2.5 py-1.5 bg-slate-900 border border-slate-700 rounded text-xs text-white focus:outline-none focus:border-brand-500"
+                                className="w-full px-2.5 py-1.5 bg-card border border-border rounded text-xs text-foreground focus:outline-none focus:border-brand-500"
                               >
                                 <option value="ACCEPT">Accept (OK / Yes)</option>
                                 <option value="DISMISS">Dismiss (Cancel / No)</option>
                               </select>
                             </div>
                             <div>
-                              <label className="block text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-1">
+                              <label className="block text-[11px] font-semibold text-muted-foreground uppercase tracking-wider mb-1">
                                 Dialog Type (Expected)
                               </label>
                               <select
@@ -4327,7 +4327,7 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                                     parameters: { ...step.parameters, dialogType: e.target.value || undefined },
                                   })
                                 }
-                                className="w-full px-2.5 py-1.5 bg-slate-900 border border-slate-700 rounded text-xs text-white focus:outline-none focus:border-brand-500"
+                                className="w-full px-2.5 py-1.5 bg-card border border-border rounded text-xs text-foreground focus:outline-none focus:border-brand-500"
                               >
                                 <option value="">Any Dialog Type</option>
                                 <option value="ALERT">Alert</option>
@@ -4340,7 +4340,7 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
 
                           <div className="grid grid-cols-3 gap-2">
                             <div className="col-span-2">
-                              <label className="block text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-1">
+                              <label className="block text-[11px] font-semibold text-muted-foreground uppercase tracking-wider mb-1">
                                 Expected Message (Optional)
                               </label>
                               <input
@@ -4352,11 +4352,11 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                                   })
                                 }
                                 placeholder="Expected message or regex..."
-                                className="w-full px-2.5 py-1 bg-slate-900 border border-slate-700 rounded text-xs text-white placeholder-slate-600 focus:outline-none focus:border-brand-500"
+                                className="w-full px-2.5 py-1 bg-card border border-border rounded text-xs text-foreground placeholder-slate-600 focus:outline-none focus:border-brand-500"
                               />
                             </div>
                             <div>
-                              <label className="block text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-1">
+                              <label className="block text-[11px] font-semibold text-muted-foreground uppercase tracking-wider mb-1">
                                 Match Mode
                               </label>
                               <select
@@ -4366,7 +4366,7 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                                     parameters: { ...step.parameters, messageMatchMode: e.target.value },
                                   })
                                 }
-                                className="w-full px-2.5 py-1 bg-slate-900 border border-slate-700 rounded text-xs text-white focus:outline-none focus:border-brand-500"
+                                className="w-full px-2.5 py-1 bg-card border border-border rounded text-xs text-foreground focus:outline-none focus:border-brand-500"
                               >
                                 <option value="CONTAINS">Contains</option>
                                 <option value="EQUALS">Exact (Equals)</option>
@@ -4378,7 +4378,7 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                           {(!step.parameters?.dialogType || step.parameters?.dialogType === 'PROMPT') && (
                             <div className="grid grid-cols-3 gap-2 items-center">
                               <div className="col-span-2">
-                                <label className="block text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-1">
+                                <label className="block text-[11px] font-semibold text-muted-foreground uppercase tracking-wider mb-1">
                                   Prompt Response Text
                                 </label>
                                 <input
@@ -4390,11 +4390,11 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                                     })
                                   }
                                   placeholder="Text to submit into prompt..."
-                                  className="w-full px-2.5 py-1 bg-slate-900 border border-slate-700 rounded text-xs text-white placeholder-slate-600 focus:outline-none focus:border-brand-500"
+                                  className="w-full px-2.5 py-1 bg-card border border-border rounded text-xs text-foreground placeholder-slate-600 focus:outline-none focus:border-brand-500"
                                 />
                               </div>
                               <div className="pt-4">
-                                <label className="flex items-center gap-1.5 text-xs text-slate-300 cursor-pointer">
+                                <label className="flex items-center gap-1.5 text-xs text-foreground/85 cursor-pointer">
                                   <input
                                     type="checkbox"
                                     checked={Boolean(step.parameters?.isSensitive)}
@@ -4403,7 +4403,7 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                                         parameters: { ...step.parameters, isSensitive: e.target.checked },
                                       })
                                     }
-                                    className="rounded border-slate-700 bg-slate-900 text-brand-500 focus:ring-0"
+                                    className="rounded border-border bg-card text-brand-500 focus:ring-0"
                                   />
                                   <span>Mask in Logs</span>
                                 </label>
@@ -4411,7 +4411,7 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                             </div>
                           )}
 
-                          <div className="text-[10px] text-slate-500 italic">
+                          <div className="text-[10px] text-muted-foreground italic">
                             {step.objectId
                               ? 'Atomic mode: clicks trigger object and handles the triggered dialog in a single step.'
                               : 'Pre-armed mode: arms expectation for step N+1 before navigation or asynchronous triggers.'}
@@ -4422,7 +4422,7 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                       {step.action === 'SELECT_FILE_CHOOSER' && (
                         <div className="space-y-2">
                           <div className="flex items-center justify-between">
-                            <label className="block text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
+                            <label className="block text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">
                               Project Resource File Path(s)
                             </label>
                             <label className="flex items-center gap-1 text-[10px] text-brand-400 hover:text-brand-300 cursor-pointer">
@@ -4447,7 +4447,7 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                                   });
                                 }
                               }}
-                              className="w-full px-2.5 py-1.5 bg-slate-900 border border-slate-700 rounded-lg text-xs text-white focus:outline-none focus:border-brand-500"
+                              className="w-full px-2.5 py-1.5 bg-card border border-border rounded-lg text-xs text-foreground focus:outline-none focus:border-brand-500"
                             >
                               <option value="">-- Choose from Project Resources ({projectResources.length} files) --</option>
                               {projectResources.map((res) => (
@@ -4487,9 +4487,9 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                               }
                             }}
                             placeholder="e.g. data/upload.csv or data/doc1.pdf, data/doc2.pdf"
-                            className="w-full px-3 py-1.5 bg-slate-900 border border-slate-700 rounded-lg text-xs font-mono text-white placeholder-slate-600 focus:outline-none focus:border-brand-500"
+                            className="w-full px-3 py-1.5 bg-card border border-border rounded-lg text-xs font-mono text-foreground placeholder-slate-600 focus:outline-none focus:border-brand-500"
                           />
-                          <p className="text-[10px] text-slate-500 italic">
+                          <p className="text-[10px] text-muted-foreground italic">
                             Clicks the trigger object to intercept Playwright's FileChooser event and supplies staged files.
                           </p>
                         </div>
@@ -4499,7 +4499,7 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                         <div className="space-y-2">
                           <div className="grid grid-cols-3 gap-2">
                             <div>
-                              <label className="block text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-1">
+                              <label className="block text-[11px] font-semibold text-muted-foreground uppercase tracking-wider mb-1">
                                 Tab Index (0-based)
                               </label>
                               <input
@@ -4515,11 +4515,11 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                                   })
                                 }
                                 placeholder="e.g. 1"
-                                className="w-full px-2.5 py-1 bg-slate-900 border border-slate-700 rounded text-xs text-white placeholder-slate-600 focus:outline-none focus:border-brand-500"
+                                className="w-full px-2.5 py-1 bg-card border border-border rounded text-xs text-foreground placeholder-slate-600 focus:outline-none focus:border-brand-500"
                               />
                             </div>
                             <div className="col-span-2">
-                              <label className="block text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-1">
+                              <label className="block text-[11px] font-semibold text-muted-foreground uppercase tracking-wider mb-1">
                                 Window Title (Substring)
                               </label>
                               <input
@@ -4531,12 +4531,12 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                                   })
                                 }
                                 placeholder="e.g. Checkout Confirmation"
-                                className="w-full px-2.5 py-1 bg-slate-900 border border-slate-700 rounded text-xs text-white placeholder-slate-600 focus:outline-none focus:border-brand-500"
+                                className="w-full px-2.5 py-1 bg-card border border-border rounded text-xs text-foreground placeholder-slate-600 focus:outline-none focus:border-brand-500"
                               />
                             </div>
                           </div>
                           <div>
-                            <label className="block text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-1">
+                            <label className="block text-[11px] font-semibold text-muted-foreground uppercase tracking-wider mb-1">
                               URL Regex Pattern (Optional)
                             </label>
                             <input
@@ -4548,7 +4548,7 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                                 })
                               }
                               placeholder="e.g. .*popup.*"
-                              className="w-full px-2.5 py-1 bg-slate-900 border border-slate-700 rounded text-xs font-mono text-white placeholder-slate-600 focus:outline-none focus:border-brand-500"
+                              className="w-full px-2.5 py-1 bg-card border border-border rounded text-xs font-mono text-foreground placeholder-slate-600 focus:outline-none focus:border-brand-500"
                             />
                           </div>
                         </div>
@@ -4556,7 +4556,7 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
 
                       {step.action === 'CLOSE_TAB' && (
                         <div className="space-y-2">
-                          <label className="block text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
+                          <label className="block text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">
                             Tab ID (Optional)
                           </label>
                           <input
@@ -4568,9 +4568,9 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                               })
                             }
                             placeholder="Leave blank to close active tab"
-                            className="w-full px-3 py-1.5 bg-slate-900 border border-slate-700 rounded-lg text-xs font-mono text-white placeholder-slate-600 focus:outline-none focus:border-brand-500"
+                            className="w-full px-3 py-1.5 bg-card border border-border rounded-lg text-xs font-mono text-foreground placeholder-slate-600 focus:outline-none focus:border-brand-500"
                           />
-                          <p className="text-[10px] text-slate-500 italic">
+                          <p className="text-[10px] text-muted-foreground italic">
                             Closes the tab and deterministically reverts active context (to 'main' or oldest open secondary tab).
                           </p>
                         </div>
@@ -4580,7 +4580,7 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                         <div className="space-y-2">
                           <div className="grid grid-cols-2 gap-2">
                             <div>
-                              <label className="block text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-1">
+                              <label className="block text-[11px] font-semibold text-muted-foreground uppercase tracking-wider mb-1">
                                 Expected Filename
                               </label>
                               <input
@@ -4592,11 +4592,11 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                                   })
                                 }
                                 placeholder="e.g. report.pdf"
-                                className="w-full px-2.5 py-1 bg-slate-900 border border-slate-700 rounded text-xs text-white placeholder-slate-600 focus:outline-none focus:border-brand-500"
+                                className="w-full px-2.5 py-1 bg-card border border-border rounded text-xs text-foreground placeholder-slate-600 focus:outline-none focus:border-brand-500"
                               />
                             </div>
                             <div>
-                              <label className="block text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-1">
+                              <label className="block text-[11px] font-semibold text-muted-foreground uppercase tracking-wider mb-1">
                                 Expected Extension
                               </label>
                               <input
@@ -4608,14 +4608,14 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                                   })
                                 }
                                 placeholder="e.g. pdf, csv"
-                                className="w-full px-2.5 py-1 bg-slate-900 border border-slate-700 rounded text-xs text-white placeholder-slate-600 focus:outline-none focus:border-brand-500"
+                                className="w-full px-2.5 py-1 bg-card border border-border rounded text-xs text-foreground placeholder-slate-600 focus:outline-none focus:border-brand-500"
                               />
                             </div>
                           </div>
 
                           <div className="grid grid-cols-3 gap-2 items-center">
                             <div>
-                              <label className="block text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-1">
+                              <label className="block text-[11px] font-semibold text-muted-foreground uppercase tracking-wider mb-1">
                                 Min Size (Bytes)
                               </label>
                               <input
@@ -4631,11 +4631,11 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                                   })
                                 }
                                 placeholder="0"
-                                className="w-full px-2.5 py-1 bg-slate-900 border border-slate-700 rounded text-xs text-white placeholder-slate-600 focus:outline-none focus:border-brand-500"
+                                className="w-full px-2.5 py-1 bg-card border border-border rounded text-xs text-foreground placeholder-slate-600 focus:outline-none focus:border-brand-500"
                               />
                             </div>
                             <div>
-                              <label className="block text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-1">
+                              <label className="block text-[11px] font-semibold text-muted-foreground uppercase tracking-wider mb-1">
                                 Max Size (Bytes)
                               </label>
                               <input
@@ -4651,11 +4651,11 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                                   })
                                 }
                                 placeholder="No limit"
-                                className="w-full px-2.5 py-1 bg-slate-900 border border-slate-700 rounded text-xs text-white placeholder-slate-600 focus:outline-none focus:border-brand-500"
+                                className="w-full px-2.5 py-1 bg-card border border-border rounded text-xs text-foreground placeholder-slate-600 focus:outline-none focus:border-brand-500"
                               />
                             </div>
                             <div className="pt-4">
-                              <label className="flex items-center gap-1.5 text-xs text-slate-300 cursor-pointer">
+                              <label className="flex items-center gap-1.5 text-xs text-foreground/85 cursor-pointer">
                                 <input
                                   type="checkbox"
                                   checked={step.parameters?.verifyNotEmpty !== false}
@@ -4664,7 +4664,7 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                                       parameters: { ...step.parameters, verifyNotEmpty: e.target.checked },
                                     })
                                   }
-                                  className="rounded border-slate-700 bg-slate-900 text-brand-500 focus:ring-0"
+                                  className="rounded border-border bg-card text-brand-500 focus:ring-0"
                                 />
                                 <span>Verify Non-Empty</span>
                               </label>
@@ -4677,7 +4677,7 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                         <div className="space-y-2">
                           <div className="grid grid-cols-3 gap-2">
                             <div>
-                              <label className="block text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-1">
+                              <label className="block text-[11px] font-semibold text-muted-foreground uppercase tracking-wider mb-1">
                                 Frame Index (0-based)
                               </label>
                               <input
@@ -4693,11 +4693,11 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                                   })
                                 }
                                 placeholder="e.g. 0"
-                                className="w-full px-2.5 py-1 bg-slate-900 border border-slate-700 rounded text-xs text-white placeholder-slate-600 focus:outline-none focus:border-brand-500"
+                                className="w-full px-2.5 py-1 bg-card border border-border rounded text-xs text-foreground placeholder-slate-600 focus:outline-none focus:border-brand-500"
                               />
                             </div>
                             <div>
-                              <label className="block text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-1">
+                              <label className="block text-[11px] font-semibold text-muted-foreground uppercase tracking-wider mb-1">
                                 Frame Name / ID
                               </label>
                               <input
@@ -4709,11 +4709,11 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                                   })
                                 }
                                 placeholder="e.g. payment-frame"
-                                className="w-full px-2.5 py-1 bg-slate-900 border border-slate-700 rounded text-xs text-white placeholder-slate-600 focus:outline-none focus:border-brand-500"
+                                className="w-full px-2.5 py-1 bg-card border border-border rounded text-xs text-foreground placeholder-slate-600 focus:outline-none focus:border-brand-500"
                               />
                             </div>
                             <div>
-                              <label className="block text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-1">
+                              <label className="block text-[11px] font-semibold text-muted-foreground uppercase tracking-wider mb-1">
                                 URL Pattern (Regex)
                               </label>
                               <input
@@ -4725,11 +4725,11 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                                   })
                                 }
                                 placeholder="e.g. .*checkout.*"
-                                className="w-full px-2.5 py-1 bg-slate-900 border border-slate-700 rounded text-xs text-white placeholder-slate-600 focus:outline-none focus:border-brand-500"
+                                className="w-full px-2.5 py-1 bg-card border border-border rounded text-xs text-foreground placeholder-slate-600 focus:outline-none focus:border-brand-500"
                               />
                             </div>
                           </div>
-                          <p className="text-[10px] text-slate-500 italic">
+                          <p className="text-[10px] text-muted-foreground italic">
                             Specify either a container Target Object above OR one of Frame Index, Frame Name, or URL Pattern. Criteria are mutually exclusive.
                           </p>
                         </div>
@@ -4737,7 +4737,7 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
 
                       {step.action === 'SWITCH_TO_PARENT_FRAME' && (
                         <div className="py-1">
-                          <p className="text-[11px] text-slate-400 italic">
+                          <p className="text-[11px] text-muted-foreground italic">
                             Pops the active frame scope back to the immediate parent frame, or no-op if already at document root.
                           </p>
                         </div>
@@ -4751,7 +4751,7 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                         step.action === 'WAIT_FOR_ELEMENT_ENABLED' ||
                         step.action === 'WAIT_FOR_ELEMENT_DISABLED') && (
                         <div>
-                          <label className="block text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-1">
+                          <label className="block text-[11px] font-semibold text-muted-foreground uppercase tracking-wider mb-1">
                             Timeout (ms)
                           </label>
                           <input
@@ -4768,7 +4768,7 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                               })
                             }
                             placeholder="10000"
-                            className="w-full px-2.5 py-1.5 bg-slate-900 border border-slate-700 rounded text-xs text-white placeholder-slate-600 focus:outline-none focus:border-brand-500"
+                            className="w-full px-2.5 py-1.5 bg-card border border-border rounded text-xs text-foreground placeholder-slate-600 focus:outline-none focus:border-brand-500"
                           />
                         </div>
                       )}
@@ -4776,7 +4776,7 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                       {step.action === 'WAIT_FOR_ELEMENT_STABLE' && (
                         <div className="grid grid-cols-2 gap-2">
                           <div>
-                            <label className="block text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-1">
+                            <label className="block text-[11px] font-semibold text-muted-foreground uppercase tracking-wider mb-1">
                               Stability Window (ms)
                             </label>
                             <input
@@ -4794,11 +4794,11 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                                 })
                               }
                               placeholder="200"
-                              className="w-full px-2.5 py-1.5 bg-slate-900 border border-slate-700 rounded text-xs text-white placeholder-slate-600 focus:outline-none focus:border-brand-500"
+                              className="w-full px-2.5 py-1.5 bg-card border border-border rounded text-xs text-foreground placeholder-slate-600 focus:outline-none focus:border-brand-500"
                             />
                           </div>
                           <div>
-                            <label className="block text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-1">
+                            <label className="block text-[11px] font-semibold text-muted-foreground uppercase tracking-wider mb-1">
                               Timeout (ms)
                             </label>
                             <input
@@ -4815,7 +4815,7 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                                 })
                               }
                               placeholder="10000"
-                              className="w-full px-2.5 py-1.5 bg-slate-900 border border-slate-700 rounded text-xs text-white placeholder-slate-600 focus:outline-none focus:border-brand-500"
+                              className="w-full px-2.5 py-1.5 bg-card border border-border rounded text-xs text-foreground placeholder-slate-600 focus:outline-none focus:border-brand-500"
                             />
                           </div>
                         </div>
@@ -4824,7 +4824,7 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                       {step.action === 'WAIT_FOR_TEXT' && (
                         <div className="space-y-2">
                           <div>
-                            <label className="block text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-1">
+                            <label className="block text-[11px] font-semibold text-muted-foreground uppercase tracking-wider mb-1">
                               Expected Text
                             </label>
                             <input
@@ -4836,12 +4836,12 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                                 })
                               }
                               placeholder="e.g. Completed or Order #1234"
-                              className="w-full px-2.5 py-1.5 bg-slate-900 border border-slate-700 rounded text-xs text-white placeholder-slate-600 focus:outline-none focus:border-brand-500"
+                              className="w-full px-2.5 py-1.5 bg-card border border-border rounded text-xs text-foreground placeholder-slate-600 focus:outline-none focus:border-brand-500"
                             />
                           </div>
                           <div className="grid grid-cols-2 gap-2">
                             <div>
-                              <label className="block text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-1">
+                              <label className="block text-[11px] font-semibold text-muted-foreground uppercase tracking-wider mb-1">
                                 Match Type
                               </label>
                               <select
@@ -4851,14 +4851,14 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                                     parameters: { ...step.parameters, matchType: e.target.value },
                                   })
                                 }
-                                className="w-full px-2.5 py-1.5 bg-slate-900 border border-slate-700 rounded text-xs text-white focus:outline-none focus:border-brand-500"
+                                className="w-full px-2.5 py-1.5 bg-card border border-border rounded text-xs text-foreground focus:outline-none focus:border-brand-500"
                               >
                                 <option value="CONTAINS">Contains (Substring)</option>
                                 <option value="EQUALS">Equals (Exact)</option>
                               </select>
                             </div>
                             <div>
-                              <label className="block text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-1">
+                              <label className="block text-[11px] font-semibold text-muted-foreground uppercase tracking-wider mb-1">
                                 Timeout (ms)
                               </label>
                               <input
@@ -4875,12 +4875,12 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                                   })
                                 }
                                 placeholder="10000"
-                                className="w-full px-2.5 py-1.5 bg-slate-900 border border-slate-700 rounded text-xs text-white placeholder-slate-600 focus:outline-none focus:border-brand-500"
+                                className="w-full px-2.5 py-1.5 bg-card border border-border rounded text-xs text-foreground placeholder-slate-600 focus:outline-none focus:border-brand-500"
                               />
                             </div>
                           </div>
                           <div className="flex items-center gap-4 pt-1">
-                            <label className="flex items-center gap-1.5 text-xs text-slate-300">
+                            <label className="flex items-center gap-1.5 text-xs text-foreground/85">
                               <input
                                 type="checkbox"
                                 checked={Boolean(step.parameters?.caseSensitive)}
@@ -4889,11 +4889,11 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                                     parameters: { ...step.parameters, caseSensitive: e.target.checked },
                                   })
                                 }
-                                className="rounded border-slate-700 bg-slate-900 text-brand-500"
+                                className="rounded border-border bg-card text-brand-500"
                               />
                               Case Sensitive
                             </label>
-                            <label className="flex items-center gap-1.5 text-xs text-slate-300">
+                            <label className="flex items-center gap-1.5 text-xs text-foreground/85">
                               <input
                                 type="checkbox"
                                 checked={step.parameters?.trimWhitespace !== false}
@@ -4902,7 +4902,7 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                                     parameters: { ...step.parameters, trimWhitespace: e.target.checked },
                                   })
                                 }
-                                className="rounded border-slate-700 bg-slate-900 text-brand-500"
+                                className="rounded border-border bg-card text-brand-500"
                               />
                               Trim Whitespace
                             </label>
@@ -4914,7 +4914,7 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                         <div className="space-y-2">
                           <div className="grid grid-cols-2 gap-2">
                             <div>
-                              <label className="block text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-1">
+                              <label className="block text-[11px] font-semibold text-muted-foreground uppercase tracking-wider mb-1">
                                 Attribute Name
                               </label>
                               <input
@@ -4926,11 +4926,11 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                                   })
                                 }
                                 placeholder="e.g. class, data-status, aria-expanded"
-                                className="w-full px-2.5 py-1.5 bg-slate-900 border border-slate-700 rounded text-xs text-white placeholder-slate-600 focus:outline-none focus:border-brand-500"
+                                className="w-full px-2.5 py-1.5 bg-card border border-border rounded text-xs text-foreground placeholder-slate-600 focus:outline-none focus:border-brand-500"
                               />
                             </div>
                             <div>
-                              <label className="block text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-1">
+                              <label className="block text-[11px] font-semibold text-muted-foreground uppercase tracking-wider mb-1">
                                 Expected Value
                               </label>
                               <input
@@ -4942,13 +4942,13 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                                   })
                                 }
                                 placeholder="e.g. active, true"
-                                className="w-full px-2.5 py-1.5 bg-slate-900 border border-slate-700 rounded text-xs text-white placeholder-slate-600 focus:outline-none focus:border-brand-500"
+                                className="w-full px-2.5 py-1.5 bg-card border border-border rounded text-xs text-foreground placeholder-slate-600 focus:outline-none focus:border-brand-500"
                               />
                             </div>
                           </div>
                           <div className="grid grid-cols-2 gap-2">
                             <div>
-                              <label className="block text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-1">
+                              <label className="block text-[11px] font-semibold text-muted-foreground uppercase tracking-wider mb-1">
                                 Match Type
                               </label>
                               <select
@@ -4958,7 +4958,7 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                                     parameters: { ...step.parameters, matchType: e.target.value },
                                   })
                                 }
-                                className="w-full px-2.5 py-1.5 bg-slate-900 border border-slate-700 rounded text-xs text-white focus:outline-none focus:border-brand-500"
+                                className="w-full px-2.5 py-1.5 bg-card border border-border rounded text-xs text-foreground focus:outline-none focus:border-brand-500"
                               >
                                 <option value="EQUALS">Equals Value</option>
                                 <option value="CONTAINS">Contains Substring</option>
@@ -4966,7 +4966,7 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                               </select>
                             </div>
                             <div>
-                              <label className="block text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-1">
+                              <label className="block text-[11px] font-semibold text-muted-foreground uppercase tracking-wider mb-1">
                                 Timeout (ms)
                               </label>
                               <input
@@ -4983,7 +4983,7 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                                   })
                                 }
                                 placeholder="10000"
-                                className="w-full px-2.5 py-1.5 bg-slate-900 border border-slate-700 rounded text-xs text-white placeholder-slate-600 focus:outline-none focus:border-brand-500"
+                                className="w-full px-2.5 py-1.5 bg-card border border-border rounded text-xs text-foreground placeholder-slate-600 focus:outline-none focus:border-brand-500"
                               />
                             </div>
                           </div>
@@ -4993,7 +4993,7 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                       {step.action === 'WAIT_FOR_URL' && (
                         <div className="space-y-2">
                           <div>
-                            <label className="block text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-1">
+                            <label className="block text-[11px] font-semibold text-muted-foreground uppercase tracking-wider mb-1">
                               Target URL / Pattern
                             </label>
                             <input
@@ -5005,12 +5005,12 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                                 })
                               }
                               placeholder="e.g. /dashboard or https://example.com/checkout"
-                              className="w-full px-2.5 py-1.5 bg-slate-900 border border-slate-700 rounded text-xs text-white placeholder-slate-600 focus:outline-none focus:border-brand-500"
+                              className="w-full px-2.5 py-1.5 bg-card border border-border rounded text-xs text-foreground placeholder-slate-600 focus:outline-none focus:border-brand-500"
                             />
                           </div>
                           <div className="grid grid-cols-2 gap-2">
                             <div>
-                              <label className="block text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-1">
+                              <label className="block text-[11px] font-semibold text-muted-foreground uppercase tracking-wider mb-1">
                                 Match Type
                               </label>
                               <select
@@ -5020,7 +5020,7 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                                     parameters: { ...step.parameters, matchType: e.target.value },
                                   })
                                 }
-                                className="w-full px-2.5 py-1.5 bg-slate-900 border border-slate-700 rounded text-xs text-white focus:outline-none focus:border-brand-500"
+                                className="w-full px-2.5 py-1.5 bg-card border border-border rounded text-xs text-foreground focus:outline-none focus:border-brand-500"
                               >
                                 <option value="CONTAINS">Contains Substring</option>
                                 <option value="EQUALS">Exact URL</option>
@@ -5028,7 +5028,7 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                               </select>
                             </div>
                             <div>
-                              <label className="block text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-1">
+                              <label className="block text-[11px] font-semibold text-muted-foreground uppercase tracking-wider mb-1">
                                 Timeout (ms)
                               </label>
                               <input
@@ -5045,7 +5045,7 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                                   })
                                 }
                                 placeholder="15000"
-                                className="w-full px-2.5 py-1.5 bg-slate-900 border border-slate-700 rounded text-xs text-white placeholder-slate-600 focus:outline-none focus:border-brand-500"
+                                className="w-full px-2.5 py-1.5 bg-card border border-border rounded text-xs text-foreground placeholder-slate-600 focus:outline-none focus:border-brand-500"
                               />
                             </div>
                           </div>
@@ -5055,7 +5055,7 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                       {step.action === 'WAIT_FOR_PAGE_READINESS' && (
                         <div className="grid grid-cols-2 gap-2">
                           <div>
-                            <label className="block text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-1">
+                            <label className="block text-[11px] font-semibold text-muted-foreground uppercase tracking-wider mb-1">
                               Lifecycle Load State
                             </label>
                             <select
@@ -5065,7 +5065,7 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                                   parameters: { ...step.parameters, state: e.target.value },
                                 })
                               }
-                              className="w-full px-2.5 py-1.5 bg-slate-900 border border-slate-700 rounded text-xs text-white focus:outline-none focus:border-brand-500"
+                              className="w-full px-2.5 py-1.5 bg-card border border-border rounded text-xs text-foreground focus:outline-none focus:border-brand-500"
                             >
                               <option value="DOMCONTENTLOADED">DOMContentLoaded (DOM parsed)</option>
                               <option value="LOAD">Load (All assets loaded)</option>
@@ -5073,7 +5073,7 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                             </select>
                           </div>
                           <div>
-                            <label className="block text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-1">
+                            <label className="block text-[11px] font-semibold text-muted-foreground uppercase tracking-wider mb-1">
                               Timeout (ms)
                             </label>
                             <input
@@ -5090,7 +5090,7 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                                 })
                               }
                               placeholder="30000"
-                              className="w-full px-2.5 py-1.5 bg-slate-900 border border-slate-700 rounded text-xs text-white placeholder-slate-600 focus:outline-none focus:border-brand-500"
+                              className="w-full px-2.5 py-1.5 bg-card border border-border rounded text-xs text-foreground placeholder-slate-600 focus:outline-none focus:border-brand-500"
                             />
                           </div>
                         </div>
@@ -5099,7 +5099,7 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                       {step.action === 'WAIT_FOR_FUNCTION' && (
                         <div className="space-y-2">
                           <div>
-                            <label className="block text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-1">
+                            <label className="block text-[11px] font-semibold text-muted-foreground uppercase tracking-wider mb-1">
                               JavaScript Boolean Predicate
                             </label>
                             <textarea
@@ -5111,12 +5111,12 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                                 })
                               }
                               placeholder="() => window.__APP_READY__ === true"
-                              className="w-full px-2.5 py-1.5 bg-slate-900 border border-slate-700 rounded text-xs font-mono text-white placeholder-slate-600 focus:outline-none focus:border-brand-500"
+                              className="w-full px-2.5 py-1.5 bg-card border border-border rounded text-xs font-mono text-foreground placeholder-slate-600 focus:outline-none focus:border-brand-500"
                             />
                           </div>
                           <div className="grid grid-cols-2 gap-2">
                             <div>
-                              <label className="block text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-1">
+                              <label className="block text-[11px] font-semibold text-muted-foreground uppercase tracking-wider mb-1">
                                 Polling Interval (ms)
                               </label>
                               <input
@@ -5134,11 +5134,11 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                                   })
                                 }
                                 placeholder="100"
-                                className="w-full px-2.5 py-1.5 bg-slate-900 border border-slate-700 rounded text-xs text-white placeholder-slate-600 focus:outline-none focus:border-brand-500"
+                                className="w-full px-2.5 py-1.5 bg-card border border-border rounded text-xs text-foreground placeholder-slate-600 focus:outline-none focus:border-brand-500"
                               />
                             </div>
                             <div>
-                              <label className="block text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-1">
+                              <label className="block text-[11px] font-semibold text-muted-foreground uppercase tracking-wider mb-1">
                                 Timeout (ms)
                               </label>
                               <input
@@ -5155,7 +5155,7 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                                   })
                                 }
                                 placeholder="10000"
-                                className="w-full px-2.5 py-1.5 bg-slate-900 border border-slate-700 rounded text-xs text-white placeholder-slate-600 focus:outline-none focus:border-brand-500"
+                                className="w-full px-2.5 py-1.5 bg-card border border-border rounded text-xs text-foreground placeholder-slate-600 focus:outline-none focus:border-brand-500"
                               />
                             </div>
                           </div>
@@ -5165,7 +5165,7 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                       {step.action === 'WAIT_FOR_NETWORK_RESPONSE' && (
                         <div className="space-y-2">
                           <div>
-                            <label className="block text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-1">
+                            <label className="block text-[11px] font-semibold text-muted-foreground uppercase tracking-wider mb-1">
                               URL Pattern (glob or substring)
                             </label>
                             <input
@@ -5177,12 +5177,12 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                                 })
                               }
                               placeholder="e.g. /api/orders* or **/graphql"
-                              className="w-full px-2.5 py-1.5 bg-slate-900 border border-slate-700 rounded text-xs font-mono text-white placeholder-slate-600 focus:outline-none focus:border-brand-500"
+                              className="w-full px-2.5 py-1.5 bg-card border border-border rounded text-xs font-mono text-foreground placeholder-slate-600 focus:outline-none focus:border-brand-500"
                             />
                           </div>
                           <div className="grid grid-cols-3 gap-2">
                             <div>
-                              <label className="block text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-1">
+                              <label className="block text-[11px] font-semibold text-muted-foreground uppercase tracking-wider mb-1">
                                 HTTP Method
                               </label>
                               <select
@@ -5192,7 +5192,7 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                                     parameters: { ...step.parameters, httpMethod: e.target.value || undefined },
                                   })
                                 }
-                                className="w-full px-2.5 py-1.5 bg-slate-900 border border-slate-700 rounded text-xs text-white focus:outline-none focus:border-brand-500"
+                                className="w-full px-2.5 py-1.5 bg-card border border-border rounded text-xs text-foreground focus:outline-none focus:border-brand-500"
                               >
                                 <option value="">ANY</option>
                                 <option value="GET">GET</option>
@@ -5203,7 +5203,7 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                               </select>
                             </div>
                             <div>
-                              <label className="block text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-1">
+                              <label className="block text-[11px] font-semibold text-muted-foreground uppercase tracking-wider mb-1">
                                 Expected Status
                               </label>
                               <input
@@ -5220,11 +5220,11 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                                   })
                                 }
                                 placeholder="e.g. 200"
-                                className="w-full px-2.5 py-1.5 bg-slate-900 border border-slate-700 rounded text-xs text-white placeholder-slate-600 focus:outline-none focus:border-brand-500"
+                                className="w-full px-2.5 py-1.5 bg-card border border-border rounded text-xs text-foreground placeholder-slate-600 focus:outline-none focus:border-brand-500"
                               />
                             </div>
                             <div>
-                              <label className="block text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-1">
+                              <label className="block text-[11px] font-semibold text-muted-foreground uppercase tracking-wider mb-1">
                                 Timeout (ms)
                               </label>
                               <input
@@ -5241,11 +5241,11 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                                   })
                                 }
                                 placeholder="15000"
-                                className="w-full px-2.5 py-1.5 bg-slate-900 border border-slate-700 rounded text-xs text-white placeholder-slate-600 focus:outline-none focus:border-brand-500"
+                                className="w-full px-2.5 py-1.5 bg-card border border-border rounded text-xs text-foreground placeholder-slate-600 focus:outline-none focus:border-brand-500"
                               />
                             </div>
                           </div>
-                          <p className="text-[10px] text-slate-500 italic">
+                          <p className="text-[10px] text-muted-foreground italic">
                             Optional: Set a Target Object above to trigger a click that arms the listener before dispatching.
                           </p>
                         </div>
@@ -5253,9 +5253,9 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
 
                       {/* Phase 10: Mock Network Response */}
                       {step.action === 'MOCK_NETWORK_RESPONSE' && (
-                        <div className="space-y-3 p-3 rounded-xl bg-slate-900/80 border border-slate-700/80">
-                          <div className="flex items-center justify-between border-b border-slate-800 pb-2">
-                            <span className="text-xs font-bold text-white flex items-center gap-1.5">
+                        <div className="space-y-3 p-3 rounded-xl bg-card/85 border border-border">
+                          <div className="flex items-center justify-between border-b border-border pb-2">
+                            <span className="text-xs font-bold text-foreground flex items-center gap-1.5">
                               <Globe className="w-3.5 h-3.5 text-purple-400" />
                               <span>Network Mock Configuration</span>
                             </span>
@@ -5264,7 +5264,7 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
 
                           <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
                             <div className="md:col-span-2 space-y-1">
-                              <label className="block text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
+                              <label className="block text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">
                                 URL Pattern
                               </label>
                               <input
@@ -5276,12 +5276,12 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                                   })
                                 }
                                 placeholder="**/api/v1/users* or https://api.example.com/*"
-                                className="w-full px-2.5 py-1.5 bg-slate-950 border border-slate-700 rounded-lg text-xs font-mono text-white placeholder-slate-600 focus:outline-none focus:border-purple-500"
+                                className="w-full px-2.5 py-1.5 bg-surface border border-border rounded-lg text-xs font-mono text-foreground placeholder-slate-600 focus:outline-none focus:border-purple-500"
                               />
                             </div>
 
                             <div className="space-y-1">
-                              <label className="block text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
+                              <label className="block text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">
                                 HTTP Method
                               </label>
                               <select
@@ -5291,7 +5291,7 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                                     parameters: { ...step.parameters, httpMethod: e.target.value },
                                   })
                                 }
-                                className="w-full px-2.5 py-1.5 bg-slate-950 border border-slate-700 rounded-lg text-xs font-semibold text-white focus:outline-none focus:border-purple-500"
+                                className="w-full px-2.5 py-1.5 bg-surface border border-border rounded-lg text-xs font-semibold text-foreground focus:outline-none focus:border-purple-500"
                               >
                                 <option value="*">* (All Methods)</option>
                                 <option value="GET">GET</option>
@@ -5307,7 +5307,7 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
 
                           <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
                             <div className="space-y-1">
-                              <label className="block text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
+                              <label className="block text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">
                                 HTTP Status Code
                               </label>
                               <input
@@ -5323,12 +5323,12 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                                     },
                                   })
                                 }
-                                className="w-full px-2.5 py-1.5 bg-slate-950 border border-slate-700 rounded-lg text-xs font-mono text-white focus:outline-none focus:border-purple-500"
+                                className="w-full px-2.5 py-1.5 bg-surface border border-border rounded-lg text-xs font-mono text-foreground focus:outline-none focus:border-purple-500"
                               />
                             </div>
 
                             <div className="space-y-1">
-                              <label className="block text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
+                              <label className="block text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">
                                 Content-Type Header
                               </label>
                               <input
@@ -5340,17 +5340,17 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                                   })
                                 }
                                 placeholder="application/json"
-                                className="w-full px-2.5 py-1.5 bg-slate-950 border border-slate-700 rounded-lg text-xs font-mono text-white placeholder-slate-600 focus:outline-none focus:border-purple-500"
+                                className="w-full px-2.5 py-1.5 bg-surface border border-border rounded-lg text-xs font-mono text-foreground placeholder-slate-600 focus:outline-none focus:border-purple-500"
                               />
                             </div>
                           </div>
 
                           <div className="space-y-1">
                             <div className="flex items-center justify-between">
-                              <label className="block text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
+                              <label className="block text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">
                                 Mock Response Body
                               </label>
-                              <span className="text-[10px] text-slate-500 font-mono">JSON / Plain Text</span>
+                              <span className="text-[10px] text-muted-foreground font-mono">JSON / Plain Text</span>
                             </div>
                             <textarea
                               rows={3}
@@ -5361,7 +5361,7 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                                 })
                               }
                               placeholder='{\n  "status": "mocked",\n  "data": {}\n}'
-                              className="w-full px-2.5 py-1.5 bg-slate-950 border border-slate-700 rounded-lg text-xs font-mono text-white placeholder-slate-600 focus:outline-none focus:border-purple-500 resize-y"
+                              className="w-full px-2.5 py-1.5 bg-surface border border-border rounded-lg text-xs font-mono text-foreground placeholder-slate-600 focus:outline-none focus:border-purple-500 resize-y"
                             />
                           </div>
                         </div>
@@ -5369,8 +5369,8 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
 
                       {/* Phase 10: Clear Network Mocks */}
                       {step.action === 'CLEAR_NETWORK_MOCKS' && (
-                        <div className="space-y-2 p-3 rounded-xl bg-slate-900/80 border border-slate-700/80">
-                          <label className="block text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
+                        <div className="space-y-2 p-3 rounded-xl bg-card/85 border border-border">
+                          <label className="block text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">
                             URL Pattern to Clear (Optional)
                           </label>
                           <input
@@ -5382,9 +5382,9 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                               })
                             }
                             placeholder="Leave blank to unroute ALL network mocks, or specify URL pattern"
-                            className="w-full px-2.5 py-1.5 bg-slate-950 border border-slate-700 rounded-lg text-xs font-mono text-white placeholder-slate-600 focus:outline-none focus:border-brand-500"
+                            className="w-full px-2.5 py-1.5 bg-surface border border-border rounded-lg text-xs font-mono text-foreground placeholder-slate-600 focus:outline-none focus:border-brand-500"
                           />
-                          <p className="text-[10px] text-slate-500">
+                          <p className="text-[10px] text-muted-foreground">
                             When left blank, all registered network route mocks in the browser context will be cleared.
                           </p>
                         </div>
@@ -5392,10 +5392,10 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
 
                       {/* Phase 10: Grant Permissions */}
                       {step.action === 'GRANT_PERMISSIONS' && (
-                        <div className="space-y-3 p-3 rounded-xl bg-slate-900/80 border border-slate-700/80">
-                          <div className="flex items-center justify-between border-b border-slate-800 pb-2">
-                            <span className="text-xs font-bold text-white">Browser Context Permissions</span>
-                            <span className="text-[10px] text-slate-400">Select permissions to grant</span>
+                        <div className="space-y-3 p-3 rounded-xl bg-card/85 border border-border">
+                          <div className="flex items-center justify-between border-b border-border pb-2">
+                            <span className="text-xs font-bold text-foreground">Browser Context Permissions</span>
+                            <span className="text-[10px] text-muted-foreground">Select permissions to grant</span>
                           </div>
 
                           <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
@@ -5418,8 +5418,8 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                                   key={perm.id}
                                   className={`flex items-center gap-2 p-2 rounded-lg border cursor-pointer text-xs transition-colors ${
                                     isChecked
-                                      ? 'bg-brand-950/40 border-brand-500 text-white'
-                                      : 'bg-slate-950/40 border-slate-800 text-slate-400 hover:text-slate-300'
+                                      ? 'bg-brand-950/40 border-brand-500 text-foreground'
+                                      : 'bg-surface/60 border-border text-muted-foreground hover:text-foreground/85'
                                   }`}
                                 >
                                   <input
@@ -5433,7 +5433,7 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                                         parameters: { ...step.parameters, permissions: next },
                                       });
                                     }}
-                                    className="rounded border-slate-700 bg-slate-900 text-brand-500 focus:ring-0"
+                                    className="rounded border-border bg-card text-brand-500 focus:ring-0"
                                   />
                                   <span>{perm.label}</span>
                                 </label>
@@ -5442,7 +5442,7 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                           </div>
 
                           <div className="space-y-1 pt-1">
-                            <label className="block text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
+                            <label className="block text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">
                               Origin Scope (Optional)
                             </label>
                             <input
@@ -5454,7 +5454,7 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                                 })
                               }
                               placeholder="e.g. https://example.com (Leave blank for all origins)"
-                              className="w-full px-2.5 py-1.5 bg-slate-950 border border-slate-700 rounded-lg text-xs font-mono text-white placeholder-slate-600 focus:outline-none focus:border-brand-500"
+                              className="w-full px-2.5 py-1.5 bg-surface border border-border rounded-lg text-xs font-mono text-foreground placeholder-slate-600 focus:outline-none focus:border-brand-500"
                             />
                           </div>
                         </div>
@@ -5462,9 +5462,9 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
 
                       {/* Phase 10: Clear Permissions */}
                       {step.action === 'CLEAR_PERMISSIONS' && (
-                        <div className="p-3 rounded-xl bg-slate-900/80 border border-slate-700/80 text-xs text-slate-300">
-                          <p className="font-semibold text-white mb-0.5">Reset Browser Permissions</p>
-                          <p className="text-[11px] text-slate-400 leading-snug">
+                        <div className="p-3 rounded-xl bg-card/85 border border-border text-xs text-foreground/85">
+                          <p className="font-semibold text-foreground mb-0.5">Reset Browser Permissions</p>
+                          <p className="text-[11px] text-muted-foreground leading-snug">
                             Clears all previously granted context permissions (geolocation, camera, notifications, clipboard, etc.), reverting them to the browser's default prompt/denied state.
                           </p>
                         </div>
@@ -5475,12 +5475,12 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                         <div className="p-3 rounded-xl bg-amber-500/5 border border-amber-500/20 space-y-3">
                           <div>
                             <p className="text-xs font-semibold text-amber-300 mb-0.5">Interactive Pause &amp; Resume Checkpoint</p>
-                            <p className="text-[11px] text-slate-400 leading-snug">
+                            <p className="text-[11px] text-muted-foreground leading-snug">
                               Pauses the Grid execution in <code className="text-amber-300">WAITING_FOR_USER</code> state while keeping the browser session alive. You can download any captured file, edit it, and upload the modified file to resume.
                             </p>
                           </div>
                           <div>
-                            <label className="block text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-1">
+                            <label className="block text-[11px] font-semibold text-muted-foreground uppercase tracking-wider mb-1">
                               Instruction for User
                             </label>
                             <input
@@ -5488,12 +5488,12 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                               value={step.parameters?.instruction ?? ''}
                               onChange={(e) => handleUpdateStep(idx, { parameters: { ...step.parameters, instruction: e.target.value } })}
                               placeholder="Download the captured file, edit it, and upload to resume."
-                              className="w-full px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-xs text-white focus:outline-none focus:border-amber-500"
+                              className="w-full px-3 py-1.5 rounded-lg bg-card border border-border text-xs text-foreground focus:outline-none focus:border-amber-500"
                             />
                           </div>
                           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                             <div>
-                              <label className="block text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-1">
+                              <label className="block text-[11px] font-semibold text-muted-foreground uppercase tracking-wider mb-1">
                                 Output Variable Name
                               </label>
                               <input
@@ -5501,14 +5501,14 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                                 value={step.parameters?.outputVariable ?? 'editedFile'}
                                 onChange={(e) => handleUpdateStep(idx, { parameters: { ...step.parameters, outputVariable: e.target.value } })}
                                 placeholder="editedFile"
-                                className="w-full px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-xs font-mono text-white focus:outline-none focus:border-amber-500"
+                                className="w-full px-3 py-1.5 rounded-lg bg-card border border-border text-xs font-mono text-foreground focus:outline-none focus:border-amber-500"
                               />
-                              <p className="text-[10px] text-slate-500 mt-1">
-                                Use <code className="text-slate-300">{'${' + (step.parameters?.outputVariable || 'editedFile') + '}'}</code> in the next Upload File step.
+                              <p className="text-[10px] text-muted-foreground mt-1">
+                                Use <code className="text-foreground/85">{'${' + (step.parameters?.outputVariable || 'editedFile') + '}'}</code> in the next Upload File step.
                               </p>
                             </div>
                             <div>
-                              <label className="block text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-1">
+                              <label className="block text-[11px] font-semibold text-muted-foreground uppercase tracking-wider mb-1">
                                 Max Wait (Minutes)
                               </label>
                               <input
@@ -5517,7 +5517,7 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                                 max={60}
                                 value={step.parameters?.timeoutMinutes ?? 15}
                                 onChange={(e) => handleUpdateStep(idx, { parameters: { ...step.parameters, timeoutMinutes: Math.max(1, Math.min(60, Number(e.target.value) || 15)) } })}
-                                className="w-full px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-xs text-white focus:outline-none focus:border-amber-500"
+                                className="w-full px-3 py-1.5 rounded-lg bg-card border border-border text-xs text-foreground focus:outline-none focus:border-amber-500"
                               />
                             </div>
                           </div>
@@ -5544,7 +5544,7 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                         step.action === 'VERIFY_NOT_CHECKED' ||
                         step.action === 'VERIFY_RADIO_SELECTED' ||
                         step.action === 'VERIFY_RADIO_NOT_SELECTED') && (
-                        <div className="pt-5 text-[11px] text-slate-500 italic">
+                        <div className="pt-5 text-[11px] text-muted-foreground italic">
                           No additional parameters required for this action.
                         </div>
                       )}
@@ -5552,7 +5552,7 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                   </div>
 
                   {stepIssues.length > 0 && (
-                    <div className="mt-3 pt-3 border-t border-slate-700/60 space-y-1.5">
+                    <div className="mt-3 pt-3 border-t border-border space-y-1.5">
                       {stepIssues.map((issue, issueIdx) => (
                         <div
                           key={issueIdx}
@@ -5563,7 +5563,7 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                           }`}
                         >
                           <AlertCircle className={`w-3.5 h-3.5 flex-shrink-0 ${issue.severity === 'ERROR' ? 'text-red-400' : 'text-amber-400'}`} />
-                          {issue.field && <span className="font-mono text-[11px] text-slate-300 font-semibold">{issue.field}:</span>}
+                          {issue.field && <span className="font-mono text-[11px] text-foreground/85 font-semibold">{issue.field}:</span>}
                           <span className="flex-1">{issue.message}</span>
                         </div>
                       ))}

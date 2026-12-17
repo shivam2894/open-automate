@@ -103,10 +103,10 @@ export const CallComponentNodeCard: React.FC<CallComponentNodeCardProps> = ({
       data-testid={`call-component-node-${node.id}`}
       className={`rounded-xl border transition-all p-4 ${
         isFocused
-          ? 'border-sky-400 ring-2 ring-sky-500/30 bg-slate-800/95'
+          ? 'border-sky-400 ring-2 ring-sky-500/30 bg-surface-raised/80'
           : errors.length > 0
-          ? 'border-red-500/60 bg-slate-800/80'
-          : 'border-sky-500/40 bg-slate-800/75'
+          ? 'border-red-500/60 bg-surface-raised/80'
+          : 'border-sky-500/40 bg-surface-raised/80'
       }`}
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -125,7 +125,7 @@ export const CallComponentNodeCard: React.FC<CallComponentNodeCardProps> = ({
                 componentName: comp?.name || '',
               });
             }}
-            className="px-2.5 py-1 bg-slate-900 border border-slate-700 rounded-md text-xs text-white focus:outline-none focus:border-sky-400"
+            className="px-2.5 py-1 bg-card border border-border rounded-md text-xs text-foreground focus:outline-none focus:border-sky-400"
           >
             <option value="">-- Select Component --</option>
             {availableComponents.map((c) => (
@@ -140,7 +140,7 @@ export const CallComponentNodeCard: React.FC<CallComponentNodeCardProps> = ({
             value={node.name || ''}
             onChange={(e) => updateCall({ name: e.target.value })}
             placeholder="Step label..."
-            className="px-2.5 py-1 bg-slate-900/80 border border-slate-700/70 rounded-md text-xs text-white placeholder-slate-500 focus:outline-none focus:border-sky-400 w-40"
+            className="px-2.5 py-1 bg-card/85 border border-border rounded-md text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-sky-400 w-40"
           />
           {errors.length > 0 && (
             <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold bg-red-500/20 text-red-300 border border-red-500/30">
@@ -163,7 +163,7 @@ export const CallComponentNodeCard: React.FC<CallComponentNodeCardProps> = ({
                   bKey === '__ROOT__' ? null : bKey
                 );
               }}
-              className="px-2 py-1 bg-slate-900 border border-slate-700 rounded text-[11px] text-slate-300 focus:outline-none focus:border-sky-400 max-w-[170px]"
+              className="px-2 py-1 bg-card border border-border rounded text-[11px] text-foreground/85 focus:outline-none focus:border-sky-400 max-w-[170px]"
             >
               {moveOptions.map((opt) => {
                 const val = `${opt.parentCondId ?? '__ROOT__'}::${opt.branchKey ?? '__ROOT__'}`;
@@ -179,7 +179,7 @@ export const CallComponentNodeCard: React.FC<CallComponentNodeCardProps> = ({
             type="button"
             onClick={() => onReorderNode(parentCondId, branchKey, siblingIndex, 'up')}
             disabled={siblingIndex === 0}
-            className="p-1 rounded text-slate-400 hover:text-white hover:bg-slate-700/60 disabled:opacity-20"
+            className="p-1 rounded text-muted-foreground hover:text-foreground hover:bg-surface-raised disabled:opacity-20"
             title="Move up"
           >
             <ChevronUp className="w-4 h-4" />
@@ -188,7 +188,7 @@ export const CallComponentNodeCard: React.FC<CallComponentNodeCardProps> = ({
             type="button"
             onClick={() => onReorderNode(parentCondId, branchKey, siblingIndex, 'down')}
             disabled={siblingIndex === siblingCount - 1}
-            className="p-1 rounded text-slate-400 hover:text-white hover:bg-slate-700/60 disabled:opacity-20"
+            className="p-1 rounded text-muted-foreground hover:text-foreground hover:bg-surface-raised disabled:opacity-20"
             title="Move down"
           >
             <ChevronDown className="w-4 h-4" />
@@ -196,7 +196,7 @@ export const CallComponentNodeCard: React.FC<CallComponentNodeCardProps> = ({
           <button
             type="button"
             onClick={() => onDeleteNode(node.id)}
-            className="p-1 rounded text-slate-400 hover:text-red-400 hover:bg-red-500/10 ml-1"
+            className="p-1 rounded text-muted-foreground hover:text-red-400 hover:bg-red-500/10 ml-1"
             title="Delete component call"
             aria-label={`Delete call component ${node.name || node.id}`}
           >
@@ -208,17 +208,17 @@ export const CallComponentNodeCard: React.FC<CallComponentNodeCardProps> = ({
       {selectedComponent && (
         <div className="mt-3 space-y-3">
           {selectedComponent.inputParameters.length > 0 && (
-            <div className="rounded-lg border border-slate-700/70 bg-slate-950/50 p-3 space-y-2">
-              <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+            <div className="rounded-lg border border-border bg-surface/60 p-3 space-y-2">
+              <div className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
                 Input Arguments
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 {selectedComponent.inputParameters.map((param) => (
                   <div key={param.name}>
-                    <label className="block text-[11px] text-slate-300 mb-1">
+                    <label className="block text-[11px] text-foreground/85 mb-1">
                       {param.name}
                       {param.required && <span className="text-red-400 ml-0.5">*</span>}
-                      <span className="text-slate-500 ml-1">({param.type})</span>
+                      <span className="text-muted-foreground ml-1">({param.type})</span>
                     </label>
                     <input
                       type={param.type === 'SECRET' ? 'password' : 'text'}
@@ -226,7 +226,7 @@ export const CallComponentNodeCard: React.FC<CallComponentNodeCardProps> = ({
                       value={String(node.inputBindings?.[param.name] ?? '')}
                       onChange={(e) => setInputBinding(param.name, e.target.value)}
                       placeholder={param.defaultValue ? `Default: ${param.defaultValue}` : 'Value or ${var}'}
-                      className="w-full px-2.5 py-1 bg-slate-900 border border-slate-700 rounded text-xs text-white placeholder-slate-500 focus:outline-none focus:border-sky-400"
+                      className="w-full px-2.5 py-1 bg-card border border-border rounded text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-sky-400"
                     />
                   </div>
                 ))}
@@ -235,15 +235,15 @@ export const CallComponentNodeCard: React.FC<CallComponentNodeCardProps> = ({
           )}
 
           {selectedComponent.outputParameters.length > 0 && (
-            <div className="rounded-lg border border-slate-700/70 bg-slate-950/50 p-3 space-y-2">
-              <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+            <div className="rounded-lg border border-border bg-surface/60 p-3 space-y-2">
+              <div className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
                 Output Mappings (Component Output → Caller Variable)
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 {selectedComponent.outputParameters.map((out) => (
                   <div key={out.name}>
-                    <label className="block text-[11px] text-slate-300 mb-1">
-                      {out.name} <span className="text-slate-500">({out.type})</span>
+                    <label className="block text-[11px] text-foreground/85 mb-1">
+                      {out.name} <span className="text-muted-foreground">({out.type})</span>
                     </label>
                     <input
                       type="text"
@@ -251,7 +251,7 @@ export const CallComponentNodeCard: React.FC<CallComponentNodeCardProps> = ({
                       value={node.outputBindings?.[out.name] ?? ''}
                       onChange={(e) => setOutputBinding(out.name, e.target.value)}
                       placeholder="Target caller variable name"
-                      className="w-full px-2.5 py-1 bg-slate-900 border border-slate-700 rounded text-xs font-mono text-emerald-300 placeholder-slate-500 focus:outline-none focus:border-sky-400"
+                      className="w-full px-2.5 py-1 bg-card border border-border rounded text-xs font-mono text-emerald-300 placeholder:text-muted-foreground focus:outline-none focus:border-sky-400"
                     />
                   </div>
                 ))}

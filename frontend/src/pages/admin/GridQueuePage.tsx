@@ -48,22 +48,22 @@ export const InfoTooltip: React.FC<InfoTooltipProps> = ({
         tabIndex={0}
         role="button"
         aria-label={title || 'Information'}
-        className="cursor-help text-slate-500 group-hover:text-purple-300 transition-colors p-0.5 rounded hover:bg-slate-800/80 focus:outline-none focus:ring-1 focus:ring-purple-500/40 inline-flex items-center"
+        className="cursor-help text-muted-foreground group-hover:text-purple-700 dark:text-purple-300 transition-colors p-0.5 rounded hover:bg-surface-raised/80 focus:outline-none focus:ring-1 focus:ring-purple-500/40 inline-flex items-center"
       >
         <Info className="w-3.5 h-3.5" />
       </span>
 
       <div
         role="tooltip"
-        className={`absolute ${posClasses} hidden group-hover:block group-focus-within:block z-50 w-72 p-3 rounded-xl bg-slate-950/95 border border-slate-700/80 text-xs text-slate-300 shadow-2xl backdrop-blur-md pointer-events-none transition-all duration-150 ${alignClasses}`}
+        className={`absolute ${posClasses} hidden group-hover:block group-focus-within:block z-50 w-72 p-3 rounded-xl bg-surface/60 border border-border text-xs text-foreground/85 shadow-2xl backdrop-blur-md pointer-events-none transition-all duration-150 ${alignClasses}`}
       >
         {title && (
-          <div className="font-semibold text-white mb-1.5 flex items-center gap-1.5 text-xs border-b border-slate-800/90 pb-1">
+          <div className="font-semibold text-foreground mb-1.5 flex items-center gap-1.5 text-xs border-b border-border/70 pb-1">
             <span className="w-1.5 h-1.5 rounded-full bg-purple-400" />
             <span>{title}</span>
           </div>
         )}
-        <p className="leading-relaxed text-[11px] text-slate-300 font-normal">{description}</p>
+        <p className="leading-relaxed text-[11px] text-foreground/85 font-normal">{description}</p>
       </div>
     </div>
   );
@@ -214,13 +214,13 @@ export const GridQueuePage: React.FC = () => {
         );
       case 'CANCELLED':
         return (
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-800 text-slate-400 border border-slate-700">
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-surface-raised text-muted-foreground border border-border">
             CANCELLED
           </span>
         );
       default:
         return (
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-800 text-slate-400 border border-slate-700">
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-surface-raised text-muted-foreground border border-border">
             {status}
           </span>
         );
@@ -230,9 +230,9 @@ export const GridQueuePage: React.FC = () => {
   const renderEngineBadge = (engine?: string) => {
     if (!engine) return null;
     const norm = engine.toUpperCase();
-    let colorClass = 'bg-sky-500/15 text-sky-300 border-sky-500/30';
-    if (norm === 'FIREFOX') colorClass = 'bg-orange-500/15 text-orange-300 border-orange-500/30';
-    if (norm === 'WEBKIT') colorClass = 'bg-indigo-500/15 text-indigo-300 border-indigo-500/30';
+    let colorClass = 'bg-sky-500/15 text-sky-700 dark:text-sky-300 border-sky-500/30';
+    if (norm === 'FIREFOX') colorClass = 'bg-orange-500/15 text-orange-700 dark:text-orange-300 border-orange-500/30';
+    if (norm === 'WEBKIT') colorClass = 'bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 border-indigo-500/30';
 
     return (
       <span
@@ -247,24 +247,24 @@ export const GridQueuePage: React.FC = () => {
   return (
     <div className="space-y-6 animate-fadeIn pb-12">
       {/* Top Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-slate-800">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-border">
         <div>
-          <h1 className="text-2xl font-bold text-white tracking-tight flex items-center gap-2.5">
+          <h1 className="text-2xl font-bold text-foreground tracking-tight flex items-center gap-2.5">
             <Layers className="w-7 h-7 text-purple-400" />
             <span>Distributed Execution Dispatch Queue</span>
           </h1>
-          <p className="mt-1 text-sm text-slate-400">
+          <p className="mt-1 text-sm text-muted-foreground">
             Decentralized task distribution backed by PostgreSQL SELECT FOR UPDATE SKIP LOCKED.
           </p>
         </div>
 
         <div className="flex items-center gap-3">
-          <label className="flex items-center gap-2 text-xs text-slate-300 cursor-pointer select-none">
+          <label className="flex items-center gap-2 text-xs text-foreground/85 cursor-pointer select-none">
             <input
               type="checkbox"
               checked={autoRefresh}
               onChange={(e) => setAutoRefresh(e.target.checked)}
-              className="rounded bg-slate-800 border-slate-700 text-purple-500 focus:ring-purple-500/20"
+              className="rounded bg-surface-raised border-border text-purple-500 focus:ring-purple-500/20"
             />
             <span className="flex items-center gap-1">
               Auto-refresh (5s)
@@ -276,7 +276,7 @@ export const GridQueuePage: React.FC = () => {
             type="button"
             onClick={() => loadQueue(false)}
             disabled={isLoading || isRefreshing}
-            className="flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition-colors disabled:opacity-50"
+            className="flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-semibold bg-surface-raised hover:bg-surface-raised text-foreground border border-border transition-colors disabled:opacity-50"
             title="Refresh queue"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${isRefreshing ? 'animate-spin text-purple-400' : ''}`} />
@@ -287,22 +287,22 @@ export const GridQueuePage: React.FC = () => {
 
       {/* Notifications */}
       {errorMessage && (
-        <div className="p-4 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-300 text-sm flex items-start gap-3">
+        <div className="p-4 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-700 dark:text-rose-300 text-sm flex items-start gap-3">
           <AlertCircle className="w-5 h-5 shrink-0 mt-0.5" />
           <div className="flex-1">
             <span className="font-semibold">Error:</span> {errorMessage}
           </div>
-          <button onClick={() => setErrorMessage(null)} className="text-rose-400 hover:text-white">
+          <button onClick={() => setErrorMessage(null)} className="text-rose-400 hover:text-foreground">
             <X className="w-4 h-4" />
           </button>
         </div>
       )}
 
       {successMessage && (
-        <div className="p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-sm flex items-start gap-3">
+        <div className="p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-700 dark:text-emerald-300 text-sm flex items-start gap-3">
           <CheckCircle2 className="w-5 h-5 shrink-0 mt-0.5" />
           <div className="flex-1">{successMessage}</div>
-          <button onClick={() => setSuccessMessage(null)} className="text-emerald-400 hover:text-white">
+          <button onClick={() => setSuccessMessage(null)} className="text-emerald-400 hover:text-foreground">
             <X className="w-4 h-4" />
           </button>
         </div>
@@ -311,17 +311,17 @@ export const GridQueuePage: React.FC = () => {
       {/* Metrics Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {/* Card 1: Total Queue Items */}
-        <div className="p-4 rounded-xl bg-slate-900/60 border border-slate-800 flex items-center justify-between">
+        <div className="p-4 rounded-xl bg-card/85 border border-border flex items-center justify-between">
           <div>
             <div className="flex items-center">
-              <p className="text-xs font-medium text-slate-400 uppercase tracking-wider">Queue Total</p>
+              <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">Queue Total</p>
               <InfoTooltip
                 title="Persistent Queue Ledger Total"
                 description="The total number of execution tasks ever enqueued in the persistent dispatch queue ledger across all test projects. Represents the authoritative lifetime volume processed by the cluster."
                 align="left"
               />
             </div>
-            <p className="mt-1 text-2xl font-bold text-white">{queueItems.length}</p>
+            <p className="mt-1 text-2xl font-bold text-foreground">{queueItems.length}</p>
           </div>
           <div className="p-3 rounded-lg bg-purple-500/10 border border-purple-500/20 text-purple-400">
             <Layers className="w-5 h-5" />
@@ -329,10 +329,10 @@ export const GridQueuePage: React.FC = () => {
         </div>
 
         {/* Card 2: In-Flight */}
-        <div className="p-4 rounded-xl bg-slate-900/60 border border-slate-800 flex items-center justify-between">
+        <div className="p-4 rounded-xl bg-card/85 border border-border flex items-center justify-between">
           <div>
             <div className="flex items-center">
-              <p className="text-xs font-medium text-slate-400 uppercase tracking-wider">In-Flight / Executing</p>
+              <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">In-Flight / Executing</p>
               <InfoTooltip
                 title="Active Distributed Concurrency"
                 description="Tasks actively executing across browser worker nodes (worker-node-01, worker-node-02, worker-node-03) in isolated Playwright browser contexts at this exact second."
@@ -347,10 +347,10 @@ export const GridQueuePage: React.FC = () => {
         </div>
 
         {/* Card 3: Queued (Waiting) */}
-        <div className="p-4 rounded-xl bg-slate-900/60 border border-slate-800 flex items-center justify-between">
+        <div className="p-4 rounded-xl bg-card/85 border border-border flex items-center justify-between">
           <div>
             <div className="flex items-center">
-              <p className="text-xs font-medium text-slate-400 uppercase tracking-wider">Waiting in Queue</p>
+              <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">Waiting in Queue</p>
               <InfoTooltip
                 title="Pending Dispatch Backlog"
                 description="Tasks queued by users waiting for an available worker thread under PostgreSQL atomic 'SELECT FOR UPDATE SKIP LOCKED' distributed locking."
@@ -365,10 +365,10 @@ export const GridQueuePage: React.FC = () => {
         </div>
 
         {/* Card 4: Retry Pending */}
-        <div className="p-4 rounded-xl bg-slate-900/60 border border-slate-800 flex items-center justify-between">
+        <div className="p-4 rounded-xl bg-card/85 border border-border flex items-center justify-between">
           <div>
             <div className="flex items-center">
-              <p className="text-xs font-medium text-slate-400 uppercase tracking-wider">Backoff / Retrying</p>
+              <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">Backoff / Retrying</p>
               <InfoTooltip
                 title="Fault-Tolerant Exponential Backoff"
                 description="Tasks waiting under exponential backoff delay following a worker node failure or lease expiry before re-attempting automated grid execution."
@@ -384,15 +384,15 @@ export const GridQueuePage: React.FC = () => {
       </div>
 
       {/* Filter and Search Bar */}
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 p-3 rounded-xl bg-slate-900/40 border border-slate-800/80">
+      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 p-3 rounded-xl bg-card/85 border border-border/70">
         <div className="relative flex-1 max-w-md">
-          <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+          <Search className="w-4 h-4 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2" />
           <input
             type="text"
             placeholder="Search by queue ID, execution ID, project ID, worker..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full pl-9 pr-3 py-1.5 rounded-lg text-xs bg-slate-800 border border-slate-700 text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-1 focus:ring-purple-500"
+            className="w-full pl-9 pr-3 py-1.5 rounded-lg text-xs bg-surface-raised border border-border text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-purple-500"
           />
         </div>
 
@@ -400,7 +400,7 @@ export const GridQueuePage: React.FC = () => {
           <select
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
-            className="px-3 py-1.5 rounded-lg text-xs bg-slate-800 border border-slate-700 text-slate-200 focus:outline-none focus:ring-1 focus:ring-purple-500"
+            className="px-3 py-1.5 rounded-lg text-xs bg-surface-raised border border-border text-foreground focus:outline-none focus:ring-1 focus:ring-purple-500"
           >
             <option value="ALL">All Statuses</option>
             <option value="QUEUED">Queued</option>
@@ -415,7 +415,7 @@ export const GridQueuePage: React.FC = () => {
       {/* Execution Dispatches Ledger Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 px-1">
         <div className="flex items-center gap-1.5">
-          <h2 className="text-sm font-semibold text-white tracking-wider uppercase flex items-center gap-1">
+          <h2 className="text-sm font-semibold text-foreground tracking-wider uppercase flex items-center gap-1">
             <span>Execution Dispatches Ledger</span>
           </h2>
           <InfoTooltip
@@ -425,7 +425,7 @@ export const GridQueuePage: React.FC = () => {
             position="bottom"
           />
         </div>
-        <span className="text-xs text-slate-500 font-mono">
+        <span className="text-xs text-muted-foreground font-mono">
           Showing {filteredItems.length} of {queueItems.length} records
         </span>
       </div>
@@ -446,7 +446,7 @@ export const GridQueuePage: React.FC = () => {
                 <th className="py-3 px-4 text-right">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-800/60 text-slate-300">
+            <tbody className="divide-y divide-border/60 text-foreground/85">
               {isLoading ? (
                 <tr>
                   <td colSpan={8} className="py-12 text-center text-muted-foreground">
@@ -456,10 +456,10 @@ export const GridQueuePage: React.FC = () => {
                 </tr>
               ) : filteredItems.length === 0 ? (
                 <tr>
-                  <td colSpan={8} className="py-12 text-center text-slate-500">
+                  <td colSpan={8} className="py-12 text-center text-muted-foreground">
                     <Layers className="w-8 h-8 text-slate-600 mx-auto mb-2" />
-                    <p className="text-sm font-medium text-slate-400">Dispatch queue is empty</p>
-                    <p className="text-xs text-slate-500 mt-1">
+                    <p className="text-sm font-medium text-muted-foreground">Dispatch queue is empty</p>
+                    <p className="text-xs text-muted-foreground mt-1">
                       No test executions are currently pending or in-flight in the distributed grid.
                     </p>
                   </td>
@@ -470,12 +470,12 @@ export const GridQueuePage: React.FC = () => {
                   const isCancelling = cancellingId === item.executionId;
 
                   return (
-                    <tr key={item.queueId} className="hover:bg-slate-800/40 transition-colors">
+                    <tr key={item.queueId} className="hover:bg-surface-raised/80 transition-colors">
                       {/* Identity */}
                       <td className="py-3 px-4">
                         <div className="flex flex-col">
-                          <span className="font-mono text-white text-xs font-bold">{item.executionId}</span>
-                          <span className="text-[11px] font-mono text-slate-500">
+                          <span className="font-mono text-foreground text-xs font-bold">{item.executionId}</span>
+                          <span className="text-[11px] font-mono text-muted-foreground">
                             queue: {item.queueId.substring(0, 18)}... • proj: {item.projectId}
                           </span>
                         </div>
@@ -486,7 +486,7 @@ export const GridQueuePage: React.FC = () => {
 
                       {/* Priority */}
                       <td className="py-3 px-4">
-                        <span className="px-2 py-0.5 rounded text-[11px] font-mono bg-slate-800 text-slate-300 border border-slate-700">
+                        <span className="px-2 py-0.5 rounded text-[11px] font-mono bg-surface-raised text-foreground/85 border border-border">
                           {item.priority}
                         </span>
                       </td>
@@ -496,26 +496,26 @@ export const GridQueuePage: React.FC = () => {
 
                       {/* Attempts */}
                       <td className="py-3 px-4 font-mono text-[11px]">
-                        <span className={item.attempts > 1 ? 'text-orange-400 font-bold' : 'text-slate-300'}>
+                        <span className={item.attempts > 1 ? 'text-orange-400 font-bold' : 'text-foreground/85'}>
                           {item.attempts}
                         </span>
-                        <span className="text-slate-500"> / {item.maxAttempts}</span>
+                        <span className="text-muted-foreground"> / {item.maxAttempts}</span>
                       </td>
 
                       {/* Queued Duration */}
-                      <td className="py-3 px-4 font-mono text-[11px] text-slate-400">
+                      <td className="py-3 px-4 font-mono text-[11px] text-muted-foreground">
                         {formatDuration(item.queuedDurationMs)}
                       </td>
 
                       {/* Assigned Worker */}
                       <td className="py-3 px-4 font-mono text-[11px]">
                         {item.assignedWorkerId ? (
-                          <div className="flex items-center gap-1.5 text-sky-300">
+                          <div className="flex items-center gap-1.5 text-sky-700 dark:text-sky-300">
                             <Server className="w-3.5 h-3.5 shrink-0 text-sky-400" />
                             <span>{item.assignedWorkerId}</span>
                           </div>
                         ) : (
-                          <span className="text-slate-500 italic">Unassigned</span>
+                          <span className="text-muted-foreground italic">Unassigned</span>
                         )}
                       </td>
 
@@ -526,7 +526,7 @@ export const GridQueuePage: React.FC = () => {
                             type="button"
                             onClick={() => setItemToCancel(item)}
                             disabled={isCancelling}
-                            className="px-2.5 py-1 rounded bg-rose-500/10 hover:bg-rose-500/20 text-rose-300 border border-rose-500/30 text-xs font-medium transition-colors disabled:opacity-50"
+                            className="px-2.5 py-1 rounded bg-rose-500/10 hover:bg-rose-500/20 text-rose-700 dark:text-rose-300 border border-rose-500/30 text-xs font-medium transition-colors disabled:opacity-50"
                             title="Cancel and dequeue task"
                           >
                             Cancel
@@ -545,30 +545,30 @@ export const GridQueuePage: React.FC = () => {
       {/* Cancel Confirmation Modal */}
       {itemToCancel && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm animate-fadeIn"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm animate-fadeIn"
           role="dialog"
           aria-modal="true"
         >
-          <div className="w-full max-w-md bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-4 shadow-2xl text-slate-100">
+          <div className="w-full max-w-md bg-card border border-border rounded-2xl p-6 space-y-4 shadow-2xl text-foreground">
             <div className="flex items-center gap-3 text-rose-400">
               <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/20">
                 <AlertTriangle className="w-6 h-6" />
               </div>
               <div>
-                <h3 className="font-bold text-white text-base">Cancel Queued Task</h3>
-                <p className="text-xs text-slate-400">Dequeue execution task</p>
+                <h3 className="font-bold text-foreground text-base">Cancel Queued Task</h3>
+                <p className="text-xs text-muted-foreground">Dequeue execution task</p>
               </div>
             </div>
 
-            <p className="text-xs text-slate-300 leading-relaxed">
-              Are you sure you want to dequeue and cancel execution <strong className="font-mono text-white">{itemToCancel.executionId}</strong>?
+            <p className="text-xs text-foreground/85 leading-relaxed">
+              Are you sure you want to dequeue and cancel execution <strong className="font-mono text-foreground">{itemToCancel.executionId}</strong>?
             </p>
 
             <div className="flex items-center justify-end gap-3 pt-2">
               <button
                 type="button"
                 onClick={() => setItemToCancel(null)}
-                className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold transition-colors"
+                className="px-4 py-2 rounded-xl bg-surface-raised hover:bg-surface-raised text-foreground/85 text-xs font-semibold transition-colors"
               >
                 Keep Queued
               </button>

@@ -72,22 +72,22 @@ export const LogSourceSidebar: React.FC<LogSourceSidebarProps> = ({
 
   return (
     <aside
-      className={`border-r border-slate-800 bg-slate-900/40 flex flex-col shrink-0 transition-all duration-200 select-none ${
+      className={`border-r border-border bg-card/85 flex flex-col shrink-0 transition-all duration-200 select-none ${
         isCollapsed ? 'w-14' : 'w-64 lg:w-72'
       }`}
     >
       {/* Sidebar Header & Toggle */}
-      <div className="p-3 border-b border-slate-800 flex items-center justify-between">
+      <div className="p-3 border-b border-border flex items-center justify-between">
         {!isCollapsed && (
-          <div className="text-xs font-semibold text-slate-400 uppercase tracking-wider flex items-center justify-between flex-1 mr-2">
+          <div className="text-xs font-semibold text-muted-foreground uppercase tracking-wider flex items-center justify-between flex-1 mr-2">
             <span>Log Categories</span>
-            <span className="text-[10px] text-slate-500 font-mono">16 Sources</span>
+            <span className="text-[10px] text-muted-foreground font-mono">16 Sources</span>
           </div>
         )}
         <button
           type="button"
           onClick={() => setIsCollapsed(!isCollapsed)}
-          className="p-1 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors mx-auto"
+          className="p-1 rounded-lg text-muted-foreground hover:text-foreground hover:bg-surface-raised transition-colors mx-auto"
           title={isCollapsed ? 'Expand category sidebar' : 'Collapse category sidebar'}
           aria-label={isCollapsed ? 'Expand category sidebar' : 'Collapse category sidebar'}
         >
@@ -97,15 +97,15 @@ export const LogSourceSidebar: React.FC<LogSourceSidebarProps> = ({
 
       {/* Filter search bar (only when expanded) */}
       {!isCollapsed && (
-        <div className="px-3 py-2 border-b border-slate-800/80">
+        <div className="px-3 py-2 border-b border-border/70">
           <div className="relative">
-            <Search className="w-3.5 h-3.5 text-slate-500 absolute left-2.5 top-1/2 -translate-y-1/2" />
+            <Search className="w-3.5 h-3.5 text-muted-foreground absolute left-2.5 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Filter categories..."
-              className="w-full pl-8 pr-3 py-1.5 text-xs bg-slate-950 border border-slate-800 rounded-lg text-slate-200 placeholder-slate-500 focus:outline-none focus:border-brand-500"
+              className="w-full pl-8 pr-3 py-1.5 text-xs bg-surface border border-border rounded-lg text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-brand-500"
             />
           </div>
         </div>
@@ -121,7 +121,7 @@ export const LogSourceSidebar: React.FC<LogSourceSidebarProps> = ({
           className={`w-full flex items-center ${isCollapsed ? 'justify-center p-2.5' : 'justify-between p-2'} rounded-xl text-xs text-left transition-colors ${
             selectedSource === 'all'
               ? 'bg-brand-500/15 text-brand-300 font-semibold border border-brand-500/30 shadow-sm'
-              : 'text-slate-300 hover:bg-slate-800/60 hover:text-white'
+              : 'text-foreground/85 hover:bg-surface-raised/80 hover:text-foreground'
           }`}
         >
           <div className="flex items-center gap-2.5 min-w-0">
@@ -129,7 +129,7 @@ export const LogSourceSidebar: React.FC<LogSourceSidebarProps> = ({
               className={`p-1.5 rounded-lg shrink-0 ${
                 selectedSource === 'all'
                   ? 'bg-brand-500/20 text-brand-300'
-                  : 'bg-slate-800 text-slate-400'
+                  : 'bg-surface-raised text-muted-foreground'
               }`}
             >
               <Layers className="w-3.5 h-3.5" />
@@ -137,7 +137,7 @@ export const LogSourceSidebar: React.FC<LogSourceSidebarProps> = ({
             {!isCollapsed && (
               <div className="min-w-0">
                 <span className="truncate block font-medium">All Categories</span>
-                <span className="text-[10px] text-slate-500 font-mono">Combined Stream</span>
+                <span className="text-[10px] text-muted-foreground font-mono">Combined Stream</span>
               </div>
             )}
           </div>
@@ -145,7 +145,7 @@ export const LogSourceSidebar: React.FC<LogSourceSidebarProps> = ({
         </button>
 
         {!isCollapsed && (
-          <div className="pt-1.5 pb-1 px-1 text-[10px] font-semibold text-slate-500 uppercase tracking-wider">
+          <div className="pt-1.5 pb-1 px-1 text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">
             Functional Logs
           </div>
         )}
@@ -164,7 +164,7 @@ export const LogSourceSidebar: React.FC<LogSourceSidebarProps> = ({
               className={`w-full flex items-center ${isCollapsed ? 'justify-center p-2.5' : 'justify-between p-2'} rounded-xl text-xs text-left transition-colors group ${
                 isSelected
                   ? 'bg-brand-500/15 text-brand-300 font-semibold border border-brand-500/30 shadow-sm'
-                  : 'text-slate-300 hover:bg-slate-800/60 hover:text-white'
+                  : 'text-foreground/85 hover:bg-surface-raised/80 hover:text-foreground'
               }`}
             >
               <div className="flex items-center gap-2.5 min-w-0">
@@ -172,7 +172,7 @@ export const LogSourceSidebar: React.FC<LogSourceSidebarProps> = ({
                   className={`p-1.5 rounded-lg shrink-0 relative ${
                     isSelected
                       ? 'bg-brand-500/20 text-brand-300'
-                      : 'bg-slate-800 text-slate-400 group-hover:text-slate-200'
+                      : 'bg-surface-raised text-muted-foreground group-hover:text-foreground'
                   }`}
                 >
                   <Icon className="w-3.5 h-3.5" />
@@ -195,7 +195,7 @@ export const LogSourceSidebar: React.FC<LogSourceSidebarProps> = ({
                         title={source.available ? 'Log file exists & readable' : 'No logs recorded yet'}
                       />
                     </div>
-                    <div className="text-[10px] text-slate-500 font-mono truncate flex items-center gap-1">
+                    <div className="text-[10px] text-muted-foreground font-mono truncate flex items-center gap-1">
                       <span>{source.filename}</span>
                       {source.sizeBytes > 0 && (
                         <>
@@ -213,7 +213,7 @@ export const LogSourceSidebar: React.FC<LogSourceSidebarProps> = ({
         })}
 
         {!isCollapsed && filteredSources.length === 0 && (
-          <div className="p-4 text-center text-xs text-slate-500">
+          <div className="p-4 text-center text-xs text-muted-foreground">
             No matching log sources found.
           </div>
         )}

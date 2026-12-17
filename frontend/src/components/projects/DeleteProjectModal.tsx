@@ -156,26 +156,26 @@ export const DeleteProjectModal: React.FC<DeleteProjectModalProps> = ({
       role="dialog"
       aria-modal="true"
       aria-labelledby="delete-project-title"
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm animate-fadeIn"
+      className="fixed inset-0 !mt-0 z-[60] flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm animate-fadeIn"
     >
-      <div className="relative w-full max-w-2xl bg-slate-900 border border-slate-700/80 rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+      <div className="relative w-full max-w-2xl bg-card border border-border rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh] text-card-foreground oa-modal-enter">
         {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-800 bg-slate-900/60">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-border bg-surface/60">
           <div className="flex items-center gap-2.5">
-            <div className="p-2 rounded-xl bg-red-500/10 text-red-400 border border-red-500/20">
+            <div className="p-2 rounded-xl bg-red-500/10 text-red-600 dark:text-red-400 border border-red-500/20">
               <Trash2 className="w-5 h-5" />
             </div>
             <div>
-              <h2 id="delete-project-title" className="text-base font-bold text-white tracking-tight">
+              <h2 id="delete-project-title" className="text-base font-bold text-foreground tracking-tight">
                 Delete Project: {project.name}
               </h2>
-              <p className="text-xs text-slate-400 font-mono truncate max-w-md">{project.path}</p>
+              <p className="text-xs text-muted-foreground font-mono truncate max-w-md">{project.path}</p>
             </div>
           </div>
           <button
             onClick={onClose}
             disabled={isDeleting}
-            className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
+            className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-surface-raised transition-colors"
           >
             <X className="w-5 h-5" />
           </button>
@@ -183,8 +183,8 @@ export const DeleteProjectModal: React.FC<DeleteProjectModalProps> = ({
 
         {/* Error message */}
         {errorMessage && (
-          <div className="mx-6 mt-4 p-3.5 bg-red-500/10 border border-red-500/25 rounded-xl text-red-300 text-xs flex items-start gap-2.5 animate-fadeIn">
-            <AlertTriangle className="w-4 h-4 text-red-400 flex-shrink-0 mt-0.5" />
+          <div className="mx-6 mt-4 p-3.5 bg-red-500/10 border border-red-500/25 rounded-xl text-red-700 dark:text-red-300 text-xs flex items-start gap-2.5 animate-fadeIn">
+            <AlertTriangle className="w-4 h-4 text-red-600 dark:text-red-400 flex-shrink-0 mt-0.5" />
             <span>{errorMessage}</span>
           </div>
         )}
@@ -192,7 +192,7 @@ export const DeleteProjectModal: React.FC<DeleteProjectModalProps> = ({
         <div className="p-6 space-y-6 overflow-y-auto">
           {/* Step 1: Select between Option A and Option B */}
           <div className="space-y-3">
-            <label className="block text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
+            <label className="block text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">
               Choose Deletion Action
             </label>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
@@ -202,23 +202,23 @@ export const DeleteProjectModal: React.FC<DeleteProjectModalProps> = ({
                 className={`p-4 rounded-xl border-2 cursor-pointer transition-all ${
                   selectedOption === 'UNREGISTER'
                     ? 'border-brand-500 bg-brand-500/10 ring-1 ring-brand-500/40'
-                    : 'border-slate-800 bg-slate-850 hover:border-slate-700 hover:bg-slate-800/40'
+                    : 'border-border bg-surface hover:border-border/80 hover:bg-surface-raised/60'
                 }`}
               >
                 <div className="flex items-center gap-2.5 mb-2">
                   <FolderMinus
                     className={`w-5 h-5 ${
-                      selectedOption === 'UNREGISTER' ? 'text-brand-400' : 'text-slate-400'
+                      selectedOption === 'UNREGISTER' ? 'text-brand-600 dark:text-brand-400' : 'text-muted-foreground'
                     }`}
                   />
-                  <span className="text-sm font-bold text-white">Remove from OpenAutomate</span>
+                  <span className="text-sm font-bold text-foreground">Remove from OpenAutomate</span>
                 </div>
-                <p className="text-xs text-slate-400 leading-relaxed">
+                <p className="text-xs text-muted-foreground leading-relaxed">
                   Remove this project from OpenAutomate. Its files and local Git repository will remain on disk, so you
                   can open or register the project again later.
                 </p>
-                <div className="mt-2.5 inline-flex items-center gap-1.5 text-[11px] text-brand-300/90 font-medium">
-                  <CheckCircle2 className="w-3.5 h-3.5 text-brand-400" />
+                <div className="mt-2.5 inline-flex items-center gap-1.5 text-[11px] text-brand-700 dark:text-brand-300/90 font-medium">
+                  <CheckCircle2 className="w-3.5 h-3.5 text-brand-600 dark:text-brand-400" />
                   <span>Safest: Files preserved on disk</span>
                 </div>
               </div>
@@ -229,23 +229,23 @@ export const DeleteProjectModal: React.FC<DeleteProjectModalProps> = ({
                 className={`p-4 rounded-xl border-2 cursor-pointer transition-all ${
                   selectedOption === 'DELETE_DISK'
                     ? 'border-red-500 bg-red-500/10 ring-1 ring-red-500/40'
-                    : 'border-slate-800 bg-slate-850 hover:border-slate-700 hover:bg-slate-800/40'
+                    : 'border-border bg-surface hover:border-border/80 hover:bg-surface-raised/60'
                 }`}
               >
                 <div className="flex items-center gap-2.5 mb-2">
                   <HardDrive
                     className={`w-5 h-5 ${
-                      selectedOption === 'DELETE_DISK' ? 'text-red-400' : 'text-slate-400'
+                      selectedOption === 'DELETE_DISK' ? 'text-red-600 dark:text-red-400' : 'text-muted-foreground'
                     }`}
                   />
-                  <span className="text-sm font-bold text-white">Delete Project from Disk</span>
+                  <span className="text-sm font-bold text-foreground">Delete Project from Disk</span>
                 </div>
-                <p className="text-xs text-slate-400 leading-relaxed">
+                <p className="text-xs text-muted-foreground leading-relaxed">
                   Permanently delete this project's directory, including its local Git repository, project files,
                   uncommitted changes, and locally stored execution artifacts.
                 </p>
-                <div className="mt-2.5 inline-flex items-center gap-1.5 text-[11px] text-red-300/90 font-medium">
-                  <AlertTriangle className="w-3.5 h-3.5 text-red-400" />
+                <div className="mt-2.5 inline-flex items-center gap-1.5 text-[11px] text-red-700 dark:text-red-300/90 font-medium">
+                  <AlertTriangle className="w-3.5 h-3.5 text-red-600 dark:text-red-400" />
                   <span>Irreversible: Deletes local directory</span>
                 </div>
               </div>
@@ -254,12 +254,12 @@ export const DeleteProjectModal: React.FC<DeleteProjectModalProps> = ({
 
           {/* Details for Option A */}
           {selectedOption === 'UNREGISTER' && (
-            <div className="p-4 bg-slate-800/40 border border-slate-700/60 rounded-xl space-y-2 text-xs text-slate-300">
-              <div className="flex items-center gap-2 text-brand-300 font-semibold">
+            <div className="p-4 bg-surface border border-border rounded-xl space-y-2 text-xs text-foreground/80">
+              <div className="flex items-center gap-2 text-brand-700 dark:text-brand-300 font-semibold">
                 <Info className="w-4 h-4" />
                 <span>Registry Unregistration</span>
               </div>
-              <p className="leading-relaxed text-slate-400">
+              <p className="leading-relaxed text-muted-foreground">
                 Removing this project unregisters it from the application registry. Execution history and artifact
                 metadata stored in the application database will be cleaned up, but no files, commits, branches, or
                 working tree changes on disk will be touched.
@@ -271,8 +271,8 @@ export const DeleteProjectModal: React.FC<DeleteProjectModalProps> = ({
           {selectedOption === 'DELETE_DISK' && (
             <div className="space-y-4">
               {isLoadingCheck && (
-                <div className="p-4 bg-slate-800/40 border border-slate-700 rounded-xl flex items-center justify-center gap-2.5 text-xs text-slate-300">
-                  <RefreshCw className="w-4 h-4 animate-spin text-brand-400" />
+                <div className="p-4 bg-surface border border-border rounded-xl flex items-center justify-center gap-2.5 text-xs text-foreground/80">
+                  <RefreshCw className="w-4 h-4 animate-spin text-brand-600 dark:text-brand-400" />
                   <span>Inspecting project Git repository and working tree status...</span>
                 </div>
               )}
@@ -281,9 +281,9 @@ export const DeleteProjectModal: React.FC<DeleteProjectModalProps> = ({
                 <div className="space-y-3.5">
                   {/* Non-Git warning */}
                   {!isGit && (
-                    <div className="p-3.5 bg-slate-800/60 border border-slate-700 rounded-xl text-xs text-slate-300">
-                      <p className="font-semibold text-slate-200">Non-Git Project</p>
-                      <p className="text-slate-400 mt-1">
+                    <div className="p-3.5 bg-surface border border-border rounded-xl text-xs text-foreground/80">
+                      <p className="font-semibold text-foreground">Non-Git Project</p>
+                      <p className="text-muted-foreground mt-1">
                         This project directory is not a Git repository. Deleting it will permanently remove all files on
                         disk.
                       </p>
@@ -292,26 +292,26 @@ export const DeleteProjectModal: React.FC<DeleteProjectModalProps> = ({
 
                   {/* Uncommitted changes check */}
                   {hasUncommitted && (
-                    <div className="p-3.5 bg-amber-500/10 border border-amber-500/25 rounded-xl space-y-2 text-xs text-amber-200">
-                      <div className="flex items-center gap-2 font-bold text-amber-300">
-                        <AlertTriangle className="w-4 h-4 text-amber-400" />
+                    <div className="p-3.5 bg-amber-500/10 border border-amber-500/25 rounded-xl space-y-2 text-xs text-amber-800 dark:text-amber-200">
+                      <div className="flex items-center gap-2 font-bold text-amber-700 dark:text-amber-300">
+                        <AlertTriangle className="w-4 h-4 text-amber-600 dark:text-amber-400" />
                         <span>Uncommitted Changes Detected</span>
                       </div>
-                      <p className="text-amber-200/90 leading-relaxed">
+                      <p className="text-amber-800/90 dark:text-amber-200/90 leading-relaxed">
                         This project has uncommitted changes that will be permanently lost when the directory is
                         deleted. Note that OpenAutomate normally auto-commits definition changes, but not all filesystem
                         changes or ignored runtime artifacts are committed. Pushing existing commits will NOT preserve
                         these uncommitted changes.
                       </p>
                       {deletionCheck.uncommittedFiles && deletionCheck.uncommittedFiles.length > 0 && (
-                        <div className="p-2 bg-slate-900/60 rounded-lg font-mono text-[11px] text-amber-300 max-h-24 overflow-y-auto">
+                        <div className="p-2 bg-background/70 rounded-lg font-mono text-[11px] text-amber-700 dark:text-amber-300 max-h-24 overflow-y-auto">
                           {deletionCheck.uncommittedFiles.slice(0, 10).map((file: string, i: number) => (
                             <div key={i} className="truncate">
                               • {file}
                             </div>
                           ))}
                           {deletionCheck.uncommittedFiles.length > 10 && (
-                            <div className="text-slate-500 mt-1">
+                            <div className="text-muted-foreground mt-1">
                               + {deletionCheck.uncommittedFiles.length - 10} more files...
                             </div>
                           )}
@@ -322,9 +322,9 @@ export const DeleteProjectModal: React.FC<DeleteProjectModalProps> = ({
                           type="checkbox"
                           checked={confirmUncommitted}
                           onChange={(e) => setConfirmUncommitted(e.target.checked)}
-                          className="rounded border-amber-500/40 text-amber-500 focus:ring-amber-500/40 bg-slate-900"
+                          className="rounded border-amber-500/40 text-amber-600 focus:ring-amber-500/40 bg-background"
                         />
-                        <span className="font-semibold text-amber-300 text-[11px]">
+                        <span className="font-semibold text-amber-800 dark:text-amber-300 text-[11px]">
                           I understand that uncommitted changes will be permanently lost.
                         </span>
                       </label>
@@ -333,19 +333,19 @@ export const DeleteProjectModal: React.FC<DeleteProjectModalProps> = ({
 
                   {/* Unpushed commits check */}
                   {hasUnpushed && (
-                    <div className="p-3.5 bg-red-500/10 border border-red-500/25 rounded-xl space-y-2.5 text-xs text-red-200">
-                      <div className="flex items-center gap-2 font-bold text-red-300">
-                        <UploadCloud className="w-4 h-4 text-red-400" />
+                    <div className="p-3.5 bg-red-500/10 border border-red-500/25 rounded-xl space-y-2.5 text-xs text-red-800 dark:text-red-200">
+                      <div className="flex items-center gap-2 font-bold text-red-700 dark:text-red-300">
+                        <UploadCloud className="w-4 h-4 text-red-600 dark:text-red-400" />
                         <span>
                           {deletionCheck.unpushedCommitCount} Local Commit(s) Ahead of Remote Tracking Branch
                         </span>
                       </div>
-                      <p className="text-red-200/90 leading-relaxed">
+                      <p className="text-red-800/90 dark:text-red-200/90 leading-relaxed">
                         This project has local commits that have not been pushed to its remote repository. Deleting the
                         project will remove the local Git history and these commits from this workspace.
                       </p>
                       {deletionCheck.unpushedCommitSummary && deletionCheck.unpushedCommitSummary.length > 0 && (
-                        <div className="p-2 bg-slate-900/60 rounded-lg font-mono text-[11px] text-red-300 max-h-24 overflow-y-auto">
+                        <div className="p-2 bg-background/70 rounded-lg font-mono text-[11px] text-red-700 dark:text-red-300 max-h-24 overflow-y-auto">
                           {deletionCheck.unpushedCommitSummary.map((sum: string, i: number) => (
                             <div key={i} className="truncate">
                               • {sum}
@@ -358,9 +358,9 @@ export const DeleteProjectModal: React.FC<DeleteProjectModalProps> = ({
                           type="checkbox"
                           checked={confirmUnpushed}
                           onChange={(e) => setConfirmUnpushed(e.target.checked)}
-                          className="rounded border-red-500/40 text-red-500 focus:ring-red-500/40 bg-slate-900"
+                          className="rounded border-red-500/40 text-red-600 focus:ring-red-500/40 bg-background"
                         />
-                        <span className="font-semibold text-red-300 text-[11px]">
+                        <span className="font-semibold text-red-800 dark:text-red-300 text-[11px]">
                           I understand that unpushed local commits will be permanently lost if deleting without pushing.
                         </span>
                       </label>
@@ -369,12 +369,12 @@ export const DeleteProjectModal: React.FC<DeleteProjectModalProps> = ({
 
                   {/* Unverifiable push status check */}
                   {isUnverifiablePush && !hasUnpushed && (
-                    <div className="p-3.5 bg-amber-500/10 border border-amber-500/25 rounded-xl space-y-2 text-xs text-amber-200">
-                      <div className="flex items-center gap-2 font-bold text-amber-300">
-                        <AlertTriangle className="w-4 h-4 text-amber-400" />
+                    <div className="p-3.5 bg-amber-500/10 border border-amber-500/25 rounded-xl space-y-2 text-xs text-amber-800 dark:text-amber-200">
+                      <div className="flex items-center gap-2 font-bold text-amber-700 dark:text-amber-300">
+                        <AlertTriangle className="w-4 h-4 text-amber-600 dark:text-amber-400" />
                         <span>Push Status Cannot Be Verified ({deletionCheck.pushStatus})</span>
                       </div>
-                      <p className="text-amber-200/90 leading-relaxed">
+                      <p className="text-amber-800/90 dark:text-amber-200/90 leading-relaxed">
                         OpenAutomate cannot reliably verify whether all local commits have been pushed because no
                         upstream tracking branch is configured or the remote repository is not accessible.
                       </p>
@@ -383,9 +383,9 @@ export const DeleteProjectModal: React.FC<DeleteProjectModalProps> = ({
                           type="checkbox"
                           checked={confirmUnpushed}
                           onChange={(e) => setConfirmUnpushed(e.target.checked)}
-                          className="rounded border-amber-500/40 text-amber-500 focus:ring-amber-500/40 bg-slate-900"
+                          className="rounded border-amber-500/40 text-amber-600 focus:ring-amber-500/40 bg-background"
                         />
-                        <span className="font-semibold text-amber-300 text-[11px]">
+                        <span className="font-semibold text-amber-800 dark:text-amber-300 text-[11px]">
                           I understand that unpushed commits may be lost from this workspace.
                         </span>
                       </label>
@@ -397,8 +397,8 @@ export const DeleteProjectModal: React.FC<DeleteProjectModalProps> = ({
                     !hasUncommitted &&
                     !hasUnpushed &&
                     deletionCheck.pushStatus === 'PUSHED' && (
-                      <div className="p-3.5 bg-emerald-500/10 border border-emerald-500/25 rounded-xl text-xs text-emerald-300 flex items-center gap-2.5">
-                        <CheckCircle2 className="w-4 h-4 text-emerald-400 flex-shrink-0" />
+                      <div className="p-3.5 bg-emerald-500/10 border border-emerald-500/25 rounded-xl text-xs text-emerald-700 dark:text-emerald-300 flex items-center gap-2.5">
+                        <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 flex-shrink-0" />
                         <span>
                           Repository is synchronized: all commits have been pushed to {deletionCheck.upstreamBranch || 'remote'} and working tree is clean.
                         </span>
@@ -411,12 +411,12 @@ export const DeleteProjectModal: React.FC<DeleteProjectModalProps> = ({
         </div>
 
         {/* Footer Actions */}
-        <div className="flex flex-col sm:flex-row items-center justify-between gap-3 px-6 py-4 border-t border-slate-800 bg-slate-900/80">
+        <div className="flex flex-col sm:flex-row items-center justify-between gap-3 px-6 py-4 border-t border-border bg-surface/80">
           <button
             type="button"
             onClick={onClose}
             disabled={isDeleting}
-            className="w-full sm:w-auto px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold rounded-xl transition-colors order-2 sm:order-1"
+            className="w-full sm:w-auto px-4 py-2 bg-surface-raised hover:bg-surface text-foreground/80 border border-border text-xs font-semibold rounded-xl transition-colors order-2 sm:order-1"
           >
             Cancel
           </button>

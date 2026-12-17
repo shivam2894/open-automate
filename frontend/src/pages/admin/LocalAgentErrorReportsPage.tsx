@@ -202,7 +202,7 @@ export const LocalAgentErrorReportsPage: React.FC = () => {
       </div>
 
       {error && (
-        <div role="alert" className="p-4 rounded-xl bg-rose-950/30 border border-rose-500/30 text-xs text-rose-200 flex items-center gap-2">
+        <div role="alert" className="p-4 rounded-xl bg-rose-500/10 border border-rose-500/30 text-xs text-rose-800 dark:text-rose-200 flex items-center gap-2">
           <AlertTriangle className="w-4 h-4 text-rose-400 shrink-0" />
           <span>{error}</span>
         </div>
@@ -229,7 +229,7 @@ export const LocalAgentErrorReportsPage: React.FC = () => {
                       {report.platformOs}
                       {report.architecture ? ` · ${report.architecture}` : ''}
                     </span>
-                    <span className="px-2 py-0.5 rounded-md bg-background border border-border text-[11px] font-mono text-sky-300">
+                    <span className="px-2 py-0.5 rounded-md bg-background border border-border text-[11px] font-mono text-sky-700 dark:text-sky-300">
                       App v{report.appVersion}
                       {report.agentVersion && report.agentVersion !== report.appVersion
                         ? ` / Agent v${report.agentVersion}`
@@ -238,7 +238,7 @@ export const LocalAgentErrorReportsPage: React.FC = () => {
                     <span className="text-xs font-semibold text-foreground">{report.action}</span>
                   </div>
 
-                  <p className="text-xs text-rose-300 leading-relaxed">{report.friendlyMessage}</p>
+                  <p className="text-xs text-rose-700 dark:text-rose-300 leading-relaxed">{report.friendlyMessage}</p>
 
                   <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-muted-foreground">
                     <span className="inline-flex items-center gap-1">
@@ -257,7 +257,7 @@ export const LocalAgentErrorReportsPage: React.FC = () => {
                       type="button"
                       disabled={updatingId === report.id}
                       onClick={() => void handleStatusChange(report.id, 'ACKNOWLEDGED')}
-                      className="px-2.5 py-1 rounded-lg text-[11px] font-medium bg-amber-500/15 text-amber-300 border border-amber-500/30 hover:bg-amber-500/25 disabled:opacity-50"
+                      className="px-2.5 py-1 rounded-lg text-[11px] font-medium bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30 hover:bg-amber-500/25 disabled:opacity-50"
                     >
                       Acknowledge
                     </button>
@@ -267,7 +267,7 @@ export const LocalAgentErrorReportsPage: React.FC = () => {
                       type="button"
                       disabled={updatingId === report.id}
                       onClick={() => void handleStatusChange(report.id, 'RESOLVED')}
-                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-medium bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 hover:bg-emerald-500/25 disabled:opacity-50"
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-medium bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 hover:bg-emerald-500/25 disabled:opacity-50"
                     >
                       <CheckCircle2 className="w-3 h-3" />
                       Resolve
@@ -320,7 +320,7 @@ export const LocalAgentErrorReportsPage: React.FC = () => {
                   </div>
                   <div>
                     <div className="text-[11px] font-semibold text-muted-foreground mb-1">Exact Technical Error</div>
-                    <pre className="p-3 rounded-xl bg-slate-950 border border-slate-800 text-[11px] font-mono text-rose-200 whitespace-pre-wrap break-all">
+                    <pre className="p-3 rounded-xl bg-surface border border-border text-[11px] font-mono text-rose-800 dark:text-rose-200 whitespace-pre-wrap break-all">
                       {report.rawError}
                     </pre>
                   </div>
@@ -343,7 +343,7 @@ const SummaryCard: React.FC<{ label: string; value: number; tone: 'default' | 'r
     tone === 'rose'
       ? 'text-rose-400'
       : tone === 'amber'
-        ? 'text-amber-300'
+        ? 'text-amber-700 dark:text-amber-300'
         : tone === 'emerald'
           ? 'text-emerald-400'
           : 'text-foreground';
@@ -358,10 +358,10 @@ const SummaryCard: React.FC<{ label: string; value: number; tone: 'default' | 'r
 const StatusBadge: React.FC<{ status: string }> = ({ status }) => {
   const cls =
     status === 'RESOLVED'
-      ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
+      ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30'
       : status === 'ACKNOWLEDGED'
-        ? 'bg-amber-500/15 text-amber-300 border-amber-500/30'
-        : 'bg-rose-500/15 text-rose-300 border-rose-500/30';
+        ? 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30'
+        : 'bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-500/30';
   return (
     <span className={`px-2 py-0.5 rounded-full text-[10px] font-semibold border ${cls}`}>
       {status}

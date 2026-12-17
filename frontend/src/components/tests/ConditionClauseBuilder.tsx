@@ -178,7 +178,7 @@ export const ConditionClauseBuilder: React.FC<ConditionClauseBuilderProps> = ({
       data-testid={`condition-group-d${depth}`}
       className={`space-y-2.5 ${
         depth > 0
-          ? 'p-2.5 rounded-lg border border-indigo-500/30 bg-slate-900/60 ml-2'
+          ? 'p-2.5 rounded-lg border border-indigo-500/30 bg-card/85 ml-2'
           : ''
       }`}
     >
@@ -189,19 +189,19 @@ export const ConditionClauseBuilder: React.FC<ConditionClauseBuilderProps> = ({
             aria-label={`Group Logical Operator (depth ${depth})`}
             value={group.operator || 'AND'}
             onChange={(e) => emitGroup({ operator: e.target.value as LogicalOperator })}
-            className="px-2 py-1 bg-slate-900 border border-slate-700 rounded text-[11px] font-bold text-indigo-300 focus:outline-none focus:border-indigo-400"
+            className="px-2 py-1 bg-card border border-border rounded text-[11px] font-bold text-indigo-300 focus:outline-none focus:border-indigo-400"
           >
             <option value="AND">ALL (AND)</option>
             <option value="OR">ANY (OR)</option>
           </select>
 
-          <label className="inline-flex items-center gap-1 text-[11px] text-slate-300 cursor-pointer px-2 py-0.5 rounded bg-slate-900/70 border border-slate-700/70">
+          <label className="inline-flex items-center gap-1 text-[11px] text-foreground/85 cursor-pointer px-2 py-0.5 rounded bg-card/85 border border-border">
             <input
               type="checkbox"
               aria-label={`Negate Group (NOT) (depth ${depth})`}
               checked={Boolean(group.negated)}
               onChange={(e) => emitGroup({ negated: e.target.checked })}
-              className="rounded border-slate-600 bg-slate-900 text-rose-500"
+              className="rounded border-border bg-card text-rose-500"
             />
             <span className="font-semibold text-rose-300">NOT</span>
           </label>
@@ -211,7 +211,7 @@ export const ConditionClauseBuilder: React.FC<ConditionClauseBuilderProps> = ({
           <button
             type="button"
             onClick={addClause}
-            className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700"
+            className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] bg-surface-raised hover:bg-surface-raised text-foreground border border-border"
           >
             <Plus className="w-3 h-3" />
             <span>Add Clause</span>
@@ -230,7 +230,7 @@ export const ConditionClauseBuilder: React.FC<ConditionClauseBuilderProps> = ({
             <button
               type="button"
               onClick={onRemoveGroup}
-              className="p-1 rounded text-slate-400 hover:text-red-400 hover:bg-red-500/10"
+              className="p-1 rounded text-muted-foreground hover:text-red-400 hover:bg-red-500/10"
               aria-label="Remove nested group"
             >
               <Trash2 className="w-3.5 h-3.5" />
@@ -253,18 +253,18 @@ export const ConditionClauseBuilder: React.FC<ConditionClauseBuilderProps> = ({
           return (
             <div
               key={idx}
-              className="p-2.5 rounded-lg border border-slate-700/70 bg-slate-900/50 space-y-2"
+              className="p-2.5 rounded-lg border border-border bg-card/85 space-y-2"
             >
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
-                  <span className="text-[10px] font-mono text-slate-400">#{idx + 1}</span>
-                  <label className="inline-flex items-center gap-1 text-[10px] text-slate-300 cursor-pointer">
+                  <span className="text-[10px] font-mono text-muted-foreground">#{idx + 1}</span>
+                  <label className="inline-flex items-center gap-1 text-[10px] text-foreground/85 cursor-pointer">
                     <input
                       type="checkbox"
                       aria-label={`Negate Clause ${idx + 1}`}
                       checked={Boolean(clause.negated)}
                       onChange={(e) => updateClauseAt(idx, { negated: e.target.checked })}
-                      className="rounded border-slate-600 bg-slate-900 text-rose-500"
+                      className="rounded border-border bg-card text-rose-500"
                     />
                     <span>NOT</span>
                   </label>
@@ -277,7 +277,7 @@ export const ConditionClauseBuilder: React.FC<ConditionClauseBuilderProps> = ({
                         type="button"
                         onClick={() => moveClause(idx, 'up')}
                         disabled={idx === 0}
-                        className="p-0.5 text-slate-400 hover:text-white disabled:opacity-25"
+                        className="p-0.5 text-muted-foreground hover:text-foreground disabled:opacity-25"
                         title="Move clause up"
                       >
                         <ChevronUp className="w-3.5 h-3.5" />
@@ -286,7 +286,7 @@ export const ConditionClauseBuilder: React.FC<ConditionClauseBuilderProps> = ({
                         type="button"
                         onClick={() => moveClause(idx, 'down')}
                         disabled={idx === clauses.length - 1}
-                        className="p-0.5 text-slate-400 hover:text-white disabled:opacity-25"
+                        className="p-0.5 text-muted-foreground hover:text-foreground disabled:opacity-25"
                         title="Move clause down"
                       >
                         <ChevronDown className="w-3.5 h-3.5" />
@@ -297,7 +297,7 @@ export const ConditionClauseBuilder: React.FC<ConditionClauseBuilderProps> = ({
                     <button
                       type="button"
                       onClick={() => removeClause(idx)}
-                      className="p-0.5 text-slate-400 hover:text-red-400"
+                      className="p-0.5 text-muted-foreground hover:text-red-400"
                       aria-label={`Remove Clause ${idx + 1}`}
                     >
                       <Trash2 className="w-3.5 h-3.5" />
@@ -308,7 +308,7 @@ export const ConditionClauseBuilder: React.FC<ConditionClauseBuilderProps> = ({
 
               <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5">
                 <div>
-                  <label className="block text-[10px] font-semibold uppercase tracking-wider text-slate-400 mb-1">
+                  <label className="block text-[10px] font-semibold uppercase tracking-wider text-muted-foreground mb-1">
                     Condition Predicate
                   </label>
                   <select
@@ -317,7 +317,7 @@ export const ConditionClauseBuilder: React.FC<ConditionClauseBuilderProps> = ({
                     onChange={(e) =>
                       updateClauseAt(idx, { conditionType: e.target.value as ConditionType })
                     }
-                    className="w-full px-2.5 py-1.5 bg-slate-900 border border-slate-700 rounded-lg text-xs text-white focus:outline-none focus:border-brand-500"
+                    className="w-full px-2.5 py-1.5 bg-card border border-border rounded-lg text-xs text-foreground focus:outline-none focus:border-brand-500"
                   >
                     {PHASE2_CONDITION_PREDICATES.map((pred) => (
                       <option key={pred.value} value={pred.value}>
@@ -329,7 +329,7 @@ export const ConditionClauseBuilder: React.FC<ConditionClauseBuilderProps> = ({
 
                 {def.requiresVariable && (
                   <div>
-                    <label className="block text-[10px] font-semibold uppercase tracking-wider text-slate-400 mb-1">
+                    <label className="block text-[10px] font-semibold uppercase tracking-wider text-muted-foreground mb-1">
                       Variable Name
                     </label>
                     <input
@@ -338,21 +338,21 @@ export const ConditionClauseBuilder: React.FC<ConditionClauseBuilderProps> = ({
                       value={clause.variableName || ''}
                       onChange={(e) => updateClauseAt(idx, { variableName: e.target.value })}
                       placeholder="e.g. orderStatus or data.tier"
-                      className="w-full px-2.5 py-1.5 bg-slate-900 border border-slate-700 rounded-lg text-xs text-white placeholder-slate-500 focus:outline-none focus:border-brand-500"
+                      className="w-full px-2.5 py-1.5 bg-card border border-border rounded-lg text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-brand-500"
                     />
                   </div>
                 )}
 
                 {def.requiresObject && (
                   <div>
-                    <label className="block text-[10px] font-semibold uppercase tracking-wider text-slate-400 mb-1">
+                    <label className="block text-[10px] font-semibold uppercase tracking-wider text-muted-foreground mb-1">
                       Target Object
                     </label>
                     <select
                       aria-label="Condition Target Object"
                       value={clause.objectId || ''}
                       onChange={(e) => updateClauseAt(idx, { objectId: e.target.value })}
-                      className="w-full px-2.5 py-1.5 bg-slate-900 border border-slate-700 rounded-lg text-xs text-white focus:outline-none focus:border-brand-500"
+                      className="w-full px-2.5 py-1.5 bg-card border border-border rounded-lg text-xs text-foreground focus:outline-none focus:border-brand-500"
                     >
                       <option value="">-- Select Object --</option>
                       {availableObjects.map((obj) => (
@@ -366,7 +366,7 @@ export const ConditionClauseBuilder: React.FC<ConditionClauseBuilderProps> = ({
 
                 {def.requiresOperator && (
                   <div>
-                    <label className="block text-[10px] font-semibold uppercase tracking-wider text-slate-400 mb-1">
+                    <label className="block text-[10px] font-semibold uppercase tracking-wider text-muted-foreground mb-1">
                       Operator
                     </label>
                     <select
@@ -375,7 +375,7 @@ export const ConditionClauseBuilder: React.FC<ConditionClauseBuilderProps> = ({
                       onChange={(e) =>
                         updateClauseAt(idx, { operator: e.target.value as ComparisonOperator })
                       }
-                      className="w-full px-2.5 py-1.5 bg-slate-900 border border-slate-700 rounded-lg text-xs text-white focus:outline-none focus:border-brand-500"
+                      className="w-full px-2.5 py-1.5 bg-card border border-border rounded-lg text-xs text-foreground focus:outline-none focus:border-brand-500"
                     >
                       {COMPARISON_OPERATORS.map((op) => (
                         <option key={op.value} value={op.value}>
@@ -388,7 +388,7 @@ export const ConditionClauseBuilder: React.FC<ConditionClauseBuilderProps> = ({
 
                 {def.requiresAttribute && (
                   <div>
-                    <label className="block text-[10px] font-semibold uppercase tracking-wider text-slate-400 mb-1">
+                    <label className="block text-[10px] font-semibold uppercase tracking-wider text-muted-foreground mb-1">
                       Attribute Name
                     </label>
                     <input
@@ -397,14 +397,14 @@ export const ConditionClauseBuilder: React.FC<ConditionClauseBuilderProps> = ({
                       value={clause.attributeName || ''}
                       onChange={(e) => updateClauseAt(idx, { attributeName: e.target.value })}
                       placeholder="e.g. aria-expanded, href, data-state"
-                      className="w-full px-2.5 py-1.5 bg-slate-900 border border-slate-700 rounded-lg text-xs text-white placeholder-slate-500 focus:outline-none focus:border-brand-500"
+                      className="w-full px-2.5 py-1.5 bg-card border border-border rounded-lg text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-brand-500"
                     />
                   </div>
                 )}
 
                 {showExpected && (
                   <div>
-                    <label className="block text-[10px] font-semibold uppercase tracking-wider text-slate-400 mb-1">
+                    <label className="block text-[10px] font-semibold uppercase tracking-wider text-muted-foreground mb-1">
                       Expected Value
                     </label>
                     <input
@@ -413,7 +413,7 @@ export const ConditionClauseBuilder: React.FC<ConditionClauseBuilderProps> = ({
                       value={clause.expectedValue || ''}
                       onChange={(e) => updateClauseAt(idx, { expectedValue: e.target.value })}
                       placeholder={def.expectedValuePlaceholder || 'Expected value...'}
-                      className="w-full px-2.5 py-1.5 bg-slate-900 border border-slate-700 rounded-lg text-xs text-white placeholder-slate-500 focus:outline-none focus:border-brand-500"
+                      className="w-full px-2.5 py-1.5 bg-card border border-border rounded-lg text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-brand-500"
                     />
                   </div>
                 )}

@@ -421,6 +421,7 @@ sudo security add-trusted-cert -d -r trustRoot -k /Library/Keychains/System.keyc
                   );
                 }}
                 className="w-full h-full border-0 bg-slate-950"
+                sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-downloads"
                 allow="clipboard-read; clipboard-write"
               />
             </>

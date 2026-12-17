@@ -10,8 +10,10 @@ function withOpacity(variableName) {
 }
 
 import containerQueries from '@tailwindcss/container-queries';
+import colors from 'tailwindcss/colors';
 
 export default {
+  darkMode: ['selector', '[data-theme="dark"]'],
   content: [
     "./index.html",
     "./src/**/*.{js,ts,jsx,tsx}",
@@ -75,7 +77,10 @@ export default {
           strong: withOpacity('--input-strong'),
         },
         ring: withOpacity('--ring'),
-        cyan: withOpacity('--cyan'),
+        cyan: {
+          ...colors.cyan,
+          DEFAULT: withOpacity('--cyan'),
+        },
         success: withOpacity('--success'),
         'chrome-dot': withOpacity('--chrome-dot'),
       },

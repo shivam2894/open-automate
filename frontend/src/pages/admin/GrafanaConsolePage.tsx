@@ -53,6 +53,7 @@ export const GrafanaConsolePage: React.FC = () => {
           key={iframeKey}
           src="/grafana/"
           title="Grafana Operational Console"
+          sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-downloads"
           className="w-full h-full border-0"
         />
       </div>

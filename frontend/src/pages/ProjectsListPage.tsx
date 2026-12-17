@@ -435,7 +435,7 @@ export const ProjectsListPage: React.FC = () => {
             opacity: crumplingProject.phase === 'throwing' ? 0 : 1,
             transition:
               crumplingProject.phase === 'throwing'
-                ? 'transform 850ms cubic-bezier(0.32, 0, 0.2, 1), opacity 420ms ease-in 420ms'
+                ? 'transform 850ms var(--ease-out), opacity 300ms var(--ease-out) 420ms'
                 : undefined,
           }}
         >

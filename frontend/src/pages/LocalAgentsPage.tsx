@@ -398,10 +398,10 @@ export const LocalAgentsPage: React.FC = () => {
                   <span
                     className={`px-2 py-0.5 rounded-full text-[10px] font-medium border ${
                       downloadManifest.releaseChannel === 'STABLE'
-                        ? 'bg-emerald-950/60 text-emerald-300 border-emerald-700/50'
+                        ? 'bg-emerald-500/15 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300 border-emerald-500/30 dark:border-emerald-700/50'
                         : downloadManifest.releaseChannel === 'RELEASE_CANDIDATE'
-                          ? 'bg-sky-950/60 text-sky-300 border-sky-700/50'
-                          : 'bg-amber-950/60 text-amber-300 border-amber-700/50'
+                          ? 'bg-sky-500/15 text-sky-700 dark:bg-sky-950/60 dark:text-sky-300 border-sky-500/30 dark:border-sky-700/50'
+                          : 'bg-amber-500/15 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300 border-amber-500/30 dark:border-amber-700/50'
                     }`}
                   >
                     {downloadManifest.releaseChannel === 'STABLE'
@@ -421,7 +421,7 @@ export const LocalAgentsPage: React.FC = () => {
                 href={downloadManifest.releaseNotesUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-xs font-medium text-sky-400 hover:text-sky-300 underline-offset-2 hover:underline"
+                className="text-xs font-medium text-sky-700 dark:text-sky-400 hover:text-sky-600 dark:hover:text-sky-300 underline-offset-2 hover:underline"
               >
                 Release Notes
               </a>
@@ -429,14 +429,14 @@ export const LocalAgentsPage: React.FC = () => {
           </div>
 
           {userPlatform.os === 'macos' && detectedArch === 'unknown' && (
-            <div className="p-3 rounded-xl bg-sky-950/30 border border-sky-500/30 text-[11px] text-sky-200">
+            <div className="p-3 rounded-xl bg-sky-500/10 border border-sky-500/30 text-[11px] text-sky-800 dark:bg-sky-950/30 dark:text-sky-200">
               macOS CPU architecture cannot be detected reliably from your browser. Choose{' '}
               <strong>Apple Silicon (ARM64)</strong> for M1–M4 Macs or <strong>Intel (x86_64)</strong> for Intel Macs.
             </div>
           )}
 
           {userPlatform.os === 'unknown' && (
-            <div className="p-3 rounded-xl bg-amber-950/30 border border-amber-500/30 text-[11px] text-amber-200">
+            <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-[11px] text-amber-800 dark:bg-amber-950/30 dark:text-amber-200">
               Your operating system could not be detected automatically. Select your platform below to filter installers.
             </div>
           )}
@@ -459,7 +459,7 @@ export const LocalAgentsPage: React.FC = () => {
                   }}
                   className={`px-2.5 py-1 rounded-lg text-[11px] font-medium border transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 active:scale-[0.98] ${
                     active
-                      ? 'bg-sky-500/20 text-sky-200 border-sky-500/50'
+                      ? 'bg-sky-500/15 text-sky-800 dark:bg-sky-500/20 dark:text-sky-200 border-sky-500/40 dark:border-sky-500/50'
                       : 'bg-background/60 text-muted-foreground border-border hover:text-foreground hover:border-slate-600'
                   }`}
                 >
@@ -481,7 +481,7 @@ export const LocalAgentsPage: React.FC = () => {
                     key={art.filename}
                     className={`p-3.5 rounded-xl border space-y-2.5 ${
                       isRecommended
-                        ? 'bg-sky-950/20 border-sky-500/40'
+                        ? 'bg-sky-500/10 border-sky-500/40 dark:bg-sky-950/20'
                         : 'bg-background/60 border-border'
                     }`}
                   >
@@ -490,7 +490,7 @@ export const LocalAgentsPage: React.FC = () => {
                         {getPlatformDisplayLabel(art.os, art.arch)} · .{art.packageType}
                       </span>
                       {isRecommended && (
-                        <span className="px-2 py-0.5 rounded-full text-[10px] font-medium bg-sky-500/20 text-sky-300 border border-sky-500/30">
+                        <span className="px-2 py-0.5 rounded-full text-[10px] font-medium bg-sky-500/15 text-sky-800 dark:bg-sky-500/20 dark:text-sky-300 border border-sky-500/30">
                           Recommended
                         </span>
                       )}
@@ -502,12 +502,12 @@ export const LocalAgentsPage: React.FC = () => {
                       </div>
                       <div className="flex items-center gap-1">
                         {art.signed ? (
-                          <span className="inline-flex items-center gap-1 text-emerald-400">
+                          <span className="inline-flex items-center gap-1 text-emerald-700 dark:text-emerald-400">
                             <ShieldCheck className="w-3 h-3" />
                             Signed
                           </span>
                         ) : (
-                          <span className="inline-flex items-center gap-1 text-amber-300">
+                          <span className="inline-flex items-center gap-1 text-amber-700 dark:text-amber-300">
                             <ShieldAlert className="w-3 h-3" />
                             Unsigned Dev Build
                           </span>
@@ -587,7 +587,7 @@ export const LocalAgentsPage: React.FC = () => {
             href="/OpenAutomate-Local-Agent-CLI-Commands-Guide.pdf"
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-medium border border-sky-500/40 bg-sky-500/10 text-sky-300 hover:bg-sky-500/20 transition-colors"
+            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-medium border border-sky-500/40 bg-sky-500/10 text-sky-800 dark:text-sky-300 hover:bg-sky-500/20 transition-colors"
           >
             CLI Commands Guide (PDF)
           </a>
@@ -622,7 +622,7 @@ export const LocalAgentsPage: React.FC = () => {
             href="/OpenAutomate-Local-Agent-Setup-and-Troubleshooting-Guide.pdf"
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-medium border border-sky-500/40 bg-sky-500/10 text-sky-300 hover:bg-sky-500/20 transition-colors shrink-0"
+            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-medium border border-sky-500/40 bg-sky-500/10 text-sky-800 dark:text-sky-300 hover:bg-sky-500/20 transition-colors shrink-0"
           >
             Setup &amp; Troubleshooting Guide (PDF)
           </a>
@@ -660,7 +660,7 @@ export const LocalAgentsPage: React.FC = () => {
                   onClick={() => setGuideOs(osKey)}
                   className={`px-2.5 py-1 rounded-lg text-[11px] font-medium border transition-colors ${
                     guideOs === osKey
-                      ? 'bg-sky-500/20 text-sky-200 border-sky-500/50'
+                      ? 'bg-sky-500/15 text-sky-800 dark:bg-sky-500/20 dark:text-sky-200 border-sky-500/40 dark:border-sky-500/50'
                       : 'bg-background/60 text-muted-foreground border-border hover:text-foreground'
                   }`}
                 >
@@ -734,7 +734,7 @@ export const LocalAgentsPage: React.FC = () => {
                     onClick={() => setCleanupOs(osKey)}
                     className={`px-2.5 py-1 rounded-lg text-[11px] font-medium border transition-colors ${
                       cleanupOs === osKey
-                        ? 'bg-sky-500/20 text-sky-200 border-sky-500/50'
+                        ? 'bg-sky-500/15 text-sky-800 dark:bg-sky-500/20 dark:text-sky-200 border-sky-500/40 dark:border-sky-500/50'
                         : 'bg-background/60 text-muted-foreground border-border hover:text-foreground'
                     }`}
                   >

@@ -126,10 +126,10 @@ export const RetryNodeCard: React.FC<RetryNodeCardProps> = ({
           ? 'bg-orange-950/35 border-orange-400 ring-2 ring-orange-500/40'
           : errors.length > 0
           ? 'bg-red-950/20 border-red-500/80 shadow-[0_0_15px_rgba(239,68,68,0.15)]'
-          : 'bg-slate-900/70 border-orange-500/40 hover:border-orange-400/70'
+          : 'bg-card/85 border-orange-500/40 hover:border-orange-400/70'
       }`}
     >
-      <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 border-b border-slate-700/60 bg-orange-950/25 rounded-t-xl">
+      <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 border-b border-border bg-orange-950/25 rounded-t-xl">
         <div className="flex items-center gap-2.5 flex-wrap">
           <button
             type="button"
@@ -149,7 +149,7 @@ export const RetryNodeCard: React.FC<RetryNodeCardProps> = ({
             value={node.name || ''}
             onChange={(e) => onUpdateNode(node.id, (curr) => ({ ...curr, name: e.target.value }))}
             placeholder="Retry block name..."
-            className="px-2.5 py-1 bg-slate-900/80 border border-slate-700/70 rounded-md text-xs text-white placeholder-slate-500 focus:outline-none focus:border-orange-400 font-medium w-48"
+            className="px-2.5 py-1 bg-card/85 border border-border rounded-md text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-orange-400 font-medium w-48"
           />
           {errors.length > 0 && (
             <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold bg-red-500/20 text-red-300 border border-red-500/30">
@@ -172,7 +172,7 @@ export const RetryNodeCard: React.FC<RetryNodeCardProps> = ({
                   bKey === '__ROOT__' ? null : bKey
                 );
               }}
-              className="px-2 py-1 bg-slate-900 border border-slate-700 rounded text-[11px] text-slate-300 focus:outline-none focus:border-orange-400 max-w-[170px]"
+              className="px-2 py-1 bg-card border border-border rounded text-[11px] text-foreground/85 focus:outline-none focus:border-orange-400 max-w-[170px]"
             >
               {moveOptions.map((opt) => {
                 const val = `${opt.parentCondId ?? '__ROOT__'}::${opt.branchKey ?? '__ROOT__'}`;
@@ -188,7 +188,7 @@ export const RetryNodeCard: React.FC<RetryNodeCardProps> = ({
             type="button"
             onClick={() => onReorderNode(parentCondId, branchKey, siblingIndex, 'up')}
             disabled={siblingIndex === 0}
-            className="p-1 rounded text-slate-400 hover:text-white hover:bg-slate-700/60 disabled:opacity-20"
+            className="p-1 rounded text-muted-foreground hover:text-foreground hover:bg-surface-raised disabled:opacity-20"
             title="Move up"
           >
             <ChevronUp className="w-4 h-4" />
@@ -197,7 +197,7 @@ export const RetryNodeCard: React.FC<RetryNodeCardProps> = ({
             type="button"
             onClick={() => onReorderNode(parentCondId, branchKey, siblingIndex, 'down')}
             disabled={siblingIndex === siblingCount - 1}
-            className="p-1 rounded text-slate-400 hover:text-white hover:bg-slate-700/60 disabled:opacity-20"
+            className="p-1 rounded text-muted-foreground hover:text-foreground hover:bg-surface-raised disabled:opacity-20"
             title="Move down"
           >
             <ChevronDown className="w-4 h-4" />
@@ -205,7 +205,7 @@ export const RetryNodeCard: React.FC<RetryNodeCardProps> = ({
           <button
             type="button"
             onClick={() => onDeleteNode(node.id)}
-            className="p-1 rounded text-slate-400 hover:text-red-400 hover:bg-red-500/10 ml-1"
+            className="p-1 rounded text-muted-foreground hover:text-red-400 hover:bg-red-500/10 ml-1"
             title="Delete retry block"
             aria-label={`Delete retry ${node.name || node.id}`}
           >
@@ -218,7 +218,7 @@ export const RetryNodeCard: React.FC<RetryNodeCardProps> = ({
         <div className="p-4 space-y-3">
           <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
             <div>
-              <label className="block text-[10px] font-semibold uppercase tracking-wider text-slate-400 mb-1">
+              <label className="block text-[10px] font-semibold uppercase tracking-wider text-muted-foreground mb-1">
                 Max Attempts
               </label>
               <input
@@ -228,11 +228,11 @@ export const RetryNodeCard: React.FC<RetryNodeCardProps> = ({
                 onChange={(e) => updatePolicy({ maxAttempts: Number(e.target.value) })}
                 min={1}
                 max={10}
-                className="w-full px-2.5 py-1.5 bg-slate-900 border border-slate-700 rounded-lg text-xs text-white focus:outline-none focus:border-orange-400"
+                className="w-full px-2.5 py-1.5 bg-card border border-border rounded-lg text-xs text-foreground focus:outline-none focus:border-orange-400"
               />
             </div>
             <div>
-              <label className="block text-[10px] font-semibold uppercase tracking-wider text-slate-400 mb-1">
+              <label className="block text-[10px] font-semibold uppercase tracking-wider text-muted-foreground mb-1">
                 Backoff (ms)
               </label>
               <input
@@ -242,11 +242,11 @@ export const RetryNodeCard: React.FC<RetryNodeCardProps> = ({
                 onChange={(e) => updatePolicy({ backoffMs: Number(e.target.value) })}
                 min={0}
                 max={30000}
-                className="w-full px-2.5 py-1.5 bg-slate-900 border border-slate-700 rounded-lg text-xs text-white focus:outline-none focus:border-orange-400"
+                className="w-full px-2.5 py-1.5 bg-card border border-border rounded-lg text-xs text-foreground focus:outline-none focus:border-orange-400"
               />
             </div>
             <div>
-              <label className="block text-[10px] font-semibold uppercase tracking-wider text-slate-400 mb-1">
+              <label className="block text-[10px] font-semibold uppercase tracking-wider text-muted-foreground mb-1">
                 Retry Reasons (optional)
               </label>
               <input
@@ -262,17 +262,17 @@ export const RetryNodeCard: React.FC<RetryNodeCardProps> = ({
                   })
                 }
                 placeholder="e.g. ELEMENT_NOT_FOUND"
-                className="w-full px-2.5 py-1.5 bg-slate-900 border border-slate-700 rounded-lg text-xs text-white placeholder-slate-500 focus:outline-none focus:border-orange-400"
+                className="w-full px-2.5 py-1.5 bg-card border border-border rounded-lg text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-orange-400"
               />
             </div>
             <div className="flex items-end pb-1.5">
-              <label className="inline-flex items-center gap-1.5 text-xs text-slate-300 cursor-pointer">
+              <label className="inline-flex items-center gap-1.5 text-xs text-foreground/85 cursor-pointer">
                 <input
                   type="checkbox"
                   aria-label="Exponential Backoff"
                   checked={Boolean(policy.exponentialBackoff)}
                   onChange={(e) => updatePolicy({ exponentialBackoff: e.target.checked })}
-                  className="rounded border-slate-600 bg-slate-900 text-orange-500"
+                  className="rounded border-border bg-card text-orange-500"
                 />
                 <span>Exponential Backoff</span>
               </label>

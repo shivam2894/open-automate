@@ -50,7 +50,7 @@ export function OpenAutomateBrand({ className, size = 'md', showTagline = true }
       <div className="flex flex-col justify-center">
         <span
           className={cn(
-            'font-black tracking-tight text-white leading-none',
+            'font-black tracking-tight text-foreground leading-none',
             size === 'sm' && 'text-xl',
             size === 'md' && 'text-2xl xl:text-3xl',
             size === 'lg' && 'text-3xl xl:text-4xl',
@@ -61,7 +61,7 @@ export function OpenAutomateBrand({ className, size = 'md', showTagline = true }
         {showTagline && (
           <ShinyText
             className={cn(
-              'font-mono font-bold uppercase tracking-[0.22em] text-cyan-400/95',
+              'font-mono font-bold uppercase tracking-[0.22em] text-cyan-700 dark:text-cyan-400/95',
               size === 'sm' && 'mt-1 text-[9.5px]',
               size === 'md' && 'mt-1.5 text-[11px]',
               size === 'lg' && 'mt-2 text-xs xl:text-[13px]',

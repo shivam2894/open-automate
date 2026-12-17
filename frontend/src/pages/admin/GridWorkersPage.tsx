@@ -229,8 +229,8 @@ export const GridWorkersPage: React.FC = () => {
         );
       case 'OFFLINE':
         return (
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-700/50 text-slate-400 border border-slate-600">
-            <AlertTriangle className="w-3 h-3 text-slate-400" />
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-surface-raised text-muted-foreground border border-border">
+            <AlertTriangle className="w-3 h-3 text-muted-foreground" />
             OFFLINE
           </span>
         );
@@ -243,7 +243,7 @@ export const GridWorkersPage: React.FC = () => {
         );
       default:
         return (
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-800 text-slate-400 border border-slate-700">
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-surface-raised text-muted-foreground border border-border">
             {status}
           </span>
         );
@@ -253,9 +253,9 @@ export const GridWorkersPage: React.FC = () => {
   const renderEngineBadge = (engine?: string) => {
     if (!engine) return null;
     const norm = engine.toUpperCase();
-    let colorClass = 'bg-sky-500/15 text-sky-300 border-sky-500/30';
-    if (norm === 'FIREFOX') colorClass = 'bg-orange-500/15 text-orange-300 border-orange-500/30';
-    if (norm === 'WEBKIT') colorClass = 'bg-indigo-500/15 text-indigo-300 border-indigo-500/30';
+    let colorClass = 'bg-sky-500/15 text-sky-700 dark:text-sky-300 border-sky-500/30';
+    if (norm === 'FIREFOX') colorClass = 'bg-orange-500/15 text-orange-700 dark:text-orange-300 border-orange-500/30';
+    if (norm === 'WEBKIT') colorClass = 'bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 border-indigo-500/30';
 
     return (
       <span
@@ -312,22 +312,22 @@ export const GridWorkersPage: React.FC = () => {
 
       {/* Notifications */}
       {errorMessage && (
-        <div className="p-4 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-300 text-sm flex items-start gap-3">
+        <div className="p-4 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-700 dark:text-rose-300 text-sm flex items-start gap-3">
           <AlertCircle className="w-5 h-5 shrink-0 mt-0.5" />
           <div className="flex-1">
             <span className="font-semibold">Error:</span> {errorMessage}
           </div>
-          <button onClick={() => setErrorMessage(null)} className="text-rose-400 hover:text-white">
+          <button onClick={() => setErrorMessage(null)} className="text-rose-400 hover:text-foreground">
             <X className="w-4 h-4" />
           </button>
         </div>
       )}
 
       {successMessage && (
-        <div className="p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-sm flex items-start gap-3">
+        <div className="p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-700 dark:text-emerald-300 text-sm flex items-start gap-3">
           <CheckCircle2 className="w-5 h-5 shrink-0 mt-0.5" />
           <div className="flex-1">{successMessage}</div>
-          <button onClick={() => setSuccessMessage(null)} className="text-emerald-400 hover:text-white">
+          <button onClick={() => setSuccessMessage(null)} className="text-emerald-400 hover:text-foreground">
             <X className="w-4 h-4" />
           </button>
         </div>
@@ -374,14 +374,14 @@ export const GridWorkersPage: React.FC = () => {
         </SpotlightCard>
 
         {/* Card 3: Browser Engines */}
-        <div className="p-4 rounded-xl bg-slate-900/60 border border-slate-800 flex items-center justify-between">
+        <div className="p-4 rounded-xl bg-card/85 border border-border flex items-center justify-between">
           <div>
-            <p className="text-xs font-medium text-slate-400 uppercase tracking-wider">Engines Online</p>
+            <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">Engines Online</p>
             <div className="mt-1.5 flex items-center gap-1.5 flex-wrap">
               {enginesOnline.length > 0 ? (
                 enginesOnline.map((engine) => renderEngineBadge(engine))
               ) : (
-                <span className="text-xs text-slate-400">None detected</span>
+                <span className="text-xs text-muted-foreground">None detected</span>
               )}
             </div>
           </div>
@@ -391,14 +391,14 @@ export const GridWorkersPage: React.FC = () => {
         </div>
 
         {/* Card 4: Draining / Offline */}
-        <div className="p-4 rounded-xl bg-slate-900/60 border border-slate-800 flex items-center justify-between">
+        <div className="p-4 rounded-xl bg-card/85 border border-border flex items-center justify-between">
           <div>
-            <p className="text-xs font-medium text-slate-400 uppercase tracking-wider">Draining / Inactive</p>
+            <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">Draining / Inactive</p>
             <div className="mt-1 flex items-baseline gap-2">
-              <span className="text-2xl font-bold text-white">
+              <span className="text-2xl font-bold text-foreground">
                 {workers.filter((w) => w.status === 'DRAINING' || w.status === 'OFFLINE').length}
               </span>
-              <span className="text-xs text-slate-400">
+              <span className="text-xs text-muted-foreground">
                 ({workers.filter((w) => w.status === 'DRAINING').length} draining)
               </span>
             </div>
@@ -410,27 +410,27 @@ export const GridWorkersPage: React.FC = () => {
       </div>
 
       {/* Filter and Search Bar */}
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 p-3 rounded-xl bg-slate-900/40 border border-slate-800/80">
+      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 p-3 rounded-xl bg-card/85 border border-border/70">
         <div className="relative flex-1 max-w-md">
-          <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+          <Search className="w-4 h-4 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2" />
           <input
             type="text"
             placeholder="Search by worker ID, hostname, IP, engine..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full pl-9 pr-3 py-1.5 rounded-lg text-xs bg-slate-800 border border-slate-700 text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-1 focus:ring-sky-500"
+            className="w-full pl-9 pr-3 py-1.5 rounded-lg text-xs bg-surface-raised border border-border text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-sky-500"
           />
         </div>
 
         <div className="flex items-center gap-3">
-          <label htmlFor="grid-workers-status-filter" className="text-xs text-slate-300 font-medium whitespace-nowrap">
+          <label htmlFor="grid-workers-status-filter" className="text-xs text-foreground/85 font-medium whitespace-nowrap">
             Status
           </label>
           <select
             id="grid-workers-status-filter"
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value as any)}
-            className="px-3 py-1.5 rounded-lg text-xs bg-slate-800 border border-slate-700 text-slate-200 focus:outline-none focus:ring-1 focus:ring-sky-500"
+            className="px-3 py-1.5 rounded-lg text-xs bg-surface-raised border border-border text-foreground focus:outline-none focus:ring-1 focus:ring-sky-500"
           >
             <option value="ALL">All Statuses</option>
             <option value="ONLINE">Online</option>
@@ -440,12 +440,12 @@ export const GridWorkersPage: React.FC = () => {
             <option value="TERMINATED">Terminated</option>
           </select>
 
-          <label className="flex items-center gap-2 text-xs text-slate-300 cursor-pointer select-none">
+          <label className="flex items-center gap-2 text-xs text-foreground/85 cursor-pointer select-none">
             <input
               type="checkbox"
               checked={includeTerminated}
               onChange={(e) => setIncludeTerminated(e.target.checked)}
-              className="rounded bg-slate-800 border-slate-700 text-sky-500 focus:ring-sky-500/20"
+              className="rounded bg-surface-raised border-border text-sky-500 focus:ring-sky-500/20"
             />
             <span>Include Terminated</span>
           </label>
@@ -467,20 +467,20 @@ export const GridWorkersPage: React.FC = () => {
                 <th className="py-3 px-4 text-right">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-800/60 text-slate-300">
+            <tbody className="divide-y divide-border/60 text-foreground/85">
               {isLoading ? (
                 <tr>
-                  <td colSpan={7} className="py-12 text-center text-slate-400">
+                  <td colSpan={7} className="py-12 text-center text-muted-foreground">
                     <RefreshCw className="w-6 h-6 animate-spin text-sky-400 mx-auto mb-2" />
                     <span>Loading distributed grid workers...</span>
                   </td>
                 </tr>
               ) : filteredWorkers.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="py-12 text-center text-slate-400">
+                  <td colSpan={7} className="py-12 text-center text-muted-foreground">
                     <Server className="w-8 h-8 text-slate-600 mx-auto mb-2" />
-                    <p className="text-sm font-medium text-slate-400">No grid workers found</p>
-                    <p className="text-xs text-slate-400 mt-1">
+                    <p className="text-sm font-medium text-muted-foreground">No grid workers found</p>
+                    <p className="text-xs text-muted-foreground mt-1">
                       {searchQuery || statusFilter !== 'ALL'
                         ? 'Try clearing your search or status filters.'
                         : 'Start a worker daemon using "mvn exec:java -pl worker" to connect to the Control Plane.'}
@@ -496,13 +496,13 @@ export const GridWorkersPage: React.FC = () => {
                   return (
                     <tr
                       key={`${worker.workerId}-${worker.workerIncarnationId}`}
-                      className="hover:bg-slate-800/40 transition-colors"
+                      className="hover:bg-surface-raised/80 transition-colors"
                     >
                       {/* Worker Identity */}
                       <td className="py-3 px-4">
                         <div className="flex flex-col">
-                          <span className="font-bold text-white font-mono text-sm">{worker.workerId}</span>
-                          <span className="text-[11px] text-slate-400 font-mono">
+                          <span className="font-bold text-foreground font-mono text-sm">{worker.workerId}</span>
+                          <span className="text-[11px] text-muted-foreground font-mono">
                             {worker.hostname} {worker.ipAddress ? `(${worker.ipAddress})` : ''}
                           </span>
                         </div>
@@ -514,7 +514,7 @@ export const GridWorkersPage: React.FC = () => {
                       {/* Concurrency Slots */}
                       <td className="py-3 px-4">
                         <div className="w-32">
-                          <div className="flex justify-between text-[11px] font-mono text-slate-300 mb-1">
+                          <div className="flex justify-between text-[11px] font-mono text-foreground/85 mb-1">
                             <span>
                               {worker.activeConcurrency} / {worker.maxConcurrency}
                             </span>
@@ -522,7 +522,7 @@ export const GridWorkersPage: React.FC = () => {
                               {Math.round((worker.activeConcurrency / (worker.maxConcurrency || 1)) * 100)}%
                             </span>
                           </div>
-                          <div className="w-full bg-slate-800 rounded-full h-1.5 overflow-hidden">
+                          <div className="w-full bg-surface-raised rounded-full h-1.5 overflow-hidden">
                             <div
                               className="bg-sky-400 h-full rounded-full transition-all"
                               style={{
@@ -542,25 +542,25 @@ export const GridWorkersPage: React.FC = () => {
                           {worker.capabilities && worker.capabilities.length > 0 ? (
                             worker.capabilities.map((c) => renderEngineBadge(c.browserEngine))
                           ) : (
-                            <span className="text-slate-400 text-[11px]">None</span>
+                            <span className="text-muted-foreground text-[11px]">None</span>
                           )}
                         </div>
                       </td>
 
                       {/* Host Specs */}
-                      <td className="py-3 px-4 font-mono text-[11px] text-slate-400">
+                      <td className="py-3 px-4 font-mono text-[11px] text-muted-foreground">
                         <div>
                           {worker.os} {worker.architecture}
                         </div>
-                        <div className="text-slate-400">
+                        <div className="text-muted-foreground">
                           {worker.cpuCores} cores • {(worker.memoryMb / 1024).toFixed(1)} GB
                         </div>
                       </td>
 
                       {/* Heartbeat */}
-                      <td className="py-3 px-4 font-mono text-[11px] text-slate-400">
+                      <td className="py-3 px-4 font-mono text-[11px] text-muted-foreground">
                         <span className="flex items-center gap-1">
-                          <Clock className="w-3 h-3 text-slate-400" />
+                          <Clock className="w-3 h-3 text-muted-foreground" />
                           {formatRelativeTime(worker.lastHeartbeatAt)}
                         </span>
                       </td>
@@ -571,7 +571,7 @@ export const GridWorkersPage: React.FC = () => {
                           <button
                             type="button"
                             onClick={() => setSelectedWorker(worker)}
-                            className="px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-medium transition-colors"
+                            className="px-2.5 py-1 rounded bg-surface-raised hover:bg-surface-raised text-foreground border border-border text-xs font-medium transition-colors"
                           >
                             Details
                           </button>
@@ -583,7 +583,7 @@ export const GridWorkersPage: React.FC = () => {
                                   type="button"
                                   onClick={() => handleResume(worker.workerId)}
                                   disabled={isWorking}
-                                  className="px-2.5 py-1 rounded bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 text-xs font-medium transition-colors disabled:opacity-50"
+                                  className="px-2.5 py-1 rounded bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 text-xs font-medium transition-colors disabled:opacity-50"
                                 >
                                   Resume
                                 </button>
@@ -592,7 +592,7 @@ export const GridWorkersPage: React.FC = () => {
                                   type="button"
                                   onClick={() => handleDrain(worker.workerId)}
                                   disabled={isWorking}
-                                  className="px-2.5 py-1 rounded bg-orange-500/10 hover:bg-orange-500/20 text-orange-300 border border-orange-500/30 text-xs font-medium transition-colors disabled:opacity-50"
+                                  className="px-2.5 py-1 rounded bg-orange-500/10 hover:bg-orange-500/20 text-orange-700 dark:text-orange-300 border border-orange-500/30 text-xs font-medium transition-colors disabled:opacity-50"
                                 >
                                   Drain
                                 </button>
@@ -602,7 +602,7 @@ export const GridWorkersPage: React.FC = () => {
                                 type="button"
                                 onClick={() => setWorkerToTerminate(worker)}
                                 disabled={isWorking}
-                                className="px-2 py-1 rounded bg-rose-500/10 hover:bg-rose-500/20 text-rose-300 border border-rose-500/30 text-xs font-medium transition-colors disabled:opacity-50"
+                                className="px-2 py-1 rounded bg-rose-500/10 hover:bg-rose-500/20 text-rose-700 dark:text-rose-300 border border-rose-500/30 text-xs font-medium transition-colors disabled:opacity-50"
                                 title="Terminate worker"
                               >
                                 <Trash2 className="w-3.5 h-3.5" />
@@ -623,22 +623,22 @@ export const GridWorkersPage: React.FC = () => {
       {/* Slide-out Worker Details Drawer */}
       {selectedWorker && (
         <div
-          className="fixed inset-0 z-50 flex justify-end bg-slate-950/70 backdrop-blur-sm animate-fadeIn"
+          className="fixed inset-0 z-50 flex justify-end bg-surface/60 backdrop-blur-sm animate-fadeIn"
           role="dialog"
           aria-modal="true"
         >
-          <div className="w-full max-w-xl bg-slate-900 border-l border-slate-800 h-full overflow-y-auto p-6 space-y-6 shadow-2xl">
+          <div className="w-full max-w-xl bg-card border-l border-border h-full overflow-y-auto p-6 space-y-6 shadow-2xl">
             {/* Drawer Header */}
-            <div className="flex items-center justify-between pb-4 border-b border-slate-800">
+            <div className="flex items-center justify-between pb-4 border-b border-border">
               <div className="flex items-center gap-3">
                 <div className="p-2.5 rounded-xl bg-sky-500/10 border border-sky-500/20 text-sky-400">
                   <Server className="w-6 h-6" />
                 </div>
                 <div>
-                  <h3 className="text-lg font-bold text-white font-mono">{selectedWorker.workerId}</h3>
+                  <h3 className="text-lg font-bold text-foreground font-mono">{selectedWorker.workerId}</h3>
                   <div className="flex items-center gap-2 mt-0.5">
                     {renderStatusBadge(selectedWorker.status)}
-                    <span className="text-xs text-slate-400">{selectedWorker.hostname}</span>
+                    <span className="text-xs text-muted-foreground">{selectedWorker.hostname}</span>
                   </div>
                 </div>
               </div>
@@ -646,7 +646,7 @@ export const GridWorkersPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setSelectedWorker(null)}
-                className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
+                className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-surface-raised transition-colors"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -654,46 +654,46 @@ export const GridWorkersPage: React.FC = () => {
 
             {/* Hardware & System Info */}
             <div className="space-y-3">
-              <h4 className="text-xs font-bold uppercase tracking-wider text-slate-400">Hardware &amp; System</h4>
+              <h4 className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Hardware &amp; System</h4>
               <div className="grid grid-cols-2 gap-3 text-xs">
-                <div className="p-3 rounded-xl bg-slate-800/60 border border-slate-800">
-                  <span className="text-slate-400 block text-[11px]">Operating System</span>
-                  <span className="font-semibold text-slate-200">
+                <div className="p-3 rounded-xl bg-surface-raised/80 border border-border">
+                  <span className="text-muted-foreground block text-[11px]">Operating System</span>
+                  <span className="font-semibold text-foreground">
                     {selectedWorker.os} {selectedWorker.osVersion || ''} ({selectedWorker.architecture})
                   </span>
                 </div>
-                <div className="p-3 rounded-xl bg-slate-800/60 border border-slate-800">
-                  <span className="text-slate-400 block text-[11px]">Compute Specs</span>
-                  <span className="font-semibold text-slate-200">
+                <div className="p-3 rounded-xl bg-surface-raised/80 border border-border">
+                  <span className="text-muted-foreground block text-[11px]">Compute Specs</span>
+                  <span className="font-semibold text-foreground">
                     {selectedWorker.cpuCores} Cores • {(selectedWorker.memoryMb / 1024).toFixed(1)} GB RAM
                   </span>
                 </div>
-                <div className="p-3 rounded-xl bg-slate-800/60 border border-slate-800">
-                  <span className="text-slate-400 block text-[11px]">IP Address</span>
-                  <span className="font-mono text-slate-200">{selectedWorker.ipAddress || 'Unknown'}</span>
+                <div className="p-3 rounded-xl bg-surface-raised/80 border border-border">
+                  <span className="text-muted-foreground block text-[11px]">IP Address</span>
+                  <span className="font-mono text-foreground">{selectedWorker.ipAddress || 'Unknown'}</span>
                 </div>
-                <div className="p-3 rounded-xl bg-slate-800/60 border border-slate-800">
-                  <span className="text-slate-400 block text-[11px]">Max Concurrency</span>
-                  <span className="font-semibold text-slate-200">{selectedWorker.maxConcurrency} slots</span>
+                <div className="p-3 rounded-xl bg-surface-raised/80 border border-border">
+                  <span className="text-muted-foreground block text-[11px]">Max Concurrency</span>
+                  <span className="font-semibold text-foreground">{selectedWorker.maxConcurrency} slots</span>
                 </div>
               </div>
             </div>
 
             {/* Lifecycle & Session */}
             <div className="space-y-3">
-              <h4 className="text-xs font-bold uppercase tracking-wider text-slate-400">Lifecycle &amp; Session</h4>
-              <div className="p-3 rounded-xl bg-slate-800/60 border border-slate-800 space-y-2 text-xs font-mono">
+              <h4 className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Lifecycle &amp; Session</h4>
+              <div className="p-3 rounded-xl bg-surface-raised/80 border border-border space-y-2 text-xs font-mono">
                 <div className="flex justify-between">
-                  <span className="text-slate-400">Incarnation ID:</span>
-                  <span className="text-slate-300">{selectedWorker.workerIncarnationId}</span>
+                  <span className="text-muted-foreground">Incarnation ID:</span>
+                  <span className="text-foreground/85">{selectedWorker.workerIncarnationId}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-slate-400">Registered:</span>
-                  <span className="text-slate-300">{new Date(selectedWorker.registeredAt).toLocaleString()}</span>
+                  <span className="text-muted-foreground">Registered:</span>
+                  <span className="text-foreground/85">{new Date(selectedWorker.registeredAt).toLocaleString()}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-slate-400">Last Heartbeat:</span>
-                  <span className="text-slate-300">
+                  <span className="text-muted-foreground">Last Heartbeat:</span>
+                  <span className="text-foreground/85">
                     {selectedWorker.lastHeartbeatAt
                       ? `${formatRelativeTime(selectedWorker.lastHeartbeatAt)} (${new Date(
                           selectedWorker.lastHeartbeatAt
@@ -706,24 +706,24 @@ export const GridWorkersPage: React.FC = () => {
 
             {/* Browser Capabilities Table */}
             <div className="space-y-3">
-              <h4 className="text-xs font-bold uppercase tracking-wider text-slate-400">
+              <h4 className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
                 Advertised Browser Capabilities ({selectedWorker.capabilities?.length || 0})
               </h4>
-              <div className="border border-slate-800 rounded-xl overflow-hidden bg-slate-900/60">
+              <div className="border border-border rounded-xl overflow-hidden bg-card/85">
                 <table className="w-full text-left text-xs">
                   <thead>
-                    <tr className="border-b border-slate-800 bg-slate-800/60 text-slate-400 font-semibold text-[11px]">
+                    <tr className="border-b border-border bg-surface-raised/80 text-muted-foreground font-semibold text-[11px]">
                       <th className="py-2.5 px-3">Engine</th>
                       <th className="py-2.5 px-3">Version</th>
                       <th className="py-2.5 px-3">Modes</th>
                       <th className="py-2.5 px-3">Revision</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-800/40 text-slate-300 font-mono text-[11px]">
+                  <tbody className="divide-y divide-border/60 text-foreground/85 font-mono text-[11px]">
                     {selectedWorker.capabilities?.map((c, i) => (
-                      <tr key={i} className="hover:bg-slate-800/30">
-                        <td className="py-2.5 px-3 font-bold text-white">{c.browserEngine}</td>
-                        <td className="py-2.5 px-3 text-slate-400">{c.browserVersion || 'Default'}</td>
+                      <tr key={i} className="hover:bg-surface-raised/80">
+                        <td className="py-2.5 px-3 font-bold text-foreground">{c.browserEngine}</td>
+                        <td className="py-2.5 px-3 text-muted-foreground">{c.browserVersion || 'Default'}</td>
                         <td className="py-2.5 px-3">
                           <span className="inline-flex gap-1 text-[10px]">
                             {c.supportsHeadless && (
@@ -738,7 +738,7 @@ export const GridWorkersPage: React.FC = () => {
                             )}
                           </span>
                         </td>
-                        <td className="py-2.5 px-3 text-slate-400">{c.playwrightRevision || 'N/A'}</td>
+                        <td className="py-2.5 px-3 text-muted-foreground">{c.playwrightRevision || 'N/A'}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -749,12 +749,12 @@ export const GridWorkersPage: React.FC = () => {
             {/* Labels & Tags */}
             {selectedWorker.labels && selectedWorker.labels.length > 0 && (
               <div className="space-y-2">
-                <h4 className="text-xs font-bold uppercase tracking-wider text-slate-400">Worker Labels</h4>
+                <h4 className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Worker Labels</h4>
                 <div className="flex items-center gap-1.5 flex-wrap">
                   {selectedWorker.labels.map((lbl, i) => (
                     <span
                       key={i}
-                      className="px-2 py-0.5 rounded-full text-[11px] font-mono bg-slate-800 text-slate-300 border border-slate-700"
+                      className="px-2 py-0.5 rounded-full text-[11px] font-mono bg-surface-raised text-foreground/85 border border-border"
                     >
                       {lbl}
                     </span>
@@ -765,7 +765,7 @@ export const GridWorkersPage: React.FC = () => {
 
             {/* Quick Actions in Drawer */}
             {selectedWorker.status !== 'TERMINATED' && (
-              <div className="pt-4 border-t border-slate-800 flex items-center justify-end gap-2.5">
+              <div className="pt-4 border-t border-border flex items-center justify-end gap-2.5">
                 {selectedWorker.status === 'DRAINING' ? (
                   <button
                     type="button"
@@ -803,26 +803,26 @@ export const GridWorkersPage: React.FC = () => {
       {/* Terminate Confirmation Modal */}
       {workerToTerminate && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm animate-fadeIn"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm animate-fadeIn"
           role="dialog"
           aria-modal="true"
         >
-          <div className="w-full max-w-md bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-4 shadow-2xl text-slate-100">
+          <div className="w-full max-w-md bg-card border border-border rounded-2xl p-6 space-y-4 shadow-2xl text-foreground">
             <div className="flex items-center gap-3 text-rose-400">
               <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/20">
                 <AlertTriangle className="w-6 h-6" />
               </div>
               <div>
-                <h3 className="font-bold text-white text-base">Terminate Worker</h3>
-                <p className="text-xs text-slate-400">Administrative fencing confirmation</p>
+                <h3 className="font-bold text-foreground text-base">Terminate Worker</h3>
+                <p className="text-xs text-muted-foreground">Administrative fencing confirmation</p>
               </div>
             </div>
 
-            <p className="text-xs text-slate-300 leading-relaxed">
-              Are you sure you want to terminate worker <strong className="font-mono text-white">{workerToTerminate.workerId}</strong>?
+            <p className="text-xs text-foreground/85 leading-relaxed">
+              Are you sure you want to terminate worker <strong className="font-mono text-foreground">{workerToTerminate.workerId}</strong>?
             </p>
 
-            <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-300 text-xs leading-tight">
+            <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-700 dark:text-rose-300 text-xs leading-tight">
               Terminating a worker immediately revokes its session token and fences all active assignments. Any in-flight tasks will be re-queued by the recovery sweeper.
             </div>
 
@@ -830,7 +830,7 @@ export const GridWorkersPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setWorkerToTerminate(null)}
-                className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold transition-colors"
+                className="px-4 py-2 rounded-xl bg-surface-raised hover:bg-surface-raised text-foreground/85 text-xs font-semibold transition-colors"
               >
                 Cancel
               </button>

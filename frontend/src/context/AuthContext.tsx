@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { api, registerUnauthorizedHandler, resetUnauthorizedNotification } from '../api/client';
 import { UserSafeProfile, LoginPayload, ChangePasswordPayload } from '../types';
 
@@ -59,7 +59,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     refreshSession();
   }, [refreshSession]);
 
-  const login = async (payload: LoginPayload): Promise<UserSafeProfile> => {
+  const login = useCallback(async (payload: LoginPayload): Promise<UserSafeProfile> => {
     // Prime CSRF token cookie before login
     try {
       await api.getCsrfToken();
@@ -71,9 +71,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     userRef.current = loggedInUser;
     setUser(loggedInUser);
     return loggedInUser;
-  };
+  }, []);
 
-  const logout = async (): Promise<void> => {
+  const logout = useCallback(async (): Promise<void> => {
     isLoggingOutRef.current = true;
     try {
       await api.logout();
@@ -84,25 +84,26 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setUser(null);
       isLoggingOutRef.current = false;
     }
-  };
+  }, []);
 
-  const changePassword = async (payload: ChangePasswordPayload): Promise<void> => {
+  const changePassword = useCallback(async (payload: ChangePasswordPayload): Promise<void> => {
     await api.changePassword(payload);
-    if (user) {
-      setUser({ ...user, mustChangePassword: false });
-    }
-  };
+    setUser((prev) => (prev ? { ...prev, mustChangePassword: false } : prev));
+  }, []);
 
-  const value: AuthContextType = {
-    user,
-    isAuthenticated: !!user,
-    isLoading,
-    mustChangePassword: !!user?.mustChangePassword,
-    login,
-    logout,
-    changePassword,
-    refreshSession,
-  };
+  const value = useMemo<AuthContextType>(
+    () => ({
+      user,
+      isAuthenticated: !!user,
+      isLoading,
+      mustChangePassword: !!user?.mustChangePassword,
+      login,
+      logout,
+      changePassword,
+      refreshSession,
+    }),
+    [user, isLoading, login, logout, changePassword, refreshSession]
+  );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 };

@@ -18,7 +18,7 @@ export const DurationBarChart: React.FC<DurationBarChartProps> = ({
 }) => {
   if (!metrics || metrics.sampleCount === 0) {
     return (
-      <div className="flex h-44 items-center justify-center text-sm text-slate-500">
+      <div className="flex h-44 items-center justify-center text-sm text-muted-foreground">
         No duration data recorded in this period
       </div>
     );
@@ -41,11 +41,11 @@ export const DurationBarChart: React.FC<DurationBarChartProps> = ({
           const pct = Math.max(2, Math.min(100, (item.value / maxVal) * 100));
           return (
             <div key={item.label} className="flex flex-col gap-1 text-xs">
-              <div className="flex justify-between items-center text-slate-300">
-                <span className="font-medium text-slate-400">{item.label}</span>
-                <span className="font-semibold text-slate-200">{formatDuration(item.value)}</span>
+              <div className="flex justify-between items-center text-foreground/85">
+                <span className="font-medium text-muted-foreground">{item.label}</span>
+                <span className="font-semibold text-foreground">{formatDuration(item.value)}</span>
               </div>
-              <div className="h-2 w-full overflow-hidden rounded-full bg-slate-800">
+              <div className="h-2 w-full overflow-hidden rounded-full bg-surface-raised">
                 <div
                   className={`h-full rounded-full ${item.color} transition-all duration-300`}
                   style={{ width: `${pct}%` }}
@@ -57,7 +57,7 @@ export const DurationBarChart: React.FC<DurationBarChartProps> = ({
       </div>
 
       {(suiteAverageDurationMs !== undefined && suiteAverageDurationMs > 0) && (
-        <div className="mt-2 pt-2 border-t border-slate-800/80 flex items-center justify-between text-xs text-slate-400">
+        <div className="mt-2 pt-2 border-t border-border/70 flex items-center justify-between text-xs text-muted-foreground">
           <span>Average Suite Run Duration:</span>
           <span className="font-semibold text-amber-400">{formatDuration(suiteAverageDurationMs)}</span>
         </div>

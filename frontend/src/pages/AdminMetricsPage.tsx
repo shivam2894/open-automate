@@ -97,13 +97,13 @@ export const AdminMetricsPage: React.FC = () => {
   };
 
   return (
-    <div className="relative flex-1 overflow-y-auto bg-slate-950 text-slate-100 p-6 space-y-6">
+    <div className="relative flex-1 overflow-y-auto bg-background text-foreground p-6 space-y-6">
       {/* Ambient background glow accents */}
       <div className="pointer-events-none absolute -top-24 right-1/4 w-96 h-96 bg-purple-600/10 rounded-full blur-3xl -z-10" />
       <div className="pointer-events-none absolute top-1/3 -left-20 w-80 h-80 bg-sky-600/10 rounded-full blur-3xl -z-10" />
 
       {/* Header with Title, Status Badges & Controls */}
-      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-800/80 pb-5">
+      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-border pb-5">
         <div className="space-y-1">
           <div className="flex items-center gap-3">
             <ElectricBorder
@@ -117,7 +117,7 @@ export const AdminMetricsPage: React.FC = () => {
               thickness={1.5}
               borderRadius={12}
             >
-              <div className="relative p-2.5 rounded-xl bg-gradient-to-br from-purple-500/20 to-indigo-500/10 border border-purple-500/30 text-purple-400 shadow-md shadow-purple-950/40">
+              <div className="relative p-2.5 rounded-xl bg-gradient-to-br from-purple-500/20 to-indigo-500/10 border border-purple-500/30 text-purple-600 dark:text-purple-400 shadow-md">
                 <Activity className="w-6 h-6" />
                 <span className="absolute -top-1 -right-1 flex h-3 w-3">
                   <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
@@ -127,35 +127,35 @@ export const AdminMetricsPage: React.FC = () => {
             </ElectricBorder>
             <div>
               <div className="flex items-center gap-2.5">
-                <h1 className="text-xl font-bold tracking-tight text-white flex items-center gap-2">
+                <h1 className="text-xl font-bold tracking-tight text-foreground flex items-center gap-2">
                   System Health & Metrics
                 </h1>
                 <span
                   className={`px-2.5 py-0.5 rounded-full text-xs font-bold uppercase tracking-wider border flex items-center gap-1.5 transition-all duration-300 ${
                     isHealthy
-                      ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30 shadow-sm shadow-emerald-500/20'
+                      ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/30 shadow-sm shadow-emerald-500/20'
                       : isDegraded
-                      ? 'bg-amber-500/10 text-amber-400 border-amber-500/30'
-                      : 'bg-rose-500/10 text-rose-400 border-rose-500/30'
+                      ? 'bg-amber-500/10 text-amber-700 dark:text-amber-400 border-amber-500/30'
+                      : 'bg-rose-500/10 text-rose-700 dark:text-rose-400 border-rose-500/30'
                   }`}
                 >
                   <span
                     className={`w-2 h-2 rounded-full ${
                       isHealthy
-                        ? 'bg-emerald-400 animate-pulse'
+                        ? 'bg-emerald-500 dark:bg-emerald-400 animate-pulse'
                         : isDegraded
-                        ? 'bg-amber-400'
-                        : 'bg-rose-400'
+                        ? 'bg-amber-500 dark:bg-amber-400'
+                        : 'bg-rose-500 dark:bg-rose-400'
                     }`}
                   />
                   {overallStatus}
                 </span>
-                <span className="px-2 py-0.5 rounded-md text-[10px] font-mono font-medium bg-slate-900 border border-slate-800 text-slate-400 flex items-center gap-1">
-                  <Radio className="w-2.5 h-2.5 text-purple-400" />
+                <span className="px-2 py-0.5 rounded-md text-[10px] font-mono font-medium bg-card border border-border text-muted-foreground flex items-center gap-1">
+                  <Radio className="w-2.5 h-2.5 text-purple-600 dark:text-purple-400" />
                   Actuator 3.3.5
                 </span>
               </div>
-              <p className="text-xs text-slate-400 mt-0.5">
+              <p className="text-xs text-muted-foreground mt-0.5">
                 Live Spring Boot Actuator telemetry, JVM runtime compute, database connection pooling, storage partitions, and HTTP analytics
               </p>
             </div>
@@ -214,56 +214,56 @@ export const AdminMetricsPage: React.FC = () => {
       {/* Top Quick KPI Ribbon */}
       {telemetry && (
         <div className="grid grid-cols-2 md:grid-cols-5 gap-3.5">
-          <div className="group relative p-3.5 rounded-2xl bg-slate-900/60 backdrop-blur-md border border-slate-800/80 hover:border-emerald-500/40 hover:shadow-lg hover:shadow-emerald-500/5 transition-all duration-300 space-y-1">
-            <span className="text-[11px] text-slate-400 font-medium">System Status</span>
+          <div className="group relative p-3.5 rounded-2xl bg-card/85 backdrop-blur-md border border-border hover:border-emerald-500/40 hover:shadow-lg hover:shadow-emerald-500/5 transition-all duration-300 space-y-1">
+            <span className="text-[11px] text-muted-foreground font-medium">System Status</span>
             <div className="flex items-center gap-2">
-              <span className={`w-2.5 h-2.5 rounded-full ${isHealthy ? 'bg-emerald-400 shadow-sm shadow-emerald-400' : 'bg-amber-400'}`} />
-              <span className="text-base font-bold text-slate-100 font-mono tracking-tight">{overallStatus}</span>
+              <span className={`w-2.5 h-2.5 rounded-full ${isHealthy ? 'bg-emerald-500 dark:bg-emerald-400 shadow-sm shadow-emerald-400' : 'bg-amber-500 dark:bg-amber-400'}`} />
+              <span className="text-base font-bold text-foreground font-mono tracking-tight">{overallStatus}</span>
             </div>
-            <span className="text-[10px] text-slate-500 font-mono block">
+            <span className="text-[10px] text-muted-foreground font-mono block">
               {formatUptime(telemetry.uptimeSeconds)} Uptime
             </span>
           </div>
 
-          <div className="group relative p-3.5 rounded-2xl bg-slate-900/60 backdrop-blur-md border border-slate-800/80 hover:border-sky-500/40 hover:shadow-lg hover:shadow-sky-500/5 transition-all duration-300 space-y-1">
-            <span className="text-[11px] text-slate-400 font-medium">Process CPU</span>
-            <div className="text-base font-bold text-sky-400 font-mono tracking-tight">
+          <div className="group relative p-3.5 rounded-2xl bg-card/85 backdrop-blur-md border border-border hover:border-sky-500/40 hover:shadow-lg hover:shadow-sky-500/5 transition-all duration-300 space-y-1">
+            <span className="text-[11px] text-muted-foreground font-medium">Process CPU</span>
+            <div className="text-base font-bold text-sky-600 dark:text-sky-400 font-mono tracking-tight">
               {telemetry.cpu?.processCpuPercent?.toFixed(1) || '0.0'}%
             </div>
-            <span className="text-[10px] text-slate-500 font-mono block">
+            <span className="text-[10px] text-muted-foreground font-mono block">
               {telemetry.cpu?.availableProcessors || 4} Cores ({telemetry.cpu?.systemCpuPercent?.toFixed(1)}% Sys)
             </span>
           </div>
 
-          <div className="group relative p-3.5 rounded-2xl bg-slate-900/60 backdrop-blur-md border border-slate-800/80 hover:border-purple-500/40 hover:shadow-lg hover:shadow-purple-500/5 transition-all duration-300 space-y-1">
-            <span className="text-[11px] text-slate-400 font-medium">Heap Memory</span>
-            <div className="text-base font-bold text-purple-400 font-mono tracking-tight">
+          <div className="group relative p-3.5 rounded-2xl bg-card/85 backdrop-blur-md border border-border hover:border-purple-500/40 hover:shadow-lg hover:shadow-purple-500/5 transition-all duration-300 space-y-1">
+            <span className="text-[11px] text-muted-foreground font-medium">Heap Memory</span>
+            <div className="text-base font-bold text-purple-600 dark:text-purple-400 font-mono tracking-tight">
               {telemetry.heap?.usedPercent?.toFixed(1) || '0.0'}%
             </div>
-            <span className="text-[10px] text-slate-500 font-mono block">
+            <span className="text-[10px] text-muted-foreground font-mono block">
               {(telemetry.heap?.usedBytes ? telemetry.heap.usedBytes / (1024 * 1024) : 0).toFixed(0)} MB /{' '}
               {(telemetry.heap?.maxBytes ? telemetry.heap.maxBytes / (1024 * 1024) : 0).toFixed(0)} MB
             </span>
           </div>
 
-          <div className="group relative p-3.5 rounded-2xl bg-slate-900/60 backdrop-blur-md border border-slate-800/80 hover:border-emerald-500/40 hover:shadow-lg hover:shadow-emerald-500/5 transition-all duration-300 space-y-1">
-            <span className="text-[11px] text-slate-400 font-medium">Hikari Database Pool</span>
-            <div className="text-base font-bold text-emerald-400 font-mono tracking-tight">
+          <div className="group relative p-3.5 rounded-2xl bg-card/85 backdrop-blur-md border border-border hover:border-emerald-500/40 hover:shadow-lg hover:shadow-emerald-500/5 transition-all duration-300 space-y-1">
+            <span className="text-[11px] text-muted-foreground font-medium">Hikari Database Pool</span>
+            <div className="text-base font-bold text-emerald-600 dark:text-emerald-400 font-mono tracking-tight">
               {telemetry.database?.activeConnections || 0} / {telemetry.database?.maxPoolSize || 10}
             </div>
-            <span className="text-[10px] text-slate-500 font-mono block">
+            <span className="text-[10px] text-muted-foreground font-mono block">
               {telemetry.database?.validationLatencyMs !== null && telemetry.database?.validationLatencyMs !== undefined
                 ? `${telemetry.database.validationLatencyMs} ms ping`
                 : 'Connected'}
             </span>
           </div>
 
-          <div className="group relative p-3.5 rounded-2xl bg-slate-900/60 backdrop-blur-md border border-slate-800/80 hover:border-indigo-500/40 hover:shadow-lg hover:shadow-indigo-500/5 transition-all duration-300 space-y-1">
-            <span className="text-[11px] text-slate-400 font-medium">HTTP API Traffic</span>
-            <div className="text-base font-bold text-indigo-400 font-mono tracking-tight">
+          <div className="group relative p-3.5 rounded-2xl bg-card/85 backdrop-blur-md border border-border hover:border-indigo-500/40 hover:shadow-lg hover:shadow-indigo-500/5 transition-all duration-300 space-y-1">
+            <span className="text-[11px] text-muted-foreground font-medium">HTTP API Traffic</span>
+            <div className="text-base font-bold text-indigo-600 dark:text-indigo-400 font-mono tracking-tight">
               {telemetry.http?.qps?.toFixed(2) || '0.00'} QPS
             </div>
-            <span className="text-[10px] text-slate-500 font-mono block">
+            <span className="text-[10px] text-muted-foreground font-mono block">
               {telemetry.http?.avgLatencyMs?.toFixed(1) || '0.0'} ms avg latency
             </span>
           </div>
@@ -271,7 +271,7 @@ export const AdminMetricsPage: React.FC = () => {
       )}
 
       {/* Tabs Navigation with Animated Gliding Slider */}
-      <div className="border-b border-slate-800/80">
+      <div className="border-b border-border">
         <nav className="flex space-x-2 overflow-x-auto pb-1" aria-label="Metrics Tabs">
           {tabs.map((tab) => {
             const Icon = tab.icon;
@@ -283,18 +283,18 @@ export const AdminMetricsPage: React.FC = () => {
                 onClick={() => setActiveTab(tab.key)}
                 className={`relative flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
                   isActive
-                    ? 'text-white'
-                    : 'text-slate-400 hover:text-slate-200 hover:bg-slate-900/60'
+                    ? 'text-purple-900 dark:text-white'
+                    : 'text-muted-foreground hover:text-foreground hover:bg-surface-raised/60'
                 }`}
               >
                 {isActive && (
                   <motion.div
                     layoutId="activeMetricsTab"
-                    className="absolute inset-0 bg-gradient-to-r from-purple-600/30 via-indigo-600/30 to-purple-600/20 border border-purple-500/50 rounded-xl shadow-md shadow-purple-950/40 -z-10"
+                    className="absolute inset-0 bg-purple-500/15 dark:bg-gradient-to-r dark:from-purple-600/30 dark:via-indigo-600/30 dark:to-purple-600/20 border border-purple-500/40 dark:border-purple-500/50 rounded-xl shadow-sm -z-10"
                     transition={{ type: 'spring', stiffness: 450, damping: 35 }}
                   />
                 )}
-                <Icon className={`w-4 h-4 transition-colors ${isActive ? 'text-purple-400' : 'text-slate-500'}`} />
+                <Icon className={`w-4 h-4 transition-colors ${isActive ? 'text-purple-600 dark:text-purple-400' : 'text-muted-foreground'}`} />
                 <span>{tab.label}</span>
               </button>
             );
@@ -306,10 +306,10 @@ export const AdminMetricsPage: React.FC = () => {
       {isLoading && !telemetry ? (
         <div className="flex flex-col items-center justify-center py-24 space-y-4">
           <div className="relative">
-            <RefreshCw className="w-10 h-10 text-purple-400 animate-spin" />
+            <RefreshCw className="w-10 h-10 text-purple-600 dark:text-purple-400 animate-spin" />
             <div className="absolute inset-0 rounded-full blur-md bg-purple-500/30 animate-pulse" />
           </div>
-          <p className="text-xs text-slate-400 font-mono">Connecting to Spring Boot Actuator probes...</p>
+          <p className="text-xs text-muted-foreground font-mono">Connecting to Spring Boot Actuator probes...</p>
         </div>
       ) : telemetry ? (
         <div key={activeTab} className="animate-in fade-in duration-200">
@@ -325,7 +325,7 @@ export const AdminMetricsPage: React.FC = () => {
 
       {/* Footer Timestamp */}
       {lastRefreshed && (
-        <div className="flex items-center justify-between text-[11px] text-slate-500 font-mono pt-4 border-t border-slate-900">
+        <div className="flex items-center justify-between text-[11px] text-muted-foreground font-mono pt-4 border-t border-border">
           <div className="flex items-center gap-1.5">
             <Clock className="w-3.5 h-3.5" />
             <span>Last polled: {lastRefreshed.toLocaleTimeString()}</span>

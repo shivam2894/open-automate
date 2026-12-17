@@ -146,7 +146,7 @@ export const ExecutionAnalyticsSection: React.FC<ExecutionAnalyticsSectionProps>
   ) => {
     if (delta === undefined || delta === null) {
       return (
-        <span className="flex items-center gap-1 text-[11px] text-slate-500">
+        <span className="flex items-center gap-1 text-[11px] text-muted-foreground">
           <Minus className="h-3 w-3" /> No prior data
         </span>
       );
@@ -154,7 +154,7 @@ export const ExecutionAnalyticsSection: React.FC<ExecutionAnalyticsSectionProps>
 
     if (Math.abs(delta) < 0.05) {
       return (
-        <span className="flex items-center gap-1 text-[11px] text-slate-400">
+        <span className="flex items-center gap-1 text-[11px] text-muted-foreground">
           <Minus className="h-3 w-3" /> Unchanged
         </span>
       );
@@ -359,7 +359,7 @@ export const ExecutionAnalyticsSection: React.FC<ExecutionAnalyticsSectionProps>
             <div className={`relative p-3.5 ${ds.card.base}`}>
               <TopCardHighlight />
               <div className="font-mono text-[10.5px] uppercase tracking-wider text-muted-foreground">Errors</div>
-              <div className="mt-1 text-2xl font-bold font-mono text-amber-400">
+              <div className="mt-1 text-2xl font-bold font-mono text-amber-700 dark:text-amber-400">
                 {analytics.errorExecutions}
               </div>
               <div className="mt-1 font-mono text-[10.5px] text-muted-foreground">System/Timeout</div>
@@ -441,7 +441,7 @@ export const ExecutionAnalyticsSection: React.FC<ExecutionAnalyticsSectionProps>
                 </div>
                 <div>
                   Suite Pass Rate:{' '}
-                  <span className="font-bold text-emerald-400">
+                  <span className="font-bold text-emerald-700 dark:text-emerald-400">
                     {analytics.suitePassRate !== null ? `${analytics.suitePassRate}%` : '—'}
                   </span>
                 </div>
@@ -598,7 +598,7 @@ export const ExecutionAnalyticsSection: React.FC<ExecutionAnalyticsSectionProps>
                         </div>
                       </div>
                       <div className="text-right">
-                        <span className="text-xs font-mono font-semibold text-amber-400">
+                        <span className="text-xs font-mono font-semibold text-amber-700 dark:text-amber-400">
                           {formatDuration(tc.averageDurationMs)}
                         </span>
                       </div>
@@ -708,7 +708,7 @@ export const ExecutionAnalyticsSection: React.FC<ExecutionAnalyticsSectionProps>
                                 : item.status === 'FAILED'
                                 ? 'bg-rose-500/10 text-rose-400 border border-rose-500/20'
                                 : item.status === 'ERROR'
-                                ? 'bg-amber-500/10 text-amber-400 border border-amber-500/20'
+                                ? 'bg-amber-500/10 text-amber-700 dark:text-amber-400 border border-amber-500/20'
                                 : 'bg-muted/50 text-muted-foreground border border-border'
                             }`}
                           >

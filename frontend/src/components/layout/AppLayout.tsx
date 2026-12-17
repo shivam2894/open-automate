@@ -38,11 +38,15 @@ import {
   X,
   BookOpen,
   Laptop,
+  Sun,
+  Moon,
+  Monitor,
 } from 'lucide-react';
 import { api } from '../../api/client';
 import { ProjectDetails, ProjectSummary } from '../../types';
 import { CreateProjectModal } from '../projects/CreateProjectModal';
 import { useAuth } from '../../context/AuthContext';
+import { useTheme } from '../../context/ThemeContext';
 import { useExtensionBridge } from '../../hooks/useExtensionBridge';
 import { ExtensionPairingModal } from '../extension/ExtensionPairingModal';
 import appLogo from '../../assets/openautomate-logo.png';
@@ -76,6 +80,7 @@ const PROJECT_NAV_ITEMS: NavItem[] = [
 
 export const AppLayout: React.FC = () => {
   const { user, logout } = useAuth();
+  const { theme, resolvedTheme, setTheme, toggleTheme } = useTheme();
   const location = useLocation();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
@@ -337,7 +342,7 @@ export const AppLayout: React.FC = () => {
             />
             {!isCollapsed && (
               <div className="min-w-0">
-                <span className="font-black text-[15px] text-white tracking-tight truncate block leading-tight">
+                <span className="font-black text-[15px] text-foreground tracking-tight truncate block leading-tight">
                   OpenAutomate
                 </span>
                 <span className="block text-[9.5px] uppercase font-mono font-bold tracking-[0.2em] text-cyan">
@@ -386,8 +391,8 @@ export const AppLayout: React.FC = () => {
                     }}
                     className={`w-full flex items-center justify-between rounded-xl transition-all shadow-sm group cursor-pointer ${
                       isAdminPathActive
-                        ? 'bg-gradient-to-r from-purple-900/60 via-purple-800/40 to-indigo-900/50 text-white border border-purple-500/60 shadow-[0_4px_16px_-4px_rgba(168,85,247,0.35)] ring-1 ring-purple-400/30 font-semibold'
-                        : 'bg-purple-950/25 hover:bg-purple-900/35 text-purple-200 hover:text-white border border-purple-500/30 hover:border-purple-500/60 font-medium'
+                        ? 'bg-purple-600 text-white border border-purple-700 shadow-sm font-semibold dark:bg-gradient-to-r dark:from-purple-900/60 dark:via-purple-800/40 dark:to-indigo-900/50 dark:text-white dark:border-purple-500/60 dark:shadow-[0_4px_16px_-4px_rgba(168,85,247,0.35)] dark:ring-1 dark:ring-purple-400/30'
+                        : 'bg-purple-500/10 hover:bg-purple-500/15 text-purple-800 hover:text-purple-950 border border-purple-500/25 hover:border-purple-500/45 font-medium dark:bg-purple-950/25 dark:hover:bg-purple-900/35 dark:text-purple-200 dark:hover:text-white dark:border-purple-500/30 dark:hover:border-purple-500/60'
                     } ${
                       isCollapsed ? 'p-2.5 justify-center text-xs' : 'px-3 py-2 text-xs'
                     }`}
@@ -398,14 +403,16 @@ export const AppLayout: React.FC = () => {
                     <div className="flex items-center gap-2">
                       <Shield
                         className={`w-4 h-4 shrink-0 transition-transform group-hover:scale-110 ${
-                          isAdminPathActive ? 'text-purple-300' : 'text-purple-400'
+                          isAdminPathActive ? 'text-white dark:text-purple-300' : 'text-purple-600 dark:text-purple-400'
                         }`}
                       />
                       {!isCollapsed && <span className="font-semibold tracking-wide">Admin Console</span>}
                     </div>
                     {!isCollapsed && (
                       <ChevronDown
-                        className={`w-3.5 h-3.5 transition-transform duration-200 text-purple-300/80 group-hover:text-white ${
+                        className={`w-3.5 h-3.5 transition-transform duration-200 ${
+                          isAdminPathActive ? 'text-white/90 dark:text-purple-300/80' : 'text-purple-600/80 dark:text-purple-300/80 group-hover:text-purple-950 dark:group-hover:text-white'
+                        } ${
                           isAdminExpanded ? 'transform rotate-180' : ''
                         }`}
                       />
@@ -419,7 +426,7 @@ export const AppLayout: React.FC = () => {
                         to="/admin/users"
                         className={`w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
                           location.pathname === '/admin/users'
-                            ? 'bg-purple-500/20 text-purple-200 border border-purple-500/40 font-semibold shadow-sm'
+                            ? 'bg-purple-500/15 text-purple-800 dark:bg-purple-500/20 dark:text-purple-200 border border-purple-500/35 dark:border-purple-500/40 font-semibold shadow-sm'
                             : 'text-muted-foreground hover:text-foreground hover:bg-surface-raised/60'
                         }`}
                         title="User Directory"
@@ -436,7 +443,7 @@ export const AppLayout: React.FC = () => {
                         to="/admin/projects"
                         className={`w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
                           location.pathname === '/admin/projects'
-                            ? 'bg-purple-500/20 text-purple-200 border border-purple-500/40 font-semibold shadow-sm'
+                            ? 'bg-purple-500/15 text-purple-800 dark:bg-purple-500/20 dark:text-purple-200 border border-purple-500/35 dark:border-purple-500/40 font-semibold shadow-sm'
                             : 'text-muted-foreground hover:text-foreground hover:bg-surface-raised/60'
                         }`}
                         title="Project Governance"
@@ -453,7 +460,7 @@ export const AppLayout: React.FC = () => {
                         to="/admin/grid/workers"
                         className={`w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
                           location.pathname === '/admin/grid/workers'
-                            ? 'bg-purple-500/20 text-purple-200 border border-purple-500/40 font-semibold shadow-sm'
+                            ? 'bg-purple-500/15 text-purple-800 dark:bg-purple-500/20 dark:text-purple-200 border border-purple-500/35 dark:border-purple-500/40 font-semibold shadow-sm'
                             : 'text-muted-foreground hover:text-foreground hover:bg-surface-raised/60'
                         }`}
                         title="Grid Workers"
@@ -470,7 +477,7 @@ export const AppLayout: React.FC = () => {
                         to="/admin/grid/queue"
                         className={`w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
                           location.pathname === '/admin/grid/queue'
-                            ? 'bg-purple-500/20 text-purple-200 border border-purple-500/40 font-semibold shadow-sm'
+                            ? 'bg-purple-500/15 text-purple-800 dark:bg-purple-500/20 dark:text-purple-200 border border-purple-500/35 dark:border-purple-500/40 font-semibold shadow-sm'
                             : 'text-muted-foreground hover:text-foreground hover:bg-surface-raised/60'
                         }`}
                         title="Dispatch Queue"
@@ -487,7 +494,7 @@ export const AppLayout: React.FC = () => {
                         to="/admin/audit"
                         className={`w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
                           location.pathname === '/admin/audit'
-                            ? 'bg-purple-500/20 text-purple-200 border border-purple-500/40 font-semibold shadow-sm'
+                            ? 'bg-purple-500/15 text-purple-800 dark:bg-purple-500/20 dark:text-purple-200 border border-purple-500/35 dark:border-purple-500/40 font-semibold shadow-sm'
                             : 'text-muted-foreground hover:text-foreground hover:bg-surface-raised/60'
                         }`}
                         title="Audit Log Explorer"
@@ -504,7 +511,7 @@ export const AppLayout: React.FC = () => {
                         to="/admin/maintenance"
                         className={`w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
                           location.pathname === '/admin/maintenance'
-                            ? 'bg-purple-500/20 text-purple-200 border border-purple-500/40 font-semibold shadow-sm'
+                            ? 'bg-purple-500/15 text-purple-800 dark:bg-purple-500/20 dark:text-purple-200 border border-purple-500/35 dark:border-purple-500/40 font-semibold shadow-sm'
                             : 'text-muted-foreground hover:text-foreground hover:bg-surface-raised/60'
                         }`}
                         title="Workspace Maintenance"
@@ -536,8 +543,8 @@ export const AppLayout: React.FC = () => {
                     }}
                     className={`w-full flex items-center justify-between rounded-xl transition-all shadow-sm group cursor-pointer ${
                       isDevAdminPathActive
-                        ? 'bg-gradient-to-r from-cyan-900/60 via-cyan-800/50 to-teal-900/50 text-white border border-cyan-400/70 shadow-[0_4px_16px_-4px_rgba(6,182,212,0.4)] ring-1 ring-cyan-300/40 font-semibold'
-                        : 'bg-cyan-950/25 hover:bg-cyan-900/35 text-cyan-200 hover:text-white border border-cyan-500/30 hover:border-cyan-500/60 font-medium'
+                        ? 'bg-cyan-700 text-white border border-cyan-800 shadow-sm font-semibold dark:bg-gradient-to-r dark:from-cyan-900/60 dark:via-cyan-800/50 dark:to-teal-900/50 dark:text-white dark:border-cyan-400/70 dark:shadow-[0_4px_16px_-4px_rgba(6,182,212,0.4)] dark:ring-1 dark:ring-cyan-300/40'
+                        : 'bg-cyan-500/10 hover:bg-cyan-500/15 text-cyan-900 hover:text-cyan-950 border border-cyan-500/25 hover:border-cyan-500/45 font-medium dark:bg-cyan-950/25 dark:hover:bg-cyan-900/35 dark:text-cyan-200 dark:hover:text-white dark:border-cyan-500/30 dark:hover:border-cyan-500/60'
                     } ${
                       isCollapsed ? 'p-2.5 justify-center text-xs' : 'px-3 py-2 text-xs'
                     }`}
@@ -548,14 +555,16 @@ export const AppLayout: React.FC = () => {
                     <div className="flex items-center gap-2">
                       <Terminal
                         className={`w-4 h-4 shrink-0 transition-transform group-hover:scale-110 ${
-                          isDevAdminPathActive ? 'text-cyan-300' : 'text-cyan-400'
+                          isDevAdminPathActive ? 'text-white dark:text-cyan-300' : 'text-cyan-700 dark:text-cyan-400'
                         }`}
                       />
                       {!isCollapsed && <span className="font-semibold tracking-wide">Dev Admin Console</span>}
                     </div>
                     {!isCollapsed && (
                       <ChevronDown
-                        className={`w-3.5 h-3.5 transition-transform duration-200 text-cyan-300/80 group-hover:text-white ${
+                        className={`w-3.5 h-3.5 transition-transform duration-200 ${
+                          isDevAdminPathActive ? 'text-white/90 dark:text-cyan-300/80' : 'text-cyan-700/80 dark:text-cyan-300/80 group-hover:text-cyan-950 dark:group-hover:text-white'
+                        } ${
                           isDevAdminExpanded ? 'transform rotate-180' : ''
                         }`}
                       />
@@ -569,7 +578,7 @@ export const AppLayout: React.FC = () => {
                         to="/admin/logs"
                         className={`w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
                           location.pathname === '/admin/logs'
-                            ? 'bg-cyan-500/20 text-cyan-200 border border-cyan-500/40 font-semibold shadow-sm'
+                            ? 'bg-cyan-500/15 text-cyan-800 dark:bg-cyan-500/20 dark:text-cyan-200 border border-cyan-500/35 dark:border-cyan-500/40 font-semibold shadow-sm'
                             : 'text-muted-foreground hover:text-foreground hover:bg-surface-raised/60'
                         }`}
                         title="Application Log Explorer"
@@ -586,14 +595,14 @@ export const AppLayout: React.FC = () => {
                         to="/admin/metrics"
                         className={`w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
                           location.pathname === '/admin/metrics'
-                            ? 'bg-teal-500/20 text-teal-200 border border-teal-500/40 font-semibold shadow-sm'
+                            ? 'bg-teal-500/15 text-teal-800 dark:bg-teal-500/20 dark:text-teal-200 border border-teal-500/35 dark:border-teal-500/40 font-semibold shadow-sm'
                             : 'text-muted-foreground hover:text-foreground hover:bg-surface-raised/60'
                         }`}
                         title="System Health & Metrics"
                       >
                         <Activity
                           className={`w-3.5 h-3.5 shrink-0 ${
-                            location.pathname === '/admin/metrics' ? 'text-teal-400' : 'text-muted-foreground'
+                            location.pathname === '/admin/metrics' ? 'text-teal-600 dark:text-teal-400' : 'text-muted-foreground'
                           }`}
                         />
                         <span>System Health & Metrics</span>
@@ -603,14 +612,14 @@ export const AppLayout: React.FC = () => {
                         to="/admin/incidents"
                         className={`w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
                           location.pathname === '/admin/incidents'
-                            ? 'bg-amber-500/20 text-amber-200 border border-amber-500/40 font-semibold shadow-sm'
+                            ? 'bg-amber-500/15 text-amber-800 dark:bg-amber-500/20 dark:text-amber-200 border border-amber-500/35 dark:border-amber-500/40 font-semibold shadow-sm'
                             : 'text-muted-foreground hover:text-foreground hover:bg-surface-raised/60'
                         }`}
                         title="Incident Center"
                       >
                         <ShieldAlert
                           className={`w-3.5 h-3.5 shrink-0 ${
-                            location.pathname === '/admin/incidents' ? 'text-amber-400' : 'text-muted-foreground'
+                            location.pathname === '/admin/incidents' ? 'text-amber-600 dark:text-amber-400' : 'text-muted-foreground'
                           }`}
                         />
                         <span>Incident Center</span>
@@ -620,14 +629,14 @@ export const AppLayout: React.FC = () => {
                         to="/admin/local-agent-reports"
                         className={`w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
                           location.pathname === '/admin/local-agent-reports'
-                            ? 'bg-rose-500/20 text-rose-200 border border-rose-500/40 font-semibold shadow-sm'
+                            ? 'bg-rose-500/15 text-rose-800 dark:bg-rose-500/20 dark:text-rose-200 border border-rose-500/35 dark:border-rose-500/40 font-semibold shadow-sm'
                             : 'text-muted-foreground hover:text-foreground hover:bg-surface-raised/60'
                         }`}
                         title="Local Agent Error Reports"
                       >
                         <ShieldAlert
                           className={`w-3.5 h-3.5 shrink-0 ${
-                            location.pathname === '/admin/local-agent-reports' ? 'text-rose-400' : 'text-muted-foreground'
+                            location.pathname === '/admin/local-agent-reports' ? 'text-rose-600 dark:text-rose-400' : 'text-muted-foreground'
                           }`}
                         />
                         <span>Local Agent Reports</span>
@@ -637,14 +646,14 @@ export const AppLayout: React.FC = () => {
                         to="/admin/dlq"
                         className={`w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
                           location.pathname === '/admin/dlq'
-                            ? 'bg-rose-500/20 text-rose-200 border border-rose-500/40 font-semibold shadow-sm'
+                            ? 'bg-rose-500/15 text-rose-800 dark:bg-rose-500/20 dark:text-rose-200 border border-rose-500/35 dark:border-rose-500/40 font-semibold shadow-sm'
                             : 'text-muted-foreground hover:text-foreground hover:bg-surface-raised/60'
                         }`}
                         title="DLQ Replay Center"
                       >
                         <Inbox
                           className={`w-3.5 h-3.5 shrink-0 ${
-                            location.pathname === '/admin/dlq' ? 'text-rose-400' : 'text-muted-foreground'
+                            location.pathname === '/admin/dlq' ? 'text-rose-600 dark:text-rose-400' : 'text-muted-foreground'
                           }`}
                         />
                         <span>DLQ Replay Center</span>
@@ -654,14 +663,14 @@ export const AppLayout: React.FC = () => {
                         to="/admin/grafana"
                         className={`w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
                           location.pathname === '/admin/grafana'
-                            ? 'bg-orange-500/20 text-orange-200 border border-orange-500/40 font-semibold shadow-sm'
+                            ? 'bg-orange-500/15 text-orange-800 dark:bg-orange-500/20 dark:text-orange-200 border border-orange-500/35 dark:border-orange-500/40 font-semibold shadow-sm'
                             : 'text-muted-foreground hover:text-foreground hover:bg-surface-raised/60'
                         }`}
                         title="Grafana Operational Console"
                       >
                         <LineChart
                           className={`w-3.5 h-3.5 shrink-0 ${
-                            location.pathname === '/admin/grafana' ? 'text-orange-400' : 'text-muted-foreground'
+                            location.pathname === '/admin/grafana' ? 'text-orange-600 dark:text-orange-400' : 'text-muted-foreground'
                           }`}
                         />
                         <span>Grafana Console</span>
@@ -671,14 +680,14 @@ export const AppLayout: React.FC = () => {
                         to="/admin/rabbitmq"
                         className={`w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
                           location.pathname === '/admin/rabbitmq'
-                            ? 'bg-amber-500/20 text-amber-200 border border-amber-500/40 font-semibold shadow-sm'
+                            ? 'bg-amber-500/15 text-amber-800 dark:bg-amber-500/20 dark:text-amber-200 border border-amber-500/35 dark:border-amber-500/40 font-semibold shadow-sm'
                             : 'text-muted-foreground hover:text-foreground hover:bg-surface-raised/60'
                         }`}
                         title="RabbitMQ Management Console"
                       >
                         <Layers
                           className={`w-3.5 h-3.5 shrink-0 ${
-                            location.pathname === '/admin/rabbitmq' ? 'text-amber-400' : 'text-muted-foreground'
+                            location.pathname === '/admin/rabbitmq' ? 'text-amber-600 dark:text-amber-400' : 'text-muted-foreground'
                           }`}
                         />
                         <span>RabbitMQ Console</span>
@@ -688,14 +697,14 @@ export const AppLayout: React.FC = () => {
                         to="/admin/portainer"
                         className={`w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
                           location.pathname === '/admin/portainer'
-                            ? 'bg-sky-500/20 text-sky-200 border border-sky-500/40 font-semibold shadow-sm'
+                            ? 'bg-sky-500/15 text-sky-800 dark:bg-sky-500/20 dark:text-sky-200 border border-sky-500/35 dark:border-sky-500/40 font-semibold shadow-sm'
                             : 'text-muted-foreground hover:text-foreground hover:bg-surface-raised/60'
                         }`}
                         title="Portainer Docker Fleet Management"
                       >
                         <Box
                           className={`w-3.5 h-3.5 shrink-0 ${
-                            location.pathname === '/admin/portainer' ? 'text-sky-400' : 'text-muted-foreground'
+                            location.pathname === '/admin/portainer' ? 'text-sky-600 dark:text-sky-400' : 'text-muted-foreground'
                           }`}
                         />
                         <span>Docker Management</span>
@@ -867,7 +876,7 @@ export const AppLayout: React.FC = () => {
 
                     {/* Project Switcher Dropdown */}
                     {isProjectSwitcherOpen && (
-                      <div className="absolute left-0 top-full mt-1.5 w-60 z-50 bg-card/95 border border-border/80 rounded-xl shadow-2xl p-2 space-y-1.5 backdrop-blur-xl animate-fadeIn">
+                      <div className="absolute left-0 top-full mt-1.5 w-60 z-50 bg-card/95 border border-border/80 rounded-xl shadow-2xl p-2 space-y-1.5 backdrop-blur-xl origin-top-left oa-popover-enter">
                         <div className="relative">
                           <Search className="w-3.5 h-3.5 text-muted-foreground absolute left-2.5 top-2.5" />
                           <input
@@ -922,13 +931,13 @@ export const AppLayout: React.FC = () => {
                             isCollapsed ? 'justify-center p-2.5' : 'px-3 py-1.5'
                           } ${
                             isActive
-                              ? 'bg-brand-500/15 text-brand-300 font-semibold border-l-2 border-brand-400 shadow-[inset_0_1px_0_var(--inner-hi)]'
+                              ? 'bg-brand-500/15 text-brand-700 dark:text-brand-300 font-semibold border-l-2 border-brand-500 dark:border-brand-400 shadow-[inset_0_1px_0_var(--inner-hi)]'
                               : 'text-muted-foreground hover:text-foreground hover:bg-surface-raised/50 border-l-2 border-transparent'
                           }`}
                           title={item.label}
                           aria-label={item.label}
                         >
-                          <Icon className={`w-4 h-4 shrink-0 ${isActive ? 'text-brand-400' : 'text-muted-foreground'}`} />
+                          <Icon className={`w-4 h-4 shrink-0 ${isActive ? 'text-brand-600 dark:text-brand-400' : 'text-muted-foreground'}`} />
                           {!isCollapsed && <span className="truncate">{item.label}</span>}
                         </button>
                       );
@@ -950,7 +959,7 @@ export const AppLayout: React.FC = () => {
         {/* Persistent Desktop Left Sidebar (Chrome — outside page transitions) */}
         <aside
           aria-hidden={isMobileDrawerOpen || undefined}
-          className={`hidden md:flex flex-shrink-0 flex-col justify-between ${ds.chrome.sidebar} transition-all duration-200 z-30 shadow-[4px_0_24px_-12px_var(--shadow-ink)] ${
+          className={`hidden md:flex flex-shrink-0 flex-col justify-between ${ds.chrome.sidebar} transition-[width] duration-200 ease-[var(--ease-drawer)] z-30 shadow-[4px_0_24px_-12px_var(--shadow-ink)] ${
             desktopCollapsed ? 'w-16' : 'w-64'
           }`}
         >
@@ -961,7 +970,7 @@ export const AppLayout: React.FC = () => {
         {isMobileDrawerOpen && (
           <div className="fixed inset-0 z-50 flex md:hidden">
             <div
-              className="fixed inset-0 bg-slate-950/75 backdrop-blur-sm transition-opacity duration-200 motion-reduce:transition-none"
+              className="fixed inset-0 bg-slate-950/75 backdrop-blur-sm oa-backdrop-enter"
               aria-hidden="true"
               onClick={() => setIsMobileDrawerOpen(false)}
             />
@@ -971,7 +980,7 @@ export const AppLayout: React.FC = () => {
               role="dialog"
               aria-modal="true"
               aria-label="Navigation menu"
-              className={`relative z-10 flex flex-col justify-between h-full w-72 max-w-[85vw] ${ds.chrome.sidebar} shadow-2xl transition-transform duration-200 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none`}
+              className={`relative z-10 flex flex-col justify-between h-full w-72 max-w-[85vw] ${ds.chrome.sidebar} shadow-2xl oa-drawer-enter`}
             >
               {renderSidebarContent(true)}
             </div>
@@ -1122,6 +1131,20 @@ export const AppLayout: React.FC = () => {
                 )}
               </button>
 
+              <button
+                type="button"
+                onClick={toggleTheme}
+                aria-label={resolvedTheme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+                title={resolvedTheme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+                className="flex items-center justify-center w-8 h-8 rounded-xl border border-border/70 bg-card/70 hover:bg-surface-raised text-muted-foreground hover:text-foreground transition-[background-color,color,border-color,transform] duration-150 ease-[var(--ease-out)] active:scale-[0.96] cursor-pointer focus:outline-none focus:ring-2 focus:ring-primary/40"
+              >
+                {resolvedTheme === 'dark' ? (
+                  <Sun className="w-4 h-4 text-amber-300" />
+                ) : (
+                  <Moon className="w-4 h-4 text-slate-700" />
+                )}
+              </button>
+
               {user && (
                 <div className="relative z-50" ref={userMenuRef}>
                   <button
@@ -1150,16 +1173,16 @@ export const AppLayout: React.FC = () => {
 
                     {/* Name and Role */}
                     <div className="hidden sm:flex flex-col text-left">
-                      <span className="text-xs font-semibold text-foreground group-hover:text-white transition-colors leading-tight truncate max-w-[140px]">
+                      <span className="text-xs font-semibold text-foreground transition-colors leading-tight truncate max-w-[140px]">
                         {user.fullName || user.email}
                       </span>
                       <div className="flex items-center gap-1 mt-0.5">
                         <span
                           className={`inline-flex items-center px-1.5 py-0.2 rounded text-[9px] font-mono font-medium border ${
                             user.roles?.includes('ROLE_DEV_ADMIN')
-                              ? 'bg-amber-500/15 text-amber-300 border-amber-500/30'
+                              ? 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30'
                               : user.roles?.includes('ROLE_ADMIN')
-                              ? 'bg-purple-500/15 text-purple-300 border-purple-500/30'
+                              ? 'bg-purple-500/15 text-purple-700 dark:text-purple-300 border-purple-500/30'
                               : 'bg-surface-raised text-muted-foreground border-border/80'
                           }`}
                         >
@@ -1178,7 +1201,7 @@ export const AppLayout: React.FC = () => {
 
                   {/* Enterprise Dropdown Menu */}
                   {isUserMenuOpen && (
-                    <div className="absolute right-0 mt-2 w-72 rounded-2xl bg-card/95 border border-border/80 shadow-[0_24px_60px_-30px_var(--shadow-ink)] backdrop-blur-xl z-50 overflow-hidden animate-fadeIn text-left divide-y divide-border/60">
+                    <div className="absolute right-0 mt-2 w-72 rounded-2xl bg-card/95 border border-border/80 shadow-[0_24px_60px_-30px_var(--shadow-ink)] backdrop-blur-xl z-50 overflow-hidden origin-top-right oa-popover-enter text-left divide-y divide-border/60">
                       <TopCardHighlight />
 
                       {/* Header Profile Summary */}
@@ -1204,20 +1227,20 @@ export const AppLayout: React.FC = () => {
                               <span
                                 className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-mono font-medium border ${
                                   user.roles?.includes('ROLE_DEV_ADMIN')
-                                    ? 'bg-amber-500/15 text-amber-300 border-amber-500/30'
+                                    ? 'bg-amber-500/15 text-amber-800 dark:text-amber-300 border-amber-500/30'
                                     : user.roles?.includes('ROLE_ADMIN')
-                                    ? 'bg-purple-500/15 text-purple-300 border-purple-500/30'
+                                    ? 'bg-purple-500/15 text-purple-800 dark:text-purple-300 border-purple-500/30'
                                     : 'bg-surface-raised text-muted-foreground border-border'
                                 }`}
                               >
                                 {user.roles?.includes('ROLE_DEV_ADMIN') ? (
                                   <>
-                                    <ShieldAlert className="w-2.5 h-2.5 text-amber-400" />
+                                    <ShieldAlert className="w-2.5 h-2.5 text-amber-600 dark:text-amber-400" />
                                     <span>Developer Administrator</span>
                                   </>
                                 ) : user.roles?.includes('ROLE_ADMIN') ? (
                                   <>
-                                    <Shield className="w-2.5 h-2.5 text-purple-400" />
+                                    <Shield className="w-2.5 h-2.5 text-purple-600 dark:text-purple-400" />
                                     <span>Administrator</span>
                                   </>
                                 ) : (
@@ -1263,6 +1286,40 @@ export const AppLayout: React.FC = () => {
                           </div>
                           <span className="text-[10px] font-mono text-muted-foreground/60 group-hover:text-muted-foreground">PC</span>
                         </Link>
+                      </div>
+
+                      {/* Appearance Theme Selector */}
+                      <div className="p-2.5 space-y-1.5">
+                        <div className="px-1 text-[10px] font-mono font-semibold uppercase tracking-wider text-muted-foreground">
+                          Appearance
+                        </div>
+                        <div className="grid grid-cols-3 gap-1 p-1 rounded-xl bg-surface/80 border border-border/70" role="group" aria-label="Theme mode">
+                          {(
+                            [
+                              { id: 'light', label: 'Light', Icon: Sun },
+                              { id: 'dark', label: 'Dark', Icon: Moon },
+                              { id: 'system', label: 'System', Icon: Monitor },
+                            ] as const
+                          ).map(({ id, label, Icon }) => {
+                            const active = theme === id;
+                            return (
+                              <button
+                                key={id}
+                                type="button"
+                                aria-pressed={active}
+                                onClick={() => setTheme(id)}
+                                className={`flex items-center justify-center gap-1 py-1.5 px-2 rounded-lg text-[11px] font-medium transition-[background-color,color,transform] duration-150 ease-[var(--ease-out)] active:scale-[0.97] cursor-pointer ${
+                                  active
+                                    ? 'bg-primary text-primary-foreground shadow-sm font-semibold'
+                                    : 'text-muted-foreground hover:text-foreground hover:bg-surface-raised/70'
+                                }`}
+                              >
+                                <Icon className="w-3 h-3" />
+                                <span>{label}</span>
+                              </button>
+                            );
+                          })}
+                        </div>
                       </div>
 
                       {/* Navigation Quick Links (for Admins) */}

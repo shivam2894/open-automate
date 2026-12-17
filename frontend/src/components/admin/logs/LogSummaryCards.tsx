@@ -75,9 +75,9 @@ export const LogSummaryCards: React.FC<LogSummaryCardsProps> = ({
       label: 'Debug / Trace',
       value: summary ? (summary.debugCount + summary.traceCount).toLocaleString() : '0',
       icon: Bug,
-      color: 'text-slate-400',
-      bgColor: 'bg-slate-800/80',
-      borderColor: 'border-slate-700/80',
+      color: 'text-muted-foreground',
+      bgColor: 'bg-surface-raised/80',
+      borderColor: 'border-border',
       tooltip: 'Number of DEBUG and TRACE events',
       clickable: true,
       isActive: activeLevels.includes('DEBUG') || activeLevels.includes('TRACE'),
@@ -107,22 +107,22 @@ export const LogSummaryCards: React.FC<LogSummaryCardsProps> = ({
               }
             }}
             title={card.tooltip}
-            className={`flex items-center gap-3 p-3.5 rounded-xl border bg-slate-900/90 transition-all ${
+            className={`flex items-center gap-3 p-3.5 rounded-xl border bg-card/85 transition-all ${
               card.isActive
                 ? 'ring-1 ring-brand-500 border-brand-500/40 shadow-sm'
-                : 'border-slate-800 hover:border-slate-700/90'
+                : 'border-border hover:border-border'
             } ${isClickable ? 'cursor-pointer hover:bg-slate-850 focus:outline-none focus:ring-2 focus:ring-brand-500/60' : ''}`}
           >
             <div className={`p-2.5 rounded-xl ${card.bgColor} ${card.color} border ${card.borderColor} shrink-0`}>
               <Icon className="w-4 h-4" />
             </div>
             <div className="min-w-0">
-              <div className="text-[11px] font-medium text-slate-400 truncate">
+              <div className="text-[11px] font-medium text-muted-foreground truncate">
                 {card.label}
               </div>
-              <div className="text-lg font-bold text-white tracking-tight mt-0.5">
+              <div className="text-lg font-bold text-foreground tracking-tight mt-0.5">
                 {isLoading ? (
-                  <div className="w-12 h-5 bg-slate-800 animate-pulse rounded" />
+                  <div className="w-12 h-5 bg-surface-raised animate-pulse rounded" />
                 ) : (
                   card.value
                 )}

@@ -117,10 +117,10 @@ export const TryCatchNodeCard: React.FC<TryCatchNodeCardProps> = ({
           ? 'bg-rose-950/35 border-rose-400 ring-2 ring-rose-500/40'
           : errors.length > 0
           ? 'bg-red-950/20 border-red-500/80 shadow-[0_0_15px_rgba(239,68,68,0.15)]'
-          : 'bg-slate-900/70 border-rose-500/40 hover:border-rose-400/70'
+          : 'bg-card/85 border-rose-500/40 hover:border-rose-400/70'
       }`}
     >
-      <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 border-b border-slate-700/60 bg-rose-950/20 rounded-t-xl">
+      <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 border-b border-border bg-rose-950/20 rounded-t-xl">
         <div className="flex items-center gap-2.5 flex-wrap">
           <button
             type="button"
@@ -140,7 +140,7 @@ export const TryCatchNodeCard: React.FC<TryCatchNodeCardProps> = ({
             value={node.name || ''}
             onChange={(e) => onUpdateNode(node.id, (curr) => ({ ...curr, name: e.target.value }))}
             placeholder="Recovery block name..."
-            className="px-2.5 py-1 bg-slate-900/80 border border-slate-700/70 rounded-md text-xs text-white placeholder-slate-500 focus:outline-none focus:border-rose-400 font-medium w-48"
+            className="px-2.5 py-1 bg-card/85 border border-border rounded-md text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-rose-400 font-medium w-48"
           />
           <input
             type="text"
@@ -154,7 +154,7 @@ export const TryCatchNodeCard: React.FC<TryCatchNodeCardProps> = ({
             }
             placeholder="_error"
             title="Variable name exposed in CATCH block"
-            className="px-2 py-1 bg-slate-900/80 border border-slate-700/70 rounded-md text-xs font-mono text-amber-300 placeholder-slate-500 focus:outline-none focus:border-rose-400 w-28"
+            className="px-2 py-1 bg-card/85 border border-border rounded-md text-xs font-mono text-amber-300 placeholder:text-muted-foreground focus:outline-none focus:border-rose-400 w-28"
           />
           {errors.length > 0 && (
             <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold bg-red-500/20 text-red-300 border border-red-500/30">
@@ -177,7 +177,7 @@ export const TryCatchNodeCard: React.FC<TryCatchNodeCardProps> = ({
                   bKey === '__ROOT__' ? null : bKey
                 );
               }}
-              className="px-2 py-1 bg-slate-900 border border-slate-700 rounded text-[11px] text-slate-300 focus:outline-none focus:border-rose-400 max-w-[170px]"
+              className="px-2 py-1 bg-card border border-border rounded text-[11px] text-foreground/85 focus:outline-none focus:border-rose-400 max-w-[170px]"
             >
               {moveOptions.map((opt) => {
                 const val = `${opt.parentCondId ?? '__ROOT__'}::${opt.branchKey ?? '__ROOT__'}`;
@@ -193,7 +193,7 @@ export const TryCatchNodeCard: React.FC<TryCatchNodeCardProps> = ({
             type="button"
             onClick={() => onReorderNode(parentCondId, branchKey, siblingIndex, 'up')}
             disabled={siblingIndex === 0}
-            className="p-1 rounded text-slate-400 hover:text-white hover:bg-slate-700/60 disabled:opacity-20"
+            className="p-1 rounded text-muted-foreground hover:text-foreground hover:bg-surface-raised disabled:opacity-20"
             title="Move up"
           >
             <ChevronUp className="w-4 h-4" />
@@ -202,7 +202,7 @@ export const TryCatchNodeCard: React.FC<TryCatchNodeCardProps> = ({
             type="button"
             onClick={() => onReorderNode(parentCondId, branchKey, siblingIndex, 'down')}
             disabled={siblingIndex === siblingCount - 1}
-            className="p-1 rounded text-slate-400 hover:text-white hover:bg-slate-700/60 disabled:opacity-20"
+            className="p-1 rounded text-muted-foreground hover:text-foreground hover:bg-surface-raised disabled:opacity-20"
             title="Move down"
           >
             <ChevronDown className="w-4 h-4" />
@@ -210,7 +210,7 @@ export const TryCatchNodeCard: React.FC<TryCatchNodeCardProps> = ({
           <button
             type="button"
             onClick={() => onDeleteNode(node.id)}
-            className="p-1 rounded text-slate-400 hover:text-red-400 hover:bg-red-500/10 ml-1"
+            className="p-1 rounded text-muted-foreground hover:text-red-400 hover:bg-red-500/10 ml-1"
             title="Delete recovery block"
             aria-label={`Delete try-catch ${node.name || node.id}`}
           >
@@ -236,7 +236,7 @@ export const TryCatchNodeCard: React.FC<TryCatchNodeCardProps> = ({
           )}
 
           {/* TRY Block */}
-          <div data-testid={`try-block-${node.id}`} className="rounded-lg border border-emerald-500/30 bg-slate-950/50 p-3 space-y-2">
+          <div data-testid={`try-block-${node.id}`} className="rounded-lg border border-emerald-500/30 bg-surface/60 p-3 space-y-2">
             <span className="inline-block px-2 py-0.5 rounded text-[11px] font-bold uppercase tracking-wider bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
               TRY
             </span>
@@ -275,12 +275,12 @@ export const TryCatchNodeCard: React.FC<TryCatchNodeCardProps> = ({
           </div>
 
           {/* CATCH Block */}
-          <div data-testid={`catch-block-${node.id}`} className="rounded-lg border border-rose-500/30 bg-slate-950/50 p-3 space-y-2">
+          <div data-testid={`catch-block-${node.id}`} className="rounded-lg border border-rose-500/30 bg-surface/60 p-3 space-y-2">
             <div className="flex items-center gap-2">
               <span className="inline-block px-2 py-0.5 rounded text-[11px] font-bold uppercase tracking-wider bg-rose-500/20 text-rose-300 border border-rose-500/30">
                 CATCH
               </span>
-              <span className="text-[11px] font-mono text-slate-400">
+              <span className="text-[11px] font-mono text-muted-foreground">
                 Exposes ${`{${node.errorVariableName || '_error'}}`}
               </span>
             </div>
@@ -319,7 +319,7 @@ export const TryCatchNodeCard: React.FC<TryCatchNodeCardProps> = ({
           </div>
 
           {/* FINALLY Block */}
-          <div data-testid={`finally-block-${node.id}`} className="rounded-lg border border-sky-500/30 bg-slate-950/50 p-3 space-y-2">
+          <div data-testid={`finally-block-${node.id}`} className="rounded-lg border border-sky-500/30 bg-surface/60 p-3 space-y-2">
             <span className="inline-block px-2 py-0.5 rounded text-[11px] font-bold uppercase tracking-wider bg-sky-500/20 text-sky-300 border border-sky-500/30">
               FINALLY
             </span>

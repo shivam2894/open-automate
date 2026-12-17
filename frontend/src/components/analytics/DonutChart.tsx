@@ -117,19 +117,19 @@ export const DonutChart: React.FC<DonutChartProps> = ({
           {activeSegment ? (
             <>
               <span
-                className="font-extrabold text-white leading-none"
+                className="font-extrabold text-foreground leading-none"
                 style={{ fontSize: size >= 200 ? '28px' : size >= 150 ? '20px' : '16px' }}
               >
                 {activeSegment.value}
               </span>
               <span
-                className="font-semibold text-slate-300 mt-1 leading-none"
+                className="font-semibold text-foreground/85 mt-1 leading-none"
                 style={{ fontSize: size >= 200 ? '13px' : '11px' }}
               >
                 {activeSegment.label}
               </span>
               <span
-                className="text-slate-400 mt-0.5"
+                className="text-muted-foreground mt-0.5"
                 style={{ fontSize: size >= 200 ? '12px' : '10px' }}
               >
                 {(activeSegment.percent * 100).toFixed(1)}%
@@ -138,14 +138,14 @@ export const DonutChart: React.FC<DonutChartProps> = ({
           ) : (
             <>
               <span
-                className="font-black text-white leading-none tracking-tight"
+                className="font-black text-foreground leading-none tracking-tight"
                 style={{ fontSize: size >= 200 ? '36px' : size >= 150 ? '24px' : '18px' }}
               >
                 {centerValue !== undefined ? centerValue : total}
               </span>
               {centerLabel && (
                 <span
-                  className="font-semibold text-slate-400 mt-1 uppercase tracking-wider leading-none"
+                  className="font-semibold text-muted-foreground mt-1 uppercase tracking-wider leading-none"
                   style={{ fontSize: size >= 200 ? '12px' : '11px' }}
                 >
                   {centerLabel}
@@ -153,7 +153,7 @@ export const DonutChart: React.FC<DonutChartProps> = ({
               )}
               {centerSubtext && (
                 <span
-                  className="text-slate-500 mt-1"
+                  className="text-muted-foreground mt-1"
                   style={{ fontSize: size >= 200 ? '12px' : '10px' }}
                 >
                   {centerSubtext}
@@ -179,9 +179,9 @@ export const DonutChart: React.FC<DonutChartProps> = ({
                 onMouseLeave={() => setHoveredIndex(null)}
                 onClick={() => onSegmentClick?.(seg)}
                 className={`flex items-center justify-between gap-3 px-2.5 py-1.5 rounded-lg transition-colors ${
-                  onSegmentClick ? 'cursor-pointer hover:bg-slate-800/60' : ''
-                } ${isSelected ? 'bg-slate-800/80 ring-1 ring-slate-600' : ''} ${
-                  isHovered ? 'bg-slate-800/40' : ''
+                  onSegmentClick ? 'cursor-pointer hover:bg-surface-raised/80' : ''
+                } ${isSelected ? 'bg-surface-raised/80 ring-1 ring-slate-600' : ''} ${
+                  isHovered ? 'bg-surface-raised/80' : ''
                 }`}
               >
                 <div className="flex items-center gap-2">
@@ -189,11 +189,11 @@ export const DonutChart: React.FC<DonutChartProps> = ({
                     className="w-3 h-3 rounded-full shrink-0"
                     style={{ backgroundColor: seg.color }}
                   />
-                  <span className="font-medium text-slate-300">{seg.label}</span>
+                  <span className="font-medium text-foreground/85">{seg.label}</span>
                 </div>
                 <div className="flex items-center gap-1.5 font-mono">
-                  <span className="font-bold text-white">{seg.value}</span>
-                  <span className="text-[11px] text-slate-500">({pct}%)</span>
+                  <span className="font-bold text-foreground">{seg.value}</span>
+                  <span className="text-[11px] text-muted-foreground">({pct}%)</span>
                 </div>
               </div>
             );

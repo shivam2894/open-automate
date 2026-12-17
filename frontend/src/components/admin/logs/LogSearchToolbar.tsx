@@ -180,26 +180,26 @@ export const LogSearchToolbar: React.FC<LogSearchToolbarProps> = ({
   );
 
   return (
-    <div className="px-4 lg:px-6 py-3 border-b border-slate-800 bg-slate-900/80 flex flex-col gap-3">
+    <div className="px-4 lg:px-6 py-3 border-b border-border bg-card/85 flex flex-col gap-3">
       <div className="flex flex-col xl:flex-row items-stretch xl:items-center justify-between gap-2.5">
         {/* Left Side: Search Bar & Severity Level Buttons */}
         <div className="flex flex-1 flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
           {/* Search Bar */}
           <div className="relative flex-1 min-w-[200px]">
-            <Search className="w-4 h-4 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2" />
+            <Search className="w-4 h-4 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               value={searchInput}
               onChange={(e) => setSearchInput(e.target.value)}
               onKeyDown={handleSearchKeyDown}
               placeholder="Search messages, loggers, stack traces... (Press Enter)"
-              className="w-full pl-9 pr-16 py-2 text-xs bg-slate-950 border border-slate-800 rounded-xl text-slate-200 placeholder-slate-500 focus:outline-none focus:border-brand-500 shadow-inner"
+              className="w-full pl-9 pr-16 py-2 text-xs bg-surface border border-border rounded-xl text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-brand-500 shadow-inner"
             />
             {searchInput && (
               <button
                 type="button"
                 onClick={handleClearSearch}
-                className="absolute right-9 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-200"
+                className="absolute right-9 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
                 title="Clear search"
               >
                 <X className="w-3.5 h-3.5" />
@@ -215,13 +215,13 @@ export const LogSearchToolbar: React.FC<LogSearchToolbarProps> = ({
           </div>
 
           {/* Severity Level Buttons */}
-          <div className="flex items-center gap-1 bg-slate-950 border border-slate-800 p-1 rounded-xl shrink-0 overflow-x-auto">
+          <div className="flex items-center gap-1 bg-surface border border-border p-1 rounded-xl shrink-0 overflow-x-auto">
             {[
               { id: 'ERROR', label: 'ERROR', color: 'text-red-400', activeBg: 'bg-red-500/20 text-red-300 border-red-500/30' },
               { id: 'WARN', label: 'WARN', color: 'text-amber-400', activeBg: 'bg-amber-500/20 text-amber-300 border-amber-500/30' },
               { id: 'INFO', label: 'INFO', color: 'text-sky-400', activeBg: 'bg-sky-500/20 text-sky-300 border-sky-500/30' },
-              { id: 'DEBUG', label: 'DEBUG', color: 'text-slate-400', activeBg: 'bg-slate-800 text-slate-200 border-slate-700' },
-              { id: 'TRACE', label: 'TRACE', color: 'text-slate-500', activeBg: 'bg-slate-800 text-slate-300 border-slate-700' },
+              { id: 'DEBUG', label: 'DEBUG', color: 'text-muted-foreground', activeBg: 'bg-surface-raised text-foreground border-border' },
+              { id: 'TRACE', label: 'TRACE', color: 'text-muted-foreground', activeBg: 'bg-surface-raised text-foreground/85 border-border' },
             ].map((lvl) => {
               const active = isLevelActive(lvl.id);
               return (
@@ -232,7 +232,7 @@ export const LogSearchToolbar: React.FC<LogSearchToolbarProps> = ({
                   className={`px-2 py-1 rounded-lg text-[11px] font-mono font-medium border transition-colors ${
                     active
                       ? lvl.activeBg
-                      : 'border-transparent text-slate-400 hover:text-slate-200 hover:bg-slate-900'
+                      : 'border-transparent text-muted-foreground hover:text-foreground hover:bg-card'
                   }`}
                 >
                   {lvl.label}
@@ -246,16 +246,16 @@ export const LogSearchToolbar: React.FC<LogSearchToolbarProps> = ({
         <div className="flex items-center gap-2 flex-wrap shrink-0">
           {/* Day Stepper Controls (Active when a date range or historical mode is active) */}
           {(filter.from || isHistoricalMode) && (
-            <div className="flex items-center bg-slate-950 border border-slate-800 rounded-xl p-0.5 shadow-inner">
+            <div className="flex items-center bg-surface border border-border rounded-xl p-0.5 shadow-inner">
               <button
                 type="button"
                 onClick={() => handleShiftDay(-1)}
                 title="Previous Day"
-                className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
+                className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-surface-raised transition-colors"
               >
                 <ChevronLeft className="w-3.5 h-3.5" />
               </button>
-              <span className="px-2 font-mono text-[11px] text-slate-300 font-medium select-none">
+              <span className="px-2 font-mono text-[11px] text-foreground/85 font-medium select-none">
                 {activeTimeLabel}
               </span>
               <button
@@ -263,7 +263,7 @@ export const LogSearchToolbar: React.FC<LogSearchToolbarProps> = ({
                 onClick={() => handleShiftDay(1)}
                 disabled={selectedDayYmd >= todayYmd}
                 title="Next Day"
-                className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors disabled:opacity-30 disabled:hover:bg-transparent"
+                className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-surface-raised transition-colors disabled:opacity-30 disabled:hover:bg-transparent"
               >
                 <ChevronRight className="w-3.5 h-3.5" />
               </button>
@@ -279,29 +279,29 @@ export const LogSearchToolbar: React.FC<LogSearchToolbarProps> = ({
               className={`flex items-center gap-2 px-3 py-2 rounded-xl border text-xs font-medium transition-colors ${
                 isHistoricalMode
                   ? 'bg-amber-500/10 border-amber-500/30 text-amber-300 hover:border-amber-500/50'
-                  : 'bg-slate-950 border-slate-800 text-slate-200 hover:border-slate-700'
+                  : 'bg-surface border-border text-foreground hover:border-border'
               }`}
             >
               {isHistoricalMode ? (
                 <Calendar className="w-3.5 h-3.5 text-amber-400" />
               ) : (
-                <Clock className="w-3.5 h-3.5 text-slate-400" />
+                <Clock className="w-3.5 h-3.5 text-muted-foreground" />
               )}
               <span className="max-w-[140px] truncate">{activeTimeLabel}</span>
-              <ChevronDown className="w-3.5 h-3.5 text-slate-400" />
+              <ChevronDown className="w-3.5 h-3.5 text-muted-foreground" />
             </button>
 
             {isTimeDropdownOpen && (
-              <div className="absolute right-0 mt-1.5 w-80 rounded-2xl bg-slate-900 border border-slate-800 shadow-2xl z-50 overflow-hidden animate-fadeIn text-left">
+              <div className="absolute right-0 mt-1.5 w-80 rounded-2xl bg-card border border-border shadow-2xl z-50 overflow-hidden animate-fadeIn text-left">
                 {/* Popover Header Tabs */}
-                <div className="flex border-b border-slate-800 bg-slate-950/60 p-1">
+                <div className="flex border-b border-border bg-surface/60 p-1">
                   <button
                     type="button"
                     onClick={() => setActiveTab('presets')}
                     className={`flex-1 py-1.5 text-xs font-semibold rounded-lg transition-colors ${
                       activeTab === 'presets'
-                        ? 'bg-slate-800 text-white shadow-sm'
-                        : 'text-slate-400 hover:text-slate-200'
+                        ? 'bg-surface-raised text-foreground shadow-sm'
+                        : 'text-muted-foreground hover:text-foreground'
                     }`}
                   >
                     Presets
@@ -311,8 +311,8 @@ export const LogSearchToolbar: React.FC<LogSearchToolbarProps> = ({
                     onClick={() => setActiveTab('singleDay')}
                     className={`flex-1 py-1.5 text-xs font-semibold rounded-lg transition-colors ${
                       activeTab === 'singleDay'
-                        ? 'bg-slate-800 text-white shadow-sm'
-                        : 'text-slate-400 hover:text-slate-200'
+                        ? 'bg-surface-raised text-foreground shadow-sm'
+                        : 'text-muted-foreground hover:text-foreground'
                     }`}
                   >
                     Single Day
@@ -322,8 +322,8 @@ export const LogSearchToolbar: React.FC<LogSearchToolbarProps> = ({
                     onClick={() => setActiveTab('custom')}
                     className={`flex-1 py-1.5 text-xs font-semibold rounded-lg transition-colors ${
                       activeTab === 'custom'
-                        ? 'bg-slate-800 text-white shadow-sm'
-                        : 'text-slate-400 hover:text-slate-200'
+                        ? 'bg-surface-raised text-foreground shadow-sm'
+                        : 'text-muted-foreground hover:text-foreground'
                     }`}
                   >
                     Custom Range
@@ -341,12 +341,12 @@ export const LogSearchToolbar: React.FC<LogSearchToolbarProps> = ({
                         className={`w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs transition-colors ${
                           activeTimeLabel === preset.label
                             ? 'bg-brand-500/15 text-brand-300 font-bold'
-                            : 'text-slate-300 hover:bg-slate-800'
+                            : 'text-foreground/85 hover:bg-surface-raised'
                         }`}
                       >
                         <span>{preset.label}</span>
                         {preset.durationMs === null && (
-                          <span className="text-[10px] text-slate-500">Live Active</span>
+                          <span className="text-[10px] text-muted-foreground">Live Active</span>
                         )}
                       </button>
                     ))}
@@ -357,7 +357,7 @@ export const LogSearchToolbar: React.FC<LogSearchToolbarProps> = ({
                 {activeTab === 'singleDay' && (
                   <div className="p-3 space-y-3">
                     <div>
-                      <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1.5">
+                      <label className="block text-[11px] font-semibold uppercase tracking-wider text-muted-foreground mb-1.5">
                         Select Calendar Day
                       </label>
                       <input
@@ -365,39 +365,39 @@ export const LogSearchToolbar: React.FC<LogSearchToolbarProps> = ({
                         value={selectedDayYmd}
                         max={todayYmd}
                         onChange={(e) => setSelectedDayYmd(e.target.value)}
-                        className="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-xl text-xs text-slate-200 font-mono focus:outline-none focus:border-brand-500 shadow-inner"
+                        className="w-full px-3 py-2 bg-surface border border-border rounded-xl text-xs text-foreground font-mono focus:outline-none focus:border-brand-500 shadow-inner"
                       />
                     </div>
 
                     {/* Quick Relative Day Buttons */}
                     <div>
-                      <span className="block text-[10px] text-slate-500 mb-1">Quick Select:</span>
+                      <span className="block text-[10px] text-muted-foreground mb-1">Quick Select:</span>
                       <div className="grid grid-cols-2 gap-1.5">
                         <button
                           type="button"
                           onClick={() => handleApplySingleDay(todayYmd)}
-                          className="px-2.5 py-1.5 rounded-lg bg-slate-950 border border-slate-800 text-[11px] text-slate-300 hover:bg-slate-800 hover:text-white"
+                          className="px-2.5 py-1.5 rounded-lg bg-surface border border-border text-[11px] text-foreground/85 hover:bg-surface-raised hover:text-foreground"
                         >
                           Today ({todayYmd})
                         </button>
                         <button
                           type="button"
                           onClick={() => handleApplySingleDay(shiftDateYmd(todayYmd, -1))}
-                          className="px-2.5 py-1.5 rounded-lg bg-slate-950 border border-slate-800 text-[11px] text-slate-300 hover:bg-slate-800 hover:text-white"
+                          className="px-2.5 py-1.5 rounded-lg bg-surface border border-border text-[11px] text-foreground/85 hover:bg-surface-raised hover:text-foreground"
                         >
                           Yesterday
                         </button>
                         <button
                           type="button"
                           onClick={() => handleApplySingleDay(shiftDateYmd(todayYmd, -2))}
-                          className="px-2.5 py-1.5 rounded-lg bg-slate-950 border border-slate-800 text-[11px] text-slate-300 hover:bg-slate-800 hover:text-white"
+                          className="px-2.5 py-1.5 rounded-lg bg-surface border border-border text-[11px] text-foreground/85 hover:bg-surface-raised hover:text-foreground"
                         >
                           2 days ago
                         </button>
                         <button
                           type="button"
                           onClick={() => handleApplySingleDay(shiftDateYmd(todayYmd, -7))}
-                          className="px-2.5 py-1.5 rounded-lg bg-slate-950 border border-slate-800 text-[11px] text-slate-300 hover:bg-slate-800 hover:text-white"
+                          className="px-2.5 py-1.5 rounded-lg bg-surface border border-border text-[11px] text-foreground/85 hover:bg-surface-raised hover:text-foreground"
                         >
                           7 days ago
                         </button>
@@ -418,7 +418,7 @@ export const LogSearchToolbar: React.FC<LogSearchToolbarProps> = ({
                 {activeTab === 'custom' && (
                   <form onSubmit={handleApplyCustomRange} className="p-3 space-y-3">
                     <div>
-                      <label className="block text-[11px] font-semibold text-slate-400 mb-1">
+                      <label className="block text-[11px] font-semibold text-muted-foreground mb-1">
                         Start Date & Time
                       </label>
                       <input
@@ -426,18 +426,18 @@ export const LogSearchToolbar: React.FC<LogSearchToolbarProps> = ({
                         required
                         value={customStart}
                         onChange={(e) => setCustomStart(e.target.value)}
-                        className="w-full px-2.5 py-1.5 bg-slate-950 border border-slate-800 rounded-xl text-xs text-slate-200 font-mono focus:outline-none focus:border-brand-500 shadow-inner"
+                        className="w-full px-2.5 py-1.5 bg-surface border border-border rounded-xl text-xs text-foreground font-mono focus:outline-none focus:border-brand-500 shadow-inner"
                       />
                     </div>
                     <div>
-                      <label className="block text-[11px] font-semibold text-slate-400 mb-1">
+                      <label className="block text-[11px] font-semibold text-muted-foreground mb-1">
                         End Date & Time
                       </label>
                       <input
                         type="datetime-local"
                         value={customEnd}
                         onChange={(e) => setCustomEnd(e.target.value)}
-                        className="w-full px-2.5 py-1.5 bg-slate-950 border border-slate-800 rounded-xl text-xs text-slate-200 font-mono focus:outline-none focus:border-brand-500 shadow-inner"
+                        className="w-full px-2.5 py-1.5 bg-surface border border-border rounded-xl text-xs text-foreground font-mono focus:outline-none focus:border-brand-500 shadow-inner"
                       />
                     </div>
                     <button
@@ -450,7 +450,7 @@ export const LogSearchToolbar: React.FC<LogSearchToolbarProps> = ({
                 )}
 
                 {/* Popover Footer with Timezone Note */}
-                <div className="px-3 py-2 bg-slate-950/80 border-t border-slate-800/80 text-[10px] text-slate-500 flex items-center justify-between">
+                <div className="px-3 py-2 bg-black/70 border-t border-border/70 text-[10px] text-muted-foreground flex items-center justify-between">
                   <span>Timezone: {getBrowserTimezone()}</span>
                   <button
                     type="button"
@@ -488,7 +488,7 @@ export const LogSearchToolbar: React.FC<LogSearchToolbarProps> = ({
               className={`flex items-center gap-2 px-3 py-2 rounded-xl border text-xs font-medium transition-colors ${
                 hasAdvancedFilters || isAdvancedOpen
                   ? 'bg-brand-500/15 text-brand-300 border-brand-500/40 shadow-sm'
-                  : 'bg-slate-950 border-slate-800 text-slate-200 hover:border-slate-700'
+                  : 'bg-surface border-border text-foreground hover:border-border'
               }`}
             >
               <SlidersHorizontal className="w-3.5 h-3.5" />
@@ -500,16 +500,16 @@ export const LogSearchToolbar: React.FC<LogSearchToolbarProps> = ({
 
             {/* Advanced Filter Popover */}
             {isAdvancedOpen && (
-              <div className="absolute right-0 mt-1.5 w-80 rounded-2xl bg-slate-900 border border-slate-800 shadow-2xl z-50 p-4 space-y-3 animate-fadeIn text-left">
-                <div className="flex items-center justify-between border-b border-slate-800 pb-2">
-                  <span className="text-xs font-bold text-white uppercase tracking-wider">
+              <div className="absolute right-0 mt-1.5 w-80 rounded-2xl bg-card border border-border shadow-2xl z-50 p-4 space-y-3 animate-fadeIn text-left">
+                <div className="flex items-center justify-between border-b border-border pb-2">
+                  <span className="text-xs font-bold text-foreground uppercase tracking-wider">
                     Structured Filters
                   </span>
                   <button
                     type="button"
                     onClick={() => setIsAdvancedOpen(false)}
                     aria-label="Close filters popover"
-                    className="text-slate-400 hover:text-white"
+                    className="text-muted-foreground hover:text-foreground"
                   >
                     <X className="w-4 h-4" />
                   </button>
@@ -517,7 +517,7 @@ export const LogSearchToolbar: React.FC<LogSearchToolbarProps> = ({
 
                 <div className="space-y-2.5 text-xs">
                   <div>
-                    <label className="block text-[11px] font-medium text-slate-400 mb-1">
+                    <label className="block text-[11px] font-medium text-muted-foreground mb-1">
                       Correlation ID
                     </label>
                     <input
@@ -527,12 +527,12 @@ export const LogSearchToolbar: React.FC<LogSearchToolbarProps> = ({
                         onFilterChange({ correlationId: e.target.value.trim() || undefined, page: 0 })
                       }
                       placeholder="e.g. corr-123..."
-                      className="w-full px-2.5 py-1.5 bg-slate-950 border border-slate-800 rounded-lg text-slate-200 placeholder-slate-600 focus:outline-none focus:border-brand-500 font-mono text-[11px]"
+                      className="w-full px-2.5 py-1.5 bg-surface border border-border rounded-lg text-foreground placeholder-slate-600 focus:outline-none focus:border-brand-500 font-mono text-[11px]"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-[11px] font-medium text-slate-400 mb-1">
+                    <label className="block text-[11px] font-medium text-muted-foreground mb-1">
                       Execution ID
                     </label>
                     <input
@@ -542,12 +542,12 @@ export const LogSearchToolbar: React.FC<LogSearchToolbarProps> = ({
                         onFilterChange({ executionId: e.target.value.trim() || undefined, page: 0 })
                       }
                       placeholder="e.g. exec-456..."
-                      className="w-full px-2.5 py-1.5 bg-slate-950 border border-slate-800 rounded-lg text-slate-200 placeholder-slate-600 focus:outline-none focus:border-brand-500 font-mono text-[11px]"
+                      className="w-full px-2.5 py-1.5 bg-surface border border-border rounded-lg text-foreground placeholder-slate-600 focus:outline-none focus:border-brand-500 font-mono text-[11px]"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-[11px] font-medium text-slate-400 mb-1">
+                    <label className="block text-[11px] font-medium text-muted-foreground mb-1">
                       Project ID
                     </label>
                     <input
@@ -557,12 +557,12 @@ export const LogSearchToolbar: React.FC<LogSearchToolbarProps> = ({
                         onFilterChange({ projectId: e.target.value.trim() || undefined, page: 0 })
                       }
                       placeholder="e.g. project-abc..."
-                      className="w-full px-2.5 py-1.5 bg-slate-950 border border-slate-800 rounded-lg text-slate-200 placeholder-slate-600 focus:outline-none focus:border-brand-500 font-mono text-[11px]"
+                      className="w-full px-2.5 py-1.5 bg-surface border border-border rounded-lg text-foreground placeholder-slate-600 focus:outline-none focus:border-brand-500 font-mono text-[11px]"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-[11px] font-medium text-slate-400 mb-1">
+                    <label className="block text-[11px] font-medium text-muted-foreground mb-1">
                       Logger / Subsystem
                     </label>
                     <input
@@ -572,12 +572,12 @@ export const LogSearchToolbar: React.FC<LogSearchToolbarProps> = ({
                         onFilterChange({ logger: e.target.value.trim() || undefined, page: 0 })
                       }
                       placeholder="e.g. ProjectService..."
-                      className="w-full px-2.5 py-1.5 bg-slate-950 border border-slate-800 rounded-lg text-slate-200 placeholder-slate-600 focus:outline-none focus:border-brand-500 text-[11px]"
+                      className="w-full px-2.5 py-1.5 bg-surface border border-border rounded-lg text-foreground placeholder-slate-600 focus:outline-none focus:border-brand-500 text-[11px]"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-[11px] font-medium text-slate-400 mb-1">
+                    <label className="block text-[11px] font-medium text-muted-foreground mb-1">
                       Node ID
                     </label>
                     <input
@@ -587,12 +587,12 @@ export const LogSearchToolbar: React.FC<LogSearchToolbarProps> = ({
                         onFilterChange({ nodeId: e.target.value.trim() || undefined, page: 0 })
                       }
                       placeholder="e.g. node-1..."
-                      className="w-full px-2.5 py-1.5 bg-slate-950 border border-slate-800 rounded-lg text-slate-200 placeholder-slate-600 focus:outline-none focus:border-brand-500 font-mono text-[11px]"
+                      className="w-full px-2.5 py-1.5 bg-surface border border-border rounded-lg text-foreground placeholder-slate-600 focus:outline-none focus:border-brand-500 font-mono text-[11px]"
                     />
                   </div>
                 </div>
 
-                <div className="pt-2 border-t border-slate-800 flex items-center justify-between">
+                <div className="pt-2 border-t border-border flex items-center justify-between">
                   <button
                     type="button"
                     onClick={() => {
@@ -607,7 +607,7 @@ export const LogSearchToolbar: React.FC<LogSearchToolbarProps> = ({
                         page: 0,
                       });
                     }}
-                    className="text-[11px] text-slate-400 hover:text-slate-200"
+                    className="text-[11px] text-muted-foreground hover:text-foreground"
                   >
                     Reset fields
                   </button>

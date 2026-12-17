@@ -220,15 +220,15 @@ export const LogVisualAnalyticsDashboard: React.FC<LogVisualAnalyticsDashboardPr
   }, [total, errors, warns, infos, debugs]);
 
   return (
-    <div className={`flex-1 overflow-y-auto p-4 lg:p-6 space-y-6 bg-slate-950 font-sans text-left animate-in fade-in duration-300 ${isLoading ? 'opacity-75 transition-opacity' : ''}`}>
+    <div className={`flex-1 overflow-y-auto p-4 lg:p-6 space-y-6 bg-surface font-sans text-left animate-in fade-in duration-300 ${isLoading ? 'opacity-75 transition-opacity' : ''}`}>
       {/* 0. Prominent Drill-Down & Active Filter Navigation Banner */}
       {isFiltered && (
-        <div className="flex flex-wrap items-center justify-between gap-3 p-3.5 rounded-2xl bg-slate-900/90 border border-brand-500/40 backdrop-blur-md shadow-xl animate-in fade-in duration-200">
+        <div className="flex flex-wrap items-center justify-between gap-3 p-3.5 rounded-2xl bg-card/85 border border-brand-500/40 backdrop-blur-md shadow-xl animate-in fade-in duration-200">
           <div className="flex flex-wrap items-center gap-3">
             <button
               type="button"
               onClick={handleBackToAll}
-              className="flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-100 font-semibold text-xs border border-slate-700 hover:border-brand-400 transition-all shadow-sm active:scale-95 cursor-pointer"
+              className="flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-surface-raised hover:bg-surface-raised text-foreground font-semibold text-xs border border-border hover:border-brand-400 transition-all shadow-sm active:scale-95 cursor-pointer"
               title="Return to the full, unfiltered application logs view"
             >
               <ArrowLeft className="w-4 h-4 text-brand-400" />
@@ -236,7 +236,7 @@ export const LogVisualAnalyticsDashboard: React.FC<LogVisualAnalyticsDashboardPr
             </button>
 
             {/* Breadcrumb Trail */}
-            <div className="flex items-center gap-1.5 text-xs text-slate-400 font-medium">
+            <div className="flex items-center gap-1.5 text-xs text-muted-foreground font-medium">
               <button
                 type="button"
                 onClick={handleBackToAll}
@@ -247,7 +247,7 @@ export const LogVisualAnalyticsDashboard: React.FC<LogVisualAnalyticsDashboardPr
               {selectedSource !== 'all' && (
                 <>
                   <ChevronRight className="w-3.5 h-3.5 text-slate-600" />
-                  <span className="text-slate-200 font-semibold">{selectedSourceName}</span>
+                  <span className="text-foreground font-semibold">{selectedSourceName}</span>
                 </>
               )}
               {filter?.logger && (
@@ -276,7 +276,7 @@ export const LogVisualAnalyticsDashboard: React.FC<LogVisualAnalyticsDashboardPr
                   <button
                     type="button"
                     onClick={() => onSelectSource('all')}
-                    className="hover:text-white transition-colors ml-0.5 cursor-pointer"
+                    className="hover:text-foreground transition-colors ml-0.5 cursor-pointer"
                     title="Remove subsystem filter"
                   >
                     <X className="w-3 h-3" />
@@ -290,7 +290,7 @@ export const LogVisualAnalyticsDashboard: React.FC<LogVisualAnalyticsDashboardPr
                   <button
                     type="button"
                     onClick={() => onFilterByLogger('')}
-                    className="hover:text-white transition-colors ml-0.5 cursor-pointer"
+                    className="hover:text-foreground transition-colors ml-0.5 cursor-pointer"
                     title="Remove logger filter"
                   >
                     <X className="w-3 h-3" />
@@ -304,7 +304,7 @@ export const LogVisualAnalyticsDashboard: React.FC<LogVisualAnalyticsDashboardPr
                   <button
                     type="button"
                     onClick={() => onFilterBySearch('')}
-                    className="hover:text-white transition-colors ml-0.5 cursor-pointer"
+                    className="hover:text-foreground transition-colors ml-0.5 cursor-pointer"
                     title="Remove search filter"
                   >
                     <X className="w-3 h-3" />
@@ -318,7 +318,7 @@ export const LogVisualAnalyticsDashboard: React.FC<LogVisualAnalyticsDashboardPr
                   <button
                     type="button"
                     onClick={() => onSelectSeverity('total')}
-                    className="hover:text-white transition-colors ml-0.5 cursor-pointer"
+                    className="hover:text-foreground transition-colors ml-0.5 cursor-pointer"
                     title="Remove level filter"
                   >
                     <X className="w-3 h-3" />
@@ -332,7 +332,7 @@ export const LogVisualAnalyticsDashboard: React.FC<LogVisualAnalyticsDashboardPr
                   <button
                     type="button"
                     onClick={() => onFilterChange?.({ from: undefined, to: undefined, page: 0 })}
-                    className="hover:text-white transition-colors ml-0.5 cursor-pointer"
+                    className="hover:text-foreground transition-colors ml-0.5 cursor-pointer"
                     title="Clear time window"
                   >
                     <X className="w-3 h-3" />
@@ -358,7 +358,7 @@ export const LogVisualAnalyticsDashboard: React.FC<LogVisualAnalyticsDashboardPr
             <button
               type="button"
               onClick={handleBackToAll}
-              className="flex items-center gap-1 px-2.5 py-1.5 text-xs text-slate-400 hover:text-red-400 transition-colors cursor-pointer"
+              className="flex items-center gap-1 px-2.5 py-1.5 text-xs text-muted-foreground hover:text-red-400 transition-colors cursor-pointer"
               title="Reset all filters and categories"
             >
               <RotateCcw className="w-3.5 h-3.5" />
@@ -371,22 +371,22 @@ export const LogVisualAnalyticsDashboard: React.FC<LogVisualAnalyticsDashboardPr
       {/* 1. Grafana Top Row: Stat Panels & Health Gauge */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
         {/* Panel A: Health Reliability Gauge */}
-        <div className="p-4 rounded-2xl bg-slate-900 border border-slate-800 shadow-xl flex flex-col justify-between relative group hover:border-slate-700 transition-all">
-          <div className="flex items-center justify-between text-xs text-slate-400">
+        <div className="p-4 rounded-2xl bg-card border border-border shadow-xl flex flex-col justify-between relative group hover:border-border transition-all">
+          <div className="flex items-center justify-between text-xs text-muted-foreground">
             <span className="font-semibold uppercase tracking-wider flex items-center gap-1.5">
               <ShieldCheck className="w-4 h-4 text-emerald-400" />
               Reliability Score
             </span>
             <div className="relative group/tooltip">
-              <HelpCircle className="w-3.5 h-3.5 text-slate-500 hover:text-slate-300 cursor-help" />
-              <div className="absolute right-0 bottom-full mb-2 hidden group-hover/tooltip:block w-48 p-2 rounded-lg bg-slate-800 text-[11px] text-slate-200 border border-slate-700 shadow-lg z-30">
+              <HelpCircle className="w-3.5 h-3.5 text-muted-foreground hover:text-foreground/85 cursor-help" />
+              <div className="absolute right-0 bottom-full mb-2 hidden group-hover/tooltip:block w-48 p-2 rounded-lg bg-surface-raised text-[11px] text-foreground border border-border shadow-lg z-30">
                 Calculated as % of operations without ERROR or FATAL status in the active query window.
               </div>
             </div>
           </div>
 
           <div className="my-3 flex items-baseline gap-2">
-            <span className="text-3xl font-extrabold text-white tracking-tight">
+            <span className="text-3xl font-extrabold text-foreground tracking-tight">
               {healthScore.toFixed(1)}%
             </span>
             <span
@@ -397,7 +397,7 @@ export const LogVisualAnalyticsDashboard: React.FC<LogVisualAnalyticsDashboardPr
           </div>
 
           {/* Mini Progress Bar */}
-          <div className="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden">
+          <div className="w-full h-1.5 bg-surface-raised rounded-full overflow-hidden">
             <div
               className={`h-full rounded-full transition-all duration-500 ${
                 healthScore >= 98
@@ -415,10 +415,10 @@ export const LogVisualAnalyticsDashboard: React.FC<LogVisualAnalyticsDashboardPr
         <div
           role="button"
           onClick={() => onSelectSeverity('total')}
-          className="p-4 rounded-2xl bg-slate-900 border border-slate-800 shadow-xl flex flex-col justify-between hover:border-brand-500/50 hover:bg-slate-850 transition-all cursor-pointer group"
+          className="p-4 rounded-2xl bg-card border border-border shadow-xl flex flex-col justify-between hover:border-brand-500/50 hover:bg-slate-850 transition-all cursor-pointer group"
           title="Click to view all log events"
         >
-          <div className="flex items-center justify-between text-xs text-slate-400">
+          <div className="flex items-center justify-between text-xs text-muted-foreground">
             <span className="font-semibold uppercase tracking-wider flex items-center gap-1.5">
               <Layers className="w-4 h-4 text-brand-400" />
               Total Log Events
@@ -429,15 +429,15 @@ export const LogVisualAnalyticsDashboard: React.FC<LogVisualAnalyticsDashboardPr
           </div>
 
           <div className="my-3">
-            <span className="text-3xl font-extrabold text-white tracking-tight">
+            <span className="text-3xl font-extrabold text-foreground tracking-tight">
               {total.toLocaleString()}
             </span>
-            <p className="text-[11px] text-slate-500 mt-1">
+            <p className="text-[11px] text-muted-foreground mt-1">
               Across {sources.filter((s) => s.available).length} system sources
             </p>
           </div>
 
-          <div className="text-[10px] text-slate-400 flex items-center gap-1">
+          <div className="text-[10px] text-muted-foreground flex items-center gap-1">
             <span className="w-1.5 h-1.5 rounded-full bg-brand-400" />
             <span>Active category: {selectedSource === 'all' ? 'All Sources' : selectedSourceName}</span>
           </div>
@@ -450,11 +450,11 @@ export const LogVisualAnalyticsDashboard: React.FC<LogVisualAnalyticsDashboardPr
           className={`p-4 rounded-2xl border shadow-xl flex flex-col justify-between transition-all cursor-pointer group ${
             activeLevels.includes('ERROR')
               ? 'bg-red-950/40 border-red-500 ring-1 ring-red-500/50'
-              : 'bg-slate-900 border-slate-800 hover:border-red-500/50 hover:bg-slate-850'
+              : 'bg-card border-border hover:border-red-500/50 hover:bg-slate-850'
           }`}
           title="Click to filter log view to ERROR events only"
         >
-          <div className="flex items-center justify-between text-xs text-slate-400">
+          <div className="flex items-center justify-between text-xs text-muted-foreground">
             <span className="font-semibold uppercase tracking-wider flex items-center gap-1.5 text-red-400">
               <AlertCircle className="w-4 h-4" />
               Errors & Fatal
@@ -468,7 +468,7 @@ export const LogVisualAnalyticsDashboard: React.FC<LogVisualAnalyticsDashboardPr
             <span className="text-3xl font-extrabold text-red-300 tracking-tight">
               {errors.toLocaleString()}
             </span>
-            <p className="text-[11px] text-slate-400 mt-1">
+            <p className="text-[11px] text-muted-foreground mt-1">
               {errors === 0 ? 'No errors recorded' : 'Requires developer investigation'}
             </p>
           </div>
@@ -486,11 +486,11 @@ export const LogVisualAnalyticsDashboard: React.FC<LogVisualAnalyticsDashboardPr
           className={`p-4 rounded-2xl border shadow-xl flex flex-col justify-between transition-all cursor-pointer group ${
             activeLevels.includes('WARN')
               ? 'bg-amber-950/40 border-amber-500 ring-1 ring-amber-500/50'
-              : 'bg-slate-900 border-slate-800 hover:border-amber-500/50 hover:bg-slate-850'
+              : 'bg-card border-border hover:border-amber-500/50 hover:bg-slate-850'
           }`}
           title="Click to filter log view to WARN events only"
         >
-          <div className="flex items-center justify-between text-xs text-slate-400">
+          <div className="flex items-center justify-between text-xs text-muted-foreground">
             <span className="font-semibold uppercase tracking-wider flex items-center gap-1.5 text-amber-400">
               <AlertTriangle className="w-4 h-4" />
               Warnings
@@ -504,7 +504,7 @@ export const LogVisualAnalyticsDashboard: React.FC<LogVisualAnalyticsDashboardPr
             <span className="text-3xl font-extrabold text-amber-300 tracking-tight">
               {warns.toLocaleString()}
             </span>
-            <p className="text-[11px] text-slate-400 mt-1">
+            <p className="text-[11px] text-muted-foreground mt-1">
               Configuration & retry notices
             </p>
           </div>
@@ -522,11 +522,11 @@ export const LogVisualAnalyticsDashboard: React.FC<LogVisualAnalyticsDashboardPr
           className={`p-4 rounded-2xl border shadow-xl flex flex-col justify-between transition-all cursor-pointer group ${
             activeLevels.includes('INFO')
               ? 'bg-sky-950/40 border-sky-500 ring-1 ring-sky-500/50'
-              : 'bg-slate-900 border-slate-800 hover:border-sky-500/50 hover:bg-slate-850'
+              : 'bg-card border-border hover:border-sky-500/50 hover:bg-slate-850'
           }`}
           title="Click to filter log view to INFO events only"
         >
-          <div className="flex items-center justify-between text-xs text-slate-400">
+          <div className="flex items-center justify-between text-xs text-muted-foreground">
             <span className="font-semibold uppercase tracking-wider flex items-center gap-1.5 text-sky-400">
               <Info className="w-4 h-4" />
               Info & Normal Ops
@@ -540,7 +540,7 @@ export const LogVisualAnalyticsDashboard: React.FC<LogVisualAnalyticsDashboardPr
             <span className="text-3xl font-extrabold text-sky-300 tracking-tight">
               {infos.toLocaleString()}
             </span>
-            <p className="text-[11px] text-slate-400 mt-1">
+            <p className="text-[11px] text-muted-foreground mt-1">
               Standard operational telemetry
             </p>
           </div>
@@ -554,21 +554,21 @@ export const LogVisualAnalyticsDashboard: React.FC<LogVisualAnalyticsDashboardPr
 
       {/* 2. Grafana Time-Series Volume & Severity Stacked Histogram */}
       {histogram && histogram.length > 0 && (
-        <div className="p-5 rounded-2xl bg-slate-900 border border-slate-800 shadow-xl relative">
+        <div className="p-5 rounded-2xl bg-card border border-border shadow-xl relative">
           <div className="flex items-center justify-between mb-4 flex-wrap gap-2">
             <div>
               <div className="flex items-center gap-2">
                 <BarChart2 className="w-4 h-4 text-brand-400" />
-                <h3 className="text-sm font-bold text-white tracking-tight">
+                <h3 className="text-sm font-bold text-foreground tracking-tight">
                   Activity Timeline & Severity Distribution
                 </h3>
               </div>
-              <p className="text-xs text-slate-400 mt-0.5">
+              <p className="text-xs text-muted-foreground mt-0.5">
                 Stacked event counts over time. Click any bucket bar to drill down and inspect events within that time range.
               </p>
             </div>
 
-            <div className="flex items-center gap-4 text-xs font-mono text-slate-400">
+            <div className="flex items-center gap-4 text-xs font-mono text-muted-foreground">
               {(filter?.from || filter?.to) && (
                 <button
                   type="button"
@@ -596,7 +596,7 @@ export const LogVisualAnalyticsDashboard: React.FC<LogVisualAnalyticsDashboardPr
           </div>
 
           {/* Histogram Bar Display */}
-          <div className="relative h-28 w-full flex items-end gap-1 pt-3 pb-1 border-b border-slate-800">
+          <div className="relative h-28 w-full flex items-end gap-1 pt-3 pb-1 border-b border-border">
             {histogram.map((bucket, idx) => {
               const bTotal = bucket.total;
               const barHeightPct = bTotal > 0 ? Math.max(8, (bTotal / maxHistogramCount) * 100) : 3;
@@ -655,7 +655,7 @@ export const LogVisualAnalyticsDashboard: React.FC<LogVisualAnalyticsDashboardPr
           </div>
 
           {/* Timeline Axis Labels */}
-          <div className="flex items-center justify-between text-[11px] font-mono text-slate-500 mt-2">
+          <div className="flex items-center justify-between text-[11px] font-mono text-muted-foreground mt-2">
             <span>{formatLogDate(histogram[0].bucketStart)} {new Date(histogram[0].bucketStart).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
             <span className="text-slate-600">{histogram.length} sampling buckets</span>
             <span>{formatLogDate(histogram[histogram.length - 1].bucketEnd)} {new Date(histogram[histogram.length - 1].bucketEnd).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
@@ -664,19 +664,19 @@ export const LogVisualAnalyticsDashboard: React.FC<LogVisualAnalyticsDashboardPr
           {/* Hover Tooltip Popover */}
           {hoveredBucket && (
             <div
-              className="fixed z-40 -translate-x-1/2 -translate-y-full mb-2 p-3 rounded-xl bg-slate-900 border border-slate-700 shadow-2xl text-xs font-mono pointer-events-none w-56 animate-in fade-in zoom-in-95 duration-100"
+              className="fixed z-40 -translate-x-1/2 -translate-y-full mb-2 p-3 rounded-xl bg-card border border-border shadow-2xl text-xs font-mono pointer-events-none w-56 animate-in fade-in zoom-in-95 duration-100"
               style={{
                 left: `${hoveredBucket.x}px`,
                 top: `${hoveredBucket.y - 8}px`,
               }}
             >
-              <div className="font-sans font-bold text-white mb-1.5 border-b border-slate-800 pb-1 flex items-center justify-between">
+              <div className="font-sans font-bold text-foreground mb-1.5 border-b border-border pb-1 flex items-center justify-between">
                 <span>Time Interval</span>
                 <span className="text-brand-400 font-mono font-semibold">
                   {hoveredBucket.bucket.total} events
                 </span>
               </div>
-              <div className="text-[11px] text-slate-400 mb-2">
+              <div className="text-[11px] text-muted-foreground mb-2">
                 {formatBucketRange(hoveredBucket.bucket.bucketStart, hoveredBucket.bucket.bucketEnd)}
               </div>
               <div className="space-y-1 text-[11px]">
@@ -698,14 +698,14 @@ export const LogVisualAnalyticsDashboard: React.FC<LogVisualAnalyticsDashboardPr
                   </span>
                   <span>{hoveredBucket.bucket.info}</span>
                 </div>
-                <div className="flex justify-between items-center text-slate-400">
+                <div className="flex justify-between items-center text-muted-foreground">
                   <span className="flex items-center gap-1.5">
                     <span className="w-2 h-2 rounded-full bg-slate-600" /> Debug/Trace:
                   </span>
                   <span>{hoveredBucket.bucket.debug + hoveredBucket.bucket.trace}</span>
                 </div>
               </div>
-              <div className="mt-2 pt-1 border-t border-slate-800 text-[10px] text-slate-500 text-center font-sans">
+              <div className="mt-2 pt-1 border-t border-border text-[10px] text-muted-foreground text-center font-sans">
                 Click bar to filter to this window
               </div>
             </div>
@@ -716,20 +716,20 @@ export const LogVisualAnalyticsDashboard: React.FC<LogVisualAnalyticsDashboardPr
       {/* 3. Dual Charts Grid: Donut Chart & Subsystem Activity */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Panel 3A: Grafana Donut Chart of Severity */}
-        <div className="p-5 rounded-2xl bg-slate-900 border border-slate-800 shadow-xl flex flex-col justify-between">
+        <div className="p-5 rounded-2xl bg-card border border-border shadow-xl flex flex-col justify-between">
           <div>
             <div className="flex items-center justify-between mb-1">
               <div className="flex items-center gap-2">
                 <PieChart className="w-4 h-4 text-brand-400" />
-                <h3 className="text-sm font-bold text-white tracking-tight">
+                <h3 className="text-sm font-bold text-foreground tracking-tight">
                   Log Severity Composition
                 </h3>
               </div>
-              <span className="text-[11px] text-slate-500 font-mono">
+              <span className="text-[11px] text-muted-foreground font-mono">
                 {total.toLocaleString()} total
               </span>
             </div>
-            <p className="text-xs text-slate-400 mb-4">
+            <p className="text-xs text-muted-foreground mb-4">
               Proportional distribution of event severities. Hover over slices or legend to inspect.
             </p>
           </div>
@@ -773,10 +773,10 @@ export const LogVisualAnalyticsDashboard: React.FC<LogVisualAnalyticsDashboardPr
               <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none text-center">
                 {hoveredDonutSlice ? (
                   <>
-                    <span className="text-xs uppercase tracking-wider font-semibold text-slate-400">
+                    <span className="text-xs uppercase tracking-wider font-semibold text-muted-foreground">
                       {donutSlices.find((s) => s.id === hoveredDonutSlice)?.label}
                     </span>
-                    <span className="text-xl font-bold font-mono text-white">
+                    <span className="text-xl font-bold font-mono text-foreground">
                       {donutSlices.find((s) => s.id === hoveredDonutSlice)?.count.toLocaleString()}
                     </span>
                     <span className="text-[11px] font-mono text-brand-400">
@@ -785,10 +785,10 @@ export const LogVisualAnalyticsDashboard: React.FC<LogVisualAnalyticsDashboardPr
                   </>
                 ) : (
                   <>
-                    <span className="text-[10px] uppercase tracking-wider font-semibold text-slate-500">
+                    <span className="text-[10px] uppercase tracking-wider font-semibold text-muted-foreground">
                       TOTAL
                     </span>
-                    <span className="text-2xl font-bold font-mono text-white">
+                    <span className="text-2xl font-bold font-mono text-foreground">
                       {total.toLocaleString()}
                     </span>
                   </>
@@ -806,8 +806,8 @@ export const LogVisualAnalyticsDashboard: React.FC<LogVisualAnalyticsDashboardPr
                   onMouseLeave={() => setHoveredDonutSlice(null)}
                   className={`p-2 rounded-xl border flex items-center justify-between cursor-pointer transition-all ${
                     hoveredDonutSlice === slice.id || activeLevels.includes(slice.id)
-                      ? 'bg-slate-800/90 border-slate-600'
-                      : 'bg-slate-950/60 border-slate-850 hover:bg-slate-850'
+                      ? 'bg-surface-raised/80 border-border'
+                      : 'bg-surface/60 border-slate-850 hover:bg-slate-850'
                   }`}
                 >
                   <div className="flex items-center gap-2">
@@ -815,13 +815,13 @@ export const LogVisualAnalyticsDashboard: React.FC<LogVisualAnalyticsDashboardPr
                       className="w-3 h-3 rounded-full"
                       style={{ backgroundColor: slice.color }}
                     />
-                    <span className="text-xs font-medium text-slate-200">
+                    <span className="text-xs font-medium text-foreground">
                       {slice.label}
                     </span>
                   </div>
                   <div className="flex items-center gap-2 font-mono text-xs">
-                    <span className="text-slate-400">{slice.count.toLocaleString()}</span>
-                    <span className="text-slate-200 font-bold min-w-[40px] text-right">
+                    <span className="text-muted-foreground">{slice.count.toLocaleString()}</span>
+                    <span className="text-foreground font-bold min-w-[40px] text-right">
                       {slice.pct}%
                     </span>
                   </div>
@@ -832,12 +832,12 @@ export const LogVisualAnalyticsDashboard: React.FC<LogVisualAnalyticsDashboardPr
         </div>
 
         {/* Panel 3B: Subsystem Activity Breakdown */}
-        <div className="p-5 rounded-2xl bg-slate-900 border border-slate-800 shadow-xl flex flex-col justify-between">
+        <div className="p-5 rounded-2xl bg-card border border-border shadow-xl flex flex-col justify-between">
           <div>
             <div className="flex items-center justify-between mb-1">
               <div className="flex items-center gap-2">
                 <Cpu className="w-4 h-4 text-emerald-400" />
-                <h3 className="text-sm font-bold text-white tracking-tight">
+                <h3 className="text-sm font-bold text-foreground tracking-tight">
                   Subsystem Log Chatter Breakdown
                 </h3>
               </div>
@@ -853,12 +853,12 @@ export const LogVisualAnalyticsDashboard: React.FC<LogVisualAnalyticsDashboardPr
                     <span>Back to All Subsystems</span>
                   </button>
                 )}
-                <span className="text-[11px] text-slate-500 font-mono">
+                <span className="text-[11px] text-muted-foreground font-mono">
                   {subsystemDistribution.length} Subsystems
                 </span>
               </div>
             </div>
-            <p className="text-xs text-slate-400 mb-4">
+            <p className="text-xs text-muted-foreground mb-4">
               {selectedSource !== 'all' ? (
                 <span>
                   Currently filtered to <strong className="text-brand-300">{selectedSourceName}</strong>. Click the active subsystem or use Back to return to all.
@@ -871,7 +871,7 @@ export const LogVisualAnalyticsDashboard: React.FC<LogVisualAnalyticsDashboardPr
 
           <div className="space-y-3 my-auto">
             {subsystemDistribution.length === 0 ? (
-              <div className="p-6 text-center text-slate-500 text-xs">
+              <div className="p-6 text-center text-muted-foreground text-xs">
                 No subsystem data loaded.
               </div>
             ) : (
@@ -891,7 +891,7 @@ export const LogVisualAnalyticsDashboard: React.FC<LogVisualAnalyticsDashboardPr
                     <div className="flex items-center justify-between text-xs mb-1.5 font-sans">
                       <div className="flex items-center gap-2 min-w-0">
                         <span className={`font-semibold transition-colors truncate ${
-                          isSelected ? 'text-brand-300 font-bold' : 'text-slate-200 group-hover:text-brand-300'
+                          isSelected ? 'text-brand-300 font-bold' : 'text-foreground group-hover:text-brand-300'
                         }`}>
                           {sub.name}
                         </span>
@@ -906,12 +906,12 @@ export const LogVisualAnalyticsDashboard: React.FC<LogVisualAnalyticsDashboardPr
                           </span>
                         )}
                       </div>
-                      <span className="font-mono text-slate-400 text-[11px] shrink-0">
+                      <span className="font-mono text-muted-foreground text-[11px] shrink-0">
                         {sub.total} events ({sub.percentage.toFixed(1)}%)
                       </span>
                     </div>
 
-                    <div className="w-full h-2 bg-slate-950 rounded-full overflow-hidden border border-slate-800">
+                    <div className="w-full h-2 bg-surface rounded-full overflow-hidden border border-border">
                       <div
                         className={`h-full rounded-full transition-all duration-500 ${
                           sub.errors > 0 ? 'bg-gradient-to-r from-brand-500 to-red-500' : 'bg-brand-500'
@@ -930,11 +930,11 @@ export const LogVisualAnalyticsDashboard: React.FC<LogVisualAnalyticsDashboardPr
       {/* 4. Exceptions Analysis & Top Active Loggers */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Panel 4A: Top Exceptions Breakdown */}
-        <div className="p-5 rounded-2xl bg-slate-900 border border-slate-800 shadow-xl">
+        <div className="p-5 rounded-2xl bg-card border border-border shadow-xl">
           <div className="flex items-center justify-between mb-1">
             <div className="flex items-center gap-2">
               <Flame className="w-4 h-4 text-red-400" />
-              <h3 className="text-sm font-bold text-white tracking-tight">
+              <h3 className="text-sm font-bold text-foreground tracking-tight">
                 Exception & Failure Signatures
               </h3>
             </div>
@@ -955,7 +955,7 @@ export const LogVisualAnalyticsDashboard: React.FC<LogVisualAnalyticsDashboardPr
               </span>
             </div>
           </div>
-          <p className="text-xs text-slate-400 mb-4">
+          <p className="text-xs text-muted-foreground mb-4">
             {filter?.search ? (
               <span>
                 Filtered by signature: <strong className="text-red-300 font-mono">&quot;{filter.search}&quot;</strong>. Click again or use Clear to return.
@@ -966,10 +966,10 @@ export const LogVisualAnalyticsDashboard: React.FC<LogVisualAnalyticsDashboardPr
           </p>
 
           {topExceptions.length === 0 ? (
-            <div className="p-8 text-center rounded-xl bg-slate-950/60 border border-slate-800/60">
+            <div className="p-8 text-center rounded-xl bg-surface/60 border border-border/70">
               <CheckCircle2 className="w-8 h-8 mx-auto text-emerald-400 mb-2" />
-              <p className="text-sm font-semibold text-slate-200">Zero Exceptions Recorded</p>
-              <p className="text-xs text-slate-500 mt-1">
+              <p className="text-sm font-semibold text-foreground">Zero Exceptions Recorded</p>
+              <p className="text-xs text-muted-foreground mt-1">
                 No unhandled runtime errors found in current log query results.
               </p>
             </div>
@@ -984,7 +984,7 @@ export const LogVisualAnalyticsDashboard: React.FC<LogVisualAnalyticsDashboardPr
                     className={`p-3 rounded-xl border transition-all cursor-pointer group flex items-center justify-between gap-3 ${
                       isSelected
                         ? 'bg-red-950/50 border-red-500 ring-1 ring-red-500/50'
-                        : 'bg-slate-950/80 border-red-900/40 hover:border-red-600/80 hover:bg-slate-900'
+                        : 'bg-black/70 border-red-900/40 hover:border-red-600/80 hover:bg-card'
                     }`}
                     title={isSelected ? 'Click to clear search filter' : `Click to filter logs for ${ex.name}`}
                   >
@@ -999,7 +999,7 @@ export const LogVisualAnalyticsDashboard: React.FC<LogVisualAnalyticsDashboardPr
                           </span>
                         )}
                       </div>
-                      <span className="text-[11px] text-slate-500">
+                      <span className="text-[11px] text-muted-foreground">
                         {isSelected ? 'Click to clear filter' : 'Click to search for all occurrences'}
                       </span>
                     </div>
@@ -1008,7 +1008,7 @@ export const LogVisualAnalyticsDashboard: React.FC<LogVisualAnalyticsDashboardPr
                       <span className="px-2.5 py-1 rounded-lg bg-red-950/80 text-red-300 border border-red-800 text-xs font-mono font-bold">
                         {ex.count} {ex.count === 1 ? 'occurrence' : 'occurrences'}
                       </span>
-                      <ArrowUpRight className="w-4 h-4 text-slate-500 group-hover:text-red-300 transition-colors" />
+                      <ArrowUpRight className="w-4 h-4 text-muted-foreground group-hover:text-red-300 transition-colors" />
                     </div>
                   </div>
                 );
@@ -1018,11 +1018,11 @@ export const LogVisualAnalyticsDashboard: React.FC<LogVisualAnalyticsDashboardPr
         </div>
 
         {/* Panel 4B: Top Active Services & Loggers */}
-        <div className="p-5 rounded-2xl bg-slate-900 border border-slate-800 shadow-xl">
+        <div className="p-5 rounded-2xl bg-card border border-border shadow-xl">
           <div className="flex items-center justify-between mb-1">
             <div className="flex items-center gap-2">
               <Terminal className="w-4 h-4 text-sky-400" />
-              <h3 className="text-sm font-bold text-white tracking-tight">
+              <h3 className="text-sm font-bold text-foreground tracking-tight">
                 Top Active Loggers & Services
               </h3>
             </div>
@@ -1038,12 +1038,12 @@ export const LogVisualAnalyticsDashboard: React.FC<LogVisualAnalyticsDashboardPr
                   <span>Back to All Loggers</span>
                 </button>
               )}
-              <span className="text-[11px] text-slate-500 font-mono">
+              <span className="text-[11px] text-muted-foreground font-mono">
                 Top 6 Services
               </span>
             </div>
           </div>
-          <p className="text-xs text-slate-400 mb-4">
+          <p className="text-xs text-muted-foreground mb-4">
             {filter?.logger ? (
               <span>
                 Filtered to logger: <strong className="text-sky-300 font-mono">{filter.logger.split('.').pop() || filter.logger}</strong>. Click again or use Back to return.
@@ -1054,7 +1054,7 @@ export const LogVisualAnalyticsDashboard: React.FC<LogVisualAnalyticsDashboardPr
           </p>
 
           {topLoggers.length === 0 ? (
-            <div className="p-8 text-center text-slate-500 text-xs">
+            <div className="p-8 text-center text-muted-foreground text-xs">
               No logger statistics available.
             </div>
           ) : (
@@ -1068,14 +1068,14 @@ export const LogVisualAnalyticsDashboard: React.FC<LogVisualAnalyticsDashboardPr
                     className={`p-3 rounded-xl border transition-all cursor-pointer group flex items-center justify-between gap-3 ${
                       isSelected
                         ? 'bg-sky-950/40 border-sky-500 ring-1 ring-sky-500/40'
-                        : 'bg-slate-950/80 border-slate-800 hover:border-sky-500/50 hover:bg-slate-900'
+                        : 'bg-black/70 border-border hover:border-sky-500/50 hover:bg-card'
                     }`}
                     title={isSelected ? 'Click to remove logger filter' : `Click to filter logs by ${lg.logger}`}
                   >
                     <div className="min-w-0">
                       <div className="flex items-center gap-2">
                         <span className={`font-mono text-xs font-semibold truncate block ${
-                          isSelected ? 'text-sky-300 font-bold' : 'text-slate-200 group-hover:text-sky-300'
+                          isSelected ? 'text-sky-300 font-bold' : 'text-foreground group-hover:text-sky-300'
                         }`} title={lg.logger}>
                           {lg.shortName}
                         </span>
@@ -1085,7 +1085,7 @@ export const LogVisualAnalyticsDashboard: React.FC<LogVisualAnalyticsDashboardPr
                           </span>
                         )}
                       </div>
-                      <span className="text-[10px] text-slate-500 truncate block font-mono">
+                      <span className="text-[10px] text-muted-foreground truncate block font-mono">
                         {lg.logger}
                       </span>
                     </div>
@@ -1096,7 +1096,7 @@ export const LogVisualAnalyticsDashboard: React.FC<LogVisualAnalyticsDashboardPr
                           {lg.errors} err
                         </span>
                       )}
-                      <span className="px-2 py-0.5 rounded bg-slate-800 text-slate-300 font-mono text-xs font-medium">
+                      <span className="px-2 py-0.5 rounded bg-surface-raised text-foreground/85 font-mono text-xs font-medium">
                         {lg.total} logs
                       </span>
                     </div>
