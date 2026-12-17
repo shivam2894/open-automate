@@ -80,6 +80,21 @@ export const ExecutionTargetSelector: React.FC<ExecutionTargetSelectorProps> = (
     agents.find((a) => a.workerId === targetWorkerId) ||
     (eligibleAgents.length > 0 ? eligibleAgents[0] : undefined);
 
+  useEffect(() => {
+    if (executionTarget !== 'PERSONAL_AGENT' || loading || agents.length === 0) {
+      return;
+    }
+    const matchesExisting = Boolean(targetWorkerId && agents.some((a) => a.workerId === targetWorkerId));
+    if (!matchesExisting && eligibleAgents.length > 0 && eligibleAgents[0].workerId !== targetWorkerId) {
+      onChange({
+        executionTarget: 'PERSONAL_AGENT',
+        distributed: true,
+        targetWorkerId: eligibleAgents[0].workerId,
+        headless: headless ?? false,
+      });
+    }
+  }, [executionTarget, loading, agents, targetWorkerId, eligibleAgents, headless, onChange]);
+
   const selectedAgentBrowserMismatch =
     executionTarget === 'PERSONAL_AGENT' &&
     selectedAgent &&

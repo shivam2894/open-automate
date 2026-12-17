@@ -65,7 +65,11 @@ public class StaleExecutionAssignmentSweeperTask {
                 UPDATE public.execution_workers
                 SET status = 'OFFLINE'
                 WHERE status IN ('ONLINE', 'BUSY')
-                  AND last_heartbeat_at < clock_timestamp() - INTERVAL '30 seconds'
+                  AND (
+                    (worker_scope = 'PERSONAL_AGENT' AND last_heartbeat_at < clock_timestamp() - INTERVAL '45 seconds')
+                    OR
+                    ((worker_scope IS NULL OR worker_scope <> 'PERSONAL_AGENT') AND last_heartbeat_at < clock_timestamp() - INTERVAL '30 seconds')
+                  )
             """);
             if (markedOffline > 0) {
                 log.warn("Marked {} stale worker(s) as OFFLINE due to missed heartbeats (> 30s)", markedOffline);

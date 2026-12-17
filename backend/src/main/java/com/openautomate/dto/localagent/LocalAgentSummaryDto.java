@@ -13,6 +13,7 @@ public class LocalAgentSummaryDto {
     private List<LocalAgentRegisterRequest.BrowserCapabilityDto> browserCapabilities;
     private String lastHeartbeatAt;
     private String pairedAt;
+    private String serverTime;
 
     public String getWorkerId() { return workerId; }
     public void setWorkerId(String workerId) { this.workerId = workerId; }
@@ -32,4 +33,6 @@ public class LocalAgentSummaryDto {
     public void setLastHeartbeatAt(String lastHeartbeatAt) { this.lastHeartbeatAt = lastHeartbeatAt; }
     public String getPairedAt() { return pairedAt; }
     public void setPairedAt(String pairedAt) { this.pairedAt = pairedAt; }
+    public String getServerTime() { return serverTime; }
+    public void setServerTime(String serverTime) { this.serverTime = serverTime; }
 }

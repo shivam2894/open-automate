@@ -677,6 +677,7 @@ export interface LocalAgentSummary {
   browserCapabilities?: LocalAgentBrowserCapability[];
   lastHeartbeatAt?: string;
   pairedAt?: string;
+  serverTime?: string;
 }
 
 export interface PairingTokenResponse {

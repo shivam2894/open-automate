@@ -383,6 +383,7 @@ public class LocalAgentAuthService {
             dto.setWorkerId(cred.getWorkerId());
             dto.setDisplayName(cred.getDisplayName());
             dto.setPairedAt(cred.getCreatedAt() != null ? cred.getCreatedAt().toString() : null);
+            dto.setServerTime(Instant.now().toString());
             if (latest != null) {
                 dto.setStatus(latest.getStatus() != null ? latest.getStatus().name() : "OFFLINE");
                 dto.setOs(latest.getOs());

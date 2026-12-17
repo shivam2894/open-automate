@@ -72,7 +72,9 @@ export function isLocalAgentOnline(agent: LocalAgentSummary, nowMs = Date.now())
   if (Number.isNaN(hbMs)) {
     return false;
   }
-  return nowMs - hbMs <= 35_000;
+  const serverMs = agent.serverTime ? Date.parse(agent.serverTime) : Number.NaN;
+  const referenceNowMs = !Number.isNaN(serverMs) ? serverMs : nowMs;
+  return referenceNowMs - hbMs <= 45_000;
 }
 
 export function getLocalAgentFriendlyStatus(agent: LocalAgentSummary, nowMs = Date.now()): {
