@@ -145,11 +145,21 @@ export const ObjectDetailModal: React.FC<ObjectDetailModalProps> = ({
           <div className="grid grid-cols-2 gap-4 pt-3 border-t border-slate-700/80 text-[11px] text-slate-400">
             <div className="flex items-center gap-2">
               <Calendar className="w-3.5 h-3.5 text-slate-500" />
-              <span>Created: {new Date(object.createdAt).toLocaleString()}</span>
+              <span>
+                Created:{' '}
+                {object.createdAt && !Number.isNaN(new Date(object.createdAt).getTime())
+                  ? new Date(object.createdAt).toLocaleString()
+                  : '—'}
+              </span>
             </div>
             <div className="flex items-center gap-2">
               <Calendar className="w-3.5 h-3.5 text-slate-500" />
-              <span>Updated: {new Date(object.updatedAt).toLocaleString()}</span>
+              <span>
+                Updated:{' '}
+                {object.updatedAt && !Number.isNaN(new Date(object.updatedAt).getTime())
+                  ? new Date(object.updatedAt).toLocaleString()
+                  : '—'}
+              </span>
             </div>
           </div>
         </div>

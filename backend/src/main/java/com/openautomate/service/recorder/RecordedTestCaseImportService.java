@@ -786,6 +786,9 @@ public class RecordedTestCaseImportService {
             }
         }
         candidate.setLocators(locators);
+        String nowIso = java.time.format.DateTimeFormatter.ISO_INSTANT.format(java.time.Instant.now());
+        candidate.setCreatedAt(nowIso);
+        candidate.setUpdatedAt(nowIso);
         return candidate;
     }
 
