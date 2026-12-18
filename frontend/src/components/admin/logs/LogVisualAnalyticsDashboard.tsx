@@ -984,7 +984,7 @@ export const LogVisualAnalyticsDashboard: React.FC<LogVisualAnalyticsDashboardPr
                     className={`p-3 rounded-xl border transition-all cursor-pointer group flex items-center justify-between gap-3 ${
                       isSelected
                         ? 'bg-red-950/50 border-red-500 ring-1 ring-red-500/50'
-                        : 'bg-black/70 border-red-900/40 hover:border-red-600/80 hover:bg-card'
+                        : 'bg-surface/80 border-red-900/40 hover:border-red-600/80 hover:bg-card'
                     }`}
                     title={isSelected ? 'Click to clear search filter' : `Click to filter logs for ${ex.name}`}
                   >
@@ -1068,7 +1068,7 @@ export const LogVisualAnalyticsDashboard: React.FC<LogVisualAnalyticsDashboardPr
                     className={`p-3 rounded-xl border transition-all cursor-pointer group flex items-center justify-between gap-3 ${
                       isSelected
                         ? 'bg-sky-950/40 border-sky-500 ring-1 ring-sky-500/40'
-                        : 'bg-black/70 border-border hover:border-sky-500/50 hover:bg-card'
+                        : 'bg-surface/80 border-border hover:border-sky-500/50 hover:bg-card'
                     }`}
                     title={isSelected ? 'Click to remove logger filter' : `Click to filter logs by ${lg.logger}`}
                   >

@@ -124,7 +124,7 @@ export const DatabaseFlowExplorer: React.FC<DatabaseFlowExplorerProps> = ({
                     key={seqId}
                     type="button"
                     onClick={() => onOpenSequence(seqId)}
-                    className="inline-flex items-center gap-1 rounded-md border border-sky-500/40 bg-sky-500/10 px-2 py-1 text-[11px] text-sky-300 hover:bg-sky-500/20 cursor-pointer"
+                    className="inline-flex items-center gap-1 rounded-md border border-sky-500/40 bg-sky-500/10 px-2 py-1 text-[11px] text-sky-700 dark:text-sky-300 hover:bg-sky-500/20 cursor-pointer"
                   >
                     <GitBranch className="w-3 h-3" aria-hidden="true" />
                     Sequence: {seqId.replace('seq-', '')}
@@ -144,7 +144,7 @@ export const DatabaseFlowExplorer: React.FC<DatabaseFlowExplorerProps> = ({
                 <div className="text-[10px] font-semibold uppercase text-muted-foreground">
                   Flyway Migration
                 </div>
-                <div className="font-mono text-[11px] text-amber-300 mt-0.5 break-all">
+                <div className="font-mono text-[11px] text-amber-700 dark:text-amber-300 mt-0.5 break-all">
                   {activeWorkflow.migrationFile}
                 </div>
               </div>
@@ -182,8 +182,8 @@ export const DatabaseFlowExplorer: React.FC<DatabaseFlowExplorerProps> = ({
                       <tbody>
                         {b.tables.map((t, idx) => (
                           <tr key={`${t.table}-${idx}`} className="border-b border-border/40">
-                            <td className="py-1.5 pr-3 font-mono text-amber-300">{t.table}</td>
-                            <td className="py-1.5 pr-3 font-mono text-sky-300">{t.operation}</td>
+                            <td className="py-1.5 pr-3 font-mono text-amber-700 dark:text-amber-300">{t.table}</td>
+                            <td className="py-1.5 pr-3 font-mono text-sky-700 dark:text-sky-300">{t.operation}</td>
                             <td className="py-1.5 pr-3 text-foreground/85">{t.lockingStrategy}</td>
                             <td className="py-1.5 text-foreground/85">{t.purpose}</td>
                           </tr>

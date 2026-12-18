@@ -87,7 +87,7 @@ export const StepExecutionPipelineExplorer: React.FC<StepExecutionPipelineExplor
                 <div className="flex items-center justify-between text-[11px] font-mono">
                   <span className="text-primary font-semibold">Stage {st.stepNumber}</span>
                   {st.phaseEnum && (
-                    <span className="rounded bg-background/80 border border-border/60 px-1.5 py-0.5 text-[10px] text-amber-300">
+                    <span className="rounded bg-background/80 border border-border/60 px-1.5 py-0.5 text-[10px] text-amber-700 dark:text-amber-300">
                       {st.phaseEnum}
                     </span>
                   )}
@@ -124,7 +124,7 @@ export const StepExecutionPipelineExplorer: React.FC<StepExecutionPipelineExplor
                 <div className="text-[10px] font-semibold uppercase text-muted-foreground">
                   Sample Input (Illustrative)
                 </div>
-                <code className="text-[11px] font-mono text-sky-300 block mt-1 break-all">
+                <code className="text-[11px] font-mono text-sky-700 dark:text-sky-300 block mt-1 break-all">
                   {stage.inputSample}
                 </code>
               </div>
@@ -132,7 +132,7 @@ export const StepExecutionPipelineExplorer: React.FC<StepExecutionPipelineExplor
                 <div className="text-[10px] font-semibold uppercase text-muted-foreground">
                   Sample Output (Illustrative)
                 </div>
-                <code className="text-[11px] font-mono text-emerald-300 block mt-1 break-all">
+                <code className="text-[11px] font-mono text-emerald-700 dark:text-emerald-300 block mt-1 break-all">
                   {stage.outputSample}
                 </code>
               </div>
@@ -142,7 +142,7 @@ export const StepExecutionPipelineExplorer: React.FC<StepExecutionPipelineExplor
               <div className="text-[11px] font-semibold uppercase text-muted-foreground mb-1">
                 Failure Conditions
               </div>
-              <ul className="list-disc list-inside text-xs text-amber-200 space-y-0.5">
+              <ul className="list-disc list-inside text-xs text-amber-800 dark:text-amber-200 space-y-0.5">
                 {stage.failureConditions.map((fc) => (
                   <li key={fc}>{fc}</li>
                 ))}
@@ -164,7 +164,7 @@ export const StepExecutionPipelineExplorer: React.FC<StepExecutionPipelineExplor
                 <ul className="space-y-1 text-[11px]">
                   {stage.testRefs.map((t) => (
                     <li key={t.path} className="rounded border border-border/60 bg-background/60 p-2">
-                      <div className="font-mono text-emerald-300">{t.suiteName}</div>
+                      <div className="font-mono text-emerald-700 dark:text-emerald-300">{t.suiteName}</div>
                       <div className="text-muted-foreground">{t.path}</div>
                     </li>
                   ))}

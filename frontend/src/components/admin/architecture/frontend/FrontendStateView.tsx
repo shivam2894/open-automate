@@ -26,7 +26,7 @@ export const FrontendStateView: React.FC<{ onOpenStage?: FrontendOpenStageFn }> 
           OpenAutomate intentionally avoids global external store libraries. Instead, state lives at the
           narrowest scope that matches its lifetime: React Context for session/shell presence, domain hooks for
           streaming and Chrome extension IPC, URL query params for shareable navigation, Web Storage for user
-          preferences, and local <code className="font-mono text-cyan-300">useState</code> for page data.
+          preferences, and local <code className="font-mono text-cyan-700 dark:text-cyan-300">useState</code> for page data.
         </p>
       </div>
 
@@ -47,7 +47,7 @@ export const FrontendStateView: React.FC<{ onOpenStage?: FrontendOpenStageFn }> 
           <div key={st.id} className="rounded-xl border border-border/80 bg-card p-4 space-y-2.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <span className="rounded-full border border-border px-2 py-0.5 font-mono text-[10px] text-cyan-300">
+                <span className="rounded-full border border-border px-2 py-0.5 font-mono text-[10px] text-cyan-700 dark:text-cyan-300">
                   {st.category}
                 </span>
                 <h4 className="text-sm font-semibold text-foreground mt-1">{st.title}</h4>
@@ -58,7 +58,7 @@ export const FrontendStateView: React.FC<{ onOpenStage?: FrontendOpenStageFn }> 
             <div className="text-[11px] space-y-1 rounded-lg border border-border/70 bg-[var(--surface-card-muted)] p-2.5">
               <div>
                 <strong className="text-foreground">Owner:</strong>{' '}
-                <span className="font-mono text-cyan-200">{st.owningSymbol}</span>
+                <span className="font-mono text-cyan-800 dark:text-cyan-200">{st.owningSymbol}</span>
               </div>
               <div>
                 <strong className="text-foreground">Consumers:</strong>{' '}
@@ -71,7 +71,7 @@ export const FrontendStateView: React.FC<{ onOpenStage?: FrontendOpenStageFn }> 
               {st.storageKeys && st.storageKeys.length > 0 ? (
                 <div>
                   <strong className="text-foreground">Keys:</strong>{' '}
-                  <span className="font-mono text-amber-200">{st.storageKeys.join(', ')}</span>
+                  <span className="font-mono text-amber-800 dark:text-amber-200">{st.storageKeys.join(', ')}</span>
                 </div>
               ) : null}
             </div>

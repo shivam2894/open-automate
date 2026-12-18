@@ -59,7 +59,7 @@ const SEVERITIES: readonly ('ALL' | DiagnosticSeverity)[] = ['ALL', 'CRITICAL', 
 const EVIDENCE_BADGE: Record<DiagnosticEvidenceKind, { label: string; cls: string }> = {
   'verified-source': {
     label: 'Verified Source',
-    cls: 'border-emerald-500/40 bg-emerald-500/15 text-emerald-300',
+    cls: 'border-emerald-500/40 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300',
   },
   'documented-architecture': {
     label: 'Documented Architecture',
@@ -67,14 +67,14 @@ const EVIDENCE_BADGE: Record<DiagnosticEvidenceKind, { label: string; cls: strin
   },
   'inferred-conceptual': {
     label: 'Inferred / Conceptual',
-    cls: 'border-amber-500/40 bg-amber-500/15 text-amber-300',
+    cls: 'border-amber-500/40 bg-amber-500/15 text-amber-700 dark:text-amber-300',
   },
 };
 
 const SEVERITY_BADGE: Record<DiagnosticSeverity, string> = {
-  CRITICAL: 'border-rose-500/40 bg-rose-500/15 text-rose-300',
-  HIGH: 'border-amber-500/40 bg-amber-500/15 text-amber-300',
-  MEDIUM: 'border-sky-500/40 bg-sky-500/15 text-sky-300',
+  CRITICAL: 'border-rose-500/40 bg-rose-500/15 text-rose-700 dark:text-rose-300',
+  HIGH: 'border-amber-500/40 bg-amber-500/15 text-amber-700 dark:text-amber-300',
+  MEDIUM: 'border-sky-500/40 bg-sky-500/15 text-sky-700 dark:text-sky-300',
 };
 
 export interface TroubleshootingSectionProps {
@@ -318,7 +318,7 @@ export const TroubleshootingSection: React.FC<TroubleshootingSectionProps> = ({
         </div>
 
         {(invalidScenarioRequested || invalidNodeRequested) && (
-          <div className="rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-[11px] text-amber-200 flex items-center gap-2">
+          <div className="rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-[11px] text-amber-800 dark:text-amber-200 flex items-center gap-2">
             <AlertTriangle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
             <span>
               Requested URL parameter was not found in the catalog; showing safe fallback{' '}
@@ -555,7 +555,7 @@ export const TroubleshootingSection: React.FC<TroubleshootingSectionProps> = ({
                 <div className="text-[11px] font-semibold text-foreground">DB &amp; Queue Records</div>
                 <div className="flex flex-wrap gap-1">
                   {currentNode.relevantDbRecords.map((db) => (
-                    <code key={db} className="rounded border border-border bg-background px-1.5 py-0.5 text-[10px] text-emerald-300">
+                    <code key={db} className="rounded border border-border bg-background px-1.5 py-0.5 text-[10px] text-emerald-700 dark:text-emerald-300">
                       {db}
                     </code>
                   ))}
@@ -608,7 +608,7 @@ export const TroubleshootingSection: React.FC<TroubleshootingSectionProps> = ({
 
               {currentNode.expectedObservation && (
                 <div className="rounded-lg border border-border/80 bg-background/70 px-3 py-2 text-xs text-foreground">
-                  <strong className="text-emerald-300">Expected observation:</strong> {currentNode.expectedObservation}
+                  <strong className="text-emerald-700 dark:text-emerald-300">Expected observation:</strong> {currentNode.expectedObservation}
                 </div>
               )}
 
@@ -640,7 +640,7 @@ export const TroubleshootingSection: React.FC<TroubleshootingSectionProps> = ({
               className="rounded-xl border border-emerald-500/40 bg-card p-5 space-y-4"
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="inline-flex items-center gap-1.5 font-mono text-[11px] text-emerald-300 uppercase">
+                <span className="inline-flex items-center gap-1.5 font-mono text-[11px] text-emerald-700 dark:text-emerald-300 uppercase">
                   <CheckCircle2 className="w-4 h-4" aria-hidden="true" />
                   <span>Diagnostic Outcome · {currentNode.title}</span>
                 </span>
@@ -683,7 +683,7 @@ export const TroubleshootingSection: React.FC<TroubleshootingSectionProps> = ({
               </div>
 
               <div className="rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-3 space-y-1.5">
-                <div className="text-xs font-semibold text-emerald-300">Recovery Verification</div>
+                <div className="text-xs font-semibold text-emerald-700 dark:text-emerald-300">Recovery Verification</div>
                 <ul className="list-disc pl-4 space-y-1 text-xs text-foreground">
                   {currentNode.outcome.recoveryVerification.map((v) => (
                     <li key={v}>{v}</li>
@@ -777,7 +777,7 @@ export const TroubleshootingSection: React.FC<TroubleshootingSectionProps> = ({
                   {currentNode.safeDiagnosticCommands.map((cmd) => (
                     <pre
                       key={cmd}
-                      className="rounded-lg border border-border bg-background/90 p-2 text-[10px] font-mono text-emerald-300 overflow-x-auto"
+                      className="rounded-lg border border-border bg-background/90 p-2 text-[10px] font-mono text-emerald-700 dark:text-emerald-300 overflow-x-auto"
                     >
                       {cmd}
                     </pre>
@@ -798,11 +798,11 @@ export const TroubleshootingSection: React.FC<TroubleshootingSectionProps> = ({
 
             {activeScenario.limitations.length > 0 && (
               <div className="rounded-lg border border-amber-500/30 bg-amber-500/5 p-2.5 space-y-1">
-                <div className="inline-flex items-center gap-1 text-[11px] font-semibold text-amber-300">
+                <div className="inline-flex items-center gap-1 text-[11px] font-semibold text-amber-700 dark:text-amber-300">
                   <AlertOctagon className="w-3 h-3" aria-hidden="true" />
                   <span>Scope &amp; Limitations</span>
                 </div>
-                <ul className="list-disc pl-4 text-[11px] text-amber-200/90 space-y-0.5">
+                <ul className="list-disc pl-4 text-[11px] text-amber-800 dark:text-amber-200/90 space-y-0.5">
                   {activeScenario.limitations.map((lim) => (
                     <li key={lim}>{lim}</li>
                   ))}
@@ -840,7 +840,7 @@ export const TroubleshootingSection: React.FC<TroubleshootingSectionProps> = ({
                   onClick={() => onOpenStage?.('deployment', 'troubleshooting', id)}
                   className="inline-flex items-center gap-1 rounded-md border border-border bg-surface px-2 py-0.5 font-mono text-foreground hover:border-amber-400 cursor-pointer"
                 >
-                  <ShieldAlert className="w-3 h-3 text-amber-300" aria-hidden="true" />
+                  <ShieldAlert className="w-3 h-3 text-amber-700 dark:text-amber-300" aria-hidden="true" />
                   <span>Stage 10: {stage10Map.get(id) ?? id}</span>
                 </button>
               ))}

@@ -309,7 +309,7 @@ export const ApiExplorerSection: React.FC<ApiExplorerSectionProps> = ({
         <div
           role="status"
           aria-live="polite"
-          className="rounded-lg border border-amber-500/35 bg-amber-500/10 px-3 py-2 text-xs text-amber-200 flex items-center gap-2"
+          className="rounded-lg border border-amber-500/35 bg-amber-500/10 px-3 py-2 text-xs text-amber-800 dark:text-amber-200 flex items-center gap-2"
         >
           <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden="true" />
           <span>

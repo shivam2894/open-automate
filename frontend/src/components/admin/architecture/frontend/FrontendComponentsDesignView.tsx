@@ -37,7 +37,7 @@ export const FrontendComponentsDesignView: React.FC = () => {
                 {item.keySymbols.map((sym) => (
                   <span
                     key={sym}
-                    className="rounded-md border border-border/70 bg-[var(--surface-card-muted)] px-2 py-0.5 font-mono text-[10px] text-cyan-200"
+                    className="rounded-md border border-border/70 bg-[var(--surface-card-muted)] px-2 py-0.5 font-mono text-[10px] text-cyan-800 dark:text-cyan-200"
                   >
                     {sym}
                   </span>
@@ -60,7 +60,7 @@ export const FrontendComponentsDesignView: React.FC = () => {
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <h4 className="text-xs font-semibold text-foreground">{fp.patternName}</h4>
-                  <p className="font-mono text-[11px] text-cyan-300">{fp.representativeComponent}</p>
+                  <p className="font-mono text-[11px] text-cyan-700 dark:text-cyan-300">{fp.representativeComponent}</p>
                 </div>
                 <EvidenceBadge status={fp.evidenceStatus} />
               </div>

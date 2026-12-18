@@ -46,13 +46,13 @@ export const DeploymentOverview: React.FC<DeploymentOverviewProps> = ({
     { label: 'Docker Networks', value: counts.networks, sub: 'networks' as const, Icon: Network, tone: 'text-emerald-400' },
     { label: 'Persistent Volumes', value: counts.namedVolumes, sub: 'storage' as const, Icon: HardDrive, tone: 'text-cyan' },
     { label: 'Open Findings', value: counts.findings, sub: 'troubleshooting' as const, Icon: AlertTriangle, tone: 'text-amber-400' },
-    { label: 'Env Profiles / Host', value: `${counts.environments} / ${counts.hostPrerequisites}`, sub: 'environments' as const, Icon: Container, tone: 'text-violet-300' },
+    { label: 'Env Profiles / Host', value: `${counts.environments} / ${counts.hostPrerequisites}`, sub: 'environments' as const, Icon: Container, tone: 'text-violet-700 dark:text-violet-300' },
   ];
 
   return (
     <div className="space-y-6">
       <div className="rounded-xl border border-amber-500/35 bg-amber-500/[0.06] px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs">
-        <div className="flex items-center gap-2 text-amber-200">
+        <div className="flex items-center gap-2 text-amber-800 dark:text-amber-200">
           <Info className="w-4 h-4 text-amber-400 shrink-0" aria-hidden="true" />
           <span>
             <strong>Documented Architecture Baseline:</strong> Inventory counts and topology reflect
@@ -71,7 +71,7 @@ export const DeploymentOverview: React.FC<DeploymentOverviewProps> = ({
           <button
             type="button"
             onClick={() => onOpenStage?.('observability', 'overview')}
-            className="inline-flex items-center gap-1 rounded-lg border border-border/80 bg-surface px-2.5 py-1 text-[11px] text-emerald-300 hover:border-emerald-400/60 cursor-pointer"
+            className="inline-flex items-center gap-1 rounded-lg border border-border/80 bg-surface px-2.5 py-1 text-[11px] text-emerald-700 dark:text-emerald-300 hover:border-emerald-400/60 cursor-pointer"
           >
             <Activity className="w-3 h-3" aria-hidden="true" />
             <span>Stage 9 Observability</span>
@@ -137,8 +137,8 @@ export const DeploymentOverview: React.FC<DeploymentOverviewProps> = ({
                 onClick={() => onNavigateSubSection('networks', net.id)}
                 className={`rounded-lg border px-2.5 py-1 text-xs font-mono transition-colors cursor-pointer ${
                   net.internal
-                    ? 'border-emerald-500/35 bg-emerald-500/10 text-emerald-300 hover:border-emerald-400'
-                    : 'border-amber-500/40 bg-amber-500/10 text-amber-300 hover:border-amber-400'
+                    ? 'border-emerald-500/35 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 hover:border-emerald-400'
+                    : 'border-amber-500/40 bg-amber-500/10 text-amber-700 dark:text-amber-300 hover:border-amber-400'
                 }`}
               >
                 {net.name}
@@ -232,10 +232,10 @@ export const DeploymentOverview: React.FC<DeploymentOverviewProps> = ({
                 <span
                   className={`shrink-0 rounded px-1.5 py-0.5 text-[10px] font-mono font-semibold ${
                     f.severity === 'HIGH'
-                      ? 'bg-rose-500/20 text-rose-300 border border-rose-500/40'
+                      ? 'bg-rose-500/20 text-rose-700 dark:text-rose-300 border border-rose-500/40'
                       : f.severity === 'MEDIUM'
-                      ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40'
-                      : 'bg-slate-500/20 text-slate-300 border border-slate-500/40'
+                      ? 'bg-amber-500/20 text-amber-700 dark:text-amber-300 border border-amber-500/40'
+                      : 'bg-slate-500/20 text-foreground/85 border border-slate-500/40'
                   }`}
                 >
                   {f.severity}

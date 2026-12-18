@@ -38,7 +38,7 @@ export const HttpTrafficTab: React.FC<HttpTrafficTabProps> = ({ telemetry }) => 
       case 'DELETE':
         return 'bg-rose-500/10 text-rose-400 border-rose-500/30';
       default:
-        return 'bg-slate-800 text-slate-300 border-slate-700';
+        return 'bg-surface-raised text-foreground/85 border-border';
     }
   };
 
@@ -47,81 +47,81 @@ export const HttpTrafficTab: React.FC<HttpTrafficTabProps> = ({ telemetry }) => 
       {/* Top HTTP KPI Ribbon */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
         {/* Total Requests */}
-        <div className="bg-slate-900/60 backdrop-blur-md border border-slate-800/80 hover:border-sky-500/30 rounded-2xl p-4 space-y-2 transition-all duration-300">
-          <div className="flex items-center gap-2 text-slate-400 text-xs">
+        <div className="bg-card/85 backdrop-blur-md border border-border/70 hover:border-sky-500/30 rounded-2xl p-4 space-y-2 transition-all duration-300">
+          <div className="flex items-center gap-2 text-muted-foreground text-xs">
             <Globe className="w-3.5 h-3.5 text-sky-400" />
             <span>Total Requests</span>
           </div>
-          <div className="text-xl font-bold text-slate-100 font-mono">
+          <div className="text-xl font-bold text-foreground font-mono">
             {total.toLocaleString()}
           </div>
-          <div className="text-[11px] text-slate-500">Since application startup</div>
+          <div className="text-[11px] text-muted-foreground">Since application startup</div>
         </div>
 
         {/* QPS Throughput */}
-        <div className="bg-slate-900/60 backdrop-blur-md border border-slate-800/80 hover:border-emerald-500/30 rounded-2xl p-4 space-y-2 transition-all duration-300">
-          <div className="flex items-center gap-2 text-slate-400 text-xs">
+        <div className="bg-card/85 backdrop-blur-md border border-border/70 hover:border-emerald-500/30 rounded-2xl p-4 space-y-2 transition-all duration-300">
+          <div className="flex items-center gap-2 text-muted-foreground text-xs">
             <Zap className="w-3.5 h-3.5 text-emerald-400" />
             <span>Throughput (QPS)</span>
           </div>
           <div className="text-xl font-bold text-emerald-400 font-mono">
-            {http?.qps?.toFixed(2) || '0.00'} <span className="text-xs font-normal text-slate-400">req/s</span>
+            {http?.qps?.toFixed(2) || '0.00'} <span className="text-xs font-normal text-muted-foreground">req/s</span>
           </div>
-          <div className="text-[11px] text-slate-500">Estimated throughput rate</div>
+          <div className="text-[11px] text-muted-foreground">Estimated throughput rate</div>
         </div>
 
         {/* Avg Latency */}
-        <div className="bg-slate-900/60 backdrop-blur-md border border-slate-800/80 hover:border-purple-500/30 rounded-2xl p-4 space-y-2 transition-all duration-300">
-          <div className="flex items-center gap-2 text-slate-400 text-xs">
+        <div className="bg-card/85 backdrop-blur-md border border-border/70 hover:border-purple-500/30 rounded-2xl p-4 space-y-2 transition-all duration-300">
+          <div className="flex items-center gap-2 text-muted-foreground text-xs">
             <Clock className="w-3.5 h-3.5 text-purple-400" />
             <span>Avg Response Time</span>
           </div>
           <div className="text-xl font-bold text-purple-400 font-mono">
-            {http?.avgLatencyMs?.toFixed(1) || '0.0'} <span className="text-xs font-normal text-slate-400">ms</span>
+            {http?.avgLatencyMs?.toFixed(1) || '0.0'} <span className="text-xs font-normal text-muted-foreground">ms</span>
           </div>
-          <div className="text-[11px] text-slate-500">Mean request execution</div>
+          <div className="text-[11px] text-muted-foreground">Mean request execution</div>
         </div>
 
         {/* P95 Latency */}
-        <div className="bg-slate-900/60 backdrop-blur-md border border-slate-800/80 hover:border-indigo-500/30 rounded-2xl p-4 space-y-2 transition-all duration-300">
-          <div className="flex items-center gap-2 text-slate-400 text-xs">
+        <div className="bg-card/85 backdrop-blur-md border border-border/70 hover:border-indigo-500/30 rounded-2xl p-4 space-y-2 transition-all duration-300">
+          <div className="flex items-center gap-2 text-muted-foreground text-xs">
             <Clock className="w-3.5 h-3.5 text-indigo-400" />
             <span>P95 Latency</span>
           </div>
           <div className="text-xl font-bold text-indigo-400 font-mono">
-            {http?.p95LatencyMs?.toFixed(1) || '0.0'} <span className="text-xs font-normal text-slate-400">ms</span>
+            {http?.p95LatencyMs?.toFixed(1) || '0.0'} <span className="text-xs font-normal text-muted-foreground">ms</span>
           </div>
-          <div className="text-[11px] text-slate-500">95th percentile latency</div>
+          <div className="text-[11px] text-muted-foreground">95th percentile latency</div>
         </div>
 
         {/* Max Latency */}
-        <div className="bg-slate-900/60 backdrop-blur-md border border-slate-800/80 hover:border-amber-500/30 rounded-2xl p-4 space-y-2 transition-all duration-300">
-          <div className="flex items-center gap-2 text-slate-400 text-xs">
+        <div className="bg-card/85 backdrop-blur-md border border-border/70 hover:border-amber-500/30 rounded-2xl p-4 space-y-2 transition-all duration-300">
+          <div className="flex items-center gap-2 text-muted-foreground text-xs">
             <Clock className="w-3.5 h-3.5 text-amber-400" />
             <span>Max Recorded</span>
           </div>
           <div className="text-xl font-bold text-amber-400 font-mono">
-            {http?.maxLatencyMs?.toFixed(1) || '0.0'} <span className="text-xs font-normal text-slate-400">ms</span>
+            {http?.maxLatencyMs?.toFixed(1) || '0.0'} <span className="text-xs font-normal text-muted-foreground">ms</span>
           </div>
-          <div className="text-[11px] text-slate-500">Peak observed duration</div>
+          <div className="text-[11px] text-muted-foreground">Peak observed duration</div>
         </div>
       </div>
 
       {/* HTTP Status Code Spectrum */}
-      <div className="bg-slate-900/60 backdrop-blur-md border border-slate-800/80 rounded-2xl p-5 space-y-4 shadow-xl">
+      <div className="bg-card/85 backdrop-blur-md border border-border/70 rounded-2xl p-5 space-y-4 shadow-xl">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
             <BarChart3 className="w-4 h-4 text-purple-400" />
-            <h4 className="text-xs font-semibold text-slate-200">HTTP Status Code Distribution</h4>
+            <h4 className="text-xs font-semibold text-foreground">HTTP Status Code Distribution</h4>
           </div>
-          <span className="text-xs font-mono text-slate-400">
+          <span className="text-xs font-mono text-muted-foreground">
             {total.toLocaleString()} Responses Sampled
           </span>
         </div>
 
         {/* Proportional Segmented Progress Bar */}
         <div className="space-y-1.5">
-          <div className="w-full h-3 rounded-full bg-slate-950 overflow-hidden border border-slate-800 flex shadow-inner">
+          <div className="w-full h-3 rounded-full bg-surface overflow-hidden border border-border flex shadow-inner">
             <div
               className="h-full bg-emerald-500 transition-all duration-700"
               style={{ width: `${pct2xx}%` }}
@@ -146,42 +146,42 @@ export const HttpTrafficTab: React.FC<HttpTrafficTabProps> = ({ telemetry }) => 
         </div>
 
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-          <div className="p-3 rounded-xl bg-slate-950/70 border border-emerald-500/30 hover:border-emerald-500/60 transition-colors">
+          <div className="p-3 rounded-xl bg-surface/80 border border-emerald-500/30 hover:border-emerald-500/60 transition-colors">
             <div className="flex items-center justify-between">
               <span className="text-xs font-semibold text-emerald-400">2xx Success</span>
-              <span className="text-[10px] font-mono text-slate-400">{pct2xx.toFixed(1)}%</span>
+              <span className="text-[10px] font-mono text-muted-foreground">{pct2xx.toFixed(1)}%</span>
             </div>
-            <div className="text-lg font-bold text-slate-100 font-mono mt-1">
+            <div className="text-lg font-bold text-foreground font-mono mt-1">
               {s2xx.toLocaleString()}
             </div>
           </div>
 
-          <div className="p-3 rounded-xl bg-slate-950/70 border border-sky-500/30 hover:border-sky-500/60 transition-colors">
+          <div className="p-3 rounded-xl bg-surface/80 border border-sky-500/30 hover:border-sky-500/60 transition-colors">
             <div className="flex items-center justify-between">
               <span className="text-xs font-semibold text-sky-400">3xx Redirect</span>
-              <span className="text-[10px] font-mono text-slate-400">{pct3xx.toFixed(1)}%</span>
+              <span className="text-[10px] font-mono text-muted-foreground">{pct3xx.toFixed(1)}%</span>
             </div>
-            <div className="text-lg font-bold text-slate-100 font-mono mt-1">
+            <div className="text-lg font-bold text-foreground font-mono mt-1">
               {s3xx.toLocaleString()}
             </div>
           </div>
 
-          <div className="p-3 rounded-xl bg-slate-950/70 border border-amber-500/30 hover:border-amber-500/60 transition-colors">
+          <div className="p-3 rounded-xl bg-surface/80 border border-amber-500/30 hover:border-amber-500/60 transition-colors">
             <div className="flex items-center justify-between">
               <span className="text-xs font-semibold text-amber-400">4xx Client Error</span>
-              <span className="text-[10px] font-mono text-slate-400">{pct4xx.toFixed(1)}%</span>
+              <span className="text-[10px] font-mono text-muted-foreground">{pct4xx.toFixed(1)}%</span>
             </div>
-            <div className="text-lg font-bold text-slate-100 font-mono mt-1">
+            <div className="text-lg font-bold text-foreground font-mono mt-1">
               {s4xx.toLocaleString()}
             </div>
           </div>
 
-          <div className="p-3 rounded-xl bg-slate-950/70 border border-rose-500/30 hover:border-rose-500/60 transition-colors">
+          <div className="p-3 rounded-xl bg-surface/80 border border-rose-500/30 hover:border-rose-500/60 transition-colors">
             <div className="flex items-center justify-between">
               <span className="text-xs font-semibold text-rose-400">5xx Server Error</span>
-              <span className="text-[10px] font-mono text-slate-400">{pct5xx.toFixed(1)}%</span>
+              <span className="text-[10px] font-mono text-muted-foreground">{pct5xx.toFixed(1)}%</span>
             </div>
-            <div className="text-lg font-bold text-slate-100 font-mono mt-1">
+            <div className="text-lg font-bold text-foreground font-mono mt-1">
               {s5xx.toLocaleString()}
             </div>
           </div>
@@ -189,15 +189,15 @@ export const HttpTrafficTab: React.FC<HttpTrafficTabProps> = ({ telemetry }) => 
       </div>
 
       {/* Top Endpoints Table */}
-      <div className="bg-slate-900/60 backdrop-blur-md border border-slate-800/80 rounded-2xl p-5 space-y-4 shadow-xl">
+      <div className="bg-card/85 backdrop-blur-md border border-border/70 rounded-2xl p-5 space-y-4 shadow-xl">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
             <Sparkles className="w-4 h-4 text-purple-400" />
-            <h4 className="text-xs font-semibold text-slate-200">
+            <h4 className="text-xs font-semibold text-foreground">
               Top Active REST Endpoints
             </h4>
           </div>
-          <span className="text-xs text-slate-400 font-mono">
+          <span className="text-xs text-muted-foreground font-mono">
             {http?.topEndpoints?.length || 0} Endpoints Monitored
           </span>
         </div>
@@ -205,7 +205,7 @@ export const HttpTrafficTab: React.FC<HttpTrafficTabProps> = ({ telemetry }) => 
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs font-mono">
             <thead>
-              <tr className="border-b border-slate-800/80 text-slate-400 text-[11px]">
+              <tr className="border-b border-border/70 text-muted-foreground text-[11px]">
                 <th className="pb-3 font-medium">METHOD</th>
                 <th className="pb-3 font-medium">URI Endpoint</th>
                 <th className="pb-3 font-medium text-right">TOTAL INVOCATIONS</th>
@@ -213,14 +213,14 @@ export const HttpTrafficTab: React.FC<HttpTrafficTabProps> = ({ telemetry }) => 
                 <th className="pb-3 font-medium text-right">PERFORMANCE</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-800/40">
+            <tbody className="divide-y divide-border/60">
               {http?.topEndpoints && http.topEndpoints.length > 0 ? (
                 http.topEndpoints.map((ep, idx) => {
                   const isFast = ep.avgDurationMs < 20;
                   const isModerate = ep.avgDurationMs < 100;
 
                   return (
-                    <tr key={idx} className="hover:bg-slate-800/30 transition-colors group">
+                    <tr key={idx} className="hover:bg-surface-raised/80 transition-colors group">
                       <td className="py-3">
                         <span
                           className={`px-2 py-0.5 rounded text-[10px] font-bold border ${getMethodBadgeClass(
@@ -230,13 +230,13 @@ export const HttpTrafficTab: React.FC<HttpTrafficTabProps> = ({ telemetry }) => 
                           {ep.method}
                         </span>
                       </td>
-                      <td className="py-3 text-slate-200 font-semibold group-hover:text-purple-300 transition-colors">
+                      <td className="py-3 text-foreground font-semibold group-hover:text-purple-700 dark:text-purple-300 transition-colors">
                         {ep.uri}
                       </td>
-                      <td className="py-3 text-right text-slate-300">
+                      <td className="py-3 text-right text-foreground/85">
                         {ep.count.toLocaleString()}
                       </td>
-                      <td className="py-3 text-right text-slate-300">
+                      <td className="py-3 text-right text-foreground/85">
                         {ep.avgDurationMs.toFixed(1)} ms
                       </td>
                       <td className="py-3 text-right">
@@ -257,7 +257,7 @@ export const HttpTrafficTab: React.FC<HttpTrafficTabProps> = ({ telemetry }) => 
                 })
               ) : (
                 <tr>
-                  <td colSpan={5} className="py-6 text-center text-slate-500 text-xs">
+                  <td colSpan={5} className="py-6 text-center text-muted-foreground text-xs">
                     No endpoint traffic recorded yet.
                   </td>
                 </tr>

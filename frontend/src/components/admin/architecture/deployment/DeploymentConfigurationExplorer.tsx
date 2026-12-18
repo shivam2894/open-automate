@@ -74,7 +74,7 @@ export const DeploymentConfigurationExplorer: React.FC<DeploymentConfigurationEx
                   return (
                     <div
                       key={cfgId}
-                      className="rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs font-mono text-amber-300"
+                      className="rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs font-mono text-amber-700 dark:text-amber-300"
                     >
                       Unavailable Stage 8 configuration reference: {cfgId}
                     </div>
@@ -96,7 +96,7 @@ export const DeploymentConfigurationExplorer: React.FC<DeploymentConfigurationEx
                       <span className="font-mono font-semibold text-cyan truncate">{entry.key}</span>
                       <div className="flex items-center gap-1.5 shrink-0">
                         {entry.secret && (
-                          <span className="inline-flex items-center gap-1 rounded border border-rose-500/40 bg-rose-500/15 px-1.5 py-0.5 text-[10px] font-mono text-rose-300">
+                          <span className="inline-flex items-center gap-1 rounded border border-rose-500/40 bg-rose-500/15 px-1.5 py-0.5 text-[10px] font-mono text-rose-700 dark:text-rose-300">
                             <Lock className="w-2.5 h-2.5" aria-hidden="true" />
                             <span>Secret</span>
                           </span>

@@ -450,7 +450,7 @@ export const LogSearchToolbar: React.FC<LogSearchToolbarProps> = ({
                 )}
 
                 {/* Popover Footer with Timezone Note */}
-                <div className="px-3 py-2 bg-black/70 border-t border-border/70 text-[10px] text-muted-foreground flex items-center justify-between">
+                <div className="px-3 py-2 bg-surface/80 border-t border-border/70 text-[10px] text-muted-foreground flex items-center justify-between">
                   <span>Timezone: {getBrowserTimezone()}</span>
                   <button
                     type="button"

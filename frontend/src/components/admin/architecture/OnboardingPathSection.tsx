@@ -229,7 +229,7 @@ export const OnboardingPathSection: React.FC<OnboardingPathSectionProps> = ({
                     }
                     className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary cursor-pointer ${
                       isCompleted
-                        ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-300'
+                        ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
                         : 'border-border/80 bg-surface text-muted-foreground hover:text-foreground'
                     }`}
                   >

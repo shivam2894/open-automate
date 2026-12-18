@@ -78,10 +78,10 @@ export const GlossaryTerm: React.FC<GlossaryTermProps> = ({
         aria-describedby={open ? popoverId : undefined}
         onClick={() => setOpen((prev) => !prev)}
         onFocus={() => setOpen(true)}
-        className="inline-flex items-center gap-1 rounded-md border border-cyan-500/35 bg-cyan-500/10 px-1.5 py-0.5 text-xs font-medium text-cyan-200 transition-colors duration-150 hover:border-cyan-400/60 hover:bg-cyan-500/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 cursor-pointer"
+        className="inline-flex items-center gap-1 rounded-md border border-cyan-500/35 bg-cyan-500/10 px-1.5 py-0.5 text-xs font-medium text-cyan-800 dark:text-cyan-200 transition-colors duration-150 hover:border-cyan-400/60 hover:bg-cyan-500/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 cursor-pointer"
       >
         <span>{displayLabel}</span>
-        <HelpCircle className="h-3 w-3 shrink-0 text-cyan-300/80" aria-hidden="true" />
+        <HelpCircle className="h-3 w-3 shrink-0 text-cyan-700 dark:text-cyan-300/80" aria-hidden="true" />
       </button>
 
       {open && (
@@ -102,7 +102,7 @@ export const GlossaryTerm: React.FC<GlossaryTermProps> = ({
             </span>
           </span>
           {entry.fullForm && (
-            <span className="mt-1 block text-[11px] font-medium text-cyan-300">
+            <span className="mt-1 block text-[11px] font-medium text-cyan-700 dark:text-cyan-300">
               Full form: {entry.fullForm}
             </span>
           )}
@@ -119,7 +119,7 @@ export const GlossaryTerm: React.FC<GlossaryTermProps> = ({
                 href={entry.officialDocUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 text-[11px] font-medium text-sky-300 hover:underline"
+                className="inline-flex items-center gap-1 text-[11px] font-medium text-sky-700 dark:text-sky-300 hover:underline"
               >
                 <span>{entry.officialDocLabel ?? 'Official Docs'}</span>
                 <ExternalLink className="h-3 w-3" aria-hidden="true" />

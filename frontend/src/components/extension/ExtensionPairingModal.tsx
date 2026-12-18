@@ -99,30 +99,30 @@ export const ExtensionPairingModal: React.FC<ExtensionPairingModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm animate-in fade-in duration-200">
+    <div className="fixed inset-0 !mt-0 z-[60] flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm animate-in fade-in duration-200">
       <div
-        className="relative w-full max-w-lg bg-slate-900 border border-slate-800 rounded-2xl shadow-2xl overflow-hidden max-h-[90vh] flex flex-col"
+        className="relative w-full max-w-lg bg-card border border-border rounded-2xl shadow-2xl overflow-hidden max-h-[90vh] flex flex-col text-card-foreground oa-modal-enter"
         role="dialog"
         aria-modal="true"
         aria-labelledby="modal-headline"
       >
         {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-800/80 bg-slate-900/50 flex-shrink-0">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-border bg-surface/80 flex-shrink-0">
           <div className="flex items-center gap-2.5">
-            <div className="p-2 rounded-xl bg-teal-500/10 border border-teal-500/20 text-teal-400">
+            <div className="p-2 rounded-xl bg-teal-500/10 border border-teal-500/20 text-teal-600 dark:text-teal-400">
               <Puzzle className="w-5 h-5" />
             </div>
             <div>
-              <h3 id="modal-headline" className="text-sm font-semibold text-slate-100">
+              <h3 id="modal-headline" className="text-sm font-semibold text-foreground">
                 Browser Extension Pairing
               </h3>
-              <p className="text-xs text-slate-400">In-Browser Recording & Object Spy</p>
+              <p className="text-xs text-muted-foreground">In-Browser Recording & Object Spy</p>
             </div>
           </div>
           <button
             type="button"
             onClick={handleModalClose}
-            className="p-1.5 text-slate-400 hover:text-slate-200 hover:bg-slate-800 rounded-lg transition-colors"
+            className="p-1.5 text-muted-foreground hover:text-foreground hover:bg-surface-raised rounded-lg transition-colors"
             aria-label="Close modal"
           >
             <X className="w-4 h-4" />
@@ -135,26 +135,26 @@ export const ExtensionPairingModal: React.FC<ExtensionPairingModalProps> = ({
           <div
             className={`p-4 rounded-xl border flex items-start gap-3 ${
               isPaired
-                ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300'
+                ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-700 dark:text-emerald-300'
                 : isPending
-                ? 'bg-amber-500/10 border-amber-500/30 text-amber-300'
+                ? 'bg-amber-500/10 border-amber-500/30 text-amber-800 dark:text-amber-300'
                 : isConnectionLost
-                ? 'bg-rose-500/10 border-rose-500/30 text-rose-300'
+                ? 'bg-rose-500/10 border-rose-500/30 text-rose-700 dark:text-rose-300'
                 : isDetected
-                ? 'bg-teal-500/10 border-teal-500/30 text-teal-300'
-                : 'bg-slate-800/60 border-slate-700/60 text-slate-300'
+                ? 'bg-teal-500/10 border-teal-500/30 text-teal-700 dark:text-teal-300'
+                : 'bg-surface border-border text-foreground/85'
             }`}
           >
             {isPaired ? (
-              <CheckCircle2 className="w-5 h-5 text-emerald-400 shrink-0 mt-0.5" />
+              <CheckCircle2 className="w-5 h-5 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
             ) : isPending ? (
-              <AlertTriangle className="w-5 h-5 text-amber-400 shrink-0 mt-0.5 animate-pulse" />
+              <AlertTriangle className="w-5 h-5 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5 animate-pulse" />
             ) : isConnectionLost ? (
-              <AlertTriangle className="w-5 h-5 text-rose-400 shrink-0 mt-0.5 animate-pulse" />
+              <AlertTriangle className="w-5 h-5 text-rose-600 dark:text-rose-400 shrink-0 mt-0.5 animate-pulse" />
             ) : isDetected ? (
-              <ShieldCheck className="w-5 h-5 text-teal-400 shrink-0 mt-0.5" />
+              <ShieldCheck className="w-5 h-5 text-teal-600 dark:text-teal-400 shrink-0 mt-0.5" />
             ) : (
-              <Puzzle className="w-5 h-5 text-slate-400 shrink-0 mt-0.5" />
+              <Puzzle className="w-5 h-5 text-muted-foreground shrink-0 mt-0.5" />
             )}
 
             <div className="flex-1 text-xs">
@@ -186,13 +186,13 @@ export const ExtensionPairingModal: React.FC<ExtensionPairingModalProps> = ({
           {/* Connection Lost Recovery Banner */}
           {isConnectionLost && (
             <div className="p-3 bg-rose-500/10 border border-rose-500/30 rounded-xl text-xs flex items-center justify-between gap-3">
-              <span className="text-rose-200">
+              <span className="text-rose-800 dark:text-rose-200">
                 Extension not answering heartbeats. Click Recheck once the extension or browser tab is active.
               </span>
               <button
                 type="button"
                 onClick={onPing}
-                className="flex items-center gap-1.5 px-3 py-1.5 bg-rose-900/60 hover:bg-rose-800 text-rose-100 rounded-lg text-xs font-semibold shrink-0 transition-colors"
+                className="flex items-center gap-1.5 px-3 py-1.5 bg-rose-600 hover:bg-rose-500 text-white rounded-lg text-xs font-semibold shrink-0 transition-colors"
               >
                 <RefreshCw className="w-3.5 h-3.5" />
                 Recheck
@@ -202,27 +202,27 @@ export const ExtensionPairingModal: React.FC<ExtensionPairingModalProps> = ({
 
           {/* Context Details (When Detected or Paired) */}
           {isDetected && !isConnectionLost && (
-            <div className="bg-slate-950/50 border border-slate-800/80 rounded-xl p-3.5 space-y-2 text-xs">
-              <div className="flex justify-between items-center py-1 border-b border-slate-800/50">
-                <span className="text-slate-400">Current Origin:</span>
-                <span className="font-mono text-slate-200">{typeof window !== 'undefined' ? window.location.origin : ''}</span>
+            <div className="bg-surface border border-border rounded-xl p-3.5 space-y-2 text-xs">
+              <div className="flex justify-between items-center py-1 border-b border-border/60">
+                <span className="text-muted-foreground">Current Origin:</span>
+                <span className="font-mono text-foreground">{typeof window !== 'undefined' ? window.location.origin : ''}</span>
               </div>
-              <div className="flex justify-between items-center py-1 border-b border-slate-800/50">
-                <span className="text-slate-400">Active Project:</span>
-                <span className="font-medium text-slate-200 truncate max-w-[220px]">
+              <div className="flex justify-between items-center py-1 border-b border-border/60">
+                <span className="text-muted-foreground">Active Project:</span>
+                <span className="font-medium text-foreground truncate max-w-[220px]">
                   {activeProjectName || activeProjectId || 'None selected'}
                 </span>
               </div>
               {isPaired && (
                 <>
-                  <div className="flex justify-between items-center py-1 border-b border-slate-800/50">
-                    <span className="text-slate-400">Paired Host:</span>
-                    <span className="font-mono text-emerald-400">{pairedOrigin || 'Local'}</span>
+                  <div className="flex justify-between items-center py-1 border-b border-border/60">
+                    <span className="text-muted-foreground">Paired Host:</span>
+                    <span className="font-mono text-emerald-700 dark:text-emerald-400">{pairedOrigin || 'Local'}</span>
                   </div>
                   {pairedProjectId && (
                     <div className="flex justify-between items-center py-1">
-                      <span className="text-slate-400">Bound Project ID:</span>
-                      <span className="font-mono text-slate-300">{pairedProjectId}</span>
+                      <span className="text-muted-foreground">Bound Project ID:</span>
+                      <span className="font-mono text-foreground/85">{pairedProjectId}</span>
                     </div>
                   )}
                 </>
@@ -232,30 +232,30 @@ export const ExtensionPairingModal: React.FC<ExtensionPairingModalProps> = ({
 
           {/* Error Banner */}
           {errorMessage && (
-            <div className="p-3 bg-rose-500/10 border border-rose-500/30 rounded-xl text-xs text-rose-300 flex items-start gap-2">
-              <AlertTriangle className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
+            <div className="p-3 bg-rose-500/10 border border-rose-500/30 rounded-xl text-xs text-rose-700 dark:text-rose-300 flex items-start gap-2">
+              <AlertTriangle className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0 mt-0.5" />
               <span>{errorMessage}</span>
             </div>
           )}
 
           {/* Download Error Banner */}
           {downloadError && (
-            <div className="p-3 bg-rose-500/10 border border-rose-500/30 rounded-xl text-xs text-rose-300 flex items-start gap-2">
-              <AlertTriangle className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
+            <div className="p-3 bg-rose-500/10 border border-rose-500/30 rounded-xl text-xs text-rose-700 dark:text-rose-300 flex items-start gap-2">
+              <AlertTriangle className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0 mt-0.5" />
               <span>{downloadError}</span>
             </div>
           )}
 
           {/* In-App Distribution & Installation Guide (Shown when not detected or user wants package) */}
           {!isPaired && (
-            <div className="bg-slate-950/60 border border-slate-800 rounded-xl p-4 text-xs space-y-4">
-              <div className="flex items-center justify-between gap-3 pb-3 border-b border-slate-800">
+            <div className="bg-surface border border-border rounded-xl p-4 text-xs space-y-4">
+              <div className="flex items-center justify-between gap-3 pb-3 border-b border-border">
                 <div>
-                  <h4 className="font-semibold text-slate-200 flex items-center gap-1.5">
-                    <FileArchive className="w-4 h-4 text-teal-400" />
+                  <h4 className="font-semibold text-foreground flex items-center gap-1.5">
+                    <FileArchive className="w-4 h-4 text-teal-600 dark:text-teal-400" />
                     <span>Download Extension Package</span>
                   </h4>
-                  <p className="text-[11px] text-slate-400 mt-0.5">
+                  <p className="text-[11px] text-muted-foreground mt-0.5">
                     Pre-packaged Manifest V3 ZIP (~48 KB)
                   </p>
                 </div>
@@ -263,7 +263,7 @@ export const ExtensionPairingModal: React.FC<ExtensionPairingModalProps> = ({
                   type="button"
                   onClick={handleDownloadZip}
                   disabled={isDownloading}
-                  className="flex items-center gap-2 px-3.5 py-2 bg-teal-600 hover:bg-teal-500 text-slate-950 rounded-xl text-xs font-bold transition-all shadow-md disabled:opacity-50 shrink-0"
+                  className="flex items-center gap-2 px-3.5 py-2 bg-teal-600 hover:bg-teal-500 text-white rounded-xl text-xs font-bold transition-all shadow-md disabled:opacity-50 shrink-0"
                 >
                   {isDownloading ? (
                     <>
@@ -282,65 +282,65 @@ export const ExtensionPairingModal: React.FC<ExtensionPairingModalProps> = ({
               {/* Step-by-Step Installation Instructions */}
               <div className="space-y-2.5">
                 <div>
-                  <h5 className="font-semibold text-slate-300">
+                  <h5 className="font-semibold text-foreground/90">
                     Unpacked Installation (30 Seconds)
                   </h5>
-                  <p className="text-[11px] text-slate-400 mt-0.5">
+                  <p className="text-[11px] text-muted-foreground mt-0.5">
                     Chrome & Edge Developer Mode Guide:
                   </p>
                 </div>
-                <ol className="space-y-2 text-slate-400 leading-relaxed pl-1">
+                <ol className="space-y-2 text-muted-foreground leading-relaxed pl-1">
                   <li className="flex items-start gap-2">
-                    <span className="flex-shrink-0 w-4 h-4 rounded-full bg-slate-800 border border-slate-700 text-teal-400 font-bold text-[10px] flex items-center justify-center mt-0.5">
+                    <span className="flex-shrink-0 w-4 h-4 rounded-full bg-surface-raised border border-border text-teal-700 dark:text-teal-400 font-bold text-[10px] flex items-center justify-center mt-0.5">
                       1
                     </span>
                     <span>
-                      <strong className="text-slate-200">Extract the ZIP:</strong> Unpack the downloaded <code className="text-teal-300 font-mono">openautomate-extension.zip</code> into a local directory on your machine.
+                      <strong className="text-foreground">Extract the ZIP:</strong> Unpack the downloaded <code className="text-teal-700 dark:text-teal-300 font-mono">openautomate-extension.zip</code> into a local directory on your machine.
                     </span>
                   </li>
                   <li className="flex items-start gap-2">
-                    <span className="flex-shrink-0 w-4 h-4 rounded-full bg-slate-800 border border-slate-700 text-teal-400 font-bold text-[10px] flex items-center justify-center mt-0.5">
+                    <span className="flex-shrink-0 w-4 h-4 rounded-full bg-surface-raised border border-border text-teal-700 dark:text-teal-400 font-bold text-[10px] flex items-center justify-center mt-0.5">
                       2
                     </span>
                     <span>
-                      <strong className="text-slate-200">Open Extensions:</strong> In Chrome visit <code className="text-slate-200 font-mono">chrome://extensions</code>, or in Edge visit <code className="text-slate-200 font-mono">edge://extensions</code>.
+                      <strong className="text-foreground">Open Extensions:</strong> In Chrome visit <code className="text-foreground font-mono">chrome://extensions</code>, or in Edge visit <code className="text-foreground font-mono">edge://extensions</code>.
                     </span>
                   </li>
                   <li className="flex items-start gap-2">
-                    <span className="flex-shrink-0 w-4 h-4 rounded-full bg-slate-800 border border-slate-700 text-teal-400 font-bold text-[10px] flex items-center justify-center mt-0.5">
+                    <span className="flex-shrink-0 w-4 h-4 rounded-full bg-surface-raised border border-border text-teal-700 dark:text-teal-400 font-bold text-[10px] flex items-center justify-center mt-0.5">
                       3
                     </span>
                     <span>
-                      <strong className="text-slate-200">Enable Developer mode:</strong> Toggle the switch in the upper-right (Chrome) or left sidebar (Edge).
+                      <strong className="text-foreground">Enable Developer mode:</strong> Toggle the switch in the upper-right (Chrome) or left sidebar (Edge).
                     </span>
                   </li>
                   <li className="flex items-start gap-2">
-                    <span className="flex-shrink-0 w-4 h-4 rounded-full bg-slate-800 border border-slate-700 text-teal-400 font-bold text-[10px] flex items-center justify-center mt-0.5">
+                    <span className="flex-shrink-0 w-4 h-4 rounded-full bg-surface-raised border border-border text-teal-700 dark:text-teal-400 font-bold text-[10px] flex items-center justify-center mt-0.5">
                       4
                     </span>
                     <span>
-                      <strong className="text-slate-200">Load unpacked:</strong> Click <strong className="text-slate-200">Load unpacked</strong> and select the <strong className="text-amber-300">extracted folder containing manifest.json</strong> (do not select the ZIP archive).
+                      <strong className="text-foreground">Load unpacked:</strong> Click <strong className="text-foreground">Load unpacked</strong> and select the <strong className="text-amber-700 dark:text-amber-300">extracted folder containing manifest.json</strong> (do not select the ZIP archive).
                     </span>
                   </li>
                   <li className="flex items-start gap-2">
-                    <span className="flex-shrink-0 w-4 h-4 rounded-full bg-slate-800 border border-slate-700 text-teal-400 font-bold text-[10px] flex items-center justify-center mt-0.5">
+                    <span className="flex-shrink-0 w-4 h-4 rounded-full bg-surface-raised border border-border text-teal-700 dark:text-teal-400 font-bold text-[10px] flex items-center justify-center mt-0.5">
                       5
                     </span>
                     <span>
-                      <strong className="text-amber-300">Refresh this tab:</strong> Press <strong className="text-white">Cmd+R (Mac) or F5</strong> to activate the extension bridge on this OpenAutomate page.
+                      <strong className="text-amber-700 dark:text-amber-300">Refresh this tab:</strong> Press <strong className="text-foreground">Cmd+R (Mac) or F5</strong> to activate the extension bridge on this OpenAutomate page.
                     </span>
                   </li>
                 </ol>
               </div>
 
-              <div className="pt-2 flex items-center justify-between border-t border-slate-800/80">
-                <span className="text-[11px] text-slate-500">
+              <div className="pt-2 flex items-center justify-between border-t border-border">
+                <span className="text-[11px] text-muted-foreground">
                   After reloading the tab, click Check Connection.
                 </span>
                 <button
                   type="button"
                   onClick={onPing}
-                  className="flex items-center gap-1.5 px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-lg text-xs font-medium transition-colors"
+                  className="flex items-center gap-1.5 px-3 py-1.5 bg-surface-raised hover:bg-card border border-border text-foreground rounded-lg text-xs font-medium transition-colors"
                 >
                   <RefreshCw className="w-3.5 h-3.5" />
                   Check Connection
@@ -351,11 +351,11 @@ export const ExtensionPairingModal: React.FC<ExtensionPairingModalProps> = ({
         </div>
 
         {/* Footer Actions */}
-        <div className="px-6 py-4 border-t border-slate-800/80 bg-slate-900/50 flex items-center justify-between flex-shrink-0">
+        <div className="px-6 py-4 border-t border-border bg-surface/80 flex items-center justify-between flex-shrink-0">
           <button
             type="button"
             onClick={handleModalClose}
-            className="px-4 py-2 text-xs font-medium text-slate-400 hover:text-slate-200 transition-colors"
+            className="px-4 py-2 text-xs font-medium text-muted-foreground hover:text-foreground transition-colors"
           >
             Close
           </button>
@@ -368,7 +368,7 @@ export const ExtensionPairingModal: React.FC<ExtensionPairingModalProps> = ({
                 onRequestPairing(activeProjectId || undefined, activeProjectName || undefined);
               }}
               disabled={isPairingLoading}
-              className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-teal-300 border border-teal-500/30 rounded-xl text-xs font-semibold transition-all flex items-center gap-2"
+              className="px-4 py-2 bg-surface-raised hover:bg-card text-teal-700 dark:text-teal-300 border border-teal-500/30 rounded-xl text-xs font-semibold transition-all flex items-center gap-2"
               title="Ping extension and request pairing popup"
             >
               {isPairingLoading && <RefreshCw className="w-3.5 h-3.5 animate-spin" />}
@@ -381,7 +381,7 @@ export const ExtensionPairingModal: React.FC<ExtensionPairingModalProps> = ({
                   type="button"
                   onClick={onUnpair}
                   disabled={isPairingLoading}
-                  className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 rounded-xl text-xs font-semibold transition-all disabled:opacity-50"
+                  className="px-4 py-2 bg-surface-raised hover:bg-card text-foreground border border-border rounded-xl text-xs font-semibold transition-all disabled:opacity-50"
                 >
                   {isPairingLoading ? 'Disconnecting...' : 'Unpair Extension'}
                 </button>
@@ -391,7 +391,7 @@ export const ExtensionPairingModal: React.FC<ExtensionPairingModalProps> = ({
                     type="button"
                     onClick={onCancelPairing || onUnpair}
                     disabled={isPairingLoading}
-                    className="px-3 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 rounded-xl text-xs font-medium transition-all"
+                    className="px-3 py-2 bg-surface-raised hover:bg-card text-foreground/85 border border-border rounded-xl text-xs font-medium transition-all"
                     title="Cancel pending pairing request"
                   >
                     Cancel
@@ -399,7 +399,7 @@ export const ExtensionPairingModal: React.FC<ExtensionPairingModalProps> = ({
                   <button
                     type="button"
                     disabled
-                    className="px-4 py-2 bg-amber-600/60 text-amber-100 rounded-xl text-xs font-semibold cursor-not-allowed flex items-center gap-1.5"
+                    className="px-4 py-2 bg-amber-600/80 text-white rounded-xl text-xs font-semibold cursor-not-allowed flex items-center gap-1.5"
                   >
                     <RefreshCw className="w-3.5 h-3.5 animate-spin" />
                     Waiting for Extension...
@@ -410,7 +410,7 @@ export const ExtensionPairingModal: React.FC<ExtensionPairingModalProps> = ({
                   type="button"
                   onClick={() => onRequestPairing(activeProjectId || undefined, activeProjectName || undefined)}
                   disabled={isPairingLoading}
-                  className="px-4 py-2 bg-teal-600 hover:bg-teal-500 text-slate-950 font-semibold rounded-xl text-xs transition-all shadow-md disabled:opacity-50 flex items-center gap-2"
+                  className="px-4 py-2 bg-teal-600 hover:bg-teal-500 text-white font-semibold rounded-xl text-xs transition-all shadow-md disabled:opacity-50 flex items-center gap-2"
                 >
                   {isPairingLoading && <RefreshCw className="w-3.5 h-3.5 animate-spin" />}
                   Pair with Extension

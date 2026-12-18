@@ -132,13 +132,13 @@ export const LocatorActionExplorer: React.FC<LocatorActionExplorerProps> = ({
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h4 className="text-sm font-semibold text-foreground">
-              {activeStrategy.displayName} (<code className="font-mono text-sky-300">{activeStrategy.enumValue}</code>)
+              {activeStrategy.displayName} (<code className="font-mono text-sky-700 dark:text-sky-300">{activeStrategy.enumValue}</code>)
             </h4>
             <span className="font-mono text-[11px] text-muted-foreground">
               Syntax: {activeStrategy.inputSyntax}
             </span>
           </div>
-          <div className="rounded border border-border/60 bg-[var(--surface-card-muted)] p-2 font-mono text-[11px] text-emerald-300">
+          <div className="rounded border border-border/60 bg-[var(--surface-card-muted)] p-2 font-mono text-[11px] text-emerald-700 dark:text-emerald-300">
             {activeStrategy.playwrightApi}
           </div>
           <p className="text-foreground/90">{activeStrategy.resolutionBehavior}</p>
@@ -151,7 +151,7 @@ export const LocatorActionExplorer: React.FC<LocatorActionExplorerProps> = ({
             </div>
             <div>
               <span className="font-semibold text-muted-foreground">Failure Behavior: </span>
-              <span className="text-amber-200">{activeStrategy.failureBehavior}</span>
+              <span className="text-amber-800 dark:text-amber-200">{activeStrategy.failureBehavior}</span>
             </div>
           </div>
           <SourceRefList refs={activeStrategy.sourceRefs} />
@@ -223,7 +223,7 @@ export const LocatorActionExplorer: React.FC<LocatorActionExplorerProps> = ({
                 >
                   <div className="flex items-center justify-between text-xs">
                     <span className="font-mono font-semibold text-foreground">{act.actionType}</span>
-                    <span className="text-[10px] font-mono text-sky-300">{act.category}</span>
+                    <span className="text-[10px] font-mono text-sky-700 dark:text-sky-300">{act.category}</span>
                   </div>
                   <div className="text-[11px] text-muted-foreground mt-0.5">{act.purpose}</div>
                 </button>
@@ -246,7 +246,7 @@ export const LocatorActionExplorer: React.FC<LocatorActionExplorerProps> = ({
                 </h4>
               </div>
               <p className="text-foreground/90">{activeAction.purpose}</p>
-              <div className="font-mono text-[11px] text-sky-300 bg-[var(--surface-card-muted)] rounded p-2 border border-border/60">
+              <div className="font-mono text-[11px] text-sky-700 dark:text-sky-300 bg-[var(--surface-card-muted)] rounded p-2 border border-border/60">
                 Handler: {activeAction.implementationHandler}
               </div>
               {activeAction.parameters.length > 0 && (
@@ -257,7 +257,7 @@ export const LocatorActionExplorer: React.FC<LocatorActionExplorerProps> = ({
                   <ul className="space-y-1 text-[11px]">
                     {activeAction.parameters.map((p) => (
                       <li key={p.name}>
-                        <code className="font-mono text-amber-300">{p.name}</code>{' '}
+                        <code className="font-mono text-amber-700 dark:text-amber-300">{p.name}</code>{' '}
                         ({p.required ? 'required' : 'optional'}): {p.description}
                       </li>
                     ))}
@@ -302,11 +302,11 @@ export const LocatorActionExplorer: React.FC<LocatorActionExplorerProps> = ({
           </div>
           <div className="rounded border border-border/60 bg-background/60 p-2">
             <div className="font-semibold text-muted-foreground">2. Locator</div>
-            <div className="font-mono text-sky-300 mt-0.5">{walkthroughSamples[walkthroughAction].locator}</div>
+            <div className="font-mono text-sky-700 dark:text-sky-300 mt-0.5">{walkthroughSamples[walkthroughAction].locator}</div>
           </div>
           <div className="rounded border border-border/60 bg-background/60 p-2">
             <div className="font-semibold text-muted-foreground">3. Playwright API</div>
-            <div className="font-mono text-emerald-300 mt-0.5">{walkthroughSamples[walkthroughAction].api}</div>
+            <div className="font-mono text-emerald-700 dark:text-emerald-300 mt-0.5">{walkthroughSamples[walkthroughAction].api}</div>
           </div>
           <div className="rounded border border-border/60 bg-background/60 p-2">
             <div className="font-semibold text-muted-foreground">4. Success</div>
@@ -314,7 +314,7 @@ export const LocatorActionExplorer: React.FC<LocatorActionExplorerProps> = ({
           </div>
           <div className="rounded border border-border/60 bg-background/60 p-2">
             <div className="font-semibold text-muted-foreground">5. Failure</div>
-            <div className="font-mono text-amber-200 mt-0.5">{walkthroughSamples[walkthroughAction].failure}</div>
+            <div className="font-mono text-amber-800 dark:text-amber-200 mt-0.5">{walkthroughSamples[walkthroughAction].failure}</div>
           </div>
         </div>
       </div>

@@ -271,7 +271,7 @@ const PerformanceArchitectureGraphInner: React.FC<PerformanceArchitectureGraphPr
           </div>
 
           <div className="space-y-1 rounded-lg border border-border/70 bg-background/60 p-2.5 text-xs">
-            <div className="font-mono text-[10px] uppercase text-amber-300">
+            <div className="font-mono text-[10px] uppercase text-amber-700 dark:text-amber-300">
               Potential Bottlenecks &amp; Limitations
             </div>
             {[...activeComp.potentialBottlenecks, ...activeComp.knownLimitations].map((b) => (

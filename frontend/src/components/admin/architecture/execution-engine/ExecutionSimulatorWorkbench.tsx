@@ -63,7 +63,7 @@ export const ExecutionSimulatorWorkbench: React.FC<ExecutionSimulatorWorkbenchPr
   return (
     <div className="space-y-5">
       {/* Safety Isolation Notice */}
-      <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3 text-xs text-emerald-200 flex flex-wrap items-center justify-between gap-2">
+      <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3 text-xs text-emerald-800 dark:text-emerald-200 flex flex-wrap items-center justify-between gap-2">
         <span>
           <strong>Deterministic Educational Simulator:</strong> Uses static local TypeScript state only — zero API calls, zero database writes, and zero Playwright browser launches.
         </span>
@@ -215,7 +215,7 @@ export const ExecutionSimulatorWorkbench: React.FC<ExecutionSimulatorWorkbenchPr
                   <span className="text-primary font-semibold">
                     #{st.stepNumber} {st.stage}
                   </span>
-                  <span className="text-amber-300">{st.outcome}</span>
+                  <span className="text-amber-700 dark:text-amber-300">{st.outcome}</span>
                 </div>
                 <div className="text-xs font-semibold text-foreground mt-1">{st.actionLabel}</div>
                 <div className="text-[11px] text-muted-foreground mt-0.5">{st.explanation}</div>
@@ -239,10 +239,10 @@ export const ExecutionSimulatorWorkbench: React.FC<ExecutionSimulatorWorkbenchPr
                       key={`${v.scope}-${v.name}`}
                       className="flex items-center justify-between rounded border border-border/60 bg-background/60 px-2.5 py-1.5 font-mono text-[11px]"
                     >
-                      <span className="text-sky-300">
+                      <span className="text-sky-700 dark:text-sky-300">
                         [{v.scope}] {v.name}
                       </span>
-                      <span className="text-emerald-300">{v.value}</span>
+                      <span className="text-emerald-700 dark:text-emerald-300">{v.value}</span>
                     </div>
                   ))}
                 </div>
@@ -252,7 +252,7 @@ export const ExecutionSimulatorWorkbench: React.FC<ExecutionSimulatorWorkbenchPr
                 <div className="text-[10px] font-semibold uppercase text-muted-foreground mb-1">
                   Event & Result Inspector
                 </div>
-                <div className="rounded border border-border/60 bg-background/60 p-2.5 font-mono text-[11px] text-amber-200">
+                <div className="rounded border border-border/60 bg-background/60 p-2.5 font-mono text-[11px] text-amber-800 dark:text-amber-200">
                   {currentStep.emittedEvent} ({currentStep.outcome})
                 </div>
               </div>

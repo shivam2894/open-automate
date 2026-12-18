@@ -137,13 +137,13 @@ export const MonitoringObservabilitySection: React.FC<MonitoringObservabilitySec
   return (
     <div className="space-y-5" data-testid="monitoring-observability-section">
       {/* Header + Learning Level */}
-      <div className="rounded-xl border border-slate-700/80 bg-slate-900/70 p-4 space-y-3">
+      <div className="rounded-xl border border-border bg-card/85 p-4 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h1 className="text-base font-semibold text-slate-100">
+            <h1 className="text-base font-semibold text-foreground">
               Stage 9 — Monitoring &amp; Observability Explorer
             </h1>
-            <p className="text-xs text-slate-400 mt-0.5">
+            <p className="text-xs text-muted-foreground mt-0.5">
               {validation.counts.components} components • {validation.counts.dashboards} dashboards (
               {validation.counts.totalDashboardPanels} panels) • {validation.counts.recordingRules}{' '}
               recording rules • {validation.counts.alertRules} alerts ({validation.counts.criticalAlerts}{' '}
@@ -163,8 +163,8 @@ export const MonitoringObservabilitySection: React.FC<MonitoringObservabilitySec
                 onClick={() => setLearningLevel(lvl)}
                 className={`rounded-lg px-2.5 py-1 text-xs capitalize transition-colors active:scale-[0.97] ${
                   learningLevel === lvl
-                    ? 'bg-sky-500/20 border border-sky-400/50 text-sky-200'
-                    : 'bg-slate-800/70 border border-slate-700 text-slate-300 hover:bg-slate-800'
+                    ? 'bg-sky-500/20 border border-sky-400/50 text-sky-800 dark:text-sky-200'
+                    : 'bg-surface-raised/80 border border-border text-foreground/85 hover:bg-surface-raised'
                 }`}
               >
                 {lvl}
@@ -174,7 +174,7 @@ export const MonitoringObservabilitySection: React.FC<MonitoringObservabilitySec
         </div>
 
         {/* Learning-Level Context Banner */}
-        <div className="rounded-lg border border-slate-800 bg-slate-950/60 px-3 py-2 text-xs text-slate-300">
+        <div className="rounded-lg border border-border bg-surface/80 px-3 py-2 text-xs text-foreground/85">
           {learningLevel === 'understand' && (
             <span>
               <strong>Understand:</strong> OpenAutomate separates telemetry into{' '}
@@ -199,20 +199,20 @@ export const MonitoringObservabilitySection: React.FC<MonitoringObservabilitySec
 
         {/* Quick Observability Search */}
         <div className="relative">
-          <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
+          <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
           <input
             type="search"
             value={quickSearch}
             onChange={(e) => setQuickSearch(e.target.value)}
             placeholder="Search Stage 9 metrics, dashboards, UIDs, recording rules, alerts, health checks, or scenarios..."
             aria-label="Search observability catalog"
-            className="w-full rounded-lg border border-slate-700 bg-slate-950/70 pl-9 pr-3 py-2 text-xs text-slate-100 placeholder:text-slate-500 focus:border-sky-400 focus:outline-none"
+            className="w-full rounded-lg border border-border bg-surface/80 pl-9 pr-3 py-2 text-xs text-foreground placeholder:text-muted-foreground focus:border-sky-400 focus:outline-none"
           />
           {searchResults.length > 0 && (
             <div
               role="listbox"
               aria-label="Observability search results"
-              className="mt-2 max-h-56 overflow-y-auto rounded-lg border border-slate-700 bg-slate-950 p-1.5 space-y-1"
+              className="mt-2 max-h-56 overflow-y-auto rounded-lg border border-border bg-surface p-1.5 space-y-1"
             >
               {searchResults.map((hit) => (
                 <button
@@ -222,10 +222,10 @@ export const MonitoringObservabilitySection: React.FC<MonitoringObservabilitySec
                     onNavigateSubSection(hit.sub, hit.id);
                     setQuickSearch('');
                   }}
-                  className="w-full flex items-center justify-between rounded px-2.5 py-1.5 text-left text-xs text-slate-200 hover:bg-slate-800/80"
+                  className="w-full flex items-center justify-between rounded px-2.5 py-1.5 text-left text-xs text-foreground hover:bg-surface-raised/80"
                 >
                   <span className="truncate font-mono">{hit.label}</span>
-                  <span className="ml-2 shrink-0 rounded bg-slate-800 px-1.5 py-0.5 text-[10px] text-sky-300">
+                  <span className="ml-2 shrink-0 rounded bg-surface-raised px-1.5 py-0.5 text-[10px] text-sky-700 dark:text-sky-300">
                     {hit.kind}
                   </span>
                 </button>

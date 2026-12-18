@@ -74,7 +74,7 @@ export const DeploymentFlowPlayer: React.FC<DeploymentFlowPlayerProps> = ({
             <h3 className="text-sm font-semibold text-foreground">{title}</h3>
             <p className="text-xs text-muted-foreground mt-0.5">{subtitle}</p>
           </div>
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-500/40 bg-amber-500/10 px-2.5 py-0.5 text-[11px] font-mono text-amber-300">
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-500/40 bg-amber-500/10 px-2.5 py-0.5 text-[11px] font-mono text-amber-700 dark:text-amber-300">
             <Info className="w-3 h-3" aria-hidden="true" />
             <span>
               {activeFlow.runtimeVerified
@@ -112,11 +112,11 @@ export const DeploymentFlowPlayer: React.FC<DeploymentFlowPlayerProps> = ({
       {rollbackNotice && (
         <div
           role="note"
-          className="rounded-xl border border-rose-500/40 bg-rose-500/10 px-4 py-3 text-xs text-rose-200 flex items-start gap-2.5"
+          className="rounded-xl border border-rose-500/40 bg-rose-500/10 px-4 py-3 text-xs text-rose-800 dark:text-rose-200 flex items-start gap-2.5"
         >
           <ShieldAlert className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" aria-hidden="true" />
           <div>
-            <span className="font-semibold text-rose-300">Database Rollback Limitation (F10A-03):</span>{' '}
+            <span className="font-semibold text-rose-700 dark:text-rose-300">Database Rollback Limitation (F10A-03):</span>{' '}
             <code className="font-mono text-rose-100">orchestrate_deploy.sh execute_rollback</code> reverts
             application containers, Nginx configs, and frontend symlinks, but{' '}
             <strong>does NOT automatically reverse Flyway database migrations</strong>. Schema rollbacks
@@ -205,10 +205,10 @@ export const DeploymentFlowPlayer: React.FC<DeploymentFlowPlayerProps> = ({
               <div className="text-[10px] font-mono uppercase tracking-wider text-muted-foreground">
                 Output
               </div>
-              <div className="mt-1 text-emerald-300 font-mono">{activeStep.output}</div>
+              <div className="mt-1 text-emerald-700 dark:text-emerald-300 font-mono">{activeStep.output}</div>
             </div>
             <div className="rounded-lg border border-amber-500/30 bg-amber-500/[0.06] p-3">
-              <div className="flex items-center gap-1.5 text-[10px] font-mono uppercase tracking-wider text-amber-300">
+              <div className="flex items-center gap-1.5 text-[10px] font-mono uppercase tracking-wider text-amber-700 dark:text-amber-300">
                 <AlertTriangle className="w-3 h-3" aria-hidden="true" />
                 <span>Failure Condition</span>
               </div>

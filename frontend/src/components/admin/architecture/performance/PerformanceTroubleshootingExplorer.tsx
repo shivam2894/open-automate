@@ -84,7 +84,7 @@ export const PerformanceTroubleshootingExplorer: React.FC<
                   {sc.relatedAlertNames.slice(0, 2).map((a) => (
                     <span
                       key={a}
-                      className="rounded bg-amber-500/15 px-1.5 py-0.5 font-mono text-[10px] text-amber-300"
+                      className="rounded bg-amber-500/15 px-1.5 py-0.5 font-mono text-[10px] text-amber-700 dark:text-amber-300"
                     >
                       {a}
                     </span>
@@ -111,7 +111,7 @@ export const PerformanceTroubleshootingExplorer: React.FC<
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div className="rounded-lg border border-border/70 bg-background/60 p-3 text-xs">
-              <div className="font-mono text-[10px] uppercase text-amber-300">Symptoms</div>
+              <div className="font-mono text-[10px] uppercase text-amber-700 dark:text-amber-300">Symptoms</div>
               <ul className="mt-1.5 space-y-1 text-foreground">
                 {activeScenario.symptoms.map((sym) => (
                   <li key={sym}>• {sym}</li>
@@ -134,7 +134,7 @@ export const PerformanceTroubleshootingExplorer: React.FC<
                 {activeScenario.relatedAlertNames.map((a) => (
                   <code
                     key={a}
-                    className="rounded bg-amber-500/15 px-1.5 py-0.5 font-mono text-[10px] text-amber-300"
+                    className="rounded bg-amber-500/15 px-1.5 py-0.5 font-mono text-[10px] text-amber-700 dark:text-amber-300"
                   >
                     {a}
                   </code>

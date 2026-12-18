@@ -42,18 +42,18 @@ const SUB_NAV_ITEMS: readonly GuideSubNavItem[] = [
 ];
 
 const STATUS_BADGE_CLASSES: Record<VerificationBadgeStatus, string> = {
-  TESTED: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/40',
-  IMPLEMENTED: 'bg-cyan-500/15 text-cyan-300 border-cyan-500/40',
-  'NOT VERIFIED': 'bg-amber-500/15 text-amber-300 border-amber-500/40',
+  TESTED: 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/40',
+  IMPLEMENTED: 'bg-cyan-500/15 text-cyan-700 dark:text-cyan-300 border-cyan-500/40',
+  'NOT VERIFIED': 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/40',
 };
 
 const LAYER_STYLES: Record<string, string> = {
-  user: 'border-cyan-400/50 bg-cyan-500/10 text-cyan-200',
-  desktop: 'border-emerald-400/50 bg-emerald-500/10 text-emerald-200',
-  ipc: 'border-amber-400/50 bg-amber-500/10 text-amber-200',
-  'control-plane': 'border-indigo-400/50 bg-indigo-500/10 text-indigo-200',
-  data: 'border-slate-400/50 bg-slate-500/10 text-slate-200',
-  execution: 'border-teal-400/50 bg-teal-500/10 text-teal-200',
+  user: 'border-cyan-400/50 bg-cyan-500/10 text-cyan-800 dark:text-cyan-200',
+  desktop: 'border-emerald-400/50 bg-emerald-500/10 text-emerald-800 dark:text-emerald-200',
+  ipc: 'border-amber-400/50 bg-amber-500/10 text-amber-800 dark:text-amber-200',
+  'control-plane': 'border-indigo-400/50 bg-indigo-500/10 text-indigo-800 dark:text-indigo-200',
+  data: 'border-slate-400/50 bg-slate-500/10 text-foreground',
+  execution: 'border-teal-400/50 bg-teal-500/10 text-teal-800 dark:text-teal-200',
 };
 
 export const LocalAgentArchitectureSection: React.FC<LocalAgentArchitectureSectionProps> = ({
@@ -448,7 +448,7 @@ export const LocalAgentArchitectureSection: React.FC<LocalAgentArchitectureSecti
                         <span className="text-foreground font-medium">
                           {fromLabel} → {toLabel}
                         </span>
-                        <span className="text-[11px] text-cyan-300 shrink-0">
+                        <span className="text-[11px] text-cyan-700 dark:text-cyan-300 shrink-0">
                           {edge.protocol}
                           {edge.trustBoundary ? ' · Trust Boundary' : ''}
                         </span>

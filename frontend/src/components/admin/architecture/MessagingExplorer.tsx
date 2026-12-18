@@ -261,7 +261,7 @@ export const MessagingExplorer: React.FC<MessagingExplorerProps> = ({
                 const toEp = MESSAGING_ENDPOINTS.find((e) => e.id === rel.toEndpointId)?.name;
                 return (
                   <li key={rel.id}>
-                    <span className="font-mono text-sky-300">
+                    <span className="font-mono text-sky-700 dark:text-sky-300">
                       {fromEp} → {toEp}
                     </span>{' '}
                     [{rel.mechanism}

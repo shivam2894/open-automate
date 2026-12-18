@@ -229,7 +229,7 @@ export const DeveloperExtensionSection: React.FC<DeveloperExtensionSectionProps>
                   aria-pressed={classFilter === cls}
                   className={`rounded border px-2 py-0.5 font-mono cursor-pointer ${
                     classFilter === cls
-                      ? 'border-emerald-400 bg-emerald-500/15 text-emerald-300'
+                      ? 'border-emerald-400 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
                       : 'border-border/70 bg-surface text-muted-foreground hover:text-foreground'
                   }`}
                 >
@@ -342,7 +342,7 @@ export const DeveloperExtensionSection: React.FC<DeveloperExtensionSectionProps>
                           </button>
                         </td>
                         <td className="py-2 pr-3 font-mono text-cyan">{vm.module}</td>
-                        <td className="py-2 pr-3 font-mono text-amber-300">{vm.classification}</td>
+                        <td className="py-2 pr-3 font-mono text-amber-700 dark:text-amber-300">{vm.classification}</td>
                         <td className="py-2 pr-3 text-muted-foreground">{vm.checkDescription}</td>
                         <td className="py-2 font-mono text-[11px] text-foreground">{vm.command}</td>
                       </tr>

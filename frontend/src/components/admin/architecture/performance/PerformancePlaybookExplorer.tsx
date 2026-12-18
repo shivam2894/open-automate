@@ -30,7 +30,7 @@ export const PerformancePlaybookExplorer: React.FC<PerformancePlaybookExplorerPr
   return (
     <div className="space-y-4">
       <div className="rounded-xl border border-amber-500/35 bg-amber-500/5 p-3 text-xs text-muted-foreground">
-        <strong className="text-amber-300">Placeholder-Safe Operational Playbooks:</strong> Commands
+        <strong className="text-amber-700 dark:text-amber-300">Placeholder-Safe Operational Playbooks:</strong> Commands
         use safe placeholders (<code className="font-mono text-foreground">&lt;STAGING_BASE_URL&gt;</code>,{' '}
         <code className="font-mono text-foreground">&lt;PROMETHEUS_URL&gt;</code>) and never
         auto-execute. Always distinguish read-only observability queries from k6 traffic commands.
@@ -120,7 +120,7 @@ export const PerformancePlaybookExplorer: React.FC<PerformancePlaybookExplorerPr
                     className={`rounded px-1.5 py-0.5 font-mono text-[10px] ${
                       isReadOnlyCommand(cmd)
                         ? 'bg-emerald/15 text-emerald'
-                        : 'bg-amber-500/15 text-amber-300'
+                        : 'bg-amber-500/15 text-amber-700 dark:text-amber-300'
                     }`}
                   >
                     {isReadOnlyCommand(cmd) ? 'Read-Only Query' : 'Generates Load Traffic (Staging Only)'}
@@ -148,7 +148,7 @@ export const PerformancePlaybookExplorer: React.FC<PerformancePlaybookExplorerPr
             </div>
 
             <div className="rounded-lg border border-amber-500/25 bg-amber-500/5 p-3 text-xs">
-              <div className="flex items-center gap-1.5 font-mono text-[10px] uppercase text-amber-300">
+              <div className="flex items-center gap-1.5 font-mono text-[10px] uppercase text-amber-700 dark:text-amber-300">
                 <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>Failure Symptoms &amp; Cleanup</span>
               </div>
@@ -163,11 +163,11 @@ export const PerformancePlaybookExplorer: React.FC<PerformancePlaybookExplorerPr
           </div>
 
           <div className="rounded-lg border border-rose-500/30 bg-rose-500/5 p-3 text-xs">
-            <div className="flex items-center gap-1.5 font-mono text-[10px] uppercase text-rose-300">
+            <div className="flex items-center gap-1.5 font-mono text-[10px] uppercase text-rose-700 dark:text-rose-300">
               <ShieldAlert className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Safety Notes</span>
             </div>
-            <ul className="mt-1 space-y-1 text-amber-200">
+            <ul className="mt-1 space-y-1 text-amber-800 dark:text-amber-200">
               {activePlaybook.safetyWarnings.map((w) => (
                 <li key={w}>• {w}</li>
               ))}

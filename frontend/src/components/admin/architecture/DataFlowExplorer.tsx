@@ -221,7 +221,7 @@ export const DataFlowExplorer: React.FC<DataFlowExplorerProps> = ({
                 key={seqId}
                 type="button"
                 onClick={() => onOpenSequence(seqId)}
-                className="inline-flex items-center gap-1 rounded-md border border-sky-500/40 bg-sky-500/10 px-2 py-1 text-[11px] font-medium text-sky-300 hover:bg-sky-500/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary cursor-pointer"
+                className="inline-flex items-center gap-1 rounded-md border border-sky-500/40 bg-sky-500/10 px-2 py-1 text-[11px] font-medium text-sky-700 dark:text-sky-300 hover:bg-sky-500/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary cursor-pointer"
               >
                 <GitBranch className="w-3 h-3" aria-hidden="true" />
                 Sequence: {seqId.replace('seq-', '')}
@@ -232,7 +232,7 @@ export const DataFlowExplorer: React.FC<DataFlowExplorerProps> = ({
                 key={featId}
                 type="button"
                 onClick={() => onOpenFeature(featId)}
-                className="inline-flex items-center gap-1 rounded-md border border-emerald-500/40 bg-emerald-500/10 px-2 py-1 text-[11px] font-medium text-emerald-300 hover:bg-emerald-500/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary cursor-pointer"
+                className="inline-flex items-center gap-1 rounded-md border border-emerald-500/40 bg-emerald-500/10 px-2 py-1 text-[11px] font-medium text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary cursor-pointer"
               >
                 <Layers className="w-3 h-3" aria-hidden="true" />
                 Feature: {featId.replace('feat-', '')}
@@ -405,7 +405,7 @@ export const DataFlowExplorer: React.FC<DataFlowExplorerProps> = ({
                     {selectedNode.classesAndMethods.map((sym) => (
                       <code
                         key={sym}
-                        className="rounded bg-background/80 border border-border/60 px-1.5 py-0.5 text-[11px] font-mono text-sky-300"
+                        className="rounded bg-background/80 border border-border/60 px-1.5 py-0.5 text-[11px] font-mono text-sky-700 dark:text-sky-300"
                       >
                         {sym}
                       </code>
@@ -443,7 +443,7 @@ export const DataFlowExplorer: React.FC<DataFlowExplorerProps> = ({
                     {selectedNode.relatedDbTables.map((tbl) => (
                       <span
                         key={tbl}
-                        className="rounded bg-amber-500/10 border border-amber-500/30 px-2 py-0.5 text-[11px] font-mono text-amber-300"
+                        className="rounded bg-amber-500/10 border border-amber-500/30 px-2 py-0.5 text-[11px] font-mono text-amber-700 dark:text-amber-300"
                       >
                         {tbl}
                       </span>
@@ -467,7 +467,7 @@ export const DataFlowExplorer: React.FC<DataFlowExplorerProps> = ({
                   <ul className="space-y-1 text-[11px]">
                     {selectedNode.testRefs.map((t) => (
                       <li key={t.path} className="rounded border border-border/60 bg-background/60 p-2">
-                        <div className="font-mono text-emerald-300">{t.suiteName}</div>
+                        <div className="font-mono text-emerald-700 dark:text-emerald-300">{t.suiteName}</div>
                         <div className="text-muted-foreground">{t.path}</div>
                         <div className="text-foreground/80 mt-0.5">{t.verifies}</div>
                       </li>

@@ -65,7 +65,7 @@ export const ScalabilityExplorer: React.FC<ScalabilityExplorerProps> = ({
                 <p className="mt-1 line-clamp-2 text-[11px] text-muted-foreground">
                   {dim.currentArchitecture}
                 </p>
-                <div className="mt-1.5 font-mono text-[10px] text-amber-300">
+                <div className="mt-1.5 font-mono text-[10px] text-amber-700 dark:text-amber-300">
                   {dim.unknownCapacities.length} unmeasured unknown(s)
                 </div>
               </button>
@@ -117,11 +117,11 @@ export const ScalabilityExplorer: React.FC<ScalabilityExplorerProps> = ({
           </div>
 
           <div className="rounded-lg border border-amber-500/35 bg-amber-500/10 p-3 text-xs">
-            <div className="flex items-center gap-1.5 font-mono text-[10px] uppercase text-amber-300">
+            <div className="flex items-center gap-1.5 font-mono text-[10px] uppercase text-amber-700 dark:text-amber-300">
               <HelpCircle className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Explicit Unknown Capacities</span>
             </div>
-            <ul className="mt-1.5 space-y-1 text-amber-200">
+            <ul className="mt-1.5 space-y-1 text-amber-800 dark:text-amber-200">
               {activeDim.unknownCapacities.map((u) => (
                 <li key={u}>• {u}</li>
               ))}
@@ -129,7 +129,7 @@ export const ScalabilityExplorer: React.FC<ScalabilityExplorerProps> = ({
           </div>
 
           <div className="rounded-lg border border-rose-500/30 bg-rose-500/5 p-3 text-xs">
-            <div className="flex items-center gap-1.5 font-mono text-[10px] uppercase text-rose-300">
+            <div className="flex items-center gap-1.5 font-mono text-[10px] uppercase text-rose-700 dark:text-rose-300">
               <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Known Bottlenecks &amp; Required Operational Validation</span>
             </div>

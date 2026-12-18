@@ -86,9 +86,9 @@ export const DeploymentManifestExplorer: React.FC<DeploymentManifestExplorerProp
                   <span
                     className={`shrink-0 rounded px-2 py-0.5 text-[10px] font-mono ${
                       manifest.classification === 'canonical-production'
-                        ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
+                        ? 'bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border border-emerald-500/40'
                         : isLegacy
-                        ? 'bg-rose-500/20 text-rose-300 border border-rose-500/40'
+                        ? 'bg-rose-500/20 text-rose-700 dark:text-rose-300 border border-rose-500/40'
                         : 'bg-cyan/15 text-cyan border border-cyan/40'
                     }`}
                   >
@@ -107,7 +107,7 @@ export const DeploymentManifestExplorer: React.FC<DeploymentManifestExplorerProp
               <FileCode2 className="w-4 h-4 text-cyan" aria-hidden="true" />
               <h4 className="text-sm font-semibold font-mono text-foreground">{active.path}</h4>
             </div>
-            <span className="rounded-md border border-border bg-surface px-2 py-0.5 text-[11px] font-mono text-emerald-300">
+            <span className="rounded-md border border-border bg-surface px-2 py-0.5 text-[11px] font-mono text-emerald-700 dark:text-emerald-300">
               {active.verificationStatus}
             </span>
           </div>
@@ -115,7 +115,7 @@ export const DeploymentManifestExplorer: React.FC<DeploymentManifestExplorerProp
           {active.classification === 'deprecated-legacy' && (
             <div
               role="note"
-              className="rounded-lg border border-rose-500/40 bg-rose-500/10 px-3 py-2.5 text-xs text-rose-200 flex items-center gap-2"
+              className="rounded-lg border border-rose-500/40 bg-rose-500/10 px-3 py-2.5 text-xs text-rose-800 dark:text-rose-200 flex items-center gap-2"
             >
               <AlertTriangle className="w-4 h-4 text-rose-400 shrink-0" aria-hidden="true" />
               <span>
@@ -128,7 +128,7 @@ export const DeploymentManifestExplorer: React.FC<DeploymentManifestExplorerProp
           {active.classification === 'canonical-production' && (
             <div
               role="note"
-              className="rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-3 py-2.5 text-xs text-emerald-200 flex items-center gap-2"
+              className="rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-3 py-2.5 text-xs text-emerald-800 dark:text-emerald-200 flex items-center gap-2"
             >
               <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" aria-hidden="true" />
               <span>

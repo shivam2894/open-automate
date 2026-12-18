@@ -1924,11 +1924,11 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
               {/* Assertion Mismatch Comparison */}
               {(errorInfo.expectedValue || errorInfo.actualValue) && (
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px] font-mono">
-                  <div className="p-2.5 rounded-lg bg-black/70 border border-border">
+                  <div className="p-2.5 rounded-lg bg-surface/80 border border-border">
                     <span className="text-muted-foreground block text-[10px] uppercase font-sans font-semibold mb-0.5">Expected Value</span>
                     <span className="text-emerald-400 break-all">{errorInfo.expectedValue || '<none>'}</span>
                   </div>
-                  <div className="p-2.5 rounded-lg bg-black/70 border border-border">
+                  <div className="p-2.5 rounded-lg bg-surface/80 border border-border">
                     <span className="text-muted-foreground block text-[10px] uppercase font-sans font-semibold mb-0.5">Actual Value</span>
                     <span className="text-rose-400 break-all">{errorInfo.actualValue || '<none>'}</span>
                   </div>
@@ -2344,7 +2344,7 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
 
                       {/* Expandable Step Failure Details */}
                       {hasDiagnostic && expandedDiagnostics[idx] && (
-                        <div className="mt-2.5 p-3 rounded-lg bg-black/70 border border-border text-xs space-y-2.5">
+                        <div className="mt-2.5 p-3 rounded-lg bg-surface/80 border border-border text-xs space-y-2.5">
                           {/* Concise Summary */}
                           <div className="font-medium">
                             <ExpandableErrorMessage

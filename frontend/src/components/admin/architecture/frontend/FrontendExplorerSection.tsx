@@ -231,7 +231,7 @@ export const FrontendExplorerSection: React.FC<FrontendExplorerSectionProps> = (
                     }}
                     className="rounded-lg border border-border/70 bg-card p-2.5 text-left hover:border-cyan-400/60 cursor-pointer"
                   >
-                    <span className="font-mono text-[10px] uppercase text-cyan-300">{hit.kind}</span>
+                    <span className="font-mono text-[10px] uppercase text-cyan-700 dark:text-cyan-300">{hit.kind}</span>
                     <div className="text-xs font-semibold text-foreground truncate">{hit.title}</div>
                     <div className="text-[11px] text-muted-foreground truncate">{hit.subtitle}</div>
                   </button>
@@ -254,7 +254,7 @@ export const FrontendExplorerSection: React.FC<FrontendExplorerSectionProps> = (
       {invalidSubFallback ? (
         <div
           role="status"
-          className="rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-2.5 text-xs text-amber-200 flex items-center gap-2"
+          className="rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-2.5 text-xs text-amber-800 dark:text-amber-200 flex items-center gap-2"
         >
           <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden="true" />
           <span>Requested frontend subsection was not found; showing Overview fallback.</span>
@@ -264,7 +264,7 @@ export const FrontendExplorerSection: React.FC<FrontendExplorerSectionProps> = (
       {invalidItemFallback ? (
         <div
           role="status"
-          className="rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-2.5 text-xs text-amber-200 flex items-center gap-2"
+          className="rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-2.5 text-xs text-amber-800 dark:text-amber-200 flex items-center gap-2"
         >
           <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden="true" />
           <span>Requested item "{selectedItemId}" was not found in Stage 16 metadata; showing section view.</span>

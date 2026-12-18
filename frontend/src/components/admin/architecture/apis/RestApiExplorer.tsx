@@ -336,7 +336,7 @@ export const RestApiExplorer: React.FC<RestApiExplorerProps> = ({
                     </div>
                   </dl>
                   {activeEndpoint.overloadedMappingNote && (
-                    <div className="rounded-lg border border-amber-500/35 bg-amber-500/10 p-2.5 text-[11px] text-amber-200">
+                    <div className="rounded-lg border border-amber-500/35 bg-amber-500/10 p-2.5 text-[11px] text-amber-800 dark:text-amber-200">
                       {activeEndpoint.overloadedMappingNote}
                       {activeEndpoint.aliasPaths && ` Alias paths: ${activeEndpoint.aliasPaths.join(', ')}`}
                     </div>

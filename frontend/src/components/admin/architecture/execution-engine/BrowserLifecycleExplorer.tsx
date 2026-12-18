@@ -55,7 +55,7 @@ export const BrowserLifecycleExplorer: React.FC<BrowserLifecycleExplorerProps> =
               >
                 <div className="flex items-center justify-between text-[11px] font-mono">
                   <span className="text-primary font-semibold">Phase {ev.order}</span>
-                  <span className="text-sky-300">{ev.owner}</span>
+                  <span className="text-sky-700 dark:text-sky-300">{ev.owner}</span>
                 </div>
                 <div className="text-xs font-semibold text-foreground mt-1">{ev.title}</div>
               </button>
@@ -108,7 +108,7 @@ export const BrowserLifecycleExplorer: React.FC<BrowserLifecycleExplorerProps> =
             <ol className="list-decimal list-inside text-xs text-foreground/90 space-y-1">
               {BROWSER_LIFECYCLE_EVENTS.map((ev) => (
                 <li key={ev.id}>
-                  <span className="font-mono text-sky-300">[{ev.owner}]</span> {ev.title} —{' '}
+                  <span className="font-mono text-sky-700 dark:text-sky-300">[{ev.owner}]</span> {ev.title} —{' '}
                   {ev.cleanupResponsibility}
                 </li>
               ))}

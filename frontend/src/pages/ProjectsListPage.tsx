@@ -23,6 +23,7 @@ import { DeleteProjectModal } from '../components/projects/DeleteProjectModal';
 import { ds, TopCardHighlight } from '../styles/design-system';
 import { AnimatedContent, CountUp, PaperCrumple, StarBorder, TiltedCard } from '../components/reactbits';
 import { renderProjectCardSnapshot } from '../utils/crumpleEffects';
+import { useTheme } from '../context/ThemeContext';
 
 interface CrumplingProjectState {
   project: ProjectSummary;
@@ -33,6 +34,7 @@ interface CrumplingProjectState {
 
 export const ProjectsListPage: React.FC = () => {
   const navigate = useNavigate();
+  const { resolvedTheme } = useTheme();
 
   const [projects, setProjects] = useState<ProjectSummary[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -453,7 +455,7 @@ export const ProjectsListPage: React.FC = () => {
             foldSharpness={0.6}
             wrinkleDepth={0.65}
             creaseStrength={0.18}
-            paperColor="#1e293b"
+            paperColor={resolvedTheme === 'light' ? '#cbd5e1' : '#1e293b'}
             paperTexture={0.08}
             detail={36}
             draggable={false}

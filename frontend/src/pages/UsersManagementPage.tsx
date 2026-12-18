@@ -760,7 +760,7 @@ export const UsersManagementPage: React.FC = () => {
             </div>
 
             {/* User Details Preview */}
-            <div className="p-3 bg-black/70 rounded-xl border border-border/70 text-xs space-y-1.5">
+            <div className="p-3 bg-surface/80 rounded-xl border border-border/70 text-xs space-y-1.5">
               <div className="flex items-center justify-between">
                 <span className="text-muted-foreground">Target User:</span>
                 <span className="text-foreground font-medium">{statusModalUser.fullName} ({statusModalUser.email})</span>

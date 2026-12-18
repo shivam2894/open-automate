@@ -14,15 +14,15 @@ export type FrontendOpenStageFn = (tab: string, sub?: string, itemId?: string) =
 export const EvidenceBadge: React.FC<{ status: Stage16EvidenceStatus }> = ({ status }) => {
   const styles: Record<Stage16EvidenceStatus, { cls: string; Icon: React.ComponentType<{ className?: string }> }> = {
     VERIFIED: {
-      cls: 'border-emerald-500/40 bg-emerald-500/10 text-emerald-300',
+      cls: 'border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300',
       Icon: CheckCircle2,
     },
     'PARTIALLY VERIFIED': {
-      cls: 'border-amber-500/40 bg-amber-500/10 text-amber-200',
+      cls: 'border-amber-500/40 bg-amber-500/10 text-amber-800 dark:text-amber-200',
       Icon: AlertTriangle,
     },
     'HISTORICAL CONTEXT': {
-      cls: 'border-sky-500/40 bg-sky-500/10 text-sky-200',
+      cls: 'border-sky-500/40 bg-sky-500/10 text-sky-800 dark:text-sky-200',
       Icon: History,
     },
     'NOT VERIFIED': {
@@ -30,7 +30,7 @@ export const EvidenceBadge: React.FC<{ status: Stage16EvidenceStatus }> = ({ sta
       Icon: HelpCircle,
     },
     'NOT FOUND IN CURRENT REPOSITORY': {
-      cls: 'border-rose-500/40 bg-rose-500/10 text-rose-200',
+      cls: 'border-rose-500/40 bg-rose-500/10 text-rose-800 dark:text-rose-200',
       Icon: Slash,
     },
   };
@@ -113,7 +113,7 @@ export const CrossStageLinkPills: React.FC<{
                 )
               }
               title={link.relationship}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-cyan-500/35 bg-cyan-500/10 px-2.5 py-1 text-[11px] font-mono text-cyan-200 hover:bg-cyan-500/20 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-cyan-500/35 bg-cyan-500/10 px-2.5 py-1 text-[11px] font-mono text-cyan-800 dark:text-cyan-200 hover:bg-cyan-500/20 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 cursor-pointer"
             >
               <span>
                 {link.targetTab}
@@ -151,7 +151,7 @@ export const FindingsCalloutList: React.FC<{
   return (
     <div className="rounded-xl border border-amber-500/30 bg-card p-4 space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h4 className="text-xs font-semibold uppercase tracking-wider text-amber-300 flex items-center gap-1.5">
+        <h4 className="text-xs font-semibold uppercase tracking-wider text-amber-700 dark:text-amber-300 flex items-center gap-1.5">
           <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />
           <span>{title}</span>
         </h4>
@@ -171,8 +171,8 @@ export const FindingsCalloutList: React.FC<{
                 <span
                   className={`rounded-full border px-2 py-0.5 font-mono text-[10px] uppercase ${
                     f.severity === 'medium'
-                      ? 'border-amber-500/40 bg-amber-500/10 text-amber-200'
-                      : 'border-sky-500/40 bg-sky-500/10 text-sky-200'
+                      ? 'border-amber-500/40 bg-amber-500/10 text-amber-800 dark:text-amber-200'
+                      : 'border-sky-500/40 bg-sky-500/10 text-sky-800 dark:text-sky-200'
                   }`}
                 >
                   {f.severity}
@@ -185,8 +185,8 @@ export const FindingsCalloutList: React.FC<{
             <p className="text-[11px] text-muted-foreground">
               <strong className="text-foreground">Impact:</strong> {f.impact}
             </p>
-            <p className="text-[11px] text-emerald-300/90">
-              <strong className="text-emerald-200">Direction:</strong> {f.recommendedDirection}
+            <p className="text-[11px] text-emerald-700 dark:text-emerald-300/90">
+              <strong className="text-emerald-800 dark:text-emerald-200">Direction:</strong> {f.recommendedDirection}
             </p>
             <SourceRefList refs={f.sourceRefs} />
           </div>

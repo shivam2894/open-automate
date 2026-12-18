@@ -13,9 +13,9 @@ export const TelemetrySecurityExplorer: React.FC<TelemetrySecurityExplorerProps>
 }) => {
   return (
     <div className="space-y-4" data-testid="stage9-security-explorer">
-      <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-4 space-y-2 text-xs text-slate-300">
+      <div className="rounded-xl border border-border bg-card/85 p-4 space-y-2 text-xs text-foreground/85">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-sm font-semibold text-slate-100">
+          <h2 className="text-sm font-semibold text-foreground">
             Telemetry Endpoint Isolation &amp; Nginx Controls
           </h2>
           {onOpenStage && (
@@ -50,25 +50,25 @@ export const TelemetrySecurityExplorer: React.FC<TelemetrySecurityExplorerProps>
       </div>
 
       <div className="space-y-3">
-        <h2 className="text-sm font-semibold text-slate-100">
+        <h2 className="text-sm font-semibold text-foreground">
           Open Observability Findings &amp; Security Gaps ({findings.length})
         </h2>
         {findings.map((f) => (
-          <div key={f.id} className="rounded-xl border border-slate-800 bg-slate-900/60 p-4 space-y-2">
+          <div key={f.id} className="rounded-xl border border-border bg-card/85 p-4 space-y-2">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="text-xs font-semibold text-slate-100">{f.title}</span>
+              <span className="text-xs font-semibold text-foreground">{f.title}</span>
               <span
                 className={`rounded px-2 py-0.5 text-[10px] font-mono ${
                   f.severity === 'HIGH'
-                    ? 'bg-rose-500/20 text-rose-300 border border-rose-500/40'
-                    : 'bg-amber-500/20 text-amber-300 border border-amber-500/40'
+                    ? 'bg-rose-500/20 text-rose-700 dark:text-rose-300 border border-rose-500/40'
+                    : 'bg-amber-500/20 text-amber-700 dark:text-amber-300 border border-amber-500/40'
                 }`}
               >
                 {f.severity} · {f.status}
               </span>
             </div>
-            <p className="text-xs text-slate-300">{f.summary}</p>
-            <div className="text-[11px] text-slate-400">
+            <p className="text-xs text-foreground/85">{f.summary}</p>
+            <div className="text-[11px] text-muted-foreground">
               <strong>Impact:</strong> {f.impact}
             </div>
             {f.crossLinkStage && onOpenStage && (

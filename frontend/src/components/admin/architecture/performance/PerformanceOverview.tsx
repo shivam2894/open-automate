@@ -84,10 +84,10 @@ export const PerformanceOverview: React.FC<PerformanceOverviewProps> = ({
           className="rounded-xl border border-border/80 bg-surface/70 p-4 text-left transition-colors hover:border-emerald/45 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald/70"
         >
           <div className="flex items-center gap-2 font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
-            <FileCode2 className="h-3.5 w-3.5 text-amber-300" aria-hidden="true" />
+            <FileCode2 className="h-3.5 w-3.5 text-amber-700 dark:text-amber-300" aria-hidden="true" />
             <span>Load-Test Scripts</span>
           </div>
-          <div className="mt-1.5 font-mono text-2xl font-bold text-amber-300">
+          <div className="mt-1.5 font-mono text-2xl font-bold text-amber-700 dark:text-amber-300">
             {LOAD_TEST_SCRIPTS.length}
           </div>
           <div className="mt-1 text-[11px] text-muted-foreground">
@@ -170,8 +170,8 @@ export const PerformanceOverview: React.FC<PerformanceOverviewProps> = ({
       <section aria-label="Stage 15A Performance Findings" className="space-y-3">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <ShieldAlert className="h-4 w-4 text-amber-300" aria-hidden="true" />
-            <h3 className="font-mono text-xs font-semibold uppercase tracking-wider text-amber-300">
+            <ShieldAlert className="h-4 w-4 text-amber-700 dark:text-amber-300" aria-hidden="true" />
+            <h3 className="font-mono text-xs font-semibold uppercase tracking-wider text-amber-700 dark:text-amber-300">
               Preserved Stage 15A Findings ({STAGE15_FINDINGS.length})
             </h3>
           </div>
@@ -240,7 +240,7 @@ export const PerformanceOverview: React.FC<PerformanceOverviewProps> = ({
             className="space-y-3 rounded-xl border border-amber-500/35 bg-surface/70 p-4 lg:col-span-6"
           >
             <div className="flex items-center justify-between gap-2">
-              <span className="flex items-center gap-1.5 font-mono text-xs font-bold text-amber-300">
+              <span className="flex items-center gap-1.5 font-mono text-xs font-bold text-amber-700 dark:text-amber-300">
                 <AlertTriangle className="h-4 w-4" aria-hidden="true" />
                 <span>{selectedFinding.id}</span>
               </span>
@@ -278,12 +278,12 @@ export const PerformanceOverview: React.FC<PerformanceOverviewProps> = ({
           <span>Explicitly Unknown Capacities (Unbenchmarked)</span>
         </div>
         <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3 text-xs text-muted-foreground">
-          <div>• Maximum supported concurrent workers: <strong className="text-amber-300">Unknown</strong></div>
-          <div>• Max concurrent Playwright browsers/host: <strong className="text-amber-300">Unknown</strong></div>
-          <div>• Sustained HTTP RPS &amp; p95/p99 latency: <strong className="text-amber-300">Unknown</strong></div>
-          <div>• Production HikariCP saturation point: <strong className="text-amber-300">Not established</strong></div>
-          <div>• Redis STOMP fanout subscriber limit: <strong className="text-amber-300">Unknown</strong></div>
-          <div>• RabbitMQ sustained msg/sec limit: <strong className="text-amber-300">Unknown</strong></div>
+          <div>• Maximum supported concurrent workers: <strong className="text-amber-700 dark:text-amber-300">Unknown</strong></div>
+          <div>• Max concurrent Playwright browsers/host: <strong className="text-amber-700 dark:text-amber-300">Unknown</strong></div>
+          <div>• Sustained HTTP RPS &amp; p95/p99 latency: <strong className="text-amber-700 dark:text-amber-300">Unknown</strong></div>
+          <div>• Production HikariCP saturation point: <strong className="text-amber-700 dark:text-amber-300">Not established</strong></div>
+          <div>• Redis STOMP fanout subscriber limit: <strong className="text-amber-700 dark:text-amber-300">Unknown</strong></div>
+          <div>• RabbitMQ sustained msg/sec limit: <strong className="text-amber-700 dark:text-amber-300">Unknown</strong></div>
         </div>
       </div>
     </div>

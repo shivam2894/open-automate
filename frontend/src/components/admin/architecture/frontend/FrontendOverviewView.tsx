@@ -35,7 +35,7 @@ export const FrontendOverviewView: React.FC<{ onOpenStage?: FrontendOpenStageFn 
           <div className="rounded-lg border border-border/70 bg-[var(--surface-card-muted)] p-3.5 space-y-1">
             <p className="font-semibold text-foreground">What does the frontend own?</p>
             <p className="text-muted-foreground leading-relaxed">
-              The browser Single-Page Application (<code className="font-mono text-cyan-300">frontend/</code>) renders
+              The browser Single-Page Application (<code className="font-mono text-cyan-700 dark:text-cyan-300">frontend/</code>) renders
               test authoring editors, project workspaces, execution timelines, admin governance tables, and this
               Architecture Guide.
             </p>
@@ -50,17 +50,17 @@ export const FrontendOverviewView: React.FC<{ onOpenStage?: FrontendOpenStageFn 
           <div className="rounded-lg border border-border/70 bg-[var(--surface-card-muted)] p-3.5 space-y-1">
             <p className="font-semibold text-foreground">How do they communicate?</p>
             <p className="text-muted-foreground leading-relaxed">
-              Same-origin REST calls under <code className="font-mono text-cyan-300">/api/v1/*</code>, STOMP over
-              WebSocket at <code className="font-mono text-cyan-300">/ws/executions</code> (with 800 ms polling fallback),
+              Same-origin REST calls under <code className="font-mono text-cyan-700 dark:text-cyan-300">/api/v1/*</code>, STOMP over
+              WebSocket at <code className="font-mono text-cyan-700 dark:text-cyan-300">/ws/executions</code> (with 800 ms polling fallback),
               and Server-Sent Events (SSE) for admin logs.
             </p>
           </div>
           <div className="rounded-lg border border-border/70 bg-[var(--surface-card-muted)] p-3.5 space-y-1">
             <p className="font-semibold text-foreground">Where should a developer start?</p>
             <p className="text-muted-foreground leading-relaxed">
-              Check <code className="font-mono text-cyan-300">frontend/src/App.tsx</code> for routes,{' '}
-              <code className="font-mono text-cyan-300">src/api/client.ts</code> for APIs,{' '}
-              <code className="font-mono text-cyan-300">src/styles/design-system.tsx</code> for styling, and the 16
+              Check <code className="font-mono text-cyan-700 dark:text-cyan-300">frontend/src/App.tsx</code> for routes,{' '}
+              <code className="font-mono text-cyan-700 dark:text-cyan-300">src/api/client.ts</code> for APIs,{' '}
+              <code className="font-mono text-cyan-700 dark:text-cyan-300">src/styles/design-system.tsx</code> for styling, and the 16
               Developer Workflows tab.
             </p>
           </div>
@@ -76,7 +76,7 @@ export const FrontendOverviewView: React.FC<{ onOpenStage?: FrontendOpenStageFn 
               href={doc.url}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 rounded-lg border border-border/80 bg-[var(--surface-card-muted)] px-2.5 py-1 text-[11px] font-medium text-cyan-200 hover:border-cyan-400/60"
+              className="inline-flex items-center gap-1 rounded-lg border border-border/80 bg-[var(--surface-card-muted)] px-2.5 py-1 text-[11px] font-medium text-cyan-800 dark:text-cyan-200 hover:border-cyan-400/60"
             >
               <span>{doc.label}</span>
               <ExternalLink className="h-3 w-3" aria-hidden="true" />
@@ -103,7 +103,7 @@ export const FrontendOverviewView: React.FC<{ onOpenStage?: FrontendOpenStageFn 
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div>
                   <h4 className="text-sm font-semibold text-foreground">{app.name}</h4>
-                  <p className="font-mono text-[11px] text-cyan-300">
+                  <p className="font-mono text-[11px] text-cyan-700 dark:text-cyan-300">
                     {app.rootDirectory}
                     {app.packageName ? ` · ${app.packageName}@${app.packageVersion}` : ''}
                   </p>
@@ -122,7 +122,7 @@ export const FrontendOverviewView: React.FC<{ onOpenStage?: FrontendOpenStageFn 
                 </div>
               </div>
               {app.absenceOrHistoricalNote ? (
-                <p className="text-[11px] text-rose-200/90 rounded-lg border border-rose-500/30 bg-rose-500/10 px-2.5 py-1.5">
+                <p className="text-[11px] text-rose-800 dark:text-rose-200/90 rounded-lg border border-rose-500/30 bg-rose-500/10 px-2.5 py-1.5">
                   {app.absenceOrHistoricalNote}
                 </p>
               ) : null}
@@ -164,7 +164,7 @@ export const FrontendOverviewView: React.FC<{ onOpenStage?: FrontendOpenStageFn 
             <tbody className="divide-y divide-border/50">
               {FRONTEND_SOURCE_DIRECTORIES.map((dir) => (
                 <tr key={dir.id} className="align-top">
-                  <td className="py-2.5 pr-3 font-mono text-cyan-300 whitespace-nowrap">{dir.path}</td>
+                  <td className="py-2.5 pr-3 font-mono text-cyan-700 dark:text-cyan-300 whitespace-nowrap">{dir.path}</td>
                   <td className="py-2.5 pr-3 font-mono font-semibold text-foreground">{dir.fileCount}</td>
                   <td className="py-2.5 pr-3 text-muted-foreground">{dir.countDefinition}</td>
                   <td className="py-2.5 text-muted-foreground">{dir.responsibility}</td>

@@ -88,20 +88,20 @@ export const AnimatedRadialGauge: React.FC<AnimatedRadialGaugeProps> = ({
       {/* Center Value Content */}
       <div className="absolute inset-0 flex flex-col items-center justify-center text-center pointer-events-none">
         <div className="flex items-baseline">
-          <span className="text-xl font-bold font-mono tracking-tight text-slate-100">
+          <span className="text-xl font-bold font-mono tracking-tight text-foreground">
             {clampedValue.toFixed(1)}
           </span>
-          <span className="text-xs font-mono text-slate-400 ml-0.5">{unit}</span>
+          <span className="text-xs font-mono text-muted-foreground ml-0.5">{unit}</span>
         </div>
         {label && (
-          <span className="text-[10px] font-medium text-slate-400 uppercase tracking-wider mt-0.5 max-w-[80px] truncate">
+          <span className="text-[10px] font-medium text-muted-foreground uppercase tracking-wider mt-0.5 max-w-[80px] truncate">
             {label}
           </span>
         )}
       </div>
 
       {sublabel && (
-        <span className="text-[11px] text-slate-400 font-mono mt-1 text-center">
+        <span className="text-[11px] text-muted-foreground font-mono mt-1 text-center">
           {sublabel}
         </span>
       )}

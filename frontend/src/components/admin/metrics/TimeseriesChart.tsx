@@ -47,7 +47,7 @@ export const TimeseriesChart: React.FC<TimeseriesChartProps> = ({
   if (!data || data.length === 0) {
     return (
       <div
-        className="w-full flex items-center justify-center bg-slate-950/60 rounded-xl border border-slate-800 text-slate-500 text-xs"
+        className="w-full flex items-center justify-center bg-surface/80 rounded-xl border border-border text-muted-foreground text-xs"
         style={{ height }}
       >
         Waiting for telemetry samples...
@@ -108,12 +108,12 @@ export const TimeseriesChart: React.FC<TimeseriesChartProps> = ({
   const hoveredPoint = hoverIndex !== null && hoverIndex >= 0 && hoverIndex < data.length ? data[hoverIndex] : null;
 
   return (
-    <div className="w-full bg-slate-950/70 border border-slate-800 rounded-xl p-4 space-y-3">
+    <div className="w-full bg-surface/80 border border-border rounded-xl p-4 space-y-3">
       {/* Chart Header & Interactive Legends */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800/80 pb-3">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border/70 pb-3">
         <div>
-          {title && <h4 className="text-xs font-semibold text-slate-200 tracking-wide">{title}</h4>}
-          {subtitle && <p className="text-[11px] text-slate-400 mt-0.5">{subtitle}</p>}
+          {title && <h4 className="text-xs font-semibold text-foreground tracking-wide">{title}</h4>}
+          {subtitle && <p className="text-[11px] text-muted-foreground mt-0.5">{subtitle}</p>}
         </div>
 
         {/* Legend toggles */}
@@ -127,8 +127,8 @@ export const TimeseriesChart: React.FC<TimeseriesChartProps> = ({
                 onClick={() => toggleSeries(s.key as string)}
                 className={`flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-medium transition-all ${
                   isVisible
-                    ? 'bg-slate-800/80 text-slate-200 border border-slate-700 shadow-sm'
-                    : 'bg-slate-900/40 text-slate-500 border border-transparent line-through opacity-60'
+                    ? 'bg-surface-raised/80 text-foreground border border-border shadow-sm'
+                    : 'bg-card/85 text-muted-foreground border border-transparent line-through opacity-60'
                 }`}
                 title={`Toggle ${s.label}`}
               >
@@ -284,7 +284,7 @@ export const TimeseriesChart: React.FC<TimeseriesChartProps> = ({
         {/* Hover Tooltip Popup */}
         {hoveredPoint && hoverIndex !== null && (
           <div
-            className="absolute top-2 pointer-events-none z-20 bg-slate-900/95 border border-slate-700/80 rounded-lg p-2.5 text-[11px] shadow-xl backdrop-blur-md space-y-1.5"
+            className="absolute top-2 pointer-events-none z-20 bg-card/85 border border-border rounded-lg p-2.5 text-[11px] shadow-xl backdrop-blur-md space-y-1.5"
             style={{
               left: `${Math.min(
                 75,
@@ -293,17 +293,17 @@ export const TimeseriesChart: React.FC<TimeseriesChartProps> = ({
               transform: 'translateX(-50%)',
             }}
           >
-            <div className="font-mono text-slate-400 border-b border-slate-800 pb-1">
-              Time: <span className="text-slate-200">{hoveredPoint.timeLabel}</span>
+            <div className="font-mono text-muted-foreground border-b border-border pb-1">
+              Time: <span className="text-foreground">{hoveredPoint.timeLabel}</span>
             </div>
             <div className="space-y-1">
               {visibleSeries.map((s) => (
                 <div key={String(s.key)} className="flex items-center justify-between gap-4">
                   <div className="flex items-center gap-1.5">
                     <span className="w-2 h-2 rounded-full" style={{ backgroundColor: s.color }} />
-                    <span className="text-slate-400">{s.label}:</span>
+                    <span className="text-muted-foreground">{s.label}:</span>
                   </div>
-                  <span className="font-mono font-semibold text-slate-100">
+                  <span className="font-mono font-semibold text-foreground">
                     {hoveredPoint[s.key]} {s.unit}
                   </span>
                 </div>

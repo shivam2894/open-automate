@@ -124,8 +124,8 @@ export const SmartFlowEdge: React.FC<EdgeProps<Edge<SmartEdgeData>>> = ({
               title={rawLabel}
               className={`rounded-md border font-mono leading-tight transition-all duration-150 select-none ${
                 isHighlighted
-                  ? 'max-w-[320px] whitespace-normal break-words border-emerald-400/80 bg-slate-950/95 px-2.5 py-1.5 text-[11px] font-semibold text-emerald-200 shadow-xl ring-2 ring-emerald-500/25'
-                  : 'max-w-[175px] truncate border-slate-700/85 bg-slate-950/92 px-2 py-0.5 text-[10px] font-medium text-slate-200 shadow-sm hover:border-cyan-400/70'
+                  ? 'max-w-[320px] whitespace-normal break-words border-emerald-400/80 bg-surface/80 px-2.5 py-1.5 text-[11px] font-semibold text-emerald-800 dark:text-emerald-200 shadow-xl ring-2 ring-emerald-500/25'
+                  : 'max-w-[175px] truncate border-border bg-surface/80 px-2 py-0.5 text-[10px] font-medium text-foreground shadow-sm hover:border-cyan-400/70'
               }`}
             >
               {displayText}

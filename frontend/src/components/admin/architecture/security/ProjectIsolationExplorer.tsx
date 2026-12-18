@@ -27,8 +27,8 @@ export const ProjectIsolationExplorer: React.FC<ProjectIsolationExplorerProps> =
 }) => {
   return (
     <div className="space-y-6" data-testid="stage7-isolation-explorer">
-      <div className="rounded-xl border border-slate-700/80 bg-slate-900/70 p-4 space-y-3">
-        <div className="flex items-center gap-2 text-sm font-semibold text-slate-100">
+      <div className="rounded-xl border border-border bg-card/85 p-4 space-y-3">
+        <div className="flex items-center gap-2 text-sm font-semibold text-foreground">
           <FolderLock className="h-4 w-4 text-emerald-400" />
           Project Isolation Flow (`ProjectSecurityService`)
         </div>
@@ -36,7 +36,7 @@ export const ProjectIsolationExplorer: React.FC<ProjectIsolationExplorerProps> =
           {ISOLATION_FLOW.map((step) => (
             <li
               key={step}
-              className="rounded-lg border border-slate-800 bg-slate-950/60 p-2.5 text-slate-300"
+              className="rounded-lg border border-border bg-surface/80 p-2.5 text-foreground/85"
             >
               {step}
             </li>
@@ -48,34 +48,34 @@ export const ProjectIsolationExplorer: React.FC<ProjectIsolationExplorerProps> =
         {rules.map((r) => (
           <div
             key={r.id}
-            className="rounded-xl border border-slate-700/80 bg-slate-900/60 p-4 space-y-2"
+            className="rounded-xl border border-border bg-card/85 p-4 space-y-2"
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="text-sm font-semibold text-slate-100">{r.resourceType}</span>
+              <span className="text-sm font-semibold text-foreground">{r.resourceType}</span>
               <div className="flex items-center gap-2">
-                <span className="rounded-full border border-slate-700 bg-slate-800 px-2.5 py-0.5 text-[11px] text-sky-300">
+                <span className="rounded-full border border-border bg-surface-raised px-2.5 py-0.5 text-[11px] text-sky-700 dark:text-sky-300">
                   {r.status}
                 </span>
                 {r.stage6Table && (
                   <button
                     type="button"
                     onClick={() => onOpenStage6('schema', r.stage6Table)}
-                    className="rounded border border-indigo-500/40 bg-indigo-500/10 px-2 py-0.5 text-[11px] text-indigo-300 hover:bg-indigo-500/20"
+                    className="rounded border border-indigo-500/40 bg-indigo-500/10 px-2 py-0.5 text-[11px] text-indigo-700 dark:text-indigo-300 hover:bg-indigo-500/20"
                   >
                     Table: {r.stage6Table}
                   </button>
                 )}
               </div>
             </div>
-            <div className="grid gap-2 sm:grid-cols-2 text-xs text-slate-300">
+            <div className="grid gap-2 sm:grid-cols-2 text-xs text-foreground/85">
               <div>
-                Controller: <span className="font-mono text-sky-300">{r.controllerEntryPoint}</span>
+                Controller: <span className="font-mono text-sky-700 dark:text-sky-300">{r.controllerEntryPoint}</span>
               </div>
               <div>
-                Service Check: <span className="font-mono text-emerald-300">{r.serviceCheck}</span>
+                Service Check: <span className="font-mono text-emerald-700 dark:text-emerald-300">{r.serviceCheck}</span>
               </div>
             </div>
-            <div className="text-xs text-slate-400">IDOR Safeguard: {r.idorSafeguard}</div>
+            <div className="text-xs text-muted-foreground">IDOR Safeguard: {r.idorSafeguard}</div>
             <SourceRefList refs={[r.sourceRef]} />
           </div>
         ))}

@@ -31,7 +31,7 @@ export const FrontendDeliveryView: React.FC<{ onOpenStage?: FrontendOpenStageFn 
         </div>
         <p className="text-xs text-muted-foreground leading-relaxed">
           {FRONTEND_TESTING_METRICS.countMethodology} Subsequent stages (16B/16C) add tests on top of this
-          snapshot; run <code className="font-mono text-cyan-300">npm test</code> for live suite totals.
+          snapshot; run <code className="font-mono text-cyan-700 dark:text-cyan-300">npm test</code> for live suite totals.
         </p>
         <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 text-center">
           <div className="rounded-lg border border-border/70 bg-[var(--surface-card-muted)] p-2.5">
@@ -47,7 +47,7 @@ export const FrontendDeliveryView: React.FC<{ onOpenStage?: FrontendOpenStageFn 
             <div className="text-[11px] text-muted-foreground">Static Test Calls</div>
           </div>
           <div className="rounded-lg border border-border/70 bg-[var(--surface-card-muted)] p-2.5">
-            <div className="font-mono text-base font-bold text-emerald-300">
+            <div className="font-mono text-base font-bold text-emerald-700 dark:text-emerald-300">
               {FRONTEND_TESTING_METRICS.executedTestCases}
             </div>
             <div className="text-[11px] text-muted-foreground">Executed Cases</div>
@@ -59,7 +59,7 @@ export const FrontendDeliveryView: React.FC<{ onOpenStage?: FrontendOpenStageFn 
             <div className="text-[11px] text-muted-foreground">Skipped</div>
           </div>
           <div className="rounded-lg border border-border/70 bg-[var(--surface-card-muted)] p-2.5">
-            <div className="font-mono text-base font-bold text-amber-300">
+            <div className="font-mono text-base font-bold text-amber-700 dark:text-amber-300">
               {FRONTEND_TESTING_METRICS.realBrowserTests}
             </div>
             <div className="text-[11px] text-muted-foreground">Real-Browser E2E</div>
@@ -77,7 +77,7 @@ export const FrontendDeliveryView: React.FC<{ onOpenStage?: FrontendOpenStageFn 
             </div>
             <p className="text-xs text-muted-foreground leading-relaxed">{tt.plainLanguageExplanation}</p>
             {tt.knownGap ? (
-              <p className="text-[11px] text-amber-200/90">{tt.knownGap}</p>
+              <p className="text-[11px] text-amber-800 dark:text-amber-200/90">{tt.knownGap}</p>
             ) : null}
             <SourceRefList refs={tt.sourceRefs} />
           </div>
@@ -129,7 +129,7 @@ export const FrontendDeliveryView: React.FC<{ onOpenStage?: FrontendOpenStageFn 
                 <EvidenceBadge status={acc.evidenceStatus} />
               </div>
               <p className="text-xs text-muted-foreground">{acc.verifiedState}</p>
-              <p className="text-[11px] text-amber-200/90">{acc.limitationOrBoundary}</p>
+              <p className="text-[11px] text-amber-800 dark:text-amber-200/90">{acc.limitationOrBoundary}</p>
               {acc.sourceRefs.length > 0 ? <SourceRefList refs={acc.sourceRefs} /> : null}
             </div>
           ))}
@@ -148,7 +148,7 @@ export const FrontendDeliveryView: React.FC<{ onOpenStage?: FrontendOpenStageFn 
               className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border/70 bg-[var(--surface-card-muted)] px-3 py-2 text-xs"
             >
               <div className="space-y-0.5">
-                <code className="font-mono text-cyan-300">{cmd.command}</code>
+                <code className="font-mono text-cyan-700 dark:text-cyan-300">{cmd.command}</code>
                 <p className="text-[11px] text-muted-foreground">{cmd.purpose}</p>
               </div>
               <div className="flex items-center gap-2">

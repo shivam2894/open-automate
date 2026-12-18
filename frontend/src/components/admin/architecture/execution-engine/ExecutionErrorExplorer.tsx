@@ -54,7 +54,7 @@ export const ExecutionErrorExplorer: React.FC<ExecutionErrorExplorerProps> = ({
               <div className="text-[10px] font-mono uppercase text-sky-400">{rp.layer}</div>
               <div className="font-semibold text-foreground">{rp.title}</div>
               <p className="text-foreground/90">{rp.mechanism}</p>
-              <div className="text-[11px] font-mono text-amber-200">{rp.limitsAndBackoff}</div>
+              <div className="text-[11px] font-mono text-amber-800 dark:text-amber-200">{rp.limitsAndBackoff}</div>
               <div className="text-[11px] text-muted-foreground">
                 Bypass/Fatal: {rp.bypassOrFatalConditions}
               </div>
@@ -100,17 +100,17 @@ export const ExecutionErrorExplorer: React.FC<ExecutionErrorExplorerProps> = ({
             </div>
             <div className="rounded-lg border border-border/60 bg-background/60 p-3 text-xs space-y-1">
               {decisionOutcome === 'success' && (
-                <p className="text-emerald-300">
+                <p className="text-emerald-700 dark:text-emerald-300">
                   StepExecutionResult(PASSED, rev=2) → FlowTelemetrySink → next node in sequence.
                 </p>
               )}
               {decisionOutcome === 'retryable' && (
-                <p className="text-amber-200">
+                <p className="text-amber-800 dark:text-amber-200">
                   StepExecutionResult(FAILED, rev=2) → FAILURE screenshot → RetryNode / TryCatchNode if enclosed, else ABORT_FAILED (emitRemainingAsSkipped).
                 </p>
               )}
               {decisionOutcome === 'fatal' && (
-                <p className="text-rose-300">
+                <p className="text-rose-700 dark:text-rose-300">
                   FatalFailureClassifier.isFatal() == true → bypasses RetryNode and TryCatchNode catch blocks → immediate CANCELLED or ERROR.
                 </p>
               )}
@@ -136,7 +136,7 @@ export const ExecutionErrorExplorer: React.FC<ExecutionErrorExplorerProps> = ({
                     <AlertTriangle className="w-3.5 h-3.5 text-amber-400" aria-hidden="true" />
                     {err.category}
                   </span>
-                  <span className="text-[10px] font-mono text-sky-300">
+                  <span className="text-[10px] font-mono text-sky-700 dark:text-sky-300">
                     {err.retryEligible ? 'retry-eligible' : 'non-retryable'}
                   </span>
                 </div>
@@ -164,7 +164,7 @@ export const ExecutionErrorExplorer: React.FC<ExecutionErrorExplorerProps> = ({
                 <button
                   type="button"
                   onClick={() => onOpenStage4('sequences', activeError.relatedStage4SequenceId)}
-                  className="inline-flex items-center gap-1 rounded border border-sky-500/40 bg-sky-500/10 px-2 py-1 text-[11px] text-sky-300 cursor-pointer"
+                  className="inline-flex items-center gap-1 rounded border border-sky-500/40 bg-sky-500/10 px-2 py-1 text-[11px] text-sky-700 dark:text-sky-300 cursor-pointer"
                 >
                   <GitBranch className="w-3 h-3" aria-hidden="true" />
                   Stage 4 Sequence
@@ -182,14 +182,14 @@ export const ExecutionErrorExplorer: React.FC<ExecutionErrorExplorerProps> = ({
               <div className="rounded border border-border/60 bg-background/60 p-2.5">
                 <div className="font-semibold text-muted-foreground">Artifact & Final Status</div>
                 <div className="text-foreground/90 mt-0.5">
-                  {activeError.artifactBehavior} → <span className="font-mono text-amber-300">{activeError.finalStatus}</span>
+                  {activeError.artifactBehavior} → <span className="font-mono text-amber-700 dark:text-amber-300">{activeError.finalStatus}</span>
                 </div>
               </div>
             </div>
 
             {linkedPolicy && (
               <div className="rounded border border-sky-500/30 bg-sky-500/10 p-2.5">
-                <div className="font-semibold text-sky-300">Linked Policy: {linkedPolicy.title}</div>
+                <div className="font-semibold text-sky-700 dark:text-sky-300">Linked Policy: {linkedPolicy.title}</div>
                 <div className="text-foreground/90 mt-0.5">{linkedPolicy.limitsAndBackoff}</div>
               </div>
             )}
@@ -212,7 +212,7 @@ export const ExecutionErrorExplorer: React.FC<ExecutionErrorExplorerProps> = ({
             <button
               type="button"
               onClick={() => onOpenStage4('database', 'db-step-results')}
-              className="mt-1 inline-flex items-center gap-1 rounded border border-amber-500/40 bg-amber-500/10 px-2.5 py-1 text-[11px] text-amber-300 cursor-pointer"
+              className="mt-1 inline-flex items-center gap-1 rounded border border-amber-500/40 bg-amber-500/10 px-2.5 py-1 text-[11px] text-amber-700 dark:text-amber-300 cursor-pointer"
             >
               Open Stage 4 DB Step Result Persistence
             </button>

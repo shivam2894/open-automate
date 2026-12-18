@@ -108,7 +108,7 @@ export const WorkerApiExplorer: React.FC<WorkerApiExplorerProps> = ({
       {/* Token Taxonomy */}
       <div className="space-y-2.5">
         <div className="flex items-center gap-2">
-          <KeyRound className="h-4 w-4 text-amber-300" aria-hidden="true" />
+          <KeyRound className="h-4 w-4 text-amber-700 dark:text-amber-300" aria-hidden="true" />
           <h3 className="text-sm font-semibold text-foreground">
             Worker Authentication Token Taxonomy ({WORKER_TOKEN_FAMILIES.length} Distinct Token Families)
           </h3>
@@ -117,7 +117,7 @@ export const WorkerApiExplorer: React.FC<WorkerApiExplorerProps> = ({
           {WORKER_TOKEN_FAMILIES.map((tok) => (
             <div key={tok.id} className="rounded-xl border border-border bg-card p-3.5 space-y-2">
               <div className="flex items-center justify-between gap-2">
-                <code className="rounded bg-amber-500/15 border border-amber-500/35 px-2 py-0.5 font-mono text-xs font-bold text-amber-300">
+                <code className="rounded bg-amber-500/15 border border-amber-500/35 px-2 py-0.5 font-mono text-xs font-bold text-amber-700 dark:text-amber-300">
                   {tok.prefix}
                 </code>
                 <VerificationBadge status={tok.verificationStatus} />
@@ -199,7 +199,7 @@ export const WorkerApiExplorer: React.FC<WorkerApiExplorerProps> = ({
       {/* Fencing & Stale-Worker Scenario */}
       <div className="rounded-xl border border-amber-500/35 bg-amber-500/5 p-4 space-y-2">
         <div className="flex items-center gap-2">
-          <ShieldAlert className="h-4 w-4 text-amber-300" aria-hidden="true" />
+          <ShieldAlert className="h-4 w-4 text-amber-700 dark:text-amber-300" aria-hidden="true" />
           <h3 className="text-xs font-semibold text-foreground">
             Claim Generation &amp; Policy A Lease Fencing (HTTP 409 Conflict)
           </h3>
@@ -277,7 +277,7 @@ export const WorkerApiExplorer: React.FC<WorkerApiExplorerProps> = ({
                 <VerificationBadge status={activeEndpoint.verificationStatus} />
               </div>
               {activeEndpoint.verificationStatus === 'partially-verified' && (
-                <div className="flex items-start gap-2 rounded-lg border border-amber-500/35 bg-amber-500/10 p-2.5 text-[11px] text-amber-200">
+                <div className="flex items-start gap-2 rounded-lg border border-amber-500/35 bg-amber-500/10 p-2.5 text-[11px] text-amber-800 dark:text-amber-200">
                   <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" aria-hidden="true" />
                   <span>
                     <strong>Partially Verified:</strong> No direct caller found in WorkerControlPlaneClient; Workers validate bootstrap via GET /api/v1/grid/handshake.

@@ -15,7 +15,7 @@ export const DeploymentEnvironmentExplorer: React.FC<DeploymentEnvironmentExplor
 }) => {
   return (
     <div className="space-y-6">
-      <div className="rounded-xl border border-amber-500/35 bg-amber-500/[0.06] px-4 py-3 text-xs text-amber-200 flex items-start gap-2">
+      <div className="rounded-xl border border-amber-500/35 bg-amber-500/[0.06] px-4 py-3 text-xs text-amber-800 dark:text-amber-200 flex items-start gap-2">
         <Info className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" aria-hidden="true" />
         <span>
           <strong>Documented vs. Runtime-Verified:</strong> Host prerequisites marked{' '}
@@ -47,7 +47,7 @@ export const DeploymentEnvironmentExplorer: React.FC<DeploymentEnvironmentExplor
                     <h4 className="text-sm font-semibold text-foreground">{env.name}</h4>
                     <div className="text-[11px] font-mono text-cyan mt-0.5">{env.manifestPath}</div>
                   </div>
-                  <span className="rounded border border-emerald-500/40 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-mono text-emerald-300">
+                  <span className="rounded border border-emerald-500/40 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-mono text-emerald-700 dark:text-emerald-300">
                     {env.verificationStatus}
                   </span>
                 </div>
@@ -96,8 +96,8 @@ export const DeploymentEnvironmentExplorer: React.FC<DeploymentEnvironmentExplor
                   <span
                     className={`inline-flex items-center gap-1 rounded px-2 py-0.5 text-[10px] font-mono ${
                       isPartial
-                        ? 'border border-amber-500/40 bg-amber-500/10 text-amber-300'
-                        : 'border border-emerald-500/40 bg-emerald-500/10 text-emerald-300'
+                        ? 'border border-amber-500/40 bg-amber-500/10 text-amber-700 dark:text-amber-300'
+                        : 'border border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
                     }`}
                   >
                     <CheckCircle2 className="w-3 h-3" aria-hidden="true" />

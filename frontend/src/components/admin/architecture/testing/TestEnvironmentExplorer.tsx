@@ -115,7 +115,7 @@ export const TestEnvironmentExplorer: React.FC<TestEnvironmentExplorerProps> = (
             </div>
 
             <div className="space-y-2 rounded-lg border border-amber-500/25 bg-amber-500/5 p-3">
-              <div className="flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-wider text-amber-300">
+              <div className="flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-wider text-amber-700 dark:text-amber-300">
                 <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>Known Limitations &amp; Failure Symptoms</span>
               </div>

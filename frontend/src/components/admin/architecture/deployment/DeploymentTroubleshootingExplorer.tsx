@@ -39,7 +39,7 @@ export const DeploymentTroubleshootingExplorer: React.FC<DeploymentTroubleshooti
   const renderSeverityBadge = (severity: DeploymentFindingSeverity) => {
     if (severity === 'HIGH') {
       return (
-        <span className="inline-flex items-center gap-1 rounded border border-rose-500/40 bg-rose-500/20 px-2 py-0.5 text-[10px] font-mono font-semibold text-rose-300">
+        <span className="inline-flex items-center gap-1 rounded border border-rose-500/40 bg-rose-500/20 px-2 py-0.5 text-[10px] font-mono font-semibold text-rose-700 dark:text-rose-300">
           <AlertOctagon className="w-3 h-3" aria-hidden="true" />
           <span>HIGH</span>
         </span>
@@ -47,14 +47,14 @@ export const DeploymentTroubleshootingExplorer: React.FC<DeploymentTroubleshooti
     }
     if (severity === 'MEDIUM') {
       return (
-        <span className="inline-flex items-center gap-1 rounded border border-amber-500/40 bg-amber-500/20 px-2 py-0.5 text-[10px] font-mono font-semibold text-amber-300">
+        <span className="inline-flex items-center gap-1 rounded border border-amber-500/40 bg-amber-500/20 px-2 py-0.5 text-[10px] font-mono font-semibold text-amber-700 dark:text-amber-300">
           <AlertTriangle className="w-3 h-3" aria-hidden="true" />
           <span>MEDIUM</span>
         </span>
       );
     }
     return (
-      <span className="inline-flex items-center gap-1 rounded border border-slate-500/40 bg-slate-500/20 px-2 py-0.5 text-[10px] font-mono font-semibold text-slate-300">
+      <span className="inline-flex items-center gap-1 rounded border border-slate-500/40 bg-slate-500/20 px-2 py-0.5 text-[10px] font-mono font-semibold text-foreground/85">
         <Info className="w-3 h-3" aria-hidden="true" />
         <span>LOW</span>
       </span>
@@ -136,11 +136,11 @@ export const DeploymentTroubleshootingExplorer: React.FC<DeploymentTroubleshooti
               <p className="mt-1 text-foreground leading-relaxed">{active.summary}</p>
             </div>
             <div className="rounded-lg border border-amber-500/30 bg-amber-500/[0.06] p-3">
-              <div className="text-[10px] font-mono uppercase text-amber-300">Operational Impact</div>
+              <div className="text-[10px] font-mono uppercase text-amber-700 dark:text-amber-300">Operational Impact</div>
               <p className="mt-1 text-foreground">{active.impact}</p>
             </div>
             <div className="rounded-lg border border-emerald-500/30 bg-emerald-500/[0.06] p-3">
-              <div className="text-[10px] font-mono uppercase text-emerald-300">Recommended Remediation</div>
+              <div className="text-[10px] font-mono uppercase text-emerald-700 dark:text-emerald-300">Recommended Remediation</div>
               <p className="mt-1 text-foreground">{active.recommendation}</p>
             </div>
           </div>

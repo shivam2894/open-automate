@@ -107,7 +107,7 @@ export const DecisionsAndGlossarySection: React.FC<DecisionsAndGlossarySectionPr
         {!validation.valid && (
           <div
             role="alert"
-            className="rounded-xl border border-rose-500/50 bg-rose-500/15 p-3 text-xs text-rose-200 flex items-start gap-2"
+            className="rounded-xl border border-rose-500/50 bg-rose-500/15 p-3 text-xs text-rose-800 dark:text-rose-200 flex items-start gap-2"
           >
             <AlertTriangle className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" aria-hidden="true" />
             <div>
@@ -169,7 +169,7 @@ export const DecisionsAndGlossarySection: React.FC<DecisionsAndGlossarySectionPr
                       {adr.duplicateNumberWarning ? ' (Dup)' : ''}
                     </td>
                     <td className="py-2.5 pr-3 text-foreground">{adr.title}</td>
-                    <td className="py-2.5 pr-3 font-mono text-amber-300">{adr.codeReconciliationStatus}</td>
+                    <td className="py-2.5 pr-3 font-mono text-amber-700 dark:text-amber-300">{adr.codeReconciliationStatus}</td>
                     <td className="py-2.5 pr-3 font-mono">
                       {adr.rationaleKnown ? 'Known' : 'Unknown / Pending'}
                     </td>
