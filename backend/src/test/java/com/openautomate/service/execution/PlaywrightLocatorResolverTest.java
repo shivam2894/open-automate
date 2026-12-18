@@ -140,4 +140,32 @@ class PlaywrightLocatorResolverTest {
         assertEquals("loc-2", resolved.getMatchedLocator().getId());
         assertEquals(LocatorStrategy.TEXT, resolved.getMatchedLocator().getStrategy());
     }
+
+    @Test
+    void rejectsEmptyTestId() {
+        TestObjectLocator loc = new TestObjectLocator("loc-empty", LocatorStrategy.TEST_ID, "   ", 1, true, false);
+        assertThrows(IllegalArgumentException.class, () -> resolver.createLocator(mockPage, loc));
+    }
+
+    @Test
+    void escapesSpecialCharactersInRawTestId() {
+        TestObjectLocator loc = new TestObjectLocator("loc-spec", LocatorStrategy.TEST_ID, "order:btn'1", 1, true, false);
+        resolver.createLocator(mockPage, loc);
+        verify(mockPage).locator(Mockito.contains("order:btn\\'1"));
+    }
+
+    @Test
+    void rejectsInvalidHtmlTagUsedAsRoleWithoutSilentCssFallback() {
+        TestObjectLocator spanRole = new TestObjectLocator("loc-span", LocatorStrategy.ROLE, "span[name='Text']", 1, true, false);
+        assertThrows(IllegalArgumentException.class, () -> resolver.createLocator(mockPage, spanRole));
+
+        TestObjectLocator badRole = new TestObjectLocator("loc-bad", LocatorStrategy.ROLE, "notarole", 1, true, false);
+        assertThrows(IllegalArgumentException.class, () -> resolver.createLocator(mockPage, badRole));
+    }
+
+    @Test
+    void formatsRoleToSelectorStringWithPlaywrightRoleEngine() {
+        TestObjectLocator roleLoc = new TestObjectLocator("loc-role", LocatorStrategy.ROLE, "button[name=\"Submit\"]", 1, true, false);
+        assertEquals("role=button[name=\"Submit\"]", PlaywrightLocatorResolver.toSelectorString(roleLoc));
+    }
 }

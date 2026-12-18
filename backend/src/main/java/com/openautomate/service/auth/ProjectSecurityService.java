@@ -233,6 +233,32 @@ public class ProjectSecurityService {
     }
 
     /**
+     * Enforces project membership and permission for an explicit user ID (e.g., Personal Agent owner
+     * or execution-dispatch owner) without relying on an interactive SecurityContextHolder user principal.
+     */
+    @Transactional(readOnly = true)
+    public UserEntity requirePermission(UUID userId, String projectId, ProjectPermission permission) {
+        if (projectId == null || !projectRepository.existsById(projectId)) {
+            throw new ProjectNotFoundException("Project not found: " + projectId);
+        }
+        if (userId == null) {
+            throw new AccessDeniedException("User ID is required for project permission: " + permission.name());
+        }
+        UserEntity user = userRepository.findById(userId)
+                .orElseThrow(() -> new AccessDeniedException("User record not found: " + userId));
+        if (user.getStatus() != UserStatus.ACTIVE) {
+            throw new AccessDeniedException("User account is " + user.getStatus() + "; project access denied");
+        }
+        ProjectRole role = membershipRepository.findByProjectIdAndUserId(projectId, userId)
+                .map(ProjectMembershipEntity::getRole)
+                .orElseThrow(() -> new AccessDeniedException("You are not a member of project: " + projectId));
+        if (!permission.isAllowedFor(role)) {
+            throw new AccessDeniedException("Role " + role + " lacks permission " + permission.name() + " on project: " + projectId);
+        }
+        return user;
+    }
+
+    /**
      * Returns project IDs accessible by the current user.
      */
     @Transactional(readOnly = true)

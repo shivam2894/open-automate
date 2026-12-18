@@ -82,6 +82,20 @@ public class ExecutionService {
     private final TestCaseValidationService validationService;
     private final ObjectRepositoryFilesystemService objectFilesystemService;
     private final StepExecutor stepExecutor;
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.openautomate.service.healing.BackendHealingProposalPublisherFactory healingProposalPublisherFactory;
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.openautomate.service.healing.ElementFingerprintService elementFingerprintService;
+
+    public void setHealingProposalPublisherFactory(
+            com.openautomate.service.healing.BackendHealingProposalPublisherFactory healingProposalPublisherFactory) {
+        this.healingProposalPublisherFactory = healingProposalPublisherFactory;
+    }
+
+    public void setElementFingerprintService(
+            com.openautomate.service.healing.ElementFingerprintService elementFingerprintService) {
+        this.elementFingerprintService = elementFingerprintService;
+    }
     private final ArtifactStorageService storageService;
     private final ExecutionReportFilesystemService reportFilesystemService;
     private final GitRepositoryService gitRepositoryService;
@@ -2300,6 +2314,31 @@ public class ExecutionService {
                     publishStepProgressEvent(result.getExecutionId(), terminalEvent);
                 }
             };
+
+            sessionContext.setExecutionTarget("LOCAL_ENGINE");
+            sessionContext.setTestCaseId(result.getTestCaseId());
+            if (healingProposalPublisherFactory != null) {
+                sessionContext.setSelfHealingEngine(
+                        new com.openautomate.service.execution.healing.SelfHealingEngine(
+                                healingProposalPublisherFactory.forProject(result.getProjectId())));
+            }
+            if (elementFingerprintService != null) {
+                final String fpProjectId = result.getProjectId();
+                sessionContext.setReferenceFingerprintLookup(objId -> {
+                    try {
+                        return elementFingerprintService.getActiveFingerprint(fpProjectId, objId).fingerprint();
+                    } catch (Exception ignored) {
+                        return null;
+                    }
+                });
+                sessionContext.setReferenceFingerprintIdLookup(objId -> {
+                    try {
+                        return elementFingerprintService.getActiveFingerprint(fpProjectId, objId).id();
+                    } catch (Exception ignored) {
+                        return null;
+                    }
+                });
+            }
 
             FlowExecutionContext flowContext = new FlowExecutionContext(
                     result.getExecutionId(),
