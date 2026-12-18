@@ -31,6 +31,9 @@ public class ExecutionAssignmentPackage {
     private Map<String, TestObjectPayloadDto> testObjects;
     private Map<String, FlowComponentPayloadDto> components;
     private Map<String, String> iterationVariables;
+    private Map<String, com.openautomate.model.healing.ElementFingerprint> referenceFingerprints;
+    private Map<String, java.util.UUID> referenceFingerprintIds;
+    private String objectRevision;
 
     public ExecutionAssignmentPackage() {
     }
@@ -402,6 +405,31 @@ public class ExecutionAssignmentPackage {
 
         public Boolean getExact() { return exact; }
         public void setExact(Boolean exact) { this.exact = exact; }
+    }
+
+    public Map<String, com.openautomate.model.healing.ElementFingerprint> getReferenceFingerprints() {
+        return referenceFingerprints;
+    }
+
+    public void setReferenceFingerprints(
+            Map<String, com.openautomate.model.healing.ElementFingerprint> referenceFingerprints) {
+        this.referenceFingerprints = referenceFingerprints;
+    }
+
+    public Map<String, java.util.UUID> getReferenceFingerprintIds() {
+        return referenceFingerprintIds;
+    }
+
+    public void setReferenceFingerprintIds(Map<String, java.util.UUID> referenceFingerprintIds) {
+        this.referenceFingerprintIds = referenceFingerprintIds;
+    }
+
+    public String getObjectRevision() {
+        return objectRevision;
+    }
+
+    public void setObjectRevision(String objectRevision) {
+        this.objectRevision = objectRevision;
     }
 }
 

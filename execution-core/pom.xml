@@ -37,6 +37,19 @@
             <artifactId>slf4j-api</artifactId>
         </dependency>
 
+        <!-- Healenium DOM Tree Comparison (Apache 2.0) -->
+        <dependency>
+            <groupId>com.epam.healenium</groupId>
+            <artifactId>tree-comparing</artifactId>
+            <version>0.4.14</version>
+            <exclusions>
+                <exclusion>
+                    <groupId>org.slf4j</groupId>
+                    <artifactId>slf4j-simple</artifactId>
+                </exclusion>
+            </exclusions>
+        </dependency>
+
         <!-- Spring Context (for @Component, @Value) -->
         <dependency>
             <groupId>org.springframework</groupId>

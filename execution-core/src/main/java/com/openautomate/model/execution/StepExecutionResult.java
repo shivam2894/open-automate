@@ -389,6 +389,8 @@ public class StepExecutionResult {
 
     private String capturedVariableName;
     private String capturedVariableValue;
+    private ResolutionOutcome resolutionOutcome;
+    private com.openautomate.service.execution.healing.SelfHealingEngine.HealingDiagnostic healingDiagnostic;
 
     public String getCapturedVariableName() {
         return capturedVariableName;
@@ -404,5 +406,22 @@ public class StepExecutionResult {
 
     public void setCapturedVariableValue(String capturedVariableValue) {
         this.capturedVariableValue = capturedVariableValue;
+    }
+
+    public ResolutionOutcome getResolutionOutcome() {
+        return resolutionOutcome;
+    }
+
+    public void setResolutionOutcome(ResolutionOutcome resolutionOutcome) {
+        this.resolutionOutcome = resolutionOutcome;
+    }
+
+    public com.openautomate.service.execution.healing.SelfHealingEngine.HealingDiagnostic getHealingDiagnostic() {
+        return healingDiagnostic;
+    }
+
+    public void setHealingDiagnostic(
+            com.openautomate.service.execution.healing.SelfHealingEngine.HealingDiagnostic healingDiagnostic) {
+        this.healingDiagnostic = healingDiagnostic;
     }
 }

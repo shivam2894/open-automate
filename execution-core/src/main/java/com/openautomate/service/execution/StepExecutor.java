@@ -251,6 +251,23 @@ public class StepExecutor {
     private final AdvancedElementDispatcher advancedElementDispatcher;
     private final NetworkRouteStrategyHandler networkRouteStrategyHandler;
     private final BrowserPermissionStrategyHandler browserPermissionStrategyHandler;
+    private com.openautomate.service.execution.healing.SelfHealingEngine selfHealingEngine;
+    private java.util.function.Function<String, com.openautomate.model.healing.ElementFingerprint> referenceFingerprintLookup;
+    private final ThreadLocal<TestStep> currentStep = new ThreadLocal<>();
+    private Runnable healedActionBoundaryHook;
+
+    public void setSelfHealingEngine(com.openautomate.service.execution.healing.SelfHealingEngine selfHealingEngine) {
+        this.selfHealingEngine = selfHealingEngine;
+    }
+
+    public void setReferenceFingerprintLookup(
+            java.util.function.Function<String, com.openautomate.model.healing.ElementFingerprint> referenceFingerprintLookup) {
+        this.referenceFingerprintLookup = referenceFingerprintLookup;
+    }
+
+    public void setHealedActionBoundaryHook(Runnable healedActionBoundaryHook) {
+        this.healedActionBoundaryHook = healedActionBoundaryHook;
+    }
 
     @org.springframework.beans.factory.annotation.Autowired
     public StepExecutor(
@@ -311,6 +328,7 @@ public class StepExecutor {
         StepExecutionResult result = new StepExecutionResult(step.getId(), stepIndex, step.getName(), step.getAction());
         long startTime = System.currentTimeMillis();
         currentSessionContext.set(sessionContext);
+        currentStep.set(step);
         currentPhase.set(StepExecutionPhase.PREPARING);
         if (sessionContext.getConsoleMessageCollector() != null) {
             sessionContext.getConsoleMessageCollector().setCurrentStepIndex(stepIndex);
@@ -865,6 +883,7 @@ public class StepExecutor {
                 result.setSensitiveParameterKeys(step.getSensitiveParameterKeys());
             }
             currentSessionContext.remove();
+            currentStep.remove();
             currentPhase.remove();
             long duration = Math.max(0, System.currentTimeMillis() - startTime);
             result.setDurationMs(duration);
@@ -1818,10 +1837,29 @@ public class StepExecutor {
         result.setResolvedObjectName(resolved.getTestObject().getName());
         result.setFrameLevel(resolved.getFrameLevel());
         result.setFramePath(resolved.getFramePath());
+        result.setResolutionOutcome(resolved.getResolutionOutcome());
 
         if (resolved.getMatchedLocator() != null) {
             result.setMatchedLocatorStrategy(resolved.getMatchedLocator().getStrategy());
             result.setMatchedLocatorValue(resolved.getMatchedLocator().getValue());
+        }
+
+        if (resolved.getResolutionOutcome() == com.openautomate.model.execution.ResolutionOutcome.HEALED_RESOLUTION) {
+            if (healedActionBoundaryHook != null) {
+                healedActionBoundaryHook.run();
+            }
+            if (!resolved.revalidateAtActionBoundary()) {
+                throw new LocatorResolutionException(
+                        resolved.getTestObject() != null ? resolved.getTestObject().getId() : objectId,
+                        resolved.getTestObject() != null ? resolved.getTestObject().getName() : objectId,
+                        "Healed candidate failed action-boundary revalidation immediately before Playwright action dispatch.",
+                        LocatorResolutionException.Category.LOCATOR_RESOLUTION_FAILED,
+                        result != null ? (long) result.getStepIndex() : 0L,
+                        resolved.getFrameLevel(),
+                        resolved.getFramePath(),
+                        "[ACTION_BOUNDARY_REVALIDATION_FAILED]"
+                );
+            }
         }
 
         return resolved;
@@ -1860,7 +1898,48 @@ public class StepExecutor {
 
         currentPhase.set(StepExecutionPhase.RESOLVING);
         BrowserSessionContext ctx = currentSessionContext.get();
-        return locatorResolver.resolve(page, ctx, testObject, requireUnique, timeoutMs, stepResultId);
+        try {
+            return locatorResolver.resolve(page, ctx, testObject, requireUnique, timeoutMs, stepResultId);
+        } catch (LocatorResolutionException lre) {
+            com.openautomate.service.execution.healing.SelfHealingEngine activeEngine =
+                    (ctx != null && ctx.getSelfHealingEngine() != null) ? ctx.getSelfHealingEngine() : selfHealingEngine;
+            java.util.function.Function<String, com.openautomate.model.healing.ElementFingerprint> activeFpLookup =
+                    (ctx != null && ctx.getReferenceFingerprintLookup() != null)
+                            ? ctx.getReferenceFingerprintLookup()
+                            : referenceFingerprintLookup;
+            if (activeEngine != null && activeFpLookup != null) {
+                com.openautomate.model.healing.ElementFingerprint refFp = activeFpLookup.apply(objectId);
+                if (refFp != null) {
+                    TestStep activeStep = currentStep.get();
+                    java.util.UUID refFpId = (ctx != null && ctx.getReferenceFingerprintIdLookup() != null)
+                            ? ctx.getReferenceFingerprintIdLookup().apply(objectId)
+                            : null;
+                    com.openautomate.service.execution.healing.SelfHealingEngine.HealingContext healingCtx =
+                            new com.openautomate.service.execution.healing.SelfHealingEngine.HealingContext(
+                                    testObject,
+                                    refFp,
+                                    refFpId,
+                                    activeStep != null ? activeStep.getAction() : null,
+                                    ctx != null ? ctx.getTestCaseId() : null,
+                                    activeStep != null && activeStep.getId() != null
+                                            ? activeStep.getId()
+                                            : (result != null ? String.valueOf(result.getStepIndex()) : null),
+                                    ctx != null ? ctx.getExecutionId() : null,
+                                    ctx != null ? ctx.getObjectRevision() : null
+                            );
+                    com.openautomate.service.execution.healing.SelfHealingEngine.HealingOutcome healingOutcome =
+                            activeEngine.attemptHeal(page, healingCtx);
+                    if (result != null) {
+                        result.setHealingDiagnostic(healingOutcome.diagnostic());
+                    }
+                    if (healingOutcome.healed() && healingOutcome.autoExecuteAllowed()
+                            && healingOutcome.resolvedLocator() != null) {
+                        return healingOutcome.resolvedLocator();
+                    }
+                }
+            }
+            throw lre;
+        }
     }
 
     @SuppressWarnings("unchecked")

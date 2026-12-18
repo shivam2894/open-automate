@@ -258,6 +258,13 @@ public class BrowserSessionContext implements AutoCloseable {
     }
 
     private PauseCheckpointHandler pauseCheckpointHandler;
+    private com.openautomate.service.execution.healing.SelfHealingEngine selfHealingEngine;
+    private java.util.function.Function<String, com.openautomate.model.healing.ElementFingerprint> referenceFingerprintLookup;
+    private java.util.function.Function<String, UUID> referenceFingerprintIdLookup;
+    private String testCaseId;
+    private String executionTarget;
+    private String workerId;
+    private String objectRevision;
 
     public PauseCheckpointHandler getPauseCheckpointHandler() {
         return pauseCheckpointHandler;
@@ -265,5 +272,62 @@ public class BrowserSessionContext implements AutoCloseable {
 
     public void setPauseCheckpointHandler(PauseCheckpointHandler pauseCheckpointHandler) {
         this.pauseCheckpointHandler = pauseCheckpointHandler;
+    }
+
+    public com.openautomate.service.execution.healing.SelfHealingEngine getSelfHealingEngine() {
+        return selfHealingEngine;
+    }
+
+    public void setSelfHealingEngine(com.openautomate.service.execution.healing.SelfHealingEngine selfHealingEngine) {
+        this.selfHealingEngine = selfHealingEngine;
+    }
+
+    public java.util.function.Function<String, com.openautomate.model.healing.ElementFingerprint> getReferenceFingerprintLookup() {
+        return referenceFingerprintLookup;
+    }
+
+    public void setReferenceFingerprintLookup(
+            java.util.function.Function<String, com.openautomate.model.healing.ElementFingerprint> referenceFingerprintLookup) {
+        this.referenceFingerprintLookup = referenceFingerprintLookup;
+    }
+
+    public java.util.function.Function<String, UUID> getReferenceFingerprintIdLookup() {
+        return referenceFingerprintIdLookup;
+    }
+
+    public void setReferenceFingerprintIdLookup(java.util.function.Function<String, UUID> referenceFingerprintIdLookup) {
+        this.referenceFingerprintIdLookup = referenceFingerprintIdLookup;
+    }
+
+    public String getTestCaseId() {
+        return testCaseId;
+    }
+
+    public void setTestCaseId(String testCaseId) {
+        this.testCaseId = testCaseId;
+    }
+
+    public String getExecutionTarget() {
+        return executionTarget;
+    }
+
+    public void setExecutionTarget(String executionTarget) {
+        this.executionTarget = executionTarget;
+    }
+
+    public String getWorkerId() {
+        return workerId;
+    }
+
+    public void setWorkerId(String workerId) {
+        this.workerId = workerId;
+    }
+
+    public String getObjectRevision() {
+        return objectRevision;
+    }
+
+    public void setObjectRevision(String objectRevision) {
+        this.objectRevision = objectRevision;
     }
 }

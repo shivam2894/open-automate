@@ -213,7 +213,10 @@ public class PlaywrightLocatorResolver {
                 }
 
                 log.debug("Successfully resolved object '{}' ({}) via {}", testObject.getName(), testObject.getId(), strategyLabel);
-                return new ResolvedLocator(playwrightLocator, loc, testObject, 0, "root");
+                com.openautomate.model.execution.ResolutionOutcome outcome = locatorAttempts.isEmpty()
+                        ? com.openautomate.model.execution.ResolutionOutcome.NORMAL_RESOLUTION
+                        : com.openautomate.model.execution.ResolutionOutcome.SAVED_LOCATOR_FALLBACK;
+                return new ResolvedLocator(playwrightLocator, loc, testObject, 0, "root", outcome);
 
             } catch (TimeoutError te) {
                 String timeoutMsg = "Timed out after " + perLocatorTimeoutMs + "ms (element not found in DOM)";
@@ -446,7 +449,10 @@ public class PlaywrightLocatorResolver {
                 }
 
                 log.debug("Successfully resolved object '{}' ({}) in frame [{}] via {}", testObject.getName(), testObject.getId(), framePath, strategyLabel);
-                return new ResolvedLocator(playwrightLocator, loc, testObject, frameLevel, framePath);
+                com.openautomate.model.execution.ResolutionOutcome outcome = locatorAttempts.isEmpty()
+                        ? com.openautomate.model.execution.ResolutionOutcome.NORMAL_RESOLUTION
+                        : com.openautomate.model.execution.ResolutionOutcome.SAVED_LOCATOR_FALLBACK;
+                return new ResolvedLocator(playwrightLocator, loc, testObject, frameLevel, framePath, outcome);
 
             } catch (TimeoutError te) {
                 String timeoutMsg = "Timed out after " + perLocatorTimeoutMs + "ms (element not found in frame DOM)";
@@ -839,10 +845,18 @@ public class PlaywrightLocatorResolver {
             case CSS -> val;
             case XPATH -> val.startsWith("xpath=") ? val : "xpath=" + val;
             case TEST_ID -> {
+                if (val.isEmpty()) {
+                    throw new IllegalArgumentException("TEST_ID locator value cannot be empty");
+                }
                 String esc = SelectorEscapeUtils.escapeCssString(val);
                 yield String.format("[data-testid='%s'], [data-test='%s'], [data-test-id='%s']", esc, esc, esc);
             }
-            case ROLE -> "[role='" + SelectorEscapeUtils.escapeCssString(val) + "']";
+            case ROLE -> {
+                if (val.isEmpty()) {
+                    throw new IllegalArgumentException("ROLE locator value cannot be empty");
+                }
+                yield "role=" + val;
+            }
             case TEXT -> "text=" + val;
             case LABEL -> "label=" + val;
             case PLACEHOLDER -> "placeholder=" + val;
@@ -883,6 +897,9 @@ public class PlaywrightLocatorResolver {
 
         return switch (strategy) {
             case TEST_ID -> {
+                if (value.isEmpty()) {
+                    throw new IllegalArgumentException("TEST_ID locator value cannot be empty");
+                }
                 String escapedVal = escapeCssValue(value);
                 yield page.locator(String.format(
                         "[data-testid='%s'], [data-test='%s'], [data-test-id='%s'], [data-automation-id='%s'], [data-qa='%s'], [data-cy='%s']",
@@ -913,6 +930,9 @@ public class PlaywrightLocatorResolver {
 
         return switch (strategy) {
             case TEST_ID -> {
+                if (value.isEmpty()) {
+                    throw new IllegalArgumentException("TEST_ID locator value cannot be empty");
+                }
                 String escapedVal = escapeCssValue(value);
                 yield frameLocator.locator(String.format(
                         "[data-testid='%s'], [data-test='%s'], [data-test-id='%s'], [data-automation-id='%s'], [data-qa='%s'], [data-cy='%s']",
@@ -930,43 +950,51 @@ public class PlaywrightLocatorResolver {
     }
 
     private Locator createRoleLocator(Page page, String roleExpression, boolean exact) {
-        Matcher matcher = ROLE_PATTERN.matcher(roleExpression);
-        if (matcher.matches()) {
-            String roleName = matcher.group(1);
-            String accessibleName = matcher.group(2);
-
-            try {
-                AriaRole ariaRole = AriaRole.valueOf(roleName.toUpperCase());
-                Page.GetByRoleOptions options = new Page.GetByRoleOptions().setExact(exact);
-                if (accessibleName != null && !accessibleName.isEmpty()) {
-                    options.setName(accessibleName);
-                }
-                return page.getByRole(ariaRole, options);
-            } catch (IllegalArgumentException iae) {
-                return page.locator("[role='" + roleName + "']");
-            }
+        if (roleExpression == null || roleExpression.isBlank()) {
+            throw new IllegalArgumentException("ROLE locator value cannot be empty");
         }
-        return page.locator("[role='" + roleExpression + "']");
+        Matcher matcher = ROLE_PATTERN.matcher(roleExpression);
+        if (!matcher.matches()) {
+            throw new IllegalArgumentException("Invalid ROLE locator syntax: '" + roleExpression + "'");
+        }
+        String roleName = matcher.group(1);
+        String accessibleName = matcher.group(2);
+
+        final AriaRole ariaRole;
+        try {
+            ariaRole = AriaRole.valueOf(roleName.toUpperCase());
+        } catch (IllegalArgumentException iae) {
+            throw new IllegalArgumentException("Unsupported or invalid ARIA role: '" + roleName + "'", iae);
+        }
+        Page.GetByRoleOptions options = new Page.GetByRoleOptions().setExact(exact);
+        if (accessibleName != null && !accessibleName.isEmpty()) {
+            options.setName(accessibleName);
+        }
+        return page.getByRole(ariaRole, options);
     }
 
     private Locator createRoleLocator(FrameLocator frameLocator, String roleExpression, boolean exact) {
-        Matcher matcher = ROLE_PATTERN.matcher(roleExpression);
-        if (matcher.matches()) {
-            String roleName = matcher.group(1);
-            String accessibleName = matcher.group(2);
-
-            try {
-                AriaRole ariaRole = AriaRole.valueOf(roleName.toUpperCase());
-                FrameLocator.GetByRoleOptions options = new FrameLocator.GetByRoleOptions().setExact(exact);
-                if (accessibleName != null && !accessibleName.isEmpty()) {
-                    options.setName(accessibleName);
-                }
-                return frameLocator.getByRole(ariaRole, options);
-            } catch (IllegalArgumentException iae) {
-                return frameLocator.locator("[role='" + roleName + "']");
-            }
+        if (roleExpression == null || roleExpression.isBlank()) {
+            throw new IllegalArgumentException("ROLE locator value cannot be empty");
         }
-        return frameLocator.locator("[role='" + roleExpression + "']");
+        Matcher matcher = ROLE_PATTERN.matcher(roleExpression);
+        if (!matcher.matches()) {
+            throw new IllegalArgumentException("Invalid ROLE locator syntax: '" + roleExpression + "'");
+        }
+        String roleName = matcher.group(1);
+        String accessibleName = matcher.group(2);
+
+        final AriaRole ariaRole;
+        try {
+            ariaRole = AriaRole.valueOf(roleName.toUpperCase());
+        } catch (IllegalArgumentException iae) {
+            throw new IllegalArgumentException("Unsupported or invalid ARIA role: '" + roleName + "'", iae);
+        }
+        FrameLocator.GetByRoleOptions options = new FrameLocator.GetByRoleOptions().setExact(exact);
+        if (accessibleName != null && !accessibleName.isEmpty()) {
+            options.setName(accessibleName);
+        }
+        return frameLocator.getByRole(ariaRole, options);
     }
 
     private String escapeCssValue(String value) {
