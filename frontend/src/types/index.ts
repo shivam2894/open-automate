@@ -554,6 +554,8 @@ export interface StepExecutionResult {
   resolvedObjectId?: string;
   resolvedObjectName?: string;
   matchedLocatorStrategy?: LocatorStrategy;
+  resolutionOutcome?: import('./healing').ResolutionOutcome;
+  healingDiagnostic?: import('./healing').HealingDiagnostic;
   matchedLocatorValue?: string;
   durationMs: number;
   errorMessage?: string;

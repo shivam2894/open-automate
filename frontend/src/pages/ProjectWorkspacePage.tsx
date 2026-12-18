@@ -23,6 +23,7 @@ import {
   Key,
   Database,
   Activity,
+  Sparkles,
 } from 'lucide-react';
 import { api } from '../api/client';
 import { getUserFriendlyError } from '../utils/errorHandler';
@@ -41,10 +42,12 @@ import { DatasetManagementSection } from '../components/data/DatasetManagementSe
 import { ProjectResourcesSection } from '../components/resources/ProjectResourcesSection';
 import { TraceViewerSection } from '../components/trace/TraceViewerSection';
 import { ExecutionAnalyticsSection } from '../components/analytics/ExecutionAnalyticsSection';
+import { SelfHealingSection } from '../components/healing/SelfHealingSection';
+import { fetchHealingSummary } from '../api/healing';
 import { InAppLayoutContext } from '../components/layout/AppLayout';
 import { ds, TopCardHighlight } from '../styles/design-system';
 
-type TabType = 'overview' | 'objects' | 'spy' | 'recorder' | 'tests' | 'components' | 'suites' | 'data' | 'resources' | 'executions' | 'analytics' | 'traces' | 'git' | 'structure' | 'members' | 'service-accounts';
+type TabType = 'overview' | 'objects' | 'healing' | 'spy' | 'recorder' | 'tests' | 'components' | 'suites' | 'data' | 'resources' | 'executions' | 'analytics' | 'traces' | 'git' | 'structure' | 'members' | 'service-accounts';
 
 export const ProjectWorkspacePage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
@@ -58,6 +61,9 @@ export const ProjectWorkspacePage: React.FC = () => {
 
   const urlTab = searchParams.get('tab') as TabType | null;
   const [activeTab, setActiveTabState] = useState<TabType>(urlTab || 'objects');
+  const [pendingHealingCount, setPendingHealingCount] = useState<number>(0);
+  const [healingObjectId, setHealingObjectId] = useState<string | null>(searchParams.get('objectId'));
+  const [healingProposalId, setHealingProposalId] = useState<string | null>(searchParams.get('proposalId'));
 
   useEffect(() => {
     if (urlTab) {
@@ -90,8 +96,20 @@ export const ProjectWorkspacePage: React.FC = () => {
     }
   };
 
+  const refreshHealingSummaryCount = async (projectId: string) => {
+    try {
+      const sum = await fetchHealingSummary(projectId);
+      setPendingHealingCount((sum.pendingApproval ?? 0) + (sum.gitApplied ?? 0));
+    } catch {
+      // Non-blocking badge refresh
+    }
+  };
+
   useEffect(() => {
     fetchProjectDetails();
+    if (id) {
+      refreshHealingSummaryCount(id);
+    }
   }, [id]);
 
   if (isLoading) {
@@ -221,6 +239,26 @@ export const ProjectWorkspacePage: React.FC = () => {
             >
               <Target className="w-3.5 h-3.5" />
               <span>Object Repository</span>
+            </button>
+            <button
+              onClick={() => {
+                setHealingObjectId(null);
+                setHealingProposalId(null);
+                setActiveTab('healing');
+              }}
+              className={`flex items-center gap-2 px-3.5 py-2 text-xs font-mono font-medium rounded-t-lg transition-all border-b-2 -mb-px ${
+                activeTab === 'healing'
+                  ? 'text-primary border-primary bg-card/80 shadow-sm'
+                  : 'text-muted-foreground border-transparent hover:text-foreground hover:bg-card/40'
+              }`}
+            >
+              <Sparkles className="w-3.5 h-3.5" />
+              <span>Self-Healing</span>
+              {pendingHealingCount > 0 && (
+                <span className="px-1.5 py-0.2 rounded-full bg-amber-500/20 text-amber-700 dark:text-amber-300 text-[10px] font-mono font-semibold">
+                  {pendingHealingCount}
+                </span>
+              )}
             </button>
             <button
               onClick={() => setActiveTab('spy')}
@@ -499,6 +537,22 @@ export const ProjectWorkspacePage: React.FC = () => {
         <ObjectRepositorySection
           projectId={project.id}
           onOpenWebSpy={() => setActiveTab('spy')}
+          onOpenHealingForObject={(objectId) => {
+            setHealingProposalId(null);
+            setHealingObjectId(objectId);
+            setActiveTab('healing');
+          }}
+        />
+      )}
+
+      {activeTab === 'healing' && (
+        <SelfHealingSection
+          projectId={project.id}
+          canWrite={(project as unknown as { myRole?: string }).myRole !== 'VIEWER'}
+          initialObjectId={healingObjectId}
+          initialProposalId={healingProposalId}
+          onObjectUpdated={() => refreshHealingSummaryCount(project.id)}
+          onNavigateToObject={() => setActiveTab('objects')}
         />
       )}
 

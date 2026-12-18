@@ -12,8 +12,10 @@ import {
   Tag,
   Layers,
   Compass,
+  Sparkles,
 } from 'lucide-react';
 import { api } from '../../api/client';
+import { fetchHealingProposals } from '../../api/healing';
 import { getUserFriendlyError } from '../../utils/errorHandler';
 import { TestObjectSummary, TestObject } from '../../types';
 import { ObjectModal } from './ObjectModal';
@@ -24,12 +26,19 @@ import { ds, TopCardHighlight } from '../../styles/design-system';
 interface ObjectRepositorySectionProps {
   projectId: string;
   onOpenWebSpy?: () => void;
+  onOpenHealingForObject?: (objectId: string) => void;
 }
 
-export const ObjectRepositorySection: React.FC<ObjectRepositorySectionProps> = ({ projectId, onOpenWebSpy }) => {
+export const ObjectRepositorySection: React.FC<ObjectRepositorySectionProps> = ({
+  projectId,
+  onOpenWebSpy,
+  onOpenHealingForObject,
+}) => {
   const [objects, setObjects] = useState<TestObjectSummary[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [pendingHealObjectIds, setPendingHealObjectIds] = useState<Set<string>>(new Set());
+  const [approvedHealObjectIds, setApprovedHealObjectIds] = useState<Set<string>>(new Set());
 
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('ALL');
@@ -58,6 +67,22 @@ export const ObjectRepositorySection: React.FC<ObjectRepositorySectionProps> = (
 
   useEffect(() => {
     fetchObjects();
+    let cancelled = false;
+    Promise.allSettled([
+      fetchHealingProposals(projectId, { status: 'PENDING_APPROVAL', size: 100 }),
+      fetchHealingProposals(projectId, { status: 'APPROVED', size: 100 }),
+    ]).then(([pendingRes, approvedRes]) => {
+      if (cancelled) return;
+      if (pendingRes.status === 'fulfilled') {
+        setPendingHealObjectIds(new Set((pendingRes.value.content || []).map((p) => p.objectId)));
+      }
+      if (approvedRes.status === 'fulfilled') {
+        setApprovedHealObjectIds(new Set((approvedRes.value.content || []).map((p) => p.objectId)));
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [projectId]);
 
   // Derive all unique categories
@@ -297,12 +322,35 @@ export const ObjectRepositorySection: React.FC<ObjectRepositorySectionProps> = (
                     </h4>
                   </div>
 
-                  {obj.category && (
-                    <span className="text-[10px] font-mono font-medium px-2 py-0.5 rounded-full bg-surface-raised text-muted-foreground border border-border flex items-center gap-1 flex-shrink-0">
-                      <Tag className="w-2.5 h-2.5" />
-                      <span>{obj.category}</span>
-                    </span>
-                  )}
+                  <div className="flex items-center gap-1.5 flex-shrink-0">
+                    {pendingHealObjectIds.has(obj.id) ? (
+                      <button
+                        type="button"
+                        onClick={() => onOpenHealingForObject?.(obj.id)}
+                        className="text-[10px] font-mono font-medium px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30 flex items-center gap-1 hover:bg-amber-500/25 transition-colors"
+                        title="Pending Self-Healing proposal available"
+                      >
+                        <Sparkles className="w-2.5 h-2.5" />
+                        <span>Pending Heal</span>
+                      </button>
+                    ) : approvedHealObjectIds.has(obj.id) ? (
+                      <button
+                        type="button"
+                        onClick={() => onOpenHealingForObject?.(obj.id)}
+                        className="text-[10px] font-mono font-medium px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 flex items-center gap-1 hover:bg-emerald-500/25 transition-colors"
+                        title="Recently updated via approved Self-Healing proposal"
+                      >
+                        <Sparkles className="w-2.5 h-2.5" />
+                        <span>Healed</span>
+                      </button>
+                    ) : null}
+                    {obj.category && (
+                      <span className="text-[10px] font-mono font-medium px-2 py-0.5 rounded-full bg-surface-raised text-muted-foreground border border-border flex items-center gap-1">
+                        <Tag className="w-2.5 h-2.5" />
+                        <span>{obj.category}</span>
+                      </span>
+                    )}
+                  </div>
                 </div>
 
                 <p className="text-xs text-muted-foreground line-clamp-1 min-h-[18px] mb-3 leading-relaxed">

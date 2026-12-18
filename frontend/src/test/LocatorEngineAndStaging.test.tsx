@@ -119,7 +119,7 @@ describe('Phase E4-R1 Locator Engine Regression Suite', () => {
   });
 
   describe('LOC-02: Alternative Test ID Attributes', () => {
-    it('captures data-qa attribute and generates [data-qa="..."] candidate', () => {
+    it('captures data-qa attribute and generates canonical raw TEST_ID candidate', () => {
       document.body.innerHTML = `<button data-qa="login-submit-btn">Submit</button>`;
       const btn = document.querySelector('button') as HTMLElement;
 
@@ -130,12 +130,12 @@ describe('Phase E4-R1 Locator Engine Regression Suite', () => {
       const candidates = generateLocatorCandidates(btn, meta);
       const testIdCand = candidates.find((c) => c.strategy === 'TEST_ID');
       expect(testIdCand).toBeDefined();
-      expect(testIdCand?.value).toBe('[data-qa="login-submit-btn"]');
+      expect(testIdCand?.value).toBe('login-submit-btn');
       expect(testIdCand?.isUnique).toBe(true);
       expect(testIdCand?.matchCount).toBe(1);
     });
 
-    it('captures data-cy attribute and generates [data-cy="..."] candidate', () => {
+    it('captures data-cy attribute and generates canonical raw TEST_ID candidate', () => {
       document.body.innerHTML = `<input data-cy="email-input" type="email" />`;
       const input = document.querySelector('input') as HTMLElement;
 
@@ -145,7 +145,7 @@ describe('Phase E4-R1 Locator Engine Regression Suite', () => {
 
       const candidates = generateLocatorCandidates(input, meta);
       const testIdCand = candidates.find((c) => c.strategy === 'TEST_ID');
-      expect(testIdCand?.value).toBe('[data-cy="email-input"]');
+      expect(testIdCand?.value).toBe('email-input');
       expect(testIdCand?.isUnique).toBe(true);
     });
 

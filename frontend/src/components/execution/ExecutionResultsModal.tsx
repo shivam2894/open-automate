@@ -2253,6 +2253,29 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
                                     {step.matchedLocatorStrategy}: {step.matchedLocatorValue}
                                   </span>
                                 )}
+                                {step.resolutionOutcome === 'SAVED_LOCATOR_FALLBACK' && (
+                                  <span className="inline-flex items-center gap-1 px-1.5 py-0.2 rounded bg-blue-500/10 text-blue-700 dark:text-blue-300 border border-blue-500/25 font-mono text-[10px]">
+                                    Saved Fallback
+                                  </span>
+                                )}
+                                {step.resolutionOutcome === 'HEALED_RESOLUTION' && (
+                                  <span className="inline-flex items-center gap-1 px-1.5 py-0.2 rounded bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30 font-mono text-[10px]">
+                                    Healed at Runtime (Review Required)
+                                  </span>
+                                )}
+                                {step.healingDiagnostic?.attempted && !step.healingDiagnostic.healed && (
+                                  <span className="inline-flex items-center gap-1 px-1.5 py-0.2 rounded bg-rose-500/10 text-rose-700 dark:text-rose-300 border border-rose-500/25 font-mono text-[10px]">
+                                    Healing Blocked{step.healingDiagnostic.rejectionReason ? `: ${step.healingDiagnostic.rejectionReason}` : ''}
+                                  </span>
+                                )}
+                                {step.healingDiagnostic?.proposalId && (
+                                  <a
+                                    href={`/projects/${encodeURIComponent(projectId)}?tab=healing&proposalId=${encodeURIComponent(step.healingDiagnostic.proposalId)}`}
+                                    className="inline-flex items-center gap-1 px-1.5 py-0.2 rounded border border-primary/35 bg-primary/10 text-primary hover:bg-primary/20 font-mono text-[10px] underline-offset-2 hover:underline"
+                                  >
+                                    Review Proposal
+                                  </a>
+                                )}
                               </div>
                             )}
                           </div>
