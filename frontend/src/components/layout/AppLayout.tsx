@@ -49,6 +49,7 @@ import { useAuth } from '../../context/AuthContext';
 import { useTheme } from '../../context/ThemeContext';
 import { useExtensionBridge } from '../../hooks/useExtensionBridge';
 import { ExtensionPairingModal } from '../extension/ExtensionPairingModal';
+import { PlatformUpgradeNoticeModal } from '../common/PlatformUpgradeNoticeModal';
 import appLogo from '../../assets/openautomate-logo.png';
 import { AmbientCanvasBackdrop, TopCardHighlight, ds } from '../../styles/design-system';
 
@@ -1505,6 +1506,9 @@ export const AppLayout: React.FC = () => {
           onCancelPairing={cancelPairing}
           onPing={pingExtension}
         />
+
+        {/* Post-login upgrade notice for cleared legacy workspaces */}
+        <PlatformUpgradeNoticeModal userId={user?.id || user?.email} />
       </div>
     </InAppLayoutContext.Provider>
   );
