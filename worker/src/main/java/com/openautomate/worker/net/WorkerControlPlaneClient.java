@@ -810,6 +810,45 @@ public class WorkerControlPlaneClient {
     }
 
     /**
+     * Publishes a Self-Healing proposal through the authenticated Control Plane Grid channel.
+     */
+    public com.openautomate.dto.grid.RemoteHealingProposalResponseDto publishHealingProposal(
+            String assignmentId,
+            com.openautomate.dto.grid.RemoteHealingProposalRequestDto req) {
+        if (sessionToken == null || sessionToken.isBlank()) {
+            return new com.openautomate.dto.grid.RemoteHealingProposalResponseDto(false, null, "NO_SESSION", "No active session");
+        }
+        String baseUrl = properties.getControlPlaneUrl();
+        URI uri = URI.create(baseUrl + "/api/v1/grid/workers/" + properties.getWorkerId()
+                + "/assignments/" + assignmentId + "/healing-proposals");
+        try {
+            String jsonPayload = objectMapper.writeValueAsString(req);
+            HttpRequest.Builder builder = newRequestBuilder()
+                    .uri(uri)
+                    .timeout(Duration.ofSeconds(properties.getHttp().getReadTimeoutSeconds()))
+                    .header("Authorization", "Bearer " + sessionToken)
+                    .header("Content-Type", "application/json")
+                    .header("Accept", "application/json")
+                    .header("User-Agent", USER_AGENT)
+                    .header("X-Worker-Id", properties.getWorkerId());
+            if (req != null && req.getIdempotencyKey() != null && !req.getIdempotencyKey().isBlank()) {
+                builder.header("Idempotency-Key", req.getIdempotencyKey());
+            }
+            HttpRequest request = builder.POST(HttpRequest.BodyPublishers.ofString(jsonPayload)).build();
+            HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
+            if (response.statusCode() == 200 || response.statusCode() == 201) {
+                return objectMapper.readValue(response.body(), com.openautomate.dto.grid.RemoteHealingProposalResponseDto.class);
+            }
+            return new com.openautomate.dto.grid.RemoteHealingProposalResponseDto(
+                    false, null, "HTTP_" + response.statusCode(), response.body());
+        } catch (Exception e) {
+            log.warn("Error publishing healing proposal for assignment [{}]: {}", assignmentId, e.getMessage());
+            return new com.openautomate.dto.grid.RemoteHealingProposalResponseDto(
+                    false, null, "TRANSPORT_ERROR", e.getMessage());
+        }
+    }
+
+    /**
      * Downloads an authorized project resource for an assignment from the Control
      * Plane into destinationFile.
      * Streams the response directly to disk without intermediate buffering in

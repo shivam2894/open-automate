@@ -58,6 +58,12 @@ public class GridAssignmentController {
     private final ProjectJpaRepository projectRepository;
     private final ProjectResourcePathValidator pathValidator;
     private final ProjectFilesystemService projectFilesystemService;
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.openautomate.service.healing.HealingProposalService healingProposalService;
+
+    public void setHealingProposalService(com.openautomate.service.healing.HealingProposalService healingProposalService) {
+        this.healingProposalService = healingProposalService;
+    }
 
     public GridAssignmentController(ExecutionDispatchService dispatchService,
             GridArtifactService artifactService,
@@ -512,6 +518,78 @@ public class GridAssignmentController {
                 .contentLength(Files.size(validatedFile))
                 .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + filename + "\"")
                 .body(resource);
+    }
+
+    @PostMapping("/{assignmentId}/healing-proposals")
+    @org.springframework.transaction.annotation.Transactional
+    public ResponseEntity<RemoteHealingProposalResponseDto> submitHealingProposal(
+            @PathVariable String workerId,
+            @PathVariable String assignmentId,
+            @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
+            @RequestBody RemoteHealingProposalRequestDto request,
+            @AuthenticationPrincipal GridWorkerPrincipal principal) {
+        validateWorkerIdentity(principal, workerId);
+        String incarnationId = principal.getWorkerIncarnationId();
+        if (incarnationId == null || incarnationId.isBlank()) {
+            throw new AccessDeniedException("Worker incarnation ID is required");
+        }
+        if (assignmentRepository == null || executionRepository == null || healingProposalService == null) {
+            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
+                    "Healing proposal services are not initialized");
+        }
+        ExecutionWorkerAssignmentEntity assignment = assignmentRepository.findByAssignmentId(assignmentId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
+                        "Assignment not found: " + assignmentId));
+        if (!assignment.getWorkerId().equalsIgnoreCase(workerId)
+                || !assignment.getWorkerIncarnationId().equals(incarnationId)) {
+            throw new AccessDeniedException("Authenticated worker identity does not match assignment owner.");
+        }
+        AssignmentStatus status = assignment.getStatus();
+        if (status != AssignmentStatus.ASSIGNED && status != AssignmentStatus.RUNNING) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Assignment is not in active state: " + status);
+        }
+        ExecutionEntity execution = executionRepository.findById(assignment.getExecutionId())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
+                        "Execution not found: " + assignment.getExecutionId()));
+        if (execution.getStatus().isTerminal() || execution.getCancellationRequestedAt() != null) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "Execution is not in an active state: " + execution.getStatus());
+        }
+        String trustedProjectId = execution.getProject() != null ? execution.getProject().getId() : null;
+        if (trustedProjectId == null || trustedProjectId.isBlank()) {
+            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Execution project is missing");
+        }
+        java.util.UUID actingUserId = queueRepository != null
+                ? queueRepository.findByExecutionId(execution.getId())
+                        .map(ExecutionDispatchQueueEntity::getTargetOwnerUserId)
+                        .orElse(null)
+                : null;
+
+        com.openautomate.dto.healing.CreateHealingProposalRequest mapped =
+                new com.openautomate.dto.healing.CreateHealingProposalRequest();
+        mapped.setObjectId(request.getObjectId());
+        mapped.setTestCaseId(request.getTestCaseId());
+        mapped.setStepId(request.getStepId());
+        mapped.setExecutionId(execution.getId());
+        mapped.setOriginalStrategy(request.getOriginalStrategy());
+        mapped.setOriginalValue(request.getOriginalValue());
+        mapped.setProposedStrategy(request.getProposedStrategy());
+        mapped.setProposedValue(request.getProposedValue());
+        mapped.setReferenceFingerprintId(request.getReferenceFingerprintId());
+        mapped.setCandidateFingerprint(request.getCandidateFingerprint());
+        mapped.setConfidenceScore(request.getConfidenceScore());
+        mapped.setConfidenceEvidence(request.getConfidenceEvidence());
+        mapped.setActionRisk(request.getActionRisk());
+        String idem = (request.getIdempotencyKey() != null && !request.getIdempotencyKey().isBlank())
+                ? request.getIdempotencyKey()
+                : idempotencyKey;
+        mapped.setIdempotencyKey(idem);
+        mapped.setObjectRevision(request.getObjectRevision());
+
+        com.openautomate.dto.healing.HealingProposalResponse saved =
+                healingProposalService.createProposalForTrustedExecution(trustedProjectId, actingUserId, mapped);
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(new RemoteHealingProposalResponseDto(true, saved.id(), saved.status(), null));
     }
 
     private void validateWorkerIdentity(GridWorkerPrincipal principal, String workerId) {

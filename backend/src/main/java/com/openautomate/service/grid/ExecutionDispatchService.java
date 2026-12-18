@@ -86,6 +86,14 @@ public class ExecutionDispatchService {
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private com.openautomate.service.storage.ArtifactStorageService artifactStorageService;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.openautomate.repository.ElementFingerprintJpaRepository elementFingerprintRepository;
+
+    public void setElementFingerprintRepository(
+            com.openautomate.repository.ElementFingerprintJpaRepository elementFingerprintRepository) {
+        this.elementFingerprintRepository = elementFingerprintRepository;
+    }
+
     public ExecutionDispatchService(ExecutionDispatchQueueJpaRepository queueRepository,
                                     ExecutionWorkerAssignmentJpaRepository assignmentRepository,
                                     ExecutionWorkerJpaRepository workerRepository,
@@ -411,6 +419,35 @@ public class ExecutionDispatchService {
         assignmentPackage.setArtifactUploadToken(artifactUploadToken);
         if (cancelAckToken != null) {
             assignmentPackage.setCancelAckToken(cancelAckToken);
+        }
+        if (elementFingerprintRepository != null && assignmentPackage.getTestObjects() != null
+                && !assignmentPackage.getTestObjects().isEmpty()) {
+            java.util.Map<String, com.openautomate.model.healing.ElementFingerprint> fpMap = new java.util.HashMap<>();
+            java.util.Map<String, java.util.UUID> fpIdMap = new java.util.HashMap<>();
+            for (String objId : assignmentPackage.getTestObjects().keySet()) {
+                try {
+                    elementFingerprintRepository
+                            .findFirstByProjectIdAndObjectIdAndStatusOrderByCreatedAtDesc(
+                                    queueItem.getProjectId(), objId, "ACTIVE")
+                            .ifPresent(entity -> {
+                                try {
+                                    if (entity.getFingerprintJson() != null && objectMapper != null) {
+                                        var fp = objectMapper.readValue(
+                                                entity.getFingerprintJson(),
+                                                com.openautomate.model.healing.ElementFingerprint.class);
+                                        fpMap.put(objId, fp);
+                                        if (entity.getId() != null) {
+                                            fpIdMap.put(objId, entity.getId());
+                                        }
+                                    }
+                                } catch (Exception ignored) {}
+                            });
+                } catch (Exception ignored) {}
+            }
+            if (!fpMap.isEmpty()) {
+                assignmentPackage.setReferenceFingerprints(fpMap);
+                assignmentPackage.setReferenceFingerprintIds(fpIdMap);
+            }
         }
 
         log.info("Atomically claimed assignment [{}] for execution [{}] to worker [{}] (attempt {}, gen {})",

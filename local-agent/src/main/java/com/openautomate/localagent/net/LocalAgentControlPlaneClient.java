@@ -192,6 +192,17 @@ public class LocalAgentControlPlaneClient {
                 request, sessionToken, workerId, incarnationId, AssignmentProgressResponseDto.class, true);
     }
 
+    public com.openautomate.dto.grid.RemoteHealingProposalResponseDto publishHealingProposal(
+            String workerId,
+            String incarnationId,
+            String sessionToken,
+            String assignmentId,
+            com.openautomate.dto.grid.RemoteHealingProposalRequestDto request) {
+        return postJson("/api/v1/local-agents/runtime/" + workerId + "/assignments/" + assignmentId + "/healing-proposals",
+                request, sessionToken, workerId, incarnationId,
+                com.openautomate.dto.grid.RemoteHealingProposalResponseDto.class, true);
+    }
+
     public AssignmentCompleteResponseDto completeAssignment(
             String workerId,
             String incarnationId,

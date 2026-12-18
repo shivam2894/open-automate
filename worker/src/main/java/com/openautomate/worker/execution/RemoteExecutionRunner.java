@@ -884,6 +884,29 @@ public class RemoteExecutionRunner {
                     }
                 };
 
+                sessionContext.setExecutionTarget("DISTRIBUTED_GRID");
+                sessionContext.setWorkerId(properties.getWorkerId());
+                sessionContext.setTestCaseId(pkg.getTestCase() != null ? pkg.getTestCase().getId() : null);
+                sessionContext.setObjectRevision(pkg.getObjectRevision());
+                sessionContext.setSelfHealingEngine(new com.openautomate.service.execution.healing.SelfHealingEngine(
+                        record -> {
+                            var resp = client.publishHealingProposal(
+                                    assignmentId,
+                                    com.openautomate.dto.grid.RemoteHealingProposalRequestDto.fromRecord(
+                                            record, "DISTRIBUTED_GRID", properties.getWorkerId()));
+                            return new com.openautomate.service.execution.healing.HealingProposalPublisher.PublishResult(
+                                    resp != null && resp.isPublished(),
+                                    resp != null ? resp.getProposalId() : null,
+                                    resp != null ? resp.getStatus() : "NULL_RESPONSE",
+                                    resp != null ? resp.getErrorMessage() : null);
+                        }));
+                if (pkg.getReferenceFingerprints() != null) {
+                    sessionContext.setReferenceFingerprintLookup(objId -> pkg.getReferenceFingerprints().get(objId));
+                }
+                if (pkg.getReferenceFingerprintIds() != null) {
+                    sessionContext.setReferenceFingerprintIdLookup(objId -> pkg.getReferenceFingerprintIds().get(objId));
+                }
+
                 FlowExecutionContext flowContext = new FlowExecutionContext(
                         executionId,
                         pkg.getProjectId(),

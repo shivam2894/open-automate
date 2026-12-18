@@ -9,7 +9,9 @@ import com.openautomate.localagent.net.ControlPlaneException;
 import com.openautomate.localagent.net.LocalAgentControlPlaneClient;
 import com.openautomate.localagent.security.LocalAgentAuthSessionManager;
 import com.openautomate.localagent.security.SecretMasker;
+import com.openautomate.model.FrameAncestryEntry;
 import com.openautomate.model.LocatorStrategy;
+import com.openautomate.model.TargetScope;
 import com.openautomate.model.TestObject;
 import com.openautomate.model.TestObjectLocator;
 import com.openautomate.model.execution.BrowserEngine;
@@ -347,6 +349,32 @@ public class LocalExecutionRunner {
                 }
             };
 
+            sessionContext.setExecutionTarget("PERSONAL_AGENT");
+            sessionContext.setWorkerId(workerId);
+            sessionContext.setTestCaseId(pkg.getTestCase() != null ? pkg.getTestCase().getId() : null);
+            sessionContext.setObjectRevision(pkg.getObjectRevision());
+            sessionContext.setSelfHealingEngine(new com.openautomate.service.execution.healing.SelfHealingEngine(
+                    record -> {
+                        var resp = client.publishHealingProposal(
+                                workerId,
+                                incarnationId,
+                                authManager.ensureAuthenticatedSession(),
+                                assignmentId,
+                                com.openautomate.dto.grid.RemoteHealingProposalRequestDto.fromRecord(
+                                        record, "PERSONAL_AGENT", workerId));
+                        return new com.openautomate.service.execution.healing.HealingProposalPublisher.PublishResult(
+                                resp != null && resp.isPublished(),
+                                resp != null ? resp.getProposalId() : null,
+                                resp != null ? resp.getStatus() : "NULL_RESPONSE",
+                                resp != null ? resp.getErrorMessage() : null);
+                    }));
+            if (pkg.getReferenceFingerprints() != null) {
+                sessionContext.setReferenceFingerprintLookup(objId -> pkg.getReferenceFingerprints().get(objId));
+            }
+            if (pkg.getReferenceFingerprintIds() != null) {
+                sessionContext.setReferenceFingerprintIdLookup(objId -> pkg.getReferenceFingerprintIds().get(objId));
+            }
+
             FlowExecutionContext flowContext = new FlowExecutionContext(
                     executionId,
                     pkg.getProjectId(),
@@ -593,7 +621,7 @@ public class LocalExecutionRunner {
         }
     }
 
-    private TestObjectResolver buildObjectResolver(ExecutionAssignmentPackage pkg) {
+    public TestObjectResolver buildObjectResolver(ExecutionAssignmentPackage pkg) {
         Map<String, ExecutionAssignmentPackage.TestObjectPayloadDto> raw = pkg.getTestObjects();
         return objectId -> {
             if (raw == null) {
@@ -604,6 +632,38 @@ public class LocalExecutionRunner {
                 return null;
             }
             TestObject obj = new TestObject(dto.getId(), dto.getName(), Collections.emptyList());
+            obj.setSchemaVersion(dto.getSchemaVersion() != null ? dto.getSchemaVersion() : TestObject.SCHEMA_VERSION_2_0);
+            try {
+                obj.setTargetScope(dto.getTargetScope() != null
+                        ? TargetScope.valueOf(dto.getTargetScope())
+                        : TargetScope.ROOT_DOCUMENT);
+            } catch (Exception e) {
+                obj.setTargetScope(TargetScope.ROOT_DOCUMENT);
+            }
+            obj.setIframeContainer(dto.isIframeContainer());
+            if (dto.getFrameAncestry() != null && !dto.getFrameAncestry().isEmpty()) {
+                List<FrameAncestryEntry> ancestryList = new ArrayList<>();
+                for (ExecutionAssignmentPackage.FrameAncestryPayloadDto ancDto : dto.getFrameAncestry()) {
+                    List<TestObjectLocator> ancLocators = new ArrayList<>();
+                    if (ancDto.getLocators() != null) {
+                        for (ExecutionAssignmentPackage.LocatorPayloadDto locDto : ancDto.getLocators()) {
+                            try {
+                                ancLocators.add(new TestObjectLocator(
+                                        null,
+                                        LocatorStrategy.valueOf(locDto.getStrategy()),
+                                        locDto.getValue(),
+                                        locDto.getPriority(),
+                                        locDto.isEnabled(),
+                                        locDto.getExact()));
+                            } catch (Exception ignored) {
+                            }
+                        }
+                    }
+                    ancestryList.add(new FrameAncestryEntry(
+                            ancDto.getLevel(), ancDto.getFrameName(), ancDto.getExpectedUrlPattern(), ancLocators));
+                }
+                obj.setFrameAncestry(ancestryList);
+            }
             List<TestObjectLocator> locators = new ArrayList<>();
             if (dto.getLocators() != null) {
                 for (ExecutionAssignmentPackage.LocatorPayloadDto l : dto.getLocators()) {
