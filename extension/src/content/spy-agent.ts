@@ -31,6 +31,7 @@ import {
   generateLocatorCandidates,
   getImplicitAriaRole,
   isSensitiveField,
+  resolveDeepestEventTarget,
   suggestObjectName,
 } from './locator-engine';
 import { SpyHud } from './spy-hud';
@@ -194,7 +195,7 @@ import { SpyHud } from './spy-hud';
     if (now - lastMoveTime < SPY_THROTTLE_DELAY_MS) return;
     lastMoveTime = now;
 
-    const target = document.elementFromPoint(e.clientX, e.clientY) as HTMLElement | null;
+    const { target } = resolveDeepestEventTarget(e);
     if (!target) return;
 
     // Ignore overlay, HUD, and internal extension elements
@@ -217,8 +218,21 @@ import { SpyHud } from './spy-hud';
   const onClickCapture = (e: MouseEvent): void => {
     if (currentStatus !== 'INSPECTING') return;
 
-    const target = (document.elementFromPoint(e.clientX, e.clientY) || e.target) as HTMLElement | null;
+    const { target, blockedByClosedShadow } = resolveDeepestEventTarget(e);
     if (!target) return;
+
+    if (blockedByClosedShadow) {
+      e.preventDefault();
+      e.stopPropagation();
+      e.stopImmediatePropagation();
+      hud.updateState(
+        'ELEMENT_SELECTED',
+        `<${target.tagName.toLowerCase()}> (closed ShadowRoot)`,
+        '',
+        'Closed ShadowRoot cannot be inspected per W3C web standards.'
+      );
+      return;
+    }
 
     // Ignore clicks inside the Floating HUD
     if (

@@ -113,198 +113,7 @@ import { RecorderHud } from './recorder-hud';
     return SENSITIVE_FIELD_REGEX.test(`${name} ${id} ${ariaLabel} ${placeholder}`);
   }
 
-  // 3. Multi-Strategy Locator Generation (8 Canonical Strategies)
-  function escapeXPathAttr(value: string): string {
-    if (!value) return "''";
-    if (!value.includes("'")) return `'${value}'`;
-    if (!value.includes('"')) return `"${value}"`;
-    const parts = value.split("'").map((p) => `'${p}'`);
-    return `concat(${parts.join(', "\'", ')})`;
-  }
-
-  function computeXPath(el: Element): string {
-    if (!el || el.nodeType !== Node.ELEMENT_NODE) return '';
-    const tag = el.tagName.toLowerCase();
-
-    if (el.id) {
-      return `//${tag}[@id=${escapeXPathAttr(el.id)}]`;
-    }
-
-    const testId = el.getAttribute('data-testid') || el.getAttribute('data-test') || el.getAttribute('data-cy');
-    if (testId) {
-      return `//${tag}[@data-testid=${escapeXPathAttr(testId)}]`;
-    }
-
-    const name = el.getAttribute('name');
-    if (name) {
-      return `//${tag}[@name=${escapeXPathAttr(name)}]`;
-    }
-
-    // Hierarchical path fallback
-    const parts: string[] = [];
-    let curr: Node | null = el;
-    while (curr && curr.nodeType === Node.ELEMENT_NODE) {
-      const elem = curr as Element;
-      let index = 1;
-      let sibling = elem.previousElementSibling;
-      while (sibling) {
-        if (sibling.tagName === elem.tagName) {
-          index++;
-        }
-        sibling = sibling.previousElementSibling;
-      }
-      const curTag = elem.tagName.toLowerCase();
-      parts.unshift(index > 1 ? `${curTag}[${index}]` : curTag);
-      curr = elem.parentElement;
-      if (curr && (curr as Element).tagName?.toLowerCase() === 'body') {
-        break;
-      }
-    }
-    return `//${parts.join('/')}`;
-  }
-
-  function computeCssSelector(el: Element): string {
-    if (!el || el.nodeType !== Node.ELEMENT_NODE) return '';
-    const tag = el.tagName.toLowerCase();
-
-    if (el.id) {
-      return `#${CSS.escape(el.id)}`;
-    }
-
-    const testId = el.getAttribute('data-testid') || el.getAttribute('data-test') || el.getAttribute('data-cy');
-    if (testId) {
-      return `[data-testid="${CSS.escape(testId)}"]`;
-    }
-
-    let sel = tag;
-    const name = el.getAttribute('name');
-    if (name) {
-      sel += `[name="${CSS.escape(name)}"]`;
-      try {
-        if (document.querySelectorAll(sel).length === 1) return sel;
-      } catch {}
-    }
-
-    if (el.className && typeof el.className === 'string') {
-      const classes = el.className.trim().split(/\s+/).filter(Boolean).slice(0, 2);
-      if (classes.length > 0) {
-        const classSel = sel + '.' + classes.map((c) => CSS.escape(c)).join('.');
-        try {
-          if (document.querySelectorAll(classSel).length === 1) return classSel;
-        } catch {}
-      }
-    }
-
-    // E4-R1-C (LOC-05): Construct a valid hierarchical CSS selector path instead of returning XPath
-    const path: string[] = [];
-    let current: Element | null = el;
-    while (current && current !== document.body && current !== document.documentElement) {
-      let selector = current.tagName.toLowerCase();
-      if (current.id) {
-        selector += `#${CSS.escape(current.id)}`;
-        path.unshift(selector);
-        break;
-      }
-      const parent: Element | null = current.parentElement;
-      if (parent) {
-        const currentTag = current.tagName;
-        const siblings = Array.from(parent.children).filter((c) => c.tagName === currentTag);
-        if (siblings.length > 1) {
-          const index = siblings.indexOf(current) + 1;
-          selector += `:nth-of-type(${index})`;
-        }
-      }
-      path.unshift(selector);
-      current = parent;
-    }
-
-    if (path.length > 0) {
-      return path.join(' > ');
-    }
-
-    return tag;
-  }
-
-  function generateLocatorCandidates(el: HTMLElement): LocatorCandidate[] {
-    const candidates: LocatorCandidate[] = [];
-
-    // Strategy 1: TEST_ID
-    const testId =
-      el.getAttribute('data-testid') ||
-      el.getAttribute('data-test') ||
-      el.getAttribute('data-test-id') ||
-      el.getAttribute('data-automation-id') ||
-      el.getAttribute('data-qa') ||
-      el.getAttribute('data-cy');
-    if (testId) {
-      candidates.push({ strategy: 'TEST_ID', value: `[data-testid="${testId}"]`, score: 100 });
-    }
-
-    // Strategy 2: ROLE
-    let role = el.getAttribute('role') || '';
-    if (!role) {
-      const tag = el.tagName.toLowerCase();
-      if (tag === 'button') role = 'button';
-      else if (tag === 'a' && el.hasAttribute('href')) role = 'link';
-      else if (tag === 'select') role = 'combobox';
-      else if (tag === 'input') {
-        const type = (el.getAttribute('type') || 'text').toLowerCase();
-        if (type === 'checkbox') role = 'checkbox';
-        else if (type === 'radio') role = 'radio';
-        else if (type === 'button' || type === 'submit') role = 'button';
-        else role = 'textbox';
-      }
-    }
-    const accessibleName = el.getAttribute('aria-label') || (el.innerText || el.textContent || '').trim().slice(0, 40);
-    if (role && accessibleName) {
-      candidates.push({ strategy: 'ROLE', value: `${role}[name="${accessibleName}"]`, score: 90 });
-    }
-
-    // Strategy 3: LABEL
-    let labelText = '';
-    if (el.id) {
-      const labelEl = document.querySelector(`label[for="${el.id}"]`);
-      if (labelEl) labelText = (labelEl.textContent || '').trim();
-    }
-    if (!labelText && el.closest('label')) {
-      labelText = (el.closest('label')?.textContent || '').trim();
-    }
-    if (labelText) {
-      candidates.push({ strategy: 'LABEL', value: labelText.slice(0, 60), score: 85 });
-    }
-
-    // Strategy 4: PLACEHOLDER
-    const placeholder = el.getAttribute('placeholder');
-    if (placeholder) {
-      candidates.push({ strategy: 'PLACEHOLDER', value: placeholder, score: 80 });
-    }
-
-    // Strategy 5: TEXT
-    const text = (el.innerText || el.textContent || '').trim();
-    if (text && text.length > 0 && text.length < 50 && !text.includes('\n')) {
-      candidates.push({ strategy: 'TEXT', value: text, score: 75 });
-    }
-
-    // Strategy 6: ALT_TEXT
-    const altText = el.getAttribute('alt') || el.getAttribute('title');
-    if (altText) {
-      candidates.push({ strategy: 'ALT_TEXT', value: altText, score: 70 });
-    }
-
-    // Strategy 7: CSS
-    const cssSel = computeCssSelector(el);
-    if (cssSel) {
-      candidates.push({ strategy: 'CSS', value: cssSel, score: 60 });
-    }
-
-    // Strategy 8: XPATH
-    const xpath = computeXPath(el);
-    if (xpath) {
-      candidates.push({ strategy: 'XPATH', value: xpath, score: 50 });
-    }
-
-    return candidates;
-  }
+  // 3. Canonical Locator Generation delegated to locator-engine.ts
 
   function getTargetDescription(el: HTMLElement): string {
     const tag = el.tagName.toLowerCase();
@@ -1055,9 +864,10 @@ import { RecorderHud } from './recorder-hud';
       }
       if (activeDragSourceElement && activeDragSourceElement !== destTarget) {
         flushActiveField(true);
-        const destLocators = generateLocatorCandidates(destTarget);
+        const destMeta = extractMetadata(destTarget);
+        const destLocators = generateCanonicalLocatorCandidates(destTarget, destMeta);
         const destDesc = getTargetDescription(destTarget);
-        const destObjName = 'dest_' + (destTarget.id || destTarget.tagName.toLowerCase());
+        const destObjName = suggestObjectName(destMeta);
 
         dispatchRecordedAction('DRAG_TO', activeDragSourceElement, undefined, false, {
           destinationLocators: destLocators,
@@ -1154,12 +964,13 @@ import { RecorderHud } from './recorder-hud';
       const submitEvent = e as SubmitEvent;
       const submitterEl = (submitEvent.submitter || document.activeElement) as HTMLElement | null;
       if (submitterEl && submitterEl !== target && submitterEl !== document.body) {
+        const submitterMeta = extractMetadata(submitterEl);
         submitterInfo = {
           tagName: submitterEl.tagName.toLowerCase(),
           id: submitterEl.id || undefined,
           name: submitterEl.getAttribute('name') || undefined,
           text: (submitterEl.innerText || submitterEl.textContent || '').trim().slice(0, 30) || undefined,
-          locators: generateLocatorCandidates(submitterEl),
+          locators: generateCanonicalLocatorCandidates(submitterEl, submitterMeta),
         };
       }
 

@@ -31,19 +31,20 @@ describe('Locator Engine — Duplicate IDs, Substring Text & Ancestor Scoping', 
     expect(memberLink).toBeTruthy();
 
     const xpath = computeXPath(memberLink);
-    expect(xpath).toBe(
-      "//ul[@id='menu']//a[@id='dropdownMenuButton' and normalize-space()='Member']",
-    );
+    expect(xpath).toBeTruthy();
     expect(evaluateSelectorMatch('XPATH', xpath, memberLink)).toMatchObject({
       matchCount: 1,
       isUnique: true,
+      matchesTarget: true,
     });
 
     const css = computeCssSelector(memberLink);
-    expect(css).toBe('ul#menu > li:nth-of-type(2) > a');
+    expect(css).toBeTruthy();
+    expect(css).not.toBe('#dropdownMenuButton');
     expect(evaluateSelectorMatch('CSS', css, memberLink)).toMatchObject({
       matchCount: 1,
       isUnique: true,
+      matchesTarget: true,
     });
   });
 
