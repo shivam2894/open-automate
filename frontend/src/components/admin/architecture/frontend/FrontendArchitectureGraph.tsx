@@ -68,9 +68,9 @@ export const FrontendArchitectureGraph: React.FC<FrontendArchitectureGraphProps>
             width: 240,
             borderRadius: 12,
             padding: '10px 12px',
-            background: isSelected ? 'rgba(6, 182, 212, 0.14)' : 'var(--card, #0f172a)',
-            border: isSelected ? '2px solid #22d3ee' : '1px solid rgba(148, 163, 184, 0.35)',
-            color: '#f8fafc',
+            background: isSelected ? 'rgba(6, 182, 212, 0.14)' : 'var(--card)',
+            border: isSelected ? '2px solid #22d3ee' : '1px solid var(--border)',
+            color: 'var(--card-foreground)',
           },
         };
       }),

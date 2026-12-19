@@ -46,7 +46,7 @@ export const ConfigDependencyGraphExplorer: React.FC<ConfigDependencyGraphExplor
         draggable: true,
         position: { x: 40, y: idx * 120 },
         data: { label: `Upstream: ${u.key}` },
-        style: { width: 260, borderRadius: 8, cursor: 'grab', background: '#0f172a', color: '#cbd5e1', border: '1px solid #334155', fontSize: 11, padding: 10 },
+        style: { width: 260, borderRadius: 8, cursor: 'grab', background: 'var(--card)', color: 'var(--card-foreground)', border: '1px solid var(--border)', fontSize: 11, padding: 10 },
       });
       e.push({
         id: `${u.id}->${selected.id}`,
@@ -62,7 +62,7 @@ export const ConfigDependencyGraphExplorer: React.FC<ConfigDependencyGraphExplor
       draggable: true,
       position: { x: 390, y: 80 },
       data: { label: `${selected.key}\n(${selected.component})` },
-      style: { width: 290, borderRadius: 10, cursor: 'grab', background: '#0c4a6e', color: '#f8fafc', border: '2px solid #38bdf8', fontSize: 11, whiteSpace: 'pre-line', padding: 12 },
+      style: { width: 290, borderRadius: 10, cursor: 'grab', background: 'rgba(14, 165, 233, 0.14)', color: 'var(--card-foreground)', border: '2px solid #0ea5e9', fontSize: 11, whiteSpace: 'pre-line', padding: 12 },
     });
 
     downstream.forEach((d, idx) => {
@@ -71,7 +71,7 @@ export const ConfigDependencyGraphExplorer: React.FC<ConfigDependencyGraphExplor
         draggable: true,
         position: { x: 760, y: idx * 120 },
         data: { label: `Downstream: ${d.key}` },
-        style: { width: 260, borderRadius: 8, cursor: 'grab', background: '#0f172a', color: '#a7f3d0', border: '1px solid #10b981', fontSize: 11, padding: 10 },
+        style: { width: 260, borderRadius: 8, cursor: 'grab', background: 'var(--card)', color: 'var(--card-foreground)', border: '1px solid #10b981', fontSize: 11, padding: 10 },
       });
       e.push({
         id: `${selected.id}->${d.id}`,

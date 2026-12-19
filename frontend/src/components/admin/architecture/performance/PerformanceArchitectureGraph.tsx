@@ -156,8 +156,8 @@ const PerformanceArchitectureGraphInner: React.FC<PerformanceArchitectureGraphPr
           },
           data: { component: comp, label: comp.name },
           style: {
-            background: isSelected ? 'rgba(16, 185, 129, 0.16)' : 'rgba(15, 23, 42, 0.92)',
-            color: '#f8fafc',
+            background: isSelected ? 'rgba(16, 185, 129, 0.14)' : 'var(--card)',
+            color: 'var(--card-foreground)',
             border: isSelected ? '2px solid #10b981' : '1.5px solid #06b6d4',
             borderRadius: 10,
             padding: '10px 12px',

@@ -99,9 +99,9 @@ function buildOverviewGraph(selectedId?: string | null): { nodes: Node[]; edges:
         padding: '8px 10px',
         fontSize: 11,
         fontWeight: 600,
-        background: isSel ? 'rgba(6, 182, 212, 0.16)' : '#111827',
-        color: '#f8fafc',
-        border: isSel ? '2px solid #22d3ee' : '1px solid #334155',
+        background: isSel ? 'rgba(6, 182, 212, 0.16)' : 'var(--card)',
+        color: 'var(--card-foreground)',
+        border: isSel ? '2px solid #22d3ee' : '1px solid var(--border)',
       },
     };
   });
@@ -126,8 +126,8 @@ function buildOverviewGraph(selectedId?: string | null): { nodes: Node[]; edges:
     animated: false,
     markerEnd: { type: MarkerType.ArrowClosed, color: stroke },
     style: { stroke: selectedId === id ? '#ffffff' : stroke, strokeWidth: selectedId === id ? 3 : 1.75 },
-    labelStyle: { fill: '#cbd5e1', fontSize: 10 },
-    labelBgStyle: { fill: '#0f172a', fillOpacity: 0.9 },
+    labelStyle: { fill: 'var(--foreground)', fontSize: 10 },
+    labelBgStyle: { fill: 'var(--card)', fillOpacity: 0.92 },
   }));
 
   return { nodes, edges };
@@ -139,7 +139,7 @@ function buildRabbitMqGraph(selectedId?: string | null): { nodes: Node[]; edges:
       id: 'rmq-producer',
       position: { x: 20, y: 150 },
       data: { label: 'OutboxRelayService (outbox_events)' },
-      style: { width: 210, borderRadius: 10, padding: '8px 10px', fontSize: 11, fontWeight: 600, background: '#111827', color: '#f8fafc', border: '1px solid #334155' },
+      style: { width: 210, borderRadius: 10, padding: '8px 10px', fontSize: 11, fontWeight: 600, background: 'var(--card)', color: 'var(--card-foreground)', border: '1px solid var(--border)' },
     },
     ...STAGE13_RABBITMQ_EXCHANGES.slice(0, 4).map((ex, i) => ({
       id: ex.id,
@@ -150,9 +150,9 @@ function buildRabbitMqGraph(selectedId?: string | null): { nodes: Node[]; edges:
         borderRadius: 10,
         padding: '8px 10px',
         fontSize: 11,
-        background: selectedId === ex.id ? 'rgba(16, 185, 129, 0.16)' : '#111827',
-        color: '#f8fafc',
-        border: selectedId === ex.id ? '2px solid #10b981' : '1px solid #334155',
+        background: selectedId === ex.id ? 'rgba(16, 185, 129, 0.16)' : 'var(--card)',
+        color: 'var(--card-foreground)',
+        border: selectedId === ex.id ? '2px solid #10b981' : '1px solid var(--border)',
       },
     })),
     ...STAGE13_RABBITMQ_PLATFORM_QUEUES.slice(0, 4).map((q, i) => ({
@@ -164,16 +164,16 @@ function buildRabbitMqGraph(selectedId?: string | null): { nodes: Node[]; edges:
         borderRadius: 10,
         padding: '8px 10px',
         fontSize: 11,
-        background: selectedId === q.id ? 'rgba(6, 182, 212, 0.16)' : '#111827',
-        color: '#f8fafc',
-        border: selectedId === q.id ? '2px solid #22d3ee' : '1px solid #334155',
+        background: selectedId === q.id ? 'rgba(6, 182, 212, 0.16)' : 'var(--card)',
+        color: 'var(--card-foreground)',
+        border: selectedId === q.id ? '2px solid #22d3ee' : '1px solid var(--border)',
       },
     })),
     {
       id: 'rmq-consumer',
       position: { x: 910, y: 150 },
       data: { label: 'ControlPlaneInboxConsumer (MANUAL ACK)' },
-      style: { width: 220, borderRadius: 10, padding: '8px 10px', fontSize: 11, fontWeight: 600, background: '#111827', color: '#f8fafc', border: '1px solid #10b981' },
+      style: { width: 220, borderRadius: 10, padding: '8px 10px', fontSize: 11, fontWeight: 600, background: 'var(--card)', color: 'var(--card-foreground)', border: '1px solid #10b981' },
     },
   ];
 
@@ -184,8 +184,8 @@ function buildRabbitMqGraph(selectedId?: string | null): { nodes: Node[]; edges:
     label: m.routingKey,
     markerEnd: { type: MarkerType.ArrowClosed, color: '#22d3ee' },
     style: { stroke: selectedId === m.id ? '#ffffff' : '#22d3ee', strokeWidth: selectedId === m.id ? 3 : 1.75 },
-    labelStyle: { fill: '#cbd5e1', fontSize: 10 },
-    labelBgStyle: { fill: '#0f172a', fillOpacity: 0.9 },
+    labelStyle: { fill: 'var(--foreground)', fontSize: 10 },
+    labelBgStyle: { fill: 'var(--card)', fillOpacity: 0.92 },
   }));
 
   edges.push(

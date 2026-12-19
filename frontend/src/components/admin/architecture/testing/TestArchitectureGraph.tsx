@@ -73,8 +73,8 @@ const TestArchitectureGraphInner: React.FC<TestArchitectureGraphProps> = ({
         position: { x: 20, y: idx * 105 },
         data,
         style: {
-          background: 'rgba(15, 23, 42, 0.92)',
-          color: '#f8fafc',
+          background: 'var(--card)',
+          color: 'var(--card-foreground)',
           border: `1.5px solid ${KIND_STYLES.surface}`,
           borderRadius: 10,
           padding: '8px 12px',
@@ -147,8 +147,8 @@ const TestArchitectureGraphInner: React.FC<TestArchitectureGraphProps> = ({
         position: { x: 310, y: idx * 120 + 20 },
         data,
         style: {
-          background: 'rgba(15, 23, 42, 0.92)',
-          color: '#f8fafc',
+          background: 'var(--card)',
+          color: 'var(--card-foreground)',
           border: `1.5px solid ${KIND_STYLES.runner}`,
           borderRadius: 10,
           padding: '8px 12px',
@@ -192,8 +192,8 @@ const TestArchitectureGraphInner: React.FC<TestArchitectureGraphProps> = ({
         position: { x: 600, y: idx * 95 },
         data,
         style: {
-          background: 'rgba(15, 23, 42, 0.92)',
-          color: '#f8fafc',
+          background: 'var(--card)',
+          color: 'var(--card-foreground)',
           border: `1.5px solid ${KIND_STYLES.infra}`,
           borderRadius: 10,
           padding: '8px 12px',
@@ -231,8 +231,8 @@ const TestArchitectureGraphInner: React.FC<TestArchitectureGraphProps> = ({
         position: { x: 600, y: 490 + idx * 90 },
         data,
         style: {
-          background: 'rgba(15, 23, 42, 0.92)',
-          color: '#f8fafc',
+          background: 'var(--card)',
+          color: 'var(--card-foreground)',
           border: `1.5px solid ${KIND_STYLES.ci}`,
           borderRadius: 10,
           padding: '8px 12px',
