@@ -10,7 +10,7 @@ groups:
     rules:
       # Alert 1: WorkerHeartbeatLost
       - alert: WorkerHeartbeatLost
-        expr: openautomate_worker_available == 0
+        expr: openautomate_worker_available{worker_id!~"pa-.*"} == 0
         for: 15s
         labels:
           severity: CRITICAL
