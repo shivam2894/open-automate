@@ -46,7 +46,9 @@ export type VisualPreviewId =
   | 'team-roles-step-3'
   | 'team-roles-step-4'
   | 'team-roles-step-5'
-  | 'tokens-service-accounts-preview';
+  | 'tokens-service-accounts-preview'
+  | 'local-agent-macos-install'
+  | 'local-agent-windows-install';
 
 export interface GuideCategory {
   id: FeatureCategoryId;

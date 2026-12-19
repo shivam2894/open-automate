@@ -469,9 +469,9 @@ describe('Phase E — Remaining Normal-User Features', () => {
   ];
 
   it('covers all 8 Phase E normal-user features (total 24 guides, 128 steps, 23 glossary terms) with valid metadata', () => {
-    expect(FEATURE_GUIDES).toHaveLength(23);
+    expect(FEATURE_GUIDES).toHaveLength(25);
     const totalSteps = FEATURE_GUIDES.reduce((acc, g) => acc + g.steps.length, 0);
-    expect(totalSteps).toBe(132);
+    expect(totalSteps).toBe(144);
     expect(GLOSSARY_TERMS).toHaveLength(23);
 
     const categoryIds = new Set(FEATURE_CATEGORIES.map((c) => c.id));
@@ -577,7 +577,7 @@ describe('Phase E — Remaining Normal-User Features', () => {
 
 describe('Phase F — Final Completeness, Accuracy & Scope Gate', () => {
   it('validates all 24 guides and all 128 visual preview targets end-to-end without broken references or privileged routes', () => {
-    expect(FEATURE_GUIDES).toHaveLength(23);
+    expect(FEATURE_GUIDES).toHaveLength(25);
     expect(FEATURE_CATEGORIES).toHaveLength(6);
     expect(GLOSSARY_TERMS).toHaveLength(23);
 
@@ -605,7 +605,7 @@ describe('Phase F — Final Completeness, Accuracy & Scope Gate', () => {
         expect(combined).not.toContain('performance testing');
       }
     }
-    expect(stepCount).toBe(132);
+    expect(stepCount).toBe(144);
   });
 
   it('keeps all 6 categories populated and every glossary relatedGuideId valid', () => {
