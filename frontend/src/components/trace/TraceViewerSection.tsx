@@ -238,15 +238,15 @@ export const TraceViewerSection: React.FC<TraceViewerSectionProps> = ({ projectI
   return (
     <div className="space-y-6 animate-fadeIn pb-12">
       {/* Page Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-slate-900/60 p-6 rounded-2xl border border-slate-800 backdrop-blur-sm">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-[var(--surface-card)] p-6 rounded-2xl border border-border/80 backdrop-blur-sm shadow-sm">
         <div>
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center text-indigo-400">
+            <div className="w-10 h-10 rounded-xl bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center text-indigo-600 dark:text-indigo-400">
               <Activity className="w-5 h-5" />
             </div>
             <div>
-              <h1 className="text-xl font-bold text-white tracking-tight">Trace Viewer</h1>
-              <p className="text-sm text-slate-400">
+              <h1 className="text-xl font-bold text-foreground tracking-tight">Trace Viewer</h1>
+              <p className="text-sm text-muted-foreground">
                 Import and inspect Playwright traces from external test runs.
               </p>
             </div>
@@ -266,34 +266,34 @@ export const TraceViewerSection: React.FC<TraceViewerSectionProps> = ({ projectI
             type="button"
             onClick={fetchTraces}
             disabled={isLoading}
-            className="p-2 text-slate-400 hover:text-white bg-slate-800/80 hover:bg-slate-700 rounded-xl border border-slate-700 transition-colors"
+            className="p-2 text-muted-foreground hover:text-foreground bg-surface-raised hover:bg-surface-raised/80 rounded-xl border border-border transition-colors"
             title="Refresh traces"
           >
-            <RefreshCw className={`w-4 h-4 ${isLoading ? 'animate-spin text-indigo-400' : ''}`} />
+            <RefreshCw className={`w-4 h-4 ${isLoading ? 'animate-spin text-indigo-500 dark:text-indigo-400' : ''}`} />
           </button>
         </div>
       </div>
 
       {/* Alerts */}
       {error && (
-        <div className="flex items-start justify-between p-4 bg-rose-500/10 border border-rose-500/30 rounded-xl text-rose-300 text-sm">
+        <div className="flex items-start justify-between p-4 bg-rose-500/10 border border-rose-500/30 rounded-xl text-rose-700 dark:text-rose-300 text-sm">
           <div className="flex items-center gap-2">
-            <AlertTriangle className="w-4 h-4 shrink-0 text-rose-400" />
+            <AlertTriangle className="w-4 h-4 shrink-0 text-rose-600 dark:text-rose-400" />
             <span>{error}</span>
           </div>
-          <button type="button" onClick={() => setError(null)} className="text-rose-400 hover:text-white">
+          <button type="button" onClick={() => setError(null)} className="text-rose-600 dark:text-rose-400 hover:text-foreground">
             <X className="w-4 h-4" />
           </button>
         </div>
       )}
 
       {successMessage && (
-        <div className="flex items-start justify-between p-4 bg-emerald-500/10 border border-emerald-500/30 rounded-xl text-emerald-300 text-sm">
+        <div className="flex items-start justify-between p-4 bg-emerald-500/10 border border-emerald-500/30 rounded-xl text-emerald-700 dark:text-emerald-300 text-sm">
           <div className="flex items-center gap-2">
-            <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-400" />
+            <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
             <span>{successMessage}</span>
           </div>
-          <button type="button" onClick={() => setSuccessMessage(null)} className="text-emerald-400 hover:text-white">
+          <button type="button" onClick={() => setSuccessMessage(null)} className="text-emerald-600 dark:text-emerald-400 hover:text-foreground">
             <X className="w-4 h-4" />
           </button>
         </div>
@@ -301,10 +301,10 @@ export const TraceViewerSection: React.FC<TraceViewerSectionProps> = ({ projectI
 
       {/* Upload Dropzone Area */}
       {showUploadZone && (
-        <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl space-y-4">
-          <div className="flex items-center justify-between pb-3 border-b border-slate-800">
-            <h2 className="text-base font-semibold text-white flex items-center gap-2">
-              <Upload className="w-4 h-4 text-indigo-400" />
+        <div className="bg-[var(--surface-card)] border border-border rounded-2xl p-6 shadow-xl space-y-4">
+          <div className="flex items-center justify-between pb-3 border-b border-border">
+            <h2 className="text-base font-semibold text-foreground flex items-center gap-2">
+              <Upload className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
               <span>Import External Playwright Trace</span>
             </h2>
             <button
@@ -314,7 +314,7 @@ export const TraceViewerSection: React.FC<TraceViewerSectionProps> = ({ projectI
                 setSelectedFile(null);
                 setUploadError(null);
               }}
-              className="text-slate-400 hover:text-white"
+              className="text-muted-foreground hover:text-foreground"
             >
               <X className="w-4 h-4" />
             </button>
@@ -327,7 +327,7 @@ export const TraceViewerSection: React.FC<TraceViewerSectionProps> = ({ projectI
             className={`border-2 border-dashed rounded-xl p-8 text-center transition-all ${
               isDragging
                 ? 'border-indigo-500 bg-indigo-500/10'
-                : 'border-slate-700/80 hover:border-slate-600 bg-slate-950/40'
+                : 'border-border hover:border-indigo-500/50 bg-[var(--surface-card-muted)]'
             }`}
           >
             <input
@@ -340,20 +340,20 @@ export const TraceViewerSection: React.FC<TraceViewerSectionProps> = ({ projectI
             />
 
             <div className="flex flex-col items-center justify-center max-w-md mx-auto">
-              <div className="w-14 h-14 rounded-2xl bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center text-indigo-400 mb-4">
+              <div className="w-14 h-14 rounded-2xl bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center text-indigo-600 dark:text-indigo-400 mb-4">
                 <FileArchive className="w-7 h-7" />
               </div>
-              <h3 className="text-base font-semibold text-white mb-1">
+              <h3 className="text-base font-semibold text-foreground mb-1">
                 Drag and drop your Playwright trace ZIP here
               </h3>
-              <p className="text-xs text-slate-400 mb-5">
-                Supports official Playwright test trace archives (<span className="text-slate-300 font-mono">.zip</span> up to 150 MB).
+              <p className="text-xs text-muted-foreground mb-5">
+                Supports official Playwright test trace archives (<span className="text-foreground font-mono">.zip</span> up to 150 MB).
               </p>
               <button
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
                 disabled={isUploading}
-                className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-white text-xs font-semibold rounded-lg border border-slate-700 transition-colors"
+                className="px-4 py-2 bg-surface-raised hover:bg-surface-raised/80 text-foreground text-xs font-semibold rounded-lg border border-border transition-colors"
               >
                 Browse Files
               </button>
@@ -362,14 +362,14 @@ export const TraceViewerSection: React.FC<TraceViewerSectionProps> = ({ projectI
 
           {/* Selected file preview & action */}
           {selectedFile && (
-            <div className="p-4 bg-slate-950/60 border border-slate-800 rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="p-4 bg-[var(--surface-card-muted)] border border-border rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div className="flex items-center gap-3 min-w-0">
-                <div className="w-9 h-9 rounded-lg bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400 shrink-0">
+                <div className="w-9 h-9 rounded-lg bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-600 dark:text-emerald-400 shrink-0">
                   <FileArchive className="w-5 h-5" />
                 </div>
                 <div className="min-w-0">
-                  <p className="text-sm font-medium text-white truncate">{selectedFile.name}</p>
-                  <p className="text-xs text-slate-400 font-mono">{formatBytes(selectedFile.size)}</p>
+                  <p className="text-sm font-medium text-foreground truncate">{selectedFile.name}</p>
+                  <p className="text-xs text-muted-foreground font-mono">{formatBytes(selectedFile.size)}</p>
                 </div>
               </div>
 
@@ -378,7 +378,7 @@ export const TraceViewerSection: React.FC<TraceViewerSectionProps> = ({ projectI
                   type="button"
                   onClick={cancelUpload}
                   disabled={isUploading}
-                  className="px-3 py-1.5 text-xs text-slate-400 hover:text-white bg-slate-800 hover:bg-slate-700 rounded-lg transition-colors"
+                  className="px-3 py-1.5 text-xs text-muted-foreground hover:text-foreground bg-surface-raised hover:bg-surface-raised/80 border border-border rounded-lg transition-colors"
                 >
                   Cancel
                 </button>
@@ -405,16 +405,16 @@ export const TraceViewerSection: React.FC<TraceViewerSectionProps> = ({ projectI
           )}
 
           {uploadError && (
-            <div className="p-3 bg-rose-500/10 border border-rose-500/30 rounded-xl text-rose-300 text-xs flex items-center justify-between">
+            <div className="p-3 bg-rose-500/10 border border-rose-500/30 rounded-xl text-rose-700 dark:text-rose-300 text-xs flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <AlertTriangle className="w-4 h-4 shrink-0 text-rose-400" />
+                <AlertTriangle className="w-4 h-4 shrink-0 text-rose-600 dark:text-rose-400" />
                 <span>{uploadError}</span>
               </div>
               <button
                 type="button"
                 onClick={handleUpload}
                 disabled={!selectedFile || isUploading}
-                className="px-2.5 py-1 text-xs font-medium text-rose-300 hover:text-white bg-rose-950/60 hover:bg-rose-900 rounded border border-rose-800 transition-colors"
+                className="px-2.5 py-1 text-xs font-medium text-rose-700 dark:text-rose-300 hover:text-foreground bg-rose-500/15 hover:bg-rose-500/25 rounded border border-rose-500/30 transition-colors"
               >
                 Retry
               </button>
@@ -424,21 +424,21 @@ export const TraceViewerSection: React.FC<TraceViewerSectionProps> = ({ projectI
       )}
 
       {/* Library Table Section */}
-      <div className="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden shadow-xl">
+      <div className="bg-[var(--surface-card)] border border-border rounded-2xl overflow-hidden shadow-sm">
         {/* Table Filters Header */}
-        <div className="p-4 sm:p-5 border-b border-slate-800 bg-slate-950/40 flex flex-col sm:flex-row items-center justify-between gap-4">
+        <div className="p-4 sm:p-5 border-b border-border bg-[var(--surface-card-muted)] flex flex-col sm:flex-row items-center justify-between gap-4">
           <div className="relative w-full sm:w-80">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+            <Search className="w-4 h-4 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               placeholder="Search traces by name or browser..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full bg-slate-900 border border-slate-700/80 rounded-xl pl-9 pr-4 py-2 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500"
+              className="w-full bg-surface border border-border rounded-xl pl-9 pr-4 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-indigo-500"
             />
           </div>
 
-          <div className="flex items-center gap-3 w-full sm:w-auto justify-end text-xs text-slate-400">
+          <div className="flex items-center gap-3 w-full sm:w-auto justify-end text-xs text-muted-foreground">
             <span>Showing {sortedTraces.length} of {traces.length} traces</span>
           </div>
         </div>
@@ -447,16 +447,16 @@ export const TraceViewerSection: React.FC<TraceViewerSectionProps> = ({ projectI
         {isLoading ? (
           <div className="py-24 text-center">
             <RefreshCw className="w-8 h-8 text-indigo-500 animate-spin mx-auto mb-3" />
-            <p className="text-sm font-medium text-slate-300">Loading trace library...</p>
+            <p className="text-sm font-medium text-muted-foreground">Loading trace library...</p>
           </div>
         ) : traces.length === 0 ? (
           /* Empty State */
           <div className="py-16 px-6 text-center max-w-lg mx-auto">
-            <div className="w-16 h-16 rounded-2xl bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center text-indigo-400 mx-auto mb-4">
+            <div className="w-16 h-16 rounded-2xl bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center text-indigo-600 dark:text-indigo-400 mx-auto mb-4">
               <Activity className="w-8 h-8" />
             </div>
-            <h3 className="text-lg font-bold text-white mb-2">No Imported Traces Yet</h3>
-            <p className="text-sm text-slate-400 mb-6 leading-relaxed">
+            <h3 className="text-lg font-bold text-foreground mb-2">No Imported Traces Yet</h3>
+            <p className="text-sm text-muted-foreground mb-6 leading-relaxed">
               Import Playwright traces generated by your CI/CD pipelines, local test runs, or external test suites. Inspect actions, DOM snapshots, network traffic, and console output directly inside OpenAutomate.
             </p>
 
@@ -473,17 +473,17 @@ export const TraceViewerSection: React.FC<TraceViewerSectionProps> = ({ projectI
             </button>
           </div>
         ) : sortedTraces.length === 0 ? (
-          <div className="py-16 text-center text-slate-400 text-sm">
+          <div className="py-16 text-center text-muted-foreground text-sm">
             No imported traces match "{searchQuery}"
           </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="border-b border-slate-800 bg-slate-950/50 text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
+                <tr className="border-b border-border bg-[var(--surface-card-muted)] text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">
                   <th
                     onClick={() => toggleSort('name')}
-                    className="py-3.5 px-4 cursor-pointer hover:text-white transition-colors"
+                    className="py-3.5 px-4 cursor-pointer hover:text-foreground transition-colors"
                   >
                     <div className="flex items-center gap-1.5">
                       <span>Trace</span>
@@ -494,7 +494,7 @@ export const TraceViewerSection: React.FC<TraceViewerSectionProps> = ({ projectI
                   <th className="py-3.5 px-4">Browser</th>
                   <th
                     onClick={() => toggleSort('duration')}
-                    className="py-3.5 px-4 cursor-pointer hover:text-white transition-colors"
+                    className="py-3.5 px-4 cursor-pointer hover:text-foreground transition-colors"
                   >
                     <div className="flex items-center gap-1.5">
                       <span>Duration</span>
@@ -503,7 +503,7 @@ export const TraceViewerSection: React.FC<TraceViewerSectionProps> = ({ projectI
                   </th>
                   <th
                     onClick={() => toggleSort('size')}
-                    className="py-3.5 px-4 cursor-pointer hover:text-white transition-colors"
+                    className="py-3.5 px-4 cursor-pointer hover:text-foreground transition-colors"
                   >
                     <div className="flex items-center gap-1.5">
                       <span>Size</span>
@@ -512,7 +512,7 @@ export const TraceViewerSection: React.FC<TraceViewerSectionProps> = ({ projectI
                   </th>
                   <th
                     onClick={() => toggleSort('date')}
-                    className="py-3.5 px-4 cursor-pointer hover:text-white transition-colors"
+                    className="py-3.5 px-4 cursor-pointer hover:text-foreground transition-colors"
                   >
                     <div className="flex items-center gap-1.5">
                       <span>Imported</span>
@@ -523,30 +523,30 @@ export const TraceViewerSection: React.FC<TraceViewerSectionProps> = ({ projectI
                   <th className="py-3.5 px-4 text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-800 text-sm">
+              <tbody className="divide-y divide-border text-sm">
                 {sortedTraces.map((trace) => (
-                  <tr key={trace.id} className="hover:bg-slate-800/40 transition-colors group">
+                  <tr key={trace.id} className="hover:bg-surface-raised/50 transition-colors group">
                     {/* Trace Name & original filename */}
                     <td className="py-3 px-4 min-w-[200px]">
-                      <div className="font-semibold text-white group-hover:text-indigo-300 transition-colors">
+                      <div className="font-semibold text-foreground group-hover:text-indigo-600 dark:group-hover:text-indigo-300 transition-colors">
                         {trace.name}
                       </div>
-                      <div className="text-xs text-slate-400 font-mono truncate max-w-xs" title={trace.originalFilename}>
+                      <div className="text-xs text-muted-foreground font-mono truncate max-w-xs" title={trace.originalFilename}>
                         {trace.originalFilename}
                       </div>
                     </td>
 
                     {/* Source */}
                     <td className="py-3 px-4 whitespace-nowrap">
-                      <span className="px-2 py-0.5 text-[10px] font-semibold bg-cyan-950/60 text-cyan-300 border border-cyan-800/60 rounded-full">
+                      <span className="px-2 py-0.5 text-[10px] font-semibold bg-cyan-500/10 text-cyan-700 dark:text-cyan-300 border border-cyan-500/30 rounded-full">
                         External Import
                       </span>
                     </td>
 
                     {/* Browser */}
-                    <td className="py-3 px-4 whitespace-nowrap text-xs text-slate-300">
+                    <td className="py-3 px-4 whitespace-nowrap text-xs text-foreground">
                       <div className="flex items-center gap-1.5">
-                        <Globe className="w-3.5 h-3.5 text-slate-400" />
+                        <Globe className="w-3.5 h-3.5 text-muted-foreground" />
                         <span>
                           {trace.browserName
                             ? `${trace.browserName} ${trace.browserVersion && trace.browserVersion !== 'Unknown' ? trace.browserVersion : ''}`
@@ -556,35 +556,35 @@ export const TraceViewerSection: React.FC<TraceViewerSectionProps> = ({ projectI
                     </td>
 
                     {/* Duration */}
-                    <td className="py-3 px-4 whitespace-nowrap text-xs text-slate-300 font-mono">
+                    <td className="py-3 px-4 whitespace-nowrap text-xs text-foreground font-mono">
                       <div className="flex items-center gap-1.5">
-                        <Clock className="w-3.5 h-3.5 text-slate-400" />
+                        <Clock className="w-3.5 h-3.5 text-muted-foreground" />
                         <span>{formatDuration(trace.traceDurationMs)}</span>
                       </div>
                     </td>
 
                     {/* Size */}
-                    <td className="py-3 px-4 whitespace-nowrap text-xs text-slate-300 font-mono">
+                    <td className="py-3 px-4 whitespace-nowrap text-xs text-foreground font-mono">
                       <div className="flex items-center gap-1.5">
-                        <HardDrive className="w-3.5 h-3.5 text-slate-400" />
+                        <HardDrive className="w-3.5 h-3.5 text-muted-foreground" />
                         <span>{formatBytes(trace.sizeBytes)}</span>
                       </div>
                     </td>
 
                     {/* Date */}
-                    <td className="py-3 px-4 whitespace-nowrap text-xs text-slate-400">
+                    <td className="py-3 px-4 whitespace-nowrap text-xs text-muted-foreground">
                       {new Date(trace.createdAt).toLocaleString()}
                     </td>
 
                     {/* Status */}
                     <td className="py-3 px-4 whitespace-nowrap">
                       {trace.validationStatus === 'READY' ? (
-                        <span className="inline-flex items-center gap-1.5 px-2 py-0.5 text-[10px] font-semibold bg-emerald-950/60 text-emerald-400 border border-emerald-800/60 rounded-full">
-                          <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                        <span className="inline-flex items-center gap-1.5 px-2 py-0.5 text-[10px] font-semibold bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/30 rounded-full">
+                          <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 dark:bg-emerald-400 animate-pulse" />
                           <span>Ready</span>
                         </span>
                       ) : (
-                        <span className="inline-flex items-center gap-1.5 px-2 py-0.5 text-[10px] font-semibold bg-rose-950/60 text-rose-400 border border-rose-800/60 rounded-full">
+                        <span className="inline-flex items-center gap-1.5 px-2 py-0.5 text-[10px] font-semibold bg-rose-500/10 text-rose-700 dark:text-rose-400 border border-rose-500/30 rounded-full">
                           <span>{trace.validationStatus}</span>
                         </span>
                       )}
@@ -606,7 +606,7 @@ export const TraceViewerSection: React.FC<TraceViewerSectionProps> = ({ projectI
                         <a
                           href={api.getImportedTraceContentUrl(projectId, trace.id, true)}
                           download={trace.originalFilename}
-                          className="p-1.5 text-slate-400 hover:text-white bg-slate-800 hover:bg-slate-700 rounded-lg transition-colors"
+                          className="p-1.5 text-muted-foreground hover:text-foreground bg-surface-raised hover:bg-surface-raised/80 border border-border rounded-lg transition-colors"
                           title="Download ZIP archive"
                         >
                           <Download className="w-3.5 h-3.5" />
@@ -618,7 +618,7 @@ export const TraceViewerSection: React.FC<TraceViewerSectionProps> = ({ projectI
                             setRenamingTrace(trace);
                             setNewName(trace.name);
                           }}
-                          className="p-1.5 text-slate-400 hover:text-white bg-slate-800 hover:bg-slate-700 rounded-lg transition-colors"
+                          className="p-1.5 text-muted-foreground hover:text-foreground bg-surface-raised hover:bg-surface-raised/80 border border-border rounded-lg transition-colors"
                           title="Rename trace"
                         >
                           <Edit2 className="w-3.5 h-3.5" />
@@ -627,7 +627,7 @@ export const TraceViewerSection: React.FC<TraceViewerSectionProps> = ({ projectI
                         <button
                           type="button"
                           onClick={() => setDeletingTrace(trace)}
-                          className="p-1.5 text-slate-400 hover:text-rose-400 bg-slate-800 hover:bg-slate-700 rounded-lg transition-colors"
+                          className="p-1.5 text-muted-foreground hover:text-rose-600 dark:hover:text-rose-400 bg-surface-raised hover:bg-surface-raised/80 border border-border rounded-lg transition-colors"
                           title="Delete trace"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
@@ -659,44 +659,44 @@ export const TraceViewerSection: React.FC<TraceViewerSectionProps> = ({ projectI
 
       {/* Rename Dialog Modal */}
       {renamingTrace && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm animate-in fade-in duration-150">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-150">
           <form
             onSubmit={handleRename}
-            className="bg-slate-900 border border-slate-700 rounded-2xl p-6 max-w-md w-full shadow-2xl space-y-4"
+            className="bg-[var(--surface-card)] border border-border rounded-2xl p-6 max-w-md w-full shadow-2xl space-y-4"
           >
-            <div className="flex items-center justify-between pb-3 border-b border-slate-800">
-              <h3 className="text-base font-semibold text-white">Rename Imported Trace</h3>
+            <div className="flex items-center justify-between pb-3 border-b border-border">
+              <h3 className="text-base font-semibold text-foreground">Rename Imported Trace</h3>
               <button
                 type="button"
                 onClick={() => setRenamingTrace(null)}
-                className="text-slate-400 hover:text-white"
+                className="text-muted-foreground hover:text-foreground"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-slate-400 mb-1">Display Name</label>
+              <label className="block text-xs font-medium text-muted-foreground mb-1">Display Name</label>
               <input
                 type="text"
                 value={newName}
                 onChange={(e) => setNewName(e.target.value)}
                 required
-                className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500"
+                className="w-full bg-surface border border-border rounded-xl px-3 py-2 text-sm text-foreground focus:outline-none focus:border-indigo-500"
                 placeholder="Enter trace name"
                 autoFocus
               />
-              <p className="mt-1.5 text-[11px] text-slate-500">
+              <p className="mt-1.5 text-[11px] text-muted-foreground">
                 Original filename ({renamingTrace.originalFilename}) remains unchanged for downloads.
               </p>
             </div>
 
-            <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-800">
+            <div className="flex items-center justify-end gap-3 pt-3 border-t border-border">
               <button
                 type="button"
                 onClick={() => setRenamingTrace(null)}
                 disabled={isRenaming}
-                className="px-4 py-2 text-xs font-semibold text-slate-300 hover:text-white bg-slate-800 hover:bg-slate-700 rounded-xl transition-colors"
+                className="px-4 py-2 text-xs font-semibold text-muted-foreground hover:text-foreground bg-surface-raised hover:bg-surface-raised/80 border border-border rounded-xl transition-colors"
               >
                 Cancel
               </button>
@@ -714,28 +714,28 @@ export const TraceViewerSection: React.FC<TraceViewerSectionProps> = ({ projectI
 
       {/* Delete Confirmation Modal */}
       {deletingTrace && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm animate-in fade-in duration-150">
-          <div className="bg-slate-900 border border-slate-700 rounded-2xl p-6 max-w-md w-full shadow-2xl space-y-4">
-            <div className="flex items-center gap-3 text-rose-400">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-150">
+          <div className="bg-[var(--surface-card)] border border-border rounded-2xl p-6 max-w-md w-full shadow-2xl space-y-4">
+            <div className="flex items-center gap-3 text-rose-600 dark:text-rose-400">
               <div className="w-10 h-10 rounded-xl bg-rose-500/10 border border-rose-500/20 flex items-center justify-center">
                 <AlertTriangle className="w-5 h-5" />
               </div>
               <div>
-                <h3 className="text-base font-semibold text-white">Delete Imported Trace</h3>
-                <p className="text-xs text-slate-400">This action cannot be undone.</p>
+                <h3 className="text-base font-semibold text-foreground">Delete Imported Trace</h3>
+                <p className="text-xs text-muted-foreground">This action cannot be undone.</p>
               </div>
             </div>
 
-            <p className="text-sm text-slate-300 leading-relaxed">
-              Are you sure you want to delete <span className="font-semibold text-white font-mono">'{deletingTrace.name}'</span>? Its archive file and all associated metadata will be permanently removed.
+            <p className="text-sm text-muted-foreground leading-relaxed">
+              Are you sure you want to delete <span className="font-semibold text-foreground font-mono">'{deletingTrace.name}'</span>? Its archive file and all associated metadata will be permanently removed.
             </p>
 
-            <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-800">
+            <div className="flex items-center justify-end gap-3 pt-3 border-t border-border">
               <button
                 type="button"
                 onClick={() => setDeletingTrace(null)}
                 disabled={isDeleting}
-                className="px-4 py-2 text-xs font-semibold text-slate-300 hover:text-white bg-slate-800 hover:bg-slate-700 rounded-xl transition-colors"
+                className="px-4 py-2 text-xs font-semibold text-muted-foreground hover:text-foreground bg-surface-raised hover:bg-surface-raised/80 border border-border rounded-xl transition-colors"
               >
                 Cancel
               </button>
