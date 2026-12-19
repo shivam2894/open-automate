@@ -304,7 +304,7 @@ export const DiagnosticTreeGraph: React.FC<DiagnosticTreeGraphProps> = ({
           })}
         </div>
       ) : (
-        <div className="h-[520px] w-full bg-[#090d16]">
+        <div className="h-[520px] w-full bg-background/70">
           <ReactFlow
             nodes={nodes}
             edges={edges}
