@@ -80,13 +80,13 @@ export const ExtensionPlaybookStepper: React.FC<ExtensionPlaybookStepperProps> =
           </ul>
         </div>
 
-        <div className="rounded-lg border border-border/70 bg-surface/60 p-3.5 space-y-1.5">
+        <div className="min-w-0 rounded-lg border border-border/70 bg-surface/60 p-3.5 space-y-1.5">
           <div className="text-[10px] font-mono uppercase tracking-wider text-muted-foreground">
             Starting Files &amp; Symbols ({playbook.affectedModules.join(', ')})
           </div>
-          <ul className="space-y-1 font-mono text-[11px] text-cyan">
+          <ul className="space-y-1 font-mono text-[11px] text-cyan [overflow-wrap:anywhere]">
             {playbook.startingFilesAndSymbols.map((s) => (
-              <li key={s}>• {s}</li>
+              <li key={s} className="[overflow-wrap:anywhere]">• {s}</li>
             ))}
           </ul>
         </div>
@@ -155,19 +155,19 @@ export const ExtensionPlaybookStepper: React.FC<ExtensionPlaybookStepperProps> =
           </h4>
           <p className="text-foreground leading-relaxed">{activeStep.instruction}</p>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-            <div className="rounded-lg border border-border/70 bg-card/70 p-3">
+            <div className="min-w-0 rounded-lg border border-border/70 bg-card/70 p-3">
               <div className="text-[10px] font-mono uppercase text-muted-foreground">Target Files</div>
-              <ul className="mt-1 space-y-0.5 font-mono text-[11px] text-cyan">
+              <ul className="mt-1 space-y-0.5 font-mono text-[11px] text-cyan [overflow-wrap:anywhere]">
                 {activeStep.targetFiles.map((tf) => (
-                  <li key={tf}>• {tf}</li>
+                  <li key={tf} className="[overflow-wrap:anywhere]">• {tf}</li>
                 ))}
               </ul>
             </div>
-            <div className="rounded-lg border border-emerald-500/30 bg-emerald-500/[0.05] p-3">
+            <div className="min-w-0 rounded-lg border border-emerald-500/30 bg-emerald-500/[0.05] p-3">
               <div className="text-[10px] font-mono uppercase text-emerald-700 dark:text-emerald-300">
                 Verification Instruction (Manual / Static)
               </div>
-              <div className="mt-1 font-mono text-foreground">{activeStep.verificationHint}</div>
+              <div className="mt-1 font-mono text-foreground [overflow-wrap:anywhere]">{activeStep.verificationHint}</div>
             </div>
           </div>
         </div>

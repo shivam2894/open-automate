@@ -247,3 +247,14 @@ body {
     background-position: -200% center;
   }
 }
+
+/* Prevent long unbroken file paths, symbols, and monospace strings from overflowing grid/card boxes in Architecture Guide */
+.architecture-guide .grid > * {
+  min-width: 0;
+}
+
+.architecture-guide code:not(pre code),
+.architecture-guide .font-mono:not(.react-flow *):not(th):not(td):not(pre):not(button) {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}

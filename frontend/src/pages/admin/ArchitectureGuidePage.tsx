@@ -792,7 +792,7 @@ export const ArchitectureGuidePage: React.FC = () => {
     activeTab !== 'home' ? SECTION_PLAIN_LANGUAGE_GUIDES[activeTab] : undefined;
 
   return (
-    <div className="space-y-6 pb-12 max-w-7xl mx-auto">
+    <div className="architecture-guide space-y-6 pb-12 max-w-7xl mx-auto">
       <BlurFade duration={0.3} offset={6}>
         <div className="space-y-6">
           <GuideHero />
