@@ -628,6 +628,22 @@ export const REST_CONTROLLERS: readonly RestControllerEntry[] = [
     "handlerCount": 1,
     "uniqueMethodPathCount": 1,
     "testRefs": []
+  },
+  {
+    "id": "ctrl-healing-persistence",
+    "className": "HealingPersistenceController",
+    "basePath": "/api/v1/projects/{projectId}/healing",
+    "domain": "test-authoring-datasets",
+    "summary": "HealingPersistenceController (7 handlers: fingerprints upsert/get, proposals list/summary/detail/create/approve/reject).",
+    "sourceRef": { "path": "backend/src/main/java/com/openautomate/controller/HealingPersistenceController.java", "lineRange": {
+        "start": 1,
+        "end": 180
+      }, "commitSha": "705f834a", "referenceType": "controller" },
+    "handlerCount": 7,
+    "uniqueMethodPathCount": 7,
+    "testRefs": [
+      { "path": "backend/src/test/java/com/openautomate/service/healing/BackendHealingProposalPublisherIntegrationTest.java", "symbol": "BackendHealingProposalPublisherIntegrationTest", "lineRange": { "start": 1, "end": 120 }, "commitSha": "705f834a", "referenceType": "test" }
+    ]
   }
 ] as const;
 
@@ -12660,5 +12676,16 @@ export const FRONTEND_API_MODULES: readonly FrontendApiModuleSummary[] = [
         "start": 1,
         "end": 111
       }, "commitSha": "f2065a6e2a4119fdc85e46c37deca0b03d5ef075", "referenceType": "component" }
+  },
+  {
+    "id": "fe-api-healing",
+    "filePath": "frontend/src/api/healing.ts",
+    "functionCount": 6,
+    "transport": "REST (fetch)",
+    "csrfHeaderInjection": true,
+    "sourceRef": { "path": "frontend/src/api/healing.ts", "lineRange": {
+        "start": 1,
+        "end": 120
+      }, "commitSha": "705f834a", "referenceType": "component" }
   }
 ] as const;

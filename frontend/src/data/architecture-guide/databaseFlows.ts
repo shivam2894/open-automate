@@ -504,4 +504,68 @@ export const DATABASE_INTERACTIONS: readonly DatabaseInteraction[] = [
     testRefs: [],
     evidenceStatus: 'verified',
   },
+  {
+    id: 'db-self-healing-lifecycle',
+    title: '6. Self-Healing Fingerprints & Proposal Lifecycle (Flyway V7)',
+    summary: 'Persists privacy-filtered ElementFingerprint 1.0 snapshots and PENDING_APPROVAL healing proposals with idempotency keys, @Version optimistic locking, GIT_APPLIED recovery, and FOR UPDATE SKIP LOCKED expiry.',
+    dataOwnership: 'Control Plane (ElementFingerprintService + HealingProposalService; Git ObjectRepositoryService for approved TestObjects)',
+    migrationFile: 'backend/src/main/resources/db/migration/V7__self_healing_persistence.sql',
+    boundaries: [
+      {
+        id: 'db-sh-tx1',
+        stepOrder: 1,
+        title: 'Fingerprint Upsert & Proposal Creation',
+        boundaryKind: 'independent-tx',
+        description: 'ElementFingerprintService supersedes any prior ACTIVE fingerprint and inserts the new <=4KB snapshot; HealingProposalService deduplicates by idempotency_key or partial unique active proposal index.',
+        tables: [
+          { table: 'element_fingerprints', entity: 'ElementFingerprintEntity', operation: 'INSERT', lockingStrategy: 'Partial unique active index', purpose: 'Stores sanitized ElementFingerprint 1.0 JSONB.' },
+          { table: 'locator_healing_proposals', entity: 'LocatorHealingProposalEntity', operation: 'INSERT', lockingStrategy: 'Partial unique idempotency & active index', purpose: 'Stores PENDING_APPROVAL proposal and Healenium confidence evidence.' },
+        ],
+        constraintsAndIndexes: ['uq_element_fingerprints_active', 'uq_healing_proposals_active', 'uq_healing_proposals_idempotency'],
+        idempotencyMechanism: 'Unique (project_id, idempotency_key) and active proposal uniqueness.',
+        clockUsage: 'DB/App UTC Instant for captured_at and 30-day expires_at.',
+        sourceRefs: [
+          {
+            path: 'backend/src/main/java/com/openautomate/service/healing/HealingProposalService.java',
+            symbol: 'HealingProposalService.createProposal',
+            lineRange: { start: 1, end: 120 },
+            commitSha: STAGE_0_BASELINE_SHA,
+            referenceType: 'service',
+          },
+        ],
+      },
+      {
+        id: 'db-sh-tx2',
+        stepOrder: 2,
+        title: 'Explicit Approval -> Git Mutation -> GIT_APPLIED Recovery',
+        boundaryKind: 'single-tx',
+        description: 'Checks @Version and TestObject Git revision, applies locator update to Git ObjectRepositoryService, transitions GIT_APPLIED -> APPROVED (recoverable if DB commit fails after Git update).',
+        tables: [
+          { table: 'locator_healing_proposals', entity: 'LocatorHealingProposalEntity', operation: 'UPDATE', lockingStrategy: '@Version optimistic lock', purpose: 'Records APPROVED/REJECTED status, resolved_revision, and audit metadata.' },
+        ],
+        constraintsAndIndexes: ['version BIGINT optimistic locking'],
+        idempotencyMechanism: 'Idempotent return when already APPROVED; GIT_APPLIED allows safe finalization without duplicate Git commits.',
+        clockUsage: 'UTC Instant for resolved_at.',
+        sourceRefs: [
+          {
+            path: 'backend/src/main/java/com/openautomate/service/healing/HealingProposalService.java',
+            symbol: 'HealingProposalService.approveProposal',
+            lineRange: { start: 121, end: 240 },
+            commitSha: STAGE_0_BASELINE_SHA,
+            referenceType: 'service',
+          },
+        ],
+      },
+    ],
+    relatedSequenceIds: [],
+    testRefs: [
+      {
+        path: 'backend/src/test/java/com/openautomate/service/healing/BackendHealingProposalPublisherIntegrationTest.java',
+        suiteName: 'BackendHealingProposalPublisherIntegrationTest',
+        scope: 'backend',
+        verifies: 'Fingerprint persistence, proposal idempotency, and Git-backed approval',
+      },
+    ],
+    evidenceStatus: 'verified',
+  },
 ];

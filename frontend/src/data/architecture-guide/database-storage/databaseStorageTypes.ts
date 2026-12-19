@@ -115,7 +115,7 @@ export interface MigrationDefinition {
   id: string;
   version: string;
   description: string;
-  migrationType: 'Versioned SQL (Consolidated Baseline)';
+  migrationType: 'Versioned SQL (Consolidated Baseline)' | 'Versioned SQL (Additive Migration)';
   filePath: string;
   tablesCreated: readonly string[];
   triggersCreated: readonly string[];

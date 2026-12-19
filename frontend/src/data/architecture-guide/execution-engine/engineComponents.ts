@@ -217,7 +217,7 @@ export const ENGINE_COMPONENTS: readonly ExecutionEngineComponent[] = [
     id: 'eng-locator-resolver',
     name: 'PlaywrightLocatorResolver',
     module: 'execution-core',
-    role: 'Resolves TestObject locators across ROOT_DOCUMENT, ACTIVE_FRAME_SCOPE, and EXPLICIT_FRAME_ANCESTRY using priority-sorted fallback and uniqueness checks.',
+    role: 'Resolves TestObject locators across ROOT_DOCUMENT, ACTIVE_FRAME_SCOPE, and EXPLICIT_FRAME_ANCESTRY using priority-sorted fallback, strict ROLE/raw TEST_ID contracts, and ResolutionOutcome tagging.',
     understandSummary: 'Turns stored TestObject locators into live Playwright Locators across root documents or nested iframes.',
     classesAndMethods: ['PlaywrightLocatorResolver.resolve', 'PlaywrightLocatorResolver.buildScopedLocator', 'PlaywrightLocatorResolver.createLocator'],
     incomingInputs: 'Page + BrowserSessionContext + TestObject + timeoutMs',
@@ -309,6 +309,44 @@ export const ENGINE_COMPONENTS: readonly ExecutionEngineComponent[] = [
     position: { x: 940, y: 340 },
     evidenceStatus: 'verified',
   },
+  {
+    id: 'eng-self-healing-engine',
+    name: 'SelfHealingEngine (Healenium + Safety Gates)',
+    module: 'execution-core',
+    role: 'Additive fallback invoked only when all saved locators fail; runs PlaywrightCandidateExtractor, HealeniumTreeAdapter (tree-comparing 0.4.14), HealingSafetyGateEvaluator, ActionRiskClassifier, HealingProposalPublisher, and pre-action boundary revalidation.',
+    understandSummary: 'Safely rediscovers broken locators using Healenium DOM tree comparison, enforces risk/uniqueness gates, and publishes human-reviewable proposals without mutating TestObjects.',
+    classesAndMethods: [
+      'SelfHealingEngine.attemptHeal',
+      'HealeniumTreeAdapter.score',
+      'HealingSafetyGateEvaluator.evaluate',
+      'ActionRiskClassifier.classify',
+      'PlaywrightDomNodeExtractor.extract',
+    ],
+    incomingInputs: 'Page + reference ElementFingerprint (1.0) + failed LocatorResolutionException + ActionType',
+    outgoingResults: 'ResolvedLocator (HEALED_RESOLUTION) or failure; persists PENDING_APPROVAL proposal via HealingProposalPublisher',
+    dependencies: ['eng-step-executor', 'eng-session-context'],
+    lifecycle: 'Invoked lazily on LocatorResolutionException; zero overhead on NORMAL_RESOLUTION or SAVED_LOCATOR_FALLBACK.',
+    errorConditions: ['MISSING_FINGERPRINT', 'STALE_FINGERPRINT', 'AMBIGUOUS_CANDIDATE', 'HIGH_RISK_AUTO_EXEC_BLOCKED', 'REVALIDATION_FAILED'],
+    sourceRefs: [
+      {
+        path: 'execution-core/src/main/java/com/openautomate/service/execution/healing/SelfHealingEngine.java',
+        symbol: 'SelfHealingEngine',
+        lineRange: { start: 1, end: 120 },
+        commitSha: STAGE_0_BASELINE_SHA,
+        referenceType: 'service',
+      },
+    ],
+    testRefs: [
+      {
+        path: 'execution-core/src/test/java/com/openautomate/service/execution/healing/SelfHealingEngineBrowserTest.java',
+        suiteName: 'SelfHealingEngineBrowserTest',
+        scope: 'execution-core',
+        verifies: 'Healenium tree comparison, safety gates, action-risk policy, and TOCTOU revalidation',
+      },
+    ],
+    position: { x: 640, y: 340 },
+    evidenceStatus: 'verified',
+  },
 ];
 
 export const ENGINE_DEPENDENCIES: readonly EngineDependency[] = [
@@ -322,6 +360,7 @@ export const ENGINE_DEPENDENCIES: readonly EngineDependency[] = [
   { id: 'ed-8', fromComponentId: 'eng-step-executor', toComponentId: 'eng-locator-resolver', label: 'resolve() / buildScopedLocator()', kind: 'invokes' },
   { id: 'ed-9', fromComponentId: 'eng-step-executor', toComponentId: 'eng-session-context', label: 'active Page, tabs, frames, dialogs', kind: 'invokes' },
   { id: 'ed-10', fromComponentId: 'eng-session-context', toComponentId: 'eng-playwright', label: 'attaches listeners & drives Page', kind: 'emits-to' },
+  { id: 'ed-11', fromComponentId: 'eng-step-executor', toComponentId: 'eng-self-healing-engine', label: 'fallback on LocatorResolutionException', kind: 'invokes' },
 ];
 
 export const LOCAL_VS_GRID_COMPARISON: readonly LocalVsGridComparisonRow[] = [
@@ -360,5 +399,11 @@ export const LOCAL_VS_GRID_COMPARISON: readonly LocalVsGridComparisonRow[] = [
     localCaller: 'Appends StepExecutionResults to ExecutionResult and publishes local WebSocket STEP_PROGRESS.',
     gridCaller: 'Streams revision 1/2 to POST /progress; exports OTLP spans asynchronously via WorkerTelemetryExportService.',
     sharedCoreRole: 'FlowTelemetrySink emits identical onInvocationStarted (rev 1) and onInvocationCompleted (rev 2) events.',
+  },
+  {
+    dimension: 'Self-Healing & Proposals',
+    localCaller: 'ExecutionService configures BackendHealingProposalPublisherFactory + ElementFingerprintService lookup.',
+    gridCaller: 'RemoteExecutionRunner & LocalExecutionRunner use Control Plane /healing-proposals endpoints with referenceFingerprints from ExecutionAssignmentPackage.',
+    sharedCoreRole: 'Single SelfHealingEngine + HealeniumTreeAdapter + ActionRiskClassifier + revalidateAtActionBoundary() in execution-core guarantees identical healing semantics across all 3 targets.',
   },
 ];

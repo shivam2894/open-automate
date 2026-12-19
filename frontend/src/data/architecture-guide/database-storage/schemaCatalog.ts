@@ -6833,6 +6833,100 @@ export const DATABASE_TABLES: readonly DatabaseTable[] = [
     ],
     "indexes": [],
     "evidenceStatus": "verified"
+  },
+  {
+    "id": "tbl-element-fingerprints",
+    "name": "element_fingerprints",
+    "domain": "Projects, Suites & Datasets",
+    "owningModule": "backend",
+    "purpose": "Stores privacy-filtered, size-capped (<=4KB) ElementFingerprint 1.0 JSONB snapshots for TestObjects to support Self-Healing rediscovery.",
+    "migrationFile": "backend/src/main/resources/db/migration/V7__self_healing_persistence.sql",
+    "lineRange": {
+      "start": 1,
+      "end": 22
+    },
+    "entityClass": "ElementFingerprintEntity",
+    "repositoryInterface": "ElementFingerprintJpaRepository",
+    "jdbcServices": [],
+    "columns": [
+      { "name": "id", "dataType": "UUID", "nullable": false, "defaultValue": null, "isPrimaryKey": true, "isForeignKey": false, "isUnique": false },
+      { "name": "project_id", "dataType": "VARCHAR(64)", "nullable": false, "defaultValue": null, "isPrimaryKey": false, "isForeignKey": true, "foreignKeyTarget": "projects(id)", "isUnique": false },
+      { "name": "object_id", "dataType": "VARCHAR(128)", "nullable": false, "defaultValue": null, "isPrimaryKey": false, "isForeignKey": false, "isUnique": false },
+      { "name": "test_case_id", "dataType": "VARCHAR(128)", "nullable": true, "defaultValue": null, "isPrimaryKey": false, "isForeignKey": false, "isUnique": false },
+      { "name": "step_id", "dataType": "VARCHAR(128)", "nullable": true, "defaultValue": null, "isPrimaryKey": false, "isForeignKey": false, "isUnique": false },
+      { "name": "fingerprint_version", "dataType": "VARCHAR(16)", "nullable": false, "defaultValue": null, "isPrimaryKey": false, "isForeignKey": false, "isUnique": false },
+      { "name": "fingerprint_json", "dataType": "JSONB", "nullable": false, "defaultValue": null, "isPrimaryKey": false, "isForeignKey": false, "isUnique": false },
+      { "name": "status", "dataType": "VARCHAR(24)", "nullable": false, "defaultValue": "'ACTIVE'", "isPrimaryKey": false, "isForeignKey": false, "isUnique": false },
+      { "name": "captured_at", "dataType": "TIMESTAMPTZ", "nullable": false, "defaultValue": null, "isPrimaryKey": false, "isForeignKey": false, "isUnique": false },
+      { "name": "created_by", "dataType": "UUID", "nullable": true, "defaultValue": null, "isPrimaryKey": false, "isForeignKey": false, "isUnique": false },
+      { "name": "created_at", "dataType": "TIMESTAMPTZ", "nullable": false, "defaultValue": null, "isPrimaryKey": false, "isForeignKey": false, "isUnique": false },
+      { "name": "updated_at", "dataType": "TIMESTAMPTZ", "nullable": false, "defaultValue": null, "isPrimaryKey": false, "isForeignKey": false, "isUnique": false }
+    ],
+    "constraints": [
+      "FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE"
+    ],
+    "indexes": [
+      { "name": "uq_element_fingerprints_active", "columns": "project_id, object_id", "unique": true, "method": "btree", "partialCondition": "status = 'ACTIVE'" },
+      { "name": "idx_element_fingerprints_project_object", "columns": "project_id, object_id, created_at DESC", "unique": false, "method": "btree" }
+    ],
+    "evidenceStatus": "verified"
+  },
+  {
+    "id": "tbl-locator-healing-proposals",
+    "name": "locator_healing_proposals",
+    "domain": "Execution, Grid & Telemetry",
+    "owningModule": "backend",
+    "purpose": "Manages Self-Healing locator proposals, Healenium confidence evidence, optimistic locking (@Version), GIT_APPLIED recovery, and approval/rejection audit history.",
+    "migrationFile": "backend/src/main/resources/db/migration/V7__self_healing_persistence.sql",
+    "lineRange": {
+      "start": 23,
+      "end": 69
+    },
+    "entityClass": "LocatorHealingProposalEntity",
+    "repositoryInterface": "LocatorHealingProposalJpaRepository",
+    "jdbcServices": [],
+    "columns": [
+      { "name": "id", "dataType": "UUID", "nullable": false, "defaultValue": null, "isPrimaryKey": true, "isForeignKey": false, "isUnique": false },
+      { "name": "project_id", "dataType": "VARCHAR(64)", "nullable": false, "defaultValue": null, "isPrimaryKey": false, "isForeignKey": true, "foreignKeyTarget": "projects(id)", "isUnique": false },
+      { "name": "object_id", "dataType": "VARCHAR(128)", "nullable": false, "defaultValue": null, "isPrimaryKey": false, "isForeignKey": false, "isUnique": false },
+      { "name": "test_case_id", "dataType": "VARCHAR(128)", "nullable": true, "defaultValue": null, "isPrimaryKey": false, "isForeignKey": false, "isUnique": false },
+      { "name": "step_id", "dataType": "VARCHAR(128)", "nullable": true, "defaultValue": null, "isPrimaryKey": false, "isForeignKey": false, "isUnique": false },
+      { "name": "execution_id", "dataType": "VARCHAR(128)", "nullable": true, "defaultValue": null, "isPrimaryKey": false, "isForeignKey": false, "isUnique": false },
+      { "name": "original_strategy", "dataType": "VARCHAR(32)", "nullable": false, "defaultValue": null, "isPrimaryKey": false, "isForeignKey": false, "isUnique": false },
+      { "name": "original_value", "dataType": "VARCHAR(1024)", "nullable": false, "defaultValue": null, "isPrimaryKey": false, "isForeignKey": false, "isUnique": false },
+      { "name": "proposed_strategy", "dataType": "VARCHAR(32)", "nullable": false, "defaultValue": null, "isPrimaryKey": false, "isForeignKey": false, "isUnique": false },
+      { "name": "proposed_value", "dataType": "VARCHAR(1024)", "nullable": false, "defaultValue": null, "isPrimaryKey": false, "isForeignKey": false, "isUnique": false },
+      { "name": "reference_fingerprint_id", "dataType": "UUID", "nullable": true, "defaultValue": null, "isPrimaryKey": false, "isForeignKey": true, "foreignKeyTarget": "element_fingerprints(id)", "isUnique": false },
+      { "name": "candidate_fingerprint_json", "dataType": "JSONB", "nullable": true, "defaultValue": null, "isPrimaryKey": false, "isForeignKey": false, "isUnique": false },
+      { "name": "confidence_score", "dataType": "NUMERIC(5,4)", "nullable": true, "defaultValue": null, "isPrimaryKey": false, "isForeignKey": false, "isUnique": false },
+      { "name": "confidence_evidence_json", "dataType": "JSONB", "nullable": false, "defaultValue": "'{}'::jsonb", "isPrimaryKey": false, "isForeignKey": false, "isUnique": false },
+      { "name": "action_risk", "dataType": "VARCHAR(32)", "nullable": true, "defaultValue": null, "isPrimaryKey": false, "isForeignKey": false, "isUnique": false },
+      { "name": "status", "dataType": "VARCHAR(24)", "nullable": false, "defaultValue": "'PENDING_APPROVAL'", "isPrimaryKey": false, "isForeignKey": false, "isUnique": false },
+      { "name": "idempotency_key", "dataType": "VARCHAR(128)", "nullable": true, "defaultValue": null, "isPrimaryKey": false, "isForeignKey": false, "isUnique": false },
+      { "name": "object_revision", "dataType": "VARCHAR(128)", "nullable": true, "defaultValue": null, "isPrimaryKey": false, "isForeignKey": false, "isUnique": false },
+      { "name": "resolved_revision", "dataType": "VARCHAR(128)", "nullable": true, "defaultValue": null, "isPrimaryKey": false, "isForeignKey": false, "isUnique": false },
+      { "name": "rejection_reason", "dataType": "VARCHAR(512)", "nullable": true, "defaultValue": null, "isPrimaryKey": false, "isForeignKey": false, "isUnique": false },
+      { "name": "supersession_reason", "dataType": "VARCHAR(512)", "nullable": true, "defaultValue": null, "isPrimaryKey": false, "isForeignKey": false, "isUnique": false },
+      { "name": "created_by", "dataType": "UUID", "nullable": true, "defaultValue": null, "isPrimaryKey": false, "isForeignKey": false, "isUnique": false },
+      { "name": "resolved_by", "dataType": "UUID", "nullable": true, "defaultValue": null, "isPrimaryKey": false, "isForeignKey": false, "isUnique": false },
+      { "name": "created_at", "dataType": "TIMESTAMPTZ", "nullable": false, "defaultValue": null, "isPrimaryKey": false, "isForeignKey": false, "isUnique": false },
+      { "name": "updated_at", "dataType": "TIMESTAMPTZ", "nullable": false, "defaultValue": null, "isPrimaryKey": false, "isForeignKey": false, "isUnique": false },
+      { "name": "expires_at", "dataType": "TIMESTAMPTZ", "nullable": false, "defaultValue": null, "isPrimaryKey": false, "isForeignKey": false, "isUnique": false },
+      { "name": "resolved_at", "dataType": "TIMESTAMPTZ", "nullable": true, "defaultValue": null, "isPrimaryKey": false, "isForeignKey": false, "isUnique": false },
+      { "name": "version", "dataType": "BIGINT", "nullable": false, "defaultValue": "0", "isPrimaryKey": false, "isForeignKey": false, "isUnique": false }
+    ],
+    "constraints": [
+      "FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE",
+      "FOREIGN KEY (reference_fingerprint_id) REFERENCES element_fingerprints(id) ON DELETE SET NULL"
+    ],
+    "indexes": [
+      { "name": "uq_healing_proposals_active", "columns": "project_id, object_id, original_strategy, original_value, proposed_strategy, proposed_value", "unique": true, "method": "btree", "partialCondition": "status IN ('PENDING_APPROVAL', 'GIT_APPLIED')" },
+      { "name": "uq_healing_proposals_idempotency", "columns": "project_id, idempotency_key", "unique": true, "method": "btree", "partialCondition": "idempotency_key IS NOT NULL" },
+      { "name": "idx_healing_proposals_project_status", "columns": "project_id, status, created_at DESC", "unique": false, "method": "btree" },
+      { "name": "idx_healing_proposals_object", "columns": "project_id, object_id, created_at DESC", "unique": false, "method": "btree" },
+      { "name": "idx_healing_proposals_expiry", "columns": "status, expires_at", "unique": false, "method": "btree" }
+    ],
+    "evidenceStatus": "verified"
   }
 ];
 
@@ -7586,5 +7680,35 @@ export const FOREIGN_KEY_RELATIONSHIPS: readonly ForeignKeyRelationship[] = [
     "cardinality": "many-to-one",
     "enforcement": "database-enforced",
     "constraintSummary": "executions.parent_execution_id -> executions(id)"
+  },
+  {
+    "id": "fk-76",
+    "fromTable": "element_fingerprints",
+    "fromColumn": "project_id",
+    "toTable": "projects",
+    "toColumn": "id",
+    "cardinality": "many-to-one",
+    "enforcement": "database-enforced",
+    "constraintSummary": "element_fingerprints.project_id -> projects(id) ON DELETE CASCADE"
+  },
+  {
+    "id": "fk-77",
+    "fromTable": "locator_healing_proposals",
+    "fromColumn": "project_id",
+    "toTable": "projects",
+    "toColumn": "id",
+    "cardinality": "many-to-one",
+    "enforcement": "database-enforced",
+    "constraintSummary": "locator_healing_proposals.project_id -> projects(id) ON DELETE CASCADE"
+  },
+  {
+    "id": "fk-78",
+    "fromTable": "locator_healing_proposals",
+    "fromColumn": "reference_fingerprint_id",
+    "toTable": "element_fingerprints",
+    "toColumn": "id",
+    "cardinality": "many-to-one",
+    "enforcement": "database-enforced",
+    "constraintSummary": "locator_healing_proposals.reference_fingerprint_id -> element_fingerprints(id) ON DELETE SET NULL"
   }
 ];

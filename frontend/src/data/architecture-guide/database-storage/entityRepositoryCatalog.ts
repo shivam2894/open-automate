@@ -238,6 +238,54 @@ export const REPOSITORY_DEFINITIONS: readonly RepositoryDefinition[] = [
     ],
     evidenceStatus: 'verified',
   },
+  {
+    id: 'repo-element-fingerprints-jpa',
+    name: 'ElementFingerprintJpaRepository',
+    kind: 'Spring Data JPA',
+    tableNames: ['element_fingerprints'],
+    keyMethods: ['findActiveByProjectIdAndObjectId', 'supersedeActiveFingerprint'],
+    relatedServices: ['ElementFingerprintService', 'ExecutionService', 'ExecutionDispatchService'],
+    sourceRef: {
+      path: 'backend/src/main/java/com/openautomate/repository/ElementFingerprintJpaRepository.java',
+      symbol: 'ElementFingerprintJpaRepository',
+      lineRange: { start: 1, end: 45 },
+      commitSha: STAGE_0_BASELINE_SHA,
+      referenceType: 'service',
+    },
+    testRefs: [
+      {
+        path: 'backend/src/test/java/com/openautomate/service/healing/HealingPersistenceServiceTest.java',
+        suiteName: 'HealingPersistenceServiceTest',
+        scope: 'backend',
+        verifies: 'Active fingerprint uniqueness and privacy-filtered persistence',
+      },
+    ],
+    evidenceStatus: 'verified',
+  },
+  {
+    id: 'repo-healing-proposals-jpa',
+    name: 'LocatorHealingProposalJpaRepository',
+    kind: 'Spring Data JPA',
+    tableNames: ['locator_healing_proposals'],
+    keyMethods: ['findByProjectIdAndId', 'findByProjectIdAndIdempotencyKey', 'claimExpiredBatch'],
+    relatedServices: ['HealingProposalService', 'HealingProposalExpiryScheduler', 'BackendHealingProposalPublisher'],
+    sourceRef: {
+      path: 'backend/src/main/java/com/openautomate/repository/LocatorHealingProposalJpaRepository.java',
+      symbol: 'LocatorHealingProposalJpaRepository',
+      lineRange: { start: 1, end: 80 },
+      commitSha: STAGE_0_BASELINE_SHA,
+      referenceType: 'service',
+    },
+    testRefs: [
+      {
+        path: 'backend/src/test/java/com/openautomate/service/healing/BackendHealingProposalPublisherIntegrationTest.java',
+        suiteName: 'BackendHealingProposalPublisherIntegrationTest',
+        scope: 'backend',
+        verifies: 'Proposal persistence, idempotency, GIT_APPLIED recovery, and expiry',
+      },
+    ],
+    evidenceStatus: 'verified',
+  },
 ];
 
 export const QUERY_DEFINITIONS: readonly QueryDefinition[] = [
@@ -432,6 +480,35 @@ export const MIGRATIONS: readonly MigrationDefinition[] = [
         suiteName: 'Phase03SchemaIntegrityIntegrationTest',
         scope: 'backend',
         verifies: 'Triggers, constraints, and schema invariants',
+      },
+    ],
+    evidenceStatus: 'verified',
+  },
+  {
+    id: 'mig-v7',
+    version: 'V7',
+    description: 'self_healing_persistence',
+    migrationType: 'Versioned SQL (Additive Migration)',
+    filePath: 'backend/src/main/resources/db/migration/V7__self_healing_persistence.sql',
+    tablesCreated: ['element_fingerprints', 'locator_healing_proposals'],
+    triggersCreated: [],
+    safetyNotes: [
+      'Adds element_fingerprints and locator_healing_proposals with ON DELETE CASCADE to projects(id) and partial unique indexes for active fingerprints, active proposals, and idempotency keys.',
+      'Enforces @Version optimistic locking on proposal approval/rejection and keeps Git-backed ObjectRepositoryService as canonical TestObject storage.',
+    ],
+    sourceRef: {
+      path: 'backend/src/main/resources/db/migration/V7__self_healing_persistence.sql',
+      symbol: 'V7__self_healing_persistence.sql',
+      lineRange: { start: 1, end: 69 },
+      commitSha: STAGE_0_BASELINE_SHA,
+      referenceType: 'migration',
+    },
+    testRefs: [
+      {
+        path: 'backend/src/test/java/com/openautomate/service/healing/BackendHealingProposalPublisherIntegrationTest.java',
+        suiteName: 'BackendHealingProposalPublisherIntegrationTest',
+        scope: 'backend',
+        verifies: 'Flyway V7 schema, partial unique indexes, and proposal lifecycle',
       },
     ],
     evidenceStatus: 'verified',
