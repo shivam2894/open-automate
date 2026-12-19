@@ -6,7 +6,7 @@ export const FEATURE_CATEGORIES: GuideCategory[] = [
     name: 'Getting Started',
     shortDescription: 'Sign in, pair your browser extension, and find your way around.',
     iconName: 'Compass',
-    accentClass: 'text-emerald-300 bg-emerald-500/10 border-emerald-500/30',
+    accentClass: 'text-emerald-700 dark:text-emerald-300 bg-emerald-500/10 border-emerald-500/30',
     order: 1,
   },
   {
@@ -14,7 +14,7 @@ export const FEATURE_CATEGORIES: GuideCategory[] = [
     name: 'Projects & Collaboration',
     shortDescription: 'Create or import projects, organize files, and work with teammates.',
     iconName: 'FolderKanban',
-    accentClass: 'text-cyan-300 bg-cyan-500/10 border-cyan-500/30',
+    accentClass: 'text-cyan-700 dark:text-cyan-300 bg-cyan-500/10 border-cyan-500/30',
     order: 2,
   },
   {
@@ -22,7 +22,7 @@ export const FEATURE_CATEGORIES: GuideCategory[] = [
     name: 'Finding & Recording Elements',
     shortDescription: 'Point at buttons and text boxes with Web Spy, or record clicks automatically.',
     iconName: 'Crosshair',
-    accentClass: 'text-sky-300 bg-sky-500/10 border-sky-500/30',
+    accentClass: 'text-sky-700 dark:text-sky-300 bg-sky-500/10 border-sky-500/30',
     order: 3,
   },
   {
@@ -30,7 +30,7 @@ export const FEATURE_CATEGORIES: GuideCategory[] = [
     name: 'Test Case Editor',
     shortDescription: 'Build, edit, and validate automated steps, conditions, and loops.',
     iconName: 'Workflow',
-    accentClass: 'text-indigo-300 bg-indigo-500/10 border-indigo-500/30',
+    accentClass: 'text-indigo-700 dark:text-indigo-300 bg-indigo-500/10 border-indigo-500/30',
     order: 4,
   },
   {
@@ -38,7 +38,7 @@ export const FEATURE_CATEGORIES: GuideCategory[] = [
     name: 'Suites, Schedules & Test Data',
     shortDescription: 'Group tests together, upload sample spreadsheets, and schedule runs.',
     iconName: 'Layers',
-    accentClass: 'text-purple-300 bg-purple-500/10 border-purple-500/30',
+    accentClass: 'text-purple-700 dark:text-purple-300 bg-purple-500/10 border-purple-500/30',
     order: 5,
   },
   {
@@ -46,7 +46,7 @@ export const FEATURE_CATEGORIES: GuideCategory[] = [
     name: 'Running Tests & Results',
     shortDescription: 'Run tests, watch progress live, and inspect videos, logs, and traces.',
     iconName: 'PlayCircle',
-    accentClass: 'text-amber-300 bg-amber-500/10 border-amber-500/30',
+    accentClass: 'text-amber-700 dark:text-amber-300 bg-amber-500/10 border-amber-500/30',
     order: 6,
   },
 ];

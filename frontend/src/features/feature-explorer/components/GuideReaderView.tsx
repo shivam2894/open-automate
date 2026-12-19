@@ -147,7 +147,7 @@ export const GuideReaderView: React.FC<GuideReaderViewProps> = ({
             aria-valuemin={0}
             aria-valuemax={100}
             aria-label="Guide progress"
-            className="h-2 w-full rounded-full bg-slate-800 overflow-hidden"
+            className="h-2 w-full rounded-full bg-muted dark:bg-slate-800 overflow-hidden"
           >
             <div
               className="h-full bg-primary transition-[width] duration-300 ease-out rounded-full"
@@ -188,7 +188,7 @@ export const GuideReaderView: React.FC<GuideReaderViewProps> = ({
                       <span className="text-sm font-semibold text-foreground">{s.title}</span>
                     </div>
                     <p className="text-xs text-muted-foreground pl-7">{s.whatToDo}</p>
-                    <p className="text-[11px] text-emerald-300/90 pl-7">Result: {s.whatHappensNext}</p>
+                    <p className="text-[11px] text-emerald-700 dark:text-emerald-300/90 pl-7">Result: {s.whatHappensNext}</p>
                   </div>
                   <button
                     type="button"
@@ -226,7 +226,7 @@ export const GuideReaderView: React.FC<GuideReaderViewProps> = ({
                       onClick={() => onStepChange(idx)}
                       className={`w-full text-left flex items-center gap-2.5 px-3 py-2.5 min-h-[44px] rounded-xl text-xs transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
                         isCurrent
-                          ? 'bg-primary/15 text-emerald-200 border border-primary/40 font-semibold'
+                          ? 'bg-primary/15 text-emerald-800 dark:text-emerald-200 border border-primary/40 font-semibold'
                           : isDone
                           ? 'bg-surface/60 text-foreground border border-transparent hover:border-border/70'
                           : 'text-muted-foreground hover:text-foreground hover:bg-surface/50 border border-transparent'
@@ -237,8 +237,8 @@ export const GuideReaderView: React.FC<GuideReaderViewProps> = ({
                           isCurrent
                             ? 'bg-primary text-primary-foreground'
                             : isDone
-                            ? 'bg-emerald-500/20 text-emerald-300'
-                            : 'bg-slate-800 text-slate-400'
+                            ? 'bg-emerald-500/20 text-emerald-700 dark:text-emerald-300'
+                            : 'bg-muted text-muted-foreground dark:bg-slate-800 dark:text-slate-400'
                         }`}
                       >
                         {isDone ? '✓' : s.stepNumber}
@@ -255,7 +255,7 @@ export const GuideReaderView: React.FC<GuideReaderViewProps> = ({
           <div className="lg:col-span-9 space-y-5">
             <article className={`${ds.card.base} p-5 sm:p-6 space-y-5`}>
               <div className="space-y-2">
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/15 px-3 py-0.5 font-mono text-xs text-emerald-200 font-medium">
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/15 px-3 py-0.5 font-mono text-xs text-emerald-800 dark:text-emerald-200 font-medium">
                   Step {currentStep.stepNumber}
                 </span>
                 <h2
@@ -280,31 +280,31 @@ export const GuideReaderView: React.FC<GuideReaderViewProps> = ({
 
               {/* Action & Result Boxes */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div className="p-3.5 rounded-xl bg-emerald-950/35 border border-emerald-500/30 space-y-1">
-                  <div className="text-xs font-bold text-emerald-200">What to do</div>
+                <div className="p-3.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/35 border border-emerald-500/30 space-y-1">
+                  <div className="text-xs font-bold text-emerald-800 dark:text-emerald-200">What to do</div>
                   <p className="text-xs text-foreground leading-relaxed">{currentStep.whatToDo}</p>
                 </div>
-                <div className="p-3.5 rounded-xl bg-cyan-950/35 border border-cyan-500/30 space-y-1">
-                  <div className="text-xs font-bold text-cyan-200">What happens next</div>
+                <div className="p-3.5 rounded-xl bg-cyan-50 dark:bg-cyan-950/35 border border-cyan-500/30 space-y-1">
+                  <div className="text-xs font-bold text-cyan-800 dark:text-cyan-200">What happens next</div>
                   <p className="text-xs text-foreground leading-relaxed">{currentStep.whatHappensNext}</p>
                 </div>
               </div>
 
               {currentStep.tip && (
-                <div className="flex items-start gap-2.5 p-3.5 rounded-xl bg-emerald-950/30 border border-emerald-700/40 text-xs text-emerald-200">
-                  <Lightbulb className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
+                <div className="flex items-start gap-2.5 p-3.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-300 dark:border-emerald-700/40 text-xs text-emerald-900 dark:text-emerald-200">
+                  <Lightbulb className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
                   <div>
-                    <span className="font-semibold text-emerald-300">Helpful tip: </span>
+                    <span className="font-semibold text-emerald-800 dark:text-emerald-300">Helpful tip: </span>
                     {currentStep.tip}
                   </div>
                 </div>
               )}
 
               {currentStep.warning && (
-                <div className="flex items-start gap-2.5 p-3.5 rounded-xl bg-amber-950/30 border border-amber-700/40 text-xs text-amber-200">
-                  <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+                <div className="flex items-start gap-2.5 p-3.5 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-300 dark:border-amber-700/40 text-xs text-amber-900 dark:text-amber-200">
+                  <AlertTriangle className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
                   <div>
-                    <span className="font-semibold text-amber-300">Watch out: </span>
+                    <span className="font-semibold text-amber-800 dark:text-amber-300">Watch out: </span>
                     {currentStep.warning}
                   </div>
                 </div>
@@ -346,9 +346,9 @@ export const GuideReaderView: React.FC<GuideReaderViewProps> = ({
 
             {/* Completion Card on Last Step */}
             {isLast && (
-              <div className="p-5 rounded-2xl border border-emerald-500/40 bg-emerald-950/20 flex flex-wrap items-center justify-between gap-4">
+              <div className="p-5 rounded-2xl border border-emerald-500/40 bg-emerald-50/70 dark:bg-emerald-950/20 flex flex-wrap items-center justify-between gap-4">
                 <div className="flex items-start gap-3">
-                  <CheckCircle2 className="w-6 h-6 text-emerald-400 shrink-0 mt-0.5" />
+                  <CheckCircle2 className="w-6 h-6 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
                   <div className="space-y-1">
                     <h3 className="text-sm font-bold text-foreground">
                       You finished &ldquo;{guide.title}&rdquo;!
