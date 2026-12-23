@@ -121,7 +121,7 @@ export const ExecutionTreeViewer: React.FC<ExecutionTreeViewerProps> = ({
       return (
         <div
           style={{ paddingLeft: `${16 + depth * 18}px` }}
-          className="py-2 pr-3 text-[11px] italic text-slate-500"
+          className="py-2 pr-3 text-[11px] italic text-muted-foreground"
         >
           No authored steps in this branch.
         </div>
@@ -136,14 +136,14 @@ export const ExecutionTreeViewer: React.FC<ExecutionTreeViewerProps> = ({
           <div key={childKey} className="opacity-60">
             <div
               style={{ paddingLeft: `${14 + depth * 18}px` }}
-              className="py-2 pr-3 flex items-center gap-2 text-xs text-slate-400"
+              className="py-2 pr-3 flex items-center gap-2 text-xs text-muted-foreground"
             >
-              <GitBranch className="w-3.5 h-3.5 text-slate-500 shrink-0" />
-              <span className="px-1.5 py-0.5 rounded text-[10px] font-mono bg-slate-800 border border-slate-700 text-slate-400">
+              <GitBranch className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
+              <span className="px-1.5 py-0.5 rounded text-[10px] font-mono bg-surface-raised border border-border text-muted-foreground">
                 CONDITIONAL
               </span>
               <span className="truncate">{cond.name || cond.id}</span>
-              <span className="text-[10px] text-slate-500 italic">(not executed)</span>
+              <span className="text-[10px] text-muted-foreground italic">(not executed)</span>
             </div>
             {(cond.branches || []).map((b, bIdx) => (
               <div key={`${childKey}-b-${bIdx}`}>
@@ -161,14 +161,14 @@ export const ExecutionTreeViewer: React.FC<ExecutionTreeViewerProps> = ({
         <div
           key={childKey}
           style={{ paddingLeft: `${14 + depth * 18}px` }}
-          className="py-2 pr-3 flex items-center gap-2 text-xs text-slate-400 opacity-60"
+          className="py-2 pr-3 flex items-center gap-2 text-xs text-muted-foreground opacity-60"
         >
-          <MinusCircle className="w-3.5 h-3.5 text-slate-500 shrink-0" />
-          <span className="px-1.5 py-0.5 rounded text-[10px] font-mono bg-slate-800/70 border border-slate-700/60 text-slate-400">
+          <MinusCircle className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
+          <span className="px-1.5 py-0.5 rounded text-[10px] font-mono bg-[var(--surface-card)] border border-border text-muted-foreground">
             {act.action}
           </span>
           <span className="truncate">{act.name || act.id}</span>
-          <span className="text-[10px] text-slate-500 italic">(not executed)</span>
+          <span className="text-[10px] text-muted-foreground italic">(not executed)</span>
         </div>
       );
     });
@@ -229,29 +229,29 @@ export const ExecutionTreeViewer: React.FC<ExecutionTreeViewerProps> = ({
         });
 
         return (
-          <div key={callInv?.invocationId || nodeKey} className="bg-slate-900/50">
+          <div key={callInv?.invocationId || nodeKey} className="bg-[var(--surface-card-muted)]">
             <div
               style={depth > 0 ? { paddingLeft: `${12 + depth * 18}px` } : undefined}
-              className="p-3 flex items-center justify-between gap-3 hover:bg-slate-850"
+              className="p-3 flex items-center justify-between gap-3 hover:bg-surface-raised"
             >
               <div className="flex items-center gap-2 min-w-0">
                 <button
                   type="button"
                   onClick={() => toggleNode(nodeKey, true)}
                   aria-label={isExpanded ? `Collapse ${call.name || call.id}` : `Expand ${call.name || call.id}`}
-                  className="p-0.5 rounded text-slate-400 hover:text-white hover:bg-slate-800"
+                  className="p-0.5 rounded text-muted-foreground hover:text-foreground hover:bg-surface-raised"
                 >
                   {isExpanded ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
                 </button>
-                <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-bold uppercase bg-sky-500/20 text-sky-300 border border-sky-500/30">
+                <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-bold uppercase bg-sky-500/20 text-sky-700 dark:text-sky-300 border border-sky-500/30">
                   <Layers className="w-3 h-3" />
                   COMPONENT
                 </span>
-                <span className="text-xs font-medium text-slate-200 truncate">
+                <span className="text-xs font-medium text-foreground truncate">
                   {call.name || call.componentId || call.id}
                 </span>
                 {childSteps.length > 0 && (
-                  <span className="px-1.5 py-0.5 rounded text-[10px] font-mono bg-slate-800 text-slate-300 border border-slate-700">
+                  <span className="px-1.5 py-0.5 rounded text-[10px] font-mono bg-surface-raised text-foreground border border-border">
                     {childSteps.length} step(s)
                   </span>
                 )}
@@ -265,7 +265,7 @@ export const ExecutionTreeViewer: React.FC<ExecutionTreeViewerProps> = ({
               )}
             </div>
             {isExpanded && childSteps.length > 0 && (
-              <div className="border-t border-slate-800/80 divide-y divide-slate-800/60">
+              <div className="border-t border-border divide-y divide-border">
                 {childSteps.map(({ step, idx }) => (
                   <React.Fragment key={step.invocationId || `${nodeKey}-${idx}`}>
                     {renderInvocationRow(step, idx, depth + 1)}
@@ -317,29 +317,29 @@ export const ExecutionTreeViewer: React.FC<ExecutionTreeViewerProps> = ({
             : filteredIters;
 
         return (
-          <div key={loopInv?.invocationId || nodeKey} className="bg-slate-900/50">
+          <div key={loopInv?.invocationId || nodeKey} className="bg-[var(--surface-card-muted)]">
             <div
               style={depth > 0 ? { paddingLeft: `${12 + depth * 18}px` } : undefined}
-              className="p-3 flex items-center justify-between gap-3 hover:bg-slate-850"
+              className="p-3 flex items-center justify-between gap-3 hover:bg-surface-raised"
             >
               <div className="flex items-center gap-2 min-w-0">
                 <button
                   type="button"
                   onClick={() => toggleNode(nodeKey, true)}
                   aria-label={isExpanded ? `Collapse ${loop.name || loop.id}` : `Expand ${loop.name || loop.id}`}
-                  className="p-0.5 rounded text-slate-400 hover:text-white hover:bg-slate-800"
+                  className="p-0.5 rounded text-muted-foreground hover:text-foreground hover:bg-surface-raised"
                 >
                   {isExpanded ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
                 </button>
-                <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-bold uppercase bg-lime-500/20 text-lime-300 border border-lime-500/30">
+                <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-bold uppercase bg-lime-500/20 text-lime-700 dark:text-lime-300 border border-lime-500/30">
                   <Repeat className="w-3 h-3" />
                   LOOP ({loop.loopType})
                 </span>
-                <span className="text-xs font-medium text-slate-200 truncate">
+                <span className="text-xs font-medium text-foreground truncate">
                   {loop.name || loop.id}
                 </span>
                 {loopInv?.loopIteration !== undefined && (
-                  <span className="px-1.5 py-0.5 rounded text-[10px] font-mono bg-slate-800 text-slate-300 border border-slate-700">
+                  <span className="px-1.5 py-0.5 rounded text-[10px] font-mono bg-surface-raised text-foreground border border-border">
                     {loopInv.loopIteration} iter(s)
                   </span>
                 )}
@@ -353,9 +353,9 @@ export const ExecutionTreeViewer: React.FC<ExecutionTreeViewerProps> = ({
               )}
             </div>
             {isExpanded && (
-              <div className="border-t border-slate-800/80 divide-y divide-slate-800/60">
+              <div className="border-t border-border divide-y divide-border">
                 {filteredIters.length > loopIterationPageSize && (
-                  <div className="px-4 py-1.5 bg-slate-900/80 flex items-center justify-between text-[11px] text-slate-400">
+                  <div className="px-4 py-1.5 bg-[var(--surface-card)] flex items-center justify-between text-[11px] text-muted-foreground">
                     <span>
                       Showing iterations {currentIterPage * loopIterationPageSize + 1}–
                       {Math.min((currentIterPage + 1) * loopIterationPageSize, filteredIters.length)} of {filteredIters.length}
@@ -365,7 +365,7 @@ export const ExecutionTreeViewer: React.FC<ExecutionTreeViewerProps> = ({
                         type="button"
                         disabled={currentIterPage === 0}
                         onClick={() => setLoopPages((p) => ({ ...p, [nodeKey]: Math.max(0, currentIterPage - 1) }))}
-                        className="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 disabled:opacity-40 text-slate-200"
+                        className="px-2 py-0.5 rounded bg-surface-raised hover:bg-surface-raised disabled:opacity-40 text-foreground"
                       >
                         Prev
                       </button>
@@ -373,7 +373,7 @@ export const ExecutionTreeViewer: React.FC<ExecutionTreeViewerProps> = ({
                         type="button"
                         disabled={currentIterPage >= totalIterPages - 1}
                         onClick={() => setLoopPages((p) => ({ ...p, [nodeKey]: Math.min(totalIterPages - 1, currentIterPage + 1) }))}
-                        className="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 disabled:opacity-40 text-slate-200"
+                        className="px-2 py-0.5 rounded bg-surface-raised hover:bg-surface-raised disabled:opacity-40 text-foreground"
                       >
                         Next
                       </button>
@@ -385,16 +385,16 @@ export const ExecutionTreeViewer: React.FC<ExecutionTreeViewerProps> = ({
                   const iterExpanded = expandedNodes[iterKey] ?? true;
                   const entries = iterationsMap.get(iterNum) || [];
                   return (
-                    <div key={iterKey} className="bg-slate-950/40">
+                    <div key={iterKey} className="bg-[var(--surface-card-muted)]">
                       <button
                         type="button"
                         onClick={() => toggleNode(iterKey, true)}
-                        className="w-full px-4 py-1.5 flex items-center gap-2 text-left text-[11px] font-semibold text-lime-300 hover:bg-slate-800/40"
+                        className="w-full px-4 py-1.5 flex items-center gap-2 text-left text-[11px] font-semibold text-lime-700 dark:text-lime-300 hover:bg-surface-raised/70"
                         style={{ paddingLeft: `${20 + depth * 18}px` }}
                       >
                         {iterExpanded ? <ChevronDown className="w-3.5 h-3.5" /> : <ChevronRight className="w-3.5 h-3.5" />}
                         <span>Iteration #{iterNum}</span>
-                        <span className="text-slate-500 font-normal">({entries.length} step(s))</span>
+                        <span className="text-muted-foreground font-normal">({entries.length} step(s))</span>
                       </button>
                       {iterExpanded && (
                         <div>
@@ -425,14 +425,14 @@ export const ExecutionTreeViewer: React.FC<ExecutionTreeViewerProps> = ({
         }
 
         return (
-          <div key={condInv?.invocationId || nodeKey} className="bg-slate-900/50">
+          <div key={condInv?.invocationId || nodeKey} className="bg-[var(--surface-card-muted)]">
             {/* Conditional Block Header */}
             <div
               style={depth > 0 ? { paddingLeft: `${12 + depth * 18}px` } : undefined}
               className={`p-3 flex items-start justify-between gap-3 transition-colors ${
                 isCondError
-                  ? 'bg-amber-950/20 border-l-4 border-amber-500'
-                  : 'hover:bg-slate-850'
+                  ? 'bg-amber-500/10 dark:bg-amber-950/20 border-l-4 border-amber-500'
+                  : 'hover:bg-surface-raised'
               }`}
             >
               <div className="flex items-start gap-2 min-w-0">
@@ -440,7 +440,7 @@ export const ExecutionTreeViewer: React.FC<ExecutionTreeViewerProps> = ({
                   type="button"
                   onClick={() => toggleNode(nodeKey, true)}
                   aria-label={isExpanded ? `Collapse ${cond.name || cond.id}` : `Expand ${cond.name || cond.id}`}
-                  className="p-0.5 rounded text-slate-400 hover:text-white hover:bg-slate-800 mt-0.5"
+                  className="p-0.5 rounded text-muted-foreground hover:text-foreground hover:bg-surface-raised mt-0.5"
                 >
                   {isExpanded ? (
                     <ChevronDown className="w-4 h-4" />
@@ -452,7 +452,7 @@ export const ExecutionTreeViewer: React.FC<ExecutionTreeViewerProps> = ({
                 <div className="min-w-0">
                   <div className="flex items-center gap-2 flex-wrap">
                     {condInv?.executionSeq && (
-                      <span className="text-[11px] font-mono font-bold text-slate-400">
+                      <span className="text-[11px] font-mono font-bold text-muted-foreground">
                         #{condInv.executionSeq}
                       </span>
                     )}
@@ -466,30 +466,30 @@ export const ExecutionTreeViewer: React.FC<ExecutionTreeViewerProps> = ({
                       <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0" />
                     )}
 
-                    <span className="px-2 py-0.5 rounded text-[10px] font-mono font-semibold bg-indigo-950/70 text-indigo-300 border border-indigo-700/60">
+                    <span className="px-2 py-0.5 rounded text-[10px] font-mono font-semibold bg-indigo-500/10 dark:bg-indigo-950/70 text-indigo-700 dark:text-indigo-300 border border-indigo-700/60">
                       CONDITIONAL
                     </span>
-                    <span className="text-xs font-semibold text-white truncate">
+                    <span className="text-xs font-semibold text-foreground truncate">
                       {cond.name || condInv?.stepName || cond.id}
                     </span>
 
                     {isCondError && (
-                      <span className="px-2 py-0.5 rounded text-[10px] font-semibold bg-rose-950/70 text-rose-300 border border-rose-700/60">
+                      <span className="px-2 py-0.5 rounded text-[10px] font-semibold bg-rose-500/10 dark:bg-rose-950/70 text-rose-700 dark:text-rose-300 border border-rose-700/60">
                         Condition Evaluation Error
                       </span>
                     )}
                     {!isCondError && condInv?.conditionOutcome === true && (
-                      <span className="px-1.5 py-0.5 rounded text-[10px] font-mono font-bold bg-emerald-950/70 text-emerald-300 border border-emerald-700/60">
+                      <span className="px-1.5 py-0.5 rounded text-[10px] font-mono font-bold bg-emerald-500/10 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300 border border-emerald-700/60">
                         TRUE
                       </span>
                     )}
                     {!isCondError && condInv?.conditionOutcome === false && (
-                      <span className="px-1.5 py-0.5 rounded text-[10px] font-mono font-bold bg-slate-800 text-slate-300 border border-slate-600">
+                      <span className="px-1.5 py-0.5 rounded text-[10px] font-mono font-bold bg-surface-raised text-foreground border border-border">
                         FALSE
                       </span>
                     )}
                     {condInv?.branchKey && (
-                      <span className="px-1.5 py-0.5 rounded text-[10px] font-mono bg-indigo-950/60 text-indigo-300 border border-indigo-700/50">
+                      <span className="px-1.5 py-0.5 rounded text-[10px] font-mono bg-indigo-500/10 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border border-indigo-700/50">
                         Branch: {condInv.branchKey}
                       </span>
                     )}
@@ -498,7 +498,7 @@ export const ExecutionTreeViewer: React.FC<ExecutionTreeViewerProps> = ({
                   {(condInv?.conditionSummary || isCondError) && (
                     <div
                       className={`mt-1 text-[11px] font-mono ${
-                        isCondError ? 'text-amber-300' : 'text-slate-400'
+                        isCondError ? 'text-amber-800 dark:text-amber-300' : 'text-muted-foreground'
                       }`}
                     >
                       {isCondError
@@ -510,7 +510,7 @@ export const ExecutionTreeViewer: React.FC<ExecutionTreeViewerProps> = ({
               </div>
 
               {condInv?.durationMs !== undefined && (
-                <span className="text-[11px] font-mono text-slate-400 shrink-0">
+                <span className="text-[11px] font-mono text-muted-foreground shrink-0">
                   {condInv.durationMs}ms
                 </span>
               )}
@@ -518,7 +518,7 @@ export const ExecutionTreeViewer: React.FC<ExecutionTreeViewerProps> = ({
 
             {/* Branches */}
             {isExpanded && (
-              <div className="divide-y divide-slate-800/60 border-t border-slate-800/70">
+              <div className="divide-y divide-border border-t border-border">
                 {(cond.branches || []).map((branch: ConditionalBranch, bIdx: number) => {
                   const branchUiKey = `${nodeKey}-branch-${branch.branchKey}`;
                   const skipMarker = findBranchSkipMarker(condInv?.invocationId, branch.branchKey);
@@ -534,7 +534,7 @@ export const ExecutionTreeViewer: React.FC<ExecutionTreeViewerProps> = ({
                     <div
                       key={branchUiKey}
                       data-testid={`exec-branch-${cond.id}-${branch.branchKey}`}
-                      className={isSkipped ? 'opacity-65 bg-slate-950/40' : 'bg-slate-900/30'}
+                      className={isSkipped ? 'opacity-65 bg-[var(--surface-card-muted)]' : 'bg-[var(--surface-card-muted)]'}
                     >
                       <div
                         style={{ paddingLeft: `${18 + (depth + 1) * 16}px` }}
@@ -550,7 +550,7 @@ export const ExecutionTreeViewer: React.FC<ExecutionTreeViewerProps> = ({
                                   ? `Collapse skipped branch ${branch.branchKey}`
                                   : `Expand skipped branch ${branch.branchKey}`
                               }
-                              className="p-0.5 rounded text-slate-400 hover:text-white hover:bg-slate-800"
+                              className="p-0.5 rounded text-muted-foreground hover:text-foreground hover:bg-surface-raised"
                             >
                               {isSkippedExpanded ? (
                                 <ChevronDown className="w-3.5 h-3.5" />
@@ -562,22 +562,22 @@ export const ExecutionTreeViewer: React.FC<ExecutionTreeViewerProps> = ({
                           <span
                             className={`px-1.5 py-0.5 rounded text-[10px] font-bold uppercase ${
                               isSelected
-                                ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
-                                : 'bg-slate-800 text-slate-400 border border-slate-700'
+                                ? 'bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30'
+                                : 'bg-surface-raised text-muted-foreground border border-border'
                             }`}
                           >
                             {branchTag}
                           </span>
-                          <span className="font-mono text-[11px] text-slate-300 truncate">
+                          <span className="font-mono text-[11px] text-foreground truncate">
                             {branch.label || branch.branchKey}
                           </span>
                           {skipMarker && (
-                            <span className="px-1.5 py-0.5 rounded text-[9px] font-mono bg-slate-800/90 text-slate-300 border border-slate-600/70">
+                            <span className="px-1.5 py-0.5 rounded text-[9px] font-mono bg-[var(--surface-card)] text-foreground border border-border">
                               BRANCH_NOT_TAKEN
                             </span>
                           )}
                           {isSelected && (
-                            <span className="px-1.5 py-0.5 rounded text-[9px] font-mono bg-emerald-950/70 text-emerald-300 border border-emerald-700/50">
+                            <span className="px-1.5 py-0.5 rounded text-[9px] font-mono bg-emerald-500/10 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300 border border-emerald-700/50">
                               SELECTED
                             </span>
                           )}
@@ -613,7 +613,7 @@ export const ExecutionTreeViewer: React.FC<ExecutionTreeViewerProps> = ({
                     <div
                       key={elseUiKey}
                       data-testid={`exec-branch-${cond.id}-else`}
-                      className={isElseSkipped ? 'opacity-65 bg-slate-950/40' : 'bg-slate-900/30'}
+                      className={isElseSkipped ? 'opacity-65 bg-[var(--surface-card-muted)]' : 'bg-[var(--surface-card-muted)]'}
                     >
                       <div
                         style={{ paddingLeft: `${18 + (depth + 1) * 16}px` }}
@@ -628,7 +628,7 @@ export const ExecutionTreeViewer: React.FC<ExecutionTreeViewerProps> = ({
                                 ? 'Collapse skipped branch else'
                                 : 'Expand skipped branch else'
                             }
-                            className="p-0.5 rounded text-slate-400 hover:text-white hover:bg-slate-800"
+                            className="p-0.5 rounded text-muted-foreground hover:text-foreground hover:bg-surface-raised"
                           >
                             {isElseExpanded ? (
                               <ChevronDown className="w-3.5 h-3.5" />
@@ -640,24 +640,24 @@ export const ExecutionTreeViewer: React.FC<ExecutionTreeViewerProps> = ({
                         <span
                           className={`px-1.5 py-0.5 rounded text-[10px] font-bold uppercase ${
                             isElseSelected
-                              ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
-                              : 'bg-slate-800 text-slate-400 border border-slate-700'
+                              ? 'bg-amber-500/20 text-amber-800 dark:text-amber-300 border border-amber-500/30'
+                              : 'bg-surface-raised text-muted-foreground border border-border'
                           }`}
                         >
                           ELSE
                         </span>
                         {elseSkipMarker && (
-                          <span className="px-1.5 py-0.5 rounded text-[9px] font-mono bg-slate-800/90 text-slate-300 border border-slate-600/70">
+                          <span className="px-1.5 py-0.5 rounded text-[9px] font-mono bg-[var(--surface-card)] text-foreground border border-border">
                             BRANCH_NOT_TAKEN
                           </span>
                         )}
                         {isCondError && (
-                          <span className="px-1.5 py-0.5 rounded text-[9px] font-mono bg-rose-950/70 text-rose-300 border border-rose-700/50">
+                          <span className="px-1.5 py-0.5 rounded text-[9px] font-mono bg-rose-500/10 dark:bg-rose-950/70 text-rose-700 dark:text-rose-300 border border-rose-700/50">
                             NOT_ENTERED_EVALUATION_ERROR
                           </span>
                         )}
                         {isElseSelected && (
-                          <span className="px-1.5 py-0.5 rounded text-[9px] font-mono bg-amber-950/70 text-amber-300 border border-amber-700/50">
+                          <span className="px-1.5 py-0.5 rounded text-[9px] font-mono bg-amber-500/10 dark:bg-amber-950/70 text-amber-800 dark:text-amber-300 border border-amber-700/50">
                             SELECTED
                           </span>
                         )}
@@ -695,7 +695,7 @@ export const ExecutionTreeViewer: React.FC<ExecutionTreeViewerProps> = ({
   return (
     <div
       data-testid="execution-tree-viewer"
-      className="border border-slate-800 rounded-xl overflow-hidden divide-y divide-slate-800/80 bg-slate-900/60"
+      className="border border-border rounded-xl overflow-hidden divide-y divide-border bg-[var(--surface-card-muted)]"
     >
       {renderedTree}
       {unmatched.map((step, idx) => renderInvocationRow(step, idx, step.depth ?? 0))}

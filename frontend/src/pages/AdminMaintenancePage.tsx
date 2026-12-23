@@ -158,17 +158,17 @@ export const AdminMaintenancePage: React.FC = () => {
   return (
     <div className="p-6 max-w-7xl mx-auto space-y-6">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-slate-800">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-border">
         <div>
           <div className="flex items-center gap-2.5">
             <div className="p-2 bg-red-500/10 border border-red-500/20 rounded-xl text-red-400">
               <HardDrive className="w-5 h-5" />
             </div>
-            <h1 className="text-xl font-bold text-white tracking-tight">
+            <h1 className="text-xl font-bold text-foreground tracking-tight">
               Workspace Maintenance Dashboard
             </h1>
           </div>
-          <p className="text-xs text-slate-400 mt-1">
+          <p className="text-xs text-muted-foreground mt-1">
             Reconcile unmanaged disk storage, inspect quarantined directories, and safely purge decommissioned workspaces.
           </p>
         </div>
@@ -177,7 +177,7 @@ export const AdminMaintenancePage: React.FC = () => {
           type="button"
           onClick={handleRefresh}
           disabled={isQuarantineLoading || isOrphansLoading}
-          className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700/80 text-xs font-semibold text-slate-200 border border-slate-700 transition-colors shadow-sm disabled:opacity-50 cursor-pointer"
+          className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-surface-raised hover:bg-surface-raised text-xs font-semibold text-foreground border border-border transition-colors shadow-sm disabled:opacity-50 cursor-pointer"
         >
           <RefreshCw className={`w-3.5 h-3.5 ${isQuarantineLoading || isOrphansLoading ? 'animate-spin' : ''}`} />
           <span>Refresh</span>
@@ -203,16 +203,16 @@ export const AdminMaintenancePage: React.FC = () => {
       )}
 
       {successMessage && (
-        <div className="p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-300 text-xs flex items-start gap-3 shadow-sm">
+        <div className="p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-700 dark:text-emerald-300 text-xs flex items-start gap-3 shadow-sm">
           <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
           <div className="flex-1">
             <p className="font-semibold">Operation Completed</p>
-            <p className="mt-0.5 text-emerald-200/80">{successMessage}</p>
+            <p className="mt-0.5 text-emerald-800 dark:text-emerald-200/80">{successMessage}</p>
           </div>
           <button
             type="button"
             onClick={() => setSuccessMessage(null)}
-            className="text-emerald-400 hover:text-emerald-300"
+            className="text-emerald-400 hover:text-emerald-700 dark:text-emerald-300"
           >
             <X className="w-4 h-4" />
           </button>
@@ -220,20 +220,20 @@ export const AdminMaintenancePage: React.FC = () => {
       )}
 
       {/* Tab Navigation */}
-      <div className="flex items-center gap-2 border-b border-slate-800">
+      <div className="flex items-center gap-2 border-b border-border">
         <button
           type="button"
           onClick={() => setActiveTab('quarantine')}
           className={`flex items-center gap-2 px-4 py-2.5 text-xs font-semibold border-b-2 transition-all cursor-pointer ${
             activeTab === 'quarantine'
               ? 'border-red-500 text-white bg-red-500/5'
-              : 'border-transparent text-slate-400 hover:text-slate-200 hover:border-slate-700'
+              : 'border-transparent text-muted-foreground hover:text-foreground hover:border-border'
           }`}
         >
           <Archive className="w-4 h-4" />
           <span>Quarantine Staging</span>
           {quarantinedPage && (
-            <span className="px-1.5 py-0.5 text-[10px] rounded-full bg-slate-800 text-slate-300 font-mono">
+            <span className="px-1.5 py-0.5 text-[10px] rounded-full bg-surface-raised text-foreground font-mono">
               {quarantinedPage.totalElements}
             </span>
           )}
@@ -245,13 +245,13 @@ export const AdminMaintenancePage: React.FC = () => {
           className={`flex items-center gap-2 px-4 py-2.5 text-xs font-semibold border-b-2 transition-all cursor-pointer ${
             activeTab === 'orphans'
               ? 'border-amber-500 text-white bg-amber-500/5'
-              : 'border-transparent text-slate-400 hover:text-slate-200 hover:border-slate-700'
+              : 'border-transparent text-muted-foreground hover:text-foreground hover:border-border'
           }`}
         >
           <FolderX className="w-4 h-4" />
           <span>Detected Orphans</span>
           {orphans.length > 0 && (
-            <span className="px-1.5 py-0.5 text-[10px] rounded-full bg-amber-500/20 text-amber-300 font-mono font-bold">
+            <span className="px-1.5 py-0.5 text-[10px] rounded-full bg-amber-500/20 text-amber-800 dark:text-amber-300 font-mono font-bold">
               {orphans.length}
             </span>
           )}
@@ -261,24 +261,24 @@ export const AdminMaintenancePage: React.FC = () => {
       {/* TAB 1: QUARANTINE STAGING */}
       {activeTab === 'quarantine' && (
         <div className="space-y-4">
-          <div className="flex items-center justify-between text-xs text-slate-400">
+          <div className="flex items-center justify-between text-xs text-muted-foreground">
             <p>Quarantined workspace directories isolated from active project registry.</p>
             {quarantinedPage && (
               <span>Showing {quarantinedPage.content.length} of {quarantinedPage.totalElements} entries</span>
             )}
           </div>
 
-          <div className="bg-slate-900 border border-slate-800 rounded-xl overflow-hidden shadow-sm">
+          <div className="bg-[var(--surface-card)] border border-border rounded-xl overflow-hidden shadow-sm">
             {isQuarantineLoading ? (
-              <div className="p-12 text-center text-slate-400 text-xs flex flex-col items-center justify-center gap-3">
-                <RefreshCw className="w-5 h-5 animate-spin text-slate-500" />
+              <div className="p-12 text-center text-muted-foreground text-xs flex flex-col items-center justify-center gap-3">
+                <RefreshCw className="w-5 h-5 animate-spin text-muted-foreground" />
                 <span>Loading quarantined directory inventory...</span>
               </div>
             ) : !quarantinedPage || quarantinedPage.content.length === 0 ? (
-              <div className="p-12 text-center text-slate-400 text-xs flex flex-col items-center justify-center gap-2">
+              <div className="p-12 text-center text-muted-foreground text-xs flex flex-col items-center justify-center gap-2">
                 <CheckCircle2 className="w-8 h-8 text-emerald-400/80 mb-1" />
-                <p className="font-semibold text-slate-200">Quarantine Directory is Clean</p>
-                <p className="text-slate-500 max-w-md">
+                <p className="font-semibold text-foreground">Quarantine Directory is Clean</p>
+                <p className="text-muted-foreground max-w-md">
                   No quarantined workspaces exist in storage. Any orphaned directories quarantined during maintenance will appear here for review.
                 </p>
               </div>
@@ -286,7 +286,7 @@ export const AdminMaintenancePage: React.FC = () => {
               <div className="overflow-x-auto">
                 <table className="w-full text-left border-collapse text-xs">
                   <thead>
-                    <tr className="border-b border-slate-800 bg-slate-950/50 text-slate-400 font-medium">
+                    <tr className="border-b border-border bg-[var(--surface-card-muted)] text-muted-foreground font-medium">
                       <th className="py-3 px-4">Original Name / ID</th>
                       <th className="py-3 px-4">Quarantined At / By</th>
                       <th className="py-3 px-4">Size / Files</th>
@@ -295,47 +295,47 @@ export const AdminMaintenancePage: React.FC = () => {
                       <th className="py-3 px-4 text-right">Actions</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-800/60">
+                  <tbody className="divide-y divide-border">
                     {quarantinedPage.content.map((entry) => (
-                      <tr key={entry.quarantineId} className="hover:bg-slate-800/30 transition-colors">
+                      <tr key={entry.quarantineId} className="hover:bg-surface-raised/70 transition-colors">
                         <td className="py-3.5 px-4">
-                          <div className="font-semibold text-white">{entry.originalDirName}</div>
-                          <div className="text-[11px] text-slate-500 font-mono mt-0.5 truncate max-w-xs" title={entry.quarantineId}>
+                          <div className="font-semibold text-foreground">{entry.originalDirName}</div>
+                          <div className="text-[11px] text-muted-foreground font-mono mt-0.5 truncate max-w-xs" title={entry.quarantineId}>
                             {entry.quarantineId}
                           </div>
                         </td>
-                        <td className="py-3.5 px-4 text-slate-300">
+                        <td className="py-3.5 px-4 text-foreground">
                           <div>{entry.quarantinedAt ? new Date(entry.quarantinedAt).toLocaleString() : 'Unknown'}</div>
-                          <div className="text-[11px] text-slate-500 mt-0.5 flex items-center gap-1">
+                          <div className="text-[11px] text-muted-foreground mt-0.5 flex items-center gap-1">
                             <User className="w-3 h-3" />
                             <span>{entry.quarantinedBy || 'System'}</span>
                           </div>
                         </td>
-                        <td className="py-3.5 px-4 text-slate-300 font-mono">
+                        <td className="py-3.5 px-4 text-foreground font-mono">
                           <div>{formatBytes(entry.directorySizeBytes)}</div>
-                          <div className="text-[11px] text-slate-500 mt-0.5 font-sans">
+                          <div className="text-[11px] text-muted-foreground mt-0.5 font-sans">
                             {entry.fileCount} file{entry.fileCount !== 1 ? 's' : ''}
                           </div>
                         </td>
                         <td className="py-3.5 px-4">
-                          <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-mono bg-slate-800 text-slate-300 border border-slate-700">
+                          <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-mono bg-surface-raised text-foreground border border-border">
                             {entry.classification}
                           </span>
                         </td>
                         <td className="py-3.5 px-4">
                           {entry.purgeEligible ? (
-                            <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[11px] font-medium bg-emerald-500/10 text-emerald-300 border border-emerald-500/20">
+                            <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[11px] font-medium bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/20">
                               <CheckCircle2 className="w-3 h-3" />
                               Purge Eligible
                             </span>
                           ) : (
                             <div className="inline-flex flex-col gap-0.5">
-                              <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[11px] font-medium bg-amber-500/10 text-amber-300 border border-amber-500/20" title={entry.ineligibilityReason || 'Metadata verification failed'}>
+                              <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[11px] font-medium bg-amber-500/10 text-amber-800 dark:text-amber-300 border border-amber-500/20" title={entry.ineligibilityReason || 'Metadata verification failed'}>
                                 <AlertTriangle className="w-3 h-3" />
                                 Ineligible for Purge
                               </span>
                               {entry.ineligibilityReason && (
-                                <span className="text-[10px] text-slate-500 max-w-xs truncate" title={entry.ineligibilityReason}>
+                                <span className="text-[10px] text-muted-foreground max-w-xs truncate" title={entry.ineligibilityReason}>
                                   {entry.ineligibilityReason}
                                 </span>
                               )}
@@ -347,7 +347,7 @@ export const AdminMaintenancePage: React.FC = () => {
                             <button
                               type="button"
                               onClick={() => setInspectingEntry(entry)}
-                              className="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white transition-colors cursor-pointer text-xs flex items-center gap-1"
+                              className="px-2.5 py-1.5 rounded-lg bg-surface-raised hover:bg-surface-raised text-foreground hover:text-foreground transition-colors cursor-pointer text-xs flex items-center gap-1"
                               title="Inspect Metadata Details"
                             >
                               <Info className="w-3.5 h-3.5" />
@@ -361,7 +361,7 @@ export const AdminMaintenancePage: React.FC = () => {
                               className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-all flex items-center gap-1.5 cursor-pointer ${
                                 entry.purgeEligible
                                   ? 'bg-red-500/10 hover:bg-red-500/20 text-red-300 border border-red-500/30'
-                                  : 'bg-slate-800/40 text-slate-500 border border-slate-800 cursor-not-allowed opacity-50'
+                                  : 'bg-surface-raised/70 text-muted-foreground border border-border cursor-not-allowed opacity-50'
                               }`}
                               title={entry.purgeEligible ? 'Permanently Purge Directory' : 'Entry ineligible for purge'}
                             >
@@ -379,7 +379,7 @@ export const AdminMaintenancePage: React.FC = () => {
 
             {/* Pagination */}
             {quarantinedPage && quarantinedPage.totalPages > 1 && (
-              <div className="p-3 border-t border-slate-800 bg-slate-950/40 flex items-center justify-between text-xs text-slate-400">
+              <div className="p-3 border-t border-border bg-[var(--surface-card-muted)] flex items-center justify-between text-xs text-muted-foreground">
                 <span>
                   Page {quarantinedPage.page + 1} of {quarantinedPage.totalPages}
                 </span>
@@ -388,7 +388,7 @@ export const AdminMaintenancePage: React.FC = () => {
                     type="button"
                     onClick={() => setQuarantinePageNum((prev) => Math.max(0, prev - 1))}
                     disabled={quarantinedPage.page === 0}
-                    className="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 disabled:opacity-40 disabled:hover:bg-slate-800 cursor-pointer"
+                    className="p-1.5 rounded-lg bg-surface-raised hover:bg-surface-raised text-foreground disabled:opacity-40 disabled:hover:bg-surface-raised cursor-pointer"
                   >
                     <ChevronLeft className="w-4 h-4" />
                   </button>
@@ -396,7 +396,7 @@ export const AdminMaintenancePage: React.FC = () => {
                     type="button"
                     onClick={() => setQuarantinePageNum((prev) => prev + 1)}
                     disabled={quarantinedPage.last}
-                    className="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 disabled:opacity-40 disabled:hover:bg-slate-800 cursor-pointer"
+                    className="p-1.5 rounded-lg bg-surface-raised hover:bg-surface-raised text-foreground disabled:opacity-40 disabled:hover:bg-surface-raised cursor-pointer"
                   >
                     <ChevronRight className="w-4 h-4" />
                   </button>
@@ -410,24 +410,24 @@ export const AdminMaintenancePage: React.FC = () => {
       {/* TAB 2: DETECTED ORPHANS */}
       {activeTab === 'orphans' && (
         <div className="space-y-4">
-          <div className="flex items-center justify-between text-xs text-slate-400">
+          <div className="flex items-center justify-between text-xs text-muted-foreground">
             <p>
               Directories found on the workspace filesystem that do not correspond to any active project registration.
             </p>
-            <span className="font-semibold text-slate-300">{orphans.length} orphan candidate{orphans.length !== 1 ? 's' : ''} detected</span>
+            <span className="font-semibold text-foreground">{orphans.length} orphan candidate{orphans.length !== 1 ? 's' : ''} detected</span>
           </div>
 
-          <div className="bg-slate-900 border border-slate-800 rounded-xl overflow-hidden shadow-sm">
+          <div className="bg-[var(--surface-card)] border border-border rounded-xl overflow-hidden shadow-sm">
             {isOrphansLoading ? (
-              <div className="p-12 text-center text-slate-400 text-xs flex flex-col items-center justify-center gap-3">
-                <RefreshCw className="w-5 h-5 animate-spin text-slate-500" />
+              <div className="p-12 text-center text-muted-foreground text-xs flex flex-col items-center justify-center gap-3">
+                <RefreshCw className="w-5 h-5 animate-spin text-muted-foreground" />
                 <span>Scanning filesystem for unmanaged directories...</span>
               </div>
             ) : orphans.length === 0 ? (
-              <div className="p-12 text-center text-slate-400 text-xs flex flex-col items-center justify-center gap-2">
+              <div className="p-12 text-center text-muted-foreground text-xs flex flex-col items-center justify-center gap-2">
                 <CheckCircle2 className="w-8 h-8 text-emerald-400/80 mb-1" />
-                <p className="font-semibold text-slate-200">No Orphaned Directories</p>
-                <p className="text-slate-500 max-w-md">
+                <p className="font-semibold text-foreground">No Orphaned Directories</p>
+                <p className="text-muted-foreground max-w-md">
                   All directories on the workspace filesystem correspond to registered projects or valid internal storage.
                 </p>
               </div>
@@ -435,7 +435,7 @@ export const AdminMaintenancePage: React.FC = () => {
               <div className="overflow-x-auto">
                 <table className="w-full text-left border-collapse text-xs">
                   <thead>
-                    <tr className="border-b border-slate-800 bg-slate-950/50 text-slate-400 font-medium">
+                    <tr className="border-b border-border bg-[var(--surface-card-muted)] text-muted-foreground font-medium">
                       <th className="py-3 px-4">Directory Name</th>
                       <th className="py-3 px-4">Classification</th>
                       <th className="py-3 px-4">Lease Status</th>
@@ -443,39 +443,39 @@ export const AdminMaintenancePage: React.FC = () => {
                       <th className="py-3 px-4 text-right">Actions</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-800/60">
+                  <tbody className="divide-y divide-border">
                     {orphans.map((orphan) => (
-                      <tr key={orphan.dirName} className="hover:bg-slate-800/30 transition-colors">
+                      <tr key={orphan.dirName} className="hover:bg-surface-raised/70 transition-colors">
                         <td className="py-3.5 px-4">
-                          <div className="font-semibold text-white">{orphan.dirName}</div>
-                          <div className="text-[11px] text-slate-500 font-mono mt-0.5 truncate max-w-md" title={orphan.path}>
+                          <div className="font-semibold text-foreground">{orphan.dirName}</div>
+                          <div className="text-[11px] text-muted-foreground font-mono mt-0.5 truncate max-w-md" title={orphan.path}>
                             {orphan.path}
                           </div>
                         </td>
                         <td className="py-3.5 px-4">
-                          <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-mono bg-slate-800 text-slate-300 border border-slate-700">
+                          <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-mono bg-surface-raised text-foreground border border-border">
                             {orphan.classification}
                           </span>
                         </td>
                         <td className="py-3.5 px-4">
                           {orphan.hasLease && !orphan.leaseExpired ? (
-                            <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[11px] font-medium bg-amber-500/10 text-amber-300 border border-amber-500/20">
+                            <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[11px] font-medium bg-amber-500/10 text-amber-800 dark:text-amber-300 border border-amber-500/20">
                               <AlertTriangle className="w-3 h-3" />
                               Active Lease
                             </span>
                           ) : orphan.leaseExpired ? (
-                            <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[11px] font-medium bg-slate-800 text-slate-400 border border-slate-700">
+                            <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[11px] font-medium bg-surface-raised text-muted-foreground border border-border">
                               <Clock className="w-3 h-3" />
                               Expired Lease
                             </span>
                           ) : (
-                            <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[11px] font-medium bg-emerald-500/10 text-emerald-300 border border-emerald-500/20">
+                            <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[11px] font-medium bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/20">
                               <CheckCircle2 className="w-3 h-3" />
                               Unleased
                             </span>
                           )}
                         </td>
-                        <td className="py-3.5 px-4 text-slate-300">
+                        <td className="py-3.5 px-4 text-foreground">
                           {orphan.lastModified ? new Date(orphan.lastModified).toLocaleString() : 'N/A'}
                         </td>
                         <td className="py-3.5 px-4 text-right">
@@ -484,7 +484,7 @@ export const AdminMaintenancePage: React.FC = () => {
                             data-testid={`quarantine-btn-${orphan.dirName}`}
                             onClick={() => handleQuarantineOrphan(orphan.dirName)}
                             disabled={quarantiningDir === orphan.dirName}
-                            className="px-3 py-1.5 rounded-lg bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 border border-amber-500/30 text-xs font-semibold transition-all inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                            className="px-3 py-1.5 rounded-lg bg-amber-500/10 hover:bg-amber-500/20 text-amber-800 dark:text-amber-300 border border-amber-500/30 text-xs font-semibold transition-all inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
                             title="Move directory to .quarantine staging"
                           >
                             <Archive className={`w-3.5 h-3.5 ${quarantiningDir === orphan.dirName ? 'animate-spin' : ''}`} />
@@ -504,56 +504,56 @@ export const AdminMaintenancePage: React.FC = () => {
       {/* INSPECT METADATA DETAILS MODAL */}
       {inspectingEntry && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-xs">
-          <div className="bg-slate-900 border border-slate-800 rounded-2xl max-w-xl w-full p-6 space-y-4 shadow-2xl animate-in fade-in duration-150">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-800">
+          <div className="bg-[var(--surface-card)] border border-border rounded-2xl max-w-xl w-full p-6 space-y-4 shadow-2xl animate-in fade-in duration-150">
+            <div className="flex items-center justify-between pb-3 border-b border-border">
               <div className="flex items-center gap-2">
                 <Info className="w-5 h-5 text-purple-400" />
-                <h3 className="font-semibold text-white text-base">Quarantined Workspace Details</h3>
+                <h3 className="font-semibold text-foreground text-base">Quarantined Workspace Details</h3>
               </div>
               <button
                 type="button"
                 onClick={() => setInspectingEntry(null)}
-                className="text-slate-400 hover:text-white transition-colors"
+                className="text-muted-foreground hover:text-foreground transition-colors"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
             <div className="space-y-3 text-xs">
-              <div className="grid grid-cols-3 gap-2 py-2 border-b border-slate-800/60">
-                <span className="text-slate-400">Original Directory:</span>
-                <span className="col-span-2 font-semibold text-white font-mono">{inspectingEntry.originalDirName}</span>
+              <div className="grid grid-cols-3 gap-2 py-2 border-b border-border">
+                <span className="text-muted-foreground">Original Directory:</span>
+                <span className="col-span-2 font-semibold text-foreground font-mono">{inspectingEntry.originalDirName}</span>
               </div>
-              <div className="grid grid-cols-3 gap-2 py-2 border-b border-slate-800/60">
-                <span className="text-slate-400">Quarantine ID:</span>
-                <span className="col-span-2 text-slate-300 font-mono break-all">{inspectingEntry.quarantineId}</span>
+              <div className="grid grid-cols-3 gap-2 py-2 border-b border-border">
+                <span className="text-muted-foreground">Quarantine ID:</span>
+                <span className="col-span-2 text-foreground font-mono break-all">{inspectingEntry.quarantineId}</span>
               </div>
-              <div className="grid grid-cols-3 gap-2 py-2 border-b border-slate-800/60">
-                <span className="text-slate-400">Quarantine Date:</span>
-                <span className="col-span-2 text-slate-300">
+              <div className="grid grid-cols-3 gap-2 py-2 border-b border-border">
+                <span className="text-muted-foreground">Quarantine Date:</span>
+                <span className="col-span-2 text-foreground">
                   {inspectingEntry.quarantinedAt ? new Date(inspectingEntry.quarantinedAt).toLocaleString() : 'Unknown'}
                 </span>
               </div>
-              <div className="grid grid-cols-3 gap-2 py-2 border-b border-slate-800/60">
-                <span className="text-slate-400">Quarantined By:</span>
-                <span className="col-span-2 text-slate-300">{inspectingEntry.quarantinedBy || 'System'}</span>
+              <div className="grid grid-cols-3 gap-2 py-2 border-b border-border">
+                <span className="text-muted-foreground">Quarantined By:</span>
+                <span className="col-span-2 text-foreground">{inspectingEntry.quarantinedBy || 'System'}</span>
               </div>
-              <div className="grid grid-cols-3 gap-2 py-2 border-b border-slate-800/60">
-                <span className="text-slate-400">Classification:</span>
-                <span className="col-span-2 text-slate-300 font-mono">{inspectingEntry.classification}</span>
+              <div className="grid grid-cols-3 gap-2 py-2 border-b border-border">
+                <span className="text-muted-foreground">Classification:</span>
+                <span className="col-span-2 text-foreground font-mono">{inspectingEntry.classification}</span>
               </div>
-              <div className="grid grid-cols-3 gap-2 py-2 border-b border-slate-800/60">
-                <span className="text-slate-400">Quarantine Reason:</span>
-                <span className="col-span-2 text-slate-300">{inspectingEntry.reason || 'None specified'}</span>
+              <div className="grid grid-cols-3 gap-2 py-2 border-b border-border">
+                <span className="text-muted-foreground">Quarantine Reason:</span>
+                <span className="col-span-2 text-foreground">{inspectingEntry.reason || 'None specified'}</span>
               </div>
-              <div className="grid grid-cols-3 gap-2 py-2 border-b border-slate-800/60">
-                <span className="text-slate-400">Size & Files:</span>
-                <span className="col-span-2 text-slate-300 font-mono">
+              <div className="grid grid-cols-3 gap-2 py-2 border-b border-border">
+                <span className="text-muted-foreground">Size & Files:</span>
+                <span className="col-span-2 text-foreground font-mono">
                   {formatBytes(inspectingEntry.directorySizeBytes)} ({inspectingEntry.fileCount} files)
                 </span>
               </div>
-              <div className="grid grid-cols-3 gap-2 py-2 border-b border-slate-800/60">
-                <span className="text-slate-400">Purge Eligibility:</span>
+              <div className="grid grid-cols-3 gap-2 py-2 border-b border-border">
+                <span className="text-muted-foreground">Purge Eligibility:</span>
                 <span className="col-span-2">
                   {inspectingEntry.purgeEligible ? (
                     <span className="text-emerald-400 font-medium">Eligible for permanent purge</span>
@@ -570,7 +570,7 @@ export const AdminMaintenancePage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setInspectingEntry(null)}
-                className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-200 transition-colors cursor-pointer"
+                className="px-4 py-2 rounded-xl bg-surface-raised hover:bg-surface-raised text-xs font-semibold text-foreground transition-colors cursor-pointer"
               >
                 Close
               </button>
@@ -582,14 +582,14 @@ export const AdminMaintenancePage: React.FC = () => {
       {/* TWO-STEP TYPED CONFIRMATION PURGE MODAL */}
       {purgeTarget && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-xs">
-          <div className="bg-slate-900 border border-red-500/30 rounded-2xl max-w-lg w-full p-6 space-y-5 shadow-2xl animate-in fade-in duration-150">
+          <div className="bg-[var(--surface-card)] border border-red-500/30 rounded-2xl max-w-lg w-full p-6 space-y-5 shadow-2xl animate-in fade-in duration-150">
             {/* Modal Header */}
             <div className="flex items-start gap-3">
               <div className="p-2.5 bg-red-500/15 border border-red-500/30 rounded-xl text-red-400 shrink-0">
                 <ShieldAlert className="w-6 h-6" />
               </div>
               <div>
-                <h3 className="text-base font-bold text-white tracking-tight">
+                <h3 className="text-base font-bold text-foreground tracking-tight">
                   Permanent Purge Confirmation
                 </h3>
                 <p className="text-xs text-red-300/90 mt-1">
@@ -599,18 +599,18 @@ export const AdminMaintenancePage: React.FC = () => {
             </div>
 
             {/* Target Summary Box */}
-            <div className="p-3.5 rounded-xl bg-slate-950 border border-slate-800 text-xs space-y-1.5 font-mono">
+            <div className="p-3.5 rounded-xl bg-surface border border-border text-xs space-y-1.5 font-mono">
               <div className="flex justify-between">
-                <span className="text-slate-500 font-sans">Target Directory:</span>
-                <span className="font-bold text-white">{purgeTarget.originalDirName}</span>
+                <span className="text-muted-foreground font-sans">Target Directory:</span>
+                <span className="font-bold text-foreground">{purgeTarget.originalDirName}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-slate-500 font-sans">Quarantine ID:</span>
-                <span className="text-slate-400 truncate max-w-xs">{purgeTarget.quarantineId}</span>
+                <span className="text-muted-foreground font-sans">Quarantine ID:</span>
+                <span className="text-muted-foreground truncate max-w-xs">{purgeTarget.quarantineId}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-slate-500 font-sans">Payload Size:</span>
-                <span className="text-slate-300">{formatBytes(purgeTarget.directorySizeBytes)} ({purgeTarget.fileCount} files)</span>
+                <span className="text-muted-foreground font-sans">Payload Size:</span>
+                <span className="text-foreground">{formatBytes(purgeTarget.directorySizeBytes)} ({purgeTarget.fileCount} files)</span>
               </div>
             </div>
 
@@ -624,7 +624,7 @@ export const AdminMaintenancePage: React.FC = () => {
 
             {/* Typed Confirmation Step */}
             <div className="space-y-2">
-              <label htmlFor="purge-confirm-input" className="block text-xs text-slate-300 font-medium">
+              <label htmlFor="purge-confirm-input" className="block text-xs text-foreground font-medium">
                 To confirm permanent deletion, type <strong className="text-red-400 font-mono select-all">{purgeTarget.originalDirName}</strong> below:
               </label>
               <input
@@ -636,17 +636,17 @@ export const AdminMaintenancePage: React.FC = () => {
                 placeholder={purgeTarget.originalDirName}
                 autoFocus
                 disabled={isPurging}
-                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white placeholder-slate-600 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-red-500/40 focus:border-red-500 transition-all"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-surface border border-border text-foreground placeholder-slate-600 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-red-500/40 focus:border-red-500 transition-all"
               />
             </div>
 
             {/* Modal Actions */}
-            <div className="flex items-center justify-end gap-2.5 pt-2 border-t border-slate-800">
+            <div className="flex items-center justify-end gap-2.5 pt-2 border-t border-border">
               <button
                 type="button"
                 onClick={closePurgeModal}
                 disabled={isPurging}
-                className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-300 transition-colors cursor-pointer disabled:opacity-50"
+                className="px-4 py-2 rounded-xl bg-surface-raised hover:bg-surface-raised text-xs font-semibold text-foreground transition-colors cursor-pointer disabled:opacity-50"
               >
                 Cancel
               </button>
@@ -658,7 +658,7 @@ export const AdminMaintenancePage: React.FC = () => {
                 className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 ${
                   isConfirmationValid && !isPurging
                     ? 'bg-red-600 hover:bg-red-500 text-white shadow-lg shadow-red-600/30 cursor-pointer'
-                    : 'bg-slate-800 text-slate-500 cursor-not-allowed border border-slate-700/50'
+                    : 'bg-surface-raised text-muted-foreground cursor-not-allowed border border-border'
                 }`}
               >
                 {isPurging ? (

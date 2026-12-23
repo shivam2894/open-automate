@@ -536,12 +536,12 @@ export const AdminAuditLogPage: React.FC = () => {
                     {/* Project */}
                     <td className="py-3.5 px-4 whitespace-nowrap text-[11px]">
                       {ev.projectId ? (
-                        <span className="inline-flex items-center gap-1 font-mono text-purple-300">
-                          <FolderKanban className="w-3 h-3 text-purple-400" />
+                        <span className="inline-flex items-center gap-1 font-mono text-purple-700 dark:text-purple-300">
+                          <FolderKanban className="w-3 h-3 text-purple-600 dark:text-purple-400" />
                           <span>{ev.projectId}</span>
                         </span>
                       ) : (
-                        <span className="text-slate-600">—</span>
+                        <span className="text-muted-foreground">—</span>
                       )}
                     </td>
 
@@ -550,7 +550,7 @@ export const AdminAuditLogPage: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => setSelectedEvent(ev)}
-                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-purple-500/10 hover:bg-purple-500/20 text-purple-300 border border-purple-500/20 transition-colors text-xs font-medium cursor-pointer"
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-purple-500/10 hover:bg-purple-500/20 text-purple-700 dark:text-purple-300 border border-purple-500/25 transition-colors text-xs font-medium cursor-pointer"
                       >
                         <Code2 className="w-3 h-3" />
                         <span>Details</span>

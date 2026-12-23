@@ -243,7 +243,7 @@ export const DatasetMappingModal: React.FC<DatasetMappingModalProps> = ({
                 <span>Loading profiles...</span>
               </div>
             ) : mappings.length === 0 ? (
-              <div className="p-4 bg-slate-950/40 border border-slate-800 rounded-lg text-center text-xs text-slate-400">
+              <div className="p-4 bg-[var(--surface-card-muted)] border border-border rounded-lg text-center text-xs text-muted-foreground">
                 No mapping profiles created yet. By default, suites perform case-insensitive auto-matching.
               </div>
             ) : (
@@ -257,28 +257,28 @@ export const DatasetMappingModal: React.FC<DatasetMappingModalProps> = ({
                       className={`p-3.5 rounded-lg border transition-all ${
                         isEditing
                           ? 'border-indigo-500 bg-indigo-500/10 shadow-md shadow-indigo-500/10'
-                          : 'border-slate-800 bg-slate-950/40 hover:border-slate-700'
+                          : 'border-border bg-[var(--surface-card-muted)] hover:border-border'
                       }`}
                     >
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0">
                           <div className="flex items-center gap-1.5">
-                            <span className="font-semibold text-sm text-white truncate">
+                            <span className="font-semibold text-sm text-foreground truncate">
                               {m.name}
                             </span>
                             {m.isDefault && (
-                              <span className="flex items-center gap-0.5 px-1.5 py-0.2 rounded text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/40">
+                              <span className="flex items-center gap-0.5 px-1.5 py-0.2 rounded text-[10px] font-bold bg-amber-500/20 text-amber-800 dark:text-amber-300 border border-amber-500/40">
                                 <Star className="w-2.5 h-2.5 fill-amber-300" />
                                 DEFAULT
                               </span>
                             )}
                           </div>
                           {m.description && (
-                            <p className="text-xs text-slate-400 mt-0.5 truncate">
+                            <p className="text-xs text-muted-foreground mt-0.5 truncate">
                               {m.description}
                             </p>
                           )}
-                          <p className="text-[11px] text-slate-500 mt-1">
+                          <p className="text-[11px] text-muted-foreground mt-1">
                             {ruleCount} {ruleCount === 1 ? 'variable rule' : 'variable rules'}
                           </p>
                         </div>
@@ -286,7 +286,7 @@ export const DatasetMappingModal: React.FC<DatasetMappingModalProps> = ({
                           <button
                             type="button"
                             onClick={() => startEditProfile(m)}
-                            className="p-1 text-slate-400 hover:text-white rounded hover:bg-slate-800"
+                            className="p-1 text-muted-foreground hover:text-foreground rounded hover:bg-surface-raised"
                             title="Edit Profile"
                           >
                             <Edit2 className="w-3.5 h-3.5" />
@@ -294,7 +294,7 @@ export const DatasetMappingModal: React.FC<DatasetMappingModalProps> = ({
                           <button
                             type="button"
                             onClick={() => handleDeleteProfile(m.id)}
-                            className="p-1 text-slate-400 hover:text-rose-400 rounded hover:bg-slate-800"
+                            className="p-1 text-muted-foreground hover:text-rose-400 rounded hover:bg-surface-raised"
                             title="Delete Profile"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
@@ -309,16 +309,16 @@ export const DatasetMappingModal: React.FC<DatasetMappingModalProps> = ({
           </div>
 
           {/* Profile Form (Create or Edit) */}
-          <form onSubmit={handleSaveProfile} className="p-4 bg-slate-950/50 border border-slate-800 rounded-xl space-y-4">
+          <form onSubmit={handleSaveProfile} className="p-4 bg-[var(--surface-card-muted)] border border-border rounded-xl space-y-4">
             <div className="flex items-center justify-between">
-              <h4 className="text-xs font-semibold text-slate-200 uppercase tracking-wider">
+              <h4 className="text-xs font-semibold text-foreground uppercase tracking-wider">
                 {editingProfileId ? 'Edit Mapping Profile' : 'Create New Mapping Profile'}
               </h4>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
               <div>
-                <label className="block text-xs font-medium text-slate-300 mb-1">
+                <label className="block text-xs font-medium text-foreground mb-1">
                   Profile Name *
                 </label>
                 <input
@@ -326,12 +326,12 @@ export const DatasetMappingModal: React.FC<DatasetMappingModalProps> = ({
                   value={profileName}
                   onChange={(e) => setProfileName(e.target.value)}
                   placeholder="e.g. Default User Mapping, Smoke Test Profile"
-                  className="w-full px-3 py-1.5 bg-slate-800 border border-slate-700 rounded-lg text-xs text-white placeholder-slate-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+                  className="w-full px-3 py-1.5 bg-surface-raised border border-border rounded-lg text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-indigo-500"
                   required
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium text-slate-300 mb-1">
+                <label className="block text-xs font-medium text-foreground mb-1">
                   Description (Optional)
                 </label>
                 <input
@@ -339,7 +339,7 @@ export const DatasetMappingModal: React.FC<DatasetMappingModalProps> = ({
                   value={profileDescription}
                   onChange={(e) => setProfileDescription(e.target.value)}
                   placeholder="Optional brief description"
-                  className="w-full px-3 py-1.5 bg-slate-800 border border-slate-700 rounded-lg text-xs text-white placeholder-slate-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+                  className="w-full px-3 py-1.5 bg-surface-raised border border-border rounded-lg text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-indigo-500"
                 />
               </div>
             </div>
@@ -350,17 +350,17 @@ export const DatasetMappingModal: React.FC<DatasetMappingModalProps> = ({
                 type="checkbox"
                 checked={isDefault}
                 onChange={(e) => setIsDefault(e.target.checked)}
-                className="rounded bg-slate-800 border-slate-700 text-indigo-600 focus:ring-indigo-500 w-3.5 h-3.5"
+                className="rounded bg-surface-raised border-border text-indigo-600 focus:ring-indigo-500 w-3.5 h-3.5"
               />
-              <label htmlFor="is-default-checkbox" className="text-xs text-slate-300 select-none cursor-pointer">
+              <label htmlFor="is-default-checkbox" className="text-xs text-foreground select-none cursor-pointer">
                 Set as default mapping profile for this dataset
               </label>
             </div>
 
             {/* Rules Table */}
-            <div className="space-y-2 pt-2 border-t border-slate-800/80">
+            <div className="space-y-2 pt-2 border-t border-border">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-medium text-slate-300">
+                <span className="text-xs font-medium text-foreground">
                   Variable to Column Rules
                 </span>
                 <div className="flex items-center gap-2">
@@ -368,7 +368,7 @@ export const DatasetMappingModal: React.FC<DatasetMappingModalProps> = ({
                     type="button"
                     onClick={handleAutoMatch}
                     disabled={isAutoMatching}
-                    className="flex items-center gap-1 px-2.5 py-1 text-[11px] font-medium text-indigo-300 bg-indigo-500/10 hover:bg-indigo-500/20 border border-indigo-500/30 rounded"
+                    className="flex items-center gap-1 px-2.5 py-1 text-[11px] font-medium text-indigo-700 dark:text-indigo-300 bg-indigo-500/10 hover:bg-indigo-500/20 border border-indigo-500/30 rounded"
                     title="Auto-match typed variable names against dataset columns"
                   >
                     <Sparkles className="w-3 h-3 text-indigo-400" />
@@ -377,7 +377,7 @@ export const DatasetMappingModal: React.FC<DatasetMappingModalProps> = ({
                   <button
                     type="button"
                     onClick={handleAddRule}
-                    className="flex items-center gap-1 px-2.5 py-1 text-[11px] font-medium text-slate-300 bg-slate-800 hover:bg-slate-700 rounded border border-slate-700"
+                    className="flex items-center gap-1 px-2.5 py-1 text-[11px] font-medium text-foreground bg-surface-raised hover:bg-surface-raised rounded border border-border"
                   >
                     <Plus className="w-3 h-3 text-emerald-400" />
                     <span>Add Variable</span>
@@ -393,13 +393,13 @@ export const DatasetMappingModal: React.FC<DatasetMappingModalProps> = ({
                       value={rule.variable}
                       onChange={(e) => handleRuleChange(idx, 'variable', e.target.value)}
                       placeholder="TestCase Variable (e.g. username)"
-                      className="flex-1 px-2.5 py-1.5 bg-slate-800 border border-slate-700 rounded text-xs text-white font-mono placeholder-slate-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+                      className="flex-1 px-2.5 py-1.5 bg-surface-raised border border-border rounded text-xs text-foreground font-mono placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-indigo-500"
                     />
-                    <span className="text-xs text-slate-500 font-mono">→</span>
+                    <span className="text-xs text-muted-foreground font-mono">→</span>
                     <select
                       value={rule.column}
                       onChange={(e) => handleRuleChange(idx, 'column', e.target.value)}
-                      className="flex-1 px-2.5 py-1.5 bg-slate-800 border border-slate-700 rounded text-xs text-white font-mono focus:outline-none focus:ring-1 focus:ring-indigo-500"
+                      className="flex-1 px-2.5 py-1.5 bg-surface-raised border border-border rounded text-xs text-foreground font-mono focus:outline-none focus:ring-1 focus:ring-indigo-500"
                     >
                       {dataset.columns.map((col) => (
                         <option key={col} value={col}>
@@ -411,7 +411,7 @@ export const DatasetMappingModal: React.FC<DatasetMappingModalProps> = ({
                       type="button"
                       onClick={() => handleRemoveRule(idx)}
                       disabled={rules.length === 1}
-                      className="p-1 text-slate-500 hover:text-rose-400 rounded disabled:opacity-30"
+                      className="p-1 text-muted-foreground hover:text-rose-400 rounded disabled:opacity-30"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                     </button>
@@ -420,12 +420,12 @@ export const DatasetMappingModal: React.FC<DatasetMappingModalProps> = ({
               </div>
             </div>
 
-            <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-800/80">
+            <div className="flex items-center justify-end gap-2 pt-2 border-t border-border">
               {editingProfileId && (
                 <button
                   type="button"
                   onClick={resetForm}
-                  className="px-3 py-1.5 text-xs text-slate-400 hover:text-white"
+                  className="px-3 py-1.5 text-xs text-muted-foreground hover:text-foreground"
                 >
                   Cancel Edit
                 </button>

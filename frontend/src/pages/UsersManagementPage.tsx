@@ -794,17 +794,17 @@ export const UsersManagementPage: React.FC = () => {
                 onClick={() => setSelectedTargetStatus('ACTIVE')}
                 className={`p-3 rounded-xl border cursor-pointer transition-all ${
                   selectedTargetStatus === 'ACTIVE'
-                    ? 'bg-emerald-500/10 border-emerald-500/40 text-emerald-300'
+                    ? 'bg-emerald-500/10 border-emerald-500/40 text-emerald-700 dark:text-emerald-300'
                     : 'bg-surface/60 border-border hover:border-border text-foreground/85'
                 }`}
               >
                 <div className="flex items-center justify-between mb-1">
                   <span className="font-semibold text-xs flex items-center gap-2">
-                    <UserCheck className="w-4 h-4 text-emerald-400" />
+                    <UserCheck className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
                     Active
                   </span>
                   {selectedTargetStatus === 'ACTIVE' && (
-                    <span className="text-[10px] bg-emerald-500/20 text-emerald-300 px-2 py-0.5 rounded-full font-bold">Selected</span>
+                    <span className="text-[10px] bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 px-2 py-0.5 rounded-full font-bold">Selected</span>
                   )}
                 </div>
                 <p className="text-[11px] text-muted-foreground leading-relaxed">
@@ -817,17 +817,17 @@ export const UsersManagementPage: React.FC = () => {
                 onClick={() => setSelectedTargetStatus('SUSPENDED')}
                 className={`p-3 rounded-xl border cursor-pointer transition-all ${
                   selectedTargetStatus === 'SUSPENDED'
-                    ? 'bg-amber-500/10 border-amber-500/40 text-amber-300'
+                    ? 'bg-amber-500/10 border-amber-500/40 text-amber-800 dark:text-amber-300'
                     : 'bg-surface/60 border-border hover:border-border text-foreground/85'
                 }`}
               >
                 <div className="flex items-center justify-between mb-1">
                   <span className="font-semibold text-xs flex items-center gap-2">
-                    <UserMinus className="w-4 h-4 text-amber-400" />
+                    <UserMinus className="w-4 h-4 text-amber-600 dark:text-amber-400" />
                     Suspended (Administrative Hold)
                   </span>
                   {selectedTargetStatus === 'SUSPENDED' && (
-                    <span className="text-[10px] bg-amber-500/20 text-amber-300 px-2 py-0.5 rounded-full font-bold">Selected</span>
+                    <span className="text-[10px] bg-amber-500/20 text-amber-800 dark:text-amber-300 px-2 py-0.5 rounded-full font-bold">Selected</span>
                   )}
                 </div>
                 <p className="text-[11px] text-muted-foreground leading-relaxed">
@@ -840,17 +840,17 @@ export const UsersManagementPage: React.FC = () => {
                 onClick={() => setSelectedTargetStatus('DEACTIVATED')}
                 className={`p-3 rounded-xl border cursor-pointer transition-all ${
                   selectedTargetStatus === 'DEACTIVATED'
-                    ? 'bg-rose-500/10 border-rose-500/40 text-rose-300'
+                    ? 'bg-rose-500/10 border-rose-500/40 text-rose-700 dark:text-rose-300'
                     : 'bg-surface/60 border-border hover:border-border text-foreground/85'
                 }`}
               >
                 <div className="flex items-center justify-between mb-1">
                   <span className="font-semibold text-xs flex items-center gap-2">
-                    <UserX className="w-4 h-4 text-rose-400" />
+                    <UserX className="w-4 h-4 text-rose-600 dark:text-rose-400" />
                     Deactivated (Permanent Offboarding)
                   </span>
                   {selectedTargetStatus === 'DEACTIVATED' && (
-                    <span className="text-[10px] bg-rose-500/20 text-rose-300 px-2 py-0.5 rounded-full font-bold">Selected</span>
+                    <span className="text-[10px] bg-rose-500/20 text-rose-700 dark:text-rose-300 px-2 py-0.5 rounded-full font-bold">Selected</span>
                   )}
                 </div>
                 <p className="text-[11px] text-muted-foreground leading-relaxed">
@@ -861,15 +861,15 @@ export const UsersManagementPage: React.FC = () => {
 
             {/* Invariant Warnings */}
             {statusModalUser.id === currentUser?.id && selectedTargetStatus !== 'ACTIVE' && (
-              <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-300 text-xs flex items-center gap-2">
-                <AlertTriangle className="w-4 h-4 flex-shrink-0 text-amber-400" />
+              <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-800 dark:text-amber-300 text-xs flex items-center gap-2">
+                <AlertTriangle className="w-4 h-4 flex-shrink-0 text-amber-600 dark:text-amber-400" />
                 <span>Cannot deactivate or suspend your own administrator account.</span>
               </div>
             )}
 
             {statusModalUser.ownedProjectCount > 0 && selectedTargetStatus !== 'ACTIVE' && (
-              <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-300 text-xs flex items-center gap-2">
-                <AlertTriangle className="w-4 h-4 flex-shrink-0 text-amber-400" />
+              <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-800 dark:text-amber-300 text-xs flex items-center gap-2">
+                <AlertTriangle className="w-4 h-4 flex-shrink-0 text-amber-600 dark:text-amber-400" />
                 <span>
                   Cannot deactivate or suspend user because they are the primary owner of{' '}
                   <strong>{statusModalUser.ownedProjectCount} project(s)</strong>. Transfer ownership in Project Governance first.

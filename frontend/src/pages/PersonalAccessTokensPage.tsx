@@ -223,13 +223,13 @@ export const PersonalAccessTokensPage: React.FC = () => {
   return (
     <div className="space-y-6 animate-fadeIn max-w-6xl mx-auto pb-12">
       {/* Page Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-slate-800">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-border">
         <div>
-          <h1 className="text-2xl font-bold text-white tracking-tight flex items-center gap-2.5">
+          <h1 className="text-2xl font-bold text-foreground tracking-tight flex items-center gap-2.5">
             <Key className="w-7 h-7 text-brand-400" />
             <span>Personal Access Tokens</span>
           </h1>
-          <p className="mt-1 text-sm text-slate-400">
+          <p className="mt-1 text-sm text-muted-foreground">
             Generate and manage access tokens to authenticate with the OpenAutomate REST API for CI/CD runners, CLI scripts, and developer tools.
           </p>
         </div>
@@ -239,7 +239,7 @@ export const PersonalAccessTokensPage: React.FC = () => {
             type="button"
             onClick={fetchTokens}
             disabled={isLoading}
-            className="p-2.5 rounded-xl bg-slate-800/80 hover:bg-slate-700 text-slate-300 hover:text-white border border-slate-700 transition-colors disabled:opacity-50"
+            className="p-2.5 rounded-xl bg-[var(--surface-card)] hover:bg-surface-raised text-foreground hover:text-foreground border border-border transition-colors disabled:opacity-50"
             title="Refresh Token List"
             aria-label="Refresh Token List"
           >
@@ -258,11 +258,11 @@ export const PersonalAccessTokensPage: React.FC = () => {
       </div>
 
       {/* Security Guidance Banner */}
-      <div className="p-4 rounded-xl bg-slate-900/90 border border-slate-800/80 text-xs text-slate-300 flex items-start gap-3.5 shadow-sm">
+      <div className="p-4 rounded-xl bg-[var(--surface-card)] border border-border text-xs text-foreground flex items-start gap-3.5 shadow-sm">
         <ShieldAlert className="w-5 h-5 text-brand-400 shrink-0 mt-0.5" />
         <div className="space-y-1">
-          <p className="font-semibold text-slate-200">Security Architecture &amp; Usage Guidance</p>
-          <ul className="list-disc list-inside space-y-0.5 text-slate-400 text-[11px] leading-relaxed">
+          <p className="font-semibold text-foreground">Security Architecture &amp; Usage Guidance</p>
+          <ul className="list-disc list-inside space-y-0.5 text-muted-foreground text-[11px] leading-relaxed">
             <li>Tokens function like passwords and inherit your active project memberships and roles.</li>
             <li>For tenant safety, personal access tokens are strictly prohibited from performing platform administration (<code className="text-brand-300">/api/v1/admin/**</code>).</li>
             <li>Never commit tokens to version control or expose them in client-side scripts. Store them in secure environment variables.</li>
@@ -272,7 +272,7 @@ export const PersonalAccessTokensPage: React.FC = () => {
 
       {/* Success Notification */}
       {successMessage && (
-        <div className="p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-xs text-emerald-300 flex items-center justify-between gap-3 animate-fadeIn">
+        <div className="p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-xs text-emerald-700 dark:text-emerald-300 flex items-center justify-between gap-3 animate-fadeIn">
           <div className="flex items-center gap-2.5">
             <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
             <span>{successMessage}</span>
@@ -280,7 +280,7 @@ export const PersonalAccessTokensPage: React.FC = () => {
           <button
             type="button"
             onClick={() => setSuccessMessage(null)}
-            className="text-emerald-400 hover:text-emerald-200 text-xs font-semibold"
+            className="text-emerald-400 hover:text-emerald-800 dark:text-emerald-200 text-xs font-semibold"
           >
             Dismiss
           </button>
@@ -289,7 +289,7 @@ export const PersonalAccessTokensPage: React.FC = () => {
 
       {/* Error Banner */}
       {errorMessage && (
-        <div className="p-4 rounded-xl bg-rose-500/10 border border-rose-500/20 text-xs text-rose-300 flex items-center justify-between gap-3 animate-fadeIn">
+        <div className="p-4 rounded-xl bg-rose-500/10 border border-rose-500/20 text-xs text-rose-700 dark:text-rose-300 flex items-center justify-between gap-3 animate-fadeIn">
           <div className="flex items-center gap-2.5">
             <AlertCircle className="w-4 h-4 text-rose-400 shrink-0" />
             <span>{errorMessage}</span>
@@ -305,27 +305,27 @@ export const PersonalAccessTokensPage: React.FC = () => {
       )}
 
       {/* Tokens List / Table Card */}
-      <div className="rounded-2xl bg-slate-900 border border-slate-800 shadow-xl overflow-hidden">
+      <div className="rounded-2xl bg-[var(--surface-card)] border border-border shadow-xl overflow-hidden">
         {isLoading ? (
-          <div className="p-12 text-center text-slate-500 space-y-3">
+          <div className="p-12 text-center text-muted-foreground space-y-3">
             <RefreshCw className="w-6 h-6 animate-spin mx-auto text-brand-400" />
             <p className="text-xs">Loading personal access tokens...</p>
           </div>
         ) : tokens.length === 0 ? (
           <div className="p-12 text-center space-y-4">
-            <div className="w-12 h-12 rounded-2xl bg-slate-800/80 border border-slate-700 flex items-center justify-center mx-auto text-slate-400">
+            <div className="w-12 h-12 rounded-2xl bg-[var(--surface-card)] border border-border flex items-center justify-center mx-auto text-muted-foreground">
               <Key className="w-6 h-6 text-brand-400" />
             </div>
             <div>
-              <h3 className="text-sm font-bold text-white">No Personal Access Tokens</h3>
-              <p className="text-xs text-slate-400 max-w-sm mx-auto mt-1">
+              <h3 className="text-sm font-bold text-foreground">No Personal Access Tokens</h3>
+              <p className="text-xs text-muted-foreground max-w-sm mx-auto mt-1">
                 You haven&apos;t generated any personal access tokens yet. Create one to authenticate with OpenAutomate via CLI or automated scripts.
               </p>
             </div>
             <button
               type="button"
               onClick={handleOpenCreateModal}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-medium text-xs border border-slate-700 transition-colors"
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-surface-raised hover:bg-surface-raised text-foreground font-medium text-xs border border-border transition-colors"
             >
               <Plus className="w-3.5 h-3.5 text-brand-400" />
               <span>Generate Your First Token</span>
@@ -335,7 +335,7 @@ export const PersonalAccessTokensPage: React.FC = () => {
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs border-collapse">
               <thead>
-                <tr className="border-b border-slate-800 bg-slate-950/40 text-slate-400 text-[11px] uppercase tracking-wider font-semibold">
+                <tr className="border-b border-border bg-[var(--surface-card-muted)] text-muted-foreground text-[11px] uppercase tracking-wider font-semibold">
                   <th className="py-3 px-4">Token Name &amp; Key ID</th>
                   <th className="py-3 px-4">Status</th>
                   <th className="py-3 px-4">Created</th>
@@ -344,7 +344,7 @@ export const PersonalAccessTokensPage: React.FC = () => {
                   <th className="py-3 px-4 text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-800/60 text-slate-300">
+              <tbody className="divide-y divide-border text-foreground">
                 {tokens.map((tok) => {
                   const isRevoked = tok.revoked || Boolean(tok.revokedAt);
                   const isExpired = tok.expired || (tok.expiresAt ? new Date(tok.expiresAt).getTime() <= Date.now() : false);
@@ -353,24 +353,24 @@ export const PersonalAccessTokensPage: React.FC = () => {
                   return (
                     <tr
                       key={tok.id}
-                      className={`hover:bg-slate-800/30 transition-colors ${
-                        !isLive ? 'opacity-70 bg-slate-950/20' : ''
+                      className={`hover:bg-surface-raised/70 transition-colors ${
+                        !isLive ? 'opacity-70 bg-surface/20' : ''
                       }`}
                     >
                       {/* Name & Key ID */}
                       <td className="py-3.5 px-4 min-w-[200px]">
-                        <div className="font-semibold text-white flex items-center gap-2">
+                        <div className="font-semibold text-foreground flex items-center gap-2">
                           <span>{tok.name}</span>
                         </div>
                         <div className="flex items-center gap-1.5 mt-0.5">
-                          <span className="font-mono text-[10px] text-slate-500">
+                          <span className="font-mono text-[10px] text-muted-foreground">
                             Key ID: oat_p_{tok.keyId}
                           </span>
                           <button
                             type="button"
                             onClick={() => copyToClipboard(`oat_p_${tok.keyId}`)}
                             title="Copy Key ID"
-                            className="text-slate-500 hover:text-slate-300 p-0.5 rounded transition-colors"
+                            className="text-muted-foreground hover:text-foreground p-0.5 rounded transition-colors"
                           >
                             {copiedKeyId === `oat_p_${tok.keyId}` ? (
                               <Check className="w-3 h-3 text-emerald-400" />
@@ -402,31 +402,31 @@ export const PersonalAccessTokensPage: React.FC = () => {
                       </td>
 
                       {/* Created */}
-                      <td className="py-3.5 px-4 whitespace-nowrap text-slate-400 text-[11px]">
+                      <td className="py-3.5 px-4 whitespace-nowrap text-muted-foreground text-[11px]">
                         <div className="flex items-center gap-1.5">
-                          <Calendar className="w-3 h-3 text-slate-500" />
+                          <Calendar className="w-3 h-3 text-muted-foreground" />
                           <span>{formatDateTime(tok.createdAt)}</span>
                         </div>
                       </td>
 
                       {/* Expiration */}
                       <td className="py-3.5 px-4 whitespace-nowrap text-[11px]">
-                        <div className={isExpired ? 'text-amber-400 font-medium' : 'text-slate-300'}>
+                        <div className={isExpired ? 'text-amber-400 font-medium' : 'text-foreground'}>
                           {formatExpiryDescription(tok.expiresAt, isExpired, isRevoked)}
                         </div>
-                        <div className="text-[10px] text-slate-500">
+                        <div className="text-[10px] text-muted-foreground">
                           {formatDateTime(tok.expiresAt)}
                         </div>
                       </td>
 
                       {/* Last Used */}
-                      <td className="py-3.5 px-4 whitespace-nowrap text-slate-400 text-[11px]">
+                      <td className="py-3.5 px-4 whitespace-nowrap text-muted-foreground text-[11px]">
                         {tok.lastUsedAt ? (
-                          <span className="text-slate-300 font-mono text-[10px]">
+                          <span className="text-foreground font-mono text-[10px]">
                             {formatDateTime(tok.lastUsedAt)}
                           </span>
                         ) : (
-                          <span className="text-slate-600 italic">Never used</span>
+                          <span className="text-muted-foreground italic">Never used</span>
                         )}
                       </td>
 
@@ -436,14 +436,14 @@ export const PersonalAccessTokensPage: React.FC = () => {
                           <button
                             type="button"
                             onClick={() => handleOpenRevokeModal(tok)}
-                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 hover:text-rose-300 border border-rose-500/20 transition-colors text-xs font-medium cursor-pointer"
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 hover:text-rose-700 dark:text-rose-300 border border-rose-500/20 transition-colors text-xs font-medium cursor-pointer"
                             title="Revoke Token"
                           >
                             <Trash2 className="w-3 h-3" />
                             <span>Revoke</span>
                           </button>
                         ) : (
-                          <span className="text-slate-600 text-[11px]">—</span>
+                          <span className="text-muted-foreground text-[11px]">—</span>
                         )}
                       </td>
                     </tr>
@@ -463,21 +463,21 @@ export const PersonalAccessTokensPage: React.FC = () => {
           aria-modal="true"
           aria-labelledby="create-token-title"
         >
-          <div className="bg-slate-900 border border-slate-800 rounded-2xl max-w-md w-full p-6 space-y-5 shadow-2xl">
+          <div className="bg-[var(--surface-card)] border border-border rounded-2xl max-w-md w-full p-6 space-y-5 shadow-2xl">
             <div className="flex items-start justify-between">
               <div>
-                <h3 id="create-token-title" className="text-base font-bold text-white flex items-center gap-2">
+                <h3 id="create-token-title" className="text-base font-bold text-foreground flex items-center gap-2">
                   <Key className="w-4 h-4 text-brand-400" />
                   <span>Generate Personal Access Token</span>
                 </h3>
-                <p className="text-xs text-slate-400 mt-1">
+                <p className="text-xs text-muted-foreground mt-1">
                   Create a developer token to authenticate automated requests.
                 </p>
               </div>
             </div>
 
             {createError && (
-              <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/20 text-xs text-rose-300 flex items-center gap-2">
+              <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/20 text-xs text-rose-700 dark:text-rose-300 flex items-center gap-2">
                 <AlertCircle className="w-4 h-4 shrink-0 text-rose-400" />
                 <span>{createError}</span>
               </div>
@@ -485,7 +485,7 @@ export const PersonalAccessTokensPage: React.FC = () => {
 
             <form onSubmit={handleCreateToken} className="space-y-4">
               <div>
-                <label htmlFor="token-name-input" className="block text-xs font-semibold text-slate-300 mb-1.5">
+                <label htmlFor="token-name-input" className="block text-xs font-semibold text-foreground mb-1.5">
                   Token Name <span className="text-rose-400">*</span>
                 </label>
                 <input
@@ -498,16 +498,16 @@ export const PersonalAccessTokensPage: React.FC = () => {
                   onChange={(e) => setTokenName(e.target.value)}
                   maxLength={128}
                   disabled={isCreating}
-                  className="w-full px-3.5 py-2 bg-slate-950 border border-slate-700 rounded-xl text-xs text-white placeholder-slate-500 focus:outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500 transition-colors disabled:opacity-50"
+                  className="w-full px-3.5 py-2 bg-surface border border-border rounded-xl text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500 transition-colors disabled:opacity-50"
                 />
-                <div className="flex justify-between items-center mt-1 text-[10px] text-slate-500">
+                <div className="flex justify-between items-center mt-1 text-[10px] text-muted-foreground">
                   <span>What is this token for? (2–128 characters)</span>
                   <span>{tokenName.length}/128</span>
                 </div>
               </div>
 
               <div>
-                <label htmlFor="token-expiry-select" className="block text-xs font-semibold text-slate-300 mb-1.5">
+                <label htmlFor="token-expiry-select" className="block text-xs font-semibold text-foreground mb-1.5">
                   Expiration Period
                 </label>
                 <select
@@ -515,7 +515,7 @@ export const PersonalAccessTokensPage: React.FC = () => {
                   value={expiresInDays}
                   onChange={(e) => setExpiresInDays(Number(e.target.value))}
                   disabled={isCreating}
-                  className="w-full px-3.5 py-2 bg-slate-950 border border-slate-700 rounded-xl text-xs text-white focus:outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500 transition-colors disabled:opacity-50 cursor-pointer"
+                  className="w-full px-3.5 py-2 bg-surface border border-border rounded-xl text-xs text-foreground focus:outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500 transition-colors disabled:opacity-50 cursor-pointer"
                 >
                   <option value={7}>7 Days</option>
                   <option value={30}>30 Days</option>
@@ -523,24 +523,24 @@ export const PersonalAccessTokensPage: React.FC = () => {
                   <option value={90}>90 Days (Recommended)</option>
                   <option value={365}>365 Days (1 Year)</option>
                 </select>
-                <p className="mt-1 text-[10px] text-slate-500">
+                <p className="mt-1 text-[10px] text-muted-foreground">
                   The token will automatically expire and stop working after this duration.
                 </p>
               </div>
 
-              <div className="p-3 bg-slate-950/70 border border-slate-800/80 rounded-xl text-[11px] text-slate-400 flex items-start gap-2.5">
+              <div className="p-3 bg-surface/70 border border-border rounded-xl text-[11px] text-muted-foreground flex items-start gap-2.5">
                 <Info className="w-4 h-4 text-brand-400 shrink-0 mt-0.5" />
                 <span>
                   The secret will be shown <strong>once</strong> upon creation. You must copy and securely store it immediately.
                 </span>
               </div>
 
-              <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-800">
+              <div className="flex items-center justify-end gap-3 pt-3 border-t border-border">
                 <button
                   type="button"
                   onClick={handleCloseCreateModal}
                   disabled={isCreating}
-                  className="px-4 py-2 rounded-xl text-xs font-semibold text-slate-400 hover:text-white bg-slate-800/60 hover:bg-slate-800 border border-slate-700/80 transition-colors disabled:opacity-50"
+                  className="px-4 py-2 rounded-xl text-xs font-semibold text-muted-foreground hover:text-foreground bg-[var(--surface-card)] hover:bg-surface-raised border border-border transition-colors disabled:opacity-50"
                 >
                   Cancel
                 </button>
@@ -572,16 +572,16 @@ export const PersonalAccessTokensPage: React.FC = () => {
           aria-modal="true"
           aria-labelledby="token-secret-title"
         >
-          <div className="bg-slate-900 border border-amber-500/40 rounded-2xl max-w-lg w-full p-6 space-y-5 shadow-2xl">
+          <div className="bg-[var(--surface-card)] border border-amber-500/40 rounded-2xl max-w-lg w-full p-6 space-y-5 shadow-2xl">
             <div className="flex items-start gap-3">
               <div className="p-2 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-400 shrink-0">
                 <AlertTriangle className="w-6 h-6" />
               </div>
               <div>
-                <h3 id="token-secret-title" className="text-base font-bold text-white">
+                <h3 id="token-secret-title" className="text-base font-bold text-foreground">
                   Save Your Personal Access Token
                 </h3>
-                <p className="text-xs text-amber-300/90 mt-1">
+                <p className="text-xs text-amber-800 dark:text-amber-300/90 mt-1">
                   Make sure to copy your personal access token now. You will <strong>never</strong> be able to see it again after closing this window!
                 </p>
               </div>
@@ -589,8 +589,8 @@ export const PersonalAccessTokensPage: React.FC = () => {
 
             {/* Secret Field */}
             <div className="space-y-1.5">
-              <div className="flex items-center justify-between text-xs text-slate-400">
-                <span className="font-semibold text-slate-300">Raw Token Secret</span>
+              <div className="flex items-center justify-between text-xs text-muted-foreground">
+                <span className="font-semibold text-foreground">Raw Token Secret</span>
                 <button
                   type="button"
                   onClick={() => setIsSecretVisible(!isSecretVisible)}
@@ -607,14 +607,14 @@ export const PersonalAccessTokensPage: React.FC = () => {
                   readOnly
                   value={newlyCreatedToken.rawToken}
                   onClick={(e) => (e.target as HTMLInputElement).select()}
-                  className="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-800 rounded-xl font-mono text-xs text-emerald-400 select-all focus:outline-none focus:border-brand-500"
+                  className="w-full px-3.5 py-2.5 bg-surface border border-border rounded-xl font-mono text-xs text-emerald-400 select-all focus:outline-none focus:border-brand-500"
                 />
                 <button
                   type="button"
                   onClick={() => copyToClipboard(newlyCreatedToken.rawToken, true)}
                   className={`px-3.5 py-2.5 rounded-xl text-xs font-semibold transition-all flex items-center gap-1.5 shrink-0 ${
                     hasCopiedSecret
-                      ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
+                      ? 'bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30'
                       : 'bg-brand-500 hover:bg-brand-400 text-white shadow-md shadow-brand-500/20'
                   }`}
                 >
@@ -631,22 +631,22 @@ export const PersonalAccessTokensPage: React.FC = () => {
             </div>
 
             {/* Token Metadata Summary */}
-            <div className="p-3.5 bg-slate-950/70 rounded-xl border border-slate-800/80 text-[11px] text-slate-400 space-y-1.5 font-mono">
+            <div className="p-3.5 bg-surface/70 rounded-xl border border-border text-[11px] text-muted-foreground space-y-1.5 font-mono">
               <div className="flex justify-between">
-                <span className="text-slate-500">Token Name:</span>
-                <span className="text-white font-sans font-medium">{newlyCreatedToken.name}</span>
+                <span className="text-muted-foreground">Token Name:</span>
+                <span className="text-foreground font-sans font-medium">{newlyCreatedToken.name}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-slate-500">Key Identifier:</span>
-                <span className="text-slate-300">oat_p_{newlyCreatedToken.keyId}</span>
+                <span className="text-muted-foreground">Key Identifier:</span>
+                <span className="text-foreground">oat_p_{newlyCreatedToken.keyId}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-slate-500">Expires:</span>
-                <span className="text-slate-300">{formatDateTime(newlyCreatedToken.expiresAt)}</span>
+                <span className="text-muted-foreground">Expires:</span>
+                <span className="text-foreground">{formatDateTime(newlyCreatedToken.expiresAt)}</span>
               </div>
             </div>
 
-            <div className="flex justify-end pt-3 border-t border-slate-800">
+            <div className="flex justify-end pt-3 border-t border-border">
               <button
                 type="button"
                 onClick={handleCloseSecretModal}
@@ -667,39 +667,39 @@ export const PersonalAccessTokensPage: React.FC = () => {
           aria-modal="true"
           aria-labelledby="revoke-token-title"
         >
-          <div className="bg-slate-900 border border-rose-500/40 rounded-2xl max-w-md w-full p-6 space-y-4 shadow-2xl">
+          <div className="bg-[var(--surface-card)] border border-rose-500/40 rounded-2xl max-w-md w-full p-6 space-y-4 shadow-2xl">
             <div className="flex items-start gap-3">
               <div className="p-2 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-400 shrink-0">
                 <AlertTriangle className="w-5 h-5" />
               </div>
               <div>
-                <h3 id="revoke-token-title" className="text-base font-bold text-white">
+                <h3 id="revoke-token-title" className="text-base font-bold text-foreground">
                   Revoke Personal Access Token
                 </h3>
-                <p className="text-xs text-rose-300/90 mt-1">
-                  Are you sure you want to revoke <strong className="text-white">&quot;{tokenToRevoke.name}&quot;</strong>?
+                <p className="text-xs text-rose-700 dark:text-rose-300/90 mt-1">
+                  Are you sure you want to revoke <strong className="text-foreground">&quot;{tokenToRevoke.name}&quot;</strong>?
                 </p>
               </div>
             </div>
 
-            <p className="text-xs text-slate-400 leading-relaxed">
+            <p className="text-xs text-muted-foreground leading-relaxed">
               Any CLI tools, automated test runners, or CI/CD pipelines currently using key{' '}
               <code className="text-brand-300 font-mono">oat_p_{tokenToRevoke.keyId}</code> will immediately fail authentication with HTTP 401 Unauthorized. This action is permanent and cannot be undone.
             </p>
 
             {revokeError && (
-              <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/20 text-xs text-rose-300 flex items-center gap-2">
+              <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/20 text-xs text-rose-700 dark:text-rose-300 flex items-center gap-2">
                 <AlertCircle className="w-4 h-4 shrink-0 text-rose-400" />
                 <span>{revokeError}</span>
               </div>
             )}
 
-            <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-800">
+            <div className="flex items-center justify-end gap-3 pt-3 border-t border-border">
               <button
                 type="button"
                 onClick={handleCloseRevokeModal}
                 disabled={isRevoking}
-                className="px-4 py-2 rounded-xl text-xs font-semibold text-slate-400 hover:text-white bg-slate-800/60 hover:bg-slate-800 border border-slate-700/80 transition-colors disabled:opacity-50"
+                className="px-4 py-2 rounded-xl text-xs font-semibold text-muted-foreground hover:text-foreground bg-[var(--surface-card)] hover:bg-surface-raised border border-border transition-colors disabled:opacity-50"
               >
                 Cancel
               </button>

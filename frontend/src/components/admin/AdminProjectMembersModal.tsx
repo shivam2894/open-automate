@@ -76,30 +76,30 @@ export const AdminProjectMembersModal: React.FC<AdminProjectMembersModalProps> =
   if (!isOpen || !project) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm animate-fadeIn">
-      <div className="relative w-full max-w-2xl bg-slate-900 border border-slate-800 rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[85vh]">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fadeIn">
+      <div className="relative w-full max-w-2xl bg-[var(--surface-card)] border border-border rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[85vh]">
         {/* Modal Header */}
-        <div className="flex items-center justify-between p-6 border-b border-slate-800 shrink-0">
+        <div className="flex items-center justify-between p-6 border-b border-border shrink-0">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl bg-brand-500/10 border border-brand-500/20 text-brand-400 flex items-center justify-center">
               <Users className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="text-base font-bold text-white flex items-center gap-2">
+              <h3 className="text-base font-bold text-foreground flex items-center gap-2">
                 <span>Project Members</span>
-                <span className="px-2 py-0.5 rounded-full text-xs font-mono bg-slate-800 text-slate-300 border border-slate-700">
+                <span className="px-2 py-0.5 rounded-full text-xs font-mono bg-surface-raised text-foreground border border-border">
                   {members.length} {members.length === 1 ? 'member' : 'members'}
                 </span>
               </h3>
-              <p className="text-xs text-slate-400 font-mono mt-0.5">
-                {project.name} &bull; <span className="text-slate-500">{project.id}</span>
+              <p className="text-xs text-muted-foreground font-mono mt-0.5">
+                {project.name} &bull; <span className="text-muted-foreground">{project.id}</span>
               </p>
             </div>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
+            className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-surface-raised transition-colors"
             title="Close modal"
           >
             <X className="w-4 h-4" />
@@ -107,15 +107,15 @@ export const AdminProjectMembersModal: React.FC<AdminProjectMembersModalProps> =
         </div>
 
         {/* Filter and Search Toolbar */}
-        <div className="p-4 border-b border-slate-800/80 bg-slate-950/40 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 shrink-0">
+        <div className="p-4 border-b border-border bg-[var(--surface-card-muted)] flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 shrink-0">
           <div className="relative flex-1">
-            <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" />
+            <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search members by name or email..."
-              className="w-full pl-9 pr-3 py-1.5 bg-slate-900 border border-slate-800 rounded-xl text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:border-brand-500/50"
+              className="w-full pl-9 pr-3 py-1.5 bg-[var(--surface-card)] border border-border rounded-xl text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-brand-500/50"
             />
           </div>
 
@@ -128,7 +128,7 @@ export const AdminProjectMembersModal: React.FC<AdminProjectMembersModalProps> =
                 className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-colors ${
                   roleFilter === r
                     ? 'bg-brand-500/20 text-brand-300 border border-brand-500/30'
-                    : 'bg-slate-800/50 text-slate-400 hover:text-slate-200 border border-transparent'
+                    : 'bg-surface-raised/70 text-muted-foreground hover:text-foreground border border-transparent'
                 }`}
               >
                 {r === 'ALL' ? 'All Roles' : r.charAt(0) + r.slice(1).toLowerCase()}
@@ -140,21 +140,21 @@ export const AdminProjectMembersModal: React.FC<AdminProjectMembersModalProps> =
         {/* Modal Body - Member List */}
         <div className="p-4 overflow-y-auto space-y-2 flex-1">
           {isLoading ? (
-            <div className="py-12 text-center text-slate-500">
+            <div className="py-12 text-center text-muted-foreground">
               <RefreshCw className="w-6 h-6 animate-spin mx-auto mb-2 text-brand-400" />
               <p className="text-xs">Loading project memberships...</p>
             </div>
           ) : errorMessage ? (
-            <div className="p-4 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-300 text-xs flex items-center gap-2.5">
+            <div className="p-4 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-700 dark:text-rose-300 text-xs flex items-center gap-2.5">
               <AlertCircle className="w-4 h-4 text-rose-400 shrink-0" />
               <span>{errorMessage}</span>
             </div>
           ) : filteredMembers.length === 0 ? (
-            <div className="py-12 text-center text-slate-500 text-xs">
+            <div className="py-12 text-center text-muted-foreground text-xs">
               No project members match the selected filters.
             </div>
           ) : (
-            <div className="divide-y divide-slate-800/60 border border-slate-800 rounded-xl overflow-hidden bg-slate-950/50">
+            <div className="divide-y divide-border border border-border rounded-xl overflow-hidden bg-[var(--surface-card-muted)]">
               {filteredMembers.map((m) => {
                 const isOwner = m.role === 'OWNER';
                 const isMaintainer = m.role === 'MAINTAINER';
@@ -162,32 +162,32 @@ export const AdminProjectMembersModal: React.FC<AdminProjectMembersModalProps> =
                 return (
                   <div
                     key={m.membershipId}
-                    className="p-3.5 flex items-center justify-between gap-4 hover:bg-slate-800/30 transition-colors"
+                    className="p-3.5 flex items-center justify-between gap-4 hover:bg-surface-raised/70 transition-colors"
                   >
                     {/* User Info */}
                     <div className="flex items-center gap-3 min-w-0">
                       <div
                         className={`w-9 h-9 rounded-xl flex items-center justify-center font-bold text-xs shrink-0 ${
                           isOwner
-                            ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
+                            ? 'bg-amber-500/20 text-amber-800 dark:text-amber-300 border border-amber-500/30'
                             : isMaintainer
                             ? 'bg-brand-500/20 text-brand-300 border border-brand-500/30'
-                            : 'bg-slate-800 text-slate-400 border border-slate-700'
+                            : 'bg-surface-raised text-muted-foreground border border-border'
                         }`}
                       >
                         {m.fullName ? m.fullName.charAt(0).toUpperCase() : 'U'}
                       </div>
                       <div className="min-w-0">
-                        <div className="text-xs font-semibold text-white flex items-center gap-2 truncate">
+                        <div className="text-xs font-semibold text-foreground flex items-center gap-2 truncate">
                           <span>{m.fullName || 'Unknown User'}</span>
                           {isOwner && (
-                            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] bg-amber-500/10 text-amber-300 border border-amber-500/20 font-semibold">
+                            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] bg-amber-500/10 text-amber-800 dark:text-amber-300 border border-amber-500/20 font-semibold">
                               <Crown className="w-3 h-3 text-amber-400" />
                               Primary Owner
                             </span>
                           )}
                         </div>
-                        <div className="text-[11px] font-mono text-slate-400 truncate">
+                        <div className="text-[11px] font-mono text-muted-foreground truncate">
                           {m.email}
                         </div>
                       </div>
@@ -201,13 +201,13 @@ export const AdminProjectMembersModal: React.FC<AdminProjectMembersModalProps> =
                           className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-medium border ${
                             isMaintainer
                               ? 'bg-brand-500/10 text-brand-300 border-brand-500/20'
-                              : 'bg-slate-800 text-slate-400 border-slate-700'
+                              : 'bg-surface-raised text-muted-foreground border-border'
                           }`}
                         >
                           {isMaintainer ? (
                             <Shield className="w-3 h-3 text-brand-400" />
                           ) : (
-                            <Eye className="w-3 h-3 text-slate-400" />
+                            <Eye className="w-3 h-3 text-muted-foreground" />
                           )}
                           <span>{m.role}</span>
                         </span>
@@ -237,7 +237,7 @@ export const AdminProjectMembersModal: React.FC<AdminProjectMembersModalProps> =
 
                       {/* Joined Date if available */}
                       {m.joinedAt && (
-                        <span className="text-[10px] text-slate-500 hidden sm:inline">
+                        <span className="text-[10px] text-muted-foreground hidden sm:inline">
                           Joined {new Date(m.joinedAt).toLocaleDateString()}
                         </span>
                       )}
@@ -250,10 +250,10 @@ export const AdminProjectMembersModal: React.FC<AdminProjectMembersModalProps> =
         </div>
 
         {/* Modal Footer */}
-        <div className="flex items-center justify-between p-4 border-t border-slate-800 bg-slate-950/40 shrink-0">
-          <div className="text-xs text-slate-400">
-            Showing <strong className="text-white">{filteredMembers.length}</strong> of{' '}
-            <strong className="text-white">{members.length}</strong> project member(s)
+        <div className="flex items-center justify-between p-4 border-t border-border bg-[var(--surface-card-muted)] shrink-0">
+          <div className="text-xs text-muted-foreground">
+            Showing <strong className="text-foreground">{filteredMembers.length}</strong> of{' '}
+            <strong className="text-foreground">{members.length}</strong> project member(s)
           </div>
           <div className="flex items-center gap-2">
             {onOpenTransferOwnership && (
@@ -263,7 +263,7 @@ export const AdminProjectMembersModal: React.FC<AdminProjectMembersModalProps> =
                   onClose();
                   onOpenTransferOwnership(project);
                 }}
-                className="px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 border border-amber-500/20 transition-colors"
+                className="px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-amber-500/10 hover:bg-amber-500/20 text-amber-800 dark:text-amber-300 border border-amber-500/20 transition-colors"
               >
                 Transfer Ownership
               </button>
@@ -271,7 +271,7 @@ export const AdminProjectMembersModal: React.FC<AdminProjectMembersModalProps> =
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-1.5 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 transition-colors"
+              className="px-4 py-1.5 rounded-xl text-xs font-semibold bg-surface-raised hover:bg-surface-raised text-foreground transition-colors"
             >
               Close
             </button>

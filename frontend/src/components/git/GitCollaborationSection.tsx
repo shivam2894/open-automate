@@ -478,8 +478,8 @@ export const GitCollaborationSection: React.FC<GitCollaborationSectionProps> = (
                 <FolderGit2 className="w-7 h-7" />
               </div>
               <div>
-                <h3 className="text-lg font-bold text-white tracking-tight">Git Version Control Not Initialized</h3>
-                <p className="text-xs text-slate-300 mt-1 max-w-2xl leading-relaxed">
+                <h3 className="text-lg font-bold text-foreground tracking-tight">Git Version Control Not Initialized</h3>
+                <p className="text-xs text-foreground mt-1 max-w-2xl leading-relaxed">
                   This project was created with deferred Git version control. You can initialize a local Git repository anytime to enable
                   automatic atomic commits, branches, remote synchronization, and conflict resolution.
                 </p>
@@ -487,16 +487,16 @@ export const GitCollaborationSection: React.FC<GitCollaborationSectionProps> = (
             </div>
           </div>
 
-          <div className="flex flex-col sm:flex-row sm:items-center gap-3 pt-2 border-t border-slate-700/60">
+          <div className="flex flex-col sm:flex-row sm:items-center gap-3 pt-2 border-t border-border">
             <div className="flex items-center gap-2">
-              <label htmlFor="init-branch-input" className="text-xs font-semibold text-slate-300 shrink-0">Initial Branch:</label>
+              <label htmlFor="init-branch-input" className="text-xs font-semibold text-foreground shrink-0">Initial Branch:</label>
               <input
                 id="init-branch-input"
                 type="text"
                 value={initBranchName}
                 onChange={(e) => setInitBranchName(e.target.value)}
                 placeholder="main"
-                className="w-36 px-3 py-1.5 bg-slate-950 border border-slate-700 rounded-lg text-xs font-mono text-white focus:outline-none focus:border-brand-500"
+                className="w-36 px-3 py-1.5 bg-surface border border-border rounded-lg text-xs font-mono text-foreground focus:outline-none focus:border-brand-500"
               />
             </div>
             <button
@@ -594,8 +594,8 @@ export const GitCollaborationSection: React.FC<GitCollaborationSectionProps> = (
                 showSyncAuth
                   ? 'bg-brand-500/20 text-brand-300 border-brand-500/40'
                   : credentialsPreview?.hasSavedCredentials
-                    ? 'bg-indigo-950/50 text-indigo-300 border-indigo-700/50 hover:bg-indigo-900/50'
-                    : 'bg-slate-800 text-slate-300 border-slate-700 hover:bg-slate-700'
+                    ? 'bg-indigo-500/10 dark:bg-indigo-950/50 text-indigo-700 dark:text-indigo-300 border-indigo-700/50 hover:bg-indigo-500/10 dark:bg-indigo-900/50'
+                    : 'bg-surface-raised text-foreground border-border hover:bg-surface-raised'
               }`}
               title="Remote credentials configuration"
             >
@@ -605,7 +605,7 @@ export const GitCollaborationSection: React.FC<GitCollaborationSectionProps> = (
             <button
               onClick={handleFetch}
               disabled={isSyncing || status?.initialized === false || remotes.length === 0}
-              className="inline-flex items-center gap-1.5 px-3 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-lg text-xs font-semibold border border-slate-700 transition-colors disabled:opacity-40"
+              className="inline-flex items-center gap-1.5 px-3 py-2 bg-surface-raised hover:bg-surface-raised text-foreground rounded-lg text-xs font-semibold border border-border transition-colors disabled:opacity-40"
               title="Fetch remote changes without modifying working tree"
             >
               <DownloadCloud className={`w-3.5 h-3.5 ${isSyncing ? 'animate-bounce' : ''}`} />
@@ -614,7 +614,7 @@ export const GitCollaborationSection: React.FC<GitCollaborationSectionProps> = (
             <button
               onClick={handlePull}
               disabled={isSyncing || status?.initialized === false || remotes.length === 0}
-              className="inline-flex items-center gap-1.5 px-3 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-lg text-xs font-semibold border border-slate-700 transition-colors disabled:opacity-40"
+              className="inline-flex items-center gap-1.5 px-3 py-2 bg-surface-raised hover:bg-surface-raised text-foreground rounded-lg text-xs font-semibold border border-border transition-colors disabled:opacity-40"
               title="Pull remote changes into current branch"
             >
               <GitPullRequest className="w-3.5 h-3.5 text-indigo-400" />
@@ -633,7 +633,7 @@ export const GitCollaborationSection: React.FC<GitCollaborationSectionProps> = (
               <button
                 onClick={() => setIsForcePushModalOpen(true)}
                 disabled={isSyncing || remotes.length === 0}
-                className="inline-flex items-center gap-1.5 px-3 py-2 bg-rose-600/20 hover:bg-rose-600/30 text-rose-300 border border-rose-500/40 rounded-lg text-xs font-semibold transition-colors disabled:opacity-50 shadow-sm"
+                className="inline-flex items-center gap-1.5 px-3 py-2 bg-rose-600/20 hover:bg-rose-600/30 text-rose-700 dark:text-rose-300 border border-rose-500/40 rounded-lg text-xs font-semibold transition-colors disabled:opacity-50 shadow-sm"
                 title="Open explicit force push confirmation"
               >
                 <AlertTriangle className="w-3.5 h-3.5 text-rose-400" />
@@ -643,7 +643,7 @@ export const GitCollaborationSection: React.FC<GitCollaborationSectionProps> = (
             <button
               onClick={() => fetchAllGitData()}
               disabled={isLoading}
-              className="p-2 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-lg border border-slate-700 transition-colors"
+              className="p-2 bg-surface-raised hover:bg-surface-raised text-foreground rounded-lg border border-border transition-colors"
               title="Refresh repository state"
             >
               <RefreshCw className={`w-4 h-4 ${isLoading ? 'animate-spin text-brand-400' : ''}`} />
@@ -653,28 +653,28 @@ export const GitCollaborationSection: React.FC<GitCollaborationSectionProps> = (
 
         {/* Credentials dropdown bar */}
         {showSyncAuth && (
-          <div className="p-4 rounded-xl bg-slate-900 border border-slate-700/80 text-xs space-y-3 animate-fadeIn">
+          <div className="p-4 rounded-xl bg-[var(--surface-card)] border border-border text-xs space-y-3 animate-fadeIn">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <Key className="w-4 h-4 text-brand-400" />
-                <span className="font-semibold text-slate-200">Git Remote Authentication</span>
+                <span className="font-semibold text-foreground">Git Remote Authentication</span>
               </div>
-              <span className="text-[10px] text-slate-400">Encrypted with AES-256-GCM when saved</span>
+              <span className="text-[10px] text-muted-foreground">Encrypted with AES-256-GCM when saved</span>
             </div>
 
             {/* If credentials are saved, show status & clear button */}
             {credentialsPreview?.hasSavedCredentials && (
-              <div className="p-2.5 rounded-lg bg-emerald-950/30 border border-emerald-800/40 flex items-center justify-between gap-3 text-xs">
+              <div className="p-2.5 rounded-lg bg-emerald-500/10 dark:bg-emerald-950/30 border border-emerald-800/40 flex items-center justify-between gap-3 text-xs">
                 <div className="flex items-center gap-2">
                   <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0" />
-                  <span className="text-emerald-200">
-                    Saved Credentials Active: <code className="font-mono font-bold text-white">{credentialsPreview.usernamePreview ? `${credentialsPreview.usernamePreview} • ` : ''}{credentialsPreview.tokenPreview}</code>
+                  <span className="text-emerald-800 dark:text-emerald-200">
+                    Saved Credentials Active: <code className="font-mono font-bold text-foreground">{credentialsPreview.usernamePreview ? `${credentialsPreview.usernamePreview} • ` : ''}{credentialsPreview.tokenPreview}</code>
                   </span>
                 </div>
                 <button
                   onClick={handleDeleteCredentials}
                   disabled={isSavingCreds}
-                  className="px-2 py-1 bg-rose-600/20 hover:bg-rose-600/40 text-rose-300 border border-rose-500/40 rounded text-[11px] font-semibold transition-colors flex items-center gap-1 shrink-0"
+                  className="px-2 py-1 bg-rose-600/20 hover:bg-rose-600/40 text-rose-700 dark:text-rose-300 border border-rose-500/40 rounded text-[11px] font-semibold transition-colors flex items-center gap-1 shrink-0"
                 >
                   <Trash2 className="w-3 h-3" />
                   <span>Clear Credentials</span>
@@ -688,24 +688,24 @@ export const GitCollaborationSection: React.FC<GitCollaborationSectionProps> = (
                 value={syncUsername}
                 onChange={(e) => setSyncUsername(e.target.value)}
                 placeholder="Username (e.g. shivam or git)"
-                className="px-3 py-1.5 bg-slate-950 border border-slate-700 rounded-lg text-xs text-white placeholder-slate-500 focus:outline-none focus:border-brand-500 font-mono"
+                className="px-3 py-1.5 bg-surface border border-border rounded-lg text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-brand-500 font-mono"
               />
               <input
                 type="password"
                 value={syncToken}
                 onChange={(e) => setSyncToken(e.target.value)}
                 placeholder={credentialsPreview?.hasSavedCredentials ? 'Replace Saved Token / PAT' : 'Personal Access Token (PAT) / Password'}
-                className="px-3 py-1.5 bg-slate-950 border border-slate-700 rounded-lg text-xs text-white placeholder-slate-500 focus:outline-none focus:border-brand-500 font-mono"
+                className="px-3 py-1.5 bg-surface border border-border rounded-lg text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-brand-500 font-mono"
               />
             </div>
 
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
-              <label className="flex items-center gap-2 text-slate-300 cursor-pointer text-xs">
+              <label className="flex items-center gap-2 text-foreground cursor-pointer text-xs">
                 <input
                   type="checkbox"
                   checked={saveCredsChecked}
                   onChange={(e) => setSaveCredsChecked(e.target.checked)}
-                  className="w-3.5 h-3.5 rounded bg-slate-950 border-slate-700 text-brand-600 focus:ring-0"
+                  className="w-3.5 h-3.5 rounded bg-surface border-border text-brand-600 focus:ring-0"
                 />
                 <span>Save credentials securely for this project (AES-256-GCM)</span>
               </label>
@@ -714,13 +714,13 @@ export const GitCollaborationSection: React.FC<GitCollaborationSectionProps> = (
                 <button
                   onClick={handleSaveCredentials}
                   disabled={isSavingCreds || !syncToken.trim()}
-                  className="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 disabled:opacity-40 text-slate-200 border border-slate-700 rounded-lg text-xs font-semibold transition-colors"
+                  className="px-3 py-1.5 bg-surface-raised hover:bg-surface-raised disabled:opacity-40 text-foreground border border-border rounded-lg text-xs font-semibold transition-colors"
                 >
                   Save Credentials Now
                 </button>
                 <button
                   onClick={() => setShowSyncAuth(false)}
-                  className="px-2.5 py-1.5 text-slate-400 hover:text-white text-xs font-medium"
+                  className="px-2.5 py-1.5 text-muted-foreground hover:text-foreground text-xs font-medium"
                 >
                   Close
                 </button>
@@ -731,19 +731,19 @@ export const GitCollaborationSection: React.FC<GitCollaborationSectionProps> = (
 
         {/* Notice & Error Banners */}
         {actionNotice && (
-          <div className="p-3 rounded-xl bg-emerald-950/40 border border-emerald-800/50 text-emerald-200 text-xs flex items-center justify-between gap-3">
+          <div className="p-3 rounded-xl bg-emerald-500/10 dark:bg-emerald-950/40 border border-emerald-800/50 text-emerald-800 dark:text-emerald-200 text-xs flex items-center justify-between gap-3">
             <div className="flex items-center gap-2">
               <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
               <span>{actionNotice}</span>
             </div>
-            <button onClick={() => setActionNotice(null)} className="text-emerald-400 hover:text-white">
+            <button onClick={() => setActionNotice(null)} className="text-emerald-400 hover:text-foreground">
               <X className="w-3.5 h-3.5" />
             </button>
           </div>
         )}
 
         {errorMessage && (
-          <div className="p-3 rounded-xl bg-red-950/40 border border-red-800/50 text-red-200 text-xs flex items-center justify-between gap-3">
+          <div className="p-3 rounded-xl bg-red-500/10 dark:bg-red-950/40 border border-red-800/50 text-red-800 dark:text-red-200 text-xs flex items-center justify-between gap-3">
             <div className="flex items-center gap-2">
               <AlertCircle className="w-4 h-4 text-red-400 shrink-0" />
               <span>{errorMessage}</span>
@@ -757,7 +757,7 @@ export const GitCollaborationSection: React.FC<GitCollaborationSectionProps> = (
                   Force Push...
                 </button>
               )}
-              <button onClick={() => { setErrorMessage(null); setHasRejectedPush(false); }} className="text-red-400 hover:text-white">
+              <button onClick={() => { setErrorMessage(null); setHasRejectedPush(false); }} className="text-red-400 hover:text-foreground">
                 <X className="w-3.5 h-3.5" />
               </button>
             </div>
@@ -766,12 +766,12 @@ export const GitCollaborationSection: React.FC<GitCollaborationSectionProps> = (
 
         {/* Conflict Warning Banner */}
         {status?.hasConflicts && (
-          <div className="p-4 rounded-xl bg-amber-950/60 border border-amber-600/70 text-amber-200 text-xs flex items-center justify-between gap-4">
+          <div className="p-4 rounded-xl bg-amber-500/10 dark:bg-amber-950/60 border border-amber-600/70 text-amber-900 dark:text-amber-200 text-xs flex items-center justify-between gap-4">
             <div className="flex items-center gap-3">
               <AlertTriangle className="w-6 h-6 text-amber-400 shrink-0" />
               <div>
-                <p className="font-bold text-white text-sm">Merge Conflicts Detected</p>
-                <p className="text-amber-200/90 text-xs mt-0.5">
+                <p className="font-bold text-foreground text-sm">Merge Conflicts Detected</p>
+                <p className="text-amber-900 dark:text-amber-200/90 text-xs mt-0.5">
                   {status.conflictingFiles?.length || conflicts.length} file(s) require interactive resolution before executions or mutations can proceed.
                 </p>
               </div>
@@ -788,8 +788,8 @@ export const GitCollaborationSection: React.FC<GitCollaborationSectionProps> = (
         {/* Status Quick Metrics */}
         {status && status.initialized !== false && (
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2 text-xs">
-            <div className="p-3 rounded-xl bg-slate-900/60 border border-slate-700/60">
-              <span className="text-[10px] text-slate-400 uppercase font-medium block">Current Revision</span>
+            <div className="p-3 rounded-xl bg-[var(--surface-card-muted)] border border-border">
+              <span className="text-[10px] text-muted-foreground uppercase font-medium block">Current Revision</span>
               <div className="flex items-center gap-2 mt-1">
                 <code className="font-mono text-xs text-brand-300 font-bold truncate">
                   {status.headCommitSha ? status.headCommitSha.substring(0, 8) : 'None'}
@@ -797,7 +797,7 @@ export const GitCollaborationSection: React.FC<GitCollaborationSectionProps> = (
                 {status.headCommitSha && (
                   <button
                     onClick={() => handleCopySha(status.headCommitSha!)}
-                    className="text-slate-400 hover:text-white transition-colors"
+                    className="text-muted-foreground hover:text-foreground transition-colors"
                     title="Copy full SHA"
                   >
                     {copiedSha ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
@@ -806,13 +806,13 @@ export const GitCollaborationSection: React.FC<GitCollaborationSectionProps> = (
               </div>
             </div>
 
-            <div className="p-3 rounded-xl bg-slate-900/60 border border-slate-700/60">
-              <span className="text-[10px] text-slate-400 uppercase font-medium block">Total Commits</span>
-              <span className="text-sm font-bold text-white mt-0.5 block">{status.totalCommits}</span>
+            <div className="p-3 rounded-xl bg-[var(--surface-card-muted)] border border-border">
+              <span className="text-[10px] text-muted-foreground uppercase font-medium block">Total Commits</span>
+              <span className="text-sm font-bold text-foreground mt-0.5 block">{status.totalCommits}</span>
             </div>
 
-            <div className="p-3 rounded-xl bg-slate-900/60 border border-slate-700/60">
-              <span className="text-[10px] text-slate-400 uppercase font-medium block">Branches</span>
+            <div className="p-3 rounded-xl bg-[var(--surface-card-muted)] border border-border">
+              <span className="text-[10px] text-muted-foreground uppercase font-medium block">Branches</span>
               <button
                 onClick={() => setIsBranchModalOpen(true)}
                 className="text-sm font-bold text-brand-400 hover:underline mt-0.5 block"
@@ -821,8 +821,8 @@ export const GitCollaborationSection: React.FC<GitCollaborationSectionProps> = (
               </button>
             </div>
 
-            <div className="p-3 rounded-xl bg-slate-900/60 border border-slate-700/60">
-              <span className="text-[10px] text-slate-400 uppercase font-medium block">Remotes</span>
+            <div className="p-3 rounded-xl bg-[var(--surface-card-muted)] border border-border">
+              <span className="text-[10px] text-muted-foreground uppercase font-medium block">Remotes</span>
               <button
                 onClick={() => setIsRemoteModalOpen(true)}
                 className="text-sm font-bold text-brand-400 hover:underline mt-0.5 block"
@@ -837,13 +837,13 @@ export const GitCollaborationSection: React.FC<GitCollaborationSectionProps> = (
       {/* Subtabs Navigation */}
       {status?.initialized !== false && (
         <>
-          <div className="flex items-center gap-2 border-b border-slate-800 pb-px text-xs font-semibold">
+          <div className="flex items-center gap-2 border-b border-border pb-px text-xs font-semibold">
             <button
               onClick={() => setActiveSubTab('history')}
               className={`flex items-center gap-1.5 px-4 py-2 rounded-t-xl transition-colors border-b-2 -mb-px ${
                 activeSubTab === 'history'
-                  ? 'text-brand-400 border-brand-500 bg-slate-800/80'
-                  : 'text-slate-400 border-transparent hover:text-slate-200'
+                  ? 'text-brand-400 border-brand-500 bg-[var(--surface-card)]'
+                  : 'text-muted-foreground border-transparent hover:text-foreground'
               }`}
             >
               <GitCommit className="w-4 h-4" />
@@ -853,8 +853,8 @@ export const GitCollaborationSection: React.FC<GitCollaborationSectionProps> = (
               onClick={() => setActiveSubTab('changes')}
               className={`flex items-center gap-1.5 px-4 py-2 rounded-t-xl transition-colors border-b-2 -mb-px ${
                 activeSubTab === 'changes'
-                  ? 'text-brand-400 border-brand-500 bg-slate-800/80'
-                  : 'text-slate-400 border-transparent hover:text-slate-200'
+                  ? 'text-brand-400 border-brand-500 bg-[var(--surface-card)]'
+                  : 'text-muted-foreground border-transparent hover:text-foreground'
               }`}
             >
               <Layers className="w-4 h-4" />
@@ -864,8 +864,8 @@ export const GitCollaborationSection: React.FC<GitCollaborationSectionProps> = (
               onClick={() => setActiveSubTab('branches')}
               className={`flex items-center gap-1.5 px-4 py-2 rounded-t-xl transition-colors border-b-2 -mb-px ${
                 activeSubTab === 'branches'
-                  ? 'text-brand-400 border-brand-500 bg-slate-800/80'
-                  : 'text-slate-400 border-transparent hover:text-slate-200'
+                  ? 'text-brand-400 border-brand-500 bg-[var(--surface-card)]'
+                  : 'text-muted-foreground border-transparent hover:text-foreground'
               }`}
             >
               <GitBranchIcon className="w-4 h-4" />
@@ -875,8 +875,8 @@ export const GitCollaborationSection: React.FC<GitCollaborationSectionProps> = (
               onClick={() => setActiveSubTab('remotes')}
               className={`flex items-center gap-1.5 px-4 py-2 rounded-t-xl transition-colors border-b-2 -mb-px ${
                 activeSubTab === 'remotes'
-                  ? 'text-brand-400 border-brand-500 bg-slate-800/80'
-                  : 'text-slate-400 border-transparent hover:text-slate-200'
+                  ? 'text-brand-400 border-brand-500 bg-[var(--surface-card)]'
+                  : 'text-muted-foreground border-transparent hover:text-foreground'
               }`}
             >
               <Globe className="w-4 h-4" />
@@ -888,23 +888,23 @@ export const GitCollaborationSection: React.FC<GitCollaborationSectionProps> = (
           {activeSubTab === 'history' && (
             <div className="space-y-4">
               {/* Revision Comparison Bar */}
-              <div className="p-4 rounded-xl border border-slate-800 bg-slate-900/60 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <span className="font-semibold text-slate-300">Compare Revisions:</span>
+              <div className="p-4 rounded-xl border border-border bg-[var(--surface-card-muted)] text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <span className="font-semibold text-foreground">Compare Revisions:</span>
                 <div className="flex items-center gap-2 flex-wrap">
                   <input
                     type="text"
                     placeholder="Old SHA"
                     value={compareOldSha}
                     onChange={(e) => setCompareOldSha(e.target.value)}
-                    className="w-32 px-2.5 py-1.5 bg-slate-950 border border-slate-700 rounded text-xs text-white font-mono"
+                    className="w-32 px-2.5 py-1.5 bg-surface border border-border rounded text-xs text-foreground font-mono"
                   />
-                  <ArrowRight className="w-3.5 h-3.5 text-slate-500" />
+                  <ArrowRight className="w-3.5 h-3.5 text-muted-foreground" />
                   <input
                     type="text"
                     placeholder="New SHA"
                     value={compareNewSha}
                     onChange={(e) => setCompareNewSha(e.target.value)}
-                    className="w-32 px-2.5 py-1.5 bg-slate-950 border border-slate-700 rounded text-xs text-white font-mono"
+                    className="w-32 px-2.5 py-1.5 bg-surface border border-border rounded text-xs text-foreground font-mono"
                   />
                   <button
                     onClick={handleCompareRevisions}
@@ -918,14 +918,14 @@ export const GitCollaborationSection: React.FC<GitCollaborationSectionProps> = (
 
               {/* Comparison Results */}
               {comparisonDiff && (
-                <div className="space-y-3 p-4 rounded-xl bg-slate-900/80 border border-slate-700">
+                <div className="space-y-3 p-4 rounded-xl bg-[var(--surface-card)] border border-border">
                   <div className="flex items-center justify-between">
-                    <span className="font-bold text-white text-xs">
+                    <span className="font-bold text-foreground text-xs">
                       Diff: {compareOldSha.substring(0, 7)} .. {compareNewSha.substring(0, 7)} ({comparisonDiff.length} files)
                     </span>
                     <button
                       onClick={() => setComparisonDiff(null)}
-                      className="text-xs text-slate-400 hover:text-white"
+                      className="text-xs text-muted-foreground hover:text-foreground"
                     >
                       Clear Diff
                     </button>
@@ -939,31 +939,31 @@ export const GitCollaborationSection: React.FC<GitCollaborationSectionProps> = (
               )}
 
               {/* Commit List */}
-              <div className="border border-slate-800 rounded-2xl overflow-hidden divide-y divide-slate-800 bg-slate-900/60">
+              <div className="border border-border rounded-2xl overflow-hidden divide-y divide-border bg-[var(--surface-card-muted)]">
                 {history.length === 0 ? (
-                  <div className="p-8 text-center text-xs text-slate-500">
+                  <div className="p-8 text-center text-xs text-muted-foreground">
                     No commits found in current branch history.
                   </div>
                 ) : (
                   history.map((c) => (
                     <div
                       key={c.sha}
-                      className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-slate-800/40 transition-colors"
+                      className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-surface-raised/70 transition-colors"
                     >
                       <div className="min-w-0">
                         <div className="flex items-center gap-2 flex-wrap">
                           <span className="font-mono text-xs font-bold text-brand-300 bg-brand-950/60 px-2 py-0.5 rounded border border-brand-700/50">
                             {c.sha.substring(0, 7)}
                           </span>
-                          <h4 className="text-sm font-semibold text-white truncate max-w-lg">
+                          <h4 className="text-sm font-semibold text-foreground truncate max-w-lg">
                             {c.shortMessage}
                           </h4>
                         </div>
-                        <div className="flex items-center gap-3 text-xs text-slate-400 mt-1 flex-wrap">
+                        <div className="flex items-center gap-3 text-xs text-muted-foreground mt-1 flex-wrap">
                           <span>{c.authorName}</span>
                           <span>•</span>
                           <span className="flex items-center gap-1 font-mono text-[11px]">
-                            <Clock className="w-3 h-3 text-slate-500" />
+                            <Clock className="w-3 h-3 text-muted-foreground" />
                             {formatTime(c.committedAt)}
                           </span>
                         </div>
@@ -972,7 +972,7 @@ export const GitCollaborationSection: React.FC<GitCollaborationSectionProps> = (
                       <div className="flex items-center gap-2 self-start sm:self-auto shrink-0 flex-wrap">
                         <button
                           onClick={() => handleViewCommit(c.sha)}
-                          className="px-2.5 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium rounded-lg border border-slate-700 transition-colors flex items-center gap-1.5"
+                          className="px-2.5 py-1.5 bg-surface-raised hover:bg-surface-raised text-foreground text-xs font-medium rounded-lg border border-border transition-colors flex items-center gap-1.5"
                           title="Inspect commit diff"
                         >
                           <Eye className="w-3.5 h-3.5 text-brand-400" />
@@ -980,7 +980,7 @@ export const GitCollaborationSection: React.FC<GitCollaborationSectionProps> = (
                         </button>
                         <button
                           onClick={() => handleOpenRevert(c)}
-                          className="px-2.5 py-1.5 bg-slate-800 hover:bg-amber-900/30 text-amber-300 hover:text-amber-200 text-xs font-medium rounded-lg border border-slate-700 hover:border-amber-600/50 transition-colors flex items-center gap-1.5"
+                          className="px-2.5 py-1.5 bg-surface-raised hover:bg-amber-500/10 dark:bg-amber-900/30 text-amber-800 dark:text-amber-300 hover:text-amber-900 dark:text-amber-200 text-xs font-medium rounded-lg border border-border hover:border-amber-600/50 transition-colors flex items-center gap-1.5"
                           title="Revert this commit (safe forward-commit reversal)"
                         >
                           <RotateCcw className="w-3.5 h-3.5 text-amber-400" />
@@ -988,7 +988,7 @@ export const GitCollaborationSection: React.FC<GitCollaborationSectionProps> = (
                         </button>
                         <button
                           onClick={() => handleOpenRestore(c)}
-                          className="px-2.5 py-1.5 bg-slate-800 hover:bg-rose-900/30 text-rose-300 hover:text-rose-200 text-xs font-medium rounded-lg border border-slate-700 hover:border-rose-600/50 transition-colors flex items-center gap-1.5"
+                          className="px-2.5 py-1.5 bg-surface-raised hover:bg-rose-500/10 dark:bg-rose-900/30 text-rose-700 dark:text-rose-300 hover:text-rose-200 text-xs font-medium rounded-lg border border-border hover:border-rose-600/50 transition-colors flex items-center gap-1.5"
                           title="Restore project definitions to this historical revision"
                         >
                           <History className="w-3.5 h-3.5 text-rose-400" />
@@ -1006,9 +1006,9 @@ export const GitCollaborationSection: React.FC<GitCollaborationSectionProps> = (
           {activeSubTab === 'changes' && (
             <div className="space-y-4">
               {workingTreeDiff.length === 0 ? (
-                <div className="p-12 text-center border border-dashed border-slate-800 rounded-2xl bg-slate-900/40 text-slate-400 text-xs">
+                <div className="p-12 text-center border border-dashed border-border rounded-2xl bg-[var(--surface-card-muted)] text-muted-foreground text-xs">
                   <CheckCircle2 className="w-8 h-8 text-emerald-400 mx-auto mb-2" />
-                  <p className="font-bold text-white text-sm">Working tree is clean</p>
+                  <p className="font-bold text-foreground text-sm">Working tree is clean</p>
                   <p className="mt-1">All Object Repository, test case, and test suite changes are committed to Git.</p>
                 </div>
               ) : (
@@ -1021,7 +1021,7 @@ export const GitCollaborationSection: React.FC<GitCollaborationSectionProps> = (
                         className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
                           changeTypeFilter === 'ALL'
                             ? 'bg-brand-600 text-white'
-                            : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
+                            : 'bg-surface-raised text-foreground hover:bg-surface-raised'
                         }`}
                       >
                         All ({workingTreeDiff.length})
@@ -1032,7 +1032,7 @@ export const GitCollaborationSection: React.FC<GitCollaborationSectionProps> = (
                           className={`px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors ${
                             changeTypeFilter === 'MODIFY'
                               ? 'bg-amber-600 text-white'
-                              : 'bg-amber-500/10 text-amber-300 border border-amber-500/20 hover:bg-amber-500/20'
+                              : 'bg-amber-500/10 text-amber-800 dark:text-amber-300 border border-amber-500/20 hover:bg-amber-500/20'
                           }`}
                         >
                           <FileEdit className="w-3.5 h-3.5" />
@@ -1045,7 +1045,7 @@ export const GitCollaborationSection: React.FC<GitCollaborationSectionProps> = (
                           className={`px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors ${
                             changeTypeFilter === 'ADD'
                               ? 'bg-emerald-600 text-white'
-                              : 'bg-emerald-500/10 text-emerald-300 border border-emerald-500/20 hover:bg-emerald-500/20'
+                              : 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/20 hover:bg-emerald-500/20'
                           }`}
                         >
                           <FilePlus className="w-3.5 h-3.5" />
@@ -1058,7 +1058,7 @@ export const GitCollaborationSection: React.FC<GitCollaborationSectionProps> = (
                           className={`px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors ${
                             changeTypeFilter === 'DELETE'
                               ? 'bg-rose-600 text-white'
-                              : 'bg-rose-500/10 text-rose-300 border border-rose-500/20 hover:bg-rose-500/20'
+                              : 'bg-rose-500/10 text-rose-700 dark:text-rose-300 border border-rose-500/20 hover:bg-rose-500/20'
                           }`}
                         >
                           <FileX className="w-3.5 h-3.5" />
@@ -1082,7 +1082,7 @@ export const GitCollaborationSection: React.FC<GitCollaborationSectionProps> = (
           {activeSubTab === 'branches' && (
             <div className="space-y-4">
               <div className="flex justify-between items-center">
-                <span className="text-xs text-slate-400">Manage local and remote-tracking branches:</span>
+                <span className="text-xs text-muted-foreground">Manage local and remote-tracking branches:</span>
                 <button
                   onClick={() => setIsBranchModalOpen(true)}
                   className="px-3.5 py-1.5 bg-brand-600 hover:bg-brand-500 text-white rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors"
@@ -1092,21 +1092,21 @@ export const GitCollaborationSection: React.FC<GitCollaborationSectionProps> = (
                 </button>
               </div>
 
-              <div className="divide-y divide-slate-800 border border-slate-800 rounded-2xl overflow-hidden bg-slate-900/60">
+              <div className="divide-y divide-border border border-border rounded-2xl overflow-hidden bg-[var(--surface-card-muted)]">
                 {branches.map((b) => (
                   <div key={b.name} className="p-4 flex items-center justify-between gap-3">
                     <div className="min-w-0">
                       <div className="flex items-center gap-2">
-                        <GitBranchIcon className={`w-4 h-4 ${b.current ? 'text-emerald-400' : 'text-slate-500'}`} />
-                        <span className="font-mono text-sm font-bold text-white">{b.name}</span>
+                        <GitBranchIcon className={`w-4 h-4 ${b.current ? 'text-emerald-400' : 'text-muted-foreground'}`} />
+                        <span className="font-mono text-sm font-bold text-foreground">{b.name}</span>
                         {b.current && (
-                          <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+                          <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30">
                             CHECKED OUT
                           </span>
                         )}
                       </div>
                       {b.commitSha && (
-                        <p className="font-mono text-xs text-slate-400 mt-1 truncate">
+                        <p className="font-mono text-xs text-muted-foreground mt-1 truncate">
                           HEAD: {b.commitSha.substring(0, 7)} — {b.commitMessage || '-'}
                         </p>
                       )}
@@ -1121,7 +1121,7 @@ export const GitCollaborationSection: React.FC<GitCollaborationSectionProps> = (
           {activeSubTab === 'remotes' && (
             <div className="space-y-4">
               <div className="flex justify-between items-center">
-                <span className="text-xs text-slate-400">Configure remote upstream synchronization:</span>
+                <span className="text-xs text-muted-foreground">Configure remote upstream synchronization:</span>
                 <button
                   onClick={() => setIsRemoteModalOpen(true)}
                   className="px-3.5 py-1.5 bg-brand-600 hover:bg-brand-500 text-white rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors"
@@ -1131,17 +1131,17 @@ export const GitCollaborationSection: React.FC<GitCollaborationSectionProps> = (
                 </button>
               </div>
 
-              <div className="divide-y divide-slate-800 border border-slate-800 rounded-2xl overflow-hidden bg-slate-900/60">
+              <div className="divide-y divide-border border border-border rounded-2xl overflow-hidden bg-[var(--surface-card-muted)]">
                 {remotes.length === 0 ? (
-                  <div className="p-8 text-center text-xs text-slate-500">
+                  <div className="p-8 text-center text-xs text-muted-foreground">
                     No remotes configured. Click "Configure Remotes" to add an upstream repository.
                   </div>
                 ) : (
                   remotes.map((r) => (
                     <div key={r.name} className="p-4 flex items-center justify-between gap-3">
                       <div>
-                        <span className="font-mono text-sm font-bold text-white">{r.name}</span>
-                        <p className="font-mono text-xs text-slate-400 mt-1">{r.fetchUrl}</p>
+                        <span className="font-mono text-sm font-bold text-foreground">{r.name}</span>
+                        <p className="font-mono text-xs text-muted-foreground mt-1">{r.fetchUrl}</p>
                       </div>
                     </div>
                   ))
@@ -1155,15 +1155,15 @@ export const GitCollaborationSection: React.FC<GitCollaborationSectionProps> = (
       {/* Commit Detail Modal */}
       {selectedCommitSha && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm animate-fadeIn"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fadeIn"
           role="dialog"
           aria-modal="true"
         >
-          <div className="relative w-full max-w-4xl bg-slate-900 border border-slate-700/80 rounded-2xl shadow-2xl overflow-hidden text-slate-100">
-            <div className="flex items-center justify-between px-6 py-4 border-b border-slate-800 bg-slate-900/90">
+          <div className="relative w-full max-w-4xl bg-[var(--surface-card)] border border-border rounded-2xl shadow-2xl overflow-hidden text-foreground">
+            <div className="flex items-center justify-between px-6 py-4 border-b border-border bg-[var(--surface-card)]">
               <div className="flex items-center gap-2.5">
                 <GitCommit className="w-5 h-5 text-brand-400" />
-                <span className="font-mono text-sm font-bold text-white">
+                <span className="font-mono text-sm font-bold text-foreground">
                   Commit: {selectedCommitSha.substring(0, 8)}
                 </span>
               </div>
@@ -1172,7 +1172,7 @@ export const GitCollaborationSection: React.FC<GitCollaborationSectionProps> = (
                   setSelectedCommitSha(null);
                   setCommitDetail(null);
                 }}
-                className="p-1.5 rounded-lg text-slate-400 hover:text-white"
+                className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -1180,25 +1180,25 @@ export const GitCollaborationSection: React.FC<GitCollaborationSectionProps> = (
 
             <div className="p-6 space-y-4 max-h-[75vh] overflow-y-auto">
               {isLoadingCommitDetail ? (
-                <div className="p-12 text-center text-slate-400 text-xs">
+                <div className="p-12 text-center text-muted-foreground text-xs">
                   <RefreshCw className="w-6 h-6 animate-spin mx-auto mb-2 text-brand-400" />
                   Loading commit details...
                 </div>
               ) : commitDetail ? (
                 <div className="space-y-4">
-                  <div className="p-4 rounded-xl bg-slate-950/80 border border-slate-800 space-y-2">
-                    <h3 className="font-bold text-white text-sm">{commitDetail.shortMessage}</h3>
+                  <div className="p-4 rounded-xl bg-black/60 border border-border space-y-2">
+                    <h3 className="font-bold text-foreground text-sm">{commitDetail.shortMessage}</h3>
                     {commitDetail.fullMessage && commitDetail.fullMessage !== commitDetail.shortMessage && (
-                      <p className="text-xs text-slate-300 whitespace-pre-wrap">{commitDetail.fullMessage}</p>
+                      <p className="text-xs text-foreground whitespace-pre-wrap">{commitDetail.fullMessage}</p>
                     )}
-                    <div className="flex items-center gap-3 text-xs text-slate-400 pt-2 border-t border-slate-800/80">
+                    <div className="flex items-center gap-3 text-xs text-muted-foreground pt-2 border-t border-border">
                       <span>Author: {commitDetail.authorName} &lt;{commitDetail.authorEmail}&gt;</span>
                       <span>•</span>
                       <span>{formatTime(commitDetail.committedAt)}</span>
                     </div>
                   </div>
 
-                  <span className="text-xs font-semibold text-slate-300 block">
+                  <span className="text-xs font-semibold text-foreground block">
                     Changed Files ({commitDetail.changedFiles.length}):
                   </span>
                   <div className="space-y-3">
@@ -1255,9 +1255,9 @@ export const GitCollaborationSection: React.FC<GitCollaborationSectionProps> = (
 
       {/* Revert Commit Confirmation Modal */}
       {revertCommitTarget && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm animate-fade-in">
-          <div className="bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-lg p-6 shadow-2xl space-y-4">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-800">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fade-in">
+          <div className="bg-[var(--surface-card)] border border-border rounded-2xl w-full max-w-lg p-6 shadow-2xl space-y-4">
+            <div className="flex items-center justify-between pb-3 border-b border-border">
               <div className="flex items-center gap-2 text-amber-400 font-semibold text-sm">
                 <RotateCcw className="w-4 h-4" />
                 <span>Revert Commit</span>
@@ -1265,27 +1265,27 @@ export const GitCollaborationSection: React.FC<GitCollaborationSectionProps> = (
               <button
                 onClick={handleCloseRevert}
                 disabled={isReverting}
-                className="text-slate-400 hover:text-white p-1 rounded-lg disabled:opacity-50"
+                className="text-muted-foreground hover:text-foreground p-1 rounded-lg disabled:opacity-50"
                 aria-label="Close"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            <div className="space-y-3 text-xs text-slate-300">
+            <div className="space-y-3 text-xs text-foreground">
               <p>
                 Reverting creates a new forward commit that applies the inverse of the selected commit's changes.
                 Existing Git history is never rewritten or deleted.
               </p>
 
-              <div className="p-3 bg-slate-950/70 border border-slate-800 rounded-xl space-y-1.5 font-mono text-[11px]">
+              <div className="p-3 bg-surface/70 border border-border rounded-xl space-y-1.5 font-mono text-[11px]">
                 <div className="flex items-center gap-2">
-                  <span className="text-slate-500">SHA:</span>
+                  <span className="text-muted-foreground">SHA:</span>
                   <span className="text-brand-300 font-bold">{revertCommitTarget.sha}</span>
                 </div>
                 <div className="flex items-start gap-2">
-                  <span className="text-slate-500">Message:</span>
-                  <span className="text-white font-sans">{revertCommitTarget.shortMessage}</span>
+                  <span className="text-muted-foreground">Message:</span>
+                  <span className="text-foreground font-sans">{revertCommitTarget.shortMessage}</span>
                 </div>
               </div>
 
@@ -1297,38 +1297,38 @@ export const GitCollaborationSection: React.FC<GitCollaborationSectionProps> = (
                   <AlertTriangle className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
                   <div className="flex-1 min-w-0">
                     <p className="font-semibold text-rose-400">Revert Failed</p>
-                    <p className="text-rose-300/90 mt-0.5 break-words">{revertModalError}</p>
+                    <p className="text-rose-700 dark:text-rose-300/90 mt-0.5 break-words">{revertModalError}</p>
                   </div>
                 </div>
               )}
 
               {isWorkingTreeDirty && (
-                <div className="p-3 bg-amber-500/10 border border-amber-500/30 rounded-xl flex items-start gap-2.5 text-xs text-amber-200">
+                <div className="p-3 bg-amber-500/10 border border-amber-500/30 rounded-xl flex items-start gap-2.5 text-xs text-amber-900 dark:text-amber-200">
                   <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
                   <div>
                     <p className="font-semibold">Working tree contains uncommitted changes ({dirtyCount} file{dirtyCount === 1 ? '' : 's'})</p>
-                    <p className="text-amber-300/80 mt-0.5">Reverting requires a clean working tree. Please commit, discard, or save changes in the Changes tab before proceeding.</p>
+                    <p className="text-amber-800 dark:text-amber-300/80 mt-0.5">Reverting requires a clean working tree. Please commit, discard, or save changes in the Changes tab before proceeding.</p>
                   </div>
                 </div>
               )}
 
               <div>
-                <label className="block text-slate-400 mb-1 font-sans">Custom Commit Message (optional)</label>
+                <label className="block text-muted-foreground mb-1 font-sans">Custom Commit Message (optional)</label>
                 <input
                   type="text"
                   value={customActionMessage}
                   onChange={(e) => setCustomActionMessage(e.target.value)}
                   placeholder={`Revert "${revertCommitTarget.shortMessage}"`}
-                  className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-brand-500"
+                  className="w-full bg-surface border border-border rounded-xl px-3 py-2 text-xs text-foreground focus:outline-none focus:border-brand-500"
                 />
               </div>
             </div>
 
-            <div className="flex justify-end gap-3 pt-3 border-t border-slate-800">
+            <div className="flex justify-end gap-3 pt-3 border-t border-border">
               <button
                 onClick={handleCloseRevert}
                 disabled={isReverting}
-                className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold rounded-xl disabled:opacity-50"
+                className="px-4 py-2 bg-surface-raised hover:bg-surface-raised text-foreground text-xs font-semibold rounded-xl disabled:opacity-50"
               >
                 Cancel
               </button>
@@ -1356,9 +1356,9 @@ export const GitCollaborationSection: React.FC<GitCollaborationSectionProps> = (
 
       {/* Restore Revision Confirmation Modal */}
       {restoreCommitTarget && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/85 backdrop-blur-sm animate-fade-in">
-          <div className="bg-slate-900 border border-rose-900/40 rounded-2xl w-full max-w-lg p-6 shadow-2xl space-y-4">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-800">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-surface/85 backdrop-blur-sm animate-fade-in">
+          <div className="bg-[var(--surface-card)] border border-rose-900/40 rounded-2xl w-full max-w-lg p-6 shadow-2xl space-y-4">
+            <div className="flex items-center justify-between pb-3 border-b border-border">
               <div className="flex items-center gap-2 text-rose-400 font-semibold text-sm">
                 <History className="w-4 h-4" />
                 <span>Restore Project Definitions</span>
@@ -1366,35 +1366,35 @@ export const GitCollaborationSection: React.FC<GitCollaborationSectionProps> = (
               <button
                 onClick={handleCloseRestore}
                 disabled={isRestoring}
-                className="text-slate-400 hover:text-white p-1 rounded-lg disabled:opacity-50"
+                className="text-muted-foreground hover:text-foreground p-1 rounded-lg disabled:opacity-50"
                 aria-label="Close"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            <div className="space-y-3 text-xs text-slate-300">
+            <div className="space-y-3 text-xs text-foreground">
               <div className="p-3 bg-rose-500/10 border border-rose-500/30 rounded-xl flex items-start gap-2.5 text-xs text-rose-200">
                 <AlertTriangle className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
                 <div>
                   <p className="font-semibold">Notice: Restoring Historical Definitions</p>
-                  <p className="text-rose-300/80 mt-0.5">
+                  <p className="text-rose-700 dark:text-rose-300/80 mt-0.5">
                     This will restore all Git-managed definitions (Object Repository, Test Cases, Test Suites, and project configuration) to the exact state of commit {restoreCommitTarget.sha.substring(0, 7)}.
                   </p>
-                  <p className="text-rose-300/80 mt-1">
+                  <p className="text-rose-700 dark:text-rose-300/80 mt-1">
                     A new recovery commit will be created on top of HEAD. Existing Git history, test execution records, and persistent database artifacts are safely preserved.
                   </p>
                 </div>
               </div>
 
-              <div className="p-3 bg-slate-950/70 border border-slate-800 rounded-xl space-y-1.5 font-mono text-[11px]">
+              <div className="p-3 bg-surface/70 border border-border rounded-xl space-y-1.5 font-mono text-[11px]">
                 <div className="flex items-center gap-2">
-                  <span className="text-slate-500">Target Revision:</span>
-                  <span className="text-rose-300 font-bold">{restoreCommitTarget.sha}</span>
+                  <span className="text-muted-foreground">Target Revision:</span>
+                  <span className="text-rose-700 dark:text-rose-300 font-bold">{restoreCommitTarget.sha}</span>
                 </div>
                 <div className="flex items-start gap-2">
-                  <span className="text-slate-500">Message:</span>
-                  <span className="text-white font-sans">{restoreCommitTarget.shortMessage}</span>
+                  <span className="text-muted-foreground">Message:</span>
+                  <span className="text-foreground font-sans">{restoreCommitTarget.shortMessage}</span>
                 </div>
               </div>
 
@@ -1406,29 +1406,29 @@ export const GitCollaborationSection: React.FC<GitCollaborationSectionProps> = (
                   <AlertTriangle className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
                   <div className="flex-1 min-w-0">
                     <p className="font-semibold text-rose-400">Restore Failed</p>
-                    <p className="text-rose-300/90 mt-0.5 break-words">{restoreModalError}</p>
+                    <p className="text-rose-700 dark:text-rose-300/90 mt-0.5 break-words">{restoreModalError}</p>
                   </div>
                 </div>
               )}
 
               {isWorkingTreeDirty && (
-                <div className="p-3 bg-amber-500/10 border border-amber-500/30 rounded-xl flex items-start gap-2.5 text-xs text-amber-200">
+                <div className="p-3 bg-amber-500/10 border border-amber-500/30 rounded-xl flex items-start gap-2.5 text-xs text-amber-900 dark:text-amber-200">
                   <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
                   <div>
                     <p className="font-semibold">Working tree contains uncommitted changes ({dirtyCount} file{dirtyCount === 1 ? '' : 's'})</p>
-                    <p className="text-amber-300/80 mt-0.5">Restore requires a clean working tree. Please commit, discard, or save changes in the Changes tab before proceeding.</p>
+                    <p className="text-amber-800 dark:text-amber-300/80 mt-0.5">Restore requires a clean working tree. Please commit, discard, or save changes in the Changes tab before proceeding.</p>
                   </div>
                 </div>
               )}
 
               <div>
-                <label className="block text-slate-400 mb-1 font-sans">Custom Restore Commit Message (optional)</label>
+                <label className="block text-muted-foreground mb-1 font-sans">Custom Restore Commit Message (optional)</label>
                 <input
                   type="text"
                   value={customActionMessage}
                   onChange={(e) => setCustomActionMessage(e.target.value)}
                   placeholder={`Restore project definitions to revision ${restoreCommitTarget.sha.substring(0, 7)}`}
-                  className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-rose-500"
+                  className="w-full bg-surface border border-border rounded-xl px-3 py-2 text-xs text-foreground focus:outline-none focus:border-rose-500"
                 />
               </div>
 
@@ -1437,19 +1437,19 @@ export const GitCollaborationSection: React.FC<GitCollaborationSectionProps> = (
                   type="checkbox"
                   checked={confirmRestoreAcknowledged}
                   onChange={(e) => setConfirmRestoreAcknowledged(e.target.checked)}
-                  className="rounded border-slate-700 bg-slate-950 text-rose-500 focus:ring-rose-500 mt-0.5"
+                  className="rounded border-border bg-surface text-rose-500 focus:ring-rose-500 mt-0.5"
                 />
-                <span className="text-slate-300 select-none">
+                <span className="text-foreground select-none">
                   I understand that project definitions will be rolled back to this historical state and committed as a forward recovery revision.
                 </span>
               </label>
             </div>
 
-            <div className="flex justify-end gap-3 pt-3 border-t border-slate-800">
+            <div className="flex justify-end gap-3 pt-3 border-t border-border">
               <button
                 onClick={handleCloseRestore}
                 disabled={isRestoring}
-                className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold rounded-xl disabled:opacity-50"
+                className="px-4 py-2 bg-surface-raised hover:bg-surface-raised text-foreground text-xs font-semibold rounded-xl disabled:opacity-50"
               >
                 Cancel
               </button>

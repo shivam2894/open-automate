@@ -289,7 +289,7 @@ export const WebSpySection: React.FC<WebSpySectionProps> = ({ projectId, onObjec
             <button
               onClick={handleToggleExtensionPause}
               className={`inline-flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all border ${extensionBridge.spyStatus === 'PAUSED'
-                  ? 'bg-amber-500/20 border-amber-500/40 text-amber-300 hover:bg-amber-500/30'
+                  ? 'bg-amber-500/20 border-amber-500/40 text-amber-800 dark:text-amber-300 hover:bg-amber-500/30'
                   : 'bg-primary/20 border-primary/40 text-primary hover:bg-primary/30'
                 }`}
             >
@@ -338,7 +338,7 @@ export const WebSpySection: React.FC<WebSpySectionProps> = ({ projectId, onObjec
       )}
 
       {successMessage && (
-        <div className="p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-300 flex items-start gap-3 text-sm">
+        <div className="p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-700 dark:text-emerald-300 flex items-start gap-3 text-sm">
           <CheckCircle2 className="w-5 h-5 shrink-0 mt-0.5 text-emerald-400" />
           <div className="flex-1">{successMessage}</div>
         </div>
@@ -360,7 +360,7 @@ export const WebSpySection: React.FC<WebSpySectionProps> = ({ projectId, onObjec
                   <span className={`text-[10px] uppercase font-mono font-bold tracking-wider px-2 py-0.5 rounded ${
                     extensionBridge.isExtensionDetected
                       ? 'bg-cyan/10 text-cyan border border-cyan/20'
-                      : 'bg-amber-500/10 text-amber-300 border border-amber-500/20'
+                      : 'bg-amber-500/10 text-amber-800 dark:text-amber-300 border border-amber-500/20'
                   }`}>
                     {extensionBridge.isExtensionDetected ? `Detected (v${extensionBridge.extensionVersion || '1.0.0'}) • Pairing Required` : 'Not Detected'}
                   </span>
@@ -489,15 +489,15 @@ export const WebSpySection: React.FC<WebSpySectionProps> = ({ projectId, onObjec
       {isExtensionActive && (
         <div className="space-y-6">
           {/* Live Session Status Bar */}
-          <div className="p-4 rounded-xl bg-slate-800/90 border border-slate-700 flex flex-col md:flex-row md:items-center justify-between gap-3 text-xs">
+          <div className="p-4 rounded-xl bg-[var(--surface-card)] border border-border flex flex-col md:flex-row md:items-center justify-between gap-3 text-xs">
             <div className="flex items-center gap-3">
               <span className="relative flex h-2.5 w-2.5">
                 <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
                 <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500"></span>
               </span>
               <div>
-                <span className="font-semibold text-white">Live Chrome/Edge Browser</span>
-                <span className="text-slate-400 ml-2 font-mono text-[11px] truncate max-w-xs sm:max-w-md inline-block align-bottom">
+                <span className="font-semibold text-foreground">Live Chrome/Edge Browser</span>
+                <span className="text-muted-foreground ml-2 font-mono text-[11px] truncate max-w-xs sm:max-w-md inline-block align-bottom">
                   {extensionBridge.activeSpyUrl || targetUrl}
                 </span>
               </div>
@@ -509,8 +509,8 @@ export const WebSpySection: React.FC<WebSpySectionProps> = ({ projectId, onObjec
                 className={`px-2.5 py-1 rounded-full text-[11px] font-bold tracking-wide uppercase border ${extensionBridge.spyStatus === 'ELEMENT_SELECTED'
                     ? 'bg-teal-500/20 border-teal-500/40 text-teal-300'
                     : extensionBridge.spyStatus === 'PAUSED'
-                      ? 'bg-amber-500/20 border-amber-500/40 text-amber-300'
-                      : 'bg-emerald-500/20 border-emerald-500/40 text-emerald-300'
+                      ? 'bg-amber-500/20 border-amber-500/40 text-amber-800 dark:text-amber-300'
+                      : 'bg-emerald-500/20 border-emerald-500/40 text-emerald-700 dark:text-emerald-300'
                   }`}
               >
                 {extensionBridge.spyStatus}
@@ -522,9 +522,9 @@ export const WebSpySection: React.FC<WebSpySectionProps> = ({ projectId, onObjec
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
             {/* Left Column: Element Properties & Direct Selector Inspector */}
             <div className="lg:col-span-5 space-y-4">
-              <div className="p-5 rounded-2xl bg-slate-800/80 border border-slate-700/80 space-y-4 shadow-sm">
+              <div className="p-5 rounded-2xl bg-[var(--surface-card)] border border-border space-y-4 shadow-sm">
                 <div className="flex items-center justify-between">
-                  <h3 className="text-sm font-bold text-white flex items-center gap-2">
+                  <h3 className="text-sm font-bold text-foreground flex items-center gap-2">
                     <Crosshair className="w-4 h-4 text-teal-400" />
                     <span>Inspected Element</span>
                   </h3>
@@ -539,66 +539,66 @@ export const WebSpySection: React.FC<WebSpySectionProps> = ({ projectId, onObjec
                 {isExtensionActive && extensionBridge.inspectedElement ? (
                   <div className="space-y-3">
                     <div className="grid grid-cols-2 gap-2 text-xs">
-                      <div className="p-2.5 rounded-lg bg-slate-900/60 border border-slate-700/60">
-                        <span className="text-[10px] uppercase font-bold text-slate-400 block mb-0.5">Test ID</span>
+                      <div className="p-2.5 rounded-lg bg-[var(--surface-card-muted)] border border-border">
+                        <span className="text-[10px] uppercase font-bold text-muted-foreground block mb-0.5">Test ID</span>
                         <code className="text-teal-300 font-mono break-all">{extensionBridge.inspectedElement.testId || '—'}</code>
                       </div>
-                      <div className="p-2.5 rounded-lg bg-slate-900/60 border border-slate-700/60">
-                        <span className="text-[10px] uppercase font-bold text-slate-400 block mb-0.5">Element ID</span>
-                        <code className="text-slate-200 font-mono break-all">{extensionBridge.inspectedElement.id || '—'}</code>
+                      <div className="p-2.5 rounded-lg bg-[var(--surface-card-muted)] border border-border">
+                        <span className="text-[10px] uppercase font-bold text-muted-foreground block mb-0.5">Element ID</span>
+                        <code className="text-foreground font-mono break-all">{extensionBridge.inspectedElement.id || '—'}</code>
                       </div>
-                      <div className="p-2.5 rounded-lg bg-slate-900/60 border border-slate-700/60">
-                        <span className="text-[10px] uppercase font-bold text-slate-400 block mb-0.5">ARIA Role</span>
-                        <span className="text-slate-200 font-medium">{extensionBridge.inspectedElement.role || '—'}</span>
+                      <div className="p-2.5 rounded-lg bg-[var(--surface-card-muted)] border border-border">
+                        <span className="text-[10px] uppercase font-bold text-muted-foreground block mb-0.5">ARIA Role</span>
+                        <span className="text-foreground font-medium">{extensionBridge.inspectedElement.role || '—'}</span>
                       </div>
-                      <div className="p-2.5 rounded-lg bg-slate-900/60 border border-slate-700/60">
-                        <span className="text-[10px] uppercase font-bold text-slate-400 block mb-0.5">Name / Type</span>
-                        <span className="text-slate-200">{extensionBridge.inspectedElement.name || extensionBridge.inspectedElement.type || '—'}</span>
+                      <div className="p-2.5 rounded-lg bg-[var(--surface-card-muted)] border border-border">
+                        <span className="text-[10px] uppercase font-bold text-muted-foreground block mb-0.5">Name / Type</span>
+                        <span className="text-foreground">{extensionBridge.inspectedElement.name || extensionBridge.inspectedElement.type || '—'}</span>
                       </div>
                     </div>
 
                     {extensionBridge.inspectedElement.textPreview && (
-                      <div className="p-2.5 rounded-lg bg-slate-900/60 border border-slate-700/60 text-xs">
-                        <span className="text-[10px] uppercase font-bold text-slate-400 block mb-0.5">Visible Text</span>
-                        <p className="text-slate-200 line-clamp-2 italic">{`"${extensionBridge.inspectedElement.textPreview}"`}</p>
+                      <div className="p-2.5 rounded-lg bg-[var(--surface-card-muted)] border border-border text-xs">
+                        <span className="text-[10px] uppercase font-bold text-muted-foreground block mb-0.5">Visible Text</span>
+                        <p className="text-foreground line-clamp-2 italic">{`"${extensionBridge.inspectedElement.textPreview}"`}</p>
                       </div>
                     )}
 
                     {extensionBridge.inspectedElement.placeholder && (
-                      <div className="p-2.5 rounded-lg bg-slate-900/60 border border-slate-700/60 text-xs">
-                        <span className="text-[10px] uppercase font-bold text-slate-400 block mb-0.5">Placeholder</span>
-                        <span className="text-slate-300">{extensionBridge.inspectedElement.placeholder}</span>
+                      <div className="p-2.5 rounded-lg bg-[var(--surface-card-muted)] border border-border text-xs">
+                        <span className="text-[10px] uppercase font-bold text-muted-foreground block mb-0.5">Placeholder</span>
+                        <span className="text-foreground">{extensionBridge.inspectedElement.placeholder}</span>
                       </div>
                     )}
 
                     {extensionBridge.inspectedElement.labelText && (
-                      <div className="p-2.5 rounded-lg bg-slate-900/60 border border-slate-700/60 text-xs">
-                        <span className="text-[10px] uppercase font-bold text-slate-400 block mb-0.5">Associated Label</span>
-                        <span className="text-slate-300">{extensionBridge.inspectedElement.labelText}</span>
+                      <div className="p-2.5 rounded-lg bg-[var(--surface-card-muted)] border border-border text-xs">
+                        <span className="text-[10px] uppercase font-bold text-muted-foreground block mb-0.5">Associated Label</span>
+                        <span className="text-foreground">{extensionBridge.inspectedElement.labelText}</span>
                       </div>
                     )}
 
                     <div className="flex items-center gap-2 pt-1 text-xs">
-                      <span className={`px-2 py-0.5 rounded text-[10px] font-semibold ${extensionBridge.inspectedElement.visible ? 'bg-emerald-500/10 text-emerald-300 border border-emerald-500/20' : 'bg-slate-800 text-slate-400'
+                      <span className={`px-2 py-0.5 rounded text-[10px] font-semibold ${extensionBridge.inspectedElement.visible ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/20' : 'bg-surface-raised text-muted-foreground'
                         }`}>
                         {extensionBridge.inspectedElement.visible ? 'Visible' : 'Hidden'}
                       </span>
-                      <span className={`px-2 py-0.5 rounded text-[10px] font-semibold ${extensionBridge.inspectedElement.enabled ? 'bg-emerald-500/10 text-emerald-300 border border-emerald-500/20' : 'bg-red-500/10 text-red-300 border border-red-500/20'
+                      <span className={`px-2 py-0.5 rounded text-[10px] font-semibold ${extensionBridge.inspectedElement.enabled ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/20' : 'bg-red-500/10 text-red-700 dark:text-red-300 border border-red-500/20'
                         }`}>
                         {extensionBridge.inspectedElement.enabled ? 'Enabled' : 'Disabled'}
                       </span>
                       {extensionBridge.inspectedElement.isSensitive && (
-                        <span className="px-2 py-0.5 rounded text-[10px] font-semibold bg-amber-500/10 text-amber-300 border border-amber-500/20">
+                        <span className="px-2 py-0.5 rounded text-[10px] font-semibold bg-amber-500/10 text-amber-800 dark:text-amber-300 border border-amber-500/20">
                           Sensitive Masked
                         </span>
                       )}
                     </div>
                   </div>
                 ) : (
-                  <div className="p-8 text-center rounded-xl bg-slate-900/40 border border-slate-700/40 space-y-2">
-                    <Crosshair className="w-8 h-8 text-slate-500 mx-auto animate-pulse" />
-                    <p className="text-xs text-slate-300 font-medium">Ready to Inspect</p>
-                    <p className="text-[11px] text-slate-400 max-w-xs mx-auto leading-relaxed">
+                  <div className="p-8 text-center rounded-xl bg-[var(--surface-card-muted)] border border-border space-y-2">
+                    <Crosshair className="w-8 h-8 text-muted-foreground mx-auto animate-pulse" />
+                    <p className="text-xs text-foreground font-medium">Ready to Inspect</p>
+                    <p className="text-[11px] text-muted-foreground max-w-xs mx-auto leading-relaxed">
                       Hover over any element in your browser and click to inspect. Element details and locators will appear here instantly!
                     </p>
                   </div>
@@ -606,8 +606,8 @@ export const WebSpySection: React.FC<WebSpySectionProps> = ({ projectId, onObjec
               </div>
 
               {/* Live Locator Tester Tool */}
-              <div className="p-5 rounded-2xl bg-slate-800/80 border border-slate-700/80 space-y-3 shadow-sm">
-                <h4 className="text-xs font-bold text-white flex items-center gap-1.5">
+              <div className="p-5 rounded-2xl bg-[var(--surface-card)] border border-border space-y-3 shadow-sm">
+                <h4 className="text-xs font-bold text-foreground flex items-center gap-1.5">
                   <Search className="w-3.5 h-3.5 text-teal-400" />
                   <span>Test Custom Locator Expression</span>
                 </h4>
@@ -616,7 +616,7 @@ export const WebSpySection: React.FC<WebSpySectionProps> = ({ projectId, onObjec
                     <select
                       value={testStrategy}
                       onChange={(e) => setTestStrategy(e.target.value as LocatorStrategy)}
-                      className="px-2.5 py-1.5 bg-slate-900 border border-slate-700 rounded-lg text-xs text-slate-200 focus:outline-none focus:border-teal-500"
+                      className="px-2.5 py-1.5 bg-[var(--surface-card)] border border-border rounded-lg text-xs text-foreground focus:outline-none focus:border-teal-500"
                     >
                       <option value="TEST_ID">TEST_ID</option>
                       <option value="ROLE">ROLE</option>
@@ -632,12 +632,12 @@ export const WebSpySection: React.FC<WebSpySectionProps> = ({ projectId, onObjec
                       value={testValue}
                       onChange={(e) => setTestValue(e.target.value)}
                       placeholder="Locator expression..."
-                      className="flex-1 px-3 py-1.5 bg-slate-900 border border-slate-700 rounded-lg text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:border-teal-500"
+                      className="flex-1 px-3 py-1.5 bg-[var(--surface-card)] border border-border rounded-lg text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-teal-500"
                     />
                     <button
                       type="submit"
                       disabled={isValidating}
-                      className="px-3 py-1.5 bg-slate-700 hover:bg-slate-600 text-slate-200 rounded-lg text-xs font-medium transition-colors shrink-0"
+                      className="px-3 py-1.5 bg-surface-raised hover:bg-surface-raised/80 text-foreground rounded-lg text-xs font-medium transition-colors shrink-0"
                     >
                       {isValidating ? <RefreshCw className="w-3 h-3 animate-spin" /> : 'Test'}
                     </button>
@@ -645,8 +645,8 @@ export const WebSpySection: React.FC<WebSpySectionProps> = ({ projectId, onObjec
                 </form>
 
                 {testResult && (
-                  <div className="p-2.5 rounded-lg bg-slate-900/60 border border-slate-700 text-xs flex items-center justify-between">
-                    <span className="text-slate-400">Match Result:</span>
+                  <div className="p-2.5 rounded-lg bg-[var(--surface-card-muted)] border border-border text-xs flex items-center justify-between">
+                    <span className="text-muted-foreground">Match Result:</span>
                     {testResult.unique ? (
                       <span className="text-emerald-400 font-semibold flex items-center gap-1">
                         <Check className="w-3 h-3" /> Exactly 1 Unique Element
@@ -668,14 +668,14 @@ export const WebSpySection: React.FC<WebSpySectionProps> = ({ projectId, onObjec
             {/* Right Column: Candidate Locators & Persistence/Staging */}
             <div className="lg:col-span-7 space-y-6">
               {/* Candidates Table */}
-              <div className="p-5 rounded-2xl bg-slate-800/80 border border-slate-700/80 space-y-4 shadow-sm">
+              <div className="p-5 rounded-2xl bg-[var(--surface-card)] border border-border space-y-4 shadow-sm">
                 <div className="flex items-center justify-between">
                   <div>
-                    <h3 className="text-sm font-bold text-white flex items-center gap-2">
+                    <h3 className="text-sm font-bold text-foreground flex items-center gap-2">
                       <Sparkles className="w-4 h-4 text-teal-400" />
                       <span>Generated Locator Candidates</span>
                     </h3>
-                    <p className="text-xs text-slate-400 mt-0.5">
+                    <p className="text-xs text-muted-foreground mt-0.5">
                       Prioritized fallback cascade tested against the live page. Unique locators are pre-selected.
                     </p>
                   </div>
@@ -687,8 +687,8 @@ export const WebSpySection: React.FC<WebSpySectionProps> = ({ projectId, onObjec
                       <div
                         key={idx}
                         className={`p-3 rounded-xl border transition-all text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${cand.enabled
-                            ? 'bg-slate-900/90 border-slate-700 shadow-sm'
-                            : 'bg-slate-900/40 border-slate-800 opacity-60'
+                            ? 'bg-[var(--surface-card)] border-border shadow-sm'
+                            : 'bg-[var(--surface-card-muted)] border-border opacity-60'
                           }`}
                       >
                         <div className="flex items-center gap-2.5 flex-1 min-w-0">
@@ -700,7 +700,7 @@ export const WebSpySection: React.FC<WebSpySectionProps> = ({ projectId, onObjec
                               updated[idx].enabled = e.target.checked;
                               setCandidates(updated);
                             }}
-                            className="rounded border-slate-700 bg-slate-800 text-teal-500 focus:ring-teal-500 focus:ring-offset-slate-900 cursor-pointer"
+                            className="rounded border-border bg-surface-raised text-teal-500 focus:ring-teal-500 focus:ring-offset-slate-900 cursor-pointer"
                           />
 
                           <span className="px-2 py-0.5 rounded text-[10px] font-mono font-bold tracking-wider uppercase shrink-0 bg-teal-500/10 text-teal-300 border border-teal-500/20">
@@ -715,7 +715,7 @@ export const WebSpySection: React.FC<WebSpySectionProps> = ({ projectId, onObjec
                               updated[idx].value = e.target.value;
                               setCandidates(updated);
                             }}
-                            className="flex-1 px-2.5 py-1 bg-slate-800 border border-slate-700 rounded text-xs text-slate-200 font-mono truncate focus:outline-none focus:border-teal-500"
+                            className="flex-1 px-2.5 py-1 bg-surface-raised border border-border rounded text-xs text-foreground font-mono truncate focus:outline-none focus:border-teal-500"
                           />
                         </div>
 
@@ -734,7 +734,7 @@ export const WebSpySection: React.FC<WebSpySectionProps> = ({ projectId, onObjec
                               </span>
                             )}
 
-                          <div className="flex items-center gap-1 text-[11px] text-slate-400 font-mono">
+                          <div className="flex items-center gap-1 text-[11px] text-muted-foreground font-mono">
                             <span>Priority:</span>
                             <input
                               type="number"
@@ -747,7 +747,7 @@ export const WebSpySection: React.FC<WebSpySectionProps> = ({ projectId, onObjec
                                 updated[idx].priority = val;
                                 setCandidates(updated);
                               }}
-                              className="w-11 px-1.5 py-0.5 bg-slate-800 border border-slate-700 rounded text-center text-slate-200 font-semibold focus:outline-none focus:border-teal-500"
+                              className="w-11 px-1.5 py-0.5 bg-surface-raised border border-border rounded text-center text-foreground font-semibold focus:outline-none focus:border-teal-500"
                             />
                           </div>
                         </div>
@@ -755,7 +755,7 @@ export const WebSpySection: React.FC<WebSpySectionProps> = ({ projectId, onObjec
                     ))}
                   </div>
                 ) : (
-                  <div className="p-8 text-center rounded-xl bg-slate-900/40 border border-slate-800 text-xs text-slate-400">
+                  <div className="p-8 text-center rounded-xl bg-[var(--surface-card-muted)] border border-border text-xs text-muted-foreground">
                     No locator candidates generated yet. Select or inspect an element in the browser to view candidate locators.
                   </div>
                 )}
@@ -765,10 +765,10 @@ export const WebSpySection: React.FC<WebSpySectionProps> = ({ projectId, onObjec
               {isExtensionActive && extensionBridge.inspectedElement && (
                 <form
                   onSubmit={handleStageObjectLocally}
-                  className="p-5 rounded-2xl bg-slate-800/80 border border-teal-500/30 space-y-4 shadow-sm"
+                  className="p-5 rounded-2xl bg-[var(--surface-card)] border border-teal-500/30 space-y-4 shadow-sm"
                 >
                   <div className="flex items-center justify-between">
-                    <h3 className="text-sm font-bold text-white flex items-center gap-2">
+                    <h3 className="text-sm font-bold text-foreground flex items-center gap-2">
                       <Bookmark className="w-4 h-4 text-teal-400" />
                       <span>Stage Object Locally (Phase E4)</span>
                     </h3>
@@ -779,7 +779,7 @@ export const WebSpySection: React.FC<WebSpySectionProps> = ({ projectId, onObjec
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
                     <div>
-                      <label className="block text-slate-300 font-medium mb-1">
+                      <label className="block text-foreground font-medium mb-1">
                         Object Name <span className="text-red-400">*</span>
                       </label>
                       <input
@@ -788,12 +788,12 @@ export const WebSpySection: React.FC<WebSpySectionProps> = ({ projectId, onObjec
                         onChange={(e) => setObjectName(e.target.value)}
                         required
                         placeholder="e.g. btn_login"
-                        className="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-lg text-slate-100 placeholder-slate-500 focus:outline-none focus:border-teal-500"
+                        className="w-full px-3 py-2 bg-[var(--surface-card)] border border-border rounded-lg text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-teal-500"
                       />
                     </div>
 
                     <div>
-                      <label className="block text-slate-300 font-medium mb-1">
+                      <label className="block text-foreground font-medium mb-1">
                         Page / Category
                       </label>
                       <input
@@ -801,12 +801,12 @@ export const WebSpySection: React.FC<WebSpySectionProps> = ({ projectId, onObjec
                         value={objectCategory}
                         onChange={(e) => setObjectCategory(e.target.value)}
                         placeholder="e.g. Auth, Checkout, Navigation"
-                        className="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-lg text-slate-100 placeholder-slate-500 focus:outline-none focus:border-teal-500"
+                        className="w-full px-3 py-2 bg-[var(--surface-card)] border border-border rounded-lg text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-teal-500"
                       />
                     </div>
 
                     <div className="sm:col-span-2">
-                      <label className="block text-slate-300 font-medium mb-1">
+                      <label className="block text-foreground font-medium mb-1">
                         Description
                       </label>
                       <input
@@ -814,13 +814,13 @@ export const WebSpySection: React.FC<WebSpySectionProps> = ({ projectId, onObjec
                         value={objectDescription}
                         onChange={(e) => setObjectDescription(e.target.value)}
                         placeholder="Optional description of this UI element..."
-                        className="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-lg text-slate-100 placeholder-slate-500 focus:outline-none focus:border-teal-500"
+                        className="w-full px-3 py-2 bg-[var(--surface-card)] border border-border rounded-lg text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-teal-500"
                       />
                     </div>
                   </div>
 
-                  <div className="flex items-center justify-between pt-2 border-t border-slate-700/60">
-                    <span className="text-xs text-slate-400">
+                  <div className="flex items-center justify-between pt-2 border-t border-border">
+                    <span className="text-xs text-muted-foreground">
                       {candidates.filter((c) => c.enabled).length} locator(s) will be staged in memory.
                     </span>
 
@@ -839,17 +839,17 @@ export const WebSpySection: React.FC<WebSpySectionProps> = ({ projectId, onObjec
 
               {/* Locally Staged Objects Review List (Phase E4 / Phase E5A) */}
               {extensionBridge.stagedObjects.length > 0 && (
-                <div className="p-5 rounded-2xl bg-slate-800/80 border border-slate-700/80 space-y-4 shadow-sm">
+                <div className="p-5 rounded-2xl bg-[var(--surface-card)] border border-border space-y-4 shadow-sm">
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <div>
-                      <h3 className="text-sm font-bold text-white flex items-center gap-2">
+                      <h3 className="text-sm font-bold text-foreground flex items-center gap-2">
                         <Bookmark className="w-4 h-4 text-teal-400" />
                         <span>Locally Staged Objects</span>
                         <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-teal-500/20 text-teal-300 border border-teal-500/30">
                           {extensionBridge.stagedObjects.length}
                         </span>
                       </h3>
-                      <p className="text-xs text-slate-400 mt-0.5">
+                      <p className="text-xs text-muted-foreground mt-0.5">
                         Objects staged in local session memory. Save objects directly to your project Object Repository (<code className="text-teal-300">&lt;id&gt;.yaml</code>).
                       </p>
                     </div>
@@ -879,7 +879,7 @@ export const WebSpySection: React.FC<WebSpySectionProps> = ({ projectId, onObjec
                         type="button"
                         onClick={extensionBridge.clearStagedObjects}
                         disabled={isBatchSaving || extensionBridge.savingObjectIds.length > 0}
-                        className="px-2.5 py-1.5 text-xs font-medium text-slate-400 hover:text-red-400 transition-colors disabled:opacity-50"
+                        className="px-2.5 py-1.5 text-xs font-medium text-muted-foreground hover:text-red-400 transition-colors disabled:opacity-50"
                         title="Clear all staged objects"
                       >
                         Clear All
@@ -895,11 +895,11 @@ export const WebSpySection: React.FC<WebSpySectionProps> = ({ projectId, onObjec
                       return (
                         <div
                           key={obj.id}
-                          className={`p-3 rounded-xl bg-slate-900/80 border text-xs transition-all ${obj.errorMessage
-                              ? 'border-red-500/40 bg-red-950/10'
+                          className={`p-3 rounded-xl bg-[var(--surface-card)] border text-xs transition-all ${obj.errorMessage
+                              ? 'border-red-500/40 bg-red-500/10 dark:bg-red-950/10'
                               : isSavingThis
-                                ? 'border-teal-500/50 bg-teal-950/10'
-                                : 'border-slate-700/70'
+                                ? 'border-teal-500/50 bg-teal-500/10 dark:bg-teal-950/10'
+                                : 'border-border'
                             }`}
                         >
                           {isEditingThis ? (
@@ -910,23 +910,23 @@ export const WebSpySection: React.FC<WebSpySectionProps> = ({ projectId, onObjec
                               </div>
                               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                 <div>
-                                  <label className="text-[10px] text-slate-400 block mb-0.5">Object Name *</label>
+                                  <label className="text-[10px] text-muted-foreground block mb-0.5">Object Name *</label>
                                   <input
                                     type="text"
                                     value={editStagedName}
                                     onChange={(e) => setEditStagedName(e.target.value)}
                                     placeholder="Object Name"
-                                    className="w-full px-2 py-1 bg-slate-800 border border-slate-700 rounded text-xs text-white font-mono focus:border-teal-500 outline-none"
+                                    className="w-full px-2 py-1 bg-surface-raised border border-border rounded text-xs text-foreground font-mono focus:border-teal-500 outline-none"
                                   />
                                 </div>
                                 <div>
-                                  <label className="text-[10px] text-slate-400 block mb-0.5">Category</label>
+                                  <label className="text-[10px] text-muted-foreground block mb-0.5">Category</label>
                                   <input
                                     type="text"
                                     value={editStagedCategory}
                                     onChange={(e) => setEditStagedCategory(e.target.value)}
                                     placeholder="Category (e.g. Navigation)"
-                                    className="w-full px-2 py-1 bg-slate-800 border border-slate-700 rounded text-xs text-white focus:border-teal-500 outline-none"
+                                    className="w-full px-2 py-1 bg-surface-raised border border-border rounded text-xs text-foreground focus:border-teal-500 outline-none"
                                   />
                                 </div>
                               </div>
@@ -934,7 +934,7 @@ export const WebSpySection: React.FC<WebSpySectionProps> = ({ projectId, onObjec
                                 <button
                                   type="button"
                                   onClick={handleCancelEditStaged}
-                                  className="inline-flex items-center gap-1 px-2 py-1 rounded text-[11px] text-slate-400 hover:text-white transition-colors"
+                                  className="inline-flex items-center gap-1 px-2 py-1 rounded text-[11px] text-muted-foreground hover:text-foreground transition-colors"
                                 >
                                   <X className="w-3 h-3" />
                                   <span>Cancel</span>
@@ -955,24 +955,24 @@ export const WebSpySection: React.FC<WebSpySectionProps> = ({ projectId, onObjec
                             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                               <div className="space-y-0.5 min-w-0 flex-1">
                                 <div className="flex items-center gap-2 flex-wrap">
-                                  <span className="font-semibold text-slate-100">{obj.name}</span>
+                                  <span className="font-semibold text-foreground">{obj.name}</span>
                                   <span
                                     className={`px-1.5 py-0.5 rounded text-[9px] font-bold uppercase tracking-wider border ${isSavingThis
-                                        ? 'bg-amber-500/20 text-amber-300 border-amber-500/30 animate-pulse'
+                                        ? 'bg-amber-500/20 text-amber-800 dark:text-amber-300 border-amber-500/30 animate-pulse'
                                         : 'bg-teal-500/10 text-teal-300 border border-teal-500/20'
                                       }`}
                                   >
                                     {isSavingThis ? 'PERSISTING' : obj.status}
                                   </span>
                                   {obj.category && (
-                                    <span className="px-1.5 py-0.5 rounded text-[9px] text-slate-400 bg-slate-800 border border-slate-700">
+                                    <span className="px-1.5 py-0.5 rounded text-[9px] text-muted-foreground bg-surface-raised border border-border">
                                       {obj.category}
                                     </span>
                                   )}
                                 </div>
 
                                 {obj.preferredLocator && (
-                                  <div className="font-mono text-[11px] text-slate-400 truncate">
+                                  <div className="font-mono text-[11px] text-muted-foreground truncate">
                                     <span className="text-teal-400 font-semibold">
                                       {obj.preferredLocator.strategy}:{' '}
                                     </span>
@@ -981,7 +981,7 @@ export const WebSpySection: React.FC<WebSpySectionProps> = ({ projectId, onObjec
                                 )}
 
                                 {obj.errorMessage && (
-                                  <div className="mt-1.5 flex items-start gap-1.5 text-[11px] text-red-300 bg-red-950/40 p-2 rounded-lg border border-red-500/30">
+                                  <div className="mt-1.5 flex items-start gap-1.5 text-[11px] text-red-700 dark:text-red-300 bg-red-500/10 dark:bg-red-950/40 p-2 rounded-lg border border-red-500/30">
                                     <AlertCircle className="w-3.5 h-3.5 text-red-400 shrink-0 mt-0.5" />
                                     <div className="flex-1 min-w-0">
                                       <span>{obj.errorMessage}</span>
@@ -991,7 +991,7 @@ export const WebSpySection: React.FC<WebSpySectionProps> = ({ projectId, onObjec
                               </div>
 
                               <div className="flex items-center gap-2 shrink-0 self-end sm:self-auto">
-                                <span className="text-[11px] text-slate-500 font-mono hidden md:inline">
+                                <span className="text-[11px] text-muted-foreground font-mono hidden md:inline">
                                   {obj.locators.length} locator(s)
                                 </span>
 
@@ -1021,7 +1021,7 @@ export const WebSpySection: React.FC<WebSpySectionProps> = ({ projectId, onObjec
                                   type="button"
                                   onClick={() => handleStartEditStaged(obj.id, obj.name, obj.category)}
                                   disabled={isSavingThis || isBatchSaving}
-                                  className="p-1.5 rounded-lg text-slate-400 hover:text-teal-300 hover:bg-slate-800 transition-colors disabled:opacity-50"
+                                  className="p-1.5 rounded-lg text-muted-foreground hover:text-teal-300 hover:bg-surface-raised transition-colors disabled:opacity-50"
                                   title="Edit object name and category"
                                 >
                                   <Edit2 className="w-3.5 h-3.5" />
@@ -1032,7 +1032,7 @@ export const WebSpySection: React.FC<WebSpySectionProps> = ({ projectId, onObjec
                                   type="button"
                                   onClick={() => extensionBridge.removeStagedObject(obj.id)}
                                   disabled={isSavingThis || isBatchSaving}
-                                  className="p-1.5 rounded-lg text-slate-400 hover:text-red-400 hover:bg-red-500/10 transition-colors disabled:opacity-50"
+                                  className="p-1.5 rounded-lg text-muted-foreground hover:text-red-400 hover:bg-red-500/10 transition-colors disabled:opacity-50"
                                   title="Remove staged object"
                                 >
                                   <Trash2 className="w-3.5 h-3.5" />

@@ -356,7 +356,7 @@ export const WebRecorderSection: React.FC<WebRecorderSectionProps> = ({
       case 'SELECT_CALENDAR_DATE':
         return 'bg-orange-500/10 text-orange-400 border-orange-500/20';
       case 'SET_RANGE_VALUE':
-        return 'bg-slate-500/10 text-slate-400 border-slate-500/20';
+        return 'bg-slate-500/10 text-muted-foreground border-slate-500/20';
       case 'SET_SLIDER_VALUE':
         return 'bg-teal-500/10 text-teal-400 border-teal-500/20';
       case 'INTERACT_TABLE_CELL':
@@ -387,27 +387,27 @@ export const WebRecorderSection: React.FC<WebRecorderSectionProps> = ({
       case 'VERIFY_URL':
         return 'bg-amber-500/10 text-amber-400 border-amber-500/20';
       default:
-        return 'bg-slate-700 text-slate-300 border-slate-600';
+        return 'bg-surface-raised text-foreground border-border';
     }
   };
 
   return (
     <div className="space-y-6">
       {/* Header Banner */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-5 rounded-2xl bg-gradient-to-r from-slate-900 via-slate-800 to-slate-900 border border-slate-700/80 shadow-md">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-5 rounded-2xl bg-gradient-to-r from-slate-900 via-slate-800 to-slate-900 border border-border shadow-md">
         <div>
           <div className="flex items-center gap-2.5">
             <div className="p-2 rounded-xl bg-red-500/10 text-red-400 border border-red-500/20">
               <Radio className="w-5 h-5 animate-pulse" />
             </div>
             <div>
-              <h2 className="text-lg font-bold text-white flex items-center gap-2">
+              <h2 className="text-lg font-bold text-foreground flex items-center gap-2">
                 <span>Web Recorder</span>
-                <span className="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded bg-red-500/10 text-red-300 border border-red-500/20">
+                <span className="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded bg-red-500/10 text-red-700 dark:text-red-300 border border-red-500/20">
                   Record & Playback
                 </span>
               </h2>
-              <p className="text-xs text-slate-400 mt-0.5">
+              <p className="text-xs text-muted-foreground mt-0.5">
                 Interact with your website in Chromium to automatically generate ordered test steps, semantic locators, and reusable test objects.
               </p>
             </div>
@@ -419,7 +419,7 @@ export const WebRecorderSection: React.FC<WebRecorderSectionProps> = ({
             {extensionBridge.recorderStatus === 'RECORDING' && (
               <button
                 onClick={() => extensionBridge.pauseRecording()}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 border border-amber-500/30 transition-colors"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-amber-500/10 hover:bg-amber-500/20 text-amber-800 dark:text-amber-300 border border-amber-500/30 transition-colors"
               >
                 <Pause className="w-3.5 h-3.5" />
                 <span>Pause</span>
@@ -429,7 +429,7 @@ export const WebRecorderSection: React.FC<WebRecorderSectionProps> = ({
             {extensionBridge.recorderStatus === 'PAUSED' && (
               <button
                 onClick={() => extensionBridge.resumeRecording()}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 transition-colors"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 transition-colors"
               >
                 <Play className="w-3.5 h-3.5" />
                 <span>Resume</span>
@@ -439,7 +439,7 @@ export const WebRecorderSection: React.FC<WebRecorderSectionProps> = ({
             {extensionBridge.recorderStatus !== 'STOPPED' && (
               <button
                 onClick={() => extensionBridge.stopRecording()}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-700 hover:bg-slate-600 text-slate-200 border border-slate-600 transition-colors"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-surface-raised hover:bg-surface-raised/80 text-foreground border border-border transition-colors"
               >
                 <Square className="w-3.5 h-3.5 fill-current" />
                 <span>Stop</span>
@@ -467,14 +467,14 @@ export const WebRecorderSection: React.FC<WebRecorderSectionProps> = ({
         <div className="flex items-center gap-3 p-4 rounded-xl bg-red-500/10 border border-red-500/20 text-red-400 text-sm">
           <AlertCircle className="w-5 h-5 flex-shrink-0" />
           <p className="flex-1">{errorMessage}</p>
-          <button onClick={() => setErrorMessage(null)} className="text-red-400 hover:text-red-300">
+          <button onClick={() => setErrorMessage(null)} className="text-red-400 hover:text-red-700 dark:text-red-300">
             <X className="w-4 h-4" />
           </button>
         </div>
       )}
 
       {successMessage && (
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-300 text-sm">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-700 dark:text-emerald-300 text-sm">
           <div className="flex items-center gap-3">
             <CheckCircle2 className="w-5 h-5 flex-shrink-0 text-emerald-400" />
             <p>{successMessage}</p>
@@ -493,24 +493,24 @@ export const WebRecorderSection: React.FC<WebRecorderSectionProps> = ({
 
       {/* Extension Required State (When extension is not paired or not detected) */}
       {!isExtensionActive && (!extensionBridge.isExtensionDetected || extensionBridge.pairingStatus !== 'PAIRED') && (
-        <div className="p-8 rounded-2xl bg-slate-800/80 border border-slate-700/80 space-y-6 shadow-sm relative overflow-hidden">
+        <div className="p-8 rounded-2xl bg-[var(--surface-card)] border border-border space-y-6 shadow-sm relative overflow-hidden">
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
             <div className="flex items-center gap-3">
               <div className="p-3 rounded-2xl bg-amber-500/10 text-amber-400 border border-amber-500/20">
                 <Puzzle className="w-6 h-6" />
               </div>
               <div>
-                <h3 className="text-base font-bold text-white flex items-center gap-2">
+                <h3 className="text-base font-bold text-foreground flex items-center gap-2">
                   <span>OpenAutomate Browser Extension Required</span>
                   <span className={`text-[10px] uppercase font-mono font-bold tracking-wider px-2 py-0.5 rounded ${
                     extensionBridge.isExtensionDetected
-                      ? 'bg-sky-500/10 text-sky-300 border border-sky-500/20'
-                      : 'bg-amber-500/10 text-amber-300 border border-amber-500/20'
+                      ? 'bg-sky-500/10 text-sky-700 dark:text-sky-300 border border-sky-500/20'
+                      : 'bg-amber-500/10 text-amber-800 dark:text-amber-300 border border-amber-500/20'
                   }`}>
                     {extensionBridge.isExtensionDetected ? `Detected (v${extensionBridge.extensionVersion || '1.0.0'}) • Pairing Required` : 'Not Detected'}
                   </span>
                 </h3>
-                <p className="text-xs text-slate-400 mt-0.5">
+                <p className="text-xs text-muted-foreground mt-0.5">
                   To record interactions and generate test cases with Web Recorder, you must install and pair the OpenAutomate Browser Extension.
                 </p>
               </div>
@@ -538,34 +538,34 @@ export const WebRecorderSection: React.FC<WebRecorderSectionProps> = ({
             )}
           </div>
 
-          <div className="p-4 rounded-xl bg-slate-900/60 border border-slate-700/60 space-y-3">
-            <h4 className="text-xs font-bold text-slate-200 flex items-center gap-2">
+          <div className="p-4 rounded-xl bg-[var(--surface-card-muted)] border border-border space-y-3">
+            <h4 className="text-xs font-bold text-foreground flex items-center gap-2">
               <Chrome className="w-4 h-4 text-red-400" />
               <span>How to setup and pair the extension:</span>
             </h4>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs text-slate-400">
-              <div className="p-3 rounded-lg bg-slate-800/60 border border-slate-700/50">
-                <span className="font-bold text-slate-200 block mb-1">1. Click Extension Button</span>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs text-muted-foreground">
+              <div className="p-3 rounded-lg bg-[var(--surface-card)] border border-border">
+                <span className="font-bold text-foreground block mb-1">1. Click Extension Button</span>
                 Click the <strong className="text-red-400 font-mono font-semibold">Extension</strong> button located in the top-right header of your screen to open the setup guide.
               </div>
-              <div className="p-3 rounded-lg bg-slate-800/60 border border-slate-700/50">
-                <span className="font-bold text-slate-200 block mb-1">2. Download & Install</span>
-                Download the extension ZIP package from the modal, unzip it, and load it unpacked in <code className="text-xs font-mono text-cyan-300">chrome://extensions</code> (or Edge extensions).
+              <div className="p-3 rounded-lg bg-[var(--surface-card)] border border-border">
+                <span className="font-bold text-foreground block mb-1">2. Download & Install</span>
+                Download the extension ZIP package from the modal, unzip it, and load it unpacked in <code className="text-xs font-mono text-cyan-700 dark:text-cyan-300">chrome://extensions</code> (or Edge extensions).
               </div>
-              <div className="p-3 rounded-lg bg-slate-800/60 border border-slate-700/50">
-                <span className="font-bold text-slate-200 block mb-1">3. Pair Workspace</span>
+              <div className="p-3 rounded-lg bg-[var(--surface-card)] border border-border">
+                <span className="font-bold text-foreground block mb-1">3. Pair Workspace</span>
                 Click <strong className="text-red-400 font-semibold">Request Pairing</strong> to link this workspace with the extension for instant in-browser recording.
               </div>
             </div>
           </div>
 
           <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-2">
-            <p className="text-xs text-slate-400 flex items-center gap-1.5">
+            <p className="text-xs text-muted-foreground flex items-center gap-1.5">
               <span>Need help? Click the</span>
               <button
                 type="button"
                 onClick={() => window.dispatchEvent(new CustomEvent('open-extension-modal'))}
-                className="text-red-400 underline hover:text-red-300 font-medium inline-flex items-center gap-0.5"
+                className="text-red-400 underline hover:text-red-700 dark:text-red-300 font-medium inline-flex items-center gap-0.5"
               >
                 Extension button in the top-right header
               </button>
@@ -575,7 +575,7 @@ export const WebRecorderSection: React.FC<WebRecorderSectionProps> = ({
             <button
               type="button"
               onClick={() => window.dispatchEvent(new CustomEvent('open-extension-modal'))}
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-slate-800 border border-slate-700 hover:bg-slate-700 text-xs text-slate-200 font-medium transition-colors"
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-surface-raised border border-border hover:bg-surface-raised text-xs text-foreground font-medium transition-colors"
             >
               <Puzzle className="w-3.5 h-3.5 text-red-400" />
               <span>Open Extension Setup Guide</span>
@@ -588,35 +588,35 @@ export const WebRecorderSection: React.FC<WebRecorderSectionProps> = ({
       {/* Extension Launcher View (Default & Only View when Paired) */}
       {!isExtensionActive && extensionBridge.isExtensionDetected && extensionBridge.pairingStatus === 'PAIRED' && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-          <div className="lg:col-span-7 p-6 rounded-2xl bg-slate-800/80 border border-slate-700/80 space-y-5 shadow-sm">
+          <div className="lg:col-span-7 p-6 rounded-2xl bg-[var(--surface-card)] border border-border space-y-5 shadow-sm">
             <div>
-              <h3 className="text-sm font-bold text-white flex items-center gap-2">
+              <h3 className="text-sm font-bold text-foreground flex items-center gap-2">
                 <Chrome className="w-4 h-4 text-red-400" />
                 <span>Start Extension Recording Session</span>
               </h3>
-              <p className="text-xs text-slate-400 mt-1">
+              <p className="text-xs text-muted-foreground mt-1">
                 Record real user interactions inside your active browser with the OpenAutomate Extension.
               </p>
             </div>
 
-            <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-xs text-emerald-300 flex items-center gap-2">
+            <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-xs text-emerald-700 dark:text-emerald-300 flex items-center gap-2">
               <CheckCircle2 className="w-4 h-4 text-emerald-400" />
               <span>Paired with OpenAutomate Extension (v{extensionBridge.extensionVersion || '1.0.0'})</span>
             </div>
 
             <div className="space-y-4">
               <div>
-                <label className="block text-xs font-medium text-slate-300 mb-1.5">
+                <label className="block text-xs font-medium text-foreground mb-1.5">
                   Target Website URL
                 </label>
                 <div className="relative">
-                  <Globe className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+                  <Globe className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                   <input
                     type="url"
                     value={targetUrl}
                     onChange={(e) => setTargetUrl(e.target.value)}
                     placeholder="https://example.com"
-                    className="w-full pl-10 pr-4 py-2.5 bg-slate-900/90 border border-slate-700 rounded-xl text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-red-500 transition-all font-mono"
+                    className="w-full pl-10 pr-4 py-2.5 bg-[var(--surface-card)] border border-border rounded-xl text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-red-500 transition-all font-mono"
                   />
                 </div>
               </div>
@@ -643,28 +643,28 @@ export const WebRecorderSection: React.FC<WebRecorderSectionProps> = ({
             </div>
           </div>
 
-          <div className="lg:col-span-5 p-6 rounded-2xl bg-slate-800/40 border border-slate-700/60 space-y-4 text-xs text-slate-400">
-            <h4 className="font-bold text-slate-200 flex items-center gap-2 text-sm">
+          <div className="lg:col-span-5 p-6 rounded-2xl bg-surface-raised/70 border border-border space-y-4 text-xs text-muted-foreground">
+            <h4 className="font-bold text-foreground flex items-center gap-2 text-sm">
               <Sparkles className="w-4 h-4 text-amber-400" />
               <span>Manifest V3 In-Browser Recorder</span>
             </h4>
             <div className="space-y-3">
               <div className="flex items-start gap-2.5">
-                <Layers className="w-4 h-4 text-slate-300 mt-0.5 flex-shrink-0" />
+                <Layers className="w-4 h-4 text-foreground mt-0.5 flex-shrink-0" />
                 <p>
-                  <strong className="text-slate-200">Native Dropdown & Form Capture:</strong> Captures native &lt;select&gt; options, submit buttons, and targeted Enter keypresses cleanly.
+                  <strong className="text-foreground">Native Dropdown & Form Capture:</strong> Captures native &lt;select&gt; options, submit buttons, and targeted Enter keypresses cleanly.
                 </p>
               </div>
               <div className="flex items-start gap-2.5">
                 <Shield className="w-4 h-4 text-emerald-400 mt-0.5 flex-shrink-0" />
                 <p>
-                  <strong className="text-slate-200">Strict Secret Masking:</strong> Sensitive password fields are automatically sanitized to empty strings before persistence.
+                  <strong className="text-foreground">Strict Secret Masking:</strong> Sensitive password fields are automatically sanitized to empty strings before persistence.
                 </p>
               </div>
               <div className="flex items-start gap-2.5">
                 <Globe className="w-4 h-4 text-sky-400 mt-0.5 flex-shrink-0" />
                 <p>
-                  <strong className="text-slate-200">Atomic Git Import:</strong> Generates reusable test objects and version-controlled YAML test cases atomically under project lock.
+                  <strong className="text-foreground">Atomic Git Import:</strong> Generates reusable test objects and version-controlled YAML test cases atomically under project lock.
                 </p>
               </div>
             </div>
@@ -676,7 +676,7 @@ export const WebRecorderSection: React.FC<WebRecorderSectionProps> = ({
       {isExtensionActive && (
         <div className="space-y-6">
           {/* Status Bar */}
-          <div className="p-4 rounded-xl bg-slate-800/90 border border-slate-700 flex flex-col md:flex-row md:items-center justify-between gap-3 text-xs">
+          <div className="p-4 rounded-xl bg-[var(--surface-card)] border border-border flex flex-col md:flex-row md:items-center justify-between gap-3 text-xs">
             <div className="flex items-center gap-3">
               <span className="relative flex h-3 w-3">
                 {extensionBridge.recorderStatus === 'RECORDING' ? (
@@ -692,14 +692,14 @@ export const WebRecorderSection: React.FC<WebRecorderSectionProps> = ({
               </span>
               <div>
                 <div className="flex items-center gap-2">
-                  <span className="font-bold text-white uppercase tracking-wider text-[11px]">
+                  <span className="font-bold text-foreground uppercase tracking-wider text-[11px]">
                     {extensionBridge.recorderStatus}
                   </span>
-                  <span className="text-slate-400">•</span>
-                  <span className="font-semibold text-slate-200">Browser Extension Session</span>
+                  <span className="text-muted-foreground">•</span>
+                  <span className="font-semibold text-foreground">Browser Extension Session</span>
                 </div>
                 {extensionBridge.activeRecorderUrl && (
-                  <span className="text-slate-400 font-mono text-[11px] truncate max-w-md inline-block">
+                  <span className="text-muted-foreground font-mono text-[11px] truncate max-w-md inline-block">
                     {extensionBridge.activeRecorderUrl}
                   </span>
                 )}
@@ -711,21 +711,21 @@ export const WebRecorderSection: React.FC<WebRecorderSectionProps> = ({
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
             {/* Left 8 cols: Step Timeline */}
             <div className="lg:col-span-8 space-y-4">
-              <div className="p-5 rounded-2xl bg-slate-800/80 border border-slate-700/80 space-y-4 shadow-sm">
+              <div className="p-5 rounded-2xl bg-[var(--surface-card)] border border-border space-y-4 shadow-sm">
                 <div className="flex items-center justify-between">
-                  <h3 className="text-sm font-bold text-white flex items-center gap-2">
+                  <h3 className="text-sm font-bold text-foreground flex items-center gap-2">
                     <Layers className="w-4 h-4 text-red-400" />
                     <span>Recorded Steps ({extensionBridge.recorderSteps.length})</span>
                   </h3>
                 </div>
 
                 {extensionBridge.recorderSteps.length === 0 ? (
-                  <div className="text-center py-12 px-4 rounded-xl border border-dashed border-slate-700 bg-slate-900/50">
+                  <div className="text-center py-12 px-4 rounded-xl border border-dashed border-border bg-[var(--surface-card-muted)]">
                     <Radio className="w-8 h-8 text-red-400/50 mx-auto mb-2 animate-pulse" />
-                    <p className="text-xs text-slate-400 font-medium">
+                    <p className="text-xs text-muted-foreground font-medium">
                       Waiting for interactions in the browser tab...
                     </p>
-                    <p className="text-[11px] text-slate-500 mt-1">
+                    <p className="text-[11px] text-muted-foreground mt-1">
                       Navigate, click buttons, select options, or fill inputs in the opened tab.
                     </p>
                   </div>
@@ -739,10 +739,10 @@ export const WebRecorderSection: React.FC<WebRecorderSectionProps> = ({
                       return (
                         <div
                           key={step.sequence || index}
-                          className="flex items-center justify-between gap-3 p-3 rounded-xl bg-slate-900/90 border border-slate-700/80 hover:border-slate-600 transition-colors text-xs"
+                          className="flex items-center justify-between gap-3 p-3 rounded-xl bg-[var(--surface-card)] border border-border hover:border-border transition-colors text-xs"
                         >
                           <div className="flex items-center gap-3 min-w-0">
-                            <span className="font-mono text-slate-500 font-bold w-5 text-right flex-shrink-0">
+                            <span className="font-mono text-muted-foreground font-bold w-5 text-right flex-shrink-0">
                               {step.sequence || index + 1}.
                             </span>
 
@@ -755,11 +755,11 @@ export const WebRecorderSection: React.FC<WebRecorderSectionProps> = ({
                             </span>
 
                             <div className="min-w-0">
-                              <p className="text-slate-200 font-medium truncate">
+                              <p className="text-foreground font-medium truncate">
                                 {step.targetDescription || (step.targetUrl ? `Navigate to ${step.targetUrl}` : step.suggestedObjectName || 'Element Interaction')}
                               </p>
 
-                              <div className="flex items-center gap-2 text-[11px] text-slate-400 mt-0.5">
+                              <div className="flex items-center gap-2 text-[11px] text-muted-foreground mt-0.5">
                                 {step.targetUrl && (
                                   <span className="font-mono truncate max-w-xs">{step.targetUrl}</span>
                                 )}
@@ -770,12 +770,12 @@ export const WebRecorderSection: React.FC<WebRecorderSectionProps> = ({
                                   </span>
                                 )}
                                 {step.textValue && !step.isSensitive && (
-                                  <span className="font-mono text-slate-300 truncate">
+                                  <span className="font-mono text-foreground truncate">
                                     "{step.textValue}"
                                   </span>
                                 )}
                                 {step.optionValue && (
-                                  <span className="font-mono text-indigo-300">
+                                  <span className="font-mono text-indigo-700 dark:text-indigo-300">
                                     value: "{step.optionValue}"
                                   </span>
                                 )}
@@ -800,12 +800,12 @@ export const WebRecorderSection: React.FC<WebRecorderSectionProps> = ({
                                   </span>
                                 )}
                                 {step.rowIndex !== undefined && step.columnIndex !== undefined && (
-                                  <span className="font-mono text-cyan-300">
+                                  <span className="font-mono text-cyan-700 dark:text-cyan-300">
                                     [{step.rowIndex}, {step.columnIndex}]
                                   </span>
                                 )}
                                 {step.nodePath && (
-                                  <span className="font-mono text-lime-300">
+                                  <span className="font-mono text-lime-700 dark:text-lime-300">
                                     path: {Array.isArray(step.nodePath) ? step.nodePath.join(' > ') : step.nodePath}
                                   </span>
                                 )}
@@ -815,7 +815,7 @@ export const WebRecorderSection: React.FC<WebRecorderSectionProps> = ({
                                   </span>
                                 )}
                                 {step.submitter && (
-                                  <span className="text-[10px] text-slate-500">
+                                  <span className="text-[10px] text-muted-foreground">
                                     via &lt;{step.submitter.tagName || 'button'}&gt;
                                   </span>
                                 )}
@@ -836,7 +836,7 @@ export const WebRecorderSection: React.FC<WebRecorderSectionProps> = ({
 
                             <button
                               onClick={() => setInspectingStep(step)}
-                              className="p-1 text-slate-400 hover:text-sky-400 rounded hover:bg-slate-800 transition-colors"
+                              className="p-1 text-muted-foreground hover:text-sky-400 rounded hover:bg-surface-raised transition-colors"
                               title="Inspect Locators"
                             >
                               <Eye className="w-3.5 h-3.5" />
@@ -852,13 +852,13 @@ export const WebRecorderSection: React.FC<WebRecorderSectionProps> = ({
 
             {/* Right 4 cols: Import as Test Case Form */}
             <div className="lg:col-span-4 space-y-4">
-              <div className="p-5 rounded-2xl bg-slate-800/80 border border-slate-700/80 space-y-4 shadow-sm">
-                <h3 className="text-sm font-bold text-white flex items-center gap-2">
+              <div className="p-5 rounded-2xl bg-[var(--surface-card)] border border-border space-y-4 shadow-sm">
+                <h3 className="text-sm font-bold text-foreground flex items-center gap-2">
                   <Sparkles className="w-4 h-4 text-red-400" />
                   <span>Import as Test Case</span>
                 </h3>
 
-                <div className="p-2.5 rounded-lg bg-sky-950/40 border border-sky-800/50 text-[11px] text-sky-200 leading-relaxed flex items-start gap-2">
+                <div className="p-2.5 rounded-lg bg-sky-500/10 dark:bg-sky-950/40 border border-sky-800/50 text-[11px] text-sky-800 dark:text-sky-200 leading-relaxed flex items-start gap-2">
                   <Info className="w-4 h-4 text-sky-400 shrink-0 mt-0.5" />
                   <span>
                     Importing your recorded steps creates the test case and object repository items, and automatically clears the extension recording buffer and browser HUD.
@@ -867,7 +867,7 @@ export const WebRecorderSection: React.FC<WebRecorderSectionProps> = ({
 
                 <form onSubmit={handleImportExtensionRecording} className="space-y-4">
                   <div>
-                    <label className="block text-xs font-semibold text-slate-300 mb-1">
+                    <label className="block text-xs font-semibold text-foreground mb-1">
                       Test Case Name *
                     </label>
                     <input
@@ -876,15 +876,15 @@ export const WebRecorderSection: React.FC<WebRecorderSectionProps> = ({
                       onChange={(e) => setTestCaseName(e.target.value)}
                       placeholder="e.g. Recorded Checkout Flow"
                       required
-                      className="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-lg text-xs text-white placeholder-slate-500 focus:outline-none focus:border-red-500"
+                      className="w-full px-3 py-2 bg-[var(--surface-card)] border border-border rounded-lg text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-red-500"
                     />
-                    <p className="text-[10px] text-slate-500 mt-1">
+                    <p className="text-[10px] text-muted-foreground mt-1">
                       Letters, numbers, spaces, hyphens, and underscores only (no dots).
                     </p>
                   </div>
 
                   <div>
-                    <label className="block text-xs font-semibold text-slate-300 mb-1">
+                    <label className="block text-xs font-semibold text-foreground mb-1">
                       Description
                     </label>
                     <textarea
@@ -892,12 +892,12 @@ export const WebRecorderSection: React.FC<WebRecorderSectionProps> = ({
                       onChange={(e) => setTestCaseDescription(e.target.value)}
                       rows={2}
                       placeholder="Brief summary of the recorded test..."
-                      className="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-lg text-xs text-white placeholder-slate-500 focus:outline-none focus:border-red-500 resize-none"
+                      className="w-full px-3 py-2 bg-[var(--surface-card)] border border-border rounded-lg text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-red-500 resize-none"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-xs font-semibold text-slate-300 mb-1">
+                    <label className="block text-xs font-semibold text-foreground mb-1">
                       Tags (comma-separated)
                     </label>
                     <input
@@ -905,7 +905,7 @@ export const WebRecorderSection: React.FC<WebRecorderSectionProps> = ({
                       value={testCaseTags}
                       onChange={(e) => setTestCaseTags(e.target.value)}
                       placeholder="smoke, recorded, extension"
-                      className="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-lg text-xs text-white placeholder-slate-500 focus:outline-none focus:border-red-500 font-mono"
+                      className="w-full px-3 py-2 bg-[var(--surface-card)] border border-border rounded-lg text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-red-500 font-mono"
                     />
                   </div>
 
@@ -937,18 +937,18 @@ export const WebRecorderSection: React.FC<WebRecorderSectionProps> = ({
 
       {/* Review Drawer / Modal for Extension Recorded Step */}
       {inspectingStep && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm animate-in fade-in duration-150">
-          <div className="w-full max-w-2xl bg-slate-900 border border-slate-700 rounded-2xl shadow-2xl flex flex-col max-h-[85vh] overflow-hidden">
-            <div className="flex items-center justify-between p-4 border-b border-slate-800 bg-slate-800/50">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-150">
+          <div className="w-full max-w-2xl bg-[var(--surface-card)] border border-border rounded-2xl shadow-2xl flex flex-col max-h-[85vh] overflow-hidden">
+            <div className="flex items-center justify-between p-4 border-b border-border bg-surface-raised/70">
               <div className="flex items-center gap-2">
                 <Info className="w-4 h-4 text-sky-400" />
-                <h3 className="text-sm font-bold text-white">
+                <h3 className="text-sm font-bold text-foreground">
                   Step #{inspectingStep.sequence || 1} Details: {inspectingStep.action}
                 </h3>
               </div>
               <button
                 onClick={() => setInspectingStep(null)}
-                className="p-1 text-slate-400 hover:text-white rounded-lg hover:bg-slate-700/50"
+                className="p-1 text-muted-foreground hover:text-foreground rounded-lg hover:bg-surface-raised/50"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -956,58 +956,58 @@ export const WebRecorderSection: React.FC<WebRecorderSectionProps> = ({
 
             <div className="p-5 overflow-y-auto space-y-4 text-xs">
               {inspectingStep.action === 'SUBMIT' && (
-                <div className="p-3 rounded-xl bg-sky-500/10 border border-sky-500/20 text-xs text-sky-300 flex items-start gap-2.5">
+                <div className="p-3 rounded-xl bg-sky-500/10 border border-sky-500/20 text-xs text-sky-700 dark:text-sky-300 flex items-start gap-2.5">
                   <Info className="w-4 h-4 flex-shrink-0 mt-0.5 text-sky-400" />
                   <div className="leading-relaxed">
-                    <span className="font-semibold text-sky-200">Informational Note:</span> This modal allows reviewing the form submit event. When imported into OpenAutomate, the backend automatically converts this into an atomic click on the submit button. You do not need to make any edits here.
+                    <span className="font-semibold text-sky-800 dark:text-sky-200">Informational Note:</span> This modal allows reviewing the form submit event. When imported into OpenAutomate, the backend automatically converts this into an atomic click on the submit button. You do not need to make any edits here.
                   </div>
                 </div>
               )}
 
               <div>
-                <span className="text-slate-400 font-medium">Target Description:</span>
-                <p className="text-slate-200 mt-0.5 font-mono">{inspectingStep.targetDescription || 'N/A'}</p>
+                <span className="text-muted-foreground font-medium">Target Description:</span>
+                <p className="text-foreground mt-0.5 font-mono">{inspectingStep.targetDescription || 'N/A'}</p>
               </div>
 
               {inspectingStep.targetUrl && (
                 <div>
-                  <span className="text-slate-400 font-medium">Target URL:</span>
-                  <p className="text-slate-200 mt-0.5 font-mono break-all">{inspectingStep.targetUrl}</p>
+                  <span className="text-muted-foreground font-medium">Target URL:</span>
+                  <p className="text-foreground mt-0.5 font-mono break-all">{inspectingStep.targetUrl}</p>
                 </div>
               )}
 
               {inspectingStep.textValue && !inspectingStep.isSensitive && (
                 <div>
-                  <span className="text-slate-400 font-medium">Input Text:</span>
-                  <p className="text-slate-200 mt-0.5 font-mono">"{inspectingStep.textValue}"</p>
+                  <span className="text-muted-foreground font-medium">Input Text:</span>
+                  <p className="text-foreground mt-0.5 font-mono">"{inspectingStep.textValue}"</p>
                 </div>
               )}
 
               {inspectingStep.optionValue && (
                 <div>
-                  <span className="text-slate-400 font-medium">Option Value:</span>
-                  <p className="text-indigo-300 mt-0.5 font-mono">"{inspectingStep.optionValue}"</p>
+                  <span className="text-muted-foreground font-medium">Option Value:</span>
+                  <p className="text-indigo-700 dark:text-indigo-300 mt-0.5 font-mono">"{inspectingStep.optionValue}"</p>
                 </div>
               )}
 
               {inspectingStep.optionLabel && (
                 <div>
-                  <span className="text-slate-400 font-medium">Option Label:</span>
-                  <p className="text-slate-200 mt-0.5 font-mono">"{inspectingStep.optionLabel}"</p>
+                  <span className="text-muted-foreground font-medium">Option Label:</span>
+                  <p className="text-foreground mt-0.5 font-mono">"{inspectingStep.optionLabel}"</p>
                 </div>
               )}
 
               {inspectingStep.key && (
                 <div>
-                  <span className="text-slate-400 font-medium">Pressed Key:</span>
+                  <span className="text-muted-foreground font-medium">Pressed Key:</span>
                   <p className="text-pink-300 mt-0.5 font-mono">{inspectingStep.key}</p>
                 </div>
               )}
 
               {inspectingStep.submitter && (
                 <div>
-                  <span className="text-slate-400 font-medium">Form Submitter Metadata:</span>
-                  <div className="mt-1 bg-slate-950 p-2.5 rounded-lg border border-slate-800 font-mono text-slate-300">
+                  <span className="text-muted-foreground font-medium">Form Submitter Metadata:</span>
+                  <div className="mt-1 bg-surface p-2.5 rounded-lg border border-border font-mono text-foreground">
                     <p>Tag: &lt;{inspectingStep.submitter.tagName || 'button'}&gt;</p>
                     {inspectingStep.submitter.text && <p>Text: "{inspectingStep.submitter.text}"</p>}
                     {inspectingStep.submitter.id && <p>ID: {inspectingStep.submitter.id}</p>}
@@ -1017,18 +1017,18 @@ export const WebRecorderSection: React.FC<WebRecorderSectionProps> = ({
               )}
 
               <div>
-                <span className="text-slate-400 font-medium">Captured Locator Candidates:</span>
+                <span className="text-muted-foreground font-medium">Captured Locator Candidates:</span>
                 {Array.isArray(inspectingStep.locators) && inspectingStep.locators.length > 0 ? (
-                  <div className="mt-2 divide-y divide-slate-800 rounded-lg border border-slate-800 bg-slate-950/60 overflow-hidden">
+                  <div className="mt-2 divide-y divide-border rounded-lg border border-border bg-[var(--surface-card-muted)] overflow-hidden">
                     {inspectingStep.locators.map((loc: any, idx: number) => (
                       <div key={idx} className="p-2.5 flex items-center justify-between gap-3 text-xs">
                         <div className="flex items-center gap-2 min-w-0">
-                          <span className="px-1.5 py-0.5 rounded bg-slate-800 text-[10px] font-mono text-sky-400">
+                          <span className="px-1.5 py-0.5 rounded bg-surface-raised text-[10px] font-mono text-sky-400">
                             {loc.strategy}
                           </span>
-                          <span className="font-mono text-slate-300 truncate">{loc.value}</span>
+                          <span className="font-mono text-foreground truncate">{loc.value}</span>
                         </div>
-                        <div className="flex items-center gap-2 flex-shrink-0 text-[11px] text-slate-400">
+                        <div className="flex items-center gap-2 flex-shrink-0 text-[11px] text-muted-foreground">
                           <span>Priority {loc.priority || idx + 1}</span>
                           {loc.matchCount !== undefined && (
                             <span className={loc.matchCount === 1 ? 'text-emerald-400' : 'text-amber-400'}>
@@ -1040,15 +1040,15 @@ export const WebRecorderSection: React.FC<WebRecorderSectionProps> = ({
                     ))}
                   </div>
                 ) : (
-                  <p className="text-slate-500 mt-1 italic">No locators required for this step.</p>
+                  <p className="text-muted-foreground mt-1 italic">No locators required for this step.</p>
                 )}
               </div>
             </div>
 
-            <div className="p-3 border-t border-slate-800 bg-slate-800/30 flex justify-end">
+            <div className="p-3 border-t border-border bg-surface-raised/70 flex justify-end">
               <button
                 onClick={() => setInspectingStep(null)}
-                className="px-4 py-1.5 rounded-lg text-xs font-semibold bg-slate-700 hover:bg-slate-600 text-white"
+                className="px-4 py-1.5 rounded-lg text-xs font-semibold bg-surface-raised hover:bg-surface-raised/80 text-foreground"
               >
                 Close
               </button>

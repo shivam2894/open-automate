@@ -410,26 +410,26 @@ export const TestSuiteEditorModal: React.FC<TestSuiteEditorModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm overflow-y-auto">
-      <div className="relative w-full max-w-3xl bg-slate-900 border border-slate-800 rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm overflow-y-auto">
+      <div className="relative w-full max-w-3xl bg-[var(--surface-card)] border border-border rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
         {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-800 bg-slate-900/60">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-border bg-[var(--surface-card-muted)]">
           <div className="flex items-center gap-3">
             <div className="p-2 bg-brand-500/10 text-brand-400 rounded-lg">
               <FolderKanban className="w-5 h-5" />
             </div>
             <div>
-              <h2 className="text-lg font-bold text-white">
+              <h2 className="text-lg font-bold text-foreground">
                 {suiteId ? 'Edit Test Suite' : 'Create New Test Suite'}
               </h2>
-              <p className="text-xs text-slate-400">
+              <p className="text-xs text-muted-foreground">
                 Configure sequential test case execution order and failure policies
               </p>
             </div>
           </div>
           <button
             onClick={onClose}
-            className="p-1.5 text-slate-400 hover:text-slate-200 hover:bg-slate-800 rounded-lg transition-colors"
+            className="p-1.5 text-muted-foreground hover:text-foreground hover:bg-surface-raised rounded-lg transition-colors"
           >
             <X className="w-5 h-5" />
           </button>
@@ -437,14 +437,14 @@ export const TestSuiteEditorModal: React.FC<TestSuiteEditorModalProps> = ({
 
         {/* Form Body */}
         {isLoading ? (
-          <div className="flex-1 flex items-center justify-center p-12 text-slate-400">
+          <div className="flex-1 flex items-center justify-center p-12 text-muted-foreground">
             <RefreshCw className="w-6 h-6 animate-spin mr-2 text-brand-400" />
             <span className="text-sm">Loading test suite data...</span>
           </div>
         ) : (
           <form onSubmit={handleSave} className="flex-1 overflow-y-auto p-6 space-y-6">
             {errorMessage && (
-              <div className="flex items-start gap-3 p-3.5 bg-red-950/40 border border-red-800/60 rounded-xl text-red-200 text-sm">
+              <div className="flex items-start gap-3 p-3.5 bg-red-500/10 dark:bg-red-950/40 border border-red-800/60 rounded-xl text-red-800 dark:text-red-200 text-sm">
               <AlertCircle className="w-5 h-5 text-red-400 shrink-0 mt-0.5" />
               <div className="flex-1 font-medium">{errorMessage}</div>
             </div>
@@ -454,8 +454,8 @@ export const TestSuiteEditorModal: React.FC<TestSuiteEditorModalProps> = ({
             <div
               className={`flex items-start gap-3 p-3.5 rounded-xl text-sm border ${
                 validationResult.valid
-                  ? 'bg-emerald-950/40 border-emerald-800/60 text-emerald-200'
-                  : 'bg-amber-950/40 border-amber-800/60 text-amber-200'
+                  ? 'bg-emerald-500/10 dark:bg-emerald-950/40 border-emerald-800/60 text-emerald-800 dark:text-emerald-200'
+                  : 'bg-amber-500/10 dark:bg-amber-950/40 border-amber-800/60 text-amber-900 dark:text-amber-200'
               }`}
             >
               {validationResult.valid ? (
@@ -474,7 +474,7 @@ export const TestSuiteEditorModal: React.FC<TestSuiteEditorModalProps> = ({
                     {validationResult.issues.map((issue, idx) => (
                       <li key={idx} className="flex items-center gap-1.5">
                         <span className="w-1.5 h-1.5 rounded-full bg-amber-400" />
-                        <span className="font-mono text-amber-300">{issue.field}:</span> {issue.message}
+                        <span className="font-mono text-amber-800 dark:text-amber-300">{issue.field}:</span> {issue.message}
                       </li>
                     ))}
                   </ul>
@@ -486,7 +486,7 @@ export const TestSuiteEditorModal: React.FC<TestSuiteEditorModalProps> = ({
           {/* Suite Metadata */}
           <div className="grid grid-cols-1 gap-4">
             <div>
-              <label className="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">
+              <label className="block text-xs font-semibold uppercase tracking-wider text-foreground mb-1.5">
                 Suite Name <span className="text-red-400">*</span>
               </label>
               <input
@@ -495,12 +495,12 @@ export const TestSuiteEditorModal: React.FC<TestSuiteEditorModalProps> = ({
                 onChange={(e) => setName(e.target.value)}
                 placeholder="e.g. Smoke_Regression_Suite"
                 required
-                className="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-700/80 rounded-xl text-slate-100 placeholder-slate-500 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-all"
+                className="w-full px-3.5 py-2.5 bg-surface border border-border rounded-xl text-foreground placeholder:text-muted-foreground text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-all"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">
+              <label className="block text-xs font-semibold uppercase tracking-wider text-foreground mb-1.5">
                 Description
               </label>
               <textarea
@@ -508,12 +508,12 @@ export const TestSuiteEditorModal: React.FC<TestSuiteEditorModalProps> = ({
                 onChange={(e) => setDescription(e.target.value)}
                 placeholder="Brief summary of test cases grouped in this suite..."
                 rows={2}
-                className="w-full px-3.5 py-2 bg-slate-950 border border-slate-700/80 rounded-xl text-slate-100 placeholder-slate-500 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-all"
+                className="w-full px-3.5 py-2 bg-surface border border-border rounded-xl text-foreground placeholder:text-muted-foreground text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-all"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">
+              <label className="block text-xs font-semibold uppercase tracking-wider text-foreground mb-1.5">
                 Tags (comma separated)
               </label>
               <input
@@ -521,14 +521,14 @@ export const TestSuiteEditorModal: React.FC<TestSuiteEditorModalProps> = ({
                 value={tagsInput}
                 onChange={(e) => setTagsInput(e.target.value)}
                 placeholder="e.g. smoke, critical, regression"
-                className="w-full px-3.5 py-2 bg-slate-950 border border-slate-700/80 rounded-xl text-slate-100 placeholder-slate-500 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-all"
+                className="w-full px-3.5 py-2 bg-surface border border-border rounded-xl text-foreground placeholder:text-muted-foreground text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-all"
               />
             </div>
           </div>
 
           {/* Failure Policy Selection */}
           <div className="space-y-2">
-            <label className="block text-xs font-semibold uppercase tracking-wider text-slate-300">
+            <label className="block text-xs font-semibold uppercase tracking-wider text-foreground">
               Failure Policy <span className="text-red-400">*</span>
             </label>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -536,7 +536,7 @@ export const TestSuiteEditorModal: React.FC<TestSuiteEditorModalProps> = ({
                 className={`relative flex items-start gap-3 p-3.5 rounded-xl border cursor-pointer transition-all ${
                   failurePolicy === 'CONTINUE_ON_FAILURE'
                     ? 'bg-brand-950/40 border-brand-500/80 text-brand-200'
-                    : 'bg-slate-950/60 border-slate-800 text-slate-400 hover:border-slate-700'
+                    : 'bg-[var(--surface-card-muted)] border-border text-muted-foreground hover:border-border'
                 }`}
               >
                 <input
@@ -548,11 +548,11 @@ export const TestSuiteEditorModal: React.FC<TestSuiteEditorModalProps> = ({
                   className="mt-1 text-brand-500 focus:ring-brand-500 focus:ring-offset-slate-900"
                 />
                 <div className="space-y-1">
-                  <div className="flex items-center gap-1.5 font-semibold text-sm text-slate-200">
+                  <div className="flex items-center gap-1.5 font-semibold text-sm text-foreground">
                     <ShieldCheck className="w-4 h-4 text-emerald-400" />
                     <span>Continue on Failure</span>
                   </div>
-                  <p className="text-xs text-slate-400 leading-relaxed">
+                  <p className="text-xs text-muted-foreground leading-relaxed">
                     Executes all remaining test cases even if an earlier test case fails. Suite outcome reflects any failures.
                   </p>
                 </div>
@@ -561,8 +561,8 @@ export const TestSuiteEditorModal: React.FC<TestSuiteEditorModalProps> = ({
               <label
                 className={`relative flex items-start gap-3 p-3.5 rounded-xl border cursor-pointer transition-all ${
                   failurePolicy === 'STOP_ON_FAILURE'
-                    ? 'bg-rose-950/40 border-rose-500/80 text-rose-200'
-                    : 'bg-slate-950/60 border-slate-800 text-slate-400 hover:border-slate-700'
+                    ? 'bg-rose-500/10 dark:bg-rose-950/40 border-rose-500/80 text-rose-200'
+                    : 'bg-[var(--surface-card-muted)] border-border text-muted-foreground hover:border-border'
                 }`}
               >
                 <input
@@ -574,11 +574,11 @@ export const TestSuiteEditorModal: React.FC<TestSuiteEditorModalProps> = ({
                   className="mt-1 text-rose-500 focus:ring-rose-500 focus:ring-offset-slate-900"
                 />
                 <div className="space-y-1">
-                  <div className="flex items-center gap-1.5 font-semibold text-sm text-slate-200">
+                  <div className="flex items-center gap-1.5 font-semibold text-sm text-foreground">
                     <ShieldAlert className="w-4 h-4 text-rose-400" />
                     <span>Stop on Failure</span>
                   </div>
-                  <p className="text-xs text-slate-400 leading-relaxed">
+                  <p className="text-xs text-muted-foreground leading-relaxed">
                     Immediately aborts subsequent test cases if any test case fails, marking remaining cases as NOT_RUN.
                   </p>
                 </div>
@@ -588,7 +588,7 @@ export const TestSuiteEditorModal: React.FC<TestSuiteEditorModalProps> = ({
 
           {/* Browser Execution Mode Selection */}
           <div className="space-y-2">
-            <label className="block text-xs font-semibold uppercase tracking-wider text-slate-300">
+            <label className="block text-xs font-semibold uppercase tracking-wider text-foreground">
               Browser Execution Mode <span className="text-red-400">*</span>
             </label>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -596,7 +596,7 @@ export const TestSuiteEditorModal: React.FC<TestSuiteEditorModalProps> = ({
                 className={`relative flex items-start gap-3 p-3.5 rounded-xl border cursor-pointer transition-all ${
                   browserMode === 'ISOLATED'
                     ? 'bg-brand-950/40 border-brand-500/80 text-brand-200'
-                    : 'bg-slate-950/60 border-slate-800 text-slate-400 hover:border-slate-700'
+                    : 'bg-[var(--surface-card-muted)] border-border text-muted-foreground hover:border-border'
                 }`}
               >
                 <input
@@ -608,11 +608,11 @@ export const TestSuiteEditorModal: React.FC<TestSuiteEditorModalProps> = ({
                   className="mt-1 text-brand-500 focus:ring-brand-500 focus:ring-offset-slate-900"
                 />
                 <div className="space-y-1">
-                  <div className="flex items-center gap-1.5 font-semibold text-sm text-slate-200">
+                  <div className="flex items-center gap-1.5 font-semibold text-sm text-foreground">
                     <Layers className="w-4 h-4 text-cyan-400" />
                     <span>Isolated Session</span>
                   </div>
-                  <p className="text-xs text-slate-400 leading-relaxed">
+                  <p className="text-xs text-muted-foreground leading-relaxed">
                     Each test case runs in its own clean browser session. Default for complete test independence.
                   </p>
                 </div>
@@ -622,7 +622,7 @@ export const TestSuiteEditorModal: React.FC<TestSuiteEditorModalProps> = ({
                 className={`relative flex items-start gap-3 p-3.5 rounded-xl border cursor-pointer transition-all ${
                   browserMode === 'SHARED_SESSION'
                     ? 'bg-brand-950/40 border-brand-500/80 text-brand-200'
-                    : 'bg-slate-950/60 border-slate-800 text-slate-400 hover:border-slate-700'
+                    : 'bg-[var(--surface-card-muted)] border-border text-muted-foreground hover:border-border'
                 }`}
               >
                 <input
@@ -634,11 +634,11 @@ export const TestSuiteEditorModal: React.FC<TestSuiteEditorModalProps> = ({
                   className="mt-1 text-brand-500 focus:ring-brand-500 focus:ring-offset-slate-900"
                 />
                 <div className="space-y-1">
-                  <div className="flex items-center gap-1.5 font-semibold text-sm text-slate-200">
+                  <div className="flex items-center gap-1.5 font-semibold text-sm text-foreground">
                     <Globe className="w-4 h-4 text-emerald-400" />
                     <span>Shared Session</span>
                   </div>
-                  <p className="text-xs text-slate-400 leading-relaxed">
+                  <p className="text-xs text-muted-foreground leading-relaxed">
                     Test cases share a single browser session, preserving login state, cookies, storage, and current page.
                   </p>
                 </div>
@@ -648,15 +648,15 @@ export const TestSuiteEditorModal: React.FC<TestSuiteEditorModalProps> = ({
 
           {/* Default Browser Engine Selection */}
           <div className="space-y-2">
-            <label className="block text-xs font-semibold uppercase tracking-wider text-slate-300">
+            <label className="block text-xs font-semibold uppercase tracking-wider text-foreground">
               Default Browser Engine <span className="text-red-400">*</span>
             </label>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <label
                 className={`relative flex items-start gap-3 p-3 rounded-xl border cursor-pointer transition-all ${
                   browser === 'CHROMIUM'
-                    ? 'bg-sky-950/40 border-sky-500/80 text-sky-200'
-                    : 'bg-slate-950/60 border-slate-800 text-slate-400 hover:border-slate-700'
+                    ? 'bg-sky-500/10 dark:bg-sky-950/40 border-sky-500/80 text-sky-800 dark:text-sky-200'
+                    : 'bg-[var(--surface-card-muted)] border-border text-muted-foreground hover:border-border'
                 }`}
               >
                 <input
@@ -668,8 +668,8 @@ export const TestSuiteEditorModal: React.FC<TestSuiteEditorModalProps> = ({
                   className="mt-1 text-sky-500 focus:ring-sky-500 focus:ring-offset-slate-900"
                 />
                 <div className="space-y-0.5">
-                  <div className="font-semibold text-sm text-slate-200">Chromium</div>
-                  <p className="text-[11px] text-slate-400 leading-snug">
+                  <div className="font-semibold text-sm text-foreground">Chromium</div>
+                  <p className="text-[11px] text-muted-foreground leading-snug">
                     Chrome &amp; Chromium engine (Default)
                   </p>
                 </div>
@@ -678,8 +678,8 @@ export const TestSuiteEditorModal: React.FC<TestSuiteEditorModalProps> = ({
               <label
                 className={`relative flex items-start gap-3 p-3 rounded-xl border cursor-pointer transition-all ${
                   browser === 'FIREFOX'
-                    ? 'bg-sky-950/40 border-sky-500/80 text-sky-200'
-                    : 'bg-slate-950/60 border-slate-800 text-slate-400 hover:border-slate-700'
+                    ? 'bg-sky-500/10 dark:bg-sky-950/40 border-sky-500/80 text-sky-800 dark:text-sky-200'
+                    : 'bg-[var(--surface-card-muted)] border-border text-muted-foreground hover:border-border'
                 }`}
               >
                 <input
@@ -691,8 +691,8 @@ export const TestSuiteEditorModal: React.FC<TestSuiteEditorModalProps> = ({
                   className="mt-1 text-sky-500 focus:ring-sky-500 focus:ring-offset-slate-900"
                 />
                 <div className="space-y-0.5">
-                  <div className="font-semibold text-sm text-slate-200">Firefox</div>
-                  <p className="text-[11px] text-slate-400 leading-snug">
+                  <div className="font-semibold text-sm text-foreground">Firefox</div>
+                  <p className="text-[11px] text-muted-foreground leading-snug">
                     Mozilla Firefox Gecko engine
                   </p>
                 </div>
@@ -701,8 +701,8 @@ export const TestSuiteEditorModal: React.FC<TestSuiteEditorModalProps> = ({
               <label
                 className={`relative flex items-start gap-3 p-3 rounded-xl border cursor-pointer transition-all ${
                   browser === 'WEBKIT'
-                    ? 'bg-sky-950/40 border-sky-500/80 text-sky-200'
-                    : 'bg-slate-950/60 border-slate-800 text-slate-400 hover:border-slate-700'
+                    ? 'bg-sky-500/10 dark:bg-sky-950/40 border-sky-500/80 text-sky-800 dark:text-sky-200'
+                    : 'bg-[var(--surface-card-muted)] border-border text-muted-foreground hover:border-border'
                 }`}
               >
                 <input
@@ -714,8 +714,8 @@ export const TestSuiteEditorModal: React.FC<TestSuiteEditorModalProps> = ({
                   className="mt-1 text-sky-500 focus:ring-sky-500 focus:ring-offset-slate-900"
                 />
                 <div className="space-y-0.5">
-                  <div className="font-semibold text-sm text-slate-200">WebKit</div>
-                  <p className="text-[11px] text-slate-400 leading-snug">
+                  <div className="font-semibold text-sm text-foreground">WebKit</div>
+                  <p className="text-[11px] text-muted-foreground leading-snug">
                     Apple Safari WebKit engine
                   </p>
                 </div>
@@ -726,27 +726,27 @@ export const TestSuiteEditorModal: React.FC<TestSuiteEditorModalProps> = ({
           {/* Parallel Execution Workers Selection */}
           <div className="space-y-2">
             <div className="flex items-center justify-between">
-              <label className="block text-xs font-semibold uppercase tracking-wider text-slate-300">
+              <label className="block text-xs font-semibold uppercase tracking-wider text-foreground">
                 Parallel Execution Workers
               </label>
               <span className={`text-xs font-mono font-semibold px-2 py-0.5 rounded-full border ${
                 parallelWorkers > 1
-                  ? 'bg-purple-950/70 text-purple-300 border-purple-800'
-                  : 'bg-slate-800 text-slate-300 border-slate-700'
+                  ? 'bg-purple-500/10 dark:bg-purple-950/70 text-purple-700 dark:text-purple-300 border-purple-800'
+                  : 'bg-surface-raised text-foreground border-border'
               }`}>
                 {parallelWorkers > 1 ? `Parallel (${parallelWorkers} workers)` : 'Sequential (1 worker)'}
               </span>
             </div>
 
             {browserMode === 'SHARED_SESSION' ? (
-              <div className="flex items-start gap-2.5 p-3 rounded-xl bg-amber-950/30 border border-amber-800/60 text-amber-300 text-xs">
+              <div className="flex items-start gap-2.5 p-3 rounded-xl bg-amber-500/10 dark:bg-amber-950/30 border border-amber-800/60 text-amber-800 dark:text-amber-300 text-xs">
                 <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 text-amber-400" />
                 <div>
                   <span className="font-semibold">Shared Session Incompatibility:</span> Parallel execution is only supported in Isolated Session mode. Shared session requires sequential execution (1 worker) to prevent cross-test browser race conditions.
                 </div>
               </div>
             ) : (
-              <div className="p-3.5 bg-slate-950/60 border border-slate-800 rounded-xl space-y-3">
+              <div className="p-3.5 bg-[var(--surface-card-muted)] border border-border rounded-xl space-y-3">
                 <div className="flex items-start gap-3">
                   <Users className="w-4 h-4 text-purple-400 shrink-0 mt-0.5" />
                   <div className="flex-1 space-y-1.5">
@@ -757,7 +757,7 @@ export const TestSuiteEditorModal: React.FC<TestSuiteEditorModalProps> = ({
                       step="1"
                       value={parallelWorkers}
                       onChange={(e) => setParallelWorkers(parseInt(e.target.value, 10))}
-                      className="w-full accent-purple-500 cursor-pointer h-2 bg-slate-800 rounded-lg block"
+                      className="w-full accent-purple-500 cursor-pointer h-2 bg-surface-raised rounded-lg block"
                     />
                     <div className="flex justify-between text-[11px] font-mono select-none">
                       {[1, 2, 3, 4, 5, 6, 7, 8].map((num) => (
@@ -765,10 +765,10 @@ export const TestSuiteEditorModal: React.FC<TestSuiteEditorModalProps> = ({
                           key={num}
                           type="button"
                           onClick={() => setParallelWorkers(num)}
-                          className={`w-4 text-center transition-colors cursor-pointer hover:text-purple-300 ${
+                          className={`w-4 text-center transition-colors cursor-pointer hover:text-purple-700 dark:text-purple-300 ${
                             parallelWorkers === num
                               ? 'text-purple-400 font-bold'
-                              : 'text-slate-500'
+                              : 'text-muted-foreground'
                           }`}
                           title={`${num} worker${num > 1 ? 's' : ''}${num === 1 ? ' (Sequential)' : num === 8 ? ' (Max Project)' : ''}`}
                         >
@@ -776,16 +776,16 @@ export const TestSuiteEditorModal: React.FC<TestSuiteEditorModalProps> = ({
                         </button>
                       ))}
                     </div>
-                    <div className="flex justify-between text-[10px] text-slate-500 font-mono select-none">
+                    <div className="flex justify-between text-[10px] text-muted-foreground font-mono select-none">
                       <span>Sequential</span>
                       <span>Max Project</span>
                     </div>
                   </div>
-                  <span className="text-sm font-bold text-white font-mono w-6 text-center shrink-0">
+                  <span className="text-sm font-bold text-foreground font-mono w-6 text-center shrink-0">
                     {parallelWorkers}
                   </span>
                 </div>
-                <p className="text-xs text-slate-400 leading-relaxed">
+                <p className="text-xs text-muted-foreground leading-relaxed">
                   {parallelWorkers === 1
                     ? 'Test cases execute one-by-one in sequential order.'
                     : `Executes up to ${parallelWorkers} test cases concurrently with thread-confined isolated browser sessions (global cap: 16, project cap: 8).`}
@@ -795,13 +795,13 @@ export const TestSuiteEditorModal: React.FC<TestSuiteEditorModalProps> = ({
           </div>
 
           {/* Test Case Membership & Ordering */}
-          <div className="space-y-3 pt-2 border-t border-slate-800">
+          <div className="space-y-3 pt-2 border-t border-border">
             <div className="flex items-center justify-between">
               <div>
-                <h3 className="text-sm font-bold text-slate-200">
+                <h3 className="text-sm font-bold text-foreground">
                   Sequential Test Cases ({testCases.length})
                 </h3>
-                <p className="text-xs text-slate-400">
+                <p className="text-xs text-muted-foreground">
                   Test cases run sequentially from top to bottom. Use arrows to reorder.
                 </p>
               </div>
@@ -813,7 +813,7 @@ export const TestSuiteEditorModal: React.FC<TestSuiteEditorModalProps> = ({
                 value={selectedTcId}
                 onChange={(e) => setSelectedTcId(e.target.value)}
                 disabled={availableTestCases.length === 0}
-                className="flex-1 px-3.5 py-2 bg-slate-950 border border-slate-700/80 rounded-xl text-slate-100 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 transition-all disabled:opacity-50"
+                className="flex-1 px-3.5 py-2 bg-surface border border-border rounded-xl text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 transition-all disabled:opacity-50"
               >
                 {availableTestCases.length === 0 ? (
                   <option value="">No test cases available in project</option>
@@ -829,7 +829,7 @@ export const TestSuiteEditorModal: React.FC<TestSuiteEditorModalProps> = ({
                 type="button"
                 onClick={handleAddTestCase}
                 disabled={!selectedTcId || availableTestCases.length === 0}
-                className="flex items-center gap-1.5 px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 text-sm font-semibold rounded-xl border border-slate-700 transition-colors disabled:opacity-50"
+                className="flex items-center gap-1.5 px-4 py-2 bg-surface-raised hover:bg-surface-raised text-foreground text-sm font-semibold rounded-xl border border-border transition-colors disabled:opacity-50"
               >
                 <Plus className="w-4 h-4" />
                 <span>Add Test Case</span>
@@ -838,7 +838,7 @@ export const TestSuiteEditorModal: React.FC<TestSuiteEditorModalProps> = ({
 
             {/* Test Case Reorder List */}
             {testCases.length === 0 ? (
-              <div className="p-8 text-center rounded-xl border border-dashed border-slate-800 bg-slate-950/40 text-slate-500 text-xs">
+              <div className="p-8 text-center rounded-xl border border-dashed border-border bg-[var(--surface-card-muted)] text-muted-foreground text-xs">
                 No test cases added yet. Select a test case above and click "Add Test Case".
               </div>
             ) : (
@@ -850,8 +850,8 @@ export const TestSuiteEditorModal: React.FC<TestSuiteEditorModalProps> = ({
                   return (
                     <div
                       key={link.id || idx}
-                      className={`p-3 bg-slate-950 border rounded-xl transition-all ${
-                        hasDp ? 'border-purple-900/60 shadow-sm' : 'border-slate-800 hover:border-slate-700'
+                      className={`p-3 bg-surface border rounded-xl transition-all ${
+                        hasDp ? 'border-purple-900/60 shadow-sm' : 'border-border hover:border-border'
                       }`}
                     >
                       <div className="flex items-center justify-between">
@@ -861,22 +861,22 @@ export const TestSuiteEditorModal: React.FC<TestSuiteEditorModalProps> = ({
                           </div>
                           <div className="min-w-0">
                             <div className="flex items-center gap-2 flex-wrap">
-                              <span className="text-sm font-medium text-slate-200 truncate">
+                              <span className="text-sm font-medium text-foreground truncate">
                                 {link.testCaseName || link.testCaseId}
                               </span>
                               {link.exists === false && (
-                                <span className="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-red-950 text-red-400 border border-red-800">
+                                <span className="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-red-500/10 dark:bg-red-950 text-red-400 border border-red-800">
                                   Missing in Repo
                                 </span>
                               )}
                               {hasDp && link.dataProvider?.datasetId && (
-                                <span className="px-1.5 py-0.5 rounded text-[10px] font-mono font-semibold bg-purple-950 text-purple-300 border border-purple-800 flex items-center gap-1">
+                                <span className="px-1.5 py-0.5 rounded text-[10px] font-mono font-semibold bg-purple-500/10 dark:bg-purple-950 text-purple-700 dark:text-purple-300 border border-purple-800 flex items-center gap-1">
                                   <Database className="w-3 h-3 text-purple-400" />
                                   <span>Dataset: {availableDatasets.find((d) => d.id === link.dataProvider?.datasetId)?.name || link.dataProvider.datasetId}</span>
                                 </span>
                               )}
                             </div>
-                            <span className="text-[11px] text-slate-500 font-mono">
+                            <span className="text-[11px] text-muted-foreground font-mono">
                               {link.testCaseId}
                             </span>
                           </div>
@@ -895,8 +895,8 @@ export const TestSuiteEditorModal: React.FC<TestSuiteEditorModalProps> = ({
                             title="Configure Data Provider (Centralized Dataset)"
                             className={`flex items-center gap-1 px-2.5 py-1 text-xs font-semibold rounded-lg border transition-colors ${
                               hasDp
-                                ? 'bg-purple-950/70 text-purple-300 border-purple-800 hover:bg-purple-900/80'
-                                : 'bg-slate-900 text-slate-400 border-slate-700 hover:bg-slate-800 hover:text-slate-200'
+                                ? 'bg-purple-500/10 dark:bg-purple-950/70 text-purple-700 dark:text-purple-300 border-purple-800 hover:bg-purple-500/10 dark:bg-purple-900/80'
+                                : 'bg-[var(--surface-card)] text-muted-foreground border-border hover:bg-surface-raised hover:text-foreground'
                             }`}
                           >
                             <Database className="w-3.5 h-3.5 text-purple-400" />
@@ -911,7 +911,7 @@ export const TestSuiteEditorModal: React.FC<TestSuiteEditorModalProps> = ({
                             onClick={() => handleMoveUp(idx)}
                             disabled={idx === 0}
                             title="Move Up"
-                            className="p-1.5 text-slate-400 hover:text-slate-200 hover:bg-slate-800 rounded-lg disabled:opacity-30 disabled:hover:bg-transparent transition-colors"
+                            className="p-1.5 text-muted-foreground hover:text-foreground hover:bg-surface-raised rounded-lg disabled:opacity-30 disabled:hover:bg-transparent transition-colors"
                           >
                             <ArrowUp className="w-4 h-4" />
                           </button>
@@ -920,7 +920,7 @@ export const TestSuiteEditorModal: React.FC<TestSuiteEditorModalProps> = ({
                             onClick={() => handleMoveDown(idx)}
                             disabled={idx === testCases.length - 1}
                             title="Move Down"
-                            className="p-1.5 text-slate-400 hover:text-slate-200 hover:bg-slate-800 rounded-lg disabled:opacity-30 disabled:hover:bg-transparent transition-colors"
+                            className="p-1.5 text-muted-foreground hover:text-foreground hover:bg-surface-raised rounded-lg disabled:opacity-30 disabled:hover:bg-transparent transition-colors"
                           >
                             <ArrowDown className="w-4 h-4" />
                           </button>
@@ -928,7 +928,7 @@ export const TestSuiteEditorModal: React.FC<TestSuiteEditorModalProps> = ({
                             type="button"
                             onClick={() => handleRemoveTestCase(idx)}
                             title="Remove from suite"
-                            className="p-1.5 text-slate-400 hover:text-red-400 hover:bg-slate-800 rounded-lg transition-colors ml-1"
+                            className="p-1.5 text-muted-foreground hover:text-red-400 hover:bg-surface-raised rounded-lg transition-colors ml-1"
                           >
                             <Trash2 className="w-4 h-4" />
                           </button>
@@ -937,7 +937,7 @@ export const TestSuiteEditorModal: React.FC<TestSuiteEditorModalProps> = ({
 
                       {/* Data Provider Configuration Panel */}
                       {hasDp && isExpanded && (
-                        <div className="mt-3 pt-3 border-t border-purple-950/80 space-y-3.5 bg-slate-900/60 p-4 rounded-xl border border-slate-800/80">
+                        <div className="mt-3 pt-3 border-t border-purple-950/80 space-y-3.5 bg-[var(--surface-card-muted)] p-4 rounded-xl border border-border">
                           <div className="flex items-center justify-between">
                             <div className="flex items-center gap-2">
                               <Database className="w-4 h-4 text-purple-400" />
@@ -948,18 +948,18 @@ export const TestSuiteEditorModal: React.FC<TestSuiteEditorModalProps> = ({
                             <button
                               type="button"
                               onClick={() => handleToggleDataProvider(idx)}
-                              className="text-xs text-rose-400 hover:text-rose-300 transition-colors"
+                              className="text-xs text-rose-400 hover:text-rose-700 dark:text-rose-300 transition-colors"
                             >
                               Disable Data Provider
                             </button>
                           </div>
 
                           {availableDatasets.length === 0 ? (
-                            <div className="p-3 bg-amber-500/10 border border-amber-500/30 rounded-lg text-amber-200 text-xs flex items-start gap-2.5">
+                            <div className="p-3 bg-amber-500/10 border border-amber-500/30 rounded-lg text-amber-900 dark:text-amber-200 text-xs flex items-start gap-2.5">
                               <AlertCircle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
                               <div>
-                                <p className="font-semibold text-white">No Datasets Found in Project</p>
-                                <p className="text-slate-300 mt-0.5">
+                                <p className="font-semibold text-foreground">No Datasets Found in Project</p>
+                                <p className="text-foreground mt-0.5">
                                   Use the <strong>Data Manager</strong> section in the project sidebar to import or create datasets first.
                                 </p>
                               </div>
@@ -968,13 +968,13 @@ export const TestSuiteEditorModal: React.FC<TestSuiteEditorModalProps> = ({
                             <div className="space-y-3">
                               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                                 <div>
-                                  <label className="block text-[11px] font-semibold text-slate-300 uppercase tracking-wider mb-1">
+                                  <label className="block text-[11px] font-semibold text-foreground uppercase tracking-wider mb-1">
                                     Select Dataset *
                                   </label>
                                   <select
                                     value={link.dataProvider?.datasetId || ''}
                                     onChange={(e) => handleSelectDataset(idx, e.target.value)}
-                                    className="w-full px-3 py-1.5 bg-slate-950 border border-slate-700 rounded-lg text-xs text-white focus:outline-none focus:border-purple-500"
+                                    className="w-full px-3 py-1.5 bg-surface border border-border rounded-lg text-xs text-foreground focus:outline-none focus:border-purple-500"
                                   >
                                     <option value="">-- Choose a Dataset --</option>
                                     {availableDatasets.map((ds) => (
@@ -986,14 +986,14 @@ export const TestSuiteEditorModal: React.FC<TestSuiteEditorModalProps> = ({
                                 </div>
 
                                 <div>
-                                  <label className="block text-[11px] font-semibold text-slate-300 uppercase tracking-wider mb-1">
+                                  <label className="block text-[11px] font-semibold text-foreground uppercase tracking-wider mb-1">
                                     Variable Mapping Profile (Optional)
                                   </label>
                                   <select
                                     value={link.dataProvider?.mappingId || ''}
                                     onChange={(e) => handleSelectMapping(idx, e.target.value)}
                                     disabled={!link.dataProvider?.datasetId}
-                                    className="w-full px-3 py-1.5 bg-slate-950 border border-slate-700 rounded-lg text-xs text-white focus:outline-none focus:border-purple-500 disabled:opacity-50"
+                                    className="w-full px-3 py-1.5 bg-surface border border-border rounded-lg text-xs text-foreground focus:outline-none focus:border-purple-500 disabled:opacity-50"
                                   >
                                     <option value="">Direct Column Match (Default)</option>
                                     {(datasetMappingsMap[link.dataProvider?.datasetId || ''] || []).map((m) => (
@@ -1010,18 +1010,18 @@ export const TestSuiteEditorModal: React.FC<TestSuiteEditorModalProps> = ({
                                 const selDs = availableDatasets.find((d) => d.id === link.dataProvider?.datasetId);
                                 if (!selDs) return null;
                                 return (
-                                  <div className="p-2.5 bg-purple-950/20 border border-purple-800/40 rounded-lg text-xs text-slate-300 flex items-center justify-between flex-wrap gap-2">
+                                  <div className="p-2.5 bg-purple-500/10 dark:bg-purple-950/20 border border-purple-800/40 rounded-lg text-xs text-foreground flex items-center justify-between flex-wrap gap-2">
                                     <div className="flex items-center gap-2">
                                       <FileSpreadsheet className="w-4 h-4 text-purple-400" />
-                                      <span className="font-semibold text-white">{selDs.name}</span>
-                                      <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-purple-500/20 text-purple-300 border border-purple-500/30">
+                                      <span className="font-semibold text-foreground">{selDs.name}</span>
+                                      <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-purple-500/20 text-purple-700 dark:text-purple-300 border border-purple-500/30">
                                         {selDs.format}
                                       </span>
-                                      <span className="text-slate-400">
+                                      <span className="text-muted-foreground">
                                         {selDs.rowCount} rows &bull; {selDs.columns?.length || 0} columns
                                       </span>
                                     </div>
-                                    <div className="text-[11px] text-slate-400 font-mono truncate max-w-xs">
+                                    <div className="text-[11px] text-muted-foreground font-mono truncate max-w-xs">
                                       Columns: {selDs.columns.join(', ')}
                                     </div>
                                   </div>
@@ -1029,16 +1029,16 @@ export const TestSuiteEditorModal: React.FC<TestSuiteEditorModalProps> = ({
                               })()}
 
                               {/* Variable Overrides / Custom Mapping Rules */}
-                              <div className="space-y-2 pt-2 border-t border-slate-800">
+                              <div className="space-y-2 pt-2 border-t border-border">
                                 <div className="flex items-center justify-between">
-                                  <span className="text-[11px] font-semibold text-slate-300">
+                                  <span className="text-[11px] font-semibold text-foreground">
                                     Variable Overrides / Custom Mapping (Optional)
                                   </span>
                                   <button
                                     type="button"
                                     onClick={() => handleAddOverride(idx)}
                                     disabled={!link.dataProvider?.datasetId}
-                                    className="text-[11px] text-purple-400 hover:text-purple-300 flex items-center gap-1 disabled:opacity-50"
+                                    className="text-[11px] text-purple-400 hover:text-purple-700 dark:text-purple-300 flex items-center gap-1 disabled:opacity-50"
                                   >
                                     <Plus className="w-3 h-3" />
                                     <span>Add Variable Override</span>
@@ -1054,14 +1054,14 @@ export const TestSuiteEditorModal: React.FC<TestSuiteEditorModalProps> = ({
                                         value={vKey}
                                         onChange={(e) => handleUpdateOverride(idx, vKey, e.target.value, cVal)}
                                         placeholder="Variable (e.g. username)"
-                                        className="flex-1 px-2.5 py-1 bg-slate-950 border border-slate-700 rounded text-xs font-mono text-white focus:outline-none focus:border-purple-500"
+                                        className="flex-1 px-2.5 py-1 bg-surface border border-border rounded text-xs font-mono text-foreground focus:outline-none focus:border-purple-500"
                                       />
-                                      <span className="text-slate-500 text-xs">→</span>
+                                      <span className="text-muted-foreground text-xs">→</span>
                                       {selDs && selDs.columns.length > 0 ? (
                                         <select
                                           value={cVal}
                                           onChange={(e) => handleUpdateOverride(idx, vKey, vKey, e.target.value)}
-                                          className="flex-1 px-2.5 py-1 bg-slate-950 border border-slate-700 rounded text-xs font-mono text-white focus:outline-none focus:border-purple-500"
+                                          className="flex-1 px-2.5 py-1 bg-surface border border-border rounded text-xs font-mono text-foreground focus:outline-none focus:border-purple-500"
                                         >
                                           <option value="">-- Choose Column --</option>
                                           {selDs.columns.map((col) => (
@@ -1076,13 +1076,13 @@ export const TestSuiteEditorModal: React.FC<TestSuiteEditorModalProps> = ({
                                           value={cVal}
                                           onChange={(e) => handleUpdateOverride(idx, vKey, vKey, e.target.value)}
                                           placeholder="Dataset Column (e.g. user_email)"
-                                          className="flex-1 px-2.5 py-1 bg-slate-950 border border-slate-700 rounded text-xs font-mono text-white focus:outline-none focus:border-purple-500"
+                                          className="flex-1 px-2.5 py-1 bg-surface border border-border rounded text-xs font-mono text-foreground focus:outline-none focus:border-purple-500"
                                         />
                                       )}
                                       <button
                                         type="button"
                                         onClick={() => handleRemoveOverride(idx, vKey)}
-                                        className="p-1 text-slate-500 hover:text-red-400 transition-colors"
+                                        className="p-1 text-muted-foreground hover:text-red-400 transition-colors"
                                         title="Remove override"
                                       >
                                         <Trash2 className="w-3.5 h-3.5" />
@@ -1103,12 +1103,12 @@ export const TestSuiteEditorModal: React.FC<TestSuiteEditorModalProps> = ({
           </div>
 
           {/* Footer Actions */}
-          <div className="flex items-center justify-between pt-4 border-t border-slate-800">
+          <div className="flex items-center justify-between pt-4 border-t border-border">
             <button
               type="button"
               onClick={handleValidate}
               disabled={isValidating || testCases.length === 0}
-              className="flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-slate-300 bg-slate-800/80 hover:bg-slate-800 border border-slate-700 rounded-xl transition-colors disabled:opacity-50"
+              className="flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-foreground bg-[var(--surface-card)] hover:bg-surface-raised border border-border rounded-xl transition-colors disabled:opacity-50"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${isValidating ? 'animate-spin' : ''}`} />
               <span>Validate Suite</span>
@@ -1118,7 +1118,7 @@ export const TestSuiteEditorModal: React.FC<TestSuiteEditorModalProps> = ({
               <button
                 type="button"
                 onClick={onClose}
-                className="px-4 py-2 text-sm font-medium text-slate-400 hover:text-slate-200 hover:bg-slate-800 rounded-xl transition-colors"
+                className="px-4 py-2 text-sm font-medium text-muted-foreground hover:text-foreground hover:bg-surface-raised rounded-xl transition-colors"
               >
                 Cancel
               </button>
