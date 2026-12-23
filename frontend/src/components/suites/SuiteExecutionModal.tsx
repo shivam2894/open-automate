@@ -277,7 +277,7 @@ export const SuiteExecutionModal: React.FC<SuiteExecutionModalProps> = ({
             {/* Metadata Ribbon: Harmonious, Uniform Enterprise Chips */}
             <div className="flex items-center gap-2 flex-wrap mt-3 pt-3 border-t border-border text-xs">
               {/* Execution ID */}
-              <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-black/60 border border-border text-foreground font-mono text-[11px] shadow-sm">
+              <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[var(--surface-card-muted)] border border-border text-foreground font-mono text-[11px] shadow-sm">
                 <span className="text-foreground select-all">ID: {executionId}</span>
               </div>
 
@@ -304,7 +304,7 @@ export const SuiteExecutionModal: React.FC<SuiteExecutionModalProps> = ({
 
               {/* Browser Mode / Session Isolation */}
               {execution?.browserMode && (
-                <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-black/60 border border-border text-foreground text-xs font-medium shadow-sm">
+                <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[var(--surface-card-muted)] border border-border text-foreground text-xs font-medium shadow-sm">
                   {execution.browserMode === 'SHARED_SESSION' ? (
                     <>
                       <Globe className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
@@ -320,7 +320,7 @@ export const SuiteExecutionModal: React.FC<SuiteExecutionModalProps> = ({
               )}
 
               {/* Concurrency / Parallel Workers */}
-              <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-black/60 border border-border text-foreground text-xs font-medium shadow-sm">
+              <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[var(--surface-card-muted)] border border-border text-foreground text-xs font-medium shadow-sm">
                 <Users className="w-3.5 h-3.5 text-purple-400 shrink-0" />
                 <span>
                   {execution?.parallelWorkers && execution.parallelWorkers > 1

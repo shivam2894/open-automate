@@ -722,14 +722,14 @@ export const ImportProjectModal: React.FC<ImportProjectModalProps> = ({
               <p>
                 An existing directory was found on disk at:
               </p>
-              <div className="p-2.5 bg-black/60 border border-border rounded-xl font-mono text-[11px] text-amber-700 dark:text-amber-300 break-all select-all">
+              <div className="p-2.5 bg-[var(--surface-card-muted)] border border-border rounded-xl font-mono text-[11px] text-amber-700 dark:text-amber-300 break-all select-all">
                 {destinationInspection?.targetPath || `${gitLocation}/${gitName}`}
               </div>
               <p>
                 Proceeding will <strong className="text-red-400 font-semibold">permanently delete all existing files and folders</strong> in this directory from your machine, and clone a fresh copy from Git:
               </p>
               {remoteUrl && (
-                <div className="p-2.5 bg-black/60 border border-border rounded-xl font-mono text-[11px] text-purple-700 dark:text-purple-300 break-all select-all">
+                <div className="p-2.5 bg-[var(--surface-card-muted)] border border-border rounded-xl font-mono text-[11px] text-purple-700 dark:text-purple-300 break-all select-all">
                   {remoteUrl}
                 </div>
               )}

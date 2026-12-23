@@ -539,7 +539,7 @@ sudo security add-trusted-cert -d -r trustRoot -k /Library/Keychains/System.keyc
                     </li>
                   </ol>
 
-                  <div className="p-2.5 rounded-lg bg-black/60 border border-border text-[11px] text-muted-foreground">
+                  <div className="p-2.5 rounded-lg bg-[var(--surface-card-muted)] border border-border text-[11px] text-muted-foreground">
                     <span className="font-semibold text-foreground">Using Command Prompt (CMD) with a downloaded .crt file?</span>{' '}
                     Run: <code className="font-mono text-foreground">certutil -user -addstore -f &quot;Root&quot; egov-oam.crt</code>
                   </div>

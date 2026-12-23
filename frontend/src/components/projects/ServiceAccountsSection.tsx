@@ -598,7 +598,7 @@ export const ServiceAccountsSection: React.FC<ServiceAccountsSectionProps> = ({ 
               </div>
 
               {/* Note: Explanation of Scopes */}
-              <div className="p-3.5 rounded-xl bg-black/60 border border-border text-[11px] text-foreground space-y-2.5">
+              <div className="p-3.5 rounded-xl bg-[var(--surface-card-muted)] border border-border text-[11px] text-foreground space-y-2.5">
                 <div className="flex items-center gap-1.5 font-semibold text-indigo-400">
                   <Info className="w-3.5 h-3.5 shrink-0" />
                   <span>Available Token Scopes &amp; Explanations</span>

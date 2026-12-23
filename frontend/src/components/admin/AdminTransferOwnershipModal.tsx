@@ -227,7 +227,7 @@ export const AdminTransferOwnershipModal: React.FC<AdminTransferOwnershipModalPr
 
           {/* Impact Warning */}
           {selectedMember && (
-            <div className="p-3 rounded-xl bg-black/60 border border-amber-500/30 text-[11px] text-foreground space-y-1.5">
+            <div className="p-3 rounded-xl bg-[var(--surface-card-muted)] border border-amber-500/30 text-[11px] text-foreground space-y-1.5">
               <div className="font-semibold text-amber-400 flex items-center gap-1.5">
                 <ShieldAlert className="w-3.5 h-3.5" />
                 <span>Governance Consequences:</span>

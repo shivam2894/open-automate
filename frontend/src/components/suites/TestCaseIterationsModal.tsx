@@ -231,7 +231,7 @@ export const TestCaseIterationsModal: React.FC<TestCaseIterationsModalProps> = (
         {/* Toolbar: Search, Filters, Page Size */}
         <div className="px-6 py-3 border-b border-border bg-[var(--surface-card-muted)] flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2 flex-wrap">
-            <div className="flex items-center gap-1 bg-black/60 border border-border rounded-lg p-0.5">
+            <div className="flex items-center gap-1 bg-[var(--surface-card-muted)] border border-border rounded-lg p-0.5">
               <button
                 type="button"
                 onClick={() => { setStatusFilter('ALL'); setCurrentPage(1); }}
@@ -298,14 +298,14 @@ export const TestCaseIterationsModal: React.FC<TestCaseIterationsModalProps> = (
                 value={searchTerm}
                 onChange={(e) => { setSearchTerm(e.target.value); setCurrentPage(1); }}
                 placeholder="Search iterations..."
-                className="pl-8 pr-3 py-1 bg-black/60 border border-border rounded-lg text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-brand-500 w-44 sm:w-56"
+                className="pl-8 pr-3 py-1 bg-[var(--surface-card-muted)] border border-border rounded-lg text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-brand-500 w-44 sm:w-56"
               />
             </div>
 
             <select
               value={pageSize}
               onChange={(e) => { setPageSize(Number(e.target.value)); setCurrentPage(1); }}
-              className="px-2 py-1 bg-black/60 border border-border rounded-lg text-xs text-foreground focus:outline-none focus:border-brand-500"
+              className="px-2 py-1 bg-[var(--surface-card-muted)] border border-border rounded-lg text-xs text-foreground focus:outline-none focus:border-brand-500"
               title="Rows per page"
             >
               <option value={10}>10 / page</option>
