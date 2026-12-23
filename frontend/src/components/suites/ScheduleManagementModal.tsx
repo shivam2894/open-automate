@@ -355,21 +355,21 @@ export const ScheduleManagementModal: React.FC<ScheduleManagementModalProps> = (
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fadeIn">
-      <div className="relative w-full max-w-4xl max-h-[90vh] bg-slate-900 border border-slate-800 rounded-2xl shadow-2xl flex flex-col text-slate-100 overflow-hidden">
+      <div className="relative w-full max-w-4xl max-h-[90vh] bg-[var(--surface-card)] border border-border rounded-2xl shadow-2xl flex flex-col text-foreground overflow-hidden">
         {/* Modal Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-800 bg-slate-950/40">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-border bg-[var(--surface-card-muted)]">
           <div className="flex items-center gap-3">
             <div className="p-2.5 rounded-xl bg-purple-500/10 text-purple-400 border border-purple-500/20">
               <Clock className="w-5 h-5" />
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h3 className="text-lg font-bold text-white">Suite Schedules</h3>
-                <span className="text-xs px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 font-mono">
+                <h3 className="text-lg font-bold text-foreground">Suite Schedules</h3>
+                <span className="text-xs px-2 py-0.5 rounded-full bg-surface-raised text-foreground font-mono">
                   {filteredSchedules.length} {filteredSchedules.length === 1 ? 'schedule' : 'schedules'}
                 </span>
               </div>
-              <p className="text-xs text-slate-400 mt-0.5">
+              <p className="text-xs text-muted-foreground mt-0.5">
                 Automated time-triggered suite executions with timezone support and Git revision pinning
               </p>
             </div>
@@ -388,7 +388,7 @@ export const ScheduleManagementModal: React.FC<ScheduleManagementModalProps> = (
             )}
             <button
               onClick={onClose}
-              className="p-1.5 text-slate-400 hover:text-white hover:bg-slate-800 rounded-xl transition-colors"
+              className="p-1.5 text-muted-foreground hover:text-foreground hover:bg-surface-raised rounded-xl transition-colors"
               aria-label="Close"
             >
               <X className="w-5 h-5" />
@@ -398,24 +398,24 @@ export const ScheduleManagementModal: React.FC<ScheduleManagementModalProps> = (
 
         {/* Global Feedback Banners */}
         {errorMessage && (
-          <div className="mx-6 mt-4 p-3 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-300 text-xs flex items-center justify-between">
+          <div className="mx-6 mt-4 p-3 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-700 dark:text-rose-300 text-xs flex items-center justify-between">
             <div className="flex items-center gap-2">
               <AlertCircle className="w-4 h-4 shrink-0" />
               <span>{errorMessage}</span>
             </div>
-            <button onClick={() => setErrorMessage(null)} className="p-1 hover:text-white">
+            <button onClick={() => setErrorMessage(null)} className="p-1 hover:text-foreground">
               <X className="w-3.5 h-3.5" />
             </button>
           </div>
         )}
 
         {successMessage && (
-          <div className="mx-6 mt-4 p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-300 text-xs flex items-center justify-between">
+          <div className="mx-6 mt-4 p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-700 dark:text-emerald-300 text-xs flex items-center justify-between">
             <div className="flex items-center gap-2">
               <CheckCircle2 className="w-4 h-4 shrink-0" />
               <span>{successMessage}</span>
             </div>
-            <button onClick={() => setSuccessMessage(null)} className="p-1 hover:text-white">
+            <button onClick={() => setSuccessMessage(null)} className="p-1 hover:text-foreground">
               <X className="w-3.5 h-3.5" />
             </button>
           </div>
@@ -428,11 +428,11 @@ export const ScheduleManagementModal: React.FC<ScheduleManagementModalProps> = (
               {/* Suite Filter Bar */}
               <div className="flex items-center justify-between gap-4 pb-2">
                 <div className="flex items-center gap-2">
-                  <span className="text-xs text-slate-400 font-medium">Filter by Suite:</span>
+                  <span className="text-xs text-muted-foreground font-medium">Filter by Suite:</span>
                   <select
                     value={selectedSuiteFilter}
                     onChange={(e) => setSelectedSuiteFilter(e.target.value)}
-                    className="bg-slate-800 border border-slate-700 text-slate-200 text-xs rounded-xl px-3 py-1.5 focus:outline-none focus:border-purple-500"
+                    className="bg-surface-raised border border-border text-foreground text-xs rounded-xl px-3 py-1.5 focus:outline-none focus:border-purple-500"
                   >
                     <option value="ALL">All Suites ({schedules.length})</option>
                     {suites.map((s) => (
@@ -446,7 +446,7 @@ export const ScheduleManagementModal: React.FC<ScheduleManagementModalProps> = (
                 <button
                   onClick={loadSchedules}
                   disabled={isLoading}
-                  className="flex items-center gap-1.5 text-xs text-slate-400 hover:text-slate-200 p-1.5 rounded-lg hover:bg-slate-800 transition-colors"
+                  className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground p-1.5 rounded-lg hover:bg-surface-raised transition-colors"
                   title="Refresh schedules"
                 >
                   <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin' : ''}`} />
@@ -456,15 +456,15 @@ export const ScheduleManagementModal: React.FC<ScheduleManagementModalProps> = (
 
               {/* Schedules List or Empty State */}
               {isLoading ? (
-                <div className="py-16 text-center text-slate-400 text-sm flex flex-col items-center justify-center gap-2">
+                <div className="py-16 text-center text-muted-foreground text-sm flex flex-col items-center justify-center gap-2">
                   <RefreshCw className="w-6 h-6 animate-spin text-purple-400" />
                   <span>Loading schedules...</span>
                 </div>
               ) : filteredSchedules.length === 0 ? (
-                <div className="py-16 text-center border-2 border-dashed border-slate-800 rounded-2xl p-8">
-                  <Clock className="w-10 h-10 text-slate-600 mx-auto mb-3" />
-                  <h4 className="text-sm font-semibold text-slate-300">No schedules configured</h4>
-                  <p className="text-xs text-slate-500 mt-1 max-w-sm mx-auto">
+                <div className="py-16 text-center border-2 border-dashed border-border rounded-2xl p-8">
+                  <Clock className="w-10 h-10 text-muted-foreground mx-auto mb-3" />
+                  <h4 className="text-sm font-semibold text-foreground">No schedules configured</h4>
+                  <p className="text-xs text-muted-foreground mt-1 max-w-sm mx-auto">
                     {selectedSuiteFilter !== 'ALL'
                       ? 'No active schedules found for this test suite.'
                       : 'Set up time-based cron triggers to run test suites automatically.'}
@@ -489,71 +489,71 @@ export const ScheduleManagementModal: React.FC<ScheduleManagementModalProps> = (
                         key={schedule.id}
                         className={`p-4 rounded-xl border transition-all ${
                           schedule.enabled
-                            ? 'bg-slate-800/60 border-slate-700/80 hover:border-slate-600'
-                            : 'bg-slate-900/40 border-slate-800/60 opacity-70'
+                            ? 'bg-[var(--surface-card)] border-border hover:border-border'
+                            : 'bg-[var(--surface-card-muted)] border-border opacity-70'
                         }`}
                       >
                         <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
                           {/* Schedule Info */}
                           <div className="space-y-2 flex-1">
                             <div className="flex items-center gap-2 flex-wrap">
-                              <h4 className="text-sm font-bold text-white">{schedule.name}</h4>
+                              <h4 className="text-sm font-bold text-foreground">{schedule.name}</h4>
                               <button
                                 onClick={() => handleToggle(schedule)}
                                 className={`text-xs px-2 py-0.5 rounded-full font-semibold flex items-center gap-1 transition-colors ${
                                   schedule.enabled
                                     ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20'
-                                    : 'bg-slate-700/50 text-slate-400 border border-slate-700'
+                                    : 'bg-surface-raised/50 text-muted-foreground border border-border'
                                 }`}
                                 title="Click to toggle schedule"
                               >
                                 {schedule.enabled ? 'ACTIVE' : 'DISABLED'}
                               </button>
-                              <span className="text-[11px] px-2 py-0.5 rounded bg-purple-950/80 text-purple-300 border border-purple-800/60 font-mono">
+                              <span className="text-[11px] px-2 py-0.5 rounded bg-purple-500/10 dark:bg-purple-950/80 text-purple-700 dark:text-purple-300 border border-purple-800/60 font-mono">
                                 Suite: {suite ? suite.name : schedule.suiteId}
                               </span>
-                              <span className="text-[11px] px-2 py-0.5 rounded bg-slate-800 text-slate-400 font-mono">
+                              <span className="text-[11px] px-2 py-0.5 rounded bg-surface-raised text-muted-foreground font-mono">
                                 {schedule.id}
                               </span>
                             </div>
 
                             {schedule.description && (
-                              <p className="text-xs text-slate-400">{schedule.description}</p>
+                              <p className="text-xs text-muted-foreground">{schedule.description}</p>
                             )}
 
                             {/* Schedule metadata badges */}
-                            <div className="flex flex-wrap items-center gap-2 pt-1 text-[11px] text-slate-300">
-                              <span className="flex items-center gap-1 bg-slate-900 px-2 py-0.5 rounded border border-slate-800 font-mono text-purple-300">
+                            <div className="flex flex-wrap items-center gap-2 pt-1 text-[11px] text-foreground">
+                              <span className="flex items-center gap-1 bg-[var(--surface-card)] px-2 py-0.5 rounded border border-border font-mono text-purple-700 dark:text-purple-300">
                                 <Clock className="w-3 h-3 text-purple-400" />
                                 {schedule.cronExpression}
                               </span>
-                              <span className="flex items-center gap-1 bg-slate-900 px-2 py-0.5 rounded border border-slate-800">
-                                <Globe className="w-3 h-3 text-slate-400" />
+                              <span className="flex items-center gap-1 bg-[var(--surface-card)] px-2 py-0.5 rounded border border-border">
+                                <Globe className="w-3 h-3 text-muted-foreground" />
                                 {schedule.timeZone}
                               </span>
-                              <span className="flex items-center gap-1 bg-slate-900 px-2 py-0.5 rounded border border-slate-800">
+                              <span className="flex items-center gap-1 bg-[var(--surface-card)] px-2 py-0.5 rounded border border-border">
                                 <GitBranch className="w-3 h-3 text-indigo-400" />
                                 {schedule.gitRevision || 'main'}
                               </span>
-                              <span className="bg-slate-900 px-2 py-0.5 rounded border border-slate-800">
+                              <span className="bg-[var(--surface-card)] px-2 py-0.5 rounded border border-border">
                                 Workers: {schedule.parallelWorkers}
                               </span>
-                              <span className="bg-slate-900 px-2 py-0.5 rounded border border-slate-800">
+                              <span className="bg-[var(--surface-card)] px-2 py-0.5 rounded border border-border">
                                 {schedule.headless ? 'Headless' : 'Visible'}
                               </span>
-                              <span className="bg-slate-900 px-2 py-0.5 rounded border border-slate-800">
+                              <span className="bg-[var(--surface-card)] px-2 py-0.5 rounded border border-border">
                                 {schedule.browserMode}
                               </span>
-                              <span className="bg-slate-900 px-2 py-0.5 rounded border border-slate-800 text-[10px] text-slate-400">
+                              <span className="bg-[var(--surface-card)] px-2 py-0.5 rounded border border-border text-[10px] text-muted-foreground">
                                 Misfire: {schedule.misfirePolicy}
                               </span>
                             </div>
 
                             {/* Run Status & Next Run Timestamps */}
-                            <div className="flex flex-wrap items-center gap-4 pt-2 text-xs border-t border-slate-800/80">
+                            <div className="flex flex-wrap items-center gap-4 pt-2 text-xs border-t border-border">
                               <div>
-                                <span className="text-slate-400">Next Run: </span>
-                                <span className="font-semibold text-slate-200">
+                                <span className="text-muted-foreground">Next Run: </span>
+                                <span className="font-semibold text-foreground">
                                   {schedule.nextRunAt
                                     ? new Date(schedule.nextRunAt).toLocaleString()
                                     : 'Not scheduled'}
@@ -562,18 +562,18 @@ export const ScheduleManagementModal: React.FC<ScheduleManagementModalProps> = (
 
                               {schedule.lastRunAt && (
                                 <div className="flex items-center gap-1.5">
-                                  <span className="text-slate-400">Last Run: </span>
-                                  <span className="text-slate-300">
+                                  <span className="text-muted-foreground">Last Run: </span>
+                                  <span className="text-foreground">
                                     {new Date(schedule.lastRunAt).toLocaleString()}
                                   </span>
                                   {schedule.lastRunStatus && (
                                     <span
                                       className={`text-[10px] px-1.5 py-0.2 rounded font-semibold ${
                                         schedule.lastRunStatus === 'PASSED'
-                                          ? 'bg-emerald-950 text-emerald-400 border border-emerald-800'
+                                          ? 'bg-emerald-500/10 dark:bg-emerald-950 text-emerald-400 border border-emerald-800'
                                           : schedule.lastRunStatus === 'FAILED'
-                                          ? 'bg-rose-950 text-rose-400 border border-rose-800'
-                                          : 'bg-amber-950 text-amber-400 border border-amber-800'
+                                          ? 'bg-rose-500/10 dark:bg-rose-950 text-rose-400 border border-rose-800'
+                                          : 'bg-amber-500/10 dark:bg-amber-950 text-amber-400 border border-amber-800'
                                       }`}
                                     >
                                       {schedule.lastRunStatus}
@@ -598,7 +598,7 @@ export const ScheduleManagementModal: React.FC<ScheduleManagementModalProps> = (
 
                             <button
                               onClick={() => handleOpenEdit(schedule)}
-                              className="p-1.5 text-slate-400 hover:text-slate-200 hover:bg-slate-700/60 rounded-xl border border-slate-700 transition-colors"
+                              className="p-1.5 text-muted-foreground hover:text-foreground hover:bg-surface-raised/60 rounded-xl border border-border transition-colors"
                               title="Edit Schedule"
                             >
                               <Edit2 className="w-3.5 h-3.5" />
@@ -606,7 +606,7 @@ export const ScheduleManagementModal: React.FC<ScheduleManagementModalProps> = (
 
                             <button
                               onClick={() => setScheduleToDelete(schedule)}
-                              className="p-1.5 text-slate-400 hover:text-rose-400 hover:bg-slate-700/60 rounded-xl border border-slate-700 transition-colors"
+                              className="p-1.5 text-muted-foreground hover:text-rose-400 hover:bg-surface-raised/60 rounded-xl border border-border transition-colors"
                               title="Delete Schedule"
                             >
                               <Trash2 className="w-3.5 h-3.5" />
@@ -622,15 +622,15 @@ export const ScheduleManagementModal: React.FC<ScheduleManagementModalProps> = (
           ) : (
             /* Create / Edit Form */
             <form onSubmit={handleSubmitForm} className="space-y-5">
-              <div className="flex items-center justify-between pb-3 border-b border-slate-800">
-                <h4 className="text-sm font-bold text-white flex items-center gap-2">
+              <div className="flex items-center justify-between pb-3 border-b border-border">
+                <h4 className="text-sm font-bold text-foreground flex items-center gap-2">
                   <Sliders className="w-4 h-4 text-purple-400" />
                   <span>{viewMode === 'CREATE' ? 'Create New Suite Schedule' : `Edit Schedule: ${editingSchedule?.name}`}</span>
                 </h4>
                 <button
                   type="button"
                   onClick={() => setViewMode('LIST')}
-                  className="text-xs text-slate-400 hover:text-white"
+                  className="text-xs text-muted-foreground hover:text-foreground"
                 >
                   Back to Schedules
                 </button>
@@ -640,14 +640,14 @@ export const ScheduleManagementModal: React.FC<ScheduleManagementModalProps> = (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {/* Suite Selection */}
                 <div>
-                  <label className="block text-xs font-medium text-slate-300 mb-1">
+                  <label className="block text-xs font-medium text-foreground mb-1">
                     Target Suite <span className="text-rose-400">*</span>
                   </label>
                   <select
                     value={formSuiteId}
                     onChange={(e) => setFormSuiteId(e.target.value)}
                     disabled={viewMode === 'EDIT'}
-                    className="w-full bg-slate-800 border border-slate-700 text-slate-200 text-xs rounded-xl px-3 py-2 focus:outline-none focus:border-purple-500 disabled:opacity-50"
+                    className="w-full bg-surface-raised border border-border text-foreground text-xs rounded-xl px-3 py-2 focus:outline-none focus:border-purple-500 disabled:opacity-50"
                   >
                     {suites.map((s) => (
                       <option key={s.id} value={s.id}>
@@ -662,7 +662,7 @@ export const ScheduleManagementModal: React.FC<ScheduleManagementModalProps> = (
 
                 {/* Schedule Name */}
                 <div>
-                  <label className="block text-xs font-medium text-slate-300 mb-1">
+                  <label className="block text-xs font-medium text-foreground mb-1">
                     Schedule Name <span className="text-rose-400">*</span>
                   </label>
                   <input
@@ -670,7 +670,7 @@ export const ScheduleManagementModal: React.FC<ScheduleManagementModalProps> = (
                     value={formName}
                     onChange={(e) => setFormName(e.target.value)}
                     placeholder="e.g. Nightly Regression"
-                    className="w-full bg-slate-800 border border-slate-700 text-slate-200 text-xs rounded-xl px-3 py-2 focus:outline-none focus:border-purple-500"
+                    className="w-full bg-surface-raised border border-border text-foreground text-xs rounded-xl px-3 py-2 focus:outline-none focus:border-purple-500"
                   />
                   {formErrors.name && (
                     <span className="text-[11px] text-rose-400 mt-1 block">{formErrors.name}</span>
@@ -679,19 +679,19 @@ export const ScheduleManagementModal: React.FC<ScheduleManagementModalProps> = (
 
                 {/* Description */}
                 <div className="md:col-span-2">
-                  <label className="block text-xs font-medium text-slate-300 mb-1">Description</label>
+                  <label className="block text-xs font-medium text-foreground mb-1">Description</label>
                   <input
                     type="text"
                     value={formDescription}
                     onChange={(e) => setFormDescription(e.target.value)}
                     placeholder="Optional details about this scheduled run"
-                    className="w-full bg-slate-800 border border-slate-700 text-slate-200 text-xs rounded-xl px-3 py-2 focus:outline-none focus:border-purple-500"
+                    className="w-full bg-surface-raised border border-border text-foreground text-xs rounded-xl px-3 py-2 focus:outline-none focus:border-purple-500"
                   />
                 </div>
 
                 {/* Cron Expression & Presets */}
                 <div className="md:col-span-2 space-y-2">
-                  <label className="block text-xs font-medium text-slate-300">
+                  <label className="block text-xs font-medium text-foreground">
                     Cron Expression (Spring 6-part format: sec min hour day month dow) <span className="text-rose-400">*</span>
                   </label>
 
@@ -704,8 +704,8 @@ export const ScheduleManagementModal: React.FC<ScheduleManagementModalProps> = (
                         onClick={() => setFormCron(preset.expression)}
                         className={`text-[11px] px-2.5 py-1 rounded-lg border transition-colors ${
                           formCron === preset.expression
-                            ? 'bg-purple-950 text-purple-300 border-purple-700 font-semibold'
-                            : 'bg-slate-800/80 text-slate-400 border-slate-700 hover:text-slate-200'
+                            ? 'bg-purple-500/10 dark:bg-purple-950 text-purple-700 dark:text-purple-300 border-purple-700 font-semibold'
+                            : 'bg-[var(--surface-card)] text-muted-foreground border-border hover:text-foreground'
                         }`}
                         title={preset.desc}
                       >
@@ -719,7 +719,7 @@ export const ScheduleManagementModal: React.FC<ScheduleManagementModalProps> = (
                     value={formCron}
                     onChange={(e) => setFormCron(e.target.value)}
                     placeholder="e.g. 0 0 0 * * ?"
-                    className="w-full bg-slate-800 border border-slate-700 font-mono text-purple-300 text-xs rounded-xl px-3 py-2 focus:outline-none focus:border-purple-500"
+                    className="w-full bg-surface-raised border border-border font-mono text-purple-700 dark:text-purple-300 text-xs rounded-xl px-3 py-2 focus:outline-none focus:border-purple-500"
                   />
                   {formErrors.cron && (
                     <span className="text-[11px] text-rose-400 mt-1 block">{formErrors.cron}</span>
@@ -728,11 +728,11 @@ export const ScheduleManagementModal: React.FC<ScheduleManagementModalProps> = (
 
                 {/* TimeZone */}
                 <div>
-                  <label className="block text-xs font-medium text-slate-300 mb-1">Timezone</label>
+                  <label className="block text-xs font-medium text-foreground mb-1">Timezone</label>
                   <select
                     value={formTimeZone}
                     onChange={(e) => setFormTimeZone(e.target.value)}
-                    className="w-full bg-slate-800 border border-slate-700 text-slate-200 text-xs rounded-xl px-3 py-2 focus:outline-none focus:border-purple-500"
+                    className="w-full bg-surface-raised border border-border text-foreground text-xs rounded-xl px-3 py-2 focus:outline-none focus:border-purple-500"
                   >
                     {COMMON_TIMEZONES.map((tz) => (
                       <option key={tz} value={tz}>
@@ -748,7 +748,7 @@ export const ScheduleManagementModal: React.FC<ScheduleManagementModalProps> = (
                       value={formCustomTimeZone}
                       onChange={(e) => setFormCustomTimeZone(e.target.value)}
                       placeholder="e.g. Europe/Stockholm"
-                      className="mt-2 w-full bg-slate-800 border border-slate-700 text-slate-200 text-xs rounded-xl px-3 py-2 focus:outline-none focus:border-purple-500"
+                      className="mt-2 w-full bg-surface-raised border border-border text-foreground text-xs rounded-xl px-3 py-2 focus:outline-none focus:border-purple-500"
                     />
                   )}
                   {formErrors.timeZone && (
@@ -758,7 +758,7 @@ export const ScheduleManagementModal: React.FC<ScheduleManagementModalProps> = (
 
                 {/* Git Revision Pinning */}
                 <div>
-                  <label className="block text-xs font-medium text-slate-300 mb-1">
+                  <label className="block text-xs font-medium text-foreground mb-1">
                     Git Revision (Branch, Tag, or Commit SHA)
                   </label>
                   <input
@@ -766,14 +766,14 @@ export const ScheduleManagementModal: React.FC<ScheduleManagementModalProps> = (
                     value={formGitRevision}
                     onChange={(e) => setFormGitRevision(e.target.value)}
                     placeholder="main, release-1.0, or commit SHA"
-                    className="w-full bg-slate-800 border border-slate-700 text-slate-200 text-xs rounded-xl px-3 py-2 focus:outline-none focus:border-purple-500"
+                    className="w-full bg-surface-raised border border-border text-foreground text-xs rounded-xl px-3 py-2 focus:outline-none focus:border-purple-500"
                   />
                 </div>
 
                 {/* Parallel Workers */}
                 <div>
-                  <label className="block text-xs font-medium text-slate-300 mb-1">
-                    Parallel Workers: <span className="font-bold text-white">{formParallelWorkers}</span>
+                  <label className="block text-xs font-medium text-foreground mb-1">
+                    Parallel Workers: <span className="font-bold text-foreground">{formParallelWorkers}</span>
                   </label>
                   <input
                     type="range"
@@ -790,10 +790,10 @@ export const ScheduleManagementModal: React.FC<ScheduleManagementModalProps> = (
                         key={num}
                         type="button"
                         onClick={() => setFormParallelWorkers(num)}
-                        className={`w-4 text-center transition-colors cursor-pointer hover:text-purple-300 ${
+                        className={`w-4 text-center transition-colors cursor-pointer hover:text-purple-700 dark:text-purple-300 ${
                           formParallelWorkers === num
                             ? 'text-purple-400 font-bold'
-                            : 'text-slate-500'
+                            : 'text-muted-foreground'
                         }`}
                         title={`${num} worker${num > 1 ? 's' : ''}${num === 1 ? ' (Sequential)' : num === 8 ? ' (Max)' : ''}`}
                       >
@@ -801,7 +801,7 @@ export const ScheduleManagementModal: React.FC<ScheduleManagementModalProps> = (
                       </button>
                     ))}
                   </div>
-                  <div className="flex justify-between text-[9px] text-slate-500 font-mono select-none">
+                  <div className="flex justify-between text-[9px] text-muted-foreground font-mono select-none">
                     <span>Sequential</span>
                     <span>Max</span>
                   </div>
@@ -812,11 +812,11 @@ export const ScheduleManagementModal: React.FC<ScheduleManagementModalProps> = (
 
                 {/* Browser Mode */}
                 <div>
-                  <label className="block text-xs font-medium text-slate-300 mb-1">Browser Mode</label>
+                  <label className="block text-xs font-medium text-foreground mb-1">Browser Mode</label>
                   <select
                     value={formBrowserMode}
                     onChange={(e) => setFormBrowserMode(e.target.value as SuiteBrowserMode)}
-                    className="w-full bg-slate-800 border border-slate-700 text-slate-200 text-xs rounded-xl px-3 py-2 focus:outline-none focus:border-purple-500"
+                    className="w-full bg-surface-raised border border-border text-foreground text-xs rounded-xl px-3 py-2 focus:outline-none focus:border-purple-500"
                   >
                     <option value="ISOLATED">ISOLATED (Fresh browser per test)</option>
                     <option value="SHARED_SESSION">SHARED_SESSION (Single browser session)</option>
@@ -825,11 +825,11 @@ export const ScheduleManagementModal: React.FC<ScheduleManagementModalProps> = (
 
                 {/* Failure Policy */}
                 <div>
-                  <label className="block text-xs font-medium text-slate-300 mb-1">Failure Policy</label>
+                  <label className="block text-xs font-medium text-foreground mb-1">Failure Policy</label>
                   <select
                     value={formFailurePolicy}
                     onChange={(e) => setFormFailurePolicy(e.target.value as FailurePolicy)}
-                    className="w-full bg-slate-800 border border-slate-700 text-slate-200 text-xs rounded-xl px-3 py-2 focus:outline-none focus:border-purple-500"
+                    className="w-full bg-surface-raised border border-border text-foreground text-xs rounded-xl px-3 py-2 focus:outline-none focus:border-purple-500"
                   >
                     <option value="CONTINUE_ON_FAILURE">CONTINUE_ON_FAILURE</option>
                     <option value="STOP_ON_FAILURE">STOP_ON_FAILURE</option>
@@ -838,11 +838,11 @@ export const ScheduleManagementModal: React.FC<ScheduleManagementModalProps> = (
 
                 {/* Misfire Policy */}
                 <div>
-                  <label className="block text-xs font-medium text-slate-300 mb-1">Misfire Policy</label>
+                  <label className="block text-xs font-medium text-foreground mb-1">Misfire Policy</label>
                   <select
                     value={formMisfirePolicy}
                     onChange={(e) => setFormMisfirePolicy(e.target.value as MisfirePolicy)}
-                    className="w-full bg-slate-800 border border-slate-700 text-slate-200 text-xs rounded-xl px-3 py-2 focus:outline-none focus:border-purple-500"
+                    className="w-full bg-surface-raised border border-border text-foreground text-xs rounded-xl px-3 py-2 focus:outline-none focus:border-purple-500"
                   >
                     <option value="FIRE_ONCE_ON_RESTART">FIRE_ONCE_ON_RESTART (Execute once on reboot)</option>
                     <option value="IGNORE">IGNORE (Skip missed occurrences)</option>
@@ -852,22 +852,22 @@ export const ScheduleManagementModal: React.FC<ScheduleManagementModalProps> = (
 
                 {/* Checkboxes: Headless & Enabled */}
                 <div className="md:col-span-2 flex flex-wrap gap-6 pt-2">
-                  <label className="flex items-center gap-2 text-xs text-slate-300 cursor-pointer">
+                  <label className="flex items-center gap-2 text-xs text-foreground cursor-pointer">
                     <input
                       type="checkbox"
                       checked={formHeadless}
                       onChange={(e) => setFormHeadless(e.target.checked)}
-                      className="rounded bg-slate-800 border-slate-700 text-purple-600 focus:ring-purple-500"
+                      className="rounded bg-surface-raised border-border text-purple-600 focus:ring-purple-500"
                     />
                     <span>Run Headless (Recommended for scheduled runs)</span>
                   </label>
 
-                  <label className="flex items-center gap-2 text-xs text-slate-300 cursor-pointer">
+                  <label className="flex items-center gap-2 text-xs text-foreground cursor-pointer">
                     <input
                       type="checkbox"
                       checked={formEnabled}
                       onChange={(e) => setFormEnabled(e.target.checked)}
-                      className="rounded bg-slate-800 border-slate-700 text-purple-600 focus:ring-purple-500"
+                      className="rounded bg-surface-raised border-border text-purple-600 focus:ring-purple-500"
                     />
                     <span>Schedule Enabled</span>
                   </label>
@@ -875,12 +875,12 @@ export const ScheduleManagementModal: React.FC<ScheduleManagementModalProps> = (
               </div>
 
               {/* Form Actions */}
-              <div className="flex items-center justify-end gap-3 pt-4 border-t border-slate-800">
+              <div className="flex items-center justify-end gap-3 pt-4 border-t border-border">
                 <button
                   type="button"
                   onClick={() => setViewMode('LIST')}
                   disabled={formSubmitting}
-                  className="px-4 py-2 text-xs font-medium text-slate-300 hover:text-white hover:bg-slate-800 rounded-xl transition-colors"
+                  className="px-4 py-2 text-xs font-medium text-foreground hover:text-foreground hover:bg-surface-raised rounded-xl transition-colors"
                 >
                   Cancel
                 </button>

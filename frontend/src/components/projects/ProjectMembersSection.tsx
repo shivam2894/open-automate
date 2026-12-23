@@ -190,7 +190,7 @@ export const ProjectMembersSection: React.FC<ProjectMembersSectionProps> = ({ pr
         );
       case 'MAINTAINER':
         return (
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-blue-500/15 text-blue-300 border border-blue-500/30">
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-blue-500/15 text-blue-700 dark:text-blue-300 border border-blue-500/30">
             <Wrench className="w-3.5 h-3.5" />
             <span>Maintainer</span>
           </span>
@@ -348,7 +348,7 @@ export const ProjectMembersSection: React.FC<ProjectMembersSectionProps> = ({ pr
                                 {member.fullName || 'User'}
                               </span>
                               {isSelf && (
-                                <span className="text-[10px] uppercase font-bold tracking-wider px-1.5 py-0.5 rounded bg-brand-500/20 text-brand-300 border border-brand-500/30">
+                                <span className="text-[10px] uppercase font-bold tracking-wider px-1.5 py-0.5 rounded bg-brand-500/20 text-brand-700 dark:text-brand-300 border border-brand-500/30">
                                   You
                                 </span>
                               )}
@@ -397,7 +397,7 @@ export const ProjectMembersSection: React.FC<ProjectMembersSectionProps> = ({ pr
                                     setRemoveError(null);
                                     setMemberToRemove(member);
                                   }}
-                                  className="p-1.5 rounded-lg text-red-400 hover:text-red-200 hover:bg-red-500/10 transition-colors"
+                                  className="p-1.5 rounded-lg text-red-400 hover:text-red-800 dark:text-red-200 hover:bg-red-500/10 transition-colors"
                                   title="Remove member"
                                   aria-label={`Remove ${member.email}`}
                                 >
@@ -444,7 +444,7 @@ export const ProjectMembersSection: React.FC<ProjectMembersSectionProps> = ({ pr
 
             <form onSubmit={handleAddMember} className="mt-4 space-y-4">
               {addError && (
-                <div className="p-3 rounded-xl bg-red-500/10 border border-red-500/30 text-red-300 text-xs flex items-center gap-2">
+                <div className="p-3 rounded-xl bg-red-500/10 border border-red-500/30 text-red-700 dark:text-red-300 text-xs flex items-center gap-2">
                   <AlertCircle className="w-4 h-4 flex-shrink-0" />
                   <span>{addError}</span>
                 </div>
@@ -523,7 +523,7 @@ export const ProjectMembersSection: React.FC<ProjectMembersSectionProps> = ({ pr
 
             <form onSubmit={handleUpdateRole} className="mt-4 space-y-4">
               {roleChangeError && (
-                <div className="p-3 rounded-xl bg-red-500/10 border border-red-500/30 text-red-300 text-xs flex items-center gap-2">
+                <div className="p-3 rounded-xl bg-red-500/10 border border-red-500/30 text-red-700 dark:text-red-300 text-xs flex items-center gap-2">
                   <AlertCircle className="w-4 h-4 flex-shrink-0" />
                   <span>{roleChangeError}</span>
                 </div>
@@ -583,7 +583,7 @@ export const ProjectMembersSection: React.FC<ProjectMembersSectionProps> = ({ pr
 
             <div className="mt-4 space-y-3">
               {removeError && (
-                <div className="p-3 rounded-xl bg-red-500/10 border border-red-500/30 text-red-300 text-xs flex items-center gap-2">
+                <div className="p-3 rounded-xl bg-red-500/10 border border-red-500/30 text-red-700 dark:text-red-300 text-xs flex items-center gap-2">
                   <AlertCircle className="w-4 h-4 flex-shrink-0" />
                   <span>{removeError}</span>
                 </div>
@@ -641,7 +641,7 @@ export const ProjectMembersSection: React.FC<ProjectMembersSectionProps> = ({ pr
 
             <form onSubmit={handleTransferOwnership} className="mt-4 space-y-4">
               {transferError && (
-                <div className="p-3 rounded-xl bg-red-500/10 border border-red-500/30 text-red-300 text-xs flex items-center gap-2">
+                <div className="p-3 rounded-xl bg-red-500/10 border border-red-500/30 text-red-700 dark:text-red-300 text-xs flex items-center gap-2">
                   <AlertCircle className="w-4 h-4 flex-shrink-0" />
                   <span>{transferError}</span>
                 </div>

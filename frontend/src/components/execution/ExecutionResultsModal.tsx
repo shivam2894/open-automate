@@ -800,7 +800,7 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
                 {execution && (
                   <span
                     className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold ${isRunning
-                      ? 'bg-blue-500/20 text-blue-300 border border-blue-500/30 animate-pulse'
+                      ? 'bg-blue-500/20 text-blue-700 dark:text-blue-300 border border-blue-500/30 animate-pulse'
                       : isQueued
                         ? 'bg-amber-500/20 text-amber-700 dark:text-amber-300 border border-amber-500/30'
                         : isCancelPending
@@ -884,7 +884,7 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
 
           {/* Buffer Overflow Revalidation Notice */}
           {bufferOverflow && (
-            <div className="p-3 rounded-xl bg-blue-950/40 border border-blue-800/50 text-blue-200 text-xs flex items-center gap-2">
+            <div className="p-3 rounded-xl bg-blue-500/10 dark:bg-blue-950/40 border border-blue-800/50 text-blue-800 dark:text-blue-200 text-xs flex items-center gap-2">
               <Layers className="w-4 h-4 text-blue-400 shrink-0" />
               <span>Arrival buffer overflow detected (&gt;= 500 events). Steps authoritatively resynchronized from PostgreSQL.</span>
             </div>
@@ -938,7 +938,7 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
                   <button
                     type="button"
                     onClick={() => setIsViewingDataset(true)}
-                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold text-purple-700 dark:text-purple-300 bg-purple-500/15 dark:bg-purple-900/60 hover:bg-purple-900 border border-purple-700 hover:border-purple-500 transition-colors shadow-sm"
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold text-purple-700 dark:text-purple-300 bg-purple-500/15 dark:bg-purple-900/60 hover:bg-purple-500/10 dark:bg-purple-900 border border-purple-700 hover:border-purple-500 transition-colors shadow-sm"
                     title="View iteration dataset variables"
                   >
                     <Database className="w-3.5 h-3.5 text-purple-400" />
@@ -950,7 +950,7 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
                     type="button"
                     onClick={handleViewIterations}
                     disabled={isLoadingIterations}
-                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold text-purple-700 dark:text-purple-300 bg-purple-500/15 dark:bg-purple-900/60 hover:bg-purple-900 border border-purple-700 hover:border-purple-500 transition-colors shadow-sm disabled:opacity-50"
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold text-purple-700 dark:text-purple-300 bg-purple-500/15 dark:bg-purple-900/60 hover:bg-purple-500/10 dark:bg-purple-900 border border-purple-700 hover:border-purple-500 transition-colors shadow-sm disabled:opacity-50"
                     title="View all iterations of this execution"
                   >
                     <Layers className={`w-3.5 h-3.5 text-purple-400 ${isLoadingIterations ? 'animate-spin' : ''}`} />
@@ -961,7 +961,7 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
                   <button
                     type="button"
                     onClick={() => setOverrideExecutionId(execution.parentExecutionId!)}
-                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold text-foreground/85 bg-surface-raised hover:bg-surface-raised border border-border hover:border-slate-500 transition-colors shadow-sm"
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold text-foreground/85 bg-surface-raised hover:bg-surface-raised border border-border hover:border-border/80 transition-colors shadow-sm"
                     title="Return to parent execution overview"
                   >
                     <span>&larr; Back to Parent</span>
@@ -1170,7 +1170,7 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
                   <span className="px-2 py-0.5 rounded bg-sky-500/10 dark:bg-sky-950/60 text-sky-700 dark:text-sky-300 border border-sky-700/50 font-mono text-[11px]">
                     Engine: {execution.browser || 'CHROMIUM'}
                   </span>
-                  <span className="px-2 py-0.5 rounded bg-blue-950/70 text-blue-300 border border-blue-700/50 font-mono text-[11px]">
+                  <span className="px-2 py-0.5 rounded bg-blue-500/10 dark:bg-blue-950/70 text-blue-700 dark:text-blue-300 border border-blue-700/50 font-mono text-[11px]">
                     Target: {execution.executionTarget === 'PERSONAL_AGENT'
                       ? (execution.targetAgentName ? `My Local PC — ${execution.targetAgentName}` : 'My Local PC')
                       : execution.executionTarget === 'DISTRIBUTED_GRID' || (!execution.executionTarget && execution.distributed)
@@ -1849,7 +1849,7 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
                               <span
                                 className={`px-1.5 py-0.2 rounded font-semibold text-[9px] uppercase ${isFailPhase
                                   ? 'bg-rose-500/20 text-rose-700 dark:text-rose-300 border border-rose-500/30'
-                                  : 'bg-blue-500/20 text-blue-300 border border-blue-500/30'
+                                  : 'bg-blue-500/20 text-blue-700 dark:text-blue-300 border border-blue-500/30'
                                   }`}
                               >
                                 {shot.phase}
@@ -2154,7 +2154,7 @@ export const ExecutionResultsModal: React.FC<ExecutionResultsModalProps> = ({
                           ? 'bg-amber-500/10 dark:bg-amber-950/60 border-l-4 border-amber-500'
                           : isStepSkipped
                             ? 'opacity-60 hover:opacity-85'
-                            : 'hover:bg-slate-850'
+                            : 'hover:bg-surface-raised'
                         }`}
                     >
                       <div className="flex items-start justify-between gap-3">

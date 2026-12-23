@@ -169,26 +169,26 @@ export const DatasetViewerModal: React.FC<DatasetViewerModalProps> = ({
       role="dialog"
       aria-modal="true"
       aria-label="Dataset Variables Viewer"
-      className="fixed inset-0 z-[90] flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm animate-fadeIn"
+      className="fixed inset-0 z-[90] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fadeIn"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="relative w-full max-w-2xl bg-slate-900 border border-slate-700/80 rounded-2xl shadow-2xl overflow-hidden flex flex-col text-slate-100 max-h-[85vh]">
+      <div className="relative w-full max-w-2xl bg-[var(--surface-card)] border border-border rounded-2xl shadow-2xl overflow-hidden flex flex-col text-foreground max-h-[85vh]">
         {/* Header */}
-        <div className="flex items-center justify-between px-5 py-4 border-b border-slate-800 bg-slate-950/90 shrink-0">
+        <div className="flex items-center justify-between px-5 py-4 border-b border-border bg-[var(--surface-card)] shrink-0">
           <div className="flex items-center gap-3 min-w-0">
             <div className="p-2 bg-purple-500/15 text-purple-400 rounded-xl border border-purple-500/25 shrink-0">
               <Database className="w-5 h-5" />
             </div>
             <div className="min-w-0">
               <div className="flex items-center gap-2 flex-wrap">
-                <h3 className="text-base font-bold text-white truncate">
+                <h3 className="text-base font-bold text-foreground truncate">
                   {testCaseName ? `${testCaseName} — ` : ''}Iteration #{iterationIndex ?? 1}
                   {totalIterations ? ` / ${totalIterations}` : ''} Dataset
                 </h3>
               </div>
-              <p className="text-xs text-slate-400 flex items-center gap-1.5 mt-0.5">
+              <p className="text-xs text-muted-foreground flex items-center gap-1.5 mt-0.5">
                 <ShieldCheck className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
                 <span>Masked dataset variables applied to this execution snapshot</span>
               </p>
@@ -197,7 +197,7 @@ export const DatasetViewerModal: React.FC<DatasetViewerModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 text-slate-400 hover:text-slate-200 hover:bg-slate-800 rounded-lg transition-colors shrink-0"
+            className="p-1.5 text-muted-foreground hover:text-foreground hover:bg-surface-raised rounded-lg transition-colors shrink-0"
             aria-label="Close dialog"
           >
             <X className="w-5 h-5" />
@@ -206,15 +206,15 @@ export const DatasetViewerModal: React.FC<DatasetViewerModalProps> = ({
 
         {/* Search Bar if entries > 3 */}
         {parsedEntries.length > 3 && (
-          <div className="px-5 py-2.5 border-b border-slate-800 bg-slate-950/40 shrink-0">
+          <div className="px-5 py-2.5 border-b border-border bg-[var(--surface-card-muted)] shrink-0">
             <div className="relative">
-              <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5 pointer-events-none" />
+              <Search className="w-4 h-4 text-muted-foreground absolute left-3 top-2.5 pointer-events-none" />
               <input
                 type="text"
                 placeholder="Filter variables by name or value..."
                 value={filterQuery}
                 onChange={(e) => setFilterQuery(e.target.value)}
-                className="w-full pl-9 pr-3 py-1.5 text-xs bg-slate-800/80 border border-slate-700/80 rounded-lg text-slate-100 placeholder-slate-400 focus:outline-none focus:border-purple-500 transition-colors"
+                className="w-full pl-9 pr-3 py-1.5 text-xs bg-[var(--surface-card)] border border-border rounded-lg text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-purple-500 transition-colors"
               />
             </div>
           </div>
@@ -223,43 +223,43 @@ export const DatasetViewerModal: React.FC<DatasetViewerModalProps> = ({
         {/* Content Body */}
         <div className="p-5 overflow-y-auto max-h-[55vh] space-y-4">
           {parsedEntries.length === 0 ? (
-            <div className="text-center py-10 text-slate-400 text-sm italic">
+            <div className="text-center py-10 text-muted-foreground text-sm italic">
               No dataset variables recorded for this iteration.
             </div>
           ) : filteredEntries.length === 0 ? (
-            <div className="text-center py-10 text-slate-400 text-sm">
+            <div className="text-center py-10 text-muted-foreground text-sm">
               No variables match &ldquo;{filterQuery}&rdquo;.
             </div>
           ) : (
-            <div className="border border-slate-800 rounded-xl overflow-hidden bg-slate-950/60 shadow-sm">
+            <div className="border border-border rounded-xl overflow-hidden bg-[var(--surface-card-muted)] shadow-sm">
               <table className="w-full border-collapse text-left text-xs">
                 <thead>
-                  <tr className="border-b border-slate-800 bg-slate-900/90 text-slate-400 uppercase tracking-wider text-[11px] font-semibold">
+                  <tr className="border-b border-border bg-[var(--surface-card)] text-muted-foreground uppercase tracking-wider text-[11px] font-semibold">
                     <th className="py-2.5 px-4 w-2/5">Variable / Field</th>
                     <th className="py-2.5 px-4">Applied Value</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-800/80 font-mono">
+                <tbody className="divide-y divide-border font-mono">
                   {filteredEntries.map((entry, idx) => (
                     <tr
                       key={`${entry.key}-${idx}`}
-                      className="hover:bg-slate-900/50 transition-colors"
+                      className="hover:bg-[var(--surface-card-muted)] transition-colors"
                     >
-                      <td className="py-2.5 px-4 font-semibold text-purple-300 align-top break-all">
+                      <td className="py-2.5 px-4 font-semibold text-purple-700 dark:text-purple-300 align-top break-all">
                         {entry.key}
                       </td>
                       <td className="py-2.5 px-4 align-top break-all">
                         {entry.isSensitive ? (
-                          <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[11px] font-bold bg-amber-950/60 text-amber-300 border border-amber-800/50">
+                          <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[11px] font-bold bg-amber-500/10 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border border-amber-800/50">
                             <ShieldCheck className="w-3 h-3 text-amber-400" />
                             {entry.value}
                           </span>
                         ) : entry.value.includes('\n') ? (
-                          <pre className="text-[11px] text-slate-300 whitespace-pre-wrap font-mono leading-relaxed bg-slate-900/80 p-2 rounded border border-slate-800/80">
+                          <pre className="text-[11px] text-foreground whitespace-pre-wrap font-mono leading-relaxed bg-[var(--surface-card)] p-2 rounded border border-border">
                             {entry.value}
                           </pre>
                         ) : (
-                          <span className="text-slate-200">{entry.value}</span>
+                          <span className="text-foreground">{entry.value}</span>
                         )}
                       </td>
                     </tr>
@@ -271,8 +271,8 @@ export const DatasetViewerModal: React.FC<DatasetViewerModalProps> = ({
         </div>
 
         {/* Footer */}
-        <div className="flex items-center justify-between px-5 py-3.5 border-t border-slate-800 bg-slate-950/90 shrink-0">
-          <div className="text-xs text-slate-400">
+        <div className="flex items-center justify-between px-5 py-3.5 border-t border-border bg-[var(--surface-card)] shrink-0">
+          <div className="text-xs text-muted-foreground">
             {parsedEntries.length > 0 && (
               <span>
                 Showing {filteredEntries.length} of {parsedEntries.length} field
@@ -285,7 +285,7 @@ export const DatasetViewerModal: React.FC<DatasetViewerModalProps> = ({
               <button
                 type="button"
                 onClick={handleCopyJson}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-slate-300 bg-slate-800 hover:bg-slate-700 rounded-lg border border-slate-700 transition-colors"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-foreground bg-surface-raised hover:bg-surface-raised rounded-lg border border-border transition-colors"
                 title="Copy dataset as JSON to clipboard"
               >
                 {copied ? (
@@ -295,7 +295,7 @@ export const DatasetViewerModal: React.FC<DatasetViewerModalProps> = ({
                   </>
                 ) : (
                   <>
-                    <Copy className="w-3.5 h-3.5 text-slate-400" />
+                    <Copy className="w-3.5 h-3.5 text-muted-foreground" />
                     <span>Copy JSON</span>
                   </>
                 )}

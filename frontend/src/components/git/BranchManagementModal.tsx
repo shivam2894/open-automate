@@ -157,26 +157,26 @@ export const BranchManagementModal: React.FC<BranchManagementModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm animate-fadeIn"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fadeIn"
       role="dialog"
       aria-modal="true"
     >
-      <div className="relative w-full max-w-xl bg-slate-900 border border-slate-700/80 rounded-2xl shadow-2xl overflow-hidden text-slate-100 flex flex-col max-h-[85vh]">
+      <div className="relative w-full max-w-xl bg-[var(--surface-card)] border border-border rounded-2xl shadow-2xl overflow-hidden text-foreground flex flex-col max-h-[85vh]">
         {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-800 bg-slate-900/90 flex-shrink-0">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-border bg-[var(--surface-card)] flex-shrink-0">
           <div className="flex items-center gap-2.5">
             <div className="p-2 rounded-xl bg-brand-500/10 border border-brand-500/20 text-brand-400">
               <GitBranchIcon className="w-5 h-5" />
             </div>
             <div>
-              <h2 className="text-base font-bold text-white leading-tight">Branch Management</h2>
-              <p className="text-xs text-slate-400">Switch, track, create, or delete Git branches</p>
+              <h2 className="text-base font-bold text-foreground leading-tight">Branch Management</h2>
+              <p className="text-xs text-muted-foreground">Switch, track, create, or delete Git branches</p>
             </div>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
+            className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-surface-raised transition-colors"
           >
             <X className="w-4 h-4" />
           </button>
@@ -186,14 +186,14 @@ export const BranchManagementModal: React.FC<BranchManagementModalProps> = ({
         <div className="p-6 space-y-5 overflow-y-auto flex-1">
           {/* Notifications */}
           {errorMessage && (
-            <div className="p-3 rounded-xl bg-red-950/40 border border-red-800/50 text-red-200 text-xs flex items-center gap-2">
+            <div className="p-3 rounded-xl bg-red-500/10 dark:bg-red-950/40 border border-red-800/50 text-red-800 dark:text-red-200 text-xs flex items-center gap-2">
               <AlertCircle className="w-4 h-4 text-red-400 shrink-0" />
               <span>{errorMessage}</span>
             </div>
           )}
 
           {successMessage && (
-            <div className="p-3 rounded-xl bg-emerald-950/40 border border-emerald-800/50 text-emerald-200 text-xs flex items-center gap-2">
+            <div className="p-3 rounded-xl bg-emerald-500/10 dark:bg-emerald-950/40 border border-emerald-800/50 text-emerald-800 dark:text-emerald-200 text-xs flex items-center gap-2">
               <Check className="w-4 h-4 text-emerald-400 shrink-0" />
               <span>{successMessage}</span>
             </div>
@@ -201,9 +201,9 @@ export const BranchManagementModal: React.FC<BranchManagementModalProps> = ({
 
           {/* Remote Action Modal / Confirmation Dialog */}
           {remotePrompt && (
-            <div className="p-4 rounded-xl bg-slate-950 border border-brand-500/40 space-y-3 animate-fadeIn">
+            <div className="p-4 rounded-xl bg-surface border border-brand-500/40 space-y-3 animate-fadeIn">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-bold text-brand-300 flex items-center gap-1.5">
+                <span className="text-xs font-bold text-brand-700 dark:text-brand-300 flex items-center gap-1.5">
                   <Globe className="w-3.5 h-3.5" />
                   {remotePrompt.alreadyExists
                     ? `Switch to Local Branch '${remotePrompt.candidateLocalName}'?`
@@ -212,30 +212,30 @@ export const BranchManagementModal: React.FC<BranchManagementModalProps> = ({
                 <button
                   type="button"
                   onClick={() => setRemotePrompt(null)}
-                  className="text-slate-400 hover:text-white text-xs"
+                  className="text-muted-foreground hover:text-foreground text-xs"
                 >
                   <X className="w-3.5 h-3.5" />
                 </button>
               </div>
 
               {remotePrompt.alreadyExists ? (
-                <p className="text-xs text-slate-300">
-                  A corresponding local branch <code className="text-brand-300 font-mono font-semibold">{remotePrompt.candidateLocalName}</code> already exists. Would you like to switch to it and configure tracking to <code className="text-slate-400 font-mono">{remotePrompt.remoteBranch}</code>?
+                <p className="text-xs text-foreground">
+                  A corresponding local branch <code className="text-brand-700 dark:text-brand-300 font-mono font-semibold">{remotePrompt.candidateLocalName}</code> already exists. Would you like to switch to it and configure tracking to <code className="text-muted-foreground font-mono">{remotePrompt.remoteBranch}</code>?
                 </p>
               ) : (
                 <div className="space-y-2">
-                  <p className="text-xs text-slate-300">
-                    No local branch tracks <code className="text-brand-300 font-mono font-semibold">{remotePrompt.remoteBranch}</code> yet. Specify a local branch name to create and checkout:
+                  <p className="text-xs text-foreground">
+                    No local branch tracks <code className="text-brand-700 dark:text-brand-300 font-mono font-semibold">{remotePrompt.remoteBranch}</code> yet. Specify a local branch name to create and checkout:
                   </p>
                   <div>
-                    <label className="text-[11px] text-slate-400 block mb-1">Local Branch Name</label>
+                    <label className="text-[11px] text-muted-foreground block mb-1">Local Branch Name</label>
                     <input
                       type="text"
                       value={customTrackingLocalName}
                       onChange={(e) => setCustomTrackingLocalName(e.target.value)}
                       placeholder={remotePrompt.candidateLocalName}
                       disabled={isSubmitting}
-                      className="w-full px-3 py-1.5 bg-slate-900 border border-slate-700 rounded-lg text-xs font-mono text-white focus:outline-none focus:border-brand-500"
+                      className="w-full px-3 py-1.5 bg-[var(--surface-card)] border border-border rounded-lg text-xs font-mono text-foreground focus:outline-none focus:border-brand-500"
                     />
                   </div>
                 </div>
@@ -246,7 +246,7 @@ export const BranchManagementModal: React.FC<BranchManagementModalProps> = ({
                   type="button"
                   onClick={() => setRemotePrompt(null)}
                   disabled={isSubmitting}
-                  className="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs rounded-lg transition-colors"
+                  className="px-3 py-1.5 bg-surface-raised hover:bg-surface-raised text-foreground text-xs rounded-lg transition-colors"
                 >
                   Cancel
                 </button>
@@ -269,7 +269,7 @@ export const BranchManagementModal: React.FC<BranchManagementModalProps> = ({
 
           {/* Create Branch Form */}
           <form onSubmit={handleCreateBranch} className="space-y-2">
-            <label className="text-xs font-semibold text-slate-300 block">Create New Branch</label>
+            <label className="text-xs font-semibold text-foreground block">Create New Branch</label>
             <div className="flex gap-2">
               <input
                 type="text"
@@ -277,7 +277,7 @@ export const BranchManagementModal: React.FC<BranchManagementModalProps> = ({
                 onChange={(e) => setNewBranchName(e.target.value)}
                 placeholder="e.g. feature/checkout-flow"
                 disabled={isSubmitting}
-                className="flex-1 px-3 py-2 bg-slate-950 border border-slate-700 rounded-lg text-xs text-white placeholder-slate-500 focus:outline-none focus:border-brand-500"
+                className="flex-1 px-3 py-2 bg-surface border border-border rounded-lg text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-brand-500"
               />
               <button
                 type="submit"
@@ -293,16 +293,16 @@ export const BranchManagementModal: React.FC<BranchManagementModalProps> = ({
           {/* Section 1: Local Branches */}
           <div className="space-y-2 pt-1">
             <div className="flex items-center justify-between">
-              <label className="text-xs font-semibold text-slate-300 flex items-center gap-1.5">
+              <label className="text-xs font-semibold text-foreground flex items-center gap-1.5">
                 <GitBranchIcon className="w-3.5 h-3.5 text-brand-400" />
                 <span>Local Branches ({localBranches.length})</span>
               </label>
-              <span className="text-[10px] text-slate-400">Current checkout active</span>
+              <span className="text-[10px] text-muted-foreground">Current checkout active</span>
             </div>
 
-            <div className="divide-y divide-slate-800 border border-slate-800 rounded-xl overflow-hidden bg-slate-950/60">
+            <div className="divide-y divide-border border border-border rounded-xl overflow-hidden bg-[var(--surface-card-muted)]">
               {localBranches.length === 0 ? (
-                <div className="p-3 text-center text-xs text-slate-500">No local branches found</div>
+                <div className="p-3 text-center text-xs text-muted-foreground">No local branches found</div>
               ) : (
                 localBranches.map((b) => {
                   const isCurrent = b.current || b.name === activeBranchName;
@@ -312,26 +312,26 @@ export const BranchManagementModal: React.FC<BranchManagementModalProps> = ({
                     <div
                       key={b.name}
                       className={`p-3 flex items-center justify-between gap-3 transition-colors ${
-                        isCurrent ? 'bg-brand-950/20' : 'hover:bg-slate-800/40'
+                        isCurrent ? 'bg-brand-950/20' : 'hover:bg-surface-raised/70'
                       }`}
                     >
                       <div className="flex items-center gap-2 min-w-0">
                         <GitBranchIcon
-                          className={`w-4 h-4 shrink-0 ${isCurrent ? 'text-emerald-400' : 'text-slate-500'}`}
+                          className={`w-4 h-4 shrink-0 ${isCurrent ? 'text-emerald-400' : 'text-muted-foreground'}`}
                         />
                         <span
-                          className={`font-mono text-xs truncate ${isCurrent ? 'font-bold text-white' : 'text-slate-300'}`}
+                          className={`font-mono text-xs truncate ${isCurrent ? 'font-bold text-foreground' : 'text-foreground'}`}
                         >
                           {b.name}
                         </span>
                         {isCurrent && (
-                          <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+                          <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30">
                             CURRENT
                           </span>
                         )}
                         {b.upstreamBranch && (
                           <span
-                            className="px-1.5 py-0.5 rounded text-[10px] font-mono text-slate-400 bg-slate-900 border border-slate-700 flex items-center gap-1"
+                            className="px-1.5 py-0.5 rounded text-[10px] font-mono text-muted-foreground bg-[var(--surface-card)] border border-border flex items-center gap-1"
                             title={`Tracks remote branch ${b.upstreamBranch}`}
                           >
                             <Globe className="w-2.5 h-2.5 text-brand-400" />
@@ -346,7 +346,7 @@ export const BranchManagementModal: React.FC<BranchManagementModalProps> = ({
                             type="button"
                             onClick={() => handleLocalCheckout(b.name)}
                             disabled={isSubmitting}
-                            className="px-2.5 py-1 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium rounded transition-colors flex items-center gap-1"
+                            className="px-2.5 py-1 bg-surface-raised hover:bg-surface-raised text-foreground text-xs font-medium rounded transition-colors flex items-center gap-1"
                             title="Switch to this local branch"
                           >
                             <ArrowRightCircle className="w-3.5 h-3.5 text-brand-400" />
@@ -359,7 +359,7 @@ export const BranchManagementModal: React.FC<BranchManagementModalProps> = ({
                             type="button"
                             onClick={() => handleDelete(b.name)}
                             disabled={isSubmitting}
-                            className="p-1 text-slate-400 hover:text-rose-400 transition-colors rounded hover:bg-rose-950/30"
+                            className="p-1 text-muted-foreground hover:text-rose-400 transition-colors rounded hover:bg-rose-500/10 dark:bg-rose-950/30"
                             title="Delete branch"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
@@ -376,16 +376,16 @@ export const BranchManagementModal: React.FC<BranchManagementModalProps> = ({
           {/* Section 2: Remote-Tracking Branches */}
           <div className="space-y-2 pt-2">
             <div className="flex items-center justify-between">
-              <label className="text-xs font-semibold text-slate-300 flex items-center gap-1.5">
+              <label className="text-xs font-semibold text-foreground flex items-center gap-1.5">
                 <Globe className="w-3.5 h-3.5 text-indigo-400" />
                 <span>Remote-Tracking Branches ({remoteBranches.length})</span>
               </label>
-              <span className="text-[10px] text-slate-400">Click to track or switch</span>
+              <span className="text-[10px] text-muted-foreground">Click to track or switch</span>
             </div>
 
-            <div className="divide-y divide-slate-800 border border-slate-800 rounded-xl overflow-hidden bg-slate-950/60">
+            <div className="divide-y divide-border border border-border rounded-xl overflow-hidden bg-[var(--surface-card-muted)]">
               {remoteBranches.length === 0 ? (
-                <div className="p-3 text-center text-xs text-slate-500">
+                <div className="p-3 text-center text-xs text-muted-foreground">
                   No remote branches fetched. Run 'Fetch' or 'Pull' from remote.
                 </div>
               ) : (
@@ -397,16 +397,16 @@ export const BranchManagementModal: React.FC<BranchManagementModalProps> = ({
                   return (
                     <div
                       key={b.name}
-                      className="p-3 flex items-center justify-between gap-3 hover:bg-slate-800/40 transition-colors"
+                      className="p-3 flex items-center justify-between gap-3 hover:bg-surface-raised/70 transition-colors"
                     >
                       <div className="flex items-center gap-2 min-w-0">
                         <Globe className="w-4 h-4 shrink-0 text-indigo-400" />
-                        <span className="font-mono text-xs text-slate-200 truncate">{b.name}</span>
-                        <span className="px-1.5 py-0.5 rounded text-[10px] font-medium bg-indigo-950/40 text-indigo-300 border border-indigo-800/50">
+                        <span className="font-mono text-xs text-foreground truncate">{b.name}</span>
+                        <span className="px-1.5 py-0.5 rounded text-[10px] font-medium bg-indigo-500/10 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 border border-indigo-800/50">
                           REMOTE
                         </span>
                         {isTrackedAndCurrent && (
-                          <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+                          <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30">
                             TRACKED (CURRENT)
                           </span>
                         )}
@@ -419,7 +419,7 @@ export const BranchManagementModal: React.FC<BranchManagementModalProps> = ({
                               type="button"
                               onClick={() => handleRemoteClick(b.name)}
                               disabled={isSubmitting}
-                              className="px-2.5 py-1 bg-slate-800 hover:bg-slate-700 text-brand-300 text-xs font-medium rounded transition-colors flex items-center gap-1"
+                              className="px-2.5 py-1 bg-surface-raised hover:bg-surface-raised text-brand-700 dark:text-brand-300 text-xs font-medium rounded transition-colors flex items-center gap-1"
                               title={`Local branch '${candidate}' exists. Click to switch.`}
                             >
                               <ArrowRightCircle className="w-3.5 h-3.5 text-brand-400" />
@@ -431,7 +431,7 @@ export const BranchManagementModal: React.FC<BranchManagementModalProps> = ({
                             type="button"
                             onClick={() => handleRemoteClick(b.name)}
                             disabled={isSubmitting}
-                            className="px-2.5 py-1 bg-indigo-950/50 hover:bg-indigo-900/60 text-indigo-200 text-xs font-semibold rounded border border-indigo-700/60 transition-colors flex items-center gap-1.5"
+                            className="px-2.5 py-1 bg-indigo-500/10 dark:bg-indigo-950/50 hover:bg-indigo-500/10 dark:bg-indigo-900/60 text-indigo-800 dark:text-indigo-200 text-xs font-semibold rounded border border-indigo-700/60 transition-colors flex items-center gap-1.5"
                             title={`Create local tracking branch for ${b.name}`}
                           >
                             <Radio className="w-3.5 h-3.5 text-indigo-400" />

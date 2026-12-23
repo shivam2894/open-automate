@@ -108,23 +108,23 @@ export const AdminTransferOwnershipModal: React.FC<AdminTransferOwnershipModalPr
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm animate-fadeIn">
-      <div className="relative w-full max-w-lg bg-slate-900 border border-slate-800 rounded-2xl shadow-2xl overflow-hidden flex flex-col">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fadeIn">
+      <div className="relative w-full max-w-lg bg-[var(--surface-card)] border border-border rounded-2xl shadow-2xl overflow-hidden flex flex-col">
         {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-800 bg-slate-900/50">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-border bg-[var(--surface-card-muted)]">
           <div className="flex items-center gap-2.5">
             <div className="p-2 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-400">
               <ShieldAlert className="w-5 h-5" />
             </div>
             <div>
-              <h2 className="text-base font-bold text-white">Reassign Project Ownership</h2>
-              <p className="text-xs text-slate-400">Administrative Governance Override</p>
+              <h2 className="text-base font-bold text-foreground">Reassign Project Ownership</h2>
+              <p className="text-xs text-muted-foreground">Administrative Governance Override</p>
             </div>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
+            className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-surface-raised transition-colors"
           >
             <X className="w-5 h-5" />
           </button>
@@ -140,18 +140,18 @@ export const AdminTransferOwnershipModal: React.FC<AdminTransferOwnershipModalPr
           )}
 
           {/* Project & Current Owner Summary */}
-          <div className="p-3.5 rounded-xl bg-slate-950/60 border border-slate-800/80 space-y-2 text-xs">
-            <div className="flex justify-between items-center text-slate-400">
+          <div className="p-3.5 rounded-xl bg-[var(--surface-card-muted)] border border-border space-y-2 text-xs">
+            <div className="flex justify-between items-center text-muted-foreground">
               <span>Target Project:</span>
-              <span className="font-semibold text-white">{project.name}</span>
+              <span className="font-semibold text-foreground">{project.name}</span>
             </div>
-            <div className="flex justify-between items-center text-slate-400">
+            <div className="flex justify-between items-center text-muted-foreground">
               <span>Current Owner:</span>
-              <span className="text-slate-300">
+              <span className="text-foreground">
                 {project.ownerFullName} ({project.ownerEmail})
               </span>
             </div>
-            <div className="flex justify-between items-center text-slate-400">
+            <div className="flex justify-between items-center text-muted-foreground">
               <span>Owner Account Status:</span>
               <span
                 className={`px-2 py-0.5 rounded text-[10px] font-bold ${
@@ -169,21 +169,21 @@ export const AdminTransferOwnershipModal: React.FC<AdminTransferOwnershipModalPr
 
           {/* Eligible Member Selection */}
           <div className="space-y-1.5">
-            <label className="block text-xs font-semibold text-slate-300">
+            <label className="block text-xs font-semibold text-foreground">
               New Project Owner <span className="text-brand-400">*</span>
             </label>
             {isLoadingMembers ? (
-              <div className="flex items-center justify-center py-6 text-slate-400 text-xs gap-2">
+              <div className="flex items-center justify-center py-6 text-muted-foreground text-xs gap-2">
                 <Loader2 className="w-4 h-4 animate-spin text-brand-400" />
                 <span>Loading project members...</span>
               </div>
             ) : eligibleMembers.length === 0 ? (
-              <div className="p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/20 text-xs text-amber-300 space-y-1">
+              <div className="p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/20 text-xs text-amber-700 dark:text-amber-300 space-y-1">
                 <div className="font-semibold flex items-center gap-1.5">
                   <Users className="w-4 h-4" />
                   <span>No Eligible Transfer Candidates Found</span>
                 </div>
-                <p className="text-[11px] text-amber-300/80 leading-relaxed">
+                <p className="text-[11px] text-amber-700 dark:text-amber-300/80 leading-relaxed">
                   Ownership can only be transferred to an existing, active member of the project.
                   Currently, this project contains no other active members. Add an active team member to the project first before transferring ownership.
                 </p>
@@ -193,7 +193,7 @@ export const AdminTransferOwnershipModal: React.FC<AdminTransferOwnershipModalPr
                 value={selectedMemberId}
                 onChange={(e) => setSelectedMemberId(e.target.value)}
                 disabled={isSubmitting}
-                className="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-700 rounded-xl text-xs text-white focus:outline-none focus:border-brand-500"
+                className="w-full px-3.5 py-2.5 bg-surface border border-border rounded-xl text-xs text-foreground focus:outline-none focus:border-brand-500"
               >
                 {eligibleMembers.map((m) => (
                   <option key={m.userId} value={m.userId}>
@@ -207,10 +207,10 @@ export const AdminTransferOwnershipModal: React.FC<AdminTransferOwnershipModalPr
           {/* Reason Field */}
           <div className="space-y-1.5">
             <div className="flex justify-between items-center text-xs">
-              <label className="font-semibold text-slate-300">
+              <label className="font-semibold text-foreground">
                 Governance Audit Reason <span className="text-brand-400">*</span>
               </label>
-              <span className={`text-[10px] ${reason.length > 500 ? 'text-red-400 font-bold' : 'text-slate-500'}`}>
+              <span className={`text-[10px] ${reason.length > 500 ? 'text-red-400 font-bold' : 'text-muted-foreground'}`}>
                 {reason.length} / 500
               </span>
             </div>
@@ -221,23 +221,23 @@ export const AdminTransferOwnershipModal: React.FC<AdminTransferOwnershipModalPr
               rows={3}
               maxLength={500}
               disabled={isSubmitting}
-              className="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-700 rounded-xl text-xs text-white placeholder-slate-500 focus:outline-none focus:border-brand-500 resize-none"
+              className="w-full px-3.5 py-2.5 bg-surface border border-border rounded-xl text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-brand-500 resize-none"
             />
           </div>
 
           {/* Impact Warning */}
           {selectedMember && (
-            <div className="p-3 rounded-xl bg-slate-950/80 border border-amber-500/30 text-[11px] text-slate-300 space-y-1.5">
+            <div className="p-3 rounded-xl bg-black/60 border border-amber-500/30 text-[11px] text-foreground space-y-1.5">
               <div className="font-semibold text-amber-400 flex items-center gap-1.5">
                 <ShieldAlert className="w-3.5 h-3.5" />
                 <span>Governance Consequences:</span>
               </div>
-              <ul className="list-disc list-inside space-y-0.5 text-slate-400 text-[11px]">
+              <ul className="list-disc list-inside space-y-0.5 text-muted-foreground text-[11px]">
                 <li>
-                  <strong className="text-slate-200">{selectedMember.fullName}</strong> will be promoted to primary project <strong className="text-brand-400">OWNER</strong>.
+                  <strong className="text-foreground">{selectedMember.fullName}</strong> will be promoted to primary project <strong className="text-brand-400">OWNER</strong>.
                 </li>
                 <li>
-                  Former owner <strong className="text-slate-200">{project.ownerFullName}</strong> will be demoted to <strong className="text-slate-300">MAINTAINER</strong>.
+                  Former owner <strong className="text-foreground">{project.ownerFullName}</strong> will be demoted to <strong className="text-foreground">MAINTAINER</strong>.
                 </li>
                 <li>
                   This action is recorded in the immutable platform security audit log.
@@ -247,12 +247,12 @@ export const AdminTransferOwnershipModal: React.FC<AdminTransferOwnershipModalPr
           )}
 
           {/* Footer buttons */}
-          <div className="flex items-center justify-end gap-3 pt-2 border-t border-slate-800">
+          <div className="flex items-center justify-end gap-3 pt-2 border-t border-border">
             <button
               type="button"
               onClick={onClose}
               disabled={isSubmitting}
-              className="px-4 py-2 rounded-xl text-xs font-semibold text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
+              className="px-4 py-2 rounded-xl text-xs font-semibold text-muted-foreground hover:text-foreground hover:bg-surface-raised transition-colors"
             >
               Cancel
             </button>

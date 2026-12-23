@@ -33,12 +33,12 @@ export const ForcePushConfirmModal: React.FC<ForcePushConfirmModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
-      <div className="bg-slate-900 border border-rose-500/50 rounded-2xl max-w-md w-full p-6 shadow-2xl relative text-slate-100 animate-in fade-in zoom-in-95 duration-150">
+    <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+      <div className="bg-[var(--surface-card)] border border-rose-500/50 rounded-2xl max-w-md w-full p-6 shadow-2xl relative text-foreground animate-in fade-in zoom-in-95 duration-150">
         <button
           onClick={onClose}
           disabled={isPushing}
-          className="absolute top-4 right-4 p-1 rounded-lg text-slate-400 hover:text-slate-200 hover:bg-slate-800 transition-colors"
+          className="absolute top-4 right-4 p-1 rounded-lg text-muted-foreground hover:text-foreground hover:bg-surface-raised transition-colors"
           aria-label="Close"
         >
           <X className="w-5 h-5" />
@@ -49,21 +49,21 @@ export const ForcePushConfirmModal: React.FC<ForcePushConfirmModalProps> = ({
             <AlertOctagon className="w-6 h-6" />
           </div>
           <div>
-            <h3 className="text-base font-bold text-rose-300">
+            <h3 className="text-base font-bold text-rose-700 dark:text-rose-300">
               Confirm Force Push
             </h3>
-            <p className="text-xs text-slate-400">
+            <p className="text-xs text-muted-foreground">
               History-rewriting destructive operation
             </p>
           </div>
         </div>
 
-        <div className="p-3.5 rounded-xl bg-rose-950/30 border border-rose-900/50 text-xs text-rose-200 leading-relaxed mb-4">
-          <p className="font-semibold mb-1 flex items-center gap-1.5 text-rose-300">
+        <div className="p-3.5 rounded-xl bg-rose-500/10 dark:bg-rose-950/30 border border-rose-900/50 text-xs text-rose-800 dark:text-rose-200 leading-relaxed mb-4">
+          <p className="font-semibold mb-1 flex items-center gap-1.5 text-rose-700 dark:text-rose-300">
             <span>High Risk Operation</span>
           </p>
           <p>
-            Force-pushing to <strong className="font-mono text-white">{remoteName}/{branchName}</strong> will overwrite the remote repository history with your local commits.
+            Force-pushing to <strong className="font-mono text-foreground">{remoteName}/{branchName}</strong> will overwrite the remote repository history with your local commits.
             Any commits on the remote branch not present in your local branch will be permanently lost for all team members.
           </p>
         </div>
@@ -74,23 +74,23 @@ export const ForcePushConfirmModal: React.FC<ForcePushConfirmModalProps> = ({
               type="checkbox"
               checked={confirmed}
               onChange={(e) => setConfirmed(e.target.checked)}
-              className="mt-0.5 rounded border-slate-700 text-rose-500 focus:ring-rose-500/30 bg-slate-800"
+              className="mt-0.5 rounded border-border text-rose-500 focus:ring-rose-500/30 bg-surface-raised"
             />
-            <span className="text-xs text-slate-300">
+            <span className="text-xs text-foreground">
               I understand that force-pushing overwrites remote history and cannot be recovered.
             </span>
           </label>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-300 mb-1.5">
-              Type <code className="text-rose-400 bg-slate-950 px-1 py-0.5 rounded text-[11px]">FORCE PUSH</code> to confirm:
+            <label className="block text-xs font-semibold text-foreground mb-1.5">
+              Type <code className="text-rose-400 bg-surface px-1 py-0.5 rounded text-[11px]">FORCE PUSH</code> to confirm:
             </label>
             <input
               type="text"
               value={confirmText}
               onChange={(e) => setConfirmText(e.target.value)}
               placeholder="FORCE PUSH"
-              className="w-full px-3 py-2 bg-slate-950 border border-slate-700 rounded-lg text-xs font-mono text-slate-100 placeholder-slate-600 focus:border-rose-500 focus:ring-1 focus:ring-rose-500 outline-none"
+              className="w-full px-3 py-2 bg-surface border border-border rounded-lg text-xs font-mono text-foreground placeholder-slate-600 focus:border-rose-500 focus:ring-1 focus:ring-rose-500 outline-none"
             />
           </div>
         </div>
@@ -100,7 +100,7 @@ export const ForcePushConfirmModal: React.FC<ForcePushConfirmModalProps> = ({
             type="button"
             onClick={onClose}
             disabled={isPushing}
-            className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-lg text-xs font-semibold transition-colors disabled:opacity-50"
+            className="px-4 py-2 bg-surface-raised hover:bg-surface-raised text-foreground rounded-lg text-xs font-semibold transition-colors disabled:opacity-50"
           >
             Cancel
           </button>
@@ -108,7 +108,7 @@ export const ForcePushConfirmModal: React.FC<ForcePushConfirmModalProps> = ({
             type="button"
             onClick={handleConfirm}
             disabled={!canSubmit || isPushing}
-            className="inline-flex items-center gap-1.5 px-4 py-2 bg-rose-600 hover:bg-rose-500 disabled:bg-rose-950/50 disabled:text-rose-800 text-white rounded-lg text-xs font-semibold transition-colors disabled:cursor-not-allowed shadow-sm"
+            className="inline-flex items-center gap-1.5 px-4 py-2 bg-rose-600 hover:bg-rose-500 disabled:bg-rose-500/10 dark:bg-rose-950/50 disabled:text-rose-800 text-white rounded-lg text-xs font-semibold transition-colors disabled:cursor-not-allowed shadow-sm"
           >
             <ArrowUpRight className="w-4 h-4" />
             <span>{isPushing ? 'Force Pushing...' : 'Confirm Force Push'}</span>

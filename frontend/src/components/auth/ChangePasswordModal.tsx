@@ -69,21 +69,21 @@ export const ChangePasswordModal: React.FC<ChangePasswordModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm animate-fadeIn"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fadeIn"
       role="dialog"
       aria-modal="true"
       aria-labelledby="change-password-title"
     >
-      <div className="w-full max-w-md bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-2xl relative">
+      <div className="w-full max-w-md bg-[var(--surface-card)] border border-border rounded-2xl p-6 shadow-2xl relative">
         <div className="flex items-center gap-3 mb-4">
           <div className="w-10 h-10 rounded-xl bg-brand-500/10 border border-brand-500/20 text-brand-400 flex items-center justify-center shrink-0">
             <KeyRound className="w-5 h-5" />
           </div>
           <div>
-            <h2 id="change-password-title" className="text-base font-bold text-white tracking-tight">
+            <h2 id="change-password-title" className="text-base font-bold text-foreground tracking-tight">
               {forceModal ? 'Password Change Required' : 'Change Password'}
             </h2>
-            <p className="text-xs text-slate-400">
+            <p className="text-xs text-muted-foreground">
               {forceModal
                 ? 'Your temporary administrator password must be updated before proceeding.'
                 : 'Enter your current password and choose a new secure password.'}
@@ -92,7 +92,7 @@ export const ChangePasswordModal: React.FC<ChangePasswordModalProps> = ({
         </div>
 
         {forceModal && (
-          <div className="mb-4 p-3 rounded-xl bg-amber-500/10 border border-amber-500/20 flex items-start gap-2.5 text-xs text-amber-300">
+          <div className="mb-4 p-3 rounded-xl bg-amber-500/10 border border-amber-500/20 flex items-start gap-2.5 text-xs text-amber-700 dark:text-amber-300">
             <ShieldAlert className="w-4 h-4 shrink-0 mt-0.5 text-amber-400" />
             <span>
               For your account security, platform operations are restricted until your password has been changed.
@@ -102,7 +102,7 @@ export const ChangePasswordModal: React.FC<ChangePasswordModalProps> = ({
 
         {error && (
           <div
-            className="mb-4 p-3 rounded-xl bg-red-500/10 border border-red-500/20 flex items-start gap-2.5 text-xs text-red-300 animate-fadeIn"
+            className="mb-4 p-3 rounded-xl bg-red-500/10 border border-red-500/20 flex items-start gap-2.5 text-xs text-red-700 dark:text-red-300 animate-fadeIn"
             role="alert"
           >
             <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-red-400" />
@@ -112,7 +112,7 @@ export const ChangePasswordModal: React.FC<ChangePasswordModalProps> = ({
 
         {success && (
           <div
-            className="mb-4 p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center gap-2.5 text-xs text-emerald-300 animate-fadeIn"
+            className="mb-4 p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center gap-2.5 text-xs text-emerald-700 dark:text-emerald-300 animate-fadeIn"
             role="alert"
           >
             <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-400" />
@@ -122,11 +122,11 @@ export const ChangePasswordModal: React.FC<ChangePasswordModalProps> = ({
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label htmlFor="currentPassword" className="block text-xs font-semibold text-slate-300 mb-1.5">
+            <label htmlFor="currentPassword" className="block text-xs font-semibold text-foreground mb-1.5">
               Current Password
             </label>
             <div className="relative">
-              <Lock className="w-4 h-4 text-slate-500 absolute left-3 top-2.5" />
+              <Lock className="w-4 h-4 text-muted-foreground absolute left-3 top-2.5" />
               <input
                 id="currentPassword"
                 type="password"
@@ -134,7 +134,7 @@ export const ChangePasswordModal: React.FC<ChangePasswordModalProps> = ({
                 onChange={(e) => setCurrentPassword(e.target.value)}
                 disabled={isSubmitting || success}
                 placeholder="Enter current password"
-                className="w-full pl-9 pr-3 py-2 bg-slate-950 border border-slate-700 rounded-xl text-xs text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-brand-500 transition-colors disabled:opacity-50"
+                className="w-full pl-9 pr-3 py-2 bg-surface border border-border rounded-xl text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-brand-500 transition-colors disabled:opacity-50"
                 autoComplete="current-password"
                 required
               />
@@ -142,11 +142,11 @@ export const ChangePasswordModal: React.FC<ChangePasswordModalProps> = ({
           </div>
 
           <div>
-            <label htmlFor="newPassword" className="block text-xs font-semibold text-slate-300 mb-1.5">
+            <label htmlFor="newPassword" className="block text-xs font-semibold text-foreground mb-1.5">
               New Password (minimum 12 characters)
             </label>
             <div className="relative">
-              <Lock className="w-4 h-4 text-slate-500 absolute left-3 top-2.5" />
+              <Lock className="w-4 h-4 text-muted-foreground absolute left-3 top-2.5" />
               <input
                 id="newPassword"
                 type="password"
@@ -154,7 +154,7 @@ export const ChangePasswordModal: React.FC<ChangePasswordModalProps> = ({
                 onChange={(e) => setNewPassword(e.target.value)}
                 disabled={isSubmitting || success}
                 placeholder="Enter new secure password"
-                className="w-full pl-9 pr-3 py-2 bg-slate-950 border border-slate-700 rounded-xl text-xs text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-brand-500 transition-colors disabled:opacity-50"
+                className="w-full pl-9 pr-3 py-2 bg-surface border border-border rounded-xl text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-brand-500 transition-colors disabled:opacity-50"
                 autoComplete="new-password"
                 required
               />
@@ -162,11 +162,11 @@ export const ChangePasswordModal: React.FC<ChangePasswordModalProps> = ({
           </div>
 
           <div>
-            <label htmlFor="confirmPassword" className="block text-xs font-semibold text-slate-300 mb-1.5">
+            <label htmlFor="confirmPassword" className="block text-xs font-semibold text-foreground mb-1.5">
               Confirm New Password
             </label>
             <div className="relative">
-              <Lock className="w-4 h-4 text-slate-500 absolute left-3 top-2.5" />
+              <Lock className="w-4 h-4 text-muted-foreground absolute left-3 top-2.5" />
               <input
                 id="confirmPassword"
                 type="password"
@@ -174,7 +174,7 @@ export const ChangePasswordModal: React.FC<ChangePasswordModalProps> = ({
                 onChange={(e) => setConfirmPassword(e.target.value)}
                 disabled={isSubmitting || success}
                 placeholder="Confirm new secure password"
-                className="w-full pl-9 pr-3 py-2 bg-slate-950 border border-slate-700 rounded-xl text-xs text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-brand-500 transition-colors disabled:opacity-50"
+                className="w-full pl-9 pr-3 py-2 bg-surface border border-border rounded-xl text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-brand-500 transition-colors disabled:opacity-50"
                 autoComplete="new-password"
                 required
               />
@@ -187,7 +187,7 @@ export const ChangePasswordModal: React.FC<ChangePasswordModalProps> = ({
                 type="button"
                 onClick={onClose}
                 disabled={isSubmitting || success}
-                className="px-4 py-2 rounded-xl text-xs font-semibold text-slate-300 hover:text-white hover:bg-slate-800 transition-colors disabled:opacity-50"
+                className="px-4 py-2 rounded-xl text-xs font-semibold text-foreground hover:text-foreground hover:bg-surface-raised transition-colors disabled:opacity-50"
               >
                 Cancel
               </button>

@@ -310,7 +310,7 @@ export const AdminAuditLogPage: React.FC = () => {
 
       {/* Success Notification */}
       {successMessage && (
-        <div className="p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-xs text-emerald-300 flex items-center justify-between gap-3 animate-fadeIn">
+        <div className="p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-xs text-emerald-700 dark:text-emerald-300 flex items-center justify-between gap-3 animate-fadeIn">
           <div className="flex items-center gap-2.5">
             <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
             <span>{successMessage}</span>
@@ -320,7 +320,7 @@ export const AdminAuditLogPage: React.FC = () => {
 
       {/* Date Validation Alert */}
       {dateValidationError && (
-        <div className="p-4 rounded-xl bg-amber-500/10 border border-amber-500/20 text-xs text-amber-300 flex items-center gap-2.5 animate-fadeIn">
+        <div className="p-4 rounded-xl bg-amber-500/10 border border-amber-500/20 text-xs text-amber-700 dark:text-amber-300 flex items-center gap-2.5 animate-fadeIn">
           <AlertCircle className="w-4 h-4 text-amber-400 shrink-0" />
           <span>{dateValidationError}</span>
         </div>
@@ -328,7 +328,7 @@ export const AdminAuditLogPage: React.FC = () => {
 
       {/* Error Alert */}
       {errorMessage && (
-        <div className="p-4 rounded-xl bg-rose-500/10 border border-rose-500/20 text-xs text-rose-300 flex items-center justify-between gap-3 animate-fadeIn">
+        <div className="p-4 rounded-xl bg-rose-500/10 border border-rose-500/20 text-xs text-rose-700 dark:text-rose-300 flex items-center justify-between gap-3 animate-fadeIn">
           <div className="flex items-center gap-2.5">
             <AlertCircle className="w-4 h-4 text-rose-400 shrink-0" />
             <span>{errorMessage}</span>
@@ -336,7 +336,7 @@ export const AdminAuditLogPage: React.FC = () => {
           <button
             type="button"
             onClick={() => fetchEvents(page)}
-            className="px-2.5 py-1 rounded bg-rose-500/20 hover:bg-rose-500/30 text-rose-200 text-xs font-medium transition-colors"
+            className="px-2.5 py-1 rounded bg-rose-500/20 hover:bg-rose-500/30 text-rose-800 dark:text-rose-200 text-xs font-medium transition-colors"
           >
             Retry
           </button>
@@ -512,7 +512,7 @@ export const AdminAuditLogPage: React.FC = () => {
                           )}
                         </div>
                       ) : ev.serviceAccountId ? (
-                        <div className="font-mono text-[11px] text-purple-300">
+                        <div className="font-mono text-[11px] text-purple-700 dark:text-purple-300">
                           SA: {ev.serviceAccountId}
                         </div>
                       ) : (
@@ -572,7 +572,7 @@ export const AdminAuditLogPage: React.FC = () => {
                 <strong className="text-foreground">{Math.min((page + 1) * pageSize, totalElements)}</strong> of{' '}
                 <strong className="text-foreground">{totalElements}</strong> events
               </span>
-              <span className="text-slate-600">|</span>
+              <span className="text-muted-foreground">|</span>
               <div className="flex items-center gap-1.5">
                 <span>Page Size:</span>
                 <select
@@ -687,7 +687,7 @@ export const AdminAuditLogPage: React.FC = () => {
                     <button
                       type="button"
                       onClick={copyDetailsJson}
-                      className="text-[11px] text-purple-400 hover:text-purple-300 flex items-center gap-1 transition-colors cursor-pointer"
+                      className="text-[11px] text-purple-400 hover:text-purple-700 dark:text-purple-300 flex items-center gap-1 transition-colors cursor-pointer"
                     >
                       {hasCopiedDetails ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
                       <span>{hasCopiedDetails ? 'Copied!' : 'Copy JSON'}</span>

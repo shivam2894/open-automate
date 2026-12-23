@@ -252,37 +252,37 @@ export const ImportProjectModal: React.FC<ImportProjectModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fadeIn">
-      <div className="relative w-full max-w-xl bg-slate-900 border border-slate-700/80 rounded-2xl shadow-2xl p-6 text-slate-100 max-h-[90vh] overflow-y-auto">
+      <div className="relative w-full max-w-xl bg-[var(--surface-card)] border border-border rounded-2xl shadow-2xl p-6 text-foreground max-h-[90vh] overflow-y-auto">
         <button
           onClick={onClose}
           disabled={isSubmitting}
-          className="absolute top-4 right-4 p-1 rounded-lg text-slate-400 hover:text-slate-200 hover:bg-slate-800 transition-colors"
+          className="absolute top-4 right-4 p-1 rounded-lg text-muted-foreground hover:text-foreground hover:bg-surface-raised transition-colors"
           aria-label="Close"
         >
           <X className="w-5 h-5" />
         </button>
 
-        <div className="flex items-center gap-3 mb-6 pb-4 border-b border-slate-800">
+        <div className="flex items-center gap-3 mb-6 pb-4 border-b border-border">
           <div className="p-2.5 rounded-xl bg-purple-500/10 border border-purple-500/20 text-purple-400">
             <Download className="w-6 h-6" />
           </div>
           <div>
-            <h2 className="text-lg font-bold text-white tracking-tight">Import Existing Project</h2>
-            <p className="text-xs text-slate-400">
+            <h2 className="text-lg font-bold text-foreground tracking-tight">Import Existing Project</h2>
+            <p className="text-xs text-muted-foreground">
               Clone from a Git repository or upload an exported project ZIP archive.
             </p>
           </div>
         </div>
 
         {/* Tab selection */}
-        <div className="flex gap-2 p-1 bg-slate-800/80 rounded-xl mb-5 border border-slate-700/80">
+        <div className="flex gap-2 p-1 bg-[var(--surface-card)] rounded-xl mb-5 border border-border">
           <button
             type="button"
             onClick={() => setActiveTab('GIT')}
             className={`flex-1 py-2 px-3 rounded-lg text-xs font-semibold flex items-center justify-center gap-2 transition-all ${
               activeTab === 'GIT'
                 ? 'bg-purple-600 text-white shadow-sm'
-                : 'text-slate-400 hover:text-slate-200'
+                : 'text-muted-foreground hover:text-foreground'
             }`}
           >
             <GitBranch className="w-4 h-4" />
@@ -294,7 +294,7 @@ export const ImportProjectModal: React.FC<ImportProjectModalProps> = ({
             className={`flex-1 py-2 px-3 rounded-lg text-xs font-semibold flex items-center justify-center gap-2 transition-all ${
               activeTab === 'ZIP'
                 ? 'bg-purple-600 text-white shadow-sm'
-                : 'text-slate-400 hover:text-slate-200'
+                : 'text-muted-foreground hover:text-foreground'
             }`}
           >
             <Archive className="w-4 h-4" />
@@ -303,7 +303,7 @@ export const ImportProjectModal: React.FC<ImportProjectModalProps> = ({
         </div>
 
         {errorMessage && (
-          <div className="mb-5 p-3.5 rounded-xl bg-red-500/10 border border-red-500/20 text-red-300 text-xs flex items-center gap-2.5">
+          <div className="mb-5 p-3.5 rounded-xl bg-red-500/10 border border-red-500/20 text-red-700 dark:text-red-300 text-xs flex items-center gap-2.5">
             <AlertCircle className="w-4 h-4 text-red-400 shrink-0" />
             <span>{errorMessage}</span>
           </div>
@@ -313,7 +313,7 @@ export const ImportProjectModal: React.FC<ImportProjectModalProps> = ({
         {activeTab === 'GIT' && (
           <form onSubmit={handleGitSubmit} className="space-y-4">
             <div>
-              <label className="block text-[11px] font-semibold text-slate-300 uppercase tracking-wider mb-1">
+              <label className="block text-[11px] font-semibold text-foreground uppercase tracking-wider mb-1">
                 Remote Repository URL <span className="text-red-400">*</span>
               </label>
               <input
@@ -322,13 +322,13 @@ export const ImportProjectModal: React.FC<ImportProjectModalProps> = ({
                 onChange={(e) => handleRemoteUrlChange(e.target.value)}
                 placeholder="https://github.com/organization/my-test-project.git"
                 disabled={isSubmitting}
-                className="w-full px-3.5 py-2 bg-slate-800/80 border border-slate-700 rounded-xl text-xs text-white placeholder-slate-500 font-mono focus:outline-none focus:border-purple-500 transition-colors"
+                className="w-full px-3.5 py-2 bg-[var(--surface-card)] border border-border rounded-xl text-xs text-foreground placeholder:text-muted-foreground font-mono focus:outline-none focus:border-purple-500 transition-colors"
               />
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
               <div>
-                <label className="block text-[11px] font-semibold text-slate-300 uppercase tracking-wider mb-1">
+                <label className="block text-[11px] font-semibold text-foreground uppercase tracking-wider mb-1">
                   Project Name <span className="text-red-400">*</span>
                 </label>
                 <input
@@ -340,12 +340,12 @@ export const ImportProjectModal: React.FC<ImportProjectModalProps> = ({
                   }}
                   placeholder="e.g., MyImportedSuite"
                   disabled={isSubmitting}
-                  className="w-full px-3 py-2 bg-slate-800/80 border border-slate-700 rounded-xl text-xs text-white placeholder-slate-500 focus:outline-none focus:border-purple-500 transition-colors"
+                  className="w-full px-3 py-2 bg-[var(--surface-card)] border border-border rounded-xl text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-purple-500 transition-colors"
                 />
               </div>
               <div>
-                <label className="block text-[11px] font-semibold text-slate-300 uppercase tracking-wider mb-1">
-                  Branch or Tag <span className="text-slate-500 font-normal">(optional)</span>
+                <label className="block text-[11px] font-semibold text-foreground uppercase tracking-wider mb-1">
+                  Branch or Tag <span className="text-muted-foreground font-normal">(optional)</span>
                 </label>
                 <input
                   type="text"
@@ -353,13 +353,13 @@ export const ImportProjectModal: React.FC<ImportProjectModalProps> = ({
                   onChange={(e) => setBranchOrTag(e.target.value)}
                   placeholder="e.g., main or v1.0.0"
                   disabled={isSubmitting}
-                  className="w-full px-3 py-2 bg-slate-800/80 border border-slate-700 rounded-xl text-xs text-white font-mono placeholder-slate-500 focus:outline-none focus:border-purple-500 transition-colors"
+                  className="w-full px-3 py-2 bg-[var(--surface-card)] border border-border rounded-xl text-xs text-foreground font-mono placeholder:text-muted-foreground focus:outline-none focus:border-purple-500 transition-colors"
                 />
               </div>
             </div>
 
             <div>
-              <label className="block text-[11px] font-semibold text-slate-300 uppercase tracking-wider mb-1">
+              <label className="block text-[11px] font-semibold text-foreground uppercase tracking-wider mb-1">
                 Destination Workspace Location
               </label>
               <input
@@ -368,13 +368,13 @@ export const ImportProjectModal: React.FC<ImportProjectModalProps> = ({
                 onChange={(e) => setGitLocation(e.target.value)}
                 placeholder={isLoadingDefaultWs ? 'Loading safe default workspace...' : 'e.g., /Users/shivam/openautomate-workspace'}
                 disabled={isSubmitting || isLoadingDefaultWs}
-                className="w-full px-3.5 py-1.5 bg-slate-800/80 border border-slate-700 rounded-xl text-xs text-slate-300 font-mono focus:outline-none focus:border-purple-500 transition-colors"
+                className="w-full px-3.5 py-1.5 bg-[var(--surface-card)] border border-border rounded-xl text-xs text-foreground font-mono focus:outline-none focus:border-purple-500 transition-colors"
               />
             </div>
 
             {/* Optional credentials */}
-            <div className="p-3.5 bg-slate-800/40 border border-slate-700/60 rounded-xl space-y-3">
-              <span className="text-[11px] font-semibold text-slate-300 uppercase tracking-wider flex items-center gap-1.5">
+            <div className="p-3.5 bg-surface-raised/70 border border-border rounded-xl space-y-3">
+              <span className="text-[11px] font-semibold text-foreground uppercase tracking-wider flex items-center gap-1.5">
                 <Lock className="w-3.5 h-3.5 text-purple-400" />
                 <span>Authentication (Required for private repositories)</span>
               </span>
@@ -387,7 +387,7 @@ export const ImportProjectModal: React.FC<ImportProjectModalProps> = ({
                     onChange={(e) => setUsername(e.target.value)}
                     placeholder="Username / Token ID"
                     disabled={isSubmitting}
-                    className="w-full px-3 py-1.5 bg-slate-900 border border-slate-700 rounded-lg text-xs text-white placeholder-slate-500 focus:outline-none focus:border-purple-500"
+                    className="w-full px-3 py-1.5 bg-[var(--surface-card)] border border-border rounded-lg text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-purple-500"
                   />
                 </div>
                 <div>
@@ -397,7 +397,7 @@ export const ImportProjectModal: React.FC<ImportProjectModalProps> = ({
                     onChange={(e) => setToken(e.target.value)}
                     placeholder="Personal Access Token / Password"
                     disabled={isSubmitting}
-                    className="w-full px-3 py-1.5 bg-slate-900 border border-slate-700 rounded-lg text-xs text-white font-mono placeholder-slate-500 focus:outline-none focus:border-purple-500"
+                    className="w-full px-3 py-1.5 bg-[var(--surface-card)] border border-border rounded-lg text-xs text-foreground font-mono placeholder:text-muted-foreground focus:outline-none focus:border-purple-500"
                   />
                 </div>
               </div>
@@ -409,18 +409,18 @@ export const ImportProjectModal: React.FC<ImportProjectModalProps> = ({
                   checked={saveCredentials}
                   onChange={(e) => setSaveCredentials(e.target.checked)}
                   disabled={!token.trim()}
-                  className="mt-0.5 rounded border-slate-700 bg-slate-900 text-purple-600 focus:ring-purple-500"
+                  className="mt-0.5 rounded border-border bg-[var(--surface-card)] text-purple-600 focus:ring-purple-500"
                 />
-                <label htmlFor="importSaveCredsCheck" className="text-[11px] text-slate-300 cursor-pointer">
-                  <span className="font-semibold text-white">Save credentials securely for future Git operations</span>
-                  <p className="text-slate-400">Encrypted using AES-256-GCM. Tokens are never exposed in plaintext.</p>
+                <label htmlFor="importSaveCredsCheck" className="text-[11px] text-foreground cursor-pointer">
+                  <span className="font-semibold text-foreground">Save credentials securely for future Git operations</span>
+                  <p className="text-muted-foreground">Encrypted using AES-256-GCM. Tokens are never exposed in plaintext.</p>
                 </label>
               </div>
             </div>
 
             {/* Destination conflict & HEAD comparison inspection */}
             {isInspecting && (
-              <div className="p-3 bg-slate-800/40 border border-slate-700/60 rounded-xl flex items-center gap-2 text-xs text-slate-400">
+              <div className="p-3 bg-surface-raised/70 border border-border rounded-xl flex items-center gap-2 text-xs text-muted-foreground">
                 <RefreshCw className="w-3.5 h-3.5 animate-spin text-purple-400" />
                 <span>Checking destination workspace and comparing repository HEAD...</span>
               </div>
@@ -430,13 +430,13 @@ export const ImportProjectModal: React.FC<ImportProjectModalProps> = ({
               <div className="space-y-2.5 animate-fadeIn">
                 {/* Case 1: Already registered in OpenAutomate */}
                 {destinationInspection.registered && (
-                  <div className="p-3.5 bg-brand-500/10 border border-brand-500/25 rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-brand-200">
+                  <div className="p-3.5 bg-brand-500/10 border border-brand-500/25 rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-brand-800 dark:text-brand-200">
                     <div>
-                      <span className="font-bold text-white flex items-center gap-1.5">
+                      <span className="font-bold text-foreground flex items-center gap-1.5">
                         <FolderCheck className="w-4 h-4 text-brand-400" />
                         <span>Project Already Registered</span>
                       </span>
-                      <p className="text-brand-200/80 mt-0.5">
+                      <p className="text-brand-800 dark:text-brand-200/80 mt-0.5">
                         A project named '{destinationInspection.registeredProjectName}' is already registered in OpenAutomate at this location.
                       </p>
                     </div>
@@ -458,56 +458,56 @@ export const ImportProjectModal: React.FC<ImportProjectModalProps> = ({
 
                 {/* Case 2: Unregistered valid project directory available for reuse */}
                 {!destinationInspection.registered && destinationInspection.validProject && (
-                  <div className="p-3.5 bg-purple-500/10 border border-purple-500/25 rounded-xl space-y-2.5 text-xs text-purple-200">
+                  <div className="p-3.5 bg-purple-500/10 border border-purple-500/25 rounded-xl space-y-2.5 text-xs text-purple-800 dark:text-purple-200">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="font-bold text-white flex items-center gap-1.5">
+                      <span className="font-bold text-foreground flex items-center gap-1.5">
                         <GitBranch className="w-4 h-4 text-purple-400" />
                         <span>Existing Project Directory Found</span>
                       </span>
-                      <span className="text-[10px] uppercase font-mono px-2 py-0.5 rounded bg-purple-500/20 text-purple-300">
+                      <span className="text-[10px] uppercase font-mono px-2 py-0.5 rounded bg-purple-500/20 text-purple-700 dark:text-purple-300">
                         Can Reuse Local State
                       </span>
                     </div>
 
-                    <p className="text-purple-200/80 leading-relaxed">
-                      A valid project directory was found at <code className="text-white font-mono">{destinationInspection.targetPath}</code>. You can reuse this project keeping its existing local state.
+                    <p className="text-purple-800 dark:text-purple-200/80 leading-relaxed">
+                      A valid project directory was found at <code className="text-foreground font-mono">{destinationInspection.targetPath}</code>. You can reuse this project keeping its existing local state.
                     </p>
 
                     {/* HEAD Comparison Results */}
                     {destinationInspection.headComparison && (
                       <div className="mt-2 pt-2 border-t border-purple-500/20 space-y-1.5">
                         {destinationInspection.headComparison.status === 'MATCH' && (
-                          <div className="flex items-center gap-2 text-emerald-300 font-medium">
+                          <div className="flex items-center gap-2 text-emerald-700 dark:text-emerald-300 font-medium">
                             <CheckCircle2 className="w-4 h-4 text-emerald-400 flex-shrink-0" />
                             <span>
                               Existing local version and remote repository point to the same commit (
-                              <code className="font-mono text-white">{destinationInspection.headComparison.localHeadAbbreviated}</code>).
+                              <code className="font-mono text-foreground">{destinationInspection.headComparison.localHeadAbbreviated}</code>).
                             </span>
                           </div>
                         )}
 
                         {destinationInspection.headComparison.status === 'DIFFER' && (
                           <div className="space-y-1.5">
-                            <div className="flex items-start gap-2 text-amber-300">
+                            <div className="flex items-start gap-2 text-amber-700 dark:text-amber-300">
                               <AlertTriangle className="w-4 h-4 text-amber-400 flex-shrink-0 mt-0.5" />
                               <span className="leading-relaxed font-medium">
                                 The existing project and the selected remote repository are at different commits. Reusing the existing project will keep its current local state. Review the differences before proceeding if you intended to use the remote version.
                               </span>
                             </div>
                             <div className="flex items-center gap-2 pt-1 font-mono text-[11px]">
-                              <span className="px-2 py-0.5 bg-slate-900/80 border border-slate-700 rounded text-slate-300">
-                                Local HEAD: <strong className="text-white">{destinationInspection.headComparison.localHeadAbbreviated}</strong>
+                              <span className="px-2 py-0.5 bg-[var(--surface-card)] border border-border rounded text-foreground">
+                                Local HEAD: <strong className="text-foreground">{destinationInspection.headComparison.localHeadAbbreviated}</strong>
                               </span>
-                              <span className="px-2 py-0.5 bg-slate-900/80 border border-slate-700 rounded text-slate-300">
-                                Remote HEAD: <strong className="text-purple-300">{destinationInspection.headComparison.remoteHeadAbbreviated}</strong>
+                              <span className="px-2 py-0.5 bg-[var(--surface-card)] border border-border rounded text-foreground">
+                                Remote HEAD: <strong className="text-purple-700 dark:text-purple-300">{destinationInspection.headComparison.remoteHeadAbbreviated}</strong>
                               </span>
                             </div>
                           </div>
                         )}
 
                         {destinationInspection.headComparison.status === 'REMOTE_UNAVAILABLE' && (
-                          <div className="flex items-center gap-2 text-slate-400 text-[11px]">
-                            <Info className="w-3.5 h-3.5 text-slate-400 flex-shrink-0" />
+                          <div className="flex items-center gap-2 text-muted-foreground text-[11px]">
+                            <Info className="w-3.5 h-3.5 text-muted-foreground flex-shrink-0" />
                             <span>Remote commit comparison unavailable ({destinationInspection.headComparison.message}).</span>
                           </div>
                         )}
@@ -528,7 +528,7 @@ export const ImportProjectModal: React.FC<ImportProjectModalProps> = ({
                         type="button"
                         onClick={() => setShowOverwriteConfirm(true)}
                         disabled={isSubmitting}
-                        className="px-3 py-1.5 bg-slate-800/90 hover:bg-red-500/15 border border-slate-700 hover:border-red-500/30 text-slate-300 hover:text-red-300 rounded-lg font-semibold text-xs transition-colors flex items-center gap-1.5 disabled:opacity-50"
+                        className="px-3 py-1.5 bg-[var(--surface-card)] hover:bg-red-500/15 border border-border hover:border-red-500/30 text-foreground hover:text-red-700 dark:text-red-300 rounded-lg font-semibold text-xs transition-colors flex items-center gap-1.5 disabled:opacity-50"
                         title="Delete existing files and clone fresh from Git"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
@@ -540,13 +540,13 @@ export const ImportProjectModal: React.FC<ImportProjectModalProps> = ({
 
                 {/* Case 3: Invalid / non-project directory conflict */}
                 {!destinationInspection.registered && !destinationInspection.validProject && (
-                  <div className="p-3.5 bg-amber-500/10 border border-amber-500/25 rounded-xl text-xs text-amber-200 space-y-2.5">
+                  <div className="p-3.5 bg-amber-500/10 border border-amber-500/25 rounded-xl text-xs text-amber-800 dark:text-amber-200 space-y-2.5">
                     <div className="flex items-start gap-2">
                       <AlertCircle className="w-4 h-4 text-amber-400 flex-shrink-0 mt-0.5" />
                       <div>
-                        <p className="font-semibold text-white">Existing directory found at destination</p>
-                        <p className="text-amber-200/80 mt-0.5 leading-relaxed">
-                          A directory or file already exists at <code className="font-mono text-white">{destinationInspection.targetPath}</code>. You can delete it to perform a fresh clone from Git.
+                        <p className="font-semibold text-foreground">Existing directory found at destination</p>
+                        <p className="text-amber-800 dark:text-amber-200/80 mt-0.5 leading-relaxed">
+                          A directory or file already exists at <code className="font-mono text-foreground">{destinationInspection.targetPath}</code>. You can delete it to perform a fresh clone from Git.
                         </p>
                       </div>
                     </div>
@@ -566,12 +566,12 @@ export const ImportProjectModal: React.FC<ImportProjectModalProps> = ({
               </div>
             )}
 
-            <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-800">
+            <div className="flex items-center justify-end gap-3 pt-3 border-t border-border">
               <button
                 type="button"
                 onClick={onClose}
                 disabled={isSubmitting}
-                className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold rounded-xl transition-colors"
+                className="px-4 py-2 bg-surface-raised hover:bg-surface-raised text-foreground text-xs font-semibold rounded-xl transition-colors"
               >
                 Cancel
               </button>
@@ -601,21 +601,21 @@ export const ImportProjectModal: React.FC<ImportProjectModalProps> = ({
           <form onSubmit={handleZipSubmit} className="space-y-4">
             {/* File Upload Area */}
             <div>
-              <label className="block text-[11px] font-semibold text-slate-300 uppercase tracking-wider mb-1.5">
+              <label className="block text-[11px] font-semibold text-foreground uppercase tracking-wider mb-1.5">
                 Upload Project ZIP Archive <span className="text-red-400">*</span>
               </label>
               <label
                 className={`flex flex-col items-center justify-center p-6 border-2 border-dashed rounded-xl cursor-pointer transition-colors ${
                   selectedFile
                     ? 'border-purple-500/60 bg-purple-500/10'
-                    : 'border-slate-700 hover:border-slate-600 bg-slate-800/40'
+                    : 'border-border hover:border-border bg-surface-raised/70'
                 }`}
               >
                 <Upload className="w-8 h-8 text-purple-400 mb-2" />
-                <span className="text-xs font-medium text-slate-200">
+                <span className="text-xs font-medium text-foreground">
                   {selectedFile ? selectedFile.name : 'Click to select or drag and drop a .zip project file'}
                 </span>
-                <span className="text-[11px] text-slate-500 mt-1">
+                <span className="text-[11px] text-muted-foreground mt-1">
                   {selectedFile ? `${(selectedFile.size / (1024 * 1024)).toFixed(2)} MB` : 'Up to 100MB compressed'}
                 </span>
                 <input
@@ -629,7 +629,7 @@ export const ImportProjectModal: React.FC<ImportProjectModalProps> = ({
             </div>
 
             <div>
-              <label className="block text-[11px] font-semibold text-slate-300 uppercase tracking-wider mb-1">
+              <label className="block text-[11px] font-semibold text-foreground uppercase tracking-wider mb-1">
                 Project Name <span className="text-red-400">*</span>
               </label>
               <input
@@ -638,12 +638,12 @@ export const ImportProjectModal: React.FC<ImportProjectModalProps> = ({
                 onChange={(e) => setZipName(e.target.value)}
                 placeholder="e.g., ImportedArchiveSuite"
                 disabled={isSubmitting}
-                className="w-full px-3.5 py-2 bg-slate-800/80 border border-slate-700 rounded-xl text-xs text-white placeholder-slate-500 focus:outline-none focus:border-purple-500 transition-colors"
+                className="w-full px-3.5 py-2 bg-[var(--surface-card)] border border-border rounded-xl text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-purple-500 transition-colors"
               />
             </div>
 
             <div>
-              <label className="block text-[11px] font-semibold text-slate-300 uppercase tracking-wider mb-1">
+              <label className="block text-[11px] font-semibold text-foreground uppercase tracking-wider mb-1">
                 Destination Workspace Location
               </label>
               <input
@@ -652,22 +652,22 @@ export const ImportProjectModal: React.FC<ImportProjectModalProps> = ({
                 onChange={(e) => setZipLocation(e.target.value)}
                 placeholder={isLoadingDefaultWs ? 'Loading safe default workspace...' : 'e.g., /Users/shivam/openautomate-workspace'}
                 disabled={isSubmitting || isLoadingDefaultWs}
-                className="w-full px-3.5 py-1.5 bg-slate-800/80 border border-slate-700 rounded-xl text-xs text-slate-300 font-mono focus:outline-none focus:border-purple-500 transition-colors"
+                className="w-full px-3.5 py-1.5 bg-[var(--surface-card)] border border-border rounded-xl text-xs text-foreground font-mono focus:outline-none focus:border-purple-500 transition-colors"
               />
             </div>
 
-            <div className="p-3 bg-slate-800/40 border border-slate-700/60 rounded-xl">
-              <p className="text-[11px] text-slate-400">
-                The archive will be extracted into a new managed project directory with path traversal protection. If the ZIP contains a <code className="text-slate-300">.git</code> folder, history is preserved; otherwise a new local Git repository is initialized.
+            <div className="p-3 bg-surface-raised/70 border border-border rounded-xl">
+              <p className="text-[11px] text-muted-foreground">
+                The archive will be extracted into a new managed project directory with path traversal protection. If the ZIP contains a <code className="text-foreground">.git</code> folder, history is preserved; otherwise a new local Git repository is initialized.
               </p>
             </div>
 
-            <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-800">
+            <div className="flex items-center justify-end gap-3 pt-3 border-t border-border">
               <button
                 type="button"
                 onClick={onClose}
                 disabled={isSubmitting}
-                className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold rounded-xl transition-colors"
+                className="px-4 py-2 bg-surface-raised hover:bg-surface-raised text-foreground text-xs font-semibold rounded-xl transition-colors"
               >
                 Cancel
               </button>
@@ -693,12 +693,12 @@ export const ImportProjectModal: React.FC<ImportProjectModalProps> = ({
       {/* Overwrite & Fresh Clone Confirmation Modal */}
       {showOverwriteConfirm && (
         <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm animate-fadeIn">
-          <div className="relative w-full max-w-md bg-slate-900 border border-amber-500/30 rounded-2xl shadow-2xl p-6 text-slate-100 animate-scaleIn">
+          <div className="relative w-full max-w-md bg-[var(--surface-card)] border border-amber-500/30 rounded-2xl shadow-2xl p-6 text-foreground animate-scaleIn">
             <button
               type="button"
               onClick={() => setShowOverwriteConfirm(false)}
               disabled={isSubmitting}
-              className="absolute top-4 right-4 p-1 rounded-lg text-slate-400 hover:text-slate-200 hover:bg-slate-800 transition-colors"
+              className="absolute top-4 right-4 p-1 rounded-lg text-muted-foreground hover:text-foreground hover:bg-surface-raised transition-colors"
               aria-label="Close"
             >
               <X className="w-4 h-4" />
@@ -709,41 +709,41 @@ export const ImportProjectModal: React.FC<ImportProjectModalProps> = ({
                 <AlertTriangle className="w-5 h-5" />
               </div>
               <div>
-                <h3 className="text-sm font-bold text-white tracking-tight">
+                <h3 className="text-sm font-bold text-foreground tracking-tight">
                   Delete Existing Files &amp; Clone Fresh?
                 </h3>
-                <p className="text-[11px] text-slate-400">
+                <p className="text-[11px] text-muted-foreground">
                   Directory conflict detected on disk
                 </p>
               </div>
             </div>
 
-            <div className="space-y-3 text-xs text-slate-300">
+            <div className="space-y-3 text-xs text-foreground">
               <p>
                 An existing directory was found on disk at:
               </p>
-              <div className="p-2.5 bg-slate-950/80 border border-slate-800 rounded-xl font-mono text-[11px] text-amber-300 break-all select-all">
+              <div className="p-2.5 bg-black/60 border border-border rounded-xl font-mono text-[11px] text-amber-700 dark:text-amber-300 break-all select-all">
                 {destinationInspection?.targetPath || `${gitLocation}/${gitName}`}
               </div>
               <p>
                 Proceeding will <strong className="text-red-400 font-semibold">permanently delete all existing files and folders</strong> in this directory from your machine, and clone a fresh copy from Git:
               </p>
               {remoteUrl && (
-                <div className="p-2.5 bg-slate-950/80 border border-slate-800 rounded-xl font-mono text-[11px] text-purple-300 break-all select-all">
+                <div className="p-2.5 bg-black/60 border border-border rounded-xl font-mono text-[11px] text-purple-700 dark:text-purple-300 break-all select-all">
                   {remoteUrl}
                 </div>
               )}
-              <p className="text-[11px] text-slate-400 italic">
+              <p className="text-[11px] text-muted-foreground italic">
                 This action cannot be undone.
               </p>
             </div>
 
-            <div className="flex items-center justify-end gap-2.5 mt-6 pt-4 border-t border-slate-800">
+            <div className="flex items-center justify-end gap-2.5 mt-6 pt-4 border-t border-border">
               <button
                 type="button"
                 onClick={() => setShowOverwriteConfirm(false)}
                 disabled={isSubmitting}
-                className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold rounded-xl transition-colors cursor-pointer"
+                className="px-4 py-2 bg-surface-raised hover:bg-surface-raised text-foreground text-xs font-semibold rounded-xl transition-colors cursor-pointer"
               >
                 Cancel
               </button>

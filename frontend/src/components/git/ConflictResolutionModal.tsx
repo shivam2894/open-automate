@@ -223,25 +223,25 @@ export const ConflictResolutionModal: React.FC<ConflictResolutionModalProps> = (
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm animate-fadeIn"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fadeIn"
       role="dialog"
       aria-modal="true"
     >
-      <div className="relative w-full max-w-5xl bg-slate-900 border border-slate-700/80 rounded-2xl shadow-2xl overflow-hidden text-slate-100 flex flex-col max-h-[92vh]">
+      <div className="relative w-full max-w-5xl bg-[var(--surface-card)] border border-border rounded-2xl shadow-2xl overflow-hidden text-foreground flex flex-col max-h-[92vh]">
         {/* Header */}
-        <div className="flex items-center justify-between px-6 py-3.5 border-b border-slate-800 bg-slate-900/90">
+        <div className="flex items-center justify-between px-6 py-3.5 border-b border-border bg-[var(--surface-card)]">
           <div className="flex items-center gap-2.5">
             <div className="p-2 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-400">
               <AlertTriangle className="w-5 h-5" />
             </div>
             <div>
-              <h2 className="text-base font-bold text-white leading-tight flex items-center gap-2">
+              <h2 className="text-base font-bold text-foreground leading-tight flex items-center gap-2">
                 <span>Merge Conflict Resolution</span>
-                <span className="px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 text-[11px] font-semibold border border-amber-500/30">
+                <span className="px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-700 dark:text-amber-300 text-[11px] font-semibold border border-amber-500/30">
                   {conflicts.length} conflicted file{conflicts.length > 1 ? 's' : ''}
                 </span>
               </h2>
-              <p className="text-xs text-slate-400">
+              <p className="text-xs text-muted-foreground">
                 VS Code-style inline conflict editor with YAML syntax verification.
               </p>
             </div>
@@ -249,12 +249,12 @@ export const ConflictResolutionModal: React.FC<ConflictResolutionModalProps> = (
 
           <div className="flex items-center gap-3">
             {/* View Mode Toggle */}
-            <div className="flex items-center p-1 bg-slate-800/80 rounded-lg border border-slate-700/80 text-xs font-semibold">
+            <div className="flex items-center p-1 bg-[var(--surface-card)] rounded-lg border border-border text-xs font-semibold">
               <button
                 type="button"
                 onClick={() => setViewMode('INTERACTIVE')}
                 className={`px-2.5 py-1 rounded-md flex items-center gap-1.5 transition-colors ${
-                  viewMode === 'INTERACTIVE' ? 'bg-brand-600 text-white' : 'text-slate-400 hover:text-slate-200'
+                  viewMode === 'INTERACTIVE' ? 'bg-brand-600 text-white' : 'text-muted-foreground hover:text-foreground'
                 }`}
               >
                 <Split className="w-3.5 h-3.5" />
@@ -264,7 +264,7 @@ export const ConflictResolutionModal: React.FC<ConflictResolutionModalProps> = (
                 type="button"
                 onClick={() => setViewMode('MANUAL')}
                 className={`px-2.5 py-1 rounded-md flex items-center gap-1.5 transition-colors ${
-                  viewMode === 'MANUAL' ? 'bg-brand-600 text-white' : 'text-slate-400 hover:text-slate-200'
+                  viewMode === 'MANUAL' ? 'bg-brand-600 text-white' : 'text-muted-foreground hover:text-foreground'
                 }`}
               >
                 <Edit3 className="w-3.5 h-3.5" />
@@ -274,7 +274,7 @@ export const ConflictResolutionModal: React.FC<ConflictResolutionModalProps> = (
                 type="button"
                 onClick={() => setViewMode('PREVIEW')}
                 className={`px-2.5 py-1 rounded-md flex items-center gap-1.5 transition-colors ${
-                  viewMode === 'PREVIEW' ? 'bg-brand-600 text-white' : 'text-slate-400 hover:text-slate-200'
+                  viewMode === 'PREVIEW' ? 'bg-brand-600 text-white' : 'text-muted-foreground hover:text-foreground'
                 }`}
               >
                 <Eye className="w-3.5 h-3.5" />
@@ -285,7 +285,7 @@ export const ConflictResolutionModal: React.FC<ConflictResolutionModalProps> = (
             <button
               type="button"
               onClick={onClose}
-              className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
+              className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-surface-raised transition-colors"
             >
               <X className="w-5 h-5" />
             </button>
@@ -293,8 +293,8 @@ export const ConflictResolutionModal: React.FC<ConflictResolutionModalProps> = (
         </div>
 
         {/* Conflicted file selector tabs */}
-        <div className="flex items-center gap-2 px-6 py-2.5 bg-slate-950/60 border-b border-slate-800 overflow-x-auto">
-          <span className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider shrink-0">
+        <div className="flex items-center gap-2 px-6 py-2.5 bg-[var(--surface-card-muted)] border-b border-border overflow-x-auto">
+          <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider shrink-0">
             Conflicted Files:
           </span>
           {conflicts.map((c) => (
@@ -307,8 +307,8 @@ export const ConflictResolutionModal: React.FC<ConflictResolutionModalProps> = (
               }}
               className={`px-3 py-1 rounded-lg text-xs font-mono transition-colors flex items-center gap-1.5 ${
                 currentConflict?.relativePath === c.relativePath
-                  ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30 font-bold'
-                  : 'bg-slate-800/80 text-slate-400 hover:text-slate-200 border border-slate-700/60'
+                  ? 'bg-amber-500/20 text-amber-700 dark:text-amber-300 border border-amber-500/30 font-bold'
+                  : 'bg-[var(--surface-card)] text-muted-foreground hover:text-foreground border border-border'
               }`}
             >
               <span className="w-2 h-2 rounded-full bg-amber-400 shrink-0" />
@@ -318,14 +318,14 @@ export const ConflictResolutionModal: React.FC<ConflictResolutionModalProps> = (
         </div>
 
         {/* Global actions bar */}
-        <div className="flex flex-wrap items-center justify-between gap-3 px-6 py-2 bg-slate-900 border-b border-slate-800 text-xs">
+        <div className="flex flex-wrap items-center justify-between gap-3 px-6 py-2 bg-[var(--surface-card)] border-b border-border text-xs">
           <div className="flex items-center gap-2">
-            <span className="text-slate-400 font-medium">Quick Resolve All:</span>
+            <span className="text-muted-foreground font-medium">Quick Resolve All:</span>
             <button
               type="button"
               onClick={() => resolveAllBlocks('CURRENT')}
               disabled={isSubmitting || remainingConflictsCount === 0}
-              className="px-2.5 py-1 bg-blue-500/20 hover:bg-blue-500/30 text-blue-300 border border-blue-500/30 rounded-md font-semibold transition-colors disabled:opacity-40"
+              className="px-2.5 py-1 bg-blue-500/20 hover:bg-blue-500/30 text-blue-700 dark:text-blue-300 border border-blue-500/30 rounded-md font-semibold transition-colors disabled:opacity-40"
             >
               Accept All Current
             </button>
@@ -333,7 +333,7 @@ export const ConflictResolutionModal: React.FC<ConflictResolutionModalProps> = (
               type="button"
               onClick={() => resolveAllBlocks('INCOMING')}
               disabled={isSubmitting || remainingConflictsCount === 0}
-              className="px-2.5 py-1 bg-purple-500/20 hover:bg-purple-500/30 text-purple-300 border border-purple-500/30 rounded-md font-semibold transition-colors disabled:opacity-40"
+              className="px-2.5 py-1 bg-purple-500/20 hover:bg-purple-500/30 text-purple-700 dark:text-purple-300 border border-purple-500/30 rounded-md font-semibold transition-colors disabled:opacity-40"
             >
               Accept All Incoming
             </button>
@@ -341,7 +341,7 @@ export const ConflictResolutionModal: React.FC<ConflictResolutionModalProps> = (
               type="button"
               onClick={() => resolveAllBlocks('BOTH')}
               disabled={isSubmitting || remainingConflictsCount === 0}
-              className="px-2.5 py-1 bg-slate-700 hover:bg-slate-600 text-slate-200 rounded-md font-semibold transition-colors disabled:opacity-40"
+              className="px-2.5 py-1 bg-surface-raised hover:bg-surface-raised/80 text-foreground rounded-md font-semibold transition-colors disabled:opacity-40"
             >
               Accept All Both
             </button>
@@ -366,7 +366,7 @@ export const ConflictResolutionModal: React.FC<ConflictResolutionModalProps> = (
                 <span>Valid YAML</span>
               </span>
             ) : (
-              <span className="px-2 py-0.5 rounded bg-amber-500/10 text-amber-300 text-[11px] font-semibold border border-amber-500/20">
+              <span className="px-2 py-0.5 rounded bg-amber-500/10 text-amber-700 dark:text-amber-300 text-[11px] font-semibold border border-amber-500/20">
                 YAML Error: {yamlValidation.error}
               </span>
             )}
@@ -375,7 +375,7 @@ export const ConflictResolutionModal: React.FC<ConflictResolutionModalProps> = (
 
         {/* Error notification */}
         {errorMessage && (
-          <div className="mx-6 mt-3 p-3 rounded-xl bg-red-950/50 border border-red-800/60 text-red-200 text-xs flex items-center gap-2">
+          <div className="mx-6 mt-3 p-3 rounded-xl bg-red-500/10 dark:bg-red-950/50 border border-red-800/60 text-red-800 dark:text-red-200 text-xs flex items-center gap-2">
             <AlertTriangle className="w-4 h-4 text-red-400 shrink-0" />
             <span>{errorMessage}</span>
           </div>
@@ -384,21 +384,21 @@ export const ConflictResolutionModal: React.FC<ConflictResolutionModalProps> = (
         {/* Main Content Area */}
         <div className="flex-1 p-6 overflow-y-auto space-y-4">
           {viewMode === 'INTERACTIVE' && (
-            <div className="border border-slate-700/80 rounded-xl overflow-hidden bg-slate-950 font-mono text-xs leading-relaxed">
+            <div className="border border-border rounded-xl overflow-hidden bg-surface font-mono text-xs leading-relaxed">
               {parsedSegments.map((segment) => {
                 if (!segment.isConflict) {
                   return (
-                    <div key={segment.id} className="p-3 text-slate-300 whitespace-pre-wrap select-text">
+                    <div key={segment.id} className="p-3 text-foreground whitespace-pre-wrap select-text">
                       {segment.text}
                     </div>
                   );
                 }
 
                 return (
-                  <div key={segment.id} className="border-y-2 border-amber-500/40 my-2 bg-slate-900/90">
+                  <div key={segment.id} className="border-y-2 border-amber-500/40 my-2 bg-[var(--surface-card)]">
                     {/* CodeLens Action Header */}
-                    <div className="flex items-center gap-2 px-3 py-1.5 bg-slate-800 border-b border-slate-700/80 text-[11px]">
-                      <span className="text-slate-400 font-sans font-semibold">Conflict Actions:</span>
+                    <div className="flex items-center gap-2 px-3 py-1.5 bg-surface-raised border-b border-border text-[11px]">
+                      <span className="text-muted-foreground font-sans font-semibold">Conflict Actions:</span>
                       <button
                         type="button"
                         onClick={() => resolveBlock(segment, 'CURRENT')}
@@ -416,14 +416,14 @@ export const ConflictResolutionModal: React.FC<ConflictResolutionModalProps> = (
                       <button
                         type="button"
                         onClick={() => resolveBlock(segment, 'BOTH')}
-                        className="px-2 py-0.5 bg-slate-700 hover:bg-slate-600 text-slate-200 rounded font-sans font-semibold transition-colors"
+                        className="px-2 py-0.5 bg-surface-raised hover:bg-surface-raised/80 text-foreground rounded font-sans font-semibold transition-colors"
                       >
                         Accept Both Changes
                       </button>
                     </div>
 
                     {/* Current Change (Ours) */}
-                    <div className="bg-blue-950/20 border-l-4 border-blue-500 p-2.5">
+                    <div className="bg-blue-500/10 dark:bg-blue-950/20 border-l-4 border-blue-500 p-2.5">
                       <div className="text-[10px] text-blue-400 font-sans font-semibold select-none mb-1">
                         {segment.header}
                       </div>
@@ -431,12 +431,12 @@ export const ConflictResolutionModal: React.FC<ConflictResolutionModalProps> = (
                     </div>
 
                     {/* Separator */}
-                    <div className="bg-slate-800/80 px-2.5 py-0.5 text-slate-500 text-[10px] font-sans font-bold select-none border-y border-slate-700/50">
+                    <div className="bg-[var(--surface-card)] px-2.5 py-0.5 text-muted-foreground text-[10px] font-sans font-bold select-none border-y border-border">
                       =======
                     </div>
 
                     {/* Incoming Change (Theirs) */}
-                    <div className="bg-purple-950/20 border-l-4 border-purple-500 p-2.5">
+                    <div className="bg-purple-500/10 dark:bg-purple-950/20 border-l-4 border-purple-500 p-2.5">
                       <div className="text-purple-100 whitespace-pre-wrap">{segment.incomingContent}</div>
                       <div className="text-[10px] text-purple-400 font-sans font-semibold select-none mt-1">
                         {segment.footer}
@@ -450,7 +450,7 @@ export const ConflictResolutionModal: React.FC<ConflictResolutionModalProps> = (
 
           {viewMode === 'MANUAL' && (
             <div className="space-y-2">
-              <div className="flex items-center justify-between text-xs text-slate-400">
+              <div className="flex items-center justify-between text-xs text-muted-foreground">
                 <span>Direct manual editing mode:</span>
                 <span>{editorText.split('\n').length} lines</span>
               </div>
@@ -458,20 +458,20 @@ export const ConflictResolutionModal: React.FC<ConflictResolutionModalProps> = (
                 value={editorText}
                 onChange={(e) => setEditorText(e.target.value)}
                 rows={18}
-                className="w-full p-4 bg-slate-950 font-mono text-xs text-white border border-slate-700 rounded-xl focus:outline-none focus:border-brand-500 leading-relaxed"
+                className="w-full p-4 bg-surface font-mono text-xs text-foreground border border-border rounded-xl focus:outline-none focus:border-brand-500 leading-relaxed"
               />
             </div>
           )}
 
           {viewMode === 'PREVIEW' && (
             <div className="space-y-2">
-              <div className="flex items-center justify-between text-xs text-slate-400">
+              <div className="flex items-center justify-between text-xs text-muted-foreground">
                 <span>Resulting file preview:</span>
                 <span className={yamlValidation.isValid ? 'text-emerald-400' : 'text-amber-400'}>
                   {yamlValidation.isValid ? '✓ Syntax Valid' : '⚠ Validation Warning'}
                 </span>
               </div>
-              <pre className="p-4 bg-slate-950 border border-slate-700 rounded-xl font-mono text-xs text-slate-200 overflow-x-auto whitespace-pre-wrap">
+              <pre className="p-4 bg-surface border border-border rounded-xl font-mono text-xs text-foreground overflow-x-auto whitespace-pre-wrap">
                 {editorText}
               </pre>
             </div>
@@ -479,12 +479,12 @@ export const ConflictResolutionModal: React.FC<ConflictResolutionModalProps> = (
         </div>
 
         {/* Footer */}
-        <div className="flex items-center justify-between px-6 py-4 border-t border-slate-800 bg-slate-900/90">
+        <div className="flex items-center justify-between px-6 py-4 border-t border-border bg-[var(--surface-card)]">
           <button
             type="button"
             onClick={handleAbort}
             disabled={isSubmitting}
-            className="px-3.5 py-2 bg-rose-950/50 hover:bg-rose-900/70 text-rose-300 border border-rose-800/60 rounded-xl text-xs font-semibold transition-colors flex items-center gap-1.5"
+            className="px-3.5 py-2 bg-rose-500/10 dark:bg-rose-950/50 hover:bg-rose-500/10 dark:bg-rose-900/70 text-rose-700 dark:text-rose-300 border border-rose-800/60 rounded-xl text-xs font-semibold transition-colors flex items-center gap-1.5"
             title="Cancel merge and restore repository to pre-merge state"
           >
             <RotateCcw className="w-3.5 h-3.5" />
@@ -496,7 +496,7 @@ export const ConflictResolutionModal: React.FC<ConflictResolutionModalProps> = (
               type="button"
               onClick={onClose}
               disabled={isSubmitting}
-              className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold rounded-xl transition-colors"
+              className="px-4 py-2 bg-surface-raised hover:bg-surface-raised text-foreground text-xs font-semibold rounded-xl transition-colors"
             >
               Close
             </button>

@@ -478,7 +478,7 @@ export const GridWorkersPage: React.FC = () => {
               ) : filteredWorkers.length === 0 ? (
                 <tr>
                   <td colSpan={7} className="py-12 text-center text-muted-foreground">
-                    <Server className="w-8 h-8 text-slate-600 mx-auto mb-2" />
+                    <Server className="w-8 h-8 text-muted-foreground mx-auto mb-2" />
                     <p className="text-sm font-medium text-muted-foreground">No grid workers found</p>
                     <p className="text-xs text-muted-foreground mt-1">
                       {searchQuery || statusFilter !== 'ALL'
@@ -727,12 +727,12 @@ export const GridWorkersPage: React.FC = () => {
                         <td className="py-2.5 px-3">
                           <span className="inline-flex gap-1 text-[10px]">
                             {c.supportsHeadless && (
-                              <span className="px-1.5 py-0.5 rounded bg-sky-950/60 text-sky-400 border border-sky-800/40">
+                              <span className="px-1.5 py-0.5 rounded bg-sky-500/10 dark:bg-sky-950/60 text-sky-400 border border-sky-800/40">
                                 Headless
                               </span>
                             )}
                             {c.supportsHeaded && (
-                              <span className="px-1.5 py-0.5 rounded bg-purple-950/60 text-purple-400 border border-purple-800/40">
+                              <span className="px-1.5 py-0.5 rounded bg-purple-500/10 dark:bg-purple-950/60 text-purple-400 border border-purple-800/40">
                                 Headed
                               </span>
                             )}

@@ -331,7 +331,7 @@ export const UsersManagementPage: React.FC = () => {
 
       {/* Messages */}
       {errorMessage && (
-        <div className="p-4 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-300 text-xs flex items-center justify-between gap-3 animate-fadeIn">
+        <div className="p-4 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-700 dark:text-rose-300 text-xs flex items-center justify-between gap-3 animate-fadeIn">
           <div className="flex items-center gap-2.5">
             <AlertCircle className="w-4 h-4 text-rose-400 shrink-0" />
             <span>{errorMessage}</span>
@@ -339,7 +339,7 @@ export const UsersManagementPage: React.FC = () => {
           <button
             type="button"
             onClick={() => setErrorMessage(null)}
-            className="text-rose-400 hover:text-rose-200 text-xs font-semibold"
+            className="text-rose-400 hover:text-rose-800 dark:text-rose-200 text-xs font-semibold"
           >
             Dismiss
           </button>
@@ -347,7 +347,7 @@ export const UsersManagementPage: React.FC = () => {
       )}
 
       {successMessage && (
-        <div className="p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-300 text-xs flex items-center justify-between gap-3 animate-fadeIn">
+        <div className="p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-700 dark:text-emerald-300 text-xs flex items-center justify-between gap-3 animate-fadeIn">
           <div className="flex items-center gap-2.5">
             <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
             <span>{successMessage}</span>
@@ -355,7 +355,7 @@ export const UsersManagementPage: React.FC = () => {
           <button
             type="button"
             onClick={() => setSuccessMessage(null)}
-            className="text-emerald-400 hover:text-emerald-200 text-xs font-semibold"
+            className="text-emerald-400 hover:text-emerald-800 dark:text-emerald-200 text-xs font-semibold"
           >
             Dismiss
           </button>
@@ -384,7 +384,7 @@ export const UsersManagementPage: React.FC = () => {
               onClick={() => setStatusFilter(s)}
               className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-colors ${
                 statusFilter === s
-                  ? 'bg-brand-500/20 text-brand-300 border border-brand-500/30'
+                  ? 'bg-brand-500/20 text-brand-700 dark:text-brand-300 border border-brand-500/30'
                   : 'bg-surface-raised/80 text-muted-foreground hover:text-foreground border border-transparent'
               }`}
             >
@@ -437,7 +437,7 @@ export const UsersManagementPage: React.FC = () => {
                             <div className="font-semibold text-foreground flex items-center gap-2">
                               <span>{u.fullName}</span>
                               {isCurrent && (
-                                <span className="px-1.5 py-0.5 rounded text-[10px] font-mono bg-brand-500/20 text-brand-300 border border-brand-500/30">
+                                <span className="px-1.5 py-0.5 rounded text-[10px] font-mono bg-brand-500/20 text-brand-700 dark:text-brand-300 border border-brand-500/30">
                                   You
                                 </span>
                               )}
@@ -454,7 +454,7 @@ export const UsersManagementPage: React.FC = () => {
                               setEditEmail(u.email);
                             }}
                             disabled={isBusy}
-                            className="p-1 rounded-md text-muted-foreground hover:text-brand-300 hover:bg-brand-500/10 border border-transparent hover:border-brand-500/20 transition-all"
+                            className="p-1 rounded-md text-muted-foreground hover:text-brand-700 dark:text-brand-300 hover:bg-brand-500/10 border border-transparent hover:border-brand-500/20 transition-all"
                             title={`Edit name or username for ${u.fullName || u.email}`}
                           >
                             <Pencil className="w-3.5 h-3.5" />
@@ -467,13 +467,13 @@ export const UsersManagementPage: React.FC = () => {
                         <div className="flex items-center gap-2">
                           <div className="flex flex-wrap gap-1.5">
                             {u.roles.includes('ROLE_DEV_ADMIN') && (
-                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-500/15 text-amber-300 border border-amber-500/30 text-[11px] font-semibold shadow-sm">
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30 text-[11px] font-semibold shadow-sm">
                                 <ShieldAlert className="w-3 h-3 text-amber-400" />
                                 Dev Admin
                               </span>
                             )}
                             {u.roles.includes('ROLE_ADMIN') && (
-                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-purple-500/10 text-purple-300 border border-purple-500/20 text-[11px] font-semibold">
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-purple-500/10 text-purple-700 dark:text-purple-300 border border-purple-500/20 text-[11px] font-semibold">
                                 <ShieldCheck className="w-3 h-3" />
                                 Admin
                               </span>
@@ -488,7 +488,7 @@ export const UsersManagementPage: React.FC = () => {
                               setRoleEditUser(u);
                               setRoleEditIsAdmin(u.roles.includes('ROLE_ADMIN'));
                             }}
-                            className="p-1 rounded-md text-muted-foreground hover:text-purple-300 hover:bg-purple-500/10 border border-transparent hover:border-purple-500/20 transition-all"
+                            className="p-1 rounded-md text-muted-foreground hover:text-purple-700 dark:text-purple-300 hover:bg-purple-500/10 border border-transparent hover:border-purple-500/20 transition-all"
                             title={`Change platform role for ${u.fullName || u.email}`}
                           >
                             <Pencil className="w-3.5 h-3.5" />
@@ -517,7 +517,7 @@ export const UsersManagementPage: React.FC = () => {
                               </span>
                             )}
                             {u.locked && (
-                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-rose-500/20 text-rose-300 border border-rose-500/30 text-[11px] font-medium" title={`Locked until ${u.lockedUntil}`}>
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-rose-500/20 text-rose-700 dark:text-rose-300 border border-rose-500/30 text-[11px] font-medium" title={`Locked until ${u.lockedUntil}`}>
                                 <Lock className="w-3 h-3 text-rose-400" />
                                 Locked
                               </span>
@@ -530,7 +530,7 @@ export const UsersManagementPage: React.FC = () => {
                               setSelectedTargetStatus(u.status === 'ACTIVE' ? 'SUSPENDED' : 'ACTIVE');
                             }}
                             disabled={isBusy}
-                            className="p-1 rounded-md text-muted-foreground hover:text-amber-300 hover:bg-amber-500/10 border border-transparent hover:border-amber-500/20 transition-all"
+                            className="p-1 rounded-md text-muted-foreground hover:text-amber-700 dark:text-amber-300 hover:bg-amber-500/10 border border-transparent hover:border-amber-500/20 transition-all"
                             title={`Change account status (${u.status}) for ${u.fullName || u.email}`}
                           >
                             <Pencil className="w-3.5 h-3.5" />
@@ -549,7 +549,7 @@ export const UsersManagementPage: React.FC = () => {
                       {/* Password State */}
                       <td className="py-3 px-4">
                         {u.mustChangePassword ? (
-                          <span className="px-2 py-0.5 rounded-md bg-amber-500/10 text-amber-300 border border-amber-500/20 text-[11px] font-medium">
+                          <span className="px-2 py-0.5 rounded-md bg-amber-500/10 text-amber-700 dark:text-amber-300 border border-amber-500/20 text-[11px] font-medium">
                             Change Required
                           </span>
                         ) : (
@@ -574,7 +574,7 @@ export const UsersManagementPage: React.FC = () => {
                               type="button"
                               onClick={() => handleUnlockAccount(u)}
                               disabled={isBusy}
-                              className="p-1.5 rounded-lg text-amber-400 hover:text-amber-200 hover:bg-amber-500/10 border border-amber-500/20 transition-colors disabled:opacity-50"
+                              className="p-1.5 rounded-lg text-amber-400 hover:text-amber-800 dark:text-amber-200 hover:bg-amber-500/10 border border-amber-500/20 transition-colors disabled:opacity-50"
                               title="Unlock Account (Clear Failed Attempts)"
                             >
                               <Unlock className="w-3.5 h-3.5" />
@@ -602,7 +602,7 @@ export const UsersManagementPage: React.FC = () => {
                                 setDevAdminTransferConfirmText('');
                               }}
                               disabled={isBusy}
-                              className="p-1.5 rounded-lg text-amber-400 hover:text-amber-200 hover:bg-amber-500/15 border border-amber-500/30 transition-colors disabled:opacity-50"
+                              className="p-1.5 rounded-lg text-amber-400 hover:text-amber-800 dark:text-amber-200 hover:bg-amber-500/15 border border-amber-500/30 transition-colors disabled:opacity-50"
                               title={`Transfer Platform Developer Administrator (DEV_ADMIN) Authority to ${u.fullName || u.email}`}
                             >
                               <Crown className="w-3.5 h-3.5" />
@@ -615,7 +615,7 @@ export const UsersManagementPage: React.FC = () => {
                               type="button"
                               onClick={() => setDeleteConfirmUser(u)}
                               disabled={isBusy}
-                              className="p-1.5 rounded-lg text-rose-400 hover:text-rose-200 hover:bg-rose-500/15 border border-rose-500/30 transition-colors disabled:opacity-50"
+                              className="p-1.5 rounded-lg text-rose-400 hover:text-rose-800 dark:text-rose-200 hover:bg-rose-500/15 border border-rose-500/30 transition-colors disabled:opacity-50"
                               title={`Permanently Delete Deactivated User (${u.email})`}
                             >
                               <Trash2 className="w-3.5 h-3.5" />
@@ -940,7 +940,7 @@ export const UsersManagementPage: React.FC = () => {
                 </div>
                 <div className="flex items-center justify-between">
                   <span>Current Roles:</span>
-                  <span className="text-purple-300 font-medium">
+                  <span className="text-purple-700 dark:text-purple-300 font-medium">
                     {roleEditUser.roles.includes('ROLE_DEV_ADMIN')
                       ? 'Dev Admin, Admin, User'
                       : roleEditUser.roles.includes('ROLE_ADMIN')
@@ -951,7 +951,7 @@ export const UsersManagementPage: React.FC = () => {
               </div>
 
               {roleEditUser.roles.includes('ROLE_DEV_ADMIN') && (
-                <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-300 text-xs flex items-start gap-2">
+                <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-700 dark:text-amber-300 text-xs flex items-start gap-2">
                   <ShieldAlert className="w-4 h-4 text-amber-400 mt-0.5 shrink-0" />
                   <span>
                     This user holds the platform <strong>DEV_ADMIN</strong> singleton authority. DEV_ADMIN privileges cannot be revoked directly; they must be transferred to another active user.
@@ -1012,7 +1012,7 @@ export const UsersManagementPage: React.FC = () => {
                         <span>Platform Administrator</span>
                       </div>
                       {roleEditIsAdmin && (
-                        <span className="px-1.5 py-0.5 rounded text-[10px] bg-purple-500/20 text-purple-300 border border-purple-500/30 font-semibold">
+                        <span className="px-1.5 py-0.5 rounded text-[10px] bg-purple-500/20 text-purple-700 dark:text-purple-300 border border-purple-500/30 font-semibold">
                           Privileged
                         </span>
                       )}
@@ -1026,7 +1026,7 @@ export const UsersManagementPage: React.FC = () => {
 
               {/* Self-demotion guard */}
               {roleEditUser.id === currentUser?.id && (
-                <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-300 text-xs flex items-start gap-2.5">
+                <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-700 dark:text-amber-300 text-xs flex items-start gap-2.5">
                   <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
                   <span>
                     You are editing your own administrator account. Self-demotion is restricted to prevent platform lockout.
@@ -1036,7 +1036,7 @@ export const UsersManagementPage: React.FC = () => {
 
               {/* Demotion Warning */}
               {roleEditUser.roles.includes('ROLE_ADMIN') && !roleEditIsAdmin && (
-                <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-300 text-xs flex items-start gap-2.5">
+                <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-700 dark:text-rose-300 text-xs flex items-start gap-2.5">
                   <AlertCircle className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
                   <span>
                     Revoking administrator rights will immediately restrict this user from accessing platform administration and user provisioning.
@@ -1112,12 +1112,12 @@ export const UsersManagementPage: React.FC = () => {
               </div>
 
               {/* Warning Notice */}
-              <div className="p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-300 space-y-2">
-                <div className="flex items-center gap-2 font-semibold text-xs text-amber-200">
+              <div className="p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-700 dark:text-amber-300 space-y-2">
+                <div className="flex items-center gap-2 font-semibold text-xs text-amber-800 dark:text-amber-200">
                   <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0" />
                   <span>Important Governance Notice:</span>
                 </div>
-                <ul className="list-disc list-inside space-y-1 text-[11px] text-amber-300/90 leading-relaxed pl-1">
+                <ul className="list-disc list-inside space-y-1 text-[11px] text-amber-700 dark:text-amber-300/90 leading-relaxed pl-1">
                   <li>
                     There can only be <strong>one DEV_ADMIN</strong> on OpenAutomate at any time.
                   </li>
@@ -1244,7 +1244,7 @@ export const UsersManagementPage: React.FC = () => {
               </div>
 
               {editEmail.trim().toLowerCase() !== editProfileUser.email.toLowerCase() && (
-                <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-300 text-xs flex items-center gap-2">
+                <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-700 dark:text-amber-300 text-xs flex items-center gap-2">
                   <AlertTriangle className="w-4 h-4 flex-shrink-0 text-amber-400" />
                   <span>Changing the username (email) will revoke the user&apos;s active sessions so they sign in with the new username.</span>
                 </div>
@@ -1318,7 +1318,7 @@ export const UsersManagementPage: React.FC = () => {
                 </div>
               </div>
 
-              <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-300 flex items-start gap-2 leading-relaxed">
+              <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-700 dark:text-rose-300 flex items-start gap-2 leading-relaxed">
                 <AlertTriangle className="w-4 h-4 flex-shrink-0 text-rose-400 mt-0.5" />
                 <span>
                   Permanently deleting this deactivated account will remove the user record, platform roles, personal API tokens, and project memberships. This cannot be reversed.
