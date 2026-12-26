@@ -1,7 +1,7 @@
 import React, { Suspense } from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { MotionConfig } from 'motion/react';
-import { AuthProvider } from './context/AuthContext';
+import { AuthProvider, useAuth } from './context/AuthContext';
 import { ThemeProvider } from './context/ThemeContext';
 import { ToastProvider } from './context/ToastContext';
 import { ProtectedRoute } from './components/auth/ProtectedRoute';
@@ -11,6 +11,11 @@ import { ProjectsListPage } from './pages/ProjectsListPage';
 import { RootErrorBoundary } from './components/common/RootErrorBoundary';
 import { AdminRoute } from './components/auth/AdminRoute';
 import { DevAdminRoute } from './components/auth/DevAdminRoute';
+import { Terminal } from 'lucide-react';
+
+const LandingPage = React.lazy(() =>
+  import('./features/landing/LandingPage').then((m) => ({ default: m.LandingPage }))
+);
 
 const ProjectWorkspacePage = React.lazy(() =>
   import('./pages/ProjectWorkspacePage').then((m) => ({ default: m.ProjectWorkspacePage }))
@@ -71,6 +76,38 @@ const RouteSuspense: React.FC<{ label?: string; children: React.ReactNode }> = (
   </RootErrorBoundary>
 );
 
+const RootEntryRoute: React.FC = () => {
+  const { isAuthenticated, isLoading } = useAuth();
+
+  if (isLoading) {
+    return (
+      <div className="h-screen w-screen flex flex-col items-center justify-center bg-[#0B1114] text-[#F3F7F6] font-sans space-y-4">
+        <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-brand-400 to-brand-600 flex items-center justify-center text-slate-950 font-black shadow-lg shadow-brand-500/20 animate-pulse">
+          <Terminal className="w-6 h-6" />
+        </div>
+        <div className="flex items-center gap-2 text-xs font-medium text-slate-400">
+          <span className="w-3.5 h-3.5 border-2 border-brand-500/20 border-t-brand-400 rounded-full animate-spin" />
+          <span>Verifying authentication session...</span>
+        </div>
+      </div>
+    );
+  }
+
+  if (!isAuthenticated) {
+    return (
+      <RouteSuspense label="Loading OpenAutomate...">
+        <LandingPage />
+      </RouteSuspense>
+    );
+  }
+
+  return (
+    <ProtectedRoute>
+      <AppLayout />
+    </ProtectedRoute>
+  );
+};
+
 export const App: React.FC = () => {
   return (
     <ThemeProvider>
@@ -80,9 +117,11 @@ export const App: React.FC = () => {
         <AuthProvider>
         <Routes>
           <Route path="/login" element={<LoginPage />} />
+          <Route path="/" element={<RootEntryRoute />}>
+            <Route index element={<ProjectsListPage />} />
+          </Route>
           <Route element={<ProtectedRoute />}>
             <Route path="/" element={<AppLayout />}>
-              <Route index element={<ProjectsListPage />} />
               <Route path="workspace/:id" element={<RouteSuspense label="Loading Workspace..."><ProjectWorkspacePage /></RouteSuspense>} />
               <Route path="settings/tokens" element={<RouteSuspense label="Loading Access Tokens..."><PersonalAccessTokensPage /></RouteSuspense>} />
               <Route path="settings/local-agents" element={<RouteSuspense label="Loading Local Agents..."><LocalAgentsPage /></RouteSuspense>} />
