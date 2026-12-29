@@ -12,6 +12,7 @@ import { AdminProjectsPage } from './pages/AdminProjectsPage';
 import { PersonalAccessTokensPage } from './pages/PersonalAccessTokensPage';
 import { AdminAuditLogPage } from './pages/AdminAuditLogPage';
 import { AdminMaintenancePage } from './pages/AdminMaintenancePage';
+import { AdminEmailSettingsPage } from './pages/admin/AdminEmailSettingsPage';
 import { AdminLogExplorerPage } from './pages/AdminLogExplorerPage';
 import { AdminMetricsPage } from './pages/AdminMetricsPage';
 import { GridWorkersPage } from './pages/admin/GridWorkersPage';
@@ -60,6 +61,7 @@ export const App: React.FC = () => {
                 <Route path="admin/grid/queue" element={<GridQueuePage />} />
                 <Route path="admin/audit" element={<AdminAuditLogPage />} />
                 <Route path="admin/maintenance" element={<AdminMaintenancePage />} />
+                <Route path="admin/email-settings" element={<AdminEmailSettingsPage />} />
               </Route>
               <Route element={<DevAdminRoute />}>
                 <Route path="admin/workers" element={<GridWorkersPage />} />

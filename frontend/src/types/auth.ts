@@ -75,13 +75,17 @@ export interface CreateUserPayload {
 
 export interface CreateUserResponse {
   user: AdminUser;
-  temporaryPassword: string;
+  temporaryPassword?: string | null;
+  emailSent?: boolean;
+  emailStatusMessage?: string;
 }
 
 export interface ResetPasswordResponse {
   userId: string;
   email: string;
-  temporaryPassword: string;
+  temporaryPassword?: string | null;
+  emailSent?: boolean;
+  emailStatusMessage?: string;
 }
 
 export interface UpdateUserStatusPayload {
@@ -91,6 +95,50 @@ export interface UpdateUserStatusPayload {
 export interface UpdateUserProfilePayload {
   email: string;
   fullName: string;
+}
+
+export interface EmailSettingsResponse {
+  enabled: boolean;
+  host: string;
+  port: number;
+  username?: string | null;
+  hasPassword: boolean;
+  smtpAuth: boolean;
+  starttlsEnabled: boolean;
+  fromAddress: string;
+  appBaseUrl: string;
+  source: 'DATABASE' | 'PROPERTIES' | 'UNCONFIGURED' | string;
+  updatedAt?: string;
+  updatedBy?: string;
+}
+
+export interface UpdateEmailSettingsPayload {
+  enabled: boolean;
+  host: string;
+  port: number;
+  username?: string;
+  password?: string;
+  clearPassword?: boolean;
+  smtpAuth: boolean;
+  starttlsEnabled: boolean;
+  fromAddress: string;
+  appBaseUrl?: string;
+}
+
+export interface TestEmailSettingsPayload {
+  recipientEmail: string;
+  host?: string;
+  port?: number;
+  username?: string;
+  password?: string;
+  smtpAuth?: boolean;
+  starttlsEnabled?: boolean;
+  fromAddress?: string;
+}
+
+export interface TestEmailSettingsResponse {
+  success: boolean;
+  message: string;
 }
 
 export interface AdminUserPageResponse {

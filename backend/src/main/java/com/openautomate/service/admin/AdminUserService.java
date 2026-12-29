@@ -58,6 +58,12 @@ public class AdminUserService {
     private final SessionRevocationCacheService sessionRevocationCacheService;
     private final DevAdminTransferService devAdminTransferService;
     private final SecureRandom secureRandom = new SecureRandom();
+    private UserCredentialEmailService credentialEmailService;
+
+    @Autowired(required = false)
+    public void setCredentialEmailService(UserCredentialEmailService credentialEmailService) {
+        this.credentialEmailService = credentialEmailService;
+    }
 
     public AdminUserService(UserJpaRepository userRepository,
                             ProjectJpaRepository projectRepository,
@@ -128,7 +134,24 @@ public class AdminUserService {
                 currentUser.getEmail(), saved.getEmail(), saved.getId(), request.isAdmin());
 
         AdminUserResponse userResponse = AdminUserResponse.fromEntity(saved, 0);
-        return new CreateUserResponse(userResponse, rawTemporaryPassword);
+        UserCredentialEmailService.EmailDeliveryResult delivery = credentialEmailService != null
+                ? credentialEmailService.sendWelcomeCredentialsWithStatus(saved.getEmail(), saved.getFullName(), rawTemporaryPassword)
+                : new UserCredentialEmailService.EmailDeliveryResult(false, "UserCredentialEmailService bean not available.");
+
+        if (delivery.sent()) {
+            return new CreateUserResponse(
+                    userResponse,
+                    null,
+                    true,
+                    "Login credentials have been sent to " + saved.getEmail()
+            );
+        }
+        return new CreateUserResponse(
+                userResponse,
+                rawTemporaryPassword,
+                false,
+                "Email delivery failed (" + delivery.errorReason() + "). Please share this temporary password securely."
+        );
     }
 
     @Transactional(readOnly = true)
@@ -340,7 +363,26 @@ public class AdminUserService {
         log.info("Administrator '{}' generated a temporary password reset for user '{}'",
                 currentUser.getEmail(), saved.getEmail());
 
-        return new ResetPasswordResponse(saved.getId(), saved.getEmail(), rawTemporaryPassword);
+        UserCredentialEmailService.EmailDeliveryResult delivery = credentialEmailService != null
+                ? credentialEmailService.sendPasswordResetCredentialsWithStatus(saved.getEmail(), saved.getFullName(), rawTemporaryPassword)
+                : new UserCredentialEmailService.EmailDeliveryResult(false, "UserCredentialEmailService bean not available.");
+
+        if (delivery.sent()) {
+            return new ResetPasswordResponse(
+                    saved.getId(),
+                    saved.getEmail(),
+                    null,
+                    true,
+                    "New temporary password has been sent to " + saved.getEmail()
+            );
+        }
+        return new ResetPasswordResponse(
+                saved.getId(),
+                saved.getEmail(),
+                rawTemporaryPassword,
+                false,
+                "Email delivery failed (" + delivery.errorReason() + "). Please share this temporary password securely."
+        );
     }
 
     @Transactional

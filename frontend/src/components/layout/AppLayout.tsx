@@ -27,6 +27,7 @@ import {
   Database,
   BarChart3,
   HardDrive,
+  Mail,
   Terminal,
   Puzzle,
   Cpu,
@@ -121,6 +122,7 @@ export const AppLayout: React.FC = () => {
     '/admin/grid/queue',
     '/admin/audit',
     '/admin/maintenance',
+    '/admin/email-settings',
   ];
 
   const DEV_ADMIN_ROUTES = [
@@ -513,6 +515,23 @@ export const AppLayout: React.FC = () => {
                           }`}
                         />
                         <span>Workspace Maintenance</span>
+                      </Link>
+
+                      <Link
+                        to="/admin/email-settings"
+                        className={`w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
+                          location.pathname === '/admin/email-settings'
+                            ? 'bg-purple-500/20 text-purple-200 border border-purple-500/40 font-semibold shadow-sm'
+                            : 'text-muted-foreground hover:text-foreground hover:bg-surface-raised/60'
+                        }`}
+                        title="Email & SMTP Settings"
+                      >
+                        <Mail
+                          className={`w-3.5 h-3.5 shrink-0 ${
+                            location.pathname === '/admin/email-settings' ? 'text-purple-400' : 'text-muted-foreground'
+                          }`}
+                        />
+                        <span>Email Settings</span>
                       </Link>
                     </div>
                   )}
@@ -998,6 +1017,8 @@ export const AppLayout: React.FC = () => {
                       ? 'Audit Log Explorer'
                       : location.pathname.includes('/admin/maintenance')
                       ? 'Workspace Maintenance'
+                      : location.pathname.includes('/admin/email-settings')
+                      ? 'Email Settings'
                       : location.pathname.includes('/admin/logs')
                       ? 'Application Log Explorer'
                       : location.pathname.includes('/admin/metrics')
@@ -1282,6 +1303,17 @@ export const AppLayout: React.FC = () => {
                               <span>Workspace Maintenance</span>
                             </div>
                             <span className="text-[10px] font-mono text-muted-foreground/60 group-hover:text-muted-foreground">Storage</span>
+                          </Link>
+                          <Link
+                            to="/admin/email-settings"
+                            onClick={() => setIsUserMenuOpen(false)}
+                            className="flex items-center justify-between px-2.5 py-2 rounded-xl text-xs text-muted-foreground hover:text-foreground hover:bg-surface-raised/80 transition-colors group"
+                          >
+                            <div className="flex items-center gap-2.5">
+                              <Mail className="w-4 h-4 text-muted-foreground group-hover:text-purple-400 transition-colors" />
+                              <span>Email Settings</span>
+                            </div>
+                            <span className="text-[10px] font-mono text-muted-foreground/60 group-hover:text-muted-foreground">SMTP</span>
                           </Link>
                           {user.roles?.includes('ROLE_DEV_ADMIN') && (
                             <>
