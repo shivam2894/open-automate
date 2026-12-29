@@ -3,6 +3,7 @@ package com.openautomate.dto.suite;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.openautomate.model.suite.FailurePolicy;
 import com.openautomate.model.suite.SuiteBrowserMode;
+import com.openautomate.model.suite.SuiteNotificationConfig;
 import com.openautomate.model.suite.TestSuite;
 
 import java.util.ArrayList;
@@ -20,6 +21,7 @@ public class TestSuiteResponse {
     private SuiteBrowserMode browserMode;
     private com.openautomate.model.execution.BrowserEngine browser;
     private int parallelWorkers = 1;
+    private SuiteNotificationConfig notifications;
     private List<TestSuiteTestCaseLinkResponse> testCases = new ArrayList<>();
     private int testCasesCount;
     private String createdAt;
@@ -40,6 +42,7 @@ public class TestSuiteResponse {
         resp.setBrowserMode(suite.getBrowserMode() != null ? suite.getBrowserMode() : SuiteBrowserMode.ISOLATED);
         resp.setBrowser(suite.getBrowser() != null ? suite.getBrowser() : com.openautomate.model.execution.BrowserEngine.CHROMIUM);
         resp.setParallelWorkers(suite.getParallelWorkers());
+        resp.setNotifications(suite.getNotifications());
         resp.setTestCases(resolvedLinks != null ? resolvedLinks : new ArrayList<>());
         resp.setTestCasesCount(resolvedLinks != null ? resolvedLinks.size() : (suite.getTestCases() != null ? suite.getTestCases().size() : 0));
         resp.setCreatedAt(suite.getCreatedAt());
@@ -149,5 +152,13 @@ public class TestSuiteResponse {
 
     public void setBrowser(com.openautomate.model.execution.BrowserEngine browser) {
         this.browser = browser;
+    }
+
+    public SuiteNotificationConfig getNotifications() {
+        return notifications;
+    }
+
+    public void setNotifications(SuiteNotificationConfig notifications) {
+        this.notifications = notifications;
     }
 }

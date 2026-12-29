@@ -555,6 +555,10 @@ export interface StepExecutionResult {
   resolvedObjectName?: string;
   matchedLocatorStrategy?: LocatorStrategy;
   matchedLocatorValue?: string;
+  healed?: boolean;
+  healedFromLocator?: string;
+  healingConfidence?: number;
+  healingReason?: string;
   durationMs: number;
   errorMessage?: string;
   diagnostic?: string;
@@ -1101,6 +1105,14 @@ export interface TestSuiteTestCaseLink {
   captureConsoleLogs?: boolean;
 }
 
+export type NotificationTrigger = 'ALWAYS' | 'ON_FAILURE';
+
+export interface SuiteNotificationConfig {
+  emailEnabled: boolean;
+  recipientEmails: string[];
+  notifyOn: NotificationTrigger;
+}
+
 export interface TestSuite {
   schemaVersion: string;
   id: string;
@@ -1111,6 +1123,7 @@ export interface TestSuite {
   browserMode: SuiteBrowserMode;
   browser?: BrowserEngine;
   parallelWorkers?: number;
+  notifications?: SuiteNotificationConfig;
   testCases: TestSuiteTestCaseLink[];
   testCasesCount: number;
   createdAt: string;
@@ -1125,6 +1138,7 @@ export interface CreateTestSuitePayload {
   browserMode?: SuiteBrowserMode;
   browser?: BrowserEngine;
   parallelWorkers?: number;
+  notifications?: SuiteNotificationConfig;
   testCaseIds?: string[];
 }
 
@@ -1136,6 +1150,7 @@ export interface UpdateTestSuitePayload {
   browserMode?: SuiteBrowserMode;
   browser?: BrowserEngine;
   parallelWorkers?: number;
+  notifications?: SuiteNotificationConfig;
   testCases: { id?: string; testCaseId: string; order: number; dataProvider?: DataProviderConfig }[];
 }
 

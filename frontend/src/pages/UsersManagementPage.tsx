@@ -109,13 +109,24 @@ export const UsersManagementPage: React.FC = () => {
 
   const handleUserCreated = (res: CreateUserResponse) => {
     setIsCreateModalOpen(false);
-    setCredentialModalState({
-      isOpen: true,
-      email: res.user.email,
-      temporaryPassword: res.temporaryPassword,
-      isReset: false,
-    });
-    setSuccessMessage(`User '${res.user.email}' provisioned successfully`);
+    if (res.emailSent || !res.temporaryPassword) {
+      setSuccessMessage(
+        res.emailStatusMessage ||
+          `User '${res.user.email}' created. Username and temporary password have been sent to ${res.user.email}.`,
+      );
+    } else {
+      setCredentialModalState({
+        isOpen: true,
+        email: res.user.email,
+        temporaryPassword: res.temporaryPassword,
+        isReset: false,
+      });
+      setSuccessMessage(
+        res.emailStatusMessage
+          ? `User '${res.user.email}' created. ${res.emailStatusMessage}`
+          : `User '${res.user.email}' provisioned successfully`,
+      );
+    }
     fetchUsers(0);
   };
 
@@ -208,13 +219,24 @@ export const UsersManagementPage: React.FC = () => {
     setErrorMessage(null);
     try {
       const res: ResetPasswordResponse = await api.adminResetPassword(targetUser.id);
-      setCredentialModalState({
-        isOpen: true,
-        email: res.email,
-        temporaryPassword: res.temporaryPassword,
-        isReset: true,
-      });
-      setSuccessMessage(`Temporary password reset generated for '${targetUser.email}'.`);
+      if (res.emailSent || !res.temporaryPassword) {
+        setSuccessMessage(
+          res.emailStatusMessage ||
+            `Password reset complete. New temporary password has been sent to ${res.email}.`,
+        );
+      } else {
+        setCredentialModalState({
+          isOpen: true,
+          email: res.email,
+          temporaryPassword: res.temporaryPassword,
+          isReset: true,
+        });
+        setSuccessMessage(
+          res.emailStatusMessage
+            ? `Temporary password reset generated for '${targetUser.email}'. ${res.emailStatusMessage}`
+            : `Temporary password reset generated for '${targetUser.email}'.`,
+        );
+      }
       await fetchUsers(page);
     } catch (err: unknown) {
       setErrorMessage(getUserFriendlyError(err, 'Unable to reset user password. Please try again.', 'UsersManagementPage.resetPassword'));

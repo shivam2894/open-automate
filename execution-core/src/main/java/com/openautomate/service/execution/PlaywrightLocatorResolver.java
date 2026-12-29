@@ -26,11 +26,13 @@ import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 /**
- * Resolves declarative TestObjects into concrete Playwright Locators with support for:
+ * Resolves declarative TestObjects into concrete Playwright Locators with
+ * support for:
  * - Root document targeting (ROOT_DOCUMENT)
  * - Declarative immutable FrameLocator chains (EXPLICIT_FRAME_ANCESTRY)
  * - Procedural active frame context (ACTIVE_FRAME_SCOPE)
- * - Dynamic frame index derivation with deterministic DOM identity verification (resolveByFrameIndex)
+ * - Dynamic frame index derivation with deterministic DOM identity verification
+ * (resolveByFrameIndex)
  * - Unified bounded content frame readiness polling (pollForContentFrame)
  */
 @Component
@@ -41,6 +43,17 @@ public class PlaywrightLocatorResolver {
     private static final Pattern ROLE_PATTERN = Pattern.compile("^([a-zA-Z0-9_-]+)(?:\\[name=['\"](.*)['\"]\\])?$");
     public static final int MAX_FRAME_ANCESTRY_DEPTH = 10;
 
+    private final SelfHealingLocatorEngine selfHealingEngine = new SelfHealingLocatorEngine();
+    private volatile boolean selfHealingEnabled = true;
+
+    public boolean isSelfHealingEnabled() {
+        return selfHealingEnabled;
+    }
+
+    public void setSelfHealingEnabled(boolean selfHealingEnabled) {
+        this.selfHealingEnabled = selfHealingEnabled;
+    }
+
     /**
      * Standard resolve method delegating to the context-aware resolution pipeline.
      */
@@ -49,10 +62,11 @@ public class PlaywrightLocatorResolver {
     }
 
     /**
-     * Context-aware locator resolution respecting TargetScope (ROOT_DOCUMENT, EXPLICIT_FRAME_ANCESTRY, ACTIVE_FRAME_SCOPE).
+     * Context-aware locator resolution respecting TargetScope (ROOT_DOCUMENT,
+     * EXPLICIT_FRAME_ANCESTRY, ACTIVE_FRAME_SCOPE).
      */
     public ResolvedLocator resolve(Page page, BrowserSessionContext sessionContext, TestObject testObject,
-                                   boolean requireUnique, int overallTimeoutMs, long stepResultId) {
+            boolean requireUnique, int overallTimeoutMs, long stepResultId) {
         if (testObject == null) {
             throw new IllegalArgumentException("TestObject cannot be null.");
         }
@@ -60,26 +74,30 @@ public class PlaywrightLocatorResolver {
             throw new LocatorResolutionException(
                     "Target page is null or closed",
                     Category.PAGE_CLOSED,
-                    stepResultId, 0, "root", "[PAGE_CLOSED]"
-            );
+                    stepResultId, 0, "root", "[PAGE_CLOSED]");
         }
 
-        TargetScope scope = testObject.getTargetScope() != null ? testObject.getTargetScope() : TargetScope.ROOT_DOCUMENT;
+        TargetScope scope = testObject.getTargetScope() != null ? testObject.getTargetScope()
+                : TargetScope.ROOT_DOCUMENT;
 
         if (scope == TargetScope.EXPLICIT_FRAME_ANCESTRY) {
             return resolveWithExplicitAncestry(page, testObject, requireUnique, overallTimeoutMs, stepResultId);
         } else if (scope == TargetScope.ACTIVE_FRAME_SCOPE) {
-            return resolveWithActiveFrameScope(page, sessionContext, testObject, requireUnique, overallTimeoutMs, stepResultId);
+            return resolveWithActiveFrameScope(page, sessionContext, testObject, requireUnique, overallTimeoutMs,
+                    stepResultId);
         } else {
             return resolveInDocumentRoot(page, testObject, requireUnique, overallTimeoutMs, stepResultId);
         }
     }
 
     /**
-     * Builds a ScopedLocator carrying the frame scope and candidate Playwright locators
-     * without forcing DOM presence checks at construction time. Used by Phase 6 wait actions.
+     * Builds a ScopedLocator carrying the frame scope and candidate Playwright
+     * locators
+     * without forcing DOM presence checks at construction time. Used by Phase 6
+     * wait actions.
      */
-    public ScopedLocator buildScopedLocator(Page page, BrowserSessionContext sessionContext, TestObject testObject, long stepResultId) {
+    public ScopedLocator buildScopedLocator(Page page, BrowserSessionContext sessionContext, TestObject testObject,
+            long stepResultId) {
         if (testObject == null) {
             throw new IllegalArgumentException("TestObject cannot be null.");
         }
@@ -87,21 +105,21 @@ public class PlaywrightLocatorResolver {
             throw new LocatorResolutionException(
                     "Target page is null or closed",
                     Category.PAGE_CLOSED,
-                    stepResultId, 0, "root", "[PAGE_CLOSED]"
-            );
+                    stepResultId, 0, "root", "[PAGE_CLOSED]");
         }
 
-        TargetScope scope = testObject.getTargetScope() != null ? testObject.getTargetScope() : TargetScope.ROOT_DOCUMENT;
+        TargetScope scope = testObject.getTargetScope() != null ? testObject.getTargetScope()
+                : TargetScope.ROOT_DOCUMENT;
         List<TestObjectLocator> enabledLocators = getSortedEnabledLocators(testObject);
 
         if (scope == TargetScope.EXPLICIT_FRAME_ANCESTRY) {
             List<FrameAncestryEntry> ancestry = testObject.getFrameAncestry();
             if (ancestry == null || ancestry.isEmpty()) {
                 throw new LocatorResolutionException(
-                        "TestObject '" + testObject.getName() + "' has TargetScope EXPLICIT_FRAME_ANCESTRY but empty frameAncestry",
+                        "TestObject '" + testObject.getName()
+                                + "' has TargetScope EXPLICIT_FRAME_ANCESTRY but empty frameAncestry",
                         Category.INVALID_FRAME_ANCESTRY,
-                        stepResultId, 0, "root", "[EMPTY_FRAME_ANCESTRY]"
-                );
+                        stepResultId, 0, "root", "[EMPTY_FRAME_ANCESTRY]");
             }
             FrameLocator currentFrameLocator = null;
             StringBuilder framePathBuilder = new StringBuilder("root");
@@ -118,8 +136,7 @@ public class PlaywrightLocatorResolver {
                     throw new LocatorResolutionException(
                             "Frame ancestry level " + entry.getLevel() + " has no enabled locators configured",
                             Category.INVALID_FRAME_ANCESTRY,
-                            stepResultId, entry.getLevel(), framePathBuilder.toString(), "[MISSING_FRAME_LOCATOR]"
-                    );
+                            stepResultId, entry.getLevel(), framePathBuilder.toString(), "[MISSING_FRAME_LOCATOR]");
                 }
                 TestObjectLocator primaryCand = candidates.get(0);
                 String selector = toSelectorString(primaryCand);
@@ -132,10 +149,14 @@ public class PlaywrightLocatorResolver {
             final FrameLocator finalFl = currentFrameLocator;
             return new ScopedLocator(testObject, enabledLocators, finalFl, ancestry.size(), framePathBuilder.toString(),
                     loc -> createFrameLocator(finalFl, loc));
-        } else if (scope == TargetScope.ACTIVE_FRAME_SCOPE && sessionContext != null && sessionContext.getFrameManager() != null) {
+        } else if (scope == TargetScope.ACTIVE_FRAME_SCOPE && sessionContext != null
+                && sessionContext.getFrameManager() != null) {
             String pageId = sessionContext.getActivePageId();
-            long generation = sessionContext.getTabManager() != null ? sessionContext.getTabManager().getPageGeneration(pageId) : 1L;
-            List<FrameScopeEntry> stackSnapshot = sessionContext.getFrameManager().getFrameStackSnapshot(pageId, generation);
+            long generation = sessionContext.getTabManager() != null
+                    ? sessionContext.getTabManager().getPageGeneration(pageId)
+                    : 1L;
+            List<FrameScopeEntry> stackSnapshot = sessionContext.getFrameManager().getFrameStackSnapshot(pageId,
+                    generation);
             if (stackSnapshot != null && !stackSnapshot.isEmpty()) {
                 FrameLocator currentFrameLocator = null;
                 StringBuilder framePathBuilder = new StringBuilder("root");
@@ -153,7 +174,8 @@ public class PlaywrightLocatorResolver {
                     }
                 }
                 final FrameLocator finalFl = currentFrameLocator;
-                return new ScopedLocator(testObject, enabledLocators, finalFl, stackSnapshot.size(), framePathBuilder.toString(),
+                return new ScopedLocator(testObject, enabledLocators, finalFl, stackSnapshot.size(),
+                        framePathBuilder.toString(),
                         loc -> createFrameLocator(finalFl, loc));
             }
         }
@@ -164,15 +186,16 @@ public class PlaywrightLocatorResolver {
     /**
      * Resolves an element within the root document of the given page.
      */
-    private ResolvedLocator resolveInDocumentRoot(Page page, TestObject testObject, boolean requireUnique, int overallTimeoutMs, long stepResultId) {
+    private ResolvedLocator resolveInDocumentRoot(Page page, TestObject testObject, boolean requireUnique,
+            int overallTimeoutMs, long stepResultId) {
         List<TestObjectLocator> enabledLocators = getSortedEnabledLocators(testObject);
         if (enabledLocators.isEmpty()) {
             throw new LocatorResolutionException(
                     testObject.getId(),
                     testObject.getName(),
                     "Object '" + testObject.getName() + "' has no enabled locators configured.",
-                    List.of(), List.of(), Category.LOCATOR_RESOLUTION_FAILED, stepResultId, 0, "root", "[NO_ENABLED_LOCATORS]"
-            );
+                    List.of(), List.of(), Category.LOCATOR_RESOLUTION_FAILED, stepResultId, 0, "root",
+                    "[NO_ENABLED_LOCATORS]");
         }
 
         int perLocatorTimeoutMs = Math.max(1000, Math.min(4000, overallTimeoutMs / enabledLocators.size()));
@@ -180,7 +203,8 @@ public class PlaywrightLocatorResolver {
         List<com.openautomate.model.execution.LocatorAttempt> locatorAttempts = new ArrayList<>();
 
         for (TestObjectLocator loc : enabledLocators) {
-            String strategyLabel = String.format("[Priority %d] %s: \"%s\"", loc.getPriority(), loc.getStrategy(), loc.getValue());
+            String strategyLabel = String.format("[Priority %d] %s: \"%s\"", loc.getPriority(), loc.getStrategy(),
+                    loc.getValue());
             try {
                 Locator playwrightLocator = createLocator(page, loc);
                 if (playwrightLocator == null) {
@@ -205,14 +229,17 @@ public class PlaywrightLocatorResolver {
                 }
 
                 if (requireUnique && count > 1) {
-                    diagnostics.add(strategyLabel + " -> Ambiguous (" + count + " elements matched, uniqueness required)");
+                    diagnostics
+                            .add(strategyLabel + " -> Ambiguous (" + count + " elements matched, uniqueness required)");
                     locatorAttempts.add(new com.openautomate.model.execution.LocatorAttempt(
                             loc.getPriority(), loc.getStrategy() != null ? loc.getStrategy().name() : "UNKNOWN",
-                            loc.getValue(), "AMBIGUOUS", count + " elements matched on page (uniqueness required)", 0, "root"));
+                            loc.getValue(), "AMBIGUOUS", count + " elements matched on page (uniqueness required)", 0,
+                            "root"));
                     continue;
                 }
 
-                log.debug("Successfully resolved object '{}' ({}) via {}", testObject.getName(), testObject.getId(), strategyLabel);
+                log.debug("Successfully resolved object '{}' ({}) via {}", testObject.getName(), testObject.getId(),
+                        strategyLabel);
                 return new ResolvedLocator(playwrightLocator, loc, testObject, 0, "root");
 
             } catch (TimeoutError te) {
@@ -229,44 +256,64 @@ public class PlaywrightLocatorResolver {
             }
         }
 
+        if (selfHealingEnabled) {
+            Optional<SelfHealingLocatorEngine.HealingResult> healed = selfHealingEngine.attemptHealInRoot(page,
+                    testObject, requireUnique);
+            if (healed.isPresent()) {
+                SelfHealingLocatorEngine.HealingResult hr = healed.get();
+                return new ResolvedLocator(
+                        hr.playwrightLocator(),
+                        hr.healedLocator(),
+                        testObject,
+                        0,
+                        "root",
+                        true,
+                        hr.confidence(),
+                        hr.originalBrokenLocator(),
+                        hr.reason());
+            }
+        }
+
         String diagnosticSummary = String.join("; ", diagnostics);
         throw new LocatorResolutionException(
                 testObject.getId(), testObject.getName(),
                 "Failed to resolve object '" + testObject.getName() + "' in root document: " + diagnosticSummary,
-                diagnostics, locatorAttempts, Category.LOCATOR_TIMEOUT, stepResultId, 0, "root", "[ROOT_LOCATOR_TIMEOUT]"
-        );
+                diagnostics, locatorAttempts, Category.LOCATOR_TIMEOUT, stepResultId, 0, "root",
+                "[ROOT_LOCATOR_TIMEOUT]");
     }
 
     /**
-     * Resolves an element through an explicit, immutable chain of FrameLocators from page root.
+     * Resolves an element through an explicit, immutable chain of FrameLocators
+     * from page root.
      */
     private ResolvedLocator resolveWithExplicitAncestry(Page page, TestObject testObject, boolean requireUnique,
-                                                        int overallTimeoutMs, long stepResultId) {
+            int overallTimeoutMs, long stepResultId) {
         List<FrameAncestryEntry> ancestry = testObject.getFrameAncestry();
         if (ancestry == null || ancestry.isEmpty()) {
             throw new LocatorResolutionException(
-                    "TestObject '" + testObject.getName() + "' has TargetScope EXPLICIT_FRAME_ANCESTRY but empty frameAncestry",
+                    "TestObject '" + testObject.getName()
+                            + "' has TargetScope EXPLICIT_FRAME_ANCESTRY but empty frameAncestry",
                     Category.INVALID_FRAME_ANCESTRY,
-                    stepResultId, 0, "root", "[EMPTY_FRAME_ANCESTRY]"
-            );
+                    stepResultId, 0, "root", "[EMPTY_FRAME_ANCESTRY]");
         }
 
         if (ancestry.size() > MAX_FRAME_ANCESTRY_DEPTH) {
             throw new LocatorResolutionException(
-                    "Frame ancestry depth " + ancestry.size() + " exceeds maximum allowed depth (" + MAX_FRAME_ANCESTRY_DEPTH + ")",
+                    "Frame ancestry depth " + ancestry.size() + " exceeds maximum allowed depth ("
+                            + MAX_FRAME_ANCESTRY_DEPTH + ")",
                     Category.INVALID_FRAME_ANCESTRY,
-                    stepResultId, ancestry.size(), "depth=" + ancestry.size(), "[ANCESTRY_DEPTH_EXCEEDED]"
-            );
+                    stepResultId, ancestry.size(), "depth=" + ancestry.size(), "[ANCESTRY_DEPTH_EXCEEDED]");
         }
 
         // Validate sequential levels: 1, 2, ... N
         for (int i = 0; i < ancestry.size(); i++) {
             if (ancestry.get(i).getLevel() != (i + 1)) {
                 throw new LocatorResolutionException(
-                        "Frame ancestry levels must be strictly sequential starting at 1. Found level " + ancestry.get(i).getLevel() + " at index " + i,
+                        "Frame ancestry levels must be strictly sequential starting at 1. Found level "
+                                + ancestry.get(i).getLevel() + " at index " + i,
                         Category.INVALID_FRAME_ANCESTRY,
-                        stepResultId, ancestry.get(i).getLevel(), "level=" + ancestry.get(i).getLevel(), "[NON_SEQUENTIAL_ANCESTRY_LEVEL]"
-                );
+                        stepResultId, ancestry.get(i).getLevel(), "level=" + ancestry.get(i).getLevel(),
+                        "[NON_SEQUENTIAL_ANCESTRY_LEVEL]");
             }
         }
 
@@ -289,8 +336,7 @@ public class PlaywrightLocatorResolver {
                 throw new LocatorResolutionException(
                         "Frame ancestry level " + entry.getLevel() + " has no enabled locators configured",
                         Category.INVALID_FRAME_ANCESTRY,
-                        stepResultId, entry.getLevel(), framePathBuilder.toString(), "[MISSING_FRAME_LOCATOR]"
-                );
+                        stepResultId, entry.getLevel(), framePathBuilder.toString(), "[MISSING_FRAME_LOCATOR]");
             }
 
             String chosenSelector = null;
@@ -323,16 +369,15 @@ public class PlaywrightLocatorResolver {
             if (chosenSelector == null) {
                 if (hasAmbiguity) {
                     throw new LocatorResolutionException(
-                            "Frame ancestry level " + entry.getLevel() + " is ambiguous (candidate locators matched multiple elements, uniqueness required)",
+                            "Frame ancestry level " + entry.getLevel()
+                                    + " is ambiguous (candidate locators matched multiple elements, uniqueness required)",
                             Category.FRAME_LOCATOR_NOT_REPRODUCIBLE,
-                            stepResultId, entry.getLevel(), framePathBuilder.toString(), "[FRAME_ANCESTRY_AMBIGUOUS]"
-                    );
+                            stepResultId, entry.getLevel(), framePathBuilder.toString(), "[FRAME_ANCESTRY_AMBIGUOUS]");
                 } else {
                     throw new LocatorResolutionException(
                             "Frame ancestry level " + entry.getLevel() + " could not be resolved in DOM",
                             Category.FRAME_DETACHED,
-                            stepResultId, entry.getLevel(), framePathBuilder.toString(), "[FRAME_ELEMENT_NOT_FOUND]"
-                    );
+                            stepResultId, entry.getLevel(), framePathBuilder.toString(), "[FRAME_ELEMENT_NOT_FOUND]");
                 }
             }
 
@@ -347,22 +392,27 @@ public class PlaywrightLocatorResolver {
         int frameLevel = ancestry.size();
 
         // Resolve target element within the final FrameLocator
-        return resolveWithinFrameLocator(currentFrameLocator, testObject, requireUnique, overallTimeoutMs, stepResultId, frameLevel, framePath);
+        return resolveWithinFrameLocator(currentFrameLocator, testObject, requireUnique, overallTimeoutMs, stepResultId,
+                frameLevel, framePath);
     }
 
     /**
      * Resolves an element within the currently active frame scope of the session.
      */
-    private ResolvedLocator resolveWithActiveFrameScope(Page page, BrowserSessionContext sessionContext, TestObject testObject,
-                                                        boolean requireUnique, int overallTimeoutMs, long stepResultId) {
+    private ResolvedLocator resolveWithActiveFrameScope(Page page, BrowserSessionContext sessionContext,
+            TestObject testObject,
+            boolean requireUnique, int overallTimeoutMs, long stepResultId) {
         if (sessionContext == null || sessionContext.getFrameManager() == null) {
             // If no session context available, default to root document
             return resolveInDocumentRoot(page, testObject, requireUnique, overallTimeoutMs, stepResultId);
         }
 
         String pageId = sessionContext.getActivePageId();
-        long generation = sessionContext.getTabManager() != null ? sessionContext.getTabManager().getPageGeneration(pageId) : 1L;
-        List<FrameScopeEntry> stackSnapshot = sessionContext.getFrameManager().getFrameStackSnapshot(pageId, generation);
+        long generation = sessionContext.getTabManager() != null
+                ? sessionContext.getTabManager().getPageGeneration(pageId)
+                : 1L;
+        List<FrameScopeEntry> stackSnapshot = sessionContext.getFrameManager().getFrameStackSnapshot(pageId,
+                generation);
 
         if (stackSnapshot == null || stackSnapshot.isEmpty()) {
             return resolveInDocumentRoot(page, testObject, requireUnique, overallTimeoutMs, stepResultId);
@@ -390,22 +440,25 @@ public class PlaywrightLocatorResolver {
         String framePath = framePathBuilder.toString();
         int frameLevel = stackSnapshot.size();
 
-        return resolveWithinFrameLocator(currentFrameLocator, testObject, requireUnique, overallTimeoutMs, stepResultId, frameLevel, framePath);
+        return resolveWithinFrameLocator(currentFrameLocator, testObject, requireUnique, overallTimeoutMs, stepResultId,
+                frameLevel, framePath);
     }
 
     /**
-     * Resolves the target element's locators in priority order within a resolved FrameLocator.
+     * Resolves the target element's locators in priority order within a resolved
+     * FrameLocator.
      */
-    private ResolvedLocator resolveWithinFrameLocator(FrameLocator frameLocator, TestObject testObject, boolean requireUnique,
-                                                      int overallTimeoutMs, long stepResultId, int frameLevel, String framePath) {
+    private ResolvedLocator resolveWithinFrameLocator(FrameLocator frameLocator, TestObject testObject,
+            boolean requireUnique,
+            int overallTimeoutMs, long stepResultId, int frameLevel, String framePath) {
         List<TestObjectLocator> enabledLocators = getSortedEnabledLocators(testObject);
         if (enabledLocators.isEmpty()) {
             throw new LocatorResolutionException(
                     testObject.getId(),
                     testObject.getName(),
                     "Object '" + testObject.getName() + "' has no enabled locators configured.",
-                    List.of(), List.of(), Category.LOCATOR_RESOLUTION_FAILED, stepResultId, frameLevel, framePath, "[NO_ENABLED_LOCATORS]"
-            );
+                    List.of(), List.of(), Category.LOCATOR_RESOLUTION_FAILED, stepResultId, frameLevel, framePath,
+                    "[NO_ENABLED_LOCATORS]");
         }
 
         int perLocatorTimeoutMs = Math.max(1000, Math.min(4000, overallTimeoutMs / enabledLocators.size()));
@@ -413,7 +466,8 @@ public class PlaywrightLocatorResolver {
         List<com.openautomate.model.execution.LocatorAttempt> locatorAttempts = new ArrayList<>();
 
         for (TestObjectLocator loc : enabledLocators) {
-            String strategyLabel = String.format("[Priority %d] %s: \"%s\"", loc.getPriority(), loc.getStrategy(), loc.getValue());
+            String strategyLabel = String.format("[Priority %d] %s: \"%s\"", loc.getPriority(), loc.getStrategy(),
+                    loc.getValue());
             try {
                 Locator playwrightLocator = createFrameLocator(frameLocator, loc);
                 if (playwrightLocator == null) {
@@ -438,14 +492,17 @@ public class PlaywrightLocatorResolver {
                 }
 
                 if (requireUnique && count > 1) {
-                    diagnostics.add(strategyLabel + " -> Ambiguous (" + count + " elements matched in frame, uniqueness required)");
+                    diagnostics.add(strategyLabel + " -> Ambiguous (" + count
+                            + " elements matched in frame, uniqueness required)");
                     locatorAttempts.add(new com.openautomate.model.execution.LocatorAttempt(
                             loc.getPriority(), loc.getStrategy() != null ? loc.getStrategy().name() : "UNKNOWN",
-                            loc.getValue(), "AMBIGUOUS", count + " elements matched in frame (uniqueness required)", frameLevel, framePath));
+                            loc.getValue(), "AMBIGUOUS", count + " elements matched in frame (uniqueness required)",
+                            frameLevel, framePath));
                     continue;
                 }
 
-                log.debug("Successfully resolved object '{}' ({}) in frame [{}] via {}", testObject.getName(), testObject.getId(), framePath, strategyLabel);
+                log.debug("Successfully resolved object '{}' ({}) in frame [{}] via {}", testObject.getName(),
+                        testObject.getId(), framePath, strategyLabel);
                 return new ResolvedLocator(playwrightLocator, loc, testObject, frameLevel, framePath);
 
             } catch (TimeoutError te) {
@@ -462,24 +519,44 @@ public class PlaywrightLocatorResolver {
             }
         }
 
+        if (selfHealingEnabled) {
+            Optional<SelfHealingLocatorEngine.HealingResult> healed = selfHealingEngine.attemptHealInFrame(frameLocator,
+                    testObject, requireUnique);
+            if (healed.isPresent()) {
+                SelfHealingLocatorEngine.HealingResult hr = healed.get();
+                return new ResolvedLocator(
+                        hr.playwrightLocator(),
+                        hr.healedLocator(),
+                        testObject,
+                        frameLevel,
+                        framePath,
+                        true,
+                        hr.confidence(),
+                        hr.originalBrokenLocator(),
+                        hr.reason());
+            }
+        }
+
         String diagnosticSummary = String.join("; ", diagnostics);
         throw new LocatorResolutionException(
                 testObject.getId(), testObject.getName(),
-                "Failed to resolve object '" + testObject.getName() + "' in frame [" + framePath + "]: " + diagnosticSummary,
-                diagnostics, locatorAttempts, Category.LOCATOR_TIMEOUT, stepResultId, frameLevel, framePath, "[FRAME_LOCATOR_TIMEOUT]"
-        );
+                "Failed to resolve object '" + testObject.getName() + "' in frame [" + framePath + "]: "
+                        + diagnosticSummary,
+                diagnostics, locatorAttempts, Category.LOCATOR_TIMEOUT, stepResultId, frameLevel, framePath,
+                "[FRAME_LOCATOR_TIMEOUT]");
     }
 
     /**
-     * Bounded polling wait to establish content frame readiness on an attached owner element handle.
-     * Strictly distinguishes initialization delay (FRAME_NAVIGATION_TIMEOUT) from physical DOM removal (FRAME_DETACHED).
+     * Bounded polling wait to establish content frame readiness on an attached
+     * owner element handle.
+     * Strictly distinguishes initialization delay (FRAME_NAVIGATION_TIMEOUT) from
+     * physical DOM removal (FRAME_DETACHED).
      */
     public Frame pollForContentFrame(ElementHandle ownerHandle, long deadlineNano) {
         if (ownerHandle == null) {
             throw new LocatorResolutionException(
                     "Owner element handle is null",
-                    Category.FRAME_NOT_FOUND, 0L, 0, "[null]", "[OWNER_HANDLE_NULL]"
-            );
+                    Category.FRAME_NOT_FOUND, 0L, 0, "[null]", "[OWNER_HANDLE_NULL]");
         }
 
         while (true) {
@@ -487,8 +564,7 @@ public class PlaywrightLocatorResolver {
             if (!Boolean.TRUE.equals(isConnected)) {
                 throw new LocatorResolutionException(
                         "Frame owner element physically detached from parent DOM during resolution",
-                        Category.FRAME_DETACHED, 0L, 0, "[detached]", "[FRAME_OWNER_DETACHED]"
-                );
+                        Category.FRAME_DETACHED, 0L, 0, "[detached]", "[FRAME_OWNER_DETACHED]");
             }
 
             Frame frame = ownerHandle.contentFrame();
@@ -500,8 +576,7 @@ public class PlaywrightLocatorResolver {
             if (remainingNano <= 0) {
                 throw new LocatorResolutionException(
                         "Step deadline exhausted while awaiting content frame initialization on attached owner element",
-                        Category.FRAME_NAVIGATION_TIMEOUT, 0L, 0, "[timeout]", "[CONTENT_FRAME_INIT_TIMEOUT]"
-                );
+                        Category.FRAME_NAVIGATION_TIMEOUT, 0L, 0, "[timeout]", "[CONTENT_FRAME_INIT_TIMEOUT]");
             }
 
             try {
@@ -518,21 +593,24 @@ public class PlaywrightLocatorResolver {
 
     /**
      * Resolves an iframe or frame by 0-based document position (frameIndex),
-     * dynamically extracting unique durable candidate locators with deterministic DOM identity verification.
+     * dynamically extracting unique durable candidate locators with deterministic
+     * DOM identity verification.
      */
     public TestObject resolveByFrameIndex(Page page, BrowserSessionContext sessionContext, int frameIndex,
-                                          int timeoutMs, long stepResultId) {
+            int timeoutMs, long stepResultId) {
         if (page == null || page.isClosed()) {
-            throw new LocatorResolutionException("Page is closed", Category.PAGE_CLOSED, stepResultId, 0, "root", "[PAGE_CLOSED]");
+            throw new LocatorResolutionException("Page is closed", Category.PAGE_CLOSED, stepResultId, 0, "root",
+                    "[PAGE_CLOSED]");
         }
 
         List<ElementHandle> frameElements = page.querySelectorAll("iframe, frame");
         try {
             if (frameIndex < 0 || frameIndex >= frameElements.size()) {
                 throw new LocatorResolutionException(
-                        "Frame index " + frameIndex + " out of bounds. Open document contains " + frameElements.size() + " frame elements.",
-                        Category.FRAME_NOT_FOUND, stepResultId, 1, "[frameIndex=" + frameIndex + "]", "[FRAME_INDEX_OUT_OF_BOUNDS]"
-                );
+                        "Frame index " + frameIndex + " out of bounds. Open document contains " + frameElements.size()
+                                + " frame elements.",
+                        Category.FRAME_NOT_FOUND, stepResultId, 1, "[frameIndex=" + frameIndex + "]",
+                        "[FRAME_INDEX_OUT_OF_BOUNDS]");
             }
 
             ElementHandle selectedHandle = frameElements.get(frameIndex);
@@ -541,9 +619,10 @@ public class PlaywrightLocatorResolver {
             Boolean isConnected = (Boolean) selectedHandle.evaluate("el => el.isConnected");
             if (!Boolean.TRUE.equals(isConnected)) {
                 throw new LocatorResolutionException(
-                        "Selected frame element at index " + frameIndex + " detached from DOM before attribute extraction",
-                        Category.FRAME_DETACHED, stepResultId, 1, "[frameIndex=" + frameIndex + "]", "[DETACHED_PRE_EXTRACTION]"
-                );
+                        "Selected frame element at index " + frameIndex
+                                + " detached from DOM before attribute extraction",
+                        Category.FRAME_DETACHED, stepResultId, 1, "[frameIndex=" + frameIndex + "]",
+                        "[DETACHED_PRE_EXTRACTION]");
             }
 
             // 2. Dynamic tag detection: must be iframe or frame
@@ -552,8 +631,8 @@ public class PlaywrightLocatorResolver {
             if (!"iframe".equals(tagName) && !"frame".equals(tagName)) {
                 throw new LocatorResolutionException(
                         "Element at index " + frameIndex + " is neither <iframe> nor <frame>: <" + tagName + ">",
-                        Category.FRAME_LOCATOR_NOT_REPRODUCIBLE, stepResultId, 1, "[frameIndex=" + frameIndex + "]", "[INVALID_FRAME_TAG:" + tagName + "]"
-                );
+                        Category.FRAME_LOCATOR_NOT_REPRODUCIBLE, stepResultId, 1, "[frameIndex=" + frameIndex + "]",
+                        "[INVALID_FRAME_TAG:" + tagName + "]");
             }
 
             // 3. Extract attributes
@@ -569,7 +648,8 @@ public class PlaywrightLocatorResolver {
             if (id != null && !id.isBlank()) {
                 String cssSelector = "#" + SelectorEscapeUtils.escapeCssIdentifier(id.trim());
                 if (isUniqueMatch(page, cssSelector, selectedHandle)) {
-                    derivedLocators.add(new TestObjectLocator(null, LocatorStrategy.CSS, cssSelector, priority++, true, false));
+                    derivedLocators.add(
+                            new TestObjectLocator(null, LocatorStrategy.CSS, cssSelector, priority++, true, false));
                 }
             }
 
@@ -577,13 +657,16 @@ public class PlaywrightLocatorResolver {
             if (name != null && !name.isBlank()) {
                 String cssSelector = tagName + "[name=\"" + SelectorEscapeUtils.escapeCssString(name.trim()) + "\"]";
                 if (isUniqueMatch(page, cssSelector, selectedHandle)) {
-                    derivedLocators.add(new TestObjectLocator(null, LocatorStrategy.CSS, cssSelector, priority++, true, false));
+                    derivedLocators.add(
+                            new TestObjectLocator(null, LocatorStrategy.CSS, cssSelector, priority++, true, false));
                 }
 
                 if (SelectorEscapeUtils.isSafeXPathString(name.trim())) {
-                    String xpathSelector = "//" + tagName + "[@name=" + SelectorEscapeUtils.escapeXPathLiteral(name.trim()) + "]";
+                    String xpathSelector = "//" + tagName + "[@name="
+                            + SelectorEscapeUtils.escapeXPathLiteral(name.trim()) + "]";
                     if (isUniqueMatch(page, xpathSelector, selectedHandle)) {
-                        derivedLocators.add(new TestObjectLocator(null, LocatorStrategy.XPATH, xpathSelector, priority++, true, false));
+                        derivedLocators.add(new TestObjectLocator(null, LocatorStrategy.XPATH, xpathSelector,
+                                priority++, true, false));
                     }
                 }
             }
@@ -592,47 +675,55 @@ public class PlaywrightLocatorResolver {
             if (title != null && !title.isBlank()) {
                 String cssSelector = tagName + "[title=\"" + SelectorEscapeUtils.escapeCssString(title.trim()) + "\"]";
                 if (isUniqueMatch(page, cssSelector, selectedHandle)) {
-                    derivedLocators.add(new TestObjectLocator(null, LocatorStrategy.CSS, cssSelector, priority++, true, false));
+                    derivedLocators.add(
+                            new TestObjectLocator(null, LocatorStrategy.CSS, cssSelector, priority++, true, false));
                 }
             }
 
             // Candidate 4: Static relative or path src
-            if (src != null && !src.isBlank() && !src.startsWith("blob:") && !src.startsWith("data:") && !src.startsWith("javascript:")) {
+            if (src != null && !src.isBlank() && !src.startsWith("blob:") && !src.startsWith("data:")
+                    && !src.startsWith("javascript:")) {
                 String cssSelector = tagName + "[src=\"" + SelectorEscapeUtils.escapeCssString(src.trim()) + "\"]";
                 if (isUniqueMatch(page, cssSelector, selectedHandle)) {
-                    derivedLocators.add(new TestObjectLocator(null, LocatorStrategy.CSS, cssSelector, priority++, true, false));
+                    derivedLocators.add(
+                            new TestObjectLocator(null, LocatorStrategy.CSS, cssSelector, priority++, true, false));
                 }
             }
 
-            // 4. Attach transient live DOM identity token to detect subsequent element replacement in-flight
+            // 4. Attach transient live DOM identity token to detect subsequent element
+            // replacement in-flight
             String frameToken = "oa-frame-" + UUID.randomUUID().toString();
             try {
                 selectedHandle.evaluate("(el, token) => { el.__oa_frame_token = token; }", frameToken);
-            } catch (Exception ignored) {}
+            } catch (Exception ignored) {
+            }
 
-            // Revalidate connectivity post-derivation to ensure node wasn't replaced or detached during extraction
+            // Revalidate connectivity post-derivation to ensure node wasn't replaced or
+            // detached during extraction
             Boolean stillConnected = (Boolean) selectedHandle.evaluate("el => el.isConnected");
             if (!Boolean.TRUE.equals(stillConnected)) {
                 throw new LocatorResolutionException(
                         "Frame element at index " + frameIndex + " was replaced or detached during locator derivation",
-                        Category.FRAME_DETACHED, stepResultId, 1, "[frameIndex=" + frameIndex + "]", "[DETACHED_POST_EXTRACTION]"
-                );
+                        Category.FRAME_DETACHED, stepResultId, 1, "[frameIndex=" + frameIndex + "]",
+                        "[DETACHED_POST_EXTRACTION]");
             }
 
             // 5. Fail deterministically if no candidate is unique and reproducible
             if (derivedLocators.isEmpty()) {
                 throw new LocatorResolutionException(
                         "Frame at index " + frameIndex + " has no unique, durable attributes for reproducible location",
-                        Category.FRAME_LOCATOR_NOT_REPRODUCIBLE, stepResultId, 1, "[frameIndex=" + frameIndex + "]", "[NO_UNIQUE_ATTRIBUTES]"
-                );
+                        Category.FRAME_LOCATOR_NOT_REPRODUCIBLE, stepResultId, 1, "[frameIndex=" + frameIndex + "]",
+                        "[NO_UNIQUE_ATTRIBUTES]");
             }
 
             // Construct canonical Schema 2.0 container TestObject
-            // description is human-readable and persisted; transientDomToken is in-flight execution identity only.
+            // description is human-readable and persisted; transientDomToken is in-flight
+            // execution identity only.
             TestObject containerObj = new TestObject();
             containerObj.setSchemaVersion("2.0");
             containerObj.setId("derived-frame-" + frameIndex + "-" + UUID.randomUUID().toString().substring(0, 8));
-            containerObj.setName(name != null && !name.isBlank() ? name.trim() : (id != null && !id.isBlank() ? id.trim() : "frame_" + frameIndex));
+            containerObj.setName(name != null && !name.isBlank() ? name.trim()
+                    : (id != null && !id.isBlank() ? id.trim() : "frame_" + frameIndex));
             containerObj.setDescription("Derived container for frame " + frameIndex);
             containerObj.setTransientDomToken(frameToken);
             containerObj.setTargetScope(TargetScope.ROOT_DOCUMENT);
@@ -646,15 +737,18 @@ public class PlaywrightLocatorResolver {
                 if (handle != null) {
                     try {
                         handle.dispose();
-                    } catch (Exception ignored) {}
+                    } catch (Exception ignored) {
+                    }
                 }
             }
         }
     }
 
     /**
-     * Checks if a selector matches exactly one element in the page and verifies that
-     * the matched browser DOM node is strictly identical (node === other) to targetHandle.
+     * Checks if a selector matches exactly one element in the page and verifies
+     * that
+     * the matched browser DOM node is strictly identical (node === other) to
+     * targetHandle.
      */
     private boolean isUniqueMatch(Page page, String selector, ElementHandle targetHandle) {
         Locator loc = page.locator(selector);
@@ -670,7 +764,10 @@ public class PlaywrightLocatorResolver {
                 Boolean isSame = (Boolean) targetHandle.evaluate("(node, other) => node === other", candidate);
                 return Boolean.TRUE.equals(isSame);
             } finally {
-                try { candidate.dispose(); } catch (Exception ignored) {}
+                try {
+                    candidate.dispose();
+                } catch (Exception ignored) {
+                }
             }
         } catch (Exception ex) {
             return false;
@@ -678,73 +775,79 @@ public class PlaywrightLocatorResolver {
     }
 
     /**
-     * Verifies that the element matched by selector is connected, is an iframe/frame,
-     * matches strictly 1 element in DOM (count == 1), and matches the expected durable DOM identity token
+     * Verifies that the element matched by selector is connected, is an
+     * iframe/frame,
+     * matches strictly 1 element in DOM (count == 1), and matches the expected
+     * durable DOM identity token
      * (to detect element replacement).
      */
     public static void verifyFrameElementIdentity(Page page, String selector, String expectedToken) {
-        if (page == null || selector == null) return;
+        if (page == null || selector == null)
+            return;
         Locator loc = page.locator(selector);
         int count = loc.count();
         if (count == 0) {
             throw new LocatorResolutionException(
                     "Target frame element '" + selector + "' not found in DOM",
-                    Category.FRAME_DETACHED, 0L, 1, selector, "[FRAME_ELEMENT_NOT_FOUND]"
-            );
+                    Category.FRAME_DETACHED, 0L, 1, selector, "[FRAME_ELEMENT_NOT_FOUND]");
         }
         if (count > 1) {
             throw new LocatorResolutionException(
-                    "Target frame element '" + selector + "' is ambiguous (" + count + " elements matched in DOM, uniqueness required)",
-                    Category.FRAME_LOCATOR_NOT_REPRODUCIBLE, 0L, 1, selector, "[FRAME_ELEMENT_AMBIGUOUS]"
-            );
+                    "Target frame element '" + selector + "' is ambiguous (" + count
+                            + " elements matched in DOM, uniqueness required)",
+                    Category.FRAME_LOCATOR_NOT_REPRODUCIBLE, 0L, 1, selector, "[FRAME_ELEMENT_AMBIGUOUS]");
         }
         ElementHandle handle = loc.elementHandle();
         if (handle == null) {
             throw new LocatorResolutionException(
                     "Target frame element '" + selector + "' not found in DOM",
-                    Category.FRAME_DETACHED, 0L, 1, selector, "[FRAME_ELEMENT_NOT_FOUND]"
-            );
+                    Category.FRAME_DETACHED, 0L, 1, selector, "[FRAME_ELEMENT_NOT_FOUND]");
         }
         try {
             Boolean connected = (Boolean) handle.evaluate("el => el.isConnected");
             if (!Boolean.TRUE.equals(connected)) {
                 throw new LocatorResolutionException(
                         "Target frame element '" + selector + "' is disconnected from DOM",
-                        Category.FRAME_DETACHED, 0L, 1, selector, "[FRAME_ELEMENT_DISCONNECTED]"
-                );
+                        Category.FRAME_DETACHED, 0L, 1, selector, "[FRAME_ELEMENT_DISCONNECTED]");
             }
             String rawTag = (String) handle.evaluate("el => el.tagName.toLowerCase()");
             if (!"iframe".equals(rawTag) && !"frame".equals(rawTag)) {
                 throw new LocatorResolutionException(
                         "Target element '" + selector + "' is not a frame: <" + rawTag + ">",
-                        Category.FRAME_LOCATOR_NOT_REPRODUCIBLE, 0L, 1, selector, "[INVALID_FRAME_TAG:" + rawTag + "]"
-                );
+                        Category.FRAME_LOCATOR_NOT_REPRODUCIBLE, 0L, 1, selector, "[INVALID_FRAME_TAG:" + rawTag + "]");
             }
             if (expectedToken != null && !expectedToken.isBlank()) {
-                Boolean matchesToken = (Boolean) handle.evaluate("(el, token) => el.__oa_frame_token === token", expectedToken);
+                Boolean matchesToken = (Boolean) handle.evaluate("(el, token) => el.__oa_frame_token === token",
+                        expectedToken);
                 if (!Boolean.TRUE.equals(matchesToken)) {
                     throw new LocatorResolutionException(
                             "Frame element '" + selector + "' was replaced in DOM after locator derivation",
-                            Category.FRAME_DETACHED, 0L, 1, selector, "[FRAME_ELEMENT_REPLACED]"
-                    );
+                            Category.FRAME_DETACHED, 0L, 1, selector, "[FRAME_ELEMENT_REPLACED]");
                 }
             }
         } finally {
-            try { handle.dispose(); } catch (Exception ignored) {}
+            try {
+                handle.dispose();
+            } catch (Exception ignored) {
+            }
         }
     }
 
     /**
-     * Evaluates the candidate locators of a container TestObject in priority order for a unique,
+     * Evaluates the candidate locators of a container TestObject in priority order
+     * for a unique,
      * connected iframe/frame element match in the DOM.
-     * Rejects ambiguous locators (count > 1) and advances to subsequent candidate locators.
-     * Throws [FRAME_LOCATOR_AMBIGUOUS] if all candidates are ambiguous, or [FRAME_ELEMENT_NOT_FOUND]
+     * Rejects ambiguous locators (count > 1) and advances to subsequent candidate
+     * locators.
+     * Throws [FRAME_LOCATOR_AMBIGUOUS] if all candidates are ambiguous, or
+     * [FRAME_ELEMENT_NOT_FOUND]
      * if no candidate matches any element.
      */
     public TestObjectLocator resolveUniqueFrameContainerLocator(Page page, TestObject containerObject,
-                                                                 int timeoutMs, long stepResultId) {
+            int timeoutMs, long stepResultId) {
         if (page == null || page.isClosed()) {
-            throw new LocatorResolutionException("Page is closed", Category.PAGE_CLOSED, stepResultId, 0, "root", "[PAGE_CLOSED]");
+            throw new LocatorResolutionException("Page is closed", Category.PAGE_CLOSED, stepResultId, 0, "root",
+                    "[PAGE_CLOSED]");
         }
         if (containerObject == null) {
             throw new IllegalArgumentException("Container TestObject cannot be null");
@@ -762,8 +865,7 @@ public class PlaywrightLocatorResolver {
                     containerObject.getId(), containerObject.getName(),
                     "Frame container TestObject '" + containerObject.getName() + "' has no enabled locators configured",
                     Category.INVALID_CONTAINER_OBJECT,
-                    stepResultId, 1, containerObject.getName(), "[MISSING_FRAME_LOCATOR]"
-            );
+                    stepResultId, 1, containerObject.getName(), "[MISSING_FRAME_LOCATOR]");
         }
 
         boolean hasAmbiguity = false;
@@ -786,8 +888,11 @@ public class PlaywrightLocatorResolver {
                             if (!"iframe".equals(rawTag) && !"frame".equals(rawTag)) {
                                 continue;
                             }
-                            if (containerObject.getTransientDomToken() != null && !containerObject.getTransientDomToken().isBlank()) {
-                                Boolean matchesToken = (Boolean) handle.evaluate("(el, token) => el.__oa_frame_token === token", containerObject.getTransientDomToken());
+                            if (containerObject.getTransientDomToken() != null
+                                    && !containerObject.getTransientDomToken().isBlank()) {
+                                Boolean matchesToken = (Boolean) handle.evaluate(
+                                        "(el, token) => el.__oa_frame_token === token",
+                                        containerObject.getTransientDomToken());
                                 if (!Boolean.TRUE.equals(matchesToken)) {
                                     continue;
                                 }
@@ -795,12 +900,16 @@ public class PlaywrightLocatorResolver {
                             selectedLocator = cand;
                             break;
                         } finally {
-                            try { handle.dispose(); } catch (Exception ignored) {}
+                            try {
+                                handle.dispose();
+                            } catch (Exception ignored) {
+                            }
                         }
                     }
                 } else if (count > 1) {
                     hasAmbiguity = true;
-                    log.debug("Container candidate locator '{}' matched {} elements (ambiguous, trying next candidate)", selector, count);
+                    log.debug("Container candidate locator '{}' matched {} elements (ambiguous, trying next candidate)",
+                            selector, count);
                 }
             } catch (Exception ex) {
                 log.debug("Container candidate locator '{}' evaluation error: {}", selector, ex.getMessage());
@@ -814,17 +923,17 @@ public class PlaywrightLocatorResolver {
         if (hasAmbiguity) {
             throw new LocatorResolutionException(
                     containerObject.getId(), containerObject.getName(),
-                    "Frame container TestObject '" + containerObject.getName() + "' candidate locators are ambiguous (multiple elements matched in DOM, uniqueness required)",
+                    "Frame container TestObject '" + containerObject.getName()
+                            + "' candidate locators are ambiguous (multiple elements matched in DOM, uniqueness required)",
                     Category.FRAME_LOCATOR_NOT_REPRODUCIBLE,
-                    stepResultId, 1, containerObject.getName(), "[FRAME_LOCATOR_AMBIGUOUS]"
-            );
+                    stepResultId, 1, containerObject.getName(), "[FRAME_LOCATOR_AMBIGUOUS]");
         } else {
             throw new LocatorResolutionException(
                     containerObject.getId(), containerObject.getName(),
-                    "Frame container TestObject '" + containerObject.getName() + "' target frame element not found in DOM",
+                    "Frame container TestObject '" + containerObject.getName()
+                            + "' target frame element not found in DOM",
                     Category.FRAME_DETACHED,
-                    stepResultId, 1, containerObject.getName(), "[FRAME_ELEMENT_NOT_FOUND]"
-            );
+                    stepResultId, 1, containerObject.getName(), "[FRAME_ELEMENT_NOT_FOUND]");
         }
     }
 
@@ -863,14 +972,15 @@ public class PlaywrightLocatorResolver {
     private List<TestObjectLocator> getSortedEnabledLocators(TestObject testObject) {
         return testObject.getLocators() != null
                 ? testObject.getLocators().stream()
-                .filter(TestObjectLocator::isEnabled)
-                .sorted(Comparator.comparingInt(TestObjectLocator::getPriority))
-                .collect(Collectors.toList())
+                        .filter(TestObjectLocator::isEnabled)
+                        .sorted(Comparator.comparingInt(TestObjectLocator::getPriority))
+                        .collect(Collectors.toList())
                 : List.of();
     }
 
     /**
-     * Constructs the Playwright Locator corresponding to the given TestObjectLocator on a Page.
+     * Constructs the Playwright Locator corresponding to the given
+     * TestObjectLocator on a Page.
      */
     public Locator createLocator(Page page, TestObjectLocator locatorDef) {
         if (locatorDef == null || locatorDef.getStrategy() == null || locatorDef.getValue() == null) {
@@ -886,8 +996,7 @@ public class PlaywrightLocatorResolver {
                 String escapedVal = escapeCssValue(value);
                 yield page.locator(String.format(
                         "[data-testid='%s'], [data-test='%s'], [data-test-id='%s'], [data-automation-id='%s'], [data-qa='%s'], [data-cy='%s']",
-                        escapedVal, escapedVal, escapedVal, escapedVal, escapedVal, escapedVal
-                ));
+                        escapedVal, escapedVal, escapedVal, escapedVal, escapedVal, escapedVal));
             }
             case ROLE -> createRoleLocator(page, value, exact);
             case LABEL -> page.getByLabel(value, new Page.GetByLabelOptions().setExact(exact));
@@ -900,7 +1009,8 @@ public class PlaywrightLocatorResolver {
     }
 
     /**
-     * Constructs the Playwright Locator corresponding to the given TestObjectLocator within a FrameLocator.
+     * Constructs the Playwright Locator corresponding to the given
+     * TestObjectLocator within a FrameLocator.
      */
     public Locator createFrameLocator(FrameLocator frameLocator, TestObjectLocator locatorDef) {
         if (locatorDef == null || locatorDef.getStrategy() == null || locatorDef.getValue() == null) {
@@ -916,16 +1026,17 @@ public class PlaywrightLocatorResolver {
                 String escapedVal = escapeCssValue(value);
                 yield frameLocator.locator(String.format(
                         "[data-testid='%s'], [data-test='%s'], [data-test-id='%s'], [data-automation-id='%s'], [data-qa='%s'], [data-cy='%s']",
-                        escapedVal, escapedVal, escapedVal, escapedVal, escapedVal, escapedVal
-                ));
+                        escapedVal, escapedVal, escapedVal, escapedVal, escapedVal, escapedVal));
             }
             case ROLE -> createRoleLocator(frameLocator, value, exact);
             case LABEL -> frameLocator.getByLabel(value, new FrameLocator.GetByLabelOptions().setExact(exact));
-            case PLACEHOLDER -> frameLocator.getByPlaceholder(value, new FrameLocator.GetByPlaceholderOptions().setExact(exact));
+            case PLACEHOLDER ->
+                frameLocator.getByPlaceholder(value, new FrameLocator.GetByPlaceholderOptions().setExact(exact));
             case TEXT -> frameLocator.getByText(value, new FrameLocator.GetByTextOptions().setExact(exact));
             case ALT_TEXT -> frameLocator.getByAltText(value, new FrameLocator.GetByAltTextOptions().setExact(exact));
             case CSS -> frameLocator.locator(value);
-            case XPATH -> value.startsWith("xpath=") ? frameLocator.locator(value) : frameLocator.locator("xpath=" + value);
+            case XPATH ->
+                value.startsWith("xpath=") ? frameLocator.locator(value) : frameLocator.locator("xpath=" + value);
         };
     }
 

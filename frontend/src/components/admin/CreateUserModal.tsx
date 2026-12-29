@@ -69,7 +69,7 @@ export const CreateUserModal: React.FC<CreateUserModalProps> = ({
             </div>
             <div>
               <h2 className="text-base font-semibold text-white tracking-tight">Provision Platform User</h2>
-              <p className="text-xs text-slate-400">Generate an active account with temporary credentials</p>
+              <p className="text-xs text-slate-400">Creates an active account and emails login credentials to the user</p>
             </div>
           </div>
           <button

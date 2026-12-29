@@ -9,6 +9,7 @@ import { LoginPage } from './pages/LoginPage';
 import { AppLayout } from './components/layout/AppLayout';
 import { ProjectsListPage } from './pages/ProjectsListPage';
 import { RootErrorBoundary } from './components/common/RootErrorBoundary';
+import { AdminEmailSettingsPage } from './pages/admin/AdminEmailSettingsPage';
 import { AdminRoute } from './components/auth/AdminRoute';
 import { DevAdminRoute } from './components/auth/DevAdminRoute';
 
@@ -101,6 +102,7 @@ export const App: React.FC = () => {
                 <Route path="admin/grid/queue" element={<RouteSuspense label="Loading Dispatch Queue..."><GridQueuePage /></RouteSuspense>} />
                 <Route path="admin/audit" element={<RouteSuspense label="Loading Audit Logs..."><AdminAuditLogPage /></RouteSuspense>} />
                 <Route path="admin/maintenance" element={<RouteSuspense label="Loading Maintenance..."><AdminMaintenancePage /></RouteSuspense>} />
+                <Route path="admin/email-settings" element={<RouteSuspense label="Loading Email Settings..."><AdminEmailSettingsPage /></RouteSuspense>} />
               </Route>
               <Route element={<DevAdminRoute />}>
                 <Route path="admin/local-agent-reports" element={<RouteSuspense label="Loading Local Agent Reports..."><LocalAgentErrorReportsPage /></RouteSuspense>} />

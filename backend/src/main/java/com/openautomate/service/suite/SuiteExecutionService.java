@@ -99,6 +99,12 @@ public class SuiteExecutionService {
 
     private com.openautomate.service.execution.ExecutionHeartbeatService heartbeatService;
     private com.openautomate.service.cluster.ClusterNodeRegistryService clusterNodeRegistryService;
+    private SuiteEmailNotificationService emailNotificationService;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setEmailNotificationService(SuiteEmailNotificationService emailNotificationService) {
+        this.emailNotificationService = emailNotificationService;
+    }
 
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     public void setHeartbeatService(com.openautomate.service.execution.ExecutionHeartbeatService heartbeatService) {
@@ -870,6 +876,7 @@ public class SuiteExecutionService {
                 result.setEndTime(Instant.now());
                 result.setFailureSummary("Internal execution error: " + t.getMessage());
                 historyService.saveExecutionReport(projectPath, result);
+                dispatchCompletionNotification(projectId, null, result);
             } finally {
                 if (heartbeatService != null) {
                     heartbeatService.unregisterSuite(executionId);
@@ -1329,6 +1336,7 @@ public class SuiteExecutionService {
 
             // Atomically persist report to disk
             historyService.saveExecutionReport(projectPath, result);
+            dispatchCompletionNotification(result.getProjectId(), null, result);
 
             // Database status finalization for cancellation
             if (suiteExecutionJpaRepository != null && activeSuiteContext != null
@@ -1634,6 +1642,7 @@ public class SuiteExecutionService {
 
             // Atomically persist report to disk
             historyService.saveExecutionReport(projectPath, result);
+            dispatchCompletionNotification(result.getProjectId(), null, result);
 
             // Database status finalization for cancellation
             if (suiteExecutionJpaRepository != null && activeSuiteContext != null
@@ -1719,6 +1728,25 @@ public class SuiteExecutionService {
             throw new com.openautomate.exception.SuiteExecutionNotFoundException(projectId, executionId);
         }
         return new org.springframework.core.io.FileSystemResource(reportPath);
+    }
+
+    private void dispatchCompletionNotification(String projectId, TestSuite resolvedSuite, SuiteExecutionResult result) {
+        if (emailNotificationService == null || result == null) {
+            return;
+        }
+        try {
+            Project project = projectRegistryService.findById(projectId).orElse(null);
+            TestSuite suite = resolvedSuite;
+            if (suite == null && project != null) {
+                suite = testSuiteService.getTestSuiteEntity(projectId, result.getSuiteId());
+            }
+            if (suite != null) {
+                emailNotificationService.notifySuiteCompletedAsync(suite, result, project != null ? project.getName() : null);
+            }
+        } catch (Exception ex) {
+            log.warn("Failed to dispatch completion notification for suite execution {}: {}",
+                    result.getSuiteExecutionId(), ex.getMessage());
+        }
     }
 
     static void finalizeSuiteStatus(

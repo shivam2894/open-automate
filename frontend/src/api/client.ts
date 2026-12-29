@@ -7,6 +7,7 @@ import {
   ApiError,
   TestObjectSummary,
   TestObject,
+  LocatorStrategy,
   CreateTestObjectPayload,
   UpdateTestObjectPayload,
   TestCaseSummary,
@@ -416,6 +417,25 @@ export const api = {
       },
       body: JSON.stringify(payload),
     });
+    return handleResponse<TestObject>(res);
+  },
+
+  async applyHealedLocator(
+    projectId: string,
+    objectId: string,
+    payload: { strategy?: LocatorStrategy; value: string; replaceBrokenValue?: string },
+  ): Promise<TestObject> {
+    const res = await authFetch(
+      `${BASE_URL}/projects/${encodeURIComponent(projectId)}/objects/${encodeURIComponent(objectId)}/apply-healed-locator`,
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
+        },
+        body: JSON.stringify(payload),
+      },
+    );
     return handleResponse<TestObject>(res);
   },
 
@@ -2152,6 +2172,42 @@ export const api = {
       headers: { Accept: 'application/json' },
     });
     return handleResponse<import('../types/metrics').ManualGcResult>(res);
+  },
+
+  async getEmailSettings(): Promise<import('../types/auth').EmailSettingsResponse> {
+    const res = await authFetch(`${BASE_URL}/admin/email-settings`, {
+      method: 'GET',
+      headers: { Accept: 'application/json' },
+    });
+    return handleResponse<import('../types/auth').EmailSettingsResponse>(res);
+  },
+
+  async updateEmailSettings(
+    payload: import('../types/auth').UpdateEmailSettingsPayload,
+  ): Promise<import('../types/auth').EmailSettingsResponse> {
+    const res = await authFetch(`${BASE_URL}/admin/email-settings`, {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+      },
+      body: JSON.stringify(payload),
+    });
+    return handleResponse<import('../types/auth').EmailSettingsResponse>(res);
+  },
+
+  async sendTestEmail(
+    payload: import('../types/auth').TestEmailSettingsPayload,
+  ): Promise<import('../types/auth').TestEmailSettingsResponse> {
+    const res = await authFetch(`${BASE_URL}/admin/email-settings/test`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+      },
+      body: JSON.stringify(payload),
+    });
+    return handleResponse<import('../types/auth').TestEmailSettingsResponse>(res);
   },
 
   async listProjectResources(projectId: string): Promise<ProjectResource[]> {

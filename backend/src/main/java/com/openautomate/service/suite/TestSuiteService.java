@@ -14,6 +14,7 @@ import com.openautomate.model.ValidationIssue;
 import com.openautomate.model.ValidationSeverity;
 import com.openautomate.model.suite.FailurePolicy;
 import com.openautomate.model.suite.SuiteBrowserMode;
+import com.openautomate.model.suite.SuiteNotificationConfig;
 import com.openautomate.model.suite.SuiteValidationResult;
 import com.openautomate.model.suite.TestSuite;
 import com.openautomate.model.suite.TestSuiteTestCaseLink;
@@ -157,6 +158,7 @@ public class TestSuiteService {
         suite.setBrowserMode(mode);
         suite.setBrowser(request.getBrowser() != null ? request.getBrowser() : com.openautomate.model.execution.BrowserEngine.CHROMIUM);
         suite.setParallelWorkers(workers);
+        suite.setNotifications(normalizeAndValidateNotifications(request.getNotifications()));
         suite.setTestCases(links);
         suite.setCreatedAt(now);
         suite.setUpdatedAt(now);
@@ -286,6 +288,9 @@ public class TestSuiteService {
         if (suite.getParallelWorkers() > 1 && suite.getBrowserMode() == SuiteBrowserMode.SHARED_SESSION) {
             throw new TestSuiteValidationException("Parallel execution (parallelWorkers=" + suite.getParallelWorkers() + ") requires ISOLATED browser mode and is incompatible with SHARED_SESSION.");
         }
+        if (request.getNotifications() != null) {
+            suite.setNotifications(normalizeAndValidateNotifications(request.getNotifications()));
+        }
         suite.setTestCases(links);
         suite.setUpdatedAt(Instant.now().toString());
 
@@ -374,6 +379,9 @@ public class TestSuiteService {
         duplicate.setFailurePolicy(original.getFailurePolicy());
         duplicate.setBrowserMode(original.getBrowserMode() != null ? original.getBrowserMode() : SuiteBrowserMode.ISOLATED);
         duplicate.setParallelWorkers(original.getParallelWorkers());
+        if (original.getNotifications() != null) {
+            duplicate.setNotifications(original.getNotifications().copy());
+        }
         duplicate.setTestCases(clonedLinks);
         duplicate.setCreatedAt(now);
         duplicate.setUpdatedAt(now);
@@ -576,6 +584,37 @@ public class TestSuiteService {
             index++;
         }
         return baseName + " (Copy " + index + ")";
+    }
+
+    private static final java.util.regex.Pattern EMAIL_PATTERN =
+            java.util.regex.Pattern.compile("^[A-Za-z0-9+_.-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$");
+
+    private SuiteNotificationConfig normalizeAndValidateNotifications(SuiteNotificationConfig raw) {
+        if (raw == null) {
+            return null;
+        }
+        List<String> cleanedEmails = new ArrayList<>();
+        Set<String> seen = new LinkedHashSet<>();
+        if (raw.getRecipientEmails() != null) {
+            for (String email : raw.getRecipientEmails()) {
+                if (email == null) continue;
+                String normalized = email.trim().toLowerCase(Locale.ROOT);
+                if (normalized.isEmpty()) continue;
+                if (!EMAIL_PATTERN.matcher(normalized).matches()) {
+                    throw new TestSuiteValidationException("Invalid notification email address: " + email.trim());
+                }
+                if (seen.add(normalized)) {
+                    cleanedEmails.add(normalized);
+                }
+            }
+        }
+        if (cleanedEmails.size() > 20) {
+            throw new TestSuiteValidationException("Maximum of 20 notification email recipients is allowed.");
+        }
+        if (raw.isEmailEnabled() && cleanedEmails.isEmpty()) {
+            throw new TestSuiteValidationException("At least one recipient email is required when email notifications are enabled.");
+        }
+        return new SuiteNotificationConfig(raw.isEmailEnabled(), cleanedEmails, raw.getNotifyOn());
     }
 
     private List<String> cleanTags(List<String> rawTags) {
