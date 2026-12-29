@@ -93,6 +93,12 @@ public class GridSessionTokenService {
 
         ExecutionWorkerEntity worker = workerOpt.get();
 
+        if (!"SHARED_GRID".equals(worker.getWorkerScope())) {
+            log.warn("Worker [{}] rejected on Grid endpoint: scope is {}.",
+                    worker.getWorkerId(), worker.getWorkerScope());
+            throw new BadCredentialsException("Personal Agent session cannot authenticate as a Grid worker.");
+        }
+
         if (worker.getStatus() == WorkerStatus.TERMINATED) {
             log.warn("Worker [{}] incarnation [{}] rejected: status is TERMINATED.",
                     worker.getWorkerId(), worker.getWorkerIncarnationId());

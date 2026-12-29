@@ -28,10 +28,10 @@ interface ExtensionPlaybookStepperProps {
 }
 
 const CLASS_BADGE: Record<VerificationClassification, string> = {
-  Required: 'border-emerald-500/40 bg-emerald-500/15 text-emerald-300',
+  Required: 'border-emerald-500/40 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300',
   Conditional: 'border-cyan/40 bg-cyan/15 text-cyan',
-  Manual: 'border-amber-500/40 bg-amber-500/15 text-amber-300',
-  'Runtime-Only': 'border-rose-500/40 bg-rose-500/15 text-rose-300',
+  Manual: 'border-amber-500/40 bg-amber-500/15 text-amber-700 dark:text-amber-300',
+  'Runtime-Only': 'border-rose-500/40 bg-rose-500/15 text-rose-700 dark:text-rose-300',
 };
 
 export const ExtensionPlaybookStepper: React.FC<ExtensionPlaybookStepperProps> = ({
@@ -164,7 +164,7 @@ export const ExtensionPlaybookStepper: React.FC<ExtensionPlaybookStepperProps> =
               </ul>
             </div>
             <div className="rounded-lg border border-emerald-500/30 bg-emerald-500/[0.05] p-3">
-              <div className="text-[10px] font-mono uppercase text-emerald-300">
+              <div className="text-[10px] font-mono uppercase text-emerald-700 dark:text-emerald-300">
                 Verification Instruction (Manual / Static)
               </div>
               <div className="mt-1 font-mono text-foreground">{activeStep.verificationHint}</div>
@@ -182,7 +182,7 @@ export const ExtensionPlaybookStepper: React.FC<ExtensionPlaybookStepperProps> =
           <p className="text-foreground leading-relaxed">{playbook.contractsAndCompatibility}</p>
         </div>
         <div className="rounded-lg border border-rose-500/30 bg-rose-500/[0.05] p-3.5 space-y-1.5">
-          <div className="flex items-center gap-1.5 text-[10px] font-mono uppercase text-rose-300">
+          <div className="flex items-center gap-1.5 text-[10px] font-mono uppercase text-rose-700 dark:text-rose-300">
             <Shield className="w-3 h-3" aria-hidden="true" />
             <span>Security Implications</span>
           </div>
@@ -191,7 +191,7 @@ export const ExtensionPlaybookStepper: React.FC<ExtensionPlaybookStepperProps> =
       </div>
 
       <div className="rounded-lg border border-amber-500/35 bg-amber-500/[0.06] p-3.5 space-y-1.5 text-xs">
-        <div className="flex items-center gap-1.5 text-[10px] font-mono uppercase text-amber-300">
+        <div className="flex items-center gap-1.5 text-[10px] font-mono uppercase text-amber-700 dark:text-amber-300">
           <AlertTriangle className="w-3 h-3" aria-hidden="true" />
           <span>Common Mistakes &amp; What Not to Modify</span>
         </div>
@@ -265,7 +265,7 @@ export const ExtensionPlaybookStepper: React.FC<ExtensionPlaybookStepperProps> =
         />
       </div>
 
-      <div className="flex items-center gap-1.5 text-[11px] font-mono text-emerald-300">
+      <div className="flex items-center gap-1.5 text-[11px] font-mono text-emerald-700 dark:text-emerald-300">
         <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
         <span>Source References</span>
       </div>

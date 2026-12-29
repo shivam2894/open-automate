@@ -587,7 +587,14 @@ export const SuiteExecutionModal: React.FC<SuiteExecutionModalProps> = ({
                           Engine: {execution.browser || 'CHROMIUM'}
                         </span>
                         <span className="px-2 py-0.5 rounded bg-blue-950/70 text-blue-300 border border-blue-700/50 font-mono">
-                          Dispatch: {execution.parallelWorkers && execution.parallelWorkers > 1 ? `PARALLEL (${execution.parallelWorkers})` : 'GRID'}
+                          Target:{' '}
+                          {execution.executionTarget === 'PERSONAL_AGENT'
+                            ? 'My Local PC (Pinned · Sequential)'
+                            : execution.executionTarget === 'LOCAL_ENGINE'
+                              ? 'Local Engine'
+                              : execution.parallelWorkers && execution.parallelWorkers > 1
+                                ? `Distributed Grid (${execution.parallelWorkers})`
+                                : 'Distributed Grid'}
                         </span>
                         <span className="px-2 py-0.5 rounded bg-indigo-950/70 text-indigo-300 border border-indigo-700/50 font-mono">
                           Tracing: {execution.traceMode || 'ON_FAILURE'}

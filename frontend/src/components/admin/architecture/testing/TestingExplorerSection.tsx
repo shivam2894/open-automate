@@ -311,9 +311,9 @@ export const TestingExplorerSection: React.FC<TestingExplorerSectionProps> = ({
       {(invalidSubFallback || invalidItemFallback) && (
         <div
           role="status"
-          className="flex items-center gap-2 rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs text-amber-200"
+          className="flex items-center gap-2 rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs text-amber-800 dark:text-amber-200"
         >
-          <AlertTriangle className="h-4 w-4 shrink-0 text-amber-300" aria-hidden="true" />
+          <AlertTriangle className="h-4 w-4 shrink-0 text-amber-700 dark:text-amber-300" aria-hidden="true" />
           <span>
             {invalidSubFallback
               ? 'Unrecognized testing subsection in URL — fell back safely to Testing Overview.'

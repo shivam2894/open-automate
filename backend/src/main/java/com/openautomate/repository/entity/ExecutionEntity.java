@@ -111,6 +111,25 @@ public class ExecutionEntity {
     @Column(name = "claimed_by_worker", length = 128)
     private String claimedByWorker;
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "execution_target", length = 32)
+    private ExecutionTarget executionTarget;
+
+    @Column(name = "target_worker_id", length = 64)
+    private String targetWorkerId;
+
+    @Column(name = "agent_display_name", length = 80)
+    private String agentDisplayName;
+
+    @Column(name = "agent_os", length = 64)
+    private String agentOs;
+
+    @Column(name = "agent_version", length = 64)
+    private String agentVersion;
+
+    @Column(name = "browser_version", length = 64)
+    private String browserVersion;
+
     @Column(name = "worker_incarnation_id", length = 36)
     private String workerIncarnationId;
 
@@ -242,6 +261,12 @@ public class ExecutionEntity {
         if (model.getSuiteExecutionId() != null) {
             entity.setSuiteExecutionId(model.getSuiteExecutionId());
         }
+        entity.setExecutionTarget(model.getExecutionTarget());
+        entity.setTargetWorkerId(model.getTargetWorkerId());
+        entity.setAgentDisplayName(model.getAgentDisplayName());
+        entity.setAgentOs(model.getAgentOs());
+        entity.setAgentVersion(model.getAgentVersion());
+        entity.setBrowserVersion(model.getBrowserVersion());
 
         return entity;
     }
@@ -316,6 +341,24 @@ public class ExecutionEntity {
         if (model.getParentExecutionId() != null) {
             this.parentExecutionId = model.getParentExecutionId();
         }
+        if (model.getExecutionTarget() != null) {
+            this.executionTarget = model.getExecutionTarget();
+        }
+        if (model.getTargetWorkerId() != null) {
+            this.targetWorkerId = model.getTargetWorkerId();
+        }
+        if (model.getAgentDisplayName() != null) {
+            this.agentDisplayName = model.getAgentDisplayName();
+        }
+        if (model.getAgentOs() != null) {
+            this.agentOs = model.getAgentOs();
+        }
+        if (model.getAgentVersion() != null) {
+            this.agentVersion = model.getAgentVersion();
+        }
+        if (model.getBrowserVersion() != null) {
+            this.browserVersion = model.getBrowserVersion();
+        }
     }
 
     public ExecutionResult toModel() {
@@ -357,7 +400,17 @@ public class ExecutionEntity {
         model.setResumeArtifactId(this.resumeArtifactId);
         model.setResumedAt(this.resumedAt);
 
-        if (this.claimedByWorker != null && !this.claimedByWorker.isBlank()
+        model.setExecutionTarget(this.executionTarget);
+        model.setTargetWorkerId(this.targetWorkerId);
+        model.setAgentDisplayName(this.agentDisplayName);
+        model.setAgentOs(this.agentOs);
+        model.setAgentVersion(this.agentVersion);
+        model.setBrowserVersion(this.browserVersion);
+
+        if (this.executionTarget != null) {
+            model.setDistributed(this.executionTarget == ExecutionTarget.DISTRIBUTED_GRID
+                    || this.executionTarget == ExecutionTarget.PERSONAL_AGENT);
+        } else if (this.claimedByWorker != null && !this.claimedByWorker.isBlank()
                 && !this.claimedByWorker.startsWith("pool-")
                 && !this.claimedByWorker.startsWith("main")
                 && !this.claimedByWorker.startsWith("http-nio-")) {
@@ -813,6 +866,17 @@ public class ExecutionEntity {
     }
 
     @PrePersist
+    private void onPrePersist() {
+        ensureExecutionTargetForNewRow();
+        ensureCaptureDefaults();
+    }
+
+    private void ensureExecutionTargetForNewRow() {
+        if (this.executionTarget == null) {
+            throw new IllegalStateException("executionTarget must be resolved before persisting a new ExecutionEntity");
+        }
+    }
+
     @PreUpdate
     private void ensureCaptureDefaults() {
         if (this.screenshotOnFailure == null)
@@ -828,6 +892,19 @@ public class ExecutionEntity {
         if (this.triggeredBy == null)
             this.triggeredBy = "MANUAL";
     }
+
+    public ExecutionTarget getExecutionTarget() { return executionTarget; }
+    public void setExecutionTarget(ExecutionTarget executionTarget) { this.executionTarget = executionTarget; }
+    public String getTargetWorkerId() { return targetWorkerId; }
+    public void setTargetWorkerId(String targetWorkerId) { this.targetWorkerId = targetWorkerId; }
+    public String getAgentDisplayName() { return agentDisplayName; }
+    public void setAgentDisplayName(String agentDisplayName) { this.agentDisplayName = agentDisplayName; }
+    public String getAgentOs() { return agentOs; }
+    public void setAgentOs(String agentOs) { this.agentOs = agentOs; }
+    public String getAgentVersion() { return agentVersion; }
+    public void setAgentVersion(String agentVersion) { this.agentVersion = agentVersion; }
+    public String getBrowserVersion() { return browserVersion; }
+    public void setBrowserVersion(String browserVersion) { this.browserVersion = browserVersion; }
 
     @Override
     public boolean equals(Object o) {

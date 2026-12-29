@@ -183,7 +183,7 @@ export const TestSuiteListSection: React.FC<TestSuiteListSectionProps> = ({ proj
     setErrorMessage(null);
     try {
       const active = customSettings || executionSettings;
-      const payload = toSuiteExecutionPayload(active, { headless: true });
+      const payload = toSuiteExecutionPayload(active);
       const result = await api.startSuiteExecution(projectId, suite.id, payload);
       setActiveSuiteId(suite.id);
       setActiveExecutionId(result.suiteExecutionId);

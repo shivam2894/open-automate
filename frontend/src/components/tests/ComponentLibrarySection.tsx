@@ -254,7 +254,7 @@ export const ComponentLibrarySection: React.FC<ComponentLibrarySectionProps> = (
           <button
             type="button"
             onClick={() => setEditing(null)}
-            className="inline-flex items-center gap-1.5 text-xs text-slate-300 hover:text-white"
+            className="inline-flex items-center gap-1.5 text-xs text-foreground/85 hover:text-foreground"
           >
             <ArrowLeft className="w-4 h-4" />
             <span>Back to Components</span>
@@ -276,37 +276,37 @@ export const ComponentLibrarySection: React.FC<ComponentLibrarySectionProps> = (
           </div>
         )}
 
-        <div className="p-4 rounded-xl bg-slate-800/80 border border-slate-700 space-y-3">
+        <div className="p-4 rounded-xl bg-surface-raised/80 border border-border space-y-3">
           <div>
-            <label className="block text-xs font-semibold text-slate-300 mb-1">Component Name *</label>
+            <label className="block text-xs font-semibold text-foreground/85 mb-1">Component Name *</label>
             <input
               type="text"
               aria-label="Component Name"
               value={editing.name}
               onChange={(e) => setEditing({ ...editing, name: e.target.value })}
               placeholder="e.g. Login Component"
-              className="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-lg text-xs text-white"
+              className="w-full px-3 py-2 bg-card border border-border rounded-lg text-xs text-foreground"
             />
           </div>
           <div>
-            <label className="block text-xs font-semibold text-slate-300 mb-1">Description</label>
+            <label className="block text-xs font-semibold text-foreground/85 mb-1">Description</label>
             <input
               type="text"
               aria-label="Component Description"
               value={editing.description || ''}
               onChange={(e) => setEditing({ ...editing, description: e.target.value })}
-              className="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-lg text-xs text-white"
+              className="w-full px-3 py-2 bg-card border border-border rounded-lg text-xs text-foreground"
             />
           </div>
         </div>
 
-        <div className="p-4 rounded-xl bg-slate-800/80 border border-slate-700 space-y-2">
+        <div className="p-4 rounded-xl bg-surface-raised/80 border border-border space-y-2">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-slate-200">Input Parameters</span>
+            <span className="text-xs font-semibold text-foreground">Input Parameters</span>
             <button
               type="button"
               onClick={() => addParam('inputParameters')}
-              className="inline-flex items-center gap-1 px-2.5 py-1 bg-slate-700 hover:bg-slate-600 rounded text-xs text-white"
+              className="inline-flex items-center gap-1 px-2.5 py-1 bg-surface-raised hover:bg-slate-600 rounded text-xs text-foreground"
             >
               <Plus className="w-3 h-3" />
               <span>Add Input</span>
@@ -323,7 +323,7 @@ export const ComponentLibrarySection: React.FC<ComponentLibrarySectionProps> = (
                   list[idx] = { ...p, name: e.target.value };
                   setEditing({ ...editing, inputParameters: list });
                 }}
-                className="px-2 py-1 bg-slate-900 border border-slate-700 rounded text-xs text-white"
+                className="px-2 py-1 bg-card border border-border rounded text-xs text-foreground"
               />
               <select
                 value={p.type}
@@ -332,7 +332,7 @@ export const ComponentLibrarySection: React.FC<ComponentLibrarySectionProps> = (
                   list[idx] = { ...p, type: e.target.value as ComponentParameterDefinition['type'] };
                   setEditing({ ...editing, inputParameters: list });
                 }}
-                className="px-2 py-1 bg-slate-900 border border-slate-700 rounded text-xs text-white"
+                className="px-2 py-1 bg-card border border-border rounded text-xs text-foreground"
               >
                 <option value="STRING">STRING</option>
                 <option value="NUMBER">NUMBER</option>
@@ -340,7 +340,7 @@ export const ComponentLibrarySection: React.FC<ComponentLibrarySectionProps> = (
                 <option value="JSON">JSON</option>
                 <option value="SECRET">SECRET</option>
               </select>
-              <label className="inline-flex items-center gap-1 text-xs text-slate-300">
+              <label className="inline-flex items-center gap-1 text-xs text-foreground/85">
                 <input
                   type="checkbox"
                   checked={p.required}
@@ -361,19 +361,19 @@ export const ComponentLibrarySection: React.FC<ComponentLibrarySectionProps> = (
                   list[idx] = { ...p, defaultValue: e.target.value };
                   setEditing({ ...editing, inputParameters: list });
                 }}
-                className="px-2 py-1 bg-slate-900 border border-slate-700 rounded text-xs text-white"
+                className="px-2 py-1 bg-card border border-border rounded text-xs text-foreground"
               />
             </div>
           ))}
         </div>
 
-        <div className="p-4 rounded-xl bg-slate-800/80 border border-slate-700 space-y-2">
+        <div className="p-4 rounded-xl bg-surface-raised/80 border border-border space-y-2">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-slate-200">Output Parameters</span>
+            <span className="text-xs font-semibold text-foreground">Output Parameters</span>
             <button
               type="button"
               onClick={() => addParam('outputParameters')}
-              className="inline-flex items-center gap-1 px-2.5 py-1 bg-slate-700 hover:bg-slate-600 rounded text-xs text-white"
+              className="inline-flex items-center gap-1 px-2.5 py-1 bg-surface-raised hover:bg-slate-600 rounded text-xs text-foreground"
             >
               <Plus className="w-3 h-3" />
               <span>Add Output</span>
@@ -390,7 +390,7 @@ export const ComponentLibrarySection: React.FC<ComponentLibrarySectionProps> = (
                   list[idx] = { ...p, name: e.target.value };
                   setEditing({ ...editing, outputParameters: list });
                 }}
-                className="px-2 py-1 bg-slate-900 border border-slate-700 rounded text-xs text-white"
+                className="px-2 py-1 bg-card border border-border rounded text-xs text-foreground"
               />
               <select
                 value={p.type}
@@ -399,7 +399,7 @@ export const ComponentLibrarySection: React.FC<ComponentLibrarySectionProps> = (
                   list[idx] = { ...p, type: e.target.value as ComponentParameterDefinition['type'] };
                   setEditing({ ...editing, outputParameters: list });
                 }}
-                className="px-2 py-1 bg-slate-900 border border-slate-700 rounded text-xs text-white"
+                className="px-2 py-1 bg-card border border-border rounded text-xs text-foreground"
               >
                 <option value="STRING">STRING</option>
                 <option value="NUMBER">NUMBER</option>
@@ -415,17 +415,17 @@ export const ComponentLibrarySection: React.FC<ComponentLibrarySectionProps> = (
                   list[idx] = { ...p, defaultValue: e.target.value };
                   setEditing({ ...editing, outputParameters: list });
                 }}
-                className="px-2 py-1 bg-slate-900 border border-slate-700 rounded text-xs text-white"
+                className="px-2 py-1 bg-card border border-border rounded text-xs text-foreground"
               />
             </div>
           ))}
         </div>
 
-        <div className="p-4 rounded-xl bg-slate-800/80 border border-slate-700 space-y-3">
+        <div className="p-4 rounded-xl bg-surface-raised/80 border border-border space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <span className="text-xs font-semibold text-slate-200">Component Steps</span>
-              <p className="text-[11px] text-slate-400">
+              <span className="text-xs font-semibold text-foreground">Component Steps</span>
+              <p className="text-[11px] text-muted-foreground">
                 Author the reusable steps executed whenever this component is called. Use <code className="font-mono text-sky-300">${'{paramName}'}</code> to reference input parameters.
               </p>
             </div>
@@ -458,7 +458,7 @@ export const ComponentLibrarySection: React.FC<ComponentLibrarySectionProps> = (
                 <button
                   type="button"
                   onClick={() => handleAddWaitNode(null, null)}
-                  className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-slate-700 hover:bg-slate-600 text-slate-100 rounded-lg text-xs font-semibold transition-colors"
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-surface-raised hover:bg-slate-600 text-foreground rounded-lg text-xs font-semibold transition-colors"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   <span>Add Wait</span>
@@ -474,7 +474,7 @@ export const ComponentLibrarySection: React.FC<ComponentLibrarySectionProps> = (
                 <button
                   type="button"
                   onClick={() => handleAddTryCatchNode(null, null)}
-                  className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-violet-600 hover:bg-violet-500 text-white rounded-lg text-xs font-semibold transition-colors"
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-violet-600 hover:bg-violet-500 text-foreground rounded-lg text-xs font-semibold transition-colors"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   <span>Add Try/Catch</span>
@@ -500,8 +500,8 @@ export const ComponentLibrarySection: React.FC<ComponentLibrarySectionProps> = (
           </div>
 
           {(!editing.nodes || editing.nodes.length === 0) ? (
-            <div className="p-5 rounded-xl border border-dashed border-slate-700 bg-slate-900/50 text-center space-y-3">
-              <p className="text-xs text-slate-400">No steps in this component yet. Add your first step or control block:</p>
+            <div className="p-5 rounded-xl border border-dashed border-border bg-card/85 text-center space-y-3">
+              <p className="text-xs text-muted-foreground">No steps in this component yet. Add your first step or control block:</p>
               <div className="flex items-center justify-center gap-2">
                 <button
                   type="button"
@@ -586,11 +586,11 @@ export const ComponentLibrarySection: React.FC<ComponentLibrarySectionProps> = (
                     ref={(el) => {
                       nodeRefs.current[step.id] = el;
                     }}
-                    className="p-3 rounded-xl bg-slate-900/90 border border-slate-700/80 space-y-2.5"
+                    className="p-3 rounded-xl bg-card/85 border border-border space-y-2.5"
                   >
                     <div className="flex items-center justify-between gap-2">
                       <div className="flex items-center gap-2 flex-1 min-w-0">
-                        <span className="w-5 h-5 rounded-full bg-slate-800 border border-slate-700 text-[10px] font-mono text-slate-300 flex items-center justify-center shrink-0">
+                        <span className="w-5 h-5 rounded-full bg-surface-raised border border-border text-[10px] font-mono text-foreground/85 flex items-center justify-center shrink-0">
                           {meta.siblingIndex + 1}
                         </span>
                         <input
@@ -602,7 +602,7 @@ export const ComponentLibrarySection: React.FC<ComponentLibrarySectionProps> = (
                             )
                           }
                           placeholder="Step name"
-                          className="flex-1 min-w-0 px-2.5 py-1 bg-slate-950 border border-slate-700 rounded text-xs text-white"
+                          className="flex-1 min-w-0 px-2.5 py-1 bg-surface border border-border rounded text-xs text-foreground"
                         />
                       </div>
 
@@ -620,7 +620,7 @@ export const ComponentLibrarySection: React.FC<ComponentLibrarySectionProps> = (
                                 updateEditingNodes((prev) => moveNodeToContainer(prev, step.id, pid, bkey));
                               }
                             }}
-                            className="px-2 py-1 bg-slate-950 border border-slate-700 rounded text-[11px] text-slate-300"
+                            className="px-2 py-1 bg-surface border border-border rounded text-[11px] text-foreground/85"
                           >
                             {moveTargets.map((t) => (
                               <option
@@ -640,7 +640,7 @@ export const ComponentLibrarySection: React.FC<ComponentLibrarySectionProps> = (
                               reorderNodeInContainer(prev, meta.parentCondId, meta.branchKey, meta.siblingIndex, 'up')
                             )
                           }
-                          className="p-1 text-slate-400 hover:text-white disabled:opacity-30"
+                          className="p-1 text-muted-foreground hover:text-foreground disabled:opacity-30"
                           title="Move Up"
                         >
                           <ChevronUp className="w-3.5 h-3.5" />
@@ -653,7 +653,7 @@ export const ComponentLibrarySection: React.FC<ComponentLibrarySectionProps> = (
                               reorderNodeInContainer(prev, meta.parentCondId, meta.branchKey, meta.siblingIndex, 'down')
                             )
                           }
-                          className="p-1 text-slate-400 hover:text-white disabled:opacity-30"
+                          className="p-1 text-muted-foreground hover:text-foreground disabled:opacity-30"
                           title="Move Down"
                         >
                           <ChevronDown className="w-3.5 h-3.5" />
@@ -663,7 +663,7 @@ export const ComponentLibrarySection: React.FC<ComponentLibrarySectionProps> = (
                           onClick={() =>
                             updateEditingNodes((prev) => deleteNodeById(prev, step.id))
                           }
-                          className="p-1 text-slate-400 hover:text-red-400"
+                          className="p-1 text-muted-foreground hover:text-red-400"
                           title="Delete Step"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
@@ -673,7 +673,7 @@ export const ComponentLibrarySection: React.FC<ComponentLibrarySectionProps> = (
 
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
                       <div>
-                        <label className="block text-[10px] uppercase tracking-wider text-slate-400 mb-1">
+                        <label className="block text-[10px] uppercase tracking-wider text-muted-foreground mb-1">
                           Action
                         </label>
                         <select
@@ -687,7 +687,7 @@ export const ComponentLibrarySection: React.FC<ComponentLibrarySectionProps> = (
                               )
                             );
                           }}
-                          className="w-full px-2.5 py-1.5 bg-slate-950 border border-slate-700 rounded text-xs text-white"
+                          className="w-full px-2.5 py-1.5 bg-surface border border-border rounded text-xs text-foreground"
                         >
                           {COMPONENT_ACTION_OPTIONS.map((opt) => (
                             <option key={opt.value} value={opt.value}>
@@ -699,7 +699,7 @@ export const ComponentLibrarySection: React.FC<ComponentLibrarySectionProps> = (
 
                       {needsTargetObject && (
                         <div>
-                          <label className="block text-[10px] uppercase tracking-wider text-slate-400 mb-1">
+                          <label className="block text-[10px] uppercase tracking-wider text-muted-foreground mb-1">
                             Target Object
                           </label>
                           <select
@@ -712,7 +712,7 @@ export const ComponentLibrarySection: React.FC<ComponentLibrarySectionProps> = (
                                 )
                               )
                             }
-                            className="w-full px-2.5 py-1.5 bg-slate-950 border border-slate-700 rounded text-xs text-white"
+                            className="w-full px-2.5 py-1.5 bg-surface border border-border rounded text-xs text-foreground"
                           >
                             <option value="">-- Select Object --</option>
                             {availableObjects.map((obj) => (
@@ -726,7 +726,7 @@ export const ComponentLibrarySection: React.FC<ComponentLibrarySectionProps> = (
 
                       {step.action === 'OPEN_URL' && (
                         <div className="md:col-span-2">
-                          <label className="block text-[10px] uppercase tracking-wider text-slate-400 mb-1">
+                          <label className="block text-[10px] uppercase tracking-wider text-muted-foreground mb-1">
                             URL
                           </label>
                           <input
@@ -734,7 +734,7 @@ export const ComponentLibrarySection: React.FC<ComponentLibrarySectionProps> = (
                             value={String(params.url ?? '')}
                             onChange={(e) => setParam('url', e.target.value)}
                             placeholder="https://example.com or ${baseUrl}"
-                            className="w-full px-2.5 py-1.5 bg-slate-950 border border-slate-700 rounded text-xs text-white font-mono"
+                            className="w-full px-2.5 py-1.5 bg-surface border border-border rounded text-xs text-foreground font-mono"
                           />
                         </div>
                       )}
@@ -743,7 +743,7 @@ export const ComponentLibrarySection: React.FC<ComponentLibrarySectionProps> = (
                         step.action === 'VERIFY_TEXT' ||
                         step.action === 'VERIFY_URL') && (
                         <div>
-                          <label className="block text-[10px] uppercase tracking-wider text-slate-400 mb-1">
+                          <label className="block text-[10px] uppercase tracking-wider text-muted-foreground mb-1">
                             {step.action === 'SET_TEXT' ? 'Input Text' : 'Expected Text / URL'}
                           </label>
                           <input
@@ -751,14 +751,14 @@ export const ComponentLibrarySection: React.FC<ComponentLibrarySectionProps> = (
                             value={String(params.text ?? params.expected ?? '')}
                             onChange={(e) => setParam('text', e.target.value)}
                             placeholder="Value or ${paramName}"
-                            className="w-full px-2.5 py-1.5 bg-slate-950 border border-slate-700 rounded text-xs text-white font-mono"
+                            className="w-full px-2.5 py-1.5 bg-surface border border-border rounded text-xs text-foreground font-mono"
                           />
                         </div>
                       )}
 
                       {step.action === 'SELECT_OPTION' && (
                         <div>
-                          <label className="block text-[10px] uppercase tracking-wider text-slate-400 mb-1">
+                          <label className="block text-[10px] uppercase tracking-wider text-muted-foreground mb-1">
                             Option Value / Label
                           </label>
                           <input
@@ -766,14 +766,14 @@ export const ComponentLibrarySection: React.FC<ComponentLibrarySectionProps> = (
                             value={String(params.value ?? params.label ?? '')}
                             onChange={(e) => setParam('value', e.target.value)}
                             placeholder="Option or ${paramName}"
-                            className="w-full px-2.5 py-1.5 bg-slate-950 border border-slate-700 rounded text-xs text-white font-mono"
+                            className="w-full px-2.5 py-1.5 bg-surface border border-border rounded text-xs text-foreground font-mono"
                           />
                         </div>
                       )}
 
                       {step.action === 'PRESS_KEY' && (
                         <div>
-                          <label className="block text-[10px] uppercase tracking-wider text-slate-400 mb-1">
+                          <label className="block text-[10px] uppercase tracking-wider text-muted-foreground mb-1">
                             Key
                           </label>
                           <input
@@ -781,7 +781,7 @@ export const ComponentLibrarySection: React.FC<ComponentLibrarySectionProps> = (
                             value={String(params.key ?? '')}
                             onChange={(e) => setParam('key', e.target.value)}
                             placeholder="Enter, Tab, Escape..."
-                            className="w-full px-2.5 py-1.5 bg-slate-950 border border-slate-700 rounded text-xs text-white font-mono"
+                            className="w-full px-2.5 py-1.5 bg-surface border border-border rounded text-xs text-foreground font-mono"
                           />
                         </div>
                       )}
@@ -801,7 +801,7 @@ export const ComponentLibrarySection: React.FC<ComponentLibrarySectionProps> = (
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
           <Boxes className="w-5 h-5 text-sky-400" />
-          <h3 className="text-base font-bold text-white">Reusable Components</h3>
+          <h3 className="text-base font-bold text-foreground">Reusable Components</h3>
         </div>
         <button
           type="button"
@@ -821,19 +821,19 @@ export const ComponentLibrarySection: React.FC<ComponentLibrarySectionProps> = (
       )}
 
       {isLoading ? (
-        <div className="text-xs text-slate-400">Loading reusable components...</div>
+        <div className="text-xs text-muted-foreground">Loading reusable components...</div>
       ) : components.length === 0 ? (
-        <div className="p-6 text-center rounded-xl border border-dashed border-slate-700 text-xs text-slate-400">
+        <div className="p-6 text-center rounded-xl border border-dashed border-border text-xs text-muted-foreground">
           No reusable components defined yet.
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
           {components.map((comp) => (
-            <div key={comp.id} className="p-4 rounded-xl bg-slate-800/80 border border-slate-700 flex items-start justify-between gap-3">
+            <div key={comp.id} className="p-4 rounded-xl bg-surface-raised/80 border border-border flex items-start justify-between gap-3">
               <div>
-                <div className="text-sm font-semibold text-white">{comp.name}</div>
-                <div className="text-[11px] font-mono text-slate-400">{comp.id}</div>
-                <div className="text-xs text-slate-400 mt-1">
+                <div className="text-sm font-semibold text-foreground">{comp.name}</div>
+                <div className="text-[11px] font-mono text-muted-foreground">{comp.id}</div>
+                <div className="text-xs text-muted-foreground mt-1">
                   {comp.inputParameters.length} input(s) · {comp.outputParameters.length} output(s) · {comp.nodes.length} step(s)
                 </div>
               </div>
@@ -841,7 +841,7 @@ export const ComponentLibrarySection: React.FC<ComponentLibrarySectionProps> = (
                 <button
                   type="button"
                   onClick={() => setEditing(comp)}
-                  className="p-1.5 rounded text-slate-400 hover:text-white hover:bg-slate-700"
+                  className="p-1.5 rounded text-muted-foreground hover:text-foreground hover:bg-surface-raised"
                   aria-label={`Edit component ${comp.name}`}
                 >
                   <Edit2 className="w-4 h-4" />
@@ -849,7 +849,7 @@ export const ComponentLibrarySection: React.FC<ComponentLibrarySectionProps> = (
                 <button
                   type="button"
                   onClick={() => handleDelete(comp.id)}
-                  className="p-1.5 rounded text-slate-400 hover:text-red-400 hover:bg-red-500/10"
+                  className="p-1.5 rounded text-muted-foreground hover:text-red-400 hover:bg-red-500/10"
                   aria-label={`Delete component ${comp.name}`}
                 >
                   <Trash2 className="w-4 h-4" />

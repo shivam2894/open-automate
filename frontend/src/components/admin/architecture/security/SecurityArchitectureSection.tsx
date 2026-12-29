@@ -103,12 +103,12 @@ export const SecurityArchitectureSection: React.FC<SecurityArchitectureSectionPr
   return (
     <div className="space-y-5" data-testid="security-architecture-section">
       {/* Header + Learning Level */}
-      <div className="rounded-xl border border-slate-700/80 bg-slate-900/70 p-4 flex flex-wrap items-center justify-between gap-3">
+      <div className="rounded-xl border border-border bg-card/85 p-4 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-base font-semibold text-slate-100">
+          <h1 className="text-base font-semibold text-foreground">
             Stage 7 — Security Architecture Explorer
           </h1>
-          <p className="text-xs text-slate-400 mt-0.5">
+          <p className="text-xs text-muted-foreground mt-0.5">
             {counts.trustBoundaries} trust boundaries • {counts.roles} roles •{' '}
             {counts.projectIsolationRules} isolation rules • {counts.findings} documented findings •{' '}
             {counts.uniqueSourceRefs} verified source refs
@@ -122,8 +122,8 @@ export const SecurityArchitectureSection: React.FC<SecurityArchitectureSectionPr
               onClick={() => setLearningLevel(lvl)}
               className={`rounded-lg px-2.5 py-1 text-xs capitalize transition-colors ${
                 learningLevel === lvl
-                  ? 'bg-sky-500/20 border border-sky-400/50 text-sky-200'
-                  : 'bg-slate-800/70 border border-slate-700 text-slate-300 hover:bg-slate-800'
+                  ? 'bg-sky-500/20 border border-sky-400/50 text-sky-800 dark:text-sky-200'
+                  : 'bg-surface-raised/80 border border-border text-foreground/85 hover:bg-surface-raised'
               }`}
             >
               {lvl}

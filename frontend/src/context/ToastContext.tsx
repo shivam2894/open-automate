@@ -68,26 +68,26 @@ const SEVERITY_STYLES: Record<
   }
 > = {
   success: {
-    container: 'border-emerald-500/40 bg-slate-900/95 text-slate-100',
-    iconClass: 'text-emerald-400',
+    container: 'border-emerald-500/40 bg-card/95 text-card-foreground',
+    iconClass: 'text-emerald-600 dark:text-emerald-400',
     label: 'Success',
     Icon: CheckCircle2,
   },
   error: {
-    container: 'border-rose-500/45 bg-slate-900/95 text-slate-100',
-    iconClass: 'text-rose-400',
+    container: 'border-rose-500/45 bg-card/95 text-card-foreground',
+    iconClass: 'text-rose-600 dark:text-rose-400',
     label: 'Error',
     Icon: AlertCircle,
   },
   warning: {
-    container: 'border-amber-500/45 bg-slate-900/95 text-slate-100',
-    iconClass: 'text-amber-400',
+    container: 'border-amber-500/45 bg-card/95 text-card-foreground',
+    iconClass: 'text-amber-600 dark:text-amber-400',
     label: 'Warning',
     Icon: AlertTriangle,
   },
   info: {
-    container: 'border-cyan-500/40 bg-slate-900/95 text-slate-100',
-    iconClass: 'text-cyan-400',
+    container: 'border-cyan-500/40 bg-card/95 text-card-foreground',
+    iconClass: 'text-cyan-600 dark:text-cyan-400',
     label: 'Info',
     Icon: Info,
   },
@@ -283,19 +283,19 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
                   onMouseLeave={() => resumeTimer(toast.id)}
                   onFocus={() => pauseTimer(toast.id)}
                   onBlur={() => resumeTimer(toast.id)}
-                  className={`pointer-events-auto flex items-start gap-3 rounded-xl border p-3.5 shadow-2xl backdrop-blur-md transition-all duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none ${style.container}`}
+                  className={`pointer-events-auto flex items-start gap-3 rounded-xl border p-3.5 shadow-2xl backdrop-blur-md oa-toast-enter transition-[transform,opacity,background-color,border-color] duration-200 ease-[var(--ease-out)] motion-reduce:transition-none ${style.container}`}
                 >
                   <Icon className={`w-4 h-4 shrink-0 mt-0.5 ${style.iconClass}`} aria-hidden="true" />
                   <div className="flex-1 min-w-0 text-left">
                     <div className="flex items-center gap-1.5">
                       <span className="sr-only">{style.label}: </span>
                       {toast.title && (
-                        <p className="text-xs font-semibold text-white break-words">
+                        <p className="text-xs font-semibold text-foreground break-words">
                           {toast.title}
                         </p>
                       )}
                     </div>
-                    <p className="text-xs text-slate-300 leading-relaxed break-words">
+                    <p className="text-xs text-muted-foreground leading-relaxed break-words">
                       {toast.message}
                     </p>
                   </div>
@@ -303,7 +303,7 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
                     type="button"
                     onClick={() => dismissToast(toast.id)}
                     aria-label="Dismiss notification"
-                    className="shrink-0 min-h-[32px] min-w-[32px] -mt-1 -mr-1 inline-flex items-center justify-center rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors active:scale-[0.97] focus:outline-none focus:ring-2 focus:ring-primary/40 cursor-pointer"
+                    className="shrink-0 min-h-[32px] min-w-[32px] -mt-1 -mr-1 inline-flex items-center justify-center rounded-lg text-muted-foreground hover:text-foreground hover:bg-surface-raised transition-colors active:scale-[0.97] focus:outline-none focus:ring-2 focus:ring-primary/40 cursor-pointer"
                   >
                     <X className="w-3.5 h-3.5" />
                   </button>

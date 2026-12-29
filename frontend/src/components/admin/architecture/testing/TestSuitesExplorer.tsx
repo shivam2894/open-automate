@@ -276,7 +276,7 @@ export const TestSuitesExplorer: React.FC<TestSuitesExplorerProps> = ({
                     None (pure unit / isolated suite)
                   </p>
                 ) : (
-                  <ul className="mt-1.5 space-y-1 text-[11px] text-amber-300">
+                  <ul className="mt-1.5 space-y-1 text-[11px] text-amber-700 dark:text-amber-300">
                     {activeSuite.infrastructureDependencies.map((depId) => (
                       <li key={depId}>• {infraMap.get(depId) ?? depId}</li>
                     ))}

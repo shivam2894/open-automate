@@ -87,7 +87,7 @@ export const PerformanceMetricsExplorer: React.FC<PerformanceMetricsExplorerProp
         Metric lifecycle states (<em>instrumented</em>, <em>exported</em>, <em>scraped</em>,{' '}
         <em>dashboarded</em>, <em>alerted</em>) are tracked independently.{' '}
         <code className="font-mono text-cyan">openautomate_worker_telemetry_drops_total</code> is
-        emitted via OTLP/Alloy (<code className="font-mono text-amber-300">scraped: false</code>).
+        emitted via OTLP/Alloy (<code className="font-mono text-amber-700 dark:text-amber-300">scraped: false</code>).
       </div>
 
       {/* Mode Switcher */}
@@ -299,7 +299,7 @@ export const PerformanceMetricsExplorer: React.FC<PerformanceMetricsExplorerProp
                     {activeMetric.alertNames.length === 0 ? (
                       <p className="mt-1 text-[11px] text-muted-foreground">None referenced</p>
                     ) : (
-                      <ul className="mt-1 space-y-1 font-mono text-[11px] text-amber-300">
+                      <ul className="mt-1 space-y-1 font-mono text-[11px] text-amber-700 dark:text-amber-300">
                         {activeMetric.alertNames.map((a) => (
                           <li key={a}>• {a}</li>
                         ))}
@@ -413,8 +413,8 @@ export const PerformanceMetricsExplorer: React.FC<PerformanceMetricsExplorerProp
                   <span
                     className={`rounded border px-1.5 py-0.5 font-mono text-[10px] ${
                       alert.severity === 'CRITICAL'
-                        ? 'border-rose-500/40 bg-rose-500/15 text-rose-300'
-                        : 'border-amber-500/40 bg-amber-500/15 text-amber-300'
+                        ? 'border-rose-500/40 bg-rose-500/15 text-rose-700 dark:text-rose-300'
+                        : 'border-amber-500/40 bg-amber-500/15 text-amber-700 dark:text-amber-300'
                     }`}
                   >
                     {alert.severity}

@@ -74,7 +74,7 @@ export const TestingOverview: React.FC<TestingOverviewProps> = ({
               <button
                 type="button"
                 onClick={onOpenCiGates}
-                className="rounded-lg border border-amber-500/35 bg-amber-500/10 px-3 py-1.5 font-mono text-[11px] text-amber-300 transition-colors hover:bg-amber-500/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/70"
+                className="rounded-lg border border-amber-500/35 bg-amber-500/10 px-3 py-1.5 font-mono text-[11px] text-amber-700 dark:text-amber-300 transition-colors hover:bg-amber-500/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/70"
               >
                 Inspect CI Gates ({CI_QUALITY_GAP_FINDINGS.length} Findings)
               </button>
@@ -126,10 +126,10 @@ export const TestingOverview: React.FC<TestingOverviewProps> = ({
 
         <div className="rounded-xl border border-border/80 bg-surface/60 p-4">
           <div className="flex items-center gap-2 font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
-            <AlertTriangle className="h-3.5 w-3.5 text-amber-300" aria-hidden="true" />
+            <AlertTriangle className="h-3.5 w-3.5 text-amber-700 dark:text-amber-300" aria-hidden="true" />
             <span>Audit Findings</span>
           </div>
-          <div className="mt-1.5 font-mono text-2xl font-bold text-amber-300">
+          <div className="mt-1.5 font-mono text-2xl font-bold text-amber-700 dark:text-amber-300">
             {CI_QUALITY_GAP_FINDINGS.length}
           </div>
           <div className="mt-1 text-[11px] text-muted-foreground">
@@ -168,7 +168,7 @@ export const TestingOverview: React.FC<TestingOverviewProps> = ({
                         {surface.totalTestFiles} files
                       </span>
                       {isUnwired ? (
-                        <span className="inline-flex items-center gap-1 rounded border border-amber-500/35 bg-amber-500/10 px-2 py-0.5 font-mono text-[10px] text-amber-300">
+                        <span className="inline-flex items-center gap-1 rounded border border-amber-500/35 bg-amber-500/10 px-2 py-0.5 font-mono text-[10px] text-amber-700 dark:text-amber-300">
                           <AlertTriangle className="h-3 w-3" aria-hidden="true" />
                           <span>Partial / Unwired CI</span>
                         </span>
@@ -220,7 +220,7 @@ export const TestingOverview: React.FC<TestingOverviewProps> = ({
                               <span
                                 className={
                                   isPlaceholderOrHarness
-                                    ? 'font-mono text-amber-300'
+                                    ? 'font-mono text-amber-700 dark:text-amber-300'
                                     : 'font-medium text-foreground'
                                 }
                               >
@@ -333,7 +333,7 @@ export const TestingOverview: React.FC<TestingOverviewProps> = ({
                 <td className="py-2 pr-4 font-mono text-muted-foreground">
                   backend @SpringBootTest (112) + MultiNode (7)
                 </td>
-                <td className="py-2 pr-4 text-amber-300">
+                <td className="py-2 pr-4 text-amber-700 dark:text-amber-300">
                   Yes (PostgreSQL _test, Dual Redis, RabbitMQ)
                 </td>
                 <td className="py-2 text-cyan">
@@ -345,8 +345,8 @@ export const TestingOverview: React.FC<TestingOverviewProps> = ({
                 <td className="py-2 pr-4 font-mono text-muted-foreground">
                   execution-core (28 browser-launching)
                 </td>
-                <td className="py-2 pr-4 text-amber-300">Playwright browser binaries</td>
-                <td className="py-2 text-amber-300">
+                <td className="py-2 pr-4 text-amber-700 dark:text-amber-300">Playwright browser binaries</td>
+                <td className="py-2 text-amber-700 dark:text-amber-300">
                   18 Surefire (Stage 3); 10 *IntegrationTest skipped (F14A-02)
                 </td>
               </tr>
@@ -356,7 +356,7 @@ export const TestingOverview: React.FC<TestingOverviewProps> = ({
                   frontend (79), extension (11)
                 </td>
                 <td className="py-2 pr-4 text-emerald">No (jsdom / Node)</td>
-                <td className="py-2 text-amber-300">
+                <td className="py-2 text-amber-700 dark:text-amber-300">
                   Frontend Stage 5; Extension &amp; validate:guide unwired (F14A-04)
                 </td>
               </tr>
@@ -368,7 +368,7 @@ export const TestingOverview: React.FC<TestingOverviewProps> = ({
                 <td className="py-2 pr-4 text-cyan">
                   Python mocked / k6 targets live stack
                 </td>
-                <td className="py-2 text-rose-300">Unwired from Jenkinsfile (F14A-04)</td>
+                <td className="py-2 text-rose-700 dark:text-rose-300">Unwired from Jenkinsfile (F14A-04)</td>
               </tr>
             </tbody>
           </table>

@@ -158,8 +158,8 @@ export const ExecutionEngineArchitectureExplorer: React.FC<
           </h3>
           <p className="text-xs text-muted-foreground mt-0.5">
             Both Local (ExecutionService) and Grid (RemoteExecutionRunner) share the exact same{' '}
-            <code className="font-mono text-sky-300">execution-core</code> library; callers own{' '}
-            <code className="font-mono text-sky-300">Playwright.create()</code> and browser teardown.
+            <code className="font-mono text-sky-700 dark:text-sky-300">execution-core</code> library; callers own{' '}
+            <code className="font-mono text-sky-700 dark:text-sky-300">Playwright.create()</code> and browser teardown.
           </p>
         </div>
 
@@ -253,7 +253,7 @@ export const ExecutionEngineArchitectureExplorer: React.FC<
                 const toName = ENGINE_COMPONENTS.find((c) => c.id === dep.toComponentId)?.name;
                 return (
                   <li key={dep.id}>
-                    <span className="font-mono text-sky-300">
+                    <span className="font-mono text-sky-700 dark:text-sky-300">
                       {fromName} → {toName}
                     </span>{' '}
                     [{dep.kind}]: {dep.label}
@@ -284,7 +284,7 @@ export const ExecutionEngineArchitectureExplorer: React.FC<
                   onClick={() =>
                     onOpenStage4(activeComp.relatedStage4Sub!, activeComp.relatedStage4ItemId)
                   }
-                  className="inline-flex items-center gap-1 rounded border border-sky-500/40 bg-sky-500/10 px-2 py-1 text-[11px] text-sky-300 hover:bg-sky-500/20 cursor-pointer"
+                  className="inline-flex items-center gap-1 rounded border border-sky-500/40 bg-sky-500/10 px-2 py-1 text-[11px] text-sky-700 dark:text-sky-300 hover:bg-sky-500/20 cursor-pointer"
                 >
                   <GitBranch className="w-3 h-3" aria-hidden="true" />
                   Stage 4 Flow
@@ -314,7 +314,7 @@ export const ExecutionEngineArchitectureExplorer: React.FC<
                   Lifecycle & Errors
                 </div>
                 <div className="text-foreground/90 mt-0.5">{activeComp.lifecycle}</div>
-                <div className="text-[11px] text-amber-300 mt-1">
+                <div className="text-[11px] text-amber-700 dark:text-amber-300 mt-1">
                   Errors: {activeComp.errorConditions.join(', ')}
                 </div>
               </div>
@@ -328,7 +328,7 @@ export const ExecutionEngineArchitectureExplorer: React.FC<
                 {activeComp.classesAndMethods.map((sym) => (
                   <code
                     key={sym}
-                    className="rounded bg-background/80 border border-border/60 px-1.5 py-0.5 text-[11px] font-mono text-sky-300"
+                    className="rounded bg-background/80 border border-border/60 px-1.5 py-0.5 text-[11px] font-mono text-sky-700 dark:text-sky-300"
                   >
                     {sym}
                   </code>
@@ -367,7 +367,7 @@ export const ExecutionEngineArchitectureExplorer: React.FC<
                   <td className="py-2 pr-4 font-semibold text-foreground">{row.dimension}</td>
                   <td className="py-2 pr-4 text-foreground/85">{row.localCaller}</td>
                   <td className="py-2 pr-4 text-foreground/85">{row.gridCaller}</td>
-                  <td className="py-2 text-sky-300">{row.sharedCoreRole}</td>
+                  <td className="py-2 text-sky-700 dark:text-sky-300">{row.sharedCoreRole}</td>
                 </tr>
               ))}
             </tbody>

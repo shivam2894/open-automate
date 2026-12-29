@@ -90,10 +90,10 @@ export const ConfigDependencyGraphExplorer: React.FC<ConfigDependencyGraphExplor
 
   return (
     <div className="space-y-4" data-testid="stage8-dependency-graph">
-      <div className="rounded-xl border border-slate-700/80 bg-slate-900/70 p-4 flex flex-wrap items-center justify-between gap-3">
+      <div className="rounded-xl border border-border bg-card/85 p-4 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2">
           <Network className="h-4 w-4 text-emerald-400" />
-          <span className="text-sm font-semibold text-slate-100">
+          <span className="text-sm font-semibold text-foreground">
             Configuration Dependency &amp; Impact Graph
           </span>
         </div>
@@ -102,7 +102,7 @@ export const ConfigDependencyGraphExplorer: React.FC<ConfigDependencyGraphExplor
             value={selectedId}
             onChange={(e) => setSelectedId(e.target.value)}
             aria-label="Select configuration for dependency graph"
-            className="rounded-lg border border-slate-700 bg-slate-950/80 px-3 py-1.5 text-xs text-slate-200"
+            className="rounded-lg border border-border bg-surface/80 px-3 py-1.5 text-xs text-foreground"
           >
             {entries.map((e) => (
               <option key={e.id} value={e.id}>
@@ -113,14 +113,14 @@ export const ConfigDependencyGraphExplorer: React.FC<ConfigDependencyGraphExplor
           <button
             type="button"
             onClick={() => setShowTextual((v) => !v)}
-            className="rounded-lg border border-slate-700 bg-slate-800/70 px-3 py-1.5 text-xs text-slate-200 hover:bg-slate-800"
+            className="rounded-lg border border-border bg-surface-raised/80 px-3 py-1.5 text-xs text-foreground hover:bg-surface-raised"
           >
             {showTextual ? 'Hide Textual Graph' : 'Textual Dependency Equivalent'}
           </button>
         </div>
       </div>
 
-      <div className="h-[400px] rounded-xl border border-slate-700/80 bg-slate-950/90 overflow-hidden">
+      <div className="h-[400px] rounded-xl border border-border bg-surface/80 overflow-hidden">
         <ReactFlow
           nodes={nodes}
           edges={edges}
@@ -138,13 +138,13 @@ export const ConfigDependencyGraphExplorer: React.FC<ConfigDependencyGraphExplor
       </div>
 
       {showTextual && selected && (
-        <div className="rounded-xl border border-slate-700/80 bg-slate-950/70 p-4 text-xs text-slate-300 space-y-1.5">
-          <div className="font-semibold text-slate-100">
+        <div className="rounded-xl border border-border bg-surface/80 p-4 text-xs text-foreground/85 space-y-1.5">
+          <div className="font-semibold text-foreground">
             Textual Dependency Summary — {selected.key}
           </div>
           <div>
             Upstream Dependencies:{' '}
-            <span className="font-mono text-sky-300">
+            <span className="font-mono text-sky-700 dark:text-sky-300">
               {selected.dependencies.length > 0 ? selected.dependencies.join(', ') : 'None'}
             </span>
           </div>

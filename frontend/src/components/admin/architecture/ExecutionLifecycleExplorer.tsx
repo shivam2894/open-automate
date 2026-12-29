@@ -56,7 +56,7 @@ const StateNodeCard: React.FC<NodeProps<Node<StateNodeData>>> = ({ data }) => {
       <Handle type="target" position={Position.Left} className="!bg-primary !w-2 !h-2" />
       <div className="flex items-center justify-between gap-2 text-[10px] font-mono">
         <span className="uppercase text-sky-400">{state.modeScope}</span>
-        <span className={state.isTerminal ? 'text-emerald-400' : 'text-amber-300'}>
+        <span className={state.isTerminal ? 'text-emerald-400' : 'text-amber-700 dark:text-amber-300'}>
           {state.isTerminal ? 'terminal' : 'active'}
         </span>
       </div>
@@ -272,7 +272,7 @@ export const ExecutionLifecycleExplorer: React.FC<ExecutionLifecycleExplorerProp
                 const toEnum = EXECUTION_STATES.find((s) => s.id === tr.toStateId)?.enumValue;
                 return (
                   <li key={tr.id}>
-                    <span className="font-mono text-sky-300">
+                    <span className="font-mono text-sky-700 dark:text-sky-300">
                       {fromEnum} → {toEnum}
                     </span>{' '}
                     [{tr.modeScope} / {tr.outcomeKind}] — {tr.trigger}
@@ -303,14 +303,14 @@ export const ExecutionLifecycleExplorer: React.FC<ExecutionLifecycleExplorerProp
               <p className="text-xs text-foreground/90">
                 Performed by: <span className="font-mono">{selectedTransition.performedBy}</span>
               </p>
-              <div className="rounded-lg border border-border/60 bg-background/60 p-2.5 text-xs font-mono text-amber-200">
+              <div className="rounded-lg border border-border/60 bg-background/60 p-2.5 text-xs font-mono text-amber-800 dark:text-amber-200">
                 {selectedTransition.databaseEffect}
               </div>
               {selectedTransition.relatedSequenceId && (
                 <button
                   type="button"
                   onClick={() => onOpenSequence(selectedTransition.relatedSequenceId!)}
-                  className="inline-flex items-center gap-1 rounded-md border border-sky-500/40 bg-sky-500/10 px-2.5 py-1 text-xs text-sky-300 hover:bg-sky-500/20 cursor-pointer"
+                  className="inline-flex items-center gap-1 rounded-md border border-sky-500/40 bg-sky-500/10 px-2.5 py-1 text-xs text-sky-700 dark:text-sky-300 hover:bg-sky-500/20 cursor-pointer"
                 >
                   <GitBranch className="w-3.5 h-3.5" aria-hidden="true" />
                   Open Sequence: {selectedTransition.relatedSequenceId.replace('seq-', '')}
@@ -349,7 +349,7 @@ export const ExecutionLifecycleExplorer: React.FC<ExecutionLifecycleExplorerProp
                   Valid Outgoing Transitions ({outgoingTransitions.length})
                 </div>
                 {outgoingTransitions.length === 0 ? (
-                  <p className="text-xs text-emerald-300/90 rounded border border-emerald-500/30 bg-emerald-500/10 p-2.5">
+                  <p className="text-xs text-emerald-700 dark:text-emerald-300/90 rounded border border-emerald-500/30 bg-emerald-500/10 p-2.5">
                     Terminal state: no valid outgoing transitions exist.
                   </p>
                 ) : (
@@ -362,7 +362,7 @@ export const ExecutionLifecycleExplorer: React.FC<ExecutionLifecycleExplorerProp
                           className="rounded-lg border border-border/70 bg-background/60 p-2.5 space-y-1.5"
                         >
                           <div className="flex items-center justify-between gap-2">
-                            <span className="text-xs font-mono font-semibold text-sky-300 flex items-center gap-1">
+                            <span className="text-xs font-mono font-semibold text-sky-700 dark:text-sky-300 flex items-center gap-1">
                               <ArrowRight className="w-3 h-3" aria-hidden="true" />
                               {targetState?.enumValue}
                             </span>
@@ -371,7 +371,7 @@ export const ExecutionLifecycleExplorer: React.FC<ExecutionLifecycleExplorerProp
                                 <button
                                   type="button"
                                   onClick={() => onOpenSequence(tr.relatedSequenceId!)}
-                                  className="rounded border border-sky-500/40 bg-sky-500/10 px-1.5 py-0.5 text-[10px] text-sky-300 cursor-pointer"
+                                  className="rounded border border-sky-500/40 bg-sky-500/10 px-1.5 py-0.5 text-[10px] text-sky-700 dark:text-sky-300 cursor-pointer"
                                 >
                                   Sequence
                                 </button>
@@ -400,7 +400,7 @@ export const ExecutionLifecycleExplorer: React.FC<ExecutionLifecycleExplorerProp
                   <div className="text-[11px] font-semibold uppercase text-muted-foreground mb-1">
                     Database Updates
                   </div>
-                  <ul className="space-y-1 text-[11px] font-mono text-amber-200">
+                  <ul className="space-y-1 text-[11px] font-mono text-amber-800 dark:text-amber-200">
                     {activeState.databaseUpdates.map((u) => (
                       <li key={u} className="rounded bg-background/60 border border-border/50 px-2 py-1">
                         {u}

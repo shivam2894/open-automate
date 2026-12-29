@@ -168,7 +168,7 @@ export const DeploymentServiceExplorer: React.FC<DeploymentServiceExplorerProps>
               <span className="rounded-md border border-cyan/40 bg-cyan/10 px-2 py-0.5 text-[11px] font-mono text-cyan">
                 {activeService.tier}
               </span>
-              <span className="rounded-md border border-emerald-500/40 bg-emerald-500/10 px-2 py-0.5 text-[11px] font-mono text-emerald-300">
+              <span className="rounded-md border border-emerald-500/40 bg-emerald-500/10 px-2 py-0.5 text-[11px] font-mono text-emerald-700 dark:text-emerald-300">
                 {activeService.verificationStatus}
               </span>
             </div>
@@ -216,7 +216,7 @@ export const DeploymentServiceExplorer: React.FC<DeploymentServiceExplorerProps>
                       key={netId}
                       type="button"
                       onClick={() => onNavigateSubSection('networks', netId)}
-                      className="inline-flex items-center gap-1 rounded-md border border-emerald-500/35 bg-emerald-500/10 px-2 py-0.5 font-mono text-emerald-300 hover:border-emerald-400 cursor-pointer"
+                      className="inline-flex items-center gap-1 rounded-md border border-emerald-500/35 bg-emerald-500/10 px-2 py-0.5 font-mono text-emerald-700 dark:text-emerald-300 hover:border-emerald-400 cursor-pointer"
                     >
                       <Network className="w-3 h-3" aria-hidden="true" />
                       <span>{net ? net.name : netId}</span>
@@ -294,7 +294,7 @@ export const DeploymentServiceExplorer: React.FC<DeploymentServiceExplorerProps>
                   const comp = stage2Map.get(s2Id);
                   if (!comp) {
                     return (
-                      <span key={s2Id} className="rounded border border-amber-500/40 px-2 py-0.5 text-amber-300 font-mono">
+                      <span key={s2Id} className="rounded border border-amber-500/40 px-2 py-0.5 text-amber-700 dark:text-amber-300 font-mono">
                         Unavailable Stage 2 ref: {s2Id}
                       </span>
                     );
@@ -315,7 +315,7 @@ export const DeploymentServiceExplorer: React.FC<DeploymentServiceExplorerProps>
                   const cfg = configMap.get(cfgId);
                   if (!cfg) {
                     return (
-                      <span key={cfgId} className="rounded border border-amber-500/40 px-2 py-0.5 text-amber-300 font-mono">
+                      <span key={cfgId} className="rounded border border-amber-500/40 px-2 py-0.5 text-amber-700 dark:text-amber-300 font-mono">
                         Unavailable Config ref: {cfgId}
                       </span>
                     );
@@ -336,7 +336,7 @@ export const DeploymentServiceExplorer: React.FC<DeploymentServiceExplorerProps>
                   const obs = obsMap.get(obsId);
                   if (!obs) {
                     return (
-                      <span key={obsId} className="rounded border border-amber-500/40 px-2 py-0.5 text-amber-300 font-mono">
+                      <span key={obsId} className="rounded border border-amber-500/40 px-2 py-0.5 text-amber-700 dark:text-amber-300 font-mono">
                         Unavailable Observability ref: {obsId}
                       </span>
                     );
@@ -346,7 +346,7 @@ export const DeploymentServiceExplorer: React.FC<DeploymentServiceExplorerProps>
                       key={obsId}
                       type="button"
                       onClick={() => onOpenStage?.('observability', obs.sub, obs.id)}
-                      className="inline-flex items-center gap-1 rounded-md border border-emerald-500/35 bg-emerald-500/10 px-2 py-0.5 font-mono text-emerald-300 hover:border-emerald-400 cursor-pointer"
+                      className="inline-flex items-center gap-1 rounded-md border border-emerald-500/35 bg-emerald-500/10 px-2 py-0.5 font-mono text-emerald-700 dark:text-emerald-300 hover:border-emerald-400 cursor-pointer"
                     >
                       <Activity className="w-3 h-3" aria-hidden="true" />
                       <span>{obs.label}</span>
@@ -371,7 +371,7 @@ export const DeploymentServiceExplorer: React.FC<DeploymentServiceExplorerProps>
                         key={fId}
                         type="button"
                         onClick={() => onNavigateSubSection('troubleshooting', fId)}
-                        className="inline-flex items-center gap-1 rounded-md border border-amber-500/40 bg-amber-500/10 px-2 py-0.5 font-mono text-amber-300 hover:border-amber-400 cursor-pointer"
+                        className="inline-flex items-center gap-1 rounded-md border border-amber-500/40 bg-amber-500/10 px-2 py-0.5 font-mono text-amber-700 dark:text-amber-300 hover:border-amber-400 cursor-pointer"
                       >
                         <AlertTriangle className="w-3 h-3" aria-hidden="true" />
                         <span>{finding ? `${finding.id}: ${finding.severity}` : fId}</span>

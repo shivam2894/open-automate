@@ -34,10 +34,10 @@ interface PlainLanguageExplainerProps {
 }
 
 const EVIDENCE_BADGE_CLASS: Record<GuideEvidenceStatus, string> = {
-  VERIFIED: 'border-emerald-500/40 bg-emerald-500/15 text-emerald-300',
-  'PARTIALLY VERIFIED': 'border-amber-500/40 bg-amber-500/15 text-amber-200',
-  INFERRED: 'border-sky-500/40 bg-sky-500/15 text-sky-200',
-  HISTORICAL: 'border-slate-500/40 bg-slate-500/15 text-slate-300',
+  VERIFIED: 'border-emerald-500/40 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300',
+  'PARTIALLY VERIFIED': 'border-amber-500/40 bg-amber-500/15 text-amber-800 dark:text-amber-200',
+  INFERRED: 'border-sky-500/40 bg-sky-500/15 text-sky-800 dark:text-sky-200',
+  HISTORICAL: 'border-slate-500/40 bg-slate-500/15 text-foreground/85',
 };
 
 /**
@@ -59,11 +59,11 @@ export const PlainLanguageExplainer: React.FC<PlainLanguageExplainerProps> = ({
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="space-y-1.5 max-w-4xl">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/40 bg-emerald-500/10 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-300">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/40 bg-emerald-500/10 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300">
               <BookOpen className="h-3 w-3" aria-hidden="true" />
               Overview &amp; Core Concepts
             </span>
-            <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/35 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-semibold text-emerald-300">
+            <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/35 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-semibold text-emerald-700 dark:text-emerald-300">
               <ShieldCheck className="h-3 w-3" aria-hidden="true" />
               VERIFIED AGAINST LIVE CODE
             </span>
@@ -141,11 +141,11 @@ export const PlainLanguageExplainer: React.FC<PlainLanguageExplainerProps> = ({
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
             <div className="rounded-xl border border-amber-500/30 bg-amber-500/5 p-3.5 space-y-1">
-              <p className="font-semibold text-amber-200">What happens when something goes wrong</p>
+              <p className="font-semibold text-amber-800 dark:text-amber-200">What happens when something goes wrong</p>
               <p className="leading-relaxed text-muted-foreground">{guide.failureAndRecovery}</p>
             </div>
             <div className="rounded-xl border border-cyan-500/30 bg-cyan-500/5 p-3.5 space-y-1">
-              <div className="flex items-center gap-1.5 font-semibold text-cyan-200">
+              <div className="flex items-center gap-1.5 font-semibold text-cyan-800 dark:text-cyan-200">
                 <Wrench className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>How a developer can modify it safely</span>
               </div>
@@ -183,7 +183,7 @@ export const PlainLanguageExplainer: React.FC<PlainLanguageExplainerProps> = ({
           {guide.historicalContext && (
             <div className="rounded-xl border border-border/70 bg-muted/30 p-3.5 space-y-1">
               <div className="flex items-center gap-2">
-                <span className="rounded-full border border-slate-500/40 bg-slate-500/15 px-2 py-0.5 text-[10px] font-semibold text-slate-300">
+                <span className="rounded-full border border-slate-500/40 bg-slate-500/15 px-2 py-0.5 text-[10px] font-semibold text-foreground/85">
                   HISTORICAL CONTEXT
                 </span>
                 <span className="font-semibold text-foreground">Evolution & prior behavior</span>

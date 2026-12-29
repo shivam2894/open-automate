@@ -155,8 +155,8 @@ export const TestTraceabilityExplorer: React.FC<TestTraceabilityExplorerProps> =
             </div>
 
             {activeEntry.gapNote && (
-              <div className="rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-xs text-amber-200">
-                <div className="font-mono text-[10px] font-semibold uppercase tracking-wider text-amber-300">
+              <div className="rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-xs text-amber-800 dark:text-amber-200">
+                <div className="font-mono text-[10px] font-semibold uppercase tracking-wider text-amber-700 dark:text-amber-300">
                   Verification Gap / Qualification
                 </div>
                 <p className="mt-1">{activeEntry.gapNote}</p>
@@ -194,7 +194,7 @@ export const TestTraceabilityExplorer: React.FC<TestTraceabilityExplorerProps> =
                     );
                   })
                 ) : (
-                  <span className="rounded border border-rose-500/35 bg-rose-500/10 px-2 py-1 font-mono text-[11px] text-rose-300">
+                  <span className="rounded border border-rose-500/35 bg-rose-500/10 px-2 py-1 font-mono text-[11px] text-rose-700 dark:text-rose-300">
                     No CI Gate Wired
                   </span>
                 )}

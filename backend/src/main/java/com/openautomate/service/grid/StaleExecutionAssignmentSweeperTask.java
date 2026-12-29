@@ -65,7 +65,11 @@ public class StaleExecutionAssignmentSweeperTask {
                 UPDATE public.execution_workers
                 SET status = 'OFFLINE'
                 WHERE status IN ('ONLINE', 'BUSY')
-                  AND last_heartbeat_at < clock_timestamp() - INTERVAL '30 seconds'
+                  AND (
+                    (worker_scope = 'PERSONAL_AGENT' AND last_heartbeat_at < clock_timestamp() - INTERVAL '45 seconds')
+                    OR
+                    ((worker_scope IS NULL OR worker_scope <> 'PERSONAL_AGENT') AND last_heartbeat_at < clock_timestamp() - INTERVAL '30 seconds')
+                  )
             """);
             if (markedOffline > 0) {
                 log.warn("Marked {} stale worker(s) as OFFLINE due to missed heartbeats (> 30s)", markedOffline);
@@ -88,6 +92,7 @@ public class StaleExecutionAssignmentSweeperTask {
                 FROM public.executions e
                 JOIN public.execution_worker_assignments ewa ON e.current_assignment_id = ewa.assignment_id
                 WHERE e.status = 'DISPATCHED'
+                  AND (e.execution_target IS NULL OR e.execution_target <> 'PERSONAL_AGENT')
                   AND ewa.started_at IS NULL
                   AND e.claim_expires_at <= clock_timestamp()
                 ORDER BY e.id ASC
@@ -126,6 +131,7 @@ public class StaleExecutionAssignmentSweeperTask {
                 FROM public.executions e
                 JOIN public.execution_worker_assignments ewa ON e.current_assignment_id = ewa.assignment_id
                 WHERE e.status = 'RUNNING'
+                  AND (e.execution_target IS NULL OR e.execution_target <> 'PERSONAL_AGENT')
                   AND ewa.started_at IS NOT NULL
                   AND e.last_heartbeat_at < clock_timestamp() - INTERVAL '30 seconds'
                 ORDER BY e.id ASC

@@ -91,8 +91,8 @@ export const DeploymentNetworkExplorer: React.FC<DeploymentNetworkExplorerProps>
                   <span
                     className={`rounded px-1.5 py-0.5 text-[10px] font-mono ${
                       net.internal
-                        ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
-                        : 'bg-amber-500/20 text-amber-300 border border-amber-500/40'
+                        ? 'bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border border-emerald-500/40'
+                        : 'bg-amber-500/20 text-amber-700 dark:text-amber-300 border border-amber-500/40'
                     }`}
                   >
                     {net.exposure}

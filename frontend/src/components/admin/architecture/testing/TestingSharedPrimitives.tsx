@@ -38,14 +38,14 @@ export const CiGateStatusBadge: React.FC<{ status: CiGateWiringStatus }> = ({ st
   }
   if (status === 'unwired-from-ci') {
     return (
-      <span className="inline-flex items-center gap-1 rounded border border-amber-500/35 bg-amber-500/10 px-1.5 py-0.5 font-mono text-[10px] text-amber-300">
+      <span className="inline-flex items-center gap-1 rounded border border-amber-500/35 bg-amber-500/10 px-1.5 py-0.5 font-mono text-[10px] text-amber-700 dark:text-amber-300">
         <AlertTriangle className="h-3 w-3 shrink-0" aria-hidden="true" />
         <span>Unwired from CI</span>
       </span>
     );
   }
   return (
-    <span className="inline-flex items-center gap-1 rounded border border-rose-500/35 bg-rose-500/10 px-1.5 py-0.5 font-mono text-[10px] text-rose-300">
+    <span className="inline-flex items-center gap-1 rounded border border-rose-500/35 bg-rose-500/10 px-1.5 py-0.5 font-mono text-[10px] text-rose-700 dark:text-rose-300">
       <XCircle className="h-3 w-3 shrink-0" aria-hidden="true" />
       <span>Broken / Unconfigured</span>
     </span>
@@ -65,14 +65,14 @@ export const TraceabilityStatusBadge: React.FC<{ status: TraceabilityVerificatio
   }
   if (status === 'partially-verified') {
     return (
-      <span className="inline-flex items-center gap-1 rounded border border-amber-500/35 bg-amber-500/10 px-1.5 py-0.5 font-mono text-[10px] text-amber-300">
+      <span className="inline-flex items-center gap-1 rounded border border-amber-500/35 bg-amber-500/10 px-1.5 py-0.5 font-mono text-[10px] text-amber-700 dark:text-amber-300">
         <AlertTriangle className="h-3 w-3 shrink-0" aria-hidden="true" />
         <span>partially-verified</span>
       </span>
     );
   }
   return (
-    <span className="inline-flex items-center gap-1 rounded border border-rose-500/35 bg-rose-500/10 px-1.5 py-0.5 font-mono text-[10px] text-rose-300">
+    <span className="inline-flex items-center gap-1 rounded border border-rose-500/35 bg-rose-500/10 px-1.5 py-0.5 font-mono text-[10px] text-rose-700 dark:text-rose-300">
       <HelpCircle className="h-3 w-3 shrink-0" aria-hidden="true" />
       <span>not-found-in-current-repository</span>
     </span>

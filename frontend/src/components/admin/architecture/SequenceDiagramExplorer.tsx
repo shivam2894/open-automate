@@ -149,7 +149,7 @@ export const SequenceDiagramExplorer: React.FC<SequenceDiagramExplorerProps> = (
               <button
                 type="button"
                 onClick={() => onOpenDataFlow(activeSequence.relatedDataFlowId!)}
-                className="rounded-md border border-sky-500/40 bg-sky-500/10 px-2 py-1 text-[11px] text-sky-300 hover:bg-sky-500/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary cursor-pointer"
+                className="rounded-md border border-sky-500/40 bg-sky-500/10 px-2 py-1 text-[11px] text-sky-700 dark:text-sky-300 hover:bg-sky-500/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary cursor-pointer"
               >
                 Open Data Flow
               </button>
@@ -159,7 +159,7 @@ export const SequenceDiagramExplorer: React.FC<SequenceDiagramExplorerProps> = (
                 key={fid}
                 type="button"
                 onClick={() => onOpenFeature(fid)}
-                className="rounded-md border border-emerald-500/40 bg-emerald-500/10 px-2 py-1 text-[11px] text-emerald-300 hover:bg-emerald-500/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary cursor-pointer"
+                className="rounded-md border border-emerald-500/40 bg-emerald-500/10 px-2 py-1 text-[11px] text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary cursor-pointer"
               >
                 Feature: {fid.replace('feat-', '')}
               </button>
@@ -282,7 +282,7 @@ export const SequenceDiagramExplorer: React.FC<SequenceDiagramExplorerProps> = (
                 aria-pressed={activeBranchId === br.id}
                 className={`rounded border px-2 py-0.5 text-[11px] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
                   activeBranchId === br.id
-                    ? 'border-amber-400/70 bg-amber-500/15 text-amber-300 font-semibold'
+                    ? 'border-amber-400/70 bg-amber-500/15 text-amber-700 dark:text-amber-300 font-semibold'
                     : 'border-border/70 bg-background/60 text-muted-foreground hover:text-foreground'
                 }`}
               >
@@ -356,7 +356,7 @@ export const SequenceDiagramExplorer: React.FC<SequenceDiagramExplorerProps> = (
                       </span>
                       <div className="flex items-center gap-1.5">
                         {msg.branchId && (
-                          <span className="rounded bg-amber-500/15 border border-amber-500/40 px-1.5 py-0.5 text-[10px] font-mono text-amber-300">
+                          <span className="rounded bg-amber-500/15 border border-amber-500/40 px-1.5 py-0.5 text-[10px] font-mono text-amber-700 dark:text-amber-300">
                             branch
                           </span>
                         )}
@@ -388,7 +388,7 @@ export const SequenceDiagramExplorer: React.FC<SequenceDiagramExplorerProps> = (
             <ol className="space-y-1 text-xs text-foreground/90 list-decimal list-inside">
               {messages.map((m) => (
                 <li key={m.id}>
-                  <span className="font-mono text-sky-300">
+                  <span className="font-mono text-sky-700 dark:text-sky-300">
                     [{participantById.get(m.fromParticipantId)?.label} →{' '}
                     {participantById.get(m.toParticipantId)?.label}]
                   </span>{' '}
@@ -431,11 +431,11 @@ export const SequenceDiagramExplorer: React.FC<SequenceDiagramExplorerProps> = (
 
               {activeMessage.databaseInteraction && (
                 <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-2.5 text-xs">
-                  <div className="text-[10px] font-semibold uppercase text-amber-300 mb-1 flex items-center gap-1">
+                  <div className="text-[10px] font-semibold uppercase text-amber-700 dark:text-amber-300 mb-1 flex items-center gap-1">
                     <Database className="w-3 h-3" aria-hidden="true" />
                     Database Interaction
                   </div>
-                  <div className="font-mono text-amber-200">{activeMessage.databaseInteraction}</div>
+                  <div className="font-mono text-amber-800 dark:text-amber-200">{activeMessage.databaseInteraction}</div>
                 </div>
               )}
 
@@ -454,7 +454,7 @@ export const SequenceDiagramExplorer: React.FC<SequenceDiagramExplorerProps> = (
                   <ul className="space-y-1 text-[11px]">
                     {activeSequence.testRefs.map((t) => (
                       <li key={t.path} className="rounded border border-border/60 bg-background/60 p-2">
-                        <div className="font-mono text-emerald-300">{t.suiteName}</div>
+                        <div className="font-mono text-emerald-700 dark:text-emerald-300">{t.suiteName}</div>
                         <div className="text-muted-foreground">{t.path}</div>
                       </li>
                     ))}

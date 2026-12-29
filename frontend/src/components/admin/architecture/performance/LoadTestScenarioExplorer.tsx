@@ -36,7 +36,7 @@ export const LoadTestScenarioExplorer: React.FC<LoadTestScenarioExplorerProps> =
   return (
     <div className="space-y-4">
       <div className="rounded-xl border border-amber-500/35 bg-amber-500/5 p-3.5 text-xs text-muted-foreground">
-        <strong className="text-amber-300">Static Script Inventory Only (0 Executed Runs):</strong>{' '}
+        <strong className="text-amber-700 dark:text-amber-300">Static Script Inventory Only (0 Executed Runs):</strong>{' '}
         These 5 scripts exist in <code className="font-mono text-foreground">load-tests/</code>,
         are <strong>not wired into Jenkinsfile</strong>, and have{' '}
         <strong>0 retained benchmark artifacts</strong> in{' '}
@@ -157,11 +157,11 @@ export const LoadTestScenarioExplorer: React.FC<LoadTestScenarioExplorerProps> =
           </div>
 
           <div className="rounded-lg border border-rose-500/35 bg-rose-500/5 p-3 text-xs">
-            <div className="flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-wider text-rose-300">
+            <div className="flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-wider text-rose-700 dark:text-rose-300">
               <ShieldAlert className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Safety Warnings ({activeScript.findingIds.join(', ')})</span>
             </div>
-            <ul className="mt-1.5 space-y-1 text-amber-200">
+            <ul className="mt-1.5 space-y-1 text-amber-800 dark:text-amber-200">
               {activeScript.safetyWarnings.map((w) => (
                 <li key={w} className="flex items-start gap-1.5">
                   <AlertTriangle className="mt-0.5 h-3 w-3 shrink-0" aria-hidden="true" />

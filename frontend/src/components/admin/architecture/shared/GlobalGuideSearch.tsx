@@ -154,7 +154,7 @@ export const GlobalGuideSearch: React.FC<GlobalGuideSearchProps> = ({
                         <p className="text-xs font-semibold text-foreground truncate">
                           {term.term}
                           {term.acronym ? (
-                            <span className="ml-1.5 font-mono text-[10px] text-cyan-300">
+                            <span className="ml-1.5 font-mono text-[10px] text-cyan-700 dark:text-cyan-300">
                               ({term.acronym})
                             </span>
                           ) : null}

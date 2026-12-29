@@ -66,20 +66,20 @@ export const LogExplorerHeader: React.FC<LogExplorerHeaderProps> = ({
   }, []);
 
   return (
-    <header className="flex flex-col md:flex-row md:items-center justify-between gap-4 p-4 lg:px-6 bg-slate-900 border-b border-slate-800">
+    <header className="flex flex-col md:flex-row md:items-center justify-between gap-4 p-4 lg:px-6 bg-card border-b border-border">
       <div className="flex items-center gap-3">
         <div className="p-2.5 rounded-xl bg-purple-500/10 text-purple-400 border border-purple-500/20 shadow-sm shrink-0">
           <Terminal className="w-5 h-5" />
         </div>
         <div>
           <div className="flex items-center gap-2.5">
-            <h1 className="text-lg font-bold text-white tracking-tight">Application Log Explorer</h1>
-            <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-medium bg-slate-800 border border-slate-700/80 text-slate-300">
+            <h1 className="text-lg font-bold text-foreground tracking-tight">Application Log Explorer</h1>
+            <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-medium bg-surface-raised border border-border text-foreground/85">
               <span className="w-1.5 h-1.5 rounded-full bg-brand-400" />
               {currentSourceName}
             </span>
           </div>
-          <p className="text-xs text-slate-400 mt-0.5">
+          <p className="text-xs text-muted-foreground mt-0.5">
             Explore application events, diagnose failures, and monitor live activity.
           </p>
         </div>
@@ -89,14 +89,14 @@ export const LogExplorerHeader: React.FC<LogExplorerHeaderProps> = ({
       <div className="flex items-center flex-wrap gap-2.5">
         {/* View Switcher: Log Stream vs Visual Analytics */}
         {onViewChange && (
-          <div className="flex items-center bg-slate-950 border border-slate-800 rounded-xl p-1 shadow-sm">
+          <div className="flex items-center bg-surface border border-border rounded-xl p-1 shadow-sm">
             <button
               type="button"
               onClick={() => onViewChange('stream')}
               className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all duration-200 ${
                 activeView === 'stream'
                   ? 'bg-brand-500 text-white shadow-md'
-                  : 'text-slate-400 hover:text-white hover:bg-slate-850'
+                  : 'text-muted-foreground hover:text-foreground hover:bg-slate-850'
               }`}
               title="Switch to detailed tabular Log Stream view with search and pagination"
             >
@@ -109,7 +109,7 @@ export const LogExplorerHeader: React.FC<LogExplorerHeaderProps> = ({
               className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all duration-200 ${
                 activeView === 'analytics'
                   ? 'bg-brand-500 text-white shadow-md'
-                  : 'text-slate-400 hover:text-white hover:bg-slate-850'
+                  : 'text-muted-foreground hover:text-foreground hover:bg-slate-850'
               }`}
               title="Switch to Grafana-style visual metrics, error distributions, and subsystem breakdown"
             >
@@ -120,7 +120,7 @@ export const LogExplorerHeader: React.FC<LogExplorerHeaderProps> = ({
         )}
 
         {/* Live Tail Status & Controls */}
-        <div className="flex items-center rounded-xl bg-slate-950 border border-slate-800 p-1 shadow-sm">
+        <div className="flex items-center rounded-xl bg-surface border border-border p-1 shadow-sm">
           {/* Status Indicator */}
           <div className="flex items-center gap-2 px-2.5 py-1 text-xs">
             {liveStatus === 'live' && (
@@ -147,12 +147,12 @@ export const LogExplorerHeader: React.FC<LogExplorerHeaderProps> = ({
             {liveStatus === 'disconnected' && (
               <>
                 <span className="w-2 h-2 rounded-full bg-slate-500" />
-                <span className="text-slate-400 text-[11px]">STOPPED</span>
+                <span className="text-muted-foreground text-[11px]">STOPPED</span>
               </>
             )}
           </div>
 
-          <div className="h-4 w-px bg-slate-800 mx-0.5" />
+          <div className="h-4 w-px bg-surface-raised mx-0.5" />
 
           {/* Live Action Buttons */}
           {liveStatus === 'disconnected' ? (
@@ -210,14 +210,14 @@ export const LogExplorerHeader: React.FC<LogExplorerHeaderProps> = ({
           {/* Auto-scroll toggle (only relevant when live) */}
           {liveStatus !== 'disconnected' && (
             <>
-              <div className="h-4 w-px bg-slate-800 mx-0.5" />
+              <div className="h-4 w-px bg-surface-raised mx-0.5" />
               <button
                 type="button"
                 onClick={onToggleAutoScroll}
                 className={`flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-medium transition-colors ${
                   autoScroll
                     ? 'bg-brand-500/20 text-brand-300 border border-brand-500/30'
-                    : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800'
+                    : 'text-muted-foreground hover:text-foreground hover:bg-surface-raised'
                 }`}
                 title={autoScroll ? 'Following tail (auto-scroll enabled)' : 'Click to follow tail'}
               >
@@ -233,10 +233,10 @@ export const LogExplorerHeader: React.FC<LogExplorerHeaderProps> = ({
           type="button"
           onClick={onRefresh}
           disabled={isLoading}
-          className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-800/80 hover:bg-slate-800 text-slate-200 border border-slate-700/80 text-xs font-medium transition-colors disabled:opacity-50"
+          className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-surface-raised/80 hover:bg-surface-raised text-foreground border border-border text-xs font-medium transition-colors disabled:opacity-50"
           title="Refresh historical logs"
         >
-          <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin text-brand-400' : 'text-slate-400'}`} />
+          <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin text-brand-400' : 'text-muted-foreground'}`} />
           <span>Refresh</span>
         </button>
 
@@ -245,16 +245,16 @@ export const LogExplorerHeader: React.FC<LogExplorerHeaderProps> = ({
           <button
             type="button"
             onClick={() => setIsExportOpen((prev) => !prev)}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-800/80 hover:bg-slate-800 text-slate-200 border border-slate-700/80 text-xs font-medium transition-colors"
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-surface-raised/80 hover:bg-surface-raised text-foreground border border-border text-xs font-medium transition-colors"
             title="Export filtered logs"
           >
-            <Download className="w-3.5 h-3.5 text-slate-400" />
+            <Download className="w-3.5 h-3.5 text-muted-foreground" />
             <span>Export</span>
-            <ChevronDown className="w-3 h-3 text-slate-400" />
+            <ChevronDown className="w-3 h-3 text-muted-foreground" />
           </button>
 
           {isExportOpen && (
-            <div className="absolute right-0 mt-1.5 w-44 rounded-xl bg-slate-900 border border-slate-800 shadow-xl z-50 p-1 text-left divide-y divide-slate-800/60 animate-fadeIn">
+            <div className="absolute right-0 mt-1.5 w-44 rounded-xl bg-card border border-border shadow-xl z-50 p-1 text-left divide-y divide-border/60 animate-fadeIn">
               <div className="p-1 space-y-0.5">
                 <button
                   type="button"
@@ -262,12 +262,12 @@ export const LogExplorerHeader: React.FC<LogExplorerHeaderProps> = ({
                     setIsExportOpen(false);
                     onExport('csv');
                   }}
-                  className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-xs text-slate-200 hover:bg-slate-800 hover:text-white transition-colors"
+                  className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-xs text-foreground hover:bg-surface-raised hover:text-foreground transition-colors"
                 >
                   <FileSpreadsheet className="w-4 h-4 text-emerald-400 shrink-0" />
                   <div className="flex flex-col">
                     <span className="font-medium">Export as CSV</span>
-                    <span className="text-[10px] text-slate-400">Sanitized for Excel</span>
+                    <span className="text-[10px] text-muted-foreground">Sanitized for Excel</span>
                   </div>
                 </button>
                 <button
@@ -276,16 +276,16 @@ export const LogExplorerHeader: React.FC<LogExplorerHeaderProps> = ({
                     setIsExportOpen(false);
                     onExport('json');
                   }}
-                  className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-xs text-slate-200 hover:bg-slate-800 hover:text-white transition-colors"
+                  className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-xs text-foreground hover:bg-surface-raised hover:text-foreground transition-colors"
                 >
                   <FileCode className="w-4 h-4 text-brand-400 shrink-0" />
                   <div className="flex flex-col">
                     <span className="font-medium">Export as JSON</span>
-                    <span className="text-[10px] text-slate-400">Structured array</span>
+                    <span className="text-[10px] text-muted-foreground">Structured array</span>
                   </div>
                 </button>
               </div>
-              <div className="px-2.5 py-1.5 text-[10px] text-slate-500">
+              <div className="px-2.5 py-1.5 text-[10px] text-muted-foreground">
                 Capped at 5,000 records
               </div>
             </div>

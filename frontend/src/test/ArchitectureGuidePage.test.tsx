@@ -98,11 +98,11 @@ function buildAuthValue(roles: string[]): ReturnType<typeof AuthContextModule.us
 }
 
 describe('Architecture Guide Metadata, Validation & Source-Link Hardening', () => {
-  it('registers all 17 sections with Stage 2-16 available statuses', () => {
-    expect(GUIDE_SECTIONS).toHaveLength(17);
-    expect(new Set(GUIDE_SECTIONS.map((s) => s.id)).size).toBe(17);
+  it('registers all 18 sections with available statuses', () => {
+    expect(GUIDE_SECTIONS).toHaveLength(18);
+    expect(new Set(GUIDE_SECTIONS.map((s) => s.id)).size).toBe(18);
     expect(GUIDE_SECTIONS.map((s) => s.sortOrder)).toEqual([
-      1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17,
+      1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18,
     ]);
 
     const availableIds = GUIDE_SECTIONS.filter((s) => s.status === 'available').map((s) => s.id);
@@ -124,6 +124,7 @@ describe('Architecture Guide Metadata, Validation & Source-Link Hardening', () =
       'testing-quality-explorer',
       'performance-scalability-explorer',
       'frontend-architecture-explorer',
+      'local-agent-desktop-architecture',
     ]);
   });
 
@@ -226,7 +227,7 @@ describe('ArchitectureGuidePage — Shell, System Overview, Onboarding & 3-View 
     for (const level of LEARNING_LEVELS) {
       expect(screen.getByRole('heading', { level: 3, name: level.title })).toBeInTheDocument();
     }
-    expect(screen.getAllByText('Available')).toHaveLength(17);
+    expect(screen.getAllByText('Available')).toHaveLength(18);
     expect(screen.queryAllByText('Planned')).toHaveLength(0);
   });
 

@@ -145,7 +145,7 @@ export const GlossaryExplorer: React.FC<GlossaryExplorerProps> = ({
                 ID: {activeTerm.id} · Category: {activeTerm.category}
               </div>
               {activeTerm.fullForm && (
-                <div className="text-xs font-medium text-cyan-300 mt-1">
+                <div className="text-xs font-medium text-cyan-700 dark:text-cyan-300 mt-1">
                   Full form: {activeTerm.fullForm}
                 </div>
               )}
@@ -156,13 +156,13 @@ export const GlossaryExplorer: React.FC<GlossaryExplorerProps> = ({
                   href={activeTerm.officialDocUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 rounded-md border border-sky-500/40 bg-sky-500/15 px-2.5 py-1 text-[11px] font-medium text-sky-200 hover:bg-sky-500/25"
+                  className="inline-flex items-center gap-1 rounded-md border border-sky-500/40 bg-sky-500/15 px-2.5 py-1 text-[11px] font-medium text-sky-800 dark:text-sky-200 hover:bg-sky-500/25"
                 >
                   <span>{activeTerm.officialDocLabel ?? 'Official Docs'}</span>
                   <ExternalLink className="h-3 w-3" aria-hidden="true" />
                 </a>
               )}
-              <span className="rounded border border-emerald-500/40 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-mono text-emerald-300">
+              <span className="rounded border border-emerald-500/40 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-mono text-emerald-700 dark:text-emerald-300">
                 {activeTerm.evidenceStatus}
               </span>
             </div>
@@ -195,7 +195,7 @@ export const GlossaryExplorer: React.FC<GlossaryExplorerProps> = ({
                       key={rtId}
                       type="button"
                       onClick={() => onSelectTerm(rtId)}
-                      className="rounded-md border border-emerald-500/35 bg-emerald-500/10 px-2 py-0.5 font-mono text-emerald-300 hover:border-emerald-400 cursor-pointer"
+                      className="rounded-md border border-emerald-500/35 bg-emerald-500/10 px-2 py-0.5 font-mono text-emerald-700 dark:text-emerald-300 hover:border-emerald-400 cursor-pointer"
                     >
                       {rt ? rt.term : rtId}
                     </button>

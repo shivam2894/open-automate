@@ -49,21 +49,21 @@ export const FrontendRealtimeResilienceView: React.FC<{ onOpenStage?: FrontendOp
             <div key={ch.id} className="rounded-xl border border-border/80 bg-card p-4 space-y-2.5">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <span className="rounded-full border border-border px-2 py-0.5 font-mono text-[10px] text-cyan-300">
+                  <span className="rounded-full border border-border px-2 py-0.5 font-mono text-[10px] text-cyan-700 dark:text-cyan-300">
                     {ch.transport}
                   </span>
                   <h4 className="text-sm font-semibold text-foreground mt-1">{ch.title}</h4>
                 </div>
                 <EvidenceBadge status={ch.evidenceStatus} />
               </div>
-              <p className="font-mono text-[11px] text-cyan-200">{ch.endpointOrChannel}</p>
+              <p className="font-mono text-[11px] text-cyan-800 dark:text-cyan-200">{ch.endpointOrChannel}</p>
               <p className="text-xs text-muted-foreground leading-relaxed">
                 <strong className="text-foreground">Resilience &amp; Limits:</strong> {ch.resilienceAndLimits}
               </p>
               <p className="text-xs text-muted-foreground">
                 <strong className="text-foreground">Cleanup:</strong> {ch.cleanupOnUnmount}
               </p>
-              <p className="text-[11px] text-emerald-200/90 rounded-lg border border-emerald-500/25 bg-emerald-500/10 px-2.5 py-1.5">
+              <p className="text-[11px] text-emerald-800 dark:text-emerald-200/90 rounded-lg border border-emerald-500/25 bg-emerald-500/10 px-2.5 py-1.5">
                 <strong>RabbitMQ Boundary:</strong> {ch.backendRabbitMqDistinction}
               </p>
               <SourceRefList refs={ch.sourceRefs} />
@@ -85,7 +85,7 @@ export const FrontendRealtimeResilienceView: React.FC<{ onOpenStage?: FrontendOp
                 <EvidenceBadge status={eh.evidenceStatus} />
               </div>
               <p className="text-xs text-muted-foreground">{eh.currentBehavior}</p>
-              <p className="text-[11px] text-amber-200/90">
+              <p className="text-[11px] text-amber-800 dark:text-amber-200/90">
                 <strong>Tradeoff / Gap:</strong> {eh.gapOrTradeoff}
               </p>
               <SourceRefList refs={eh.sourceRefs} />
@@ -108,7 +108,7 @@ export const FrontendRealtimeResilienceView: React.FC<{ onOpenStage?: FrontendOp
                 onClick={() => setSeverityFilter(sev)}
                 className={`rounded-lg border px-2.5 py-1 text-[11px] font-medium cursor-pointer ${
                   severityFilter === sev
-                    ? 'border-amber-400/60 bg-amber-500/15 text-amber-200'
+                    ? 'border-amber-400/60 bg-amber-500/15 text-amber-800 dark:text-amber-200'
                     : 'border-border bg-card text-muted-foreground hover:text-foreground'
                 }`}
               >

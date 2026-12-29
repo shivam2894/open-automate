@@ -1,0 +1,21 @@
+package com.openautomate.dto.localagent;
+
+public class LocalAgentSessionResponse {
+
+    private String sessionToken;
+    private int sessionExpiresInSeconds;
+    private long serverKeysetSequence;
+    private String serverKeysetPayloadDigest;
+    private long serverMinKeysetSequence;
+
+    public String getSessionToken() { return sessionToken; }
+    public void setSessionToken(String sessionToken) { this.sessionToken = sessionToken; }
+    public int getSessionExpiresInSeconds() { return sessionExpiresInSeconds; }
+    public void setSessionExpiresInSeconds(int sessionExpiresInSeconds) { this.sessionExpiresInSeconds = sessionExpiresInSeconds; }
+    public long getServerKeysetSequence() { return serverKeysetSequence; }
+    public void setServerKeysetSequence(long serverKeysetSequence) { this.serverKeysetSequence = serverKeysetSequence; }
+    public String getServerKeysetPayloadDigest() { return serverKeysetPayloadDigest; }
+    public void setServerKeysetPayloadDigest(String serverKeysetPayloadDigest) { this.serverKeysetPayloadDigest = serverKeysetPayloadDigest; }
+    public long getServerMinKeysetSequence() { return serverMinKeysetSequence; }
+    public void setServerMinKeysetSequence(long serverMinKeysetSequence) { this.serverMinKeysetSequence = serverMinKeysetSequence; }
+}

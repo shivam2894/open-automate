@@ -72,7 +72,7 @@ export const RabbitMqExplorer: React.FC<RabbitMqExplorerProps> = ({
           </ul>
         </div>
         <div className="rounded-xl border border-violet-500/35 bg-violet-500/5 p-4 space-y-1.5">
-          <div className="flex items-center gap-2 font-mono text-xs font-semibold text-violet-300">
+          <div className="flex items-center gap-2 font-mono text-xs font-semibold text-violet-700 dark:text-violet-300">
             <Database className="h-4 w-4" aria-hidden="true" />
             <span>Worker Grid Dispatch (PostgreSQL + Outbound HTTPS)</span>
           </div>
@@ -170,7 +170,7 @@ export const RabbitMqExplorer: React.FC<RabbitMqExplorerProps> = ({
             <h3 className="text-sm font-semibold text-foreground">
               Dynamic Per-Worker Queues ({STAGE13_RABBITMQ_DYNAMIC_QUEUES.length})
             </h3>
-            <div className="flex items-start gap-2 rounded-lg border border-amber-500/35 bg-amber-500/10 p-2.5 text-[11px] text-amber-200">
+            <div className="flex items-start gap-2 rounded-lg border border-amber-500/35 bg-amber-500/10 p-2.5 text-[11px] text-amber-800 dark:text-amber-200">
               <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" aria-hidden="true" />
               <span>
                 <strong>Partially Verified:</strong> Dynamic queue cleanup behavior on worker deregistration is marked <code className="font-mono">not-verified</code> in metadata.
@@ -240,7 +240,7 @@ export const RabbitMqExplorer: React.FC<RabbitMqExplorerProps> = ({
                 <span className="font-mono text-[10px] text-emerald">default: {flag.defaultValue}</span>
               </div>
               <p className="text-[11px] text-muted-foreground"><strong>Controls:</strong> {flag.controlledScope}</p>
-              <p className="text-[11px] text-amber-200/90"><strong>Does NOT control:</strong> {flag.doesNotControl}</p>
+              <p className="text-[11px] text-amber-800 dark:text-amber-200/90"><strong>Does NOT control:</strong> {flag.doesNotControl}</p>
             </div>
           ))}
         </div>

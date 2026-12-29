@@ -1,4 +1,4 @@
-import { TraceRecordingMode, ExecutionRequest, StartSuiteExecutionPayload, BrowserEngine } from '../types';
+import { TraceRecordingMode, ExecutionRequest, StartSuiteExecutionPayload, BrowserEngine, ExecutionTarget } from '../types';
 
 export interface ExecutionSettings {
   captureScreenshotsOnFailure: boolean;
@@ -9,8 +9,12 @@ export interface ExecutionSettings {
   browserEngine?: BrowserEngine;
   gitRevision?: string;
   distributed?: boolean;
+  executionTarget?: ExecutionTarget;
+  targetWorkerId?: string;
+  headless?: boolean;
   recordVideo?: boolean;
   captureConsoleLogs?: boolean;
+  slowMoMs?: number;
 }
 
 export const DEFAULT_EXECUTION_SETTINGS: ExecutionSettings = {
@@ -22,9 +26,24 @@ export const DEFAULT_EXECUTION_SETTINGS: ExecutionSettings = {
   browserEngine: 'CHROMIUM',
   gitRevision: undefined,
   distributed: true,
+  executionTarget: 'DISTRIBUTED_GRID',
+  targetWorkerId: undefined,
+  headless: true,
   recordVideo: false,
   captureConsoleLogs: false,
+  slowMoMs: 0,
 };
+
+export function resolveEffectiveExecutionTarget(settings: ExecutionSettings): ExecutionTarget {
+  if (
+    settings.executionTarget === 'LOCAL_ENGINE' ||
+    settings.executionTarget === 'DISTRIBUTED_GRID' ||
+    settings.executionTarget === 'PERSONAL_AGENT'
+  ) {
+    return settings.executionTarget;
+  }
+  return settings.distributed === false ? 'LOCAL_ENGINE' : 'DISTRIBUTED_GRID';
+}
 
 export const STORAGE_KEY = 'openautomate_execution_settings_v1';
 export const LEGACY_STORAGE_KEY = 'openautomate_execution_settings';
@@ -87,8 +106,25 @@ export function loadExecutionSettings(): ExecutionSettings {
       browserEngine,
       gitRevision: typeof parsed.gitRevision === 'string' && parsed.gitRevision.trim() !== '' ? parsed.gitRevision.trim() : undefined,
       distributed: typeof parsed.distributed === 'boolean' ? parsed.distributed : DEFAULT_EXECUTION_SETTINGS.distributed,
+      executionTarget:
+        parsed.executionTarget === 'LOCAL_ENGINE' ||
+        parsed.executionTarget === 'DISTRIBUTED_GRID' ||
+        parsed.executionTarget === 'PERSONAL_AGENT'
+          ? parsed.executionTarget
+          : parsed.distributed === false
+            ? 'LOCAL_ENGINE'
+            : 'DISTRIBUTED_GRID',
+      targetWorkerId:
+        typeof parsed.targetWorkerId === 'string' && parsed.targetWorkerId.trim() !== ''
+          ? parsed.targetWorkerId.trim()
+          : undefined,
+      headless: typeof parsed.headless === 'boolean' ? parsed.headless : DEFAULT_EXECUTION_SETTINGS.headless,
       recordVideo: typeof parsed.recordVideo === 'boolean' ? parsed.recordVideo : DEFAULT_EXECUTION_SETTINGS.recordVideo,
       captureConsoleLogs: typeof parsed.captureConsoleLogs === 'boolean' ? parsed.captureConsoleLogs : DEFAULT_EXECUTION_SETTINGS.captureConsoleLogs,
+      slowMoMs:
+        typeof parsed.slowMoMs === 'number' && Number.isFinite(parsed.slowMoMs)
+          ? Math.max(0, Math.min(5000, Math.round(parsed.slowMoMs)))
+          : DEFAULT_EXECUTION_SETTINGS.slowMoMs,
     };
   } catch {
     return { ...DEFAULT_EXECUTION_SETTINGS };
@@ -123,9 +159,21 @@ export function saveExecutionSettings(settings: ExecutionSettings): void {
           ? settings.browserEngine
           : 'CHROMIUM',
       gitRevision: settings.gitRevision && settings.gitRevision.trim() !== '' ? settings.gitRevision.trim() : undefined,
-      distributed: typeof settings.distributed === 'boolean' ? settings.distributed : true,
+      distributed: resolveEffectiveExecutionTarget(settings) !== 'LOCAL_ENGINE',
+      executionTarget: resolveEffectiveExecutionTarget(settings),
+      targetWorkerId:
+        resolveEffectiveExecutionTarget(settings) === 'PERSONAL_AGENT' &&
+        settings.targetWorkerId &&
+        settings.targetWorkerId.trim() !== ''
+          ? settings.targetWorkerId.trim()
+          : undefined,
+      headless: typeof settings.headless === 'boolean' ? settings.headless : true,
       recordVideo: Boolean(settings.recordVideo),
       captureConsoleLogs: Boolean(settings.captureConsoleLogs),
+      slowMoMs:
+        typeof settings.slowMoMs === 'number' && Number.isFinite(settings.slowMoMs)
+          ? Math.max(0, Math.min(5000, Math.round(settings.slowMoMs)))
+          : 0,
     };
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(safePayload));
   } catch (err) {
@@ -140,6 +188,11 @@ export function toExecutionRequestPayload(
   settings: ExecutionSettings,
   overrides?: Partial<ExecutionRequest>
 ): ExecutionRequest {
+  const effectiveTarget = resolveEffectiveExecutionTarget(settings);
+  const effectiveHeadless =
+    effectiveTarget === 'PERSONAL_AGENT'
+      ? settings.headless ?? false
+      : true;
   return {
     screenshotOnFailure: settings.captureScreenshotsOnFailure,
     screenshotBeforeStep: settings.captureScreenshotsBeforeStep,
@@ -153,11 +206,20 @@ export function toExecutionRequestPayload(
     traceRecordingMode: settings.traceRecordingMode,
     browser: settings.browserEngine || 'CHROMIUM',
     browserEngine: settings.browserEngine || 'CHROMIUM',
-    headless: true,
-    distributed: settings.distributed !== undefined ? settings.distributed : true,
+    headless: effectiveHeadless,
+    executionTarget: effectiveTarget,
+    distributed: effectiveTarget !== 'LOCAL_ENGINE',
+    targetWorkerId:
+      effectiveTarget === 'PERSONAL_AGENT' && settings.targetWorkerId
+        ? settings.targetWorkerId.trim()
+        : undefined,
     gitRevision: settings.gitRevision && settings.gitRevision.trim() !== '' ? settings.gitRevision.trim() : undefined,
     recordVideo: settings.recordVideo,
     captureConsoleLogs: settings.captureConsoleLogs,
+    slowMoMs:
+      typeof settings.slowMoMs === 'number' && Number.isFinite(settings.slowMoMs)
+        ? Math.max(0, Math.min(5000, Math.round(settings.slowMoMs)))
+        : 0,
     ...overrides,
   };
 }
@@ -169,6 +231,11 @@ export function toSuiteExecutionPayload(
   settings: ExecutionSettings,
   overrides?: Partial<StartSuiteExecutionPayload>
 ): StartSuiteExecutionPayload {
+  const effectiveTarget = resolveEffectiveExecutionTarget(settings);
+  const effectiveHeadless =
+    effectiveTarget === 'PERSONAL_AGENT'
+      ? settings.headless ?? false
+      : true;
   return {
     screenshotOnFailure: settings.captureScreenshotsOnFailure,
     screenshotBeforeStep: settings.captureScreenshotsBeforeStep,
@@ -182,10 +249,40 @@ export function toSuiteExecutionPayload(
     traceRecordingMode: settings.traceRecordingMode,
     browser: settings.browserEngine || 'CHROMIUM',
     browserEngine: settings.browserEngine || 'CHROMIUM',
-    headless: true,
+    headless: effectiveHeadless,
+    executionTarget: effectiveTarget,
+    targetWorkerId:
+      effectiveTarget === 'PERSONAL_AGENT' && settings.targetWorkerId
+        ? settings.targetWorkerId.trim()
+        : undefined,
     gitRevision: settings.gitRevision && settings.gitRevision.trim() !== '' ? settings.gitRevision.trim() : undefined,
     recordVideo: settings.recordVideo,
     captureConsoleLogs: settings.captureConsoleLogs,
+    slowMoMs:
+      typeof settings.slowMoMs === 'number' && Number.isFinite(settings.slowMoMs)
+        ? Math.max(0, Math.min(5000, Math.round(settings.slowMoMs)))
+        : 0,
     ...overrides,
   };
+}
+
+/**
+ * Formats a human-readable execution target label, respecting historical NULL fallback
+ * and never exposing internal worker IDs.
+ */
+export function formatExecutionTargetLabel(exec: {
+  executionTarget?: ExecutionTarget | null;
+  distributed?: boolean;
+  targetAgentName?: string | null;
+}): string {
+  if (exec.executionTarget === 'PERSONAL_AGENT') {
+    return exec.targetAgentName ? `My Local PC — ${exec.targetAgentName}` : 'My Local PC';
+  }
+  if (exec.executionTarget === 'DISTRIBUTED_GRID') {
+    return 'Distributed Grid';
+  }
+  if (exec.executionTarget === 'LOCAL_ENGINE') {
+    return 'Local Engine';
+  }
+  return exec.distributed ? 'Distributed Grid' : 'Local Engine';
 }

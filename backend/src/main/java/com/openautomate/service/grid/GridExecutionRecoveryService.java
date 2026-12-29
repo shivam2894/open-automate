@@ -565,7 +565,9 @@ public class GridExecutionRecoveryService {
         if (startupReadinessCoordinator != null && !startupReadinessCoordinator.isBackgroundSchedulingAllowed()) {
             return 0;
         }
-        return (self != null ? self : this).sweepWorkerLiveness();
+        int markedOfflineCount = (self != null ? self : this).sweepWorkerLiveness();
+        (self != null ? self : this).pruneTerminatedWorkersSafely();
+        return markedOfflineCount;
     }
 
     /**
@@ -593,11 +595,20 @@ public class GridExecutionRecoveryService {
                 ? gridProps.getWorkerOfflineThresholdSeconds()
                 : 15;
         Instant threshold = now.minusSeconds(offlineThresholdSeconds);
+        // Personal Agents heartbeat every 15s (vs 5s for Grid workers); allow 3 missed beats (45s) before marking OFFLINE.
+        int personalAgentOfflineThresholdSeconds = Math.max(45, offlineThresholdSeconds * 3);
+        Instant personalAgentThreshold = now.minusSeconds(personalAgentOfflineThresholdSeconds);
 
         List<ExecutionWorkerEntity> staleWorkers = workerRepository.findStaleActiveWorkers(threshold);
         int markedOfflineCount = 0;
 
         for (ExecutionWorkerEntity worker : staleWorkers) {
+            boolean isPersonalAgent = "PERSONAL_AGENT".equals(worker.getWorkerScope());
+            if (isPersonalAgent && worker.getLastHeartbeatAt() != null
+                    && !worker.getLastHeartbeatAt().isBefore(personalAgentThreshold)) {
+                continue;
+            }
+            int effectiveThreshold = isPersonalAgent ? personalAgentOfflineThresholdSeconds : offlineThresholdSeconds;
             worker.setStatus(WorkerStatus.OFFLINE);
             workerRepository.save(worker);
             markedOfflineCount++;
@@ -607,7 +618,7 @@ public class GridExecutionRecoveryService {
             }
 
             log.warn("Worker [{}:{}] marked OFFLINE after missing heartbeats for > {}s (last heartbeat: {})",
-                    worker.getWorkerId(), worker.getWorkerIncarnationId(), offlineThresholdSeconds,
+                    worker.getWorkerId(), worker.getWorkerIncarnationId(), effectiveThreshold,
                     worker.getLastHeartbeatAt());
 
             if (auditService != null) {
@@ -624,9 +635,24 @@ public class GridExecutionRecoveryService {
             }
         }
 
-        // Prune terminated workers older than retention days
+        return markedOfflineCount;
+    }
+
+    /**
+     * Prunes terminated workers older than retention days in an isolated transaction
+     * so any FK constraint or cleanup error cannot roll back the liveness sweep.
+     */
+    @Transactional(propagation = org.springframework.transaction.annotation.Propagation.REQUIRES_NEW)
+    public void pruneTerminatedWorkersSafely() {
+        if (!isLeaderNode()) {
+            return;
+        }
+        OpenAutomateProperties.GridProperties gridProps = properties.getGrid();
+        if (gridProps == null || !gridProps.isEnabled()) {
+            return;
+        }
         int pruneDays = gridProps.getWorkerPruneRetentionDays() > 0 ? gridProps.getWorkerPruneRetentionDays() : 7;
-        Instant pruneCutoff = now.minus(Duration.ofDays(pruneDays));
+        Instant pruneCutoff = Instant.now().minus(Duration.ofDays(pruneDays));
         try {
             int prunedWorkers = workerRepository.pruneTerminatedWorkers(pruneCutoff);
             if (prunedWorkers > 0) {
@@ -635,8 +661,6 @@ public class GridExecutionRecoveryService {
         } catch (Exception e) {
             log.warn("Failed to prune terminated workers: {}", e.getMessage());
         }
-
-        return markedOfflineCount;
     }
 
     /**

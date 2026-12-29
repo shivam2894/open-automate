@@ -96,14 +96,14 @@ export const SecurityOverviewExplorer: React.FC<SecurityOverviewExplorerProps> =
 
   return (
     <div className="space-y-5" data-testid="stage7-overview-explorer">
-      <div className="rounded-xl border border-slate-700/80 bg-slate-900/70 p-4 flex flex-wrap items-center justify-between gap-3">
+      <div className="rounded-xl border border-border bg-card/85 p-4 flex flex-wrap items-center justify-between gap-3">
         <div className="space-y-1">
-          <div className="inline-flex items-center gap-2 text-sm font-semibold text-slate-100">
+          <div className="inline-flex items-center gap-2 text-sm font-semibold text-foreground">
             <Shield className="h-4 w-4 text-emerald-400" />
             Security Architecture &amp; Trust Boundaries ({counts.securityComponents} Components,{' '}
             {counts.trustBoundaries} Boundaries)
           </div>
-          <p className="text-xs text-slate-400">
+          <p className="text-xs text-muted-foreground">
             Network location alone does not establish authorization. Inspect each boundary for
             authentication, authorization, and verification status.
           </p>
@@ -111,13 +111,13 @@ export const SecurityOverviewExplorer: React.FC<SecurityOverviewExplorerProps> =
         <button
           type="button"
           onClick={() => setShowTextual((v) => !v)}
-          className="rounded-lg border border-slate-700 bg-slate-800/70 px-3 py-1.5 text-xs text-slate-200 hover:bg-slate-800"
+          className="rounded-lg border border-border bg-surface-raised/80 px-3 py-1.5 text-xs text-foreground hover:bg-surface-raised"
         >
           {showTextual ? 'Hide Textual Map' : 'Textual Trust Map'}
         </button>
       </div>
 
-      <div className="h-[480px] rounded-xl border border-slate-700/80 bg-slate-950/90 overflow-hidden">
+      <div className="h-[480px] rounded-xl border border-border bg-surface/80 overflow-hidden">
         <ReactFlow
           nodes={nodes}
           edges={edges}
@@ -139,8 +139,8 @@ export const SecurityOverviewExplorer: React.FC<SecurityOverviewExplorerProps> =
       </div>
 
       {showTextual && (
-        <div className="rounded-xl border border-slate-700/80 bg-slate-950/70 p-4 text-xs text-slate-300 space-y-1.5">
-          <div className="font-semibold text-slate-100">Textual Trust Boundary Summary</div>
+        <div className="rounded-xl border border-border bg-surface/80 p-4 text-xs text-foreground/85 space-y-1.5">
+          <div className="font-semibold text-foreground">Textual Trust Boundary Summary</div>
           <ul className="space-y-1 font-mono">
             {boundaries.map((b) => (
               <li key={b.id}>
@@ -152,30 +152,30 @@ export const SecurityOverviewExplorer: React.FC<SecurityOverviewExplorerProps> =
       )}
 
       {selectedBoundary && (
-        <div className="rounded-xl border border-slate-700/80 bg-slate-900/70 p-4 space-y-3">
+        <div className="rounded-xl border border-border bg-card/85 p-4 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="font-mono text-sm font-semibold text-sky-300">
+            <span className="font-mono text-sm font-semibold text-sky-700 dark:text-sky-300">
               {selectedBoundary.fromComponentId} → {selectedBoundary.toComponentId}
             </span>
-            <span className="rounded-full border border-slate-700 bg-slate-800 px-2.5 py-0.5 text-xs text-slate-200">
+            <span className="rounded-full border border-border bg-surface-raised px-2.5 py-0.5 text-xs text-foreground">
               {selectedBoundary.status}
             </span>
           </div>
           <dl className="grid gap-2 sm:grid-cols-3 text-xs">
-            <div className="rounded-lg bg-slate-950/60 p-2.5">
-              <dt className="text-slate-400">Authentication</dt>
-              <dd className="mt-0.5 text-slate-200">{selectedBoundary.authenticationMechanism}</dd>
+            <div className="rounded-lg bg-surface/80 p-2.5">
+              <dt className="text-muted-foreground">Authentication</dt>
+              <dd className="mt-0.5 text-foreground">{selectedBoundary.authenticationMechanism}</dd>
             </div>
-            <div className="rounded-lg bg-slate-950/60 p-2.5">
-              <dt className="text-slate-400">Authorization</dt>
-              <dd className="mt-0.5 text-slate-200">{selectedBoundary.authorizationMechanism}</dd>
+            <div className="rounded-lg bg-surface/80 p-2.5">
+              <dt className="text-muted-foreground">Authorization</dt>
+              <dd className="mt-0.5 text-foreground">{selectedBoundary.authorizationMechanism}</dd>
             </div>
-            <div className="rounded-lg bg-slate-950/60 p-2.5">
-              <dt className="text-slate-400">Credential / Token Type</dt>
-              <dd className="mt-0.5 font-mono text-amber-300">{selectedBoundary.credentialType}</dd>
+            <div className="rounded-lg bg-surface/80 p-2.5">
+              <dt className="text-muted-foreground">Credential / Token Type</dt>
+              <dd className="mt-0.5 font-mono text-amber-700 dark:text-amber-300">{selectedBoundary.credentialType}</dd>
             </div>
           </dl>
-          <p className="text-xs text-slate-300">{selectedBoundary.notes}</p>
+          <p className="text-xs text-foreground/85">{selectedBoundary.notes}</p>
           <SourceRefList refs={selectedBoundary.sourceRefs} />
         </div>
       )}

@@ -22,6 +22,7 @@ public class ExecutionAssignmentPackage {
     private long claimGeneration;
     private Instant leaseExpiresAt;
     private String artifactUploadToken;
+    private String cancelAckToken;
     private int dataIterationIndex = 1;
     private String traceparent;
 
@@ -88,6 +89,14 @@ public class ExecutionAssignmentPackage {
 
     public void setArtifactUploadToken(String artifactUploadToken) {
         this.artifactUploadToken = artifactUploadToken;
+    }
+
+    public String getCancelAckToken() {
+        return cancelAckToken;
+    }
+
+    public void setCancelAckToken(String cancelAckToken) {
+        this.cancelAckToken = cancelAckToken;
     }
 
     public String getTraceparent() {

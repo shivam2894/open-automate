@@ -35,14 +35,14 @@ export const ObservabilityOverviewExplorer: React.FC<ObservabilityOverviewExplor
   return (
     <div className="space-y-4" data-testid="stage9-overview-explorer">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-xs text-slate-400">
+        <p className="text-xs text-muted-foreground">
           Two distinct ingestion paths: <strong>Prometheus Direct Scrape (15s)</strong> and{' '}
           <strong>OTLP / Grafana Alloy Pipeline (:4317/:4318)</strong>.
         </p>
         <button
           type="button"
           onClick={() => setShowTextual((v) => !v)}
-          className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1 text-xs text-slate-200 hover:bg-slate-800"
+          className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-card px-2.5 py-1 text-xs text-foreground hover:bg-surface-raised"
         >
           <FileText className="h-3.5 w-3.5" />
           {showTextual ? 'Interactive Component Map' : 'Textual Architecture Summary'}
@@ -50,8 +50,8 @@ export const ObservabilityOverviewExplorer: React.FC<ObservabilityOverviewExplor
       </div>
 
       {showTextual ? (
-        <div className="rounded-xl border border-slate-800 bg-slate-950/70 p-4 space-y-2 text-xs text-slate-300">
-          <h2 className="font-semibold text-slate-100">Textual Telemetry Architecture Summary</h2>
+        <div className="rounded-xl border border-border bg-surface/80 p-4 space-y-2 text-xs text-foreground/85">
+          <h2 className="font-semibold text-foreground">Textual Telemetry Architecture Summary</h2>
           <p>
             <strong>1. Prometheus Scrape Path (15s):</strong> Prometheus (:9090) scrapes Control Plane
             (:8081/actuator/prometheus), RabbitMQ (:15692/metrics/per-object), PostgreSQL exporter
@@ -73,8 +73,8 @@ export const ObservabilityOverviewExplorer: React.FC<ObservabilityOverviewExplor
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
           <div className="lg:col-span-2 space-y-3">
-            <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-3 space-y-2">
-              <div className="text-[11px] font-semibold uppercase tracking-wide text-emerald-300">
+            <div className="rounded-xl border border-border bg-card/85 p-3 space-y-2">
+              <div className="text-[11px] font-semibold uppercase tracking-wide text-emerald-700 dark:text-emerald-300">
                 Path A — Prometheus Direct Scrape (15s)
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -85,19 +85,19 @@ export const ObservabilityOverviewExplorer: React.FC<ObservabilityOverviewExplor
                     onClick={() => onSelect(c.id)}
                     className={`rounded-lg border p-2.5 text-left transition-colors ${
                       selected?.id === c.id
-                        ? 'border-sky-400 bg-sky-500/15 text-slate-100'
-                        : 'border-slate-800 bg-slate-950/60 text-slate-300 hover:bg-slate-800/70'
+                        ? 'border-sky-400 bg-sky-500/15 text-foreground'
+                        : 'border-border bg-surface/80 text-foreground/85 hover:bg-surface-raised/80'
                     }`}
                   >
                     <div className="text-xs font-medium">{c.name}</div>
-                    <div className="text-[11px] text-slate-400 font-mono truncate">{c.endpointOrPort}</div>
+                    <div className="text-[11px] text-muted-foreground font-mono truncate">{c.endpointOrPort}</div>
                   </button>
                 ))}
               </div>
             </div>
 
-            <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-3 space-y-2">
-              <div className="text-[11px] font-semibold uppercase tracking-wide text-sky-300">
+            <div className="rounded-xl border border-border bg-card/85 p-3 space-y-2">
+              <div className="text-[11px] font-semibold uppercase tracking-wide text-sky-700 dark:text-sky-300">
                 Path B — OTLP / Alloy, Storage &amp; Applications
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -108,12 +108,12 @@ export const ObservabilityOverviewExplorer: React.FC<ObservabilityOverviewExplor
                     onClick={() => onSelect(c.id)}
                     className={`rounded-lg border p-2.5 text-left transition-colors ${
                       selected?.id === c.id
-                        ? 'border-sky-400 bg-sky-500/15 text-slate-100'
-                        : 'border-slate-800 bg-slate-950/60 text-slate-300 hover:bg-slate-800/70'
+                        ? 'border-sky-400 bg-sky-500/15 text-foreground'
+                        : 'border-border bg-surface/80 text-foreground/85 hover:bg-surface-raised/80'
                     }`}
                   >
                     <div className="text-xs font-medium">{c.name}</div>
-                    <div className="text-[11px] text-slate-400 font-mono truncate">{c.endpointOrPort}</div>
+                    <div className="text-[11px] text-muted-foreground font-mono truncate">{c.endpointOrPort}</div>
                   </button>
                 ))}
               </div>
@@ -122,16 +122,16 @@ export const ObservabilityOverviewExplorer: React.FC<ObservabilityOverviewExplor
 
           {/* Detail Inspector */}
           {selected && (
-            <div className="rounded-xl border border-slate-700/80 bg-slate-900/70 p-4 space-y-3 h-fit">
+            <div className="rounded-xl border border-border bg-card/85 p-4 space-y-3 h-fit">
               <div>
-                <span className="inline-block rounded bg-slate-800 px-2 py-0.5 text-[10px] font-mono text-amber-300">
+                <span className="inline-block rounded bg-surface-raised px-2 py-0.5 text-[10px] font-mono text-amber-700 dark:text-amber-300">
                   {selected.evidenceStatus}
                 </span>
-                <h2 className="mt-1.5 text-sm font-semibold text-slate-100">{selected.name}</h2>
-                <p className="text-xs text-slate-400 mt-0.5">{selected.role}</p>
+                <h2 className="mt-1.5 text-sm font-semibold text-foreground">{selected.name}</h2>
+                <p className="text-xs text-muted-foreground mt-0.5">{selected.role}</p>
               </div>
-              <div className="text-xs text-slate-300">{selected.description}</div>
-              <div className="rounded-lg bg-slate-950/70 p-2.5 text-[11px] font-mono text-slate-300">
+              <div className="text-xs text-foreground/85">{selected.description}</div>
+              <div className="rounded-lg bg-surface/80 p-2.5 text-[11px] font-mono text-foreground/85">
                 Endpoint: {selected.endpointOrPort}
               </div>
               {selected.relatedConfigIds.length > 0 && onOpenStage && (
@@ -141,7 +141,7 @@ export const ObservabilityOverviewExplorer: React.FC<ObservabilityOverviewExplor
                       key={cfgId}
                       type="button"
                       onClick={() => onOpenStage('config', 'inventory', cfgId)}
-                      className="rounded bg-slate-800 px-2 py-1 text-xs text-sky-400 hover:bg-slate-700 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
+                      className="rounded bg-surface-raised px-2 py-1 text-xs text-sky-400 hover:bg-surface-raised hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
                     >
                       Config: {cfgId} →
                     </button>

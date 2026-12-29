@@ -48,12 +48,12 @@ function getCardinalityShortLabel(cardinality: ForeignKeyRelationship['cardinali
 
 function getCardinalityBadgeClasses(cardinality: ForeignKeyRelationship['cardinality']): string {
   if (cardinality === 'one-to-one') {
-    return 'border-emerald-400/50 bg-emerald-500/15 text-emerald-200';
+    return 'border-emerald-400/50 bg-emerald-500/15 text-emerald-800 dark:text-emerald-200';
   }
   if (cardinality === 'many-to-many') {
-    return 'border-violet-400/50 bg-violet-500/15 text-violet-200';
+    return 'border-violet-400/50 bg-violet-500/15 text-violet-800 dark:text-violet-200';
   }
-  return 'border-sky-400/50 bg-sky-500/15 text-sky-200';
+  return 'border-sky-400/50 bg-sky-500/15 text-sky-800 dark:text-sky-200';
 }
 
 interface ErTableNodeData extends Record<string, unknown> {
@@ -79,12 +79,12 @@ const ErTableNode: React.FC<NodeProps<Node<ErTableNodeData>>> = ({ data }) => {
 
   return (
     <div
-      className={`w-[290px] rounded-xl border bg-slate-900/95 shadow-lg transition-colors text-left ${
+      className={`w-[290px] rounded-xl border bg-card/85 shadow-lg transition-colors text-left ${
         isSelected
           ? 'border-sky-400 ring-2 ring-sky-400/30'
           : isFkRelated
           ? 'border-amber-400/80 ring-1 ring-amber-400/30'
-          : 'border-slate-700/90 hover:border-slate-500'
+          : 'border-border hover:border-slate-500'
       }`}
     >
       <Handle
@@ -99,22 +99,22 @@ const ErTableNode: React.FC<NodeProps<Node<ErTableNodeData>>> = ({ data }) => {
       />
 
       {/* Entity Header */}
-      <div className="flex items-center justify-between gap-2 rounded-t-xl border-b border-slate-700/80 bg-slate-800/90 px-3 py-2">
-        <span className="truncate font-mono text-xs font-bold text-slate-100">{table.name}</span>
-        <span className="shrink-0 rounded bg-slate-900/90 px-1.5 py-0.5 font-mono text-[10px] text-slate-300 border border-slate-700">
+      <div className="flex items-center justify-between gap-2 rounded-t-xl border-b border-border bg-surface-raised/80 px-3 py-2">
+        <span className="truncate font-mono text-xs font-bold text-foreground">{table.name}</span>
+        <span className="shrink-0 rounded bg-card/85 px-1.5 py-0.5 font-mono text-[10px] text-foreground/85 border border-border">
           {table.columns.length} cols
         </span>
       </div>
 
       {/* Entity Attributes */}
-      <div className="divide-y divide-slate-800/80 px-2.5 py-1.5">
+      <div className="divide-y divide-border/60 px-2.5 py-1.5">
         {visibleCols.map((col) => (
           <div key={col.name} className="flex items-center justify-between gap-2 py-1 text-[10.5px]">
             <div className="flex min-w-0 items-center gap-1.5">
               {col.isPrimaryKey && (
                 <span
                   title="Primary Key"
-                  className="inline-flex items-center gap-0.5 rounded border border-amber-400/50 bg-amber-500/15 px-1 py-0.2 font-mono text-[9px] font-semibold text-amber-200"
+                  className="inline-flex items-center gap-0.5 rounded border border-amber-400/50 bg-amber-500/15 px-1 py-0.2 font-mono text-[9px] font-semibold text-amber-800 dark:text-amber-200"
                 >
                   <KeyRound className="h-2.5 w-2.5" aria-hidden="true" />
                   PK
@@ -123,7 +123,7 @@ const ErTableNode: React.FC<NodeProps<Node<ErTableNodeData>>> = ({ data }) => {
               {col.isForeignKey && (
                 <span
                   title={col.foreignKeyTarget ? `FK → ${col.foreignKeyTarget}` : 'Foreign Key'}
-                  className="inline-flex items-center gap-0.5 rounded border border-cyan-400/50 bg-cyan-500/15 px-1 py-0.2 font-mono text-[9px] font-semibold text-cyan-200"
+                  className="inline-flex items-center gap-0.5 rounded border border-cyan-400/50 bg-cyan-500/15 px-1 py-0.2 font-mono text-[9px] font-semibold text-cyan-800 dark:text-cyan-200"
                 >
                   <Link2 className="h-2.5 w-2.5" aria-hidden="true" />
                   FK
@@ -132,21 +132,21 @@ const ErTableNode: React.FC<NodeProps<Node<ErTableNodeData>>> = ({ data }) => {
               {!col.isPrimaryKey && !col.isForeignKey && col.isUnique && (
                 <span
                   title="Unique Constraint"
-                  className="rounded border border-violet-400/40 bg-violet-500/15 px-1 py-0.2 font-mono text-[9px] font-semibold text-violet-200"
+                  className="rounded border border-violet-400/40 bg-violet-500/15 px-1 py-0.2 font-mono text-[9px] font-semibold text-violet-800 dark:text-violet-200"
                 >
                   UQ
                 </span>
               )}
-              <span className="truncate font-mono text-slate-200">
+              <span className="truncate font-mono text-foreground">
                 {col.name}
-                {col.nullable ? <span className="text-slate-400">?</span> : null}
+                {col.nullable ? <span className="text-muted-foreground">?</span> : null}
               </span>
             </div>
-            <span className="shrink-0 font-mono text-[9.5px] text-slate-400">{col.dataType}</span>
+            <span className="shrink-0 font-mono text-[9.5px] text-muted-foreground">{col.dataType}</span>
           </div>
         ))}
         {hiddenCount > 0 && (
-          <div className="pt-1 text-center font-mono text-[9.5px] text-slate-400">
+          <div className="pt-1 text-center font-mono text-[9.5px] text-muted-foreground">
             + {hiddenCount} more columns (click table to inspect)
           </div>
         )}
@@ -214,8 +214,8 @@ const ErCardinalityEdge: React.FC<EdgeProps<Edge<ErCardinalityEdgeData>>> = ({
             }}
             className={`nodrag nopan flex items-center gap-1.5 rounded-md border px-2 py-0.5 font-mono text-[10px] shadow-md ${
               isSelected
-                ? 'border-amber-400/70 bg-slate-900 text-amber-100'
-                : 'border-slate-700 bg-slate-900/95 text-slate-200'
+                ? 'border-amber-400/70 bg-card text-amber-100'
+                : 'border-border bg-card/85 text-foreground'
             }`}
           >
             <span
@@ -342,7 +342,7 @@ export const EntityRelationshipExplorer: React.FC<EntityRelationshipExplorerProp
     <div
       className={
         isExpanded
-          ? 'fixed inset-0 z-50 flex flex-col gap-3 bg-slate-950/95 backdrop-blur-md p-4 overflow-hidden'
+          ? 'fixed inset-0 z-50 flex flex-col gap-3 bg-surface/80 backdrop-blur-md p-4 overflow-hidden'
           : 'space-y-4'
       }
       role={isExpanded ? 'dialog' : undefined}
@@ -352,13 +352,13 @@ export const EntityRelationshipExplorer: React.FC<EntityRelationshipExplorerProp
       data-er-expanded={isExpanded ? 'true' : 'false'}
     >
       {/* Domain Filter Header */}
-      <div className="rounded-xl border border-slate-700/80 bg-slate-900/85 p-3.5 flex flex-wrap items-center justify-between gap-3 shrink-0">
+      <div className="rounded-xl border border-border bg-card/85 p-3.5 flex flex-wrap items-center justify-between gap-3 shrink-0">
         <div className="flex items-center gap-2">
           <GitFork className="h-4 w-4 text-indigo-400" aria-hidden="true" />
-          <span className="text-sm font-semibold text-slate-100">
+          <span className="text-sm font-semibold text-foreground">
             Domain-Filtered ER Explorer
           </span>
-          <span className="text-xs text-slate-400">
+          <span className="text-xs text-muted-foreground">
             ({domainTables.length} tables, {domainFks.length} intra-domain FKs, {crossDomainFks.length} cross-domain FKs)
           </span>
         </div>
@@ -375,8 +375,8 @@ export const EntityRelationshipExplorer: React.FC<EntityRelationshipExplorerProp
               }}
               className={`rounded-lg px-2.5 py-1 text-xs font-medium transition-colors ${
                 selectedDomain === domain
-                  ? 'bg-indigo-500/20 border border-indigo-400/50 text-indigo-200'
-                  : 'bg-slate-800/70 border border-slate-700 text-slate-300 hover:bg-slate-800'
+                  ? 'bg-indigo-500/20 border border-indigo-400/50 text-indigo-800 dark:text-indigo-200'
+                  : 'bg-surface-raised/80 border border-border text-foreground/85 hover:bg-surface-raised'
               }`}
             >
               {domain}
@@ -385,7 +385,7 @@ export const EntityRelationshipExplorer: React.FC<EntityRelationshipExplorerProp
           <button
             type="button"
             onClick={resetPositions}
-            className="inline-flex items-center gap-1 rounded-lg border border-slate-700 bg-slate-800/70 px-2.5 py-1 text-xs text-slate-200 hover:bg-slate-800"
+            className="inline-flex items-center gap-1 rounded-lg border border-border bg-surface-raised/80 px-2.5 py-1 text-xs text-foreground hover:bg-surface-raised"
           >
             <RotateCcw className="h-3 w-3" aria-hidden="true" />
             Reset Layout
@@ -393,7 +393,7 @@ export const EntityRelationshipExplorer: React.FC<EntityRelationshipExplorerProp
           <button
             type="button"
             onClick={() => setShowTextualGraph((v) => !v)}
-            className="rounded-lg border border-slate-700 bg-slate-800/70 px-2.5 py-1 text-xs text-slate-200 hover:bg-slate-800"
+            className="rounded-lg border border-border bg-surface-raised/80 px-2.5 py-1 text-xs text-foreground hover:bg-surface-raised"
           >
             {showTextualGraph ? 'Hide Textual ER' : 'Textual ER Equivalent'}
           </button>
@@ -401,7 +401,7 @@ export const EntityRelationshipExplorer: React.FC<EntityRelationshipExplorerProp
             type="button"
             onClick={() => setIsExpanded((v) => !v)}
             aria-expanded={isExpanded}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-sky-500/40 bg-sky-500/15 px-2.5 py-1 text-xs font-medium text-sky-200 hover:bg-sky-500/25"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-sky-500/40 bg-sky-500/15 px-2.5 py-1 text-xs font-medium text-sky-800 dark:text-sky-200 hover:bg-sky-500/25"
           >
             {isExpanded ? (
               <>
@@ -421,33 +421,33 @@ export const EntityRelationshipExplorer: React.FC<EntityRelationshipExplorerProp
       {/* Crow's-Foot Notation Legend */}
       <div
         data-testid="er-cardinality-legend"
-        className="rounded-xl border border-slate-800 bg-slate-900/70 px-3.5 py-2 flex flex-wrap items-center gap-x-5 gap-y-1.5 text-[11px] text-slate-300 shrink-0"
+        className="rounded-xl border border-border bg-card/85 px-3.5 py-2 flex flex-wrap items-center gap-x-5 gap-y-1.5 text-[11px] text-foreground/85 shrink-0"
       >
-        <span className="font-mono text-[10px] uppercase tracking-wider text-slate-400 font-semibold">
+        <span className="font-mono text-[10px] uppercase tracking-wider text-muted-foreground font-semibold">
           ER Notation
         </span>
         <span className="inline-flex items-center gap-1.5">
-          <span className="rounded border border-emerald-400/50 bg-emerald-500/15 px-1.5 py-0 font-mono text-[10px] font-bold text-emerald-200">
+          <span className="rounded border border-emerald-400/50 bg-emerald-500/15 px-1.5 py-0 font-mono text-[10px] font-bold text-emerald-800 dark:text-emerald-200">
             1 : 1
           </span>
           One-to-One
         </span>
         <span className="inline-flex items-center gap-1.5">
-          <span className="rounded border border-sky-400/50 bg-sky-500/15 px-1.5 py-0 font-mono text-[10px] font-bold text-sky-200">
+          <span className="rounded border border-sky-400/50 bg-sky-500/15 px-1.5 py-0 font-mono text-[10px] font-bold text-sky-800 dark:text-sky-200">
             N : 1
           </span>
           Many-to-One (Crow&apos;s-Foot ⋔ → Bar |)
         </span>
         <span className="inline-flex items-center gap-1.5">
-          <span className="rounded border border-violet-400/50 bg-violet-500/15 px-1.5 py-0 font-mono text-[10px] font-bold text-violet-200">
+          <span className="rounded border border-violet-400/50 bg-violet-500/15 px-1.5 py-0 font-mono text-[10px] font-bold text-violet-800 dark:text-violet-200">
             M : N
           </span>
           Many-to-Many
         </span>
-        <span className="inline-flex items-center gap-1.5 text-slate-400">
+        <span className="inline-flex items-center gap-1.5 text-muted-foreground">
           <span className="inline-block w-5 border-t-2 border-sky-400" /> DB FK
         </span>
-        <span className="inline-flex items-center gap-1.5 text-slate-400">
+        <span className="inline-flex items-center gap-1.5 text-muted-foreground">
           <span className="inline-block w-5 border-t-2 border-dashed border-sky-400" /> App / Inferred
         </span>
       </div>
@@ -456,8 +456,8 @@ export const EntityRelationshipExplorer: React.FC<EntityRelationshipExplorerProp
       <div
         className={
           isExpanded
-            ? 'flex-1 min-h-0 rounded-xl border border-slate-700/80 bg-slate-950/90 overflow-hidden relative'
-            : 'h-[620px] rounded-xl border border-slate-700/80 bg-slate-950/90 overflow-hidden relative'
+            ? 'flex-1 min-h-0 rounded-xl border border-border bg-surface/80 overflow-hidden relative'
+            : 'h-[620px] rounded-xl border border-border bg-surface/80 overflow-hidden relative'
         }
       >
         <ReactFlow
@@ -547,8 +547,8 @@ export const EntityRelationshipExplorer: React.FC<EntityRelationshipExplorerProp
 
       {/* Textual Equivalent for Accessibility & Non-Canvas Inspection */}
       {showTextualGraph && (
-        <div className="rounded-xl border border-slate-700/80 bg-slate-950/70 p-4 text-xs text-slate-300 space-y-2 max-h-56 overflow-y-auto shrink-0">
-          <div className="font-semibold text-slate-100">
+        <div className="rounded-xl border border-border bg-surface/80 p-4 text-xs text-foreground/85 space-y-2 max-h-56 overflow-y-auto shrink-0">
+          <div className="font-semibold text-foreground">
             Textual ER Relationships — {selectedDomain}
           </div>
           <ul className="space-y-1 font-mono">
@@ -561,10 +561,10 @@ export const EntityRelationshipExplorer: React.FC<EntityRelationshipExplorerProp
           </ul>
           {crossDomainFks.length > 0 && (
             <>
-              <div className="pt-2 font-semibold text-slate-200">
+              <div className="pt-2 font-semibold text-foreground">
                 Cross-Domain Foreign Keys ({crossDomainFks.length})
               </div>
-              <ul className="space-y-1 font-mono text-slate-400">
+              <ul className="space-y-1 font-mono text-muted-foreground">
                 {crossDomainFks.map((fk) => (
                   <li key={fk.id}>
                     [{getCardinalityShortLabel(fk.cardinality)}] {fk.fromTable}.{fk.fromColumn} →{' '}
@@ -579,14 +579,14 @@ export const EntityRelationshipExplorer: React.FC<EntityRelationshipExplorerProp
 
       {/* Selected Node or Edge Inspector */}
       {(selectedTable || selectedFk) && (
-        <div className="rounded-xl border border-slate-700/80 bg-slate-900/85 p-4 space-y-2 shrink-0">
+        <div className="rounded-xl border border-border bg-card/85 p-4 space-y-2 shrink-0">
           {selectedTable && (
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <div className="font-mono text-sm font-semibold text-sky-300">
+                <div className="font-mono text-sm font-semibold text-sky-700 dark:text-sky-300">
                   Table: {selectedTable.name}
                 </div>
-                <p className="text-xs text-slate-300 mt-1">{selectedTable.purpose}</p>
+                <p className="text-xs text-foreground/85 mt-1">{selectedTable.purpose}</p>
               </div>
               <button
                 type="button"
@@ -594,7 +594,7 @@ export const EntityRelationshipExplorer: React.FC<EntityRelationshipExplorerProp
                   setIsExpanded(false);
                   onNavigateSubSection('schema', selectedTable.name);
                 }}
-                className="rounded-lg border border-sky-500/40 bg-sky-500/10 px-3 py-1.5 text-xs text-sky-300 hover:bg-sky-500/20"
+                className="rounded-lg border border-sky-500/40 bg-sky-500/10 px-3 py-1.5 text-xs text-sky-700 dark:text-sky-300 hover:bg-sky-500/20"
               >
                 Inspect {selectedTable.columns.length} Columns in Schema Explorer
               </button>
@@ -602,7 +602,7 @@ export const EntityRelationshipExplorer: React.FC<EntityRelationshipExplorerProp
           )}
           {selectedFk && (
             <div className="space-y-1">
-              <div className="flex flex-wrap items-center gap-2 font-mono text-sm font-semibold text-amber-300">
+              <div className="flex flex-wrap items-center gap-2 font-mono text-sm font-semibold text-amber-700 dark:text-amber-300">
                 <span
                   className={`rounded border px-1.5 py-0.5 text-[10px] font-bold ${getCardinalityBadgeClasses(
                     selectedFk.cardinality
@@ -615,11 +615,11 @@ export const EntityRelationshipExplorer: React.FC<EntityRelationshipExplorerProp
                   {selectedFk.toColumn}
                 </span>
               </div>
-              <div className="text-xs text-slate-300">
+              <div className="text-xs text-foreground/85">
                 Cardinality: <span className="font-mono">{selectedFk.cardinality}</span> • Enforcement:{' '}
-                <span className="font-mono text-emerald-300">{selectedFk.enforcement}</span>
+                <span className="font-mono text-emerald-700 dark:text-emerald-300">{selectedFk.enforcement}</span>
               </div>
-              <div className="text-xs font-mono text-slate-400">{selectedFk.constraintSummary}</div>
+              <div className="text-xs font-mono text-muted-foreground">{selectedFk.constraintSummary}</div>
             </div>
           )}
         </div>

@@ -19,9 +19,9 @@ import { CrossStageLinksBar, type OpenStageFn } from '../decisions-extensions/Cr
 export const METHOD_BADGE_CLASSES: Record<HttpMethod, string> = {
   GET: 'bg-cyan/15 text-cyan border-cyan/35',
   POST: 'bg-emerald/15 text-emerald border-emerald/35',
-  PUT: 'bg-amber-500/15 text-amber-300 border-amber-500/35',
-  PATCH: 'bg-violet-500/15 text-violet-300 border-violet-500/35',
-  DELETE: 'bg-rose-500/15 text-rose-300 border-rose-500/35',
+  PUT: 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/35',
+  PATCH: 'bg-violet-500/15 text-violet-700 dark:text-violet-300 border-violet-500/35',
+  DELETE: 'bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-500/35',
 };
 
 export const MethodBadge: React.FC<{ method: HttpMethod; className?: string }> = ({
@@ -46,7 +46,7 @@ export const VerificationBadge: React.FC<{ status: ApiVerificationStatus }> = ({
   }
   if (status === 'partially-verified') {
     return (
-      <span className="inline-flex items-center gap-1 rounded border border-amber-500/35 bg-amber-500/10 px-1.5 py-0.5 font-mono text-[10px] text-amber-300">
+      <span className="inline-flex items-center gap-1 rounded border border-amber-500/35 bg-amber-500/10 px-1.5 py-0.5 font-mono text-[10px] text-amber-700 dark:text-amber-300">
         <AlertTriangle className="h-3 w-3 shrink-0" aria-hidden="true" />
         <span>Partially Verified</span>
       </span>
@@ -54,7 +54,7 @@ export const VerificationBadge: React.FC<{ status: ApiVerificationStatus }> = ({
   }
   if (status === 'not-verified') {
     return (
-      <span className="inline-flex items-center gap-1 rounded border border-rose-500/35 bg-rose-500/10 px-1.5 py-0.5 font-mono text-[10px] text-rose-300">
+      <span className="inline-flex items-center gap-1 rounded border border-rose-500/35 bg-rose-500/10 px-1.5 py-0.5 font-mono text-[10px] text-rose-700 dark:text-rose-300">
         <HelpCircle className="h-3 w-3 shrink-0" aria-hidden="true" />
         <span>Not Verified</span>
       </span>

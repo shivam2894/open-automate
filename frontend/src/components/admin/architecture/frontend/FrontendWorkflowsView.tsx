@@ -95,7 +95,7 @@ export const FrontendWorkflowsView: React.FC<{
                       : 'border-border/70 bg-[var(--surface-card-muted)] text-muted-foreground hover:text-foreground'
                   }`}
                 >
-                  <span className="font-mono text-[10px] text-cyan-300 block">#{wf.order}</span>
+                  <span className="font-mono text-[10px] text-cyan-700 dark:text-cyan-300 block">#{wf.order}</span>
                   <span>{wf.title}</span>
                 </button>
               );
@@ -108,7 +108,7 @@ export const FrontendWorkflowsView: React.FC<{
       <div className="rounded-xl border border-border/80 bg-card p-5 space-y-4">
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div className="space-y-1">
-            <span className="font-mono text-[11px] text-cyan-300">
+            <span className="font-mono text-[11px] text-cyan-700 dark:text-cyan-300">
               Workflow {activeWorkflow.order} of {FRONTEND_WORKFLOW_PLAYBOOKS.length}
             </span>
             <h4 className="text-base font-semibold text-foreground">{activeWorkflow.title}</h4>
@@ -137,7 +137,7 @@ export const FrontendWorkflowsView: React.FC<{
         {/* Interactive Stepper */}
         <div className="rounded-xl border border-cyan-500/30 bg-[var(--surface-card-muted)] p-4 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="font-mono text-xs font-semibold text-cyan-300">
+            <span className="font-mono text-xs font-semibold text-cyan-700 dark:text-cyan-300">
               Step {clampedStepIdx + 1} of {activeWorkflow.steps.length}: {currentStep?.action}
             </span>
             <div className="flex items-center gap-1.5">
@@ -170,7 +170,7 @@ export const FrontendWorkflowsView: React.FC<{
             {activeWorkflow.steps.map((s, idx) => (
               <li
                 key={s.order}
-                className={idx === clampedStepIdx ? 'text-cyan-200 font-semibold' : undefined}
+                className={idx === clampedStepIdx ? 'text-cyan-800 dark:text-cyan-200 font-semibold' : undefined}
               >
                 {s.order}. {s.action} — {s.detail}
               </li>
@@ -182,14 +182,14 @@ export const FrontendWorkflowsView: React.FC<{
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
           <div className="rounded-lg border border-border/70 bg-[var(--surface-card-muted)] p-3 space-y-1.5">
             <strong className="text-foreground flex items-center gap-1.5">
-              <Terminal className="h-3.5 w-3.5 text-cyan-300" aria-hidden="true" />
+              <Terminal className="h-3.5 w-3.5 text-cyan-700 dark:text-cyan-300" aria-hidden="true" />
               <span>Verified Commands &amp; Tests</span>
             </strong>
             <div className="flex flex-wrap gap-1.5">
               {activeWorkflow.verifiedCommands.map((cmd) => (
                 <code
                   key={cmd}
-                  className="rounded border border-border bg-background/80 px-2 py-0.5 font-mono text-[11px] text-cyan-300"
+                  className="rounded border border-border bg-background/80 px-2 py-0.5 font-mono text-[11px] text-cyan-700 dark:text-cyan-300"
                 >
                   {cmd}
                 </code>
@@ -201,7 +201,7 @@ export const FrontendWorkflowsView: React.FC<{
           </div>
           <div className="rounded-lg border border-border/70 bg-[var(--surface-card-muted)] p-3 space-y-1.5">
             <strong className="text-foreground">Common Mistakes to Avoid</strong>
-            <ul className="list-disc list-inside text-[11px] text-amber-200/90 space-y-0.5">
+            <ul className="list-disc list-inside text-[11px] text-amber-800 dark:text-amber-200/90 space-y-0.5">
               {activeWorkflow.commonMistakes.map((m) => (
                 <li key={m}>{m}</li>
               ))}

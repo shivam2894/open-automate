@@ -19,7 +19,7 @@ export function HeroSection({ className, compact = false }: HeroSectionProps) {
           initial={{ opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.6, ease }}
-          className="mb-3 inline-flex w-fit items-center gap-2 rounded-md border border-primary/25 bg-primary/[0.07] px-2.5 py-1 font-mono text-[10.5px] uppercase tracking-[0.16em] text-primary-soft"
+          className="mb-3 inline-flex w-fit items-center gap-2 rounded-md border border-primary/30 bg-primary/10 px-2.5 py-1 font-mono text-[10.5px] uppercase tracking-[0.16em] text-emerald-800 dark:text-primary-soft"
         >
           <span aria-hidden="true" className="size-1 rounded-full bg-primary" />
           Unified test automation workspace

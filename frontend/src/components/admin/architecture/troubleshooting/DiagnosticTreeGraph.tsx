@@ -65,7 +65,7 @@ const DiagnosticNodeRenderer: React.FC<NodeProps<Node<DiagnosticGraphNodeData>>>
               </span>
             )}
             {data.state === 'visited' && (
-              <span className="font-mono text-[9px] uppercase tracking-wider px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300">
+              <span className="font-mono text-[9px] uppercase tracking-wider px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-700 dark:text-emerald-300">
                 Visited
               </span>
             )}
@@ -291,7 +291,7 @@ export const DiagnosticTreeGraph: React.FC<DiagnosticTreeGraphProps> = ({
                       const edgeId = `${node.id}::${br.id}->${br.nextNodeId}`;
                       return (
                         <li key={br.id}>
-                          <span className={selectedBranchEdgeIds.has(edgeId) ? 'text-emerald-300 font-semibold' : ''}>
+                          <span className={selectedBranchEdgeIds.has(edgeId) ? 'text-emerald-700 dark:text-emerald-300 font-semibold' : ''}>
                             {br.label} → <code>{br.nextNodeId}</code>
                           </span>
                         </li>

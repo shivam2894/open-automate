@@ -57,7 +57,7 @@ export const FrontendArchitectureGraph: React.FC<FrontendArchitectureGraphProps>
           data: {
             label: (
               <div className="space-y-0.5 text-left">
-                <div className="text-[10px] font-mono uppercase tracking-wider text-cyan-300">
+                <div className="text-[10px] font-mono uppercase tracking-wider text-cyan-700 dark:text-cyan-300">
                   {n.role}
                 </div>
                 <div className="text-xs font-semibold text-foreground leading-snug">{n.label}</div>
@@ -142,7 +142,7 @@ export const FrontendArchitectureGraph: React.FC<FrontendArchitectureGraphProps>
               onClick={() => setActiveScenario('All')}
               className={`rounded-lg border px-2 py-1 text-[11px] font-medium cursor-pointer ${
                 activeScenario === 'All'
-                  ? 'border-cyan-400/60 bg-cyan-500/15 text-cyan-200'
+                  ? 'border-cyan-400/60 bg-cyan-500/15 text-cyan-800 dark:text-cyan-200'
                   : 'border-border bg-card text-muted-foreground hover:text-foreground'
               }`}
             >
@@ -155,7 +155,7 @@ export const FrontendArchitectureGraph: React.FC<FrontendArchitectureGraphProps>
                 onClick={() => setActiveScenario(filter)}
                 className={`rounded-lg border px-2 py-1 text-[11px] font-medium cursor-pointer ${
                   activeScenario === filter
-                    ? 'border-cyan-400/60 bg-cyan-500/15 text-cyan-200'
+                    ? 'border-cyan-400/60 bg-cyan-500/15 text-cyan-800 dark:text-cyan-200'
                     : 'border-border bg-card text-muted-foreground hover:text-foreground'
                 }`}
               >
@@ -205,7 +205,7 @@ export const FrontendArchitectureGraph: React.FC<FrontendArchitectureGraphProps>
                     aria-pressed={active}
                     className={`rounded-lg border px-2.5 py-1 text-xs font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 cursor-pointer ${
                       active
-                        ? 'border-cyan-400/60 bg-cyan-500/15 text-cyan-200'
+                        ? 'border-cyan-400/60 bg-cyan-500/15 text-cyan-800 dark:text-cyan-200'
                         : 'border-border bg-[var(--surface-card-muted)] text-muted-foreground hover:text-foreground'
                     }`}
                   >
@@ -219,7 +219,7 @@ export const FrontendArchitectureGraph: React.FC<FrontendArchitectureGraphProps>
               <div className="rounded-lg border border-border/70 bg-[var(--surface-card-muted)] p-3 space-y-2">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="text-xs font-semibold text-foreground">{selectedNode.label}</span>
-                  <span className="rounded-full border border-border px-2 py-0.5 font-mono text-[10px] text-cyan-300">
+                  <span className="rounded-full border border-border px-2 py-0.5 font-mono text-[10px] text-cyan-700 dark:text-cyan-300">
                     {selectedNode.role} · layer: {selectedNode.layer}
                   </span>
                 </div>

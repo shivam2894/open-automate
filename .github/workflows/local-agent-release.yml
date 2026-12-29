@@ -1,0 +1,526 @@
+name: OpenAutomate Local Agent Release Matrix
+
+on:
+  pull_request:
+    paths:
+      - 'local-agent/**'
+      - 'execution-core/**'
+      - 'backend/src/main/java/com/openautomate/controller/LocalAgent*'
+      - 'frontend/src/pages/LocalAgentsPage.tsx'
+      - 'frontend/src/api/localAgents.ts'
+      - '.github/workflows/local-agent-release.yml'
+  push:
+    branches:
+      - main
+      - local_agent
+    tags:
+      - 'local-agent-v*'
+  workflow_dispatch:
+    inputs:
+      verification_mode:
+        description: 'Verification mode (lightweight = Stage 1-3 only; full = 4-platform matrix + Stage 6B)'
+        required: true
+        default: 'lightweight'
+        type: choice
+        options:
+          - lightweight
+          - full
+      release_channel:
+        description: 'Release channel (DEVELOPMENT, RELEASE_CANDIDATE, STABLE)'
+        required: true
+        default: 'DEVELOPMENT'
+        type: choice
+        options:
+          - DEVELOPMENT
+          - RELEASE_CANDIDATE
+          - STABLE
+      publish_release:
+        description: 'Publish GitHub Release in Stage 8 (requires verification_mode=full)'
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+env:
+  JAVA_VERSION: '21'
+
+jobs:
+  source-and-core-validation:
+    name: Stage 1-3 — Source, Java & Frontend Validation
+    runs-on: ubuntu-24.04
+    outputs:
+      agent_version: ${{ steps.meta.outputs.agent_version }}
+      protocol_version: ${{ steps.meta.outputs.protocol_version }}
+      release_channel: ${{ steps.meta.outputs.release_channel }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Stage 1 — Resolve Version & Release Channel
+        id: meta
+        run: |
+          if [[ "${{ github.event_name }}" == "workflow_dispatch" && "${{ inputs.verification_mode }}" == "lightweight" && "${{ inputs.publish_release }}" == "true" ]]; then
+            echo "ERROR: Lightweight verification_mode cannot publish a release." >&2
+            exit 1
+          fi
+          AGENT_VERSION=$(sed -n 's|.*<local-agent.version>\([^<]*\)</local-agent.version>.*|\1|p' pom.xml | head -n 1 | tr -d '[:space:]')
+          PROTOCOL_VERSION=$(sed -n 's|.*<local-agent.protocol-version>\([^<]*\)</local-agent.protocol-version>.*|\1|p' pom.xml | head -n 1 | tr -d '[:space:]')
+          CHANNEL="${{ inputs.release_channel || 'DEVELOPMENT' }}"
+          if [[ "${{ github.ref }}" == refs/tags/local-agent-v* ]]; then
+            TAG_VER="${GITHUB_REF_NAME#local-agent-v}"
+            if [[ "$TAG_VER" == *-rc* ]]; then
+              CHANNEL="RELEASE_CANDIDATE"
+            else
+              CHANNEL="STABLE"
+            fi
+            if [[ "$TAG_VER" != "$AGENT_VERSION"* ]]; then
+              echo "ERROR: Tag version ($TAG_VER) does not match pom.xml local-agent.version ($AGENT_VERSION)" >&2
+              exit 1
+            fi
+          fi
+          echo "agent_version=$AGENT_VERSION" >> "$GITHUB_OUTPUT"
+          echo "protocol_version=$PROTOCOL_VERSION" >> "$GITHUB_OUTPUT"
+          echo "release_channel=$CHANNEL" >> "$GITHUB_OUTPUT"
+
+      - name: Setup JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: ${{ env.JAVA_VERSION }}
+          cache: maven
+
+      - name: Setup Node.js & Desktop GUI Dependencies
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+          cache-dependency-path: local-agent-gui/package-lock.json
+
+      - name: Install & Test Desktop GUI
+        run: |
+          npm --prefix local-agent-gui ci
+          npm --prefix local-agent-gui run typecheck
+          npm --prefix local-agent-gui test
+
+      - name: Install Playwright Linux System Dependencies
+        run: |
+          sudo dpkg --configure -a || true
+          mvn -pl execution-core test-compile exec:java \
+            -Dexec.mainClass=com.microsoft.playwright.CLI \
+            -Dexec.args="install-deps" -B
+
+      - name: Stage 2 — Java Validation (execution-core, local-agent, backend)
+        run: |
+          mvn -pl execution-core,local-agent test -B
+          mvn -pl execution-core -am install -DskipTests -B
+          mvn -pl backend test -Dtest=LocalAgentDownloadControllerTest,ExecutionTargetResolverTest -B
+
+      - name: Setup Node 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Stage 3 — Frontend Validation
+        working-directory: frontend
+        run: |
+          npm ci
+          npm run typecheck:prod
+          npm run build
+          npx vitest run src/test/PersonalAgentPhase5.test.tsx src/test/LocalAgentPhase6Downloads.test.tsx
+
+  native-matrix:
+    name: Stage 4-7 — Native Package & Verification (${{ matrix.target }})
+    needs: source-and-core-validation
+    if: >-
+      startsWith(github.ref, 'refs/tags/local-agent-v') ||
+      (github.event_name == 'workflow_dispatch' && inputs.verification_mode == 'full')
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: macos-x86_64
+            os: macos-15-intel
+            platform: macos
+            arch: x86_64
+          - target: macos-arm64
+            os: macos-15
+            platform: macos
+            arch: arm64
+          - target: windows-x86_64
+            os: windows-latest
+            platform: windows
+            arch: x86_64
+          - target: linux-x86_64
+            os: ubuntu-24.04
+            platform: linux
+            arch: x86_64
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: ${{ env.JAVA_VERSION }}
+          cache: maven
+
+      - name: Setup Node.js & Desktop GUI Dependencies
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+          cache-dependency-path: local-agent-gui/package-lock.json
+
+      - name: Install & Test Desktop GUI
+        run: |
+          npm --prefix local-agent-gui ci
+          npm --prefix local-agent-gui run typecheck
+          npm --prefix local-agent-gui test
+
+      - name: Stage 3B — Setup macOS Signing & Notarization
+        if: matrix.platform == 'macos'
+        env:
+          RELEASE_CHANNEL: ${{ needs.source-and-core-validation.outputs.release_channel }}
+          APPLE_CERT_P12_BASE64: ${{ github.event_name != 'pull_request' && secrets.APPLE_CERT_P12_BASE64 || '' }}
+          APPLE_CERT_PASSWORD: ${{ github.event_name != 'pull_request' && secrets.APPLE_CERT_PASSWORD || '' }}
+          APPLE_SIGNING_IDENTITY: ${{ github.event_name != 'pull_request' && secrets.APPLE_SIGNING_IDENTITY || '' }}
+          APPLE_NOTARY_KEY_ID: ${{ github.event_name != 'pull_request' && secrets.APPLE_NOTARY_KEY_ID || '' }}
+          APPLE_NOTARY_ISSUER_ID: ${{ github.event_name != 'pull_request' && secrets.APPLE_NOTARY_ISSUER_ID || '' }}
+          APPLE_NOTARY_PRIVATE_KEY: ${{ github.event_name != 'pull_request' && secrets.APPLE_NOTARY_PRIVATE_KEY || '' }}
+        run: |
+          if [[ -n "${APPLE_CERT_P12_BASE64}" || -n "${APPLE_SIGNING_IDENTITY}" ]]; then
+            for var in APPLE_CERT_P12_BASE64 APPLE_CERT_PASSWORD APPLE_SIGNING_IDENTITY APPLE_NOTARY_KEY_ID APPLE_NOTARY_ISSUER_ID APPLE_NOTARY_PRIVATE_KEY; do
+              if [[ -z "${!var:-}" ]]; then
+                echo "ERROR: Missing required macOS signing/notarization secret: ${var}" >&2
+                exit 1
+              fi
+            done
+            KEYCHAIN_PATH="${RUNNER_TEMP}/openautomate-signing.keychain-db"
+            KEYCHAIN_PASS="$(openssl rand -hex 24)"
+            P12_PATH="${RUNNER_TEMP}/apple-signing.p12"
+            P8_PATH="${RUNNER_TEMP}/AuthKey.p8"
+
+            printf '%s' "${APPLE_CERT_P12_BASE64}" | base64 --decode > "${P12_PATH}"
+            chmod 600 "${P12_PATH}"
+            printf '%s' "${APPLE_NOTARY_PRIVATE_KEY}" > "${P8_PATH}"
+            chmod 600 "${P8_PATH}"
+
+            security create-keychain -p "${KEYCHAIN_PASS}" "${KEYCHAIN_PATH}"
+            security set-keychain-settings -lut 21600 "${KEYCHAIN_PATH}"
+            security unlock-keychain -p "${KEYCHAIN_PASS}" "${KEYCHAIN_PATH}"
+            security import "${P12_PATH}" -P "${APPLE_CERT_PASSWORD}" -A -t cert -f pkcs12 -k "${KEYCHAIN_PATH}" -T /usr/bin/codesign -T /usr/bin/security
+            security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "${KEYCHAIN_PASS}" "${KEYCHAIN_PATH}"
+
+            EXISTING_KEYCHAINS=()
+            while IFS= read -r kc; do
+              kc="${kc//\"/}"
+              kc="${kc#"${kc%%[![:space:]]*}"}"
+              [[ -n "${kc}" ]] && EXISTING_KEYCHAINS+=("${kc}")
+            done < <(security list-keychains -d user)
+            security list-keychains -d user -s "${KEYCHAIN_PATH}" "${EXISTING_KEYCHAINS[@]}"
+
+            if ! security find-identity -v -p codesigning "${KEYCHAIN_PATH}" | grep -F "${APPLE_SIGNING_IDENTITY}" >/dev/null; then
+              echo "ERROR: Signing identity '${APPLE_SIGNING_IDENTITY}' not found in temporary keychain." >&2
+              exit 1
+            fi
+
+            xcrun notarytool store-credentials "openautomate-notary" \
+              --key "${P8_PATH}" \
+              --key-id "${APPLE_NOTARY_KEY_ID}" \
+              --issuer "${APPLE_NOTARY_ISSUER_ID}" \
+              --keychain "${KEYCHAIN_PATH}"
+
+            echo "APPLE_KEYCHAIN_PATH=${KEYCHAIN_PATH}" >> "$GITHUB_ENV"
+            echo "APPLE_NOTARY_PROFILE=openautomate-notary" >> "$GITHUB_ENV"
+          elif [[ "${RELEASE_CHANNEL}" == "STABLE" || "${RELEASE_CHANNEL}" == "RELEASE_CANDIDATE" ]]; then
+            echo "ERROR: macOS signing secrets are mandatory for RELEASE_CHANNEL=${RELEASE_CHANNEL}." >&2
+            exit 1
+          else
+            echo "INFO: macOS signing secrets not configured; proceeding with unsigned DEVELOPMENT build."
+          fi
+
+      - name: Stage 3B — Setup Windows Authenticode Certificate
+        if: matrix.platform == 'windows'
+        shell: pwsh
+        env:
+          RELEASE_CHANNEL: ${{ needs.source-and-core-validation.outputs.release_channel }}
+          WINDOWS_CERT_PFX_BASE64: ${{ github.event_name != 'pull_request' && secrets.WINDOWS_CERT_PFX_BASE64 || '' }}
+          WINDOWS_CERT_PASSWORD: ${{ github.event_name != 'pull_request' && secrets.WINDOWS_CERT_PASSWORD || '' }}
+          WINDOWS_CERT_THUMBPRINT: ${{ github.event_name != 'pull_request' && secrets.WINDOWS_CERT_THUMBPRINT || '' }}
+        run: |
+          if ($env:WINDOWS_CERT_PFX_BASE64 -or $env:WINDOWS_CERT_THUMBPRINT) {
+            if (-not $env:WINDOWS_CERT_PFX_BASE64 -or -not $env:WINDOWS_CERT_PASSWORD -or -not $env:WINDOWS_CERT_THUMBPRINT) {
+              throw "Missing one or more required Windows signing secrets (WINDOWS_CERT_PFX_BASE64, WINDOWS_CERT_PASSWORD, WINDOWS_CERT_THUMBPRINT)."
+            }
+            $pfxPath = Join-Path $env:RUNNER_TEMP "openautomate-signing.pfx"
+            [IO.File]::WriteAllBytes($pfxPath, [Convert]::FromBase64String($env:WINDOWS_CERT_PFX_BASE64))
+            $secPwd = ConvertTo-SecureString -String $env:WINDOWS_CERT_PASSWORD -AsPlainText -Force
+            $cert = Import-PfxCertificate -FilePath $pfxPath -CertStoreLocation Cert:\CurrentUser\My -Password $secPwd
+            $expected = ($env:WINDOWS_CERT_THUMBPRINT -replace '\s+', '').ToUpperInvariant()
+            if ($cert.Thumbprint.ToUpperInvariant() -ne $expected) {
+              throw "Imported PFX thumbprint ($($cert.Thumbprint)) does not match WINDOWS_CERT_THUMBPRINT ($expected)."
+            }
+            "WINDOWS_SIGN_THUMBPRINT=$expected" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          } elseif ($env:RELEASE_CHANNEL -eq "STABLE" -or $env:RELEASE_CHANNEL -eq "RELEASE_CANDIDATE") {
+            throw "Windows signing secrets are mandatory for RELEASE_CHANNEL=$($env:RELEASE_CHANNEL)."
+          } else {
+            Write-Host "INFO: Windows signing secrets not configured; proceeding with unsigned DEVELOPMENT build."
+          }
+
+      - name: Stage 4 — Build & Package (macOS)
+        if: matrix.platform == 'macos'
+        env:
+          AGENT_VERSION: ${{ needs.source-and-core-validation.outputs.agent_version }}
+          PROTOCOL_VERSION: ${{ needs.source-and-core-validation.outputs.protocol_version }}
+          RELEASE_CHANNEL: ${{ needs.source-and-core-validation.outputs.release_channel }}
+          # Secrets are only injected on non-PR builds in protected environments
+          APPLE_SIGNING_IDENTITY: ${{ github.event_name != 'pull_request' && secrets.APPLE_SIGNING_IDENTITY || '' }}
+        run: |
+          chmod +x local-agent/packaging/common/*.sh local-agent/packaging/macos/*.sh
+          ./local-agent/packaging/macos/package-macos.sh --build
+
+      - name: Stage 4 — Build & Package (Windows)
+        if: matrix.platform == 'windows'
+        shell: pwsh
+        env:
+          AGENT_VERSION: ${{ needs.source-and-core-validation.outputs.agent_version }}
+          PROTOCOL_VERSION: ${{ needs.source-and-core-validation.outputs.protocol_version }}
+          RELEASE_CHANNEL: ${{ needs.source-and-core-validation.outputs.release_channel }}
+          WINDOWS_CERT_THUMBPRINT: ${{ env.WINDOWS_SIGN_THUMBPRINT }}
+        run: |
+          ./local-agent/packaging/windows/package-windows.ps1 -AgentVersion "${env:AGENT_VERSION}" -BuildJar
+          bash ./local-agent/packaging/common/generate-manifest.sh local-agent/dist
+
+      - name: Stage 4 — Build & Package (Linux)
+        if: matrix.platform == 'linux'
+        env:
+          AGENT_VERSION: ${{ needs.source-and-core-validation.outputs.agent_version }}
+          PROTOCOL_VERSION: ${{ needs.source-and-core-validation.outputs.protocol_version }}
+          RELEASE_CHANNEL: ${{ needs.source-and-core-validation.outputs.release_channel }}
+          LINUX_GPG_PRIVATE_KEY: ${{ github.event_name != 'pull_request' && secrets.LINUX_GPG_PRIVATE_KEY || '' }}
+          LINUX_GPG_PASSPHRASE: ${{ github.event_name != 'pull_request' && secrets.LINUX_GPG_PASSPHRASE || '' }}
+          LINUX_GPG_KEY_FINGERPRINT: ${{ github.event_name != 'pull_request' && secrets.LINUX_GPG_KEY_FINGERPRINT || '' }}
+        run: |
+          chmod +x local-agent/packaging/common/*.sh local-agent/packaging/linux/*.sh
+          ./local-agent/packaging/linux/package-linux.sh --build
+
+      - name: Stage 5 — Verify Built App (macOS)
+        if: matrix.platform == 'macos'
+        run: |
+          APP_BIN="local-agent/target/packaging/macos-app/OpenAutomate Local Agent.app/Contents/MacOS/OpenAutomate Local Agent"
+          test -d "local-agent/target/packaging/macos-app/OpenAutomate Local Agent.app/Contents/runtime"
+          "$APP_BIN" version
+          "$APP_BIN" doctor
+          "$APP_BIN" status
+
+      - name: Stage 5 — Verify Built Installer (Windows)
+        if: matrix.platform == 'windows'
+        shell: pwsh
+        run: |
+          $msi = Get-ChildItem -Path local-agent/dist -Filter *.msi | Select-Object -First 1
+          if (-not $msi) { throw "Missing .msi installer in local-agent/dist" }
+          $hash = (Get-FileHash -Path $msi.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+          Write-Host "Verified Windows MSI: $($msi.Name) ($($msi.Length) bytes, sha256=$hash)"
+
+      - name: Stage 5 — Install & Verify Package (Linux)
+        if: matrix.platform == 'linux'
+        run: |
+          DEB_FILE=$(find local-agent/dist -maxdepth 1 -name '*.deb' | head -n 1)
+          test -n "$DEB_FILE"
+          dpkg-deb --info "$DEB_FILE"
+          sudo dpkg --configure -a || true
+          sudo dpkg -i "$DEB_FILE" || (sudo apt-get update && sudo apt-get install -f -y)
+          test -x "/opt/OpenAutomate Local Agent/openautomate-local-agent-gui"
+          test -f "/usr/share/applications/openautomate-local-agent-gui.desktop"
+          DAEMON_BIN="/opt/OpenAutomate Local Agent/resources/daemon/bin/openautomate-local-agent"
+          test -x "$DAEMON_BIN"
+          "$DAEMON_BIN" version
+          "$DAEMON_BIN" doctor
+          "$DAEMON_BIN" status
+          sudo apt-get remove -y openautomate-local-agent-gui || ./local-agent/packaging/linux/uninstall-linux.sh
+
+      - name: Stage 5B — Install Playwright Linux System Dependencies
+        if: matrix.platform == 'linux'
+        run: |
+          sudo dpkg --configure -a || true
+          mvn -pl execution-core test-compile exec:java \
+            -Dexec.mainClass=com.microsoft.playwright.CLI \
+            -Dexec.args="install-deps" -B
+
+      - name: Stage 6 — Browser & Local Agent E2E Verification
+        run: |
+          mvn -pl execution-core -am install -DskipTests -B
+          mvn -pl local-agent test "-Dtest=BrowserProvisioningAndLockTests,AgentInstanceLockProcessTest,LocalAgentUnitTests,LocalIpcServerTest,LocalAgentPlaywrightIntegrationTest" -B
+
+      - name: Stage 7 — Release Gate & Checksum Validation
+        shell: bash
+        env:
+          LINUX_GPG_PUBLIC_KEY: ${{ github.event_name != 'pull_request' && secrets.LINUX_GPG_PUBLIC_KEY || '' }}
+          LINUX_GPG_KEY_FINGERPRINT: ${{ github.event_name != 'pull_request' && secrets.LINUX_GPG_KEY_FINGERPRINT || '' }}
+          WINDOWS_CERT_THUMBPRINT: ${{ env.WINDOWS_SIGN_THUMBPRINT }}
+        run: |
+          ./local-agent/packaging/common/verify-release.sh local-agent/dist
+
+      - name: Cleanup macOS Signing Credentials
+        if: always() && matrix.platform == 'macos'
+        run: |
+          if [[ -n "${APPLE_KEYCHAIN_PATH:-}" && -f "${APPLE_KEYCHAIN_PATH}" ]]; then
+            security delete-keychain "${APPLE_KEYCHAIN_PATH}" || true
+          fi
+          rm -f "${RUNNER_TEMP}/apple-signing.p12" "${RUNNER_TEMP}/AuthKey.p8"
+
+      - name: Cleanup Windows Signing Certificate
+        if: always() && matrix.platform == 'windows'
+        shell: pwsh
+        run: |
+          if ($env:WINDOWS_SIGN_THUMBPRINT) {
+            Remove-Item -Path "Cert:\CurrentUser\My\$($env:WINDOWS_SIGN_THUMBPRINT)" -Force -ErrorAction SilentlyContinue
+          }
+          Remove-Item -Path (Join-Path $env:RUNNER_TEMP "openautomate-signing.pfx") -Force -ErrorAction SilentlyContinue
+
+      - name: Upload Platform Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: local-agent-${{ matrix.target }}
+          path: |
+            local-agent/dist/*.dmg
+            local-agent/dist/*.msi
+            local-agent/dist/*.deb
+            local-agent/dist/*.sha256
+            local-agent/dist/*.asc
+            local-agent/dist/*.signed
+            local-agent/dist/manifest.json
+            local-agent/dist/RELEASE-NOTES.md
+          if-no-files-found: error
+
+  real-backend-e2e-gate:
+    name: Stage 6B — Real Backend + Packaged Local Agent E2E Gate
+    needs: source-and-core-validation
+    if: >-
+      startsWith(github.ref, 'refs/tags/local-agent-v') ||
+      (github.event_name == 'workflow_dispatch' && inputs.verification_mode == 'full')
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: ${{ env.JAVA_VERSION }}
+          cache: maven
+
+      - name: Setup Node.js & Desktop GUI Dependencies
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+          cache-dependency-path: local-agent-gui/package-lock.json
+
+      - name: Install & Test Desktop GUI
+        run: |
+          npm --prefix local-agent-gui ci
+          npm --prefix local-agent-gui run typecheck
+          npm --prefix local-agent-gui test
+
+      - name: Build & Install Linux Package + Provision Chromium
+        run: |
+          sudo dpkg --configure -a || true
+          mvn -pl execution-core test-compile exec:java \
+            -Dexec.mainClass=com.microsoft.playwright.CLI \
+            -Dexec.args="install-deps chromium" -B
+          chmod +x local-agent/packaging/common/*.sh local-agent/packaging/linux/*.sh
+          ./local-agent/packaging/linux/package-linux.sh --build
+          sudo dpkg -i local-agent/dist/*.deb || (sudo apt-get update && sudo apt-get install -f -y)
+          if [ -x "/opt/OpenAutomate Local Agent/resources/daemon/bin/openautomate-local-agent" ]; then
+            "/opt/OpenAutomate Local Agent/resources/daemon/bin/openautomate-local-agent" install-browsers --browsers=chromium
+          else
+            /opt/openautomate-local-agent/bin/openautomate-local-agent install-browsers --browsers=chromium
+          fi
+
+      - name: Execute LocalAgentRealBackendE2EIT (Isolated Testcontainers PostgreSQL & Redis)
+        run: |
+          mvn -pl execution-core -am install -DskipTests -B
+          mvn -pl backend test -Dtest=LocalAgentRealBackendE2EIT -Dlocal-agent.e2e.require-dist=true -B
+
+      - name: Uninstall Linux Package After E2E
+        if: always()
+        run: ./local-agent/packaging/linux/uninstall-linux.sh
+
+  publish-release:
+    name: Stage 8 — Consolidated Manifest & Release Publish
+    permissions:
+      contents: write
+    needs:
+      - source-and-core-validation
+      - native-matrix
+      - real-backend-e2e-gate
+    if: >-
+      startsWith(github.ref, 'refs/tags/local-agent-v') ||
+      (github.event_name == 'workflow_dispatch' && inputs.verification_mode == 'full' && inputs.publish_release == true)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download All Verified Matrix Artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: dist-staging
+          pattern: local-agent-*
+          merge-multiple: true
+
+      - name: Generate & Gate-Check Consolidated Release Manifest (4-Platform Completeness)
+        env:
+          AGENT_VERSION: ${{ needs.source-and-core-validation.outputs.agent_version }}
+          PROTOCOL_VERSION: ${{ needs.source-and-core-validation.outputs.protocol_version }}
+          RELEASE_CHANNEL: ${{ needs.source-and-core-validation.outputs.release_channel }}
+          LINUX_GPG_PUBLIC_KEY: ${{ github.event_name != 'pull_request' && secrets.LINUX_GPG_PUBLIC_KEY || '' }}
+          LINUX_GPG_KEY_FINGERPRINT: ${{ github.event_name != 'pull_request' && secrets.LINUX_GPG_KEY_FINGERPRINT || '' }}
+        run: |
+          chmod +x local-agent/packaging/common/*.sh
+          ./local-agent/packaging/common/generate-manifest.sh dist-staging
+          ./local-agent/packaging/common/verify-release.sh \
+            --require-targets=linux/x86_64,windows/x86_64,macos/x86_64,macos/arm64 \
+            --require-release-notes \
+            dist-staging
+          ./local-agent/packaging/common/sync-dist.sh dist-staging dist-published
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          AGENT_VERSION: ${{ needs.source-and-core-validation.outputs.agent_version }}
+          RELEASE_CHANNEL: ${{ needs.source-and-core-validation.outputs.release_channel }}
+        run: |
+          if [[ "${{ github.ref }}" == refs/tags/local-agent-v* ]]; then
+            RELEASE_TAG="${GITHUB_REF_NAME}"
+          else
+            RELEASE_TAG="local-agent-v${AGENT_VERSION}"
+            if [[ "${RELEASE_CHANNEL}" == "RELEASE_CANDIDATE" ]]; then
+              RELEASE_TAG="${RELEASE_TAG}-rc"
+            elif [[ "${RELEASE_CHANNEL}" == "DEVELOPMENT" ]]; then
+              RELEASE_TAG="${RELEASE_TAG}-dev-${GITHUB_RUN_NUMBER}"
+            fi
+          fi
+          export RELEASE_TAG
+          ./local-agent/packaging/common/publish-github-release.sh dist-published
+
+      - name: Sync Verified Bundle to Backend Distribution Directory (Optional Remote)
+        env:
+          SYNC_HOST: ${{ secrets.LOCAL_AGENT_DIST_SYNC_SSH_HOST || '' }}
+          SYNC_USER: ${{ secrets.LOCAL_AGENT_DIST_SYNC_SSH_USER || '' }}
+          SYNC_KEY: ${{ secrets.LOCAL_AGENT_DIST_SYNC_SSH_KEY || '' }}
+          SYNC_PATH: ${{ secrets.LOCAL_AGENT_DIST_SYNC_PATH || '' }}
+          RUN_ID: ${{ github.run_id }}
+        run: |
+          ./local-agent/packaging/common/sync-remote-dist.sh dist-published
+
+      - name: Upload Consolidated Release Bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: openautomate-local-agent-release-${{ needs.source-and-core-validation.outputs.agent_version }}
+          path: dist-published/*
+          if-no-files-found: error

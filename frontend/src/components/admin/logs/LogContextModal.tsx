@@ -66,19 +66,19 @@ export const LogContextModal: React.FC<LogContextModalProps> = ({
       role="dialog"
       aria-modal="true"
       aria-labelledby="context-explorer-title"
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm animate-fadeIn"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm animate-fadeIn"
     >
-      <div className="w-full max-w-4xl max-h-[85vh] rounded-2xl bg-slate-900 border border-slate-800 shadow-2xl flex flex-col overflow-hidden text-left">
+      <div className="w-full max-w-4xl max-h-[85vh] rounded-2xl bg-card border border-border shadow-2xl flex flex-col overflow-hidden text-left">
         {/* Modal Header */}
-        <div className="p-4 border-b border-slate-800 flex items-center justify-between bg-slate-950/60">
+        <div className="p-4 border-b border-border flex items-center justify-between bg-surface/60">
           <div className="flex items-center gap-2.5">
             <div className="p-2 rounded-xl bg-brand-500/10 text-brand-400 border border-brand-500/20">
               <Compass className="w-4 h-4" />
             </div>
             <div>
-              <h2 id="context-explorer-title" className="text-sm font-bold text-white">Event Context Explorer</h2>
-              <p className="text-xs text-slate-400">
-                Surrounding log events around <span className="text-slate-200 font-semibold">{formatFullDateTime(targetEntry.timestamp)}</span> in source "{targetEntry.source}"
+              <h2 id="context-explorer-title" className="text-sm font-bold text-foreground">Event Context Explorer</h2>
+              <p className="text-xs text-muted-foreground">
+                Surrounding log events around <span className="text-foreground font-semibold">{formatFullDateTime(targetEntry.timestamp)}</span> in source "{targetEntry.source}"
               </p>
             </div>
           </div>
@@ -87,7 +87,7 @@ export const LogContextModal: React.FC<LogContextModalProps> = ({
             type="button"
             onClick={onClose}
             aria-label="Close context modal"
-            className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
+            className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-surface-raised transition-colors"
           >
             <X className="w-4 h-4" />
           </button>
@@ -96,7 +96,7 @@ export const LogContextModal: React.FC<LogContextModalProps> = ({
         {/* Content Table */}
         <div className="flex-1 overflow-y-auto p-4 font-mono text-xs">
           {isLoading ? (
-            <div className="py-20 flex flex-col items-center justify-center text-slate-400 font-sans">
+            <div className="py-20 flex flex-col items-center justify-center text-muted-foreground font-sans">
               <Loader2 className="w-6 h-6 animate-spin text-brand-400 mb-2" />
               <span>Loading surrounding logs...</span>
             </div>
@@ -105,7 +105,7 @@ export const LogContextModal: React.FC<LogContextModalProps> = ({
               {error}
             </div>
           ) : (
-            <div className="divide-y divide-slate-800 border border-slate-800 rounded-xl bg-slate-950 overflow-hidden">
+            <div className="divide-y divide-border border border-border rounded-xl bg-surface overflow-hidden">
               {entries.map((entry) => {
                 const isTarget = entry.id === targetEntry.id;
 
@@ -119,12 +119,12 @@ export const LogContextModal: React.FC<LogContextModalProps> = ({
                     className={`p-3 flex items-start gap-3 cursor-pointer transition-colors ${
                       isTarget
                         ? 'bg-brand-500/15 border-l-4 border-brand-400 font-semibold'
-                        : 'hover:bg-slate-900/80'
+                        : 'hover:bg-card/85'
                     }`}
                   >
                     <div className="w-28 text-[11px] whitespace-nowrap pt-0.5 flex flex-col leading-tight">
-                      <span className="text-slate-500 text-[10px]">{formatLogDate(entry.timestamp)}</span>
-                      <span className="text-slate-200 font-bold">{formatLogTime(entry.timestamp, true)}</span>
+                      <span className="text-muted-foreground text-[10px]">{formatLogDate(entry.timestamp)}</span>
+                      <span className="text-foreground font-bold">{formatLogTime(entry.timestamp, true)}</span>
                     </div>
 
                     <div className="w-16 whitespace-nowrap pt-0.5">
@@ -142,7 +142,7 @@ export const LogContextModal: React.FC<LogContextModalProps> = ({
                     </div>
 
                     <div className="flex-1 min-w-0">
-                      <div className="text-slate-300 font-sans text-xs break-all">
+                      <div className="text-foreground/85 font-sans text-xs break-all">
                         {entry.message}
                       </div>
                       {entry.exception && (
@@ -165,12 +165,12 @@ export const LogContextModal: React.FC<LogContextModalProps> = ({
         </div>
 
         {/* Footer */}
-        <div className="p-3 border-t border-slate-800 bg-slate-950 flex items-center justify-between text-xs text-slate-400">
+        <div className="p-3 border-t border-border bg-surface flex items-center justify-between text-xs text-muted-foreground">
           <span>Click any event to inspect its full details.</span>
           <button
             type="button"
             onClick={onClose}
-            className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 transition-colors"
+            className="px-3 py-1.5 rounded-lg bg-surface-raised hover:bg-surface-raised text-foreground transition-colors"
           >
             Close
           </button>

@@ -126,6 +126,7 @@ pipeline {
 
                         echo "3/3 Recreating openautomate-control-plane container on remote VM..."
                         ssh -i "\$SSH_KEY_FILE" -o StrictHostKeyChecking=no ${params.VM_USER}@${params.VM_HOST} '
+                            mkdir -p ${env.REMOTE_DEPLOY_DIR}/downloads/local-agent && \
                             cd ${env.REMOTE_DEPLOY_DIR} && \
                             docker compose up -d --no-deps --force-recreate openautomate-control-plane
                         '

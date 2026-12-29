@@ -90,7 +90,9 @@ public interface ExecutionWorkerJpaRepository extends JpaRepository<ExecutionWor
                            @Param("workerIncarnationId") String workerIncarnationId);
 
     @Modifying(clearAutomatically = true)
-    @Query("DELETE FROM ExecutionWorkerEntity w WHERE w.status = 'TERMINATED' AND w.terminatedAt < :cutoff")
+    @Query("DELETE FROM ExecutionWorkerEntity w WHERE w.status = 'TERMINATED' AND w.terminatedAt < :cutoff " +
+           "AND NOT EXISTS (SELECT 1 FROM ExecutionWorkerAssignmentEntity a " +
+           "WHERE a.workerId = w.workerId AND a.workerIncarnationId = w.workerIncarnationId)")
     int pruneTerminatedWorkers(@Param("cutoff") Instant cutoff);
 
     @Modifying(clearAutomatically = true)

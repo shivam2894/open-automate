@@ -32,7 +32,7 @@ export const ExecutionStatusBadge: React.FC<{ status: LoadTestExecutionStatus }>
     );
   }
   return (
-    <span className="inline-flex items-center gap-1 rounded border border-amber-500/35 bg-amber-500/10 px-1.5 py-0.5 font-mono text-[10px] text-amber-300">
+    <span className="inline-flex items-center gap-1 rounded border border-amber-500/35 bg-amber-500/10 px-1.5 py-0.5 font-mono text-[10px] text-amber-700 dark:text-amber-300">
       <AlertTriangle className="h-3 w-3 shrink-0" aria-hidden="true" />
       <span>script-exists-not-executed</span>
     </span>
@@ -52,7 +52,7 @@ export const PerformanceVerificationBadge: React.FC<{
   }
   if (status === 'partially-verified') {
     return (
-      <span className="inline-flex items-center gap-1 rounded border border-amber-500/35 bg-amber-500/10 px-1.5 py-0.5 font-mono text-[10px] text-amber-300">
+      <span className="inline-flex items-center gap-1 rounded border border-amber-500/35 bg-amber-500/10 px-1.5 py-0.5 font-mono text-[10px] text-amber-700 dark:text-amber-300">
         <AlertTriangle className="h-3 w-3 shrink-0" aria-hidden="true" />
         <span>partially-verified</span>
       </span>
@@ -67,7 +67,7 @@ export const PerformanceVerificationBadge: React.FC<{
     );
   }
   return (
-    <span className="inline-flex items-center gap-1 rounded border border-rose-500/35 bg-rose-500/10 px-1.5 py-0.5 font-mono text-[10px] text-rose-300">
+    <span className="inline-flex items-center gap-1 rounded border border-rose-500/35 bg-rose-500/10 px-1.5 py-0.5 font-mono text-[10px] text-rose-700 dark:text-rose-300">
       <HelpCircle className="h-3 w-3 shrink-0" aria-hidden="true" />
       <span>not-found-in-current-repository</span>
     </span>
@@ -75,8 +75,8 @@ export const PerformanceVerificationBadge: React.FC<{
 };
 
 export const FINDING_SEVERITY_CLASSES: Record<PerformanceFindingSeverity, string> = {
-  high: 'border-rose-500/40 bg-rose-500/15 text-rose-300',
-  medium: 'border-amber-500/40 bg-amber-500/15 text-amber-300',
+  high: 'border-rose-500/40 bg-rose-500/15 text-rose-700 dark:text-rose-300',
+  medium: 'border-amber-500/40 bg-amber-500/15 text-amber-700 dark:text-amber-300',
   low: 'border-cyan/40 bg-cyan/15 text-cyan',
   informational: 'border-border bg-muted/50 text-muted-foreground',
 };
@@ -242,7 +242,7 @@ export const PerformanceCrossStageLinks: React.FC<{
               key={`s14-${id}`}
               type="button"
               onClick={() => onOpenTesting?.('ci-gates', id)}
-              className="inline-flex items-center gap-1 rounded border border-amber-500/35 bg-amber-500/10 px-2 py-0.5 font-mono text-[11px] text-amber-300 transition-colors hover:bg-amber-500/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/70"
+              className="inline-flex items-center gap-1 rounded border border-amber-500/35 bg-amber-500/10 px-2 py-0.5 font-mono text-[11px] text-amber-700 dark:text-amber-300 transition-colors hover:bg-amber-500/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/70"
             >
               <ShieldCheck className="h-3 w-3" aria-hidden="true" />
               <span>Testing Gate: {id}</span>
@@ -256,13 +256,13 @@ export const PerformanceCrossStageLinks: React.FC<{
 
 export const Stage15UnknownCapacityBanner: React.FC = () => (
   <div className="rounded-xl border border-amber-500/35 bg-amber-500/5 p-3.5 text-xs">
-    <div className="flex items-center gap-2 font-mono text-[11px] font-semibold uppercase tracking-wider text-amber-300">
+    <div className="flex items-center gap-2 font-mono text-[11px] font-semibold uppercase tracking-wider text-amber-700 dark:text-amber-300">
       <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden="true" />
       <span>Benchmark &amp; Capacity Notice — Unmeasured Limits</span>
     </div>
     <p className="mt-1 leading-relaxed text-muted-foreground">
       All <strong>5</strong> scripts in <code className="font-mono text-foreground">load-tests/</code>{' '}
-      have status <code className="font-mono text-amber-300">script-exists-not-executed</code> with{' '}
+      have status <code className="font-mono text-amber-700 dark:text-amber-300">script-exists-not-executed</code> with{' '}
       <strong>0 retained benchmark results</strong>. Configured limits (e.g., 3 worker containers × 2
       slots = 6 default slots) are configuration facts, <strong>not</strong> proven maximum capacity.
     </p>

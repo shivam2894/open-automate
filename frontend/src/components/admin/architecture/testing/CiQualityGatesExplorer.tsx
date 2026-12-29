@@ -17,8 +17,8 @@ interface CiQualityGatesExplorerProps {
 }
 
 const SEVERITY_BADGE: Record<'high' | 'medium' | 'low', string> = {
-  high: 'border-rose-500/40 bg-rose-500/15 text-rose-300',
-  medium: 'border-amber-500/40 bg-amber-500/15 text-amber-300',
+  high: 'border-rose-500/40 bg-rose-500/15 text-rose-700 dark:text-rose-300',
+  medium: 'border-amber-500/40 bg-amber-500/15 text-amber-700 dark:text-amber-300',
   low: 'border-cyan/40 bg-cyan/15 text-cyan',
 };
 
@@ -132,7 +132,7 @@ export const CiQualityGatesExplorer: React.FC<CiQualityGatesExplorerProps> = ({
                   <span
                     className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 ${
                       isMainBranch
-                        ? 'border border-amber-500/35 bg-amber-500/10 text-amber-300'
+                        ? 'border border-amber-500/35 bg-amber-500/10 text-amber-700 dark:text-amber-300'
                         : 'bg-muted/50'
                     }`}
                   >
@@ -192,8 +192,8 @@ export const CiQualityGatesExplorer: React.FC<CiQualityGatesExplorerProps> = ({
       {/* Section B: Stage 14A Quality Gate Gap Findings (F14A-01..F14A-08) */}
       <div className="space-y-3">
         <div className="flex items-center gap-2">
-          <ShieldAlert className="h-4 w-4 text-amber-300" aria-hidden="true" />
-          <h3 className="font-mono text-xs font-semibold uppercase tracking-wider text-amber-300">
+          <ShieldAlert className="h-4 w-4 text-amber-700 dark:text-amber-300" aria-hidden="true" />
+          <h3 className="font-mono text-xs font-semibold uppercase tracking-wider text-amber-700 dark:text-amber-300">
             Audited Quality-Gate Findings (F14A-01 – F14A-08)
           </h3>
         </div>
@@ -243,7 +243,7 @@ export const CiQualityGatesExplorer: React.FC<CiQualityGatesExplorerProps> = ({
             className="space-y-3 rounded-xl border border-amber-500/35 bg-surface/70 p-4 lg:col-span-5"
           >
             <div className="flex items-center justify-between gap-2">
-              <span className="flex items-center gap-1.5 font-mono text-xs font-bold text-amber-300">
+              <span className="flex items-center gap-1.5 font-mono text-xs font-bold text-amber-700 dark:text-amber-300">
                 <AlertTriangle className="h-4 w-4" aria-hidden="true" />
                 <span>{selectedFinding.id}</span>
               </span>

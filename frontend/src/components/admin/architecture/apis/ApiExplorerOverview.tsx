@@ -35,15 +35,15 @@ interface ApiExplorerOverviewProps {
 
 const PROTOCOL_LEGEND = [
   { label: 'REST / HTTPS', detail: 'Frontend authFetch (/api/v1/**)', Icon: Globe, badge: 'border-cyan/35 bg-cyan/10 text-cyan' },
-  { label: 'Worker HTTP', detail: 'Outbound Worker -> CP (/api/v1/grid/**)', Icon: Cpu, badge: 'border-amber-500/35 bg-amber-500/10 text-amber-300' },
+  { label: 'Worker HTTP', detail: 'Outbound Worker -> CP (/api/v1/grid/**)', Icon: Cpu, badge: 'border-amber-500/35 bg-amber-500/10 text-amber-700 dark:text-amber-300' },
   { label: 'WebSocket', detail: '/ws/executions (raw WS + SockJS)', Icon: Radio, badge: 'border-emerald/35 bg-emerald/10 text-emerald' },
   { label: 'STOMP', detail: '/topic/executions/*, /topic/admin/**', Icon: Workflow, badge: 'border-emerald/35 bg-emerald/10 text-emerald' },
-  { label: 'Redis Pub/Sub', detail: 'Redis State 6380 fan-out', Icon: Server, badge: 'border-teal-500/35 bg-teal-500/10 text-teal-300' },
-  { label: 'SSE', detail: 'EventSource /api/v1/admin/logs/stream', Icon: Activity, badge: 'border-sky-500/35 bg-sky-500/10 text-sky-300' },
-  { label: 'HTTP Polling', detail: '800ms degraded fallback (/sync)', Icon: Shield, badge: 'border-slate-500/35 bg-slate-500/10 text-slate-300' },
+  { label: 'Redis Pub/Sub', detail: 'Redis State 6380 fan-out', Icon: Server, badge: 'border-teal-500/35 bg-teal-500/10 text-teal-700 dark:text-teal-300' },
+  { label: 'SSE', detail: 'EventSource /api/v1/admin/logs/stream', Icon: Activity, badge: 'border-sky-500/35 bg-sky-500/10 text-sky-700 dark:text-sky-300' },
+  { label: 'HTTP Polling', detail: '800ms degraded fallback (/sync)', Icon: Shield, badge: 'border-slate-500/35 bg-slate-500/10 text-foreground/85' },
   { label: 'RabbitMQ', detail: 'Control Plane Outbox/Inbox CloudEvents', Icon: Workflow, badge: 'border-pink-500/35 bg-pink-500/10 text-pink-300' },
-  { label: 'DB Dispatch', detail: 'execution_dispatch_queue SKIP LOCKED', Icon: Database, badge: 'border-violet-500/35 bg-violet-500/10 text-violet-300' },
-  { label: 'Observability & Artifacts', detail: 'OTLP/HTTP (:4318) & POSIX FS', Icon: HardDrive, badge: 'border-blue-500/35 bg-blue-500/10 text-blue-300' },
+  { label: 'DB Dispatch', detail: 'execution_dispatch_queue SKIP LOCKED', Icon: Database, badge: 'border-violet-500/35 bg-violet-500/10 text-violet-700 dark:text-violet-300' },
+  { label: 'Observability & Artifacts', detail: 'OTLP/HTTP (:4318) & POSIX FS', Icon: HardDrive, badge: 'border-blue-500/35 bg-blue-500/10 text-blue-700 dark:text-blue-300' },
 ] as const;
 
 export const ApiExplorerOverview: React.FC<ApiExplorerOverviewProps> = ({ onNavigateSub }) => {

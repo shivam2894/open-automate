@@ -52,12 +52,12 @@ interface DeploymentGraphNodeData extends Record<string, unknown> {
 const TIER_BADGE_CLASSES: Record<string, string> = {
   edge: 'border-cyan/60 bg-cyan/10 text-cyan',
   application: 'border-primary/60 bg-primary/10 text-primary',
-  worker: 'border-emerald-400/50 bg-emerald-500/10 text-emerald-300',
-  datastore: 'border-amber-400/50 bg-amber-500/10 text-amber-300',
-  observability: 'border-violet-400/50 bg-violet-500/10 text-violet-300',
-  management: 'border-rose-400/50 bg-rose-500/10 text-rose-300',
-  'internal-net': 'border-emerald-500/40 bg-emerald-500/10 text-emerald-300',
-  'external-net': 'border-amber-500/50 bg-amber-500/10 text-amber-300',
+  worker: 'border-emerald-400/50 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300',
+  datastore: 'border-amber-400/50 bg-amber-500/10 text-amber-700 dark:text-amber-300',
+  observability: 'border-violet-400/50 bg-violet-500/10 text-violet-700 dark:text-violet-300',
+  management: 'border-rose-400/50 bg-rose-500/10 text-rose-700 dark:text-rose-300',
+  'internal-net': 'border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300',
+  'external-net': 'border-amber-500/50 bg-amber-500/10 text-amber-700 dark:text-amber-300',
   volume: 'border-cyan/50 bg-cyan/10 text-cyan',
 };
 

@@ -48,7 +48,7 @@ export const FrontendBootstrapRoutingView: React.FC<{ selectedItemId?: string | 
           <h3 className="text-sm font-semibold text-foreground">
             Reconciled Route &amp; Page Inventory (App.tsx &amp; pages/)
           </h3>
-          <span className="font-mono text-[11px] text-cyan-300">
+          <span className="font-mono text-[11px] text-cyan-700 dark:text-cyan-300">
             25 JSX &lt;Route&gt; = 4 wrappers + 21 leaf (20 concrete + 1 catch-all) · 18 page files
           </span>
         </div>
@@ -69,19 +69,19 @@ export const FrontendBootstrapRoutingView: React.FC<{ selectedItemId?: string | 
             <div className="text-[11px] text-muted-foreground">Wrapper Routes</div>
           </div>
           <div className="rounded-lg border border-border/70 bg-[var(--surface-card-muted)] p-2.5">
-            <div className="font-mono text-base font-bold text-cyan-300">
+            <div className="font-mono text-base font-bold text-cyan-700 dark:text-cyan-300">
               {FRONTEND_ROUTE_RECONCILIATION.concreteNavigablePaths}
             </div>
             <div className="text-[11px] text-muted-foreground">Concrete Paths</div>
           </div>
           <div className="rounded-lg border border-border/70 bg-[var(--surface-card-muted)] p-2.5">
-            <div className="font-mono text-base font-bold text-amber-300">
+            <div className="font-mono text-base font-bold text-amber-700 dark:text-amber-300">
               {FRONTEND_ROUTE_RECONCILIATION.catchAllFallbackRoutes}
             </div>
             <div className="text-[11px] text-muted-foreground">Catch-All (*)</div>
           </div>
           <div className="rounded-lg border border-border/70 bg-[var(--surface-card-muted)] p-2.5">
-            <div className="font-mono text-base font-bold text-emerald-300">
+            <div className="font-mono text-base font-bold text-emerald-700 dark:text-emerald-300">
               {FRONTEND_ROUTE_RECONCILIATION.pageComponentFilesTotal}
             </div>
             <div className="text-[11px] text-muted-foreground">Page Files (2 reused)</div>
@@ -116,12 +116,12 @@ export const FrontendBootstrapRoutingView: React.FC<{ selectedItemId?: string | 
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="text-xs font-semibold text-foreground">
                   {step.order}. {step.title}{' '}
-                  <code className="font-mono text-cyan-300 ml-1">({step.symbol})</code>
+                  <code className="font-mono text-cyan-700 dark:text-cyan-300 ml-1">({step.symbol})</code>
                 </span>
                 <EvidenceBadge status={step.evidenceStatus} />
               </div>
               <p className="text-xs text-muted-foreground">{step.plainLanguageExplanation}</p>
-              <p className="text-[11px] text-amber-200/90">
+              <p className="text-[11px] text-amber-800 dark:text-amber-200/90">
                 <strong>Failure mode:</strong> {step.failureMode}
               </p>
               <SourceRefList refs={step.sourceRefs} />
@@ -145,7 +145,7 @@ export const FrontendBootstrapRoutingView: React.FC<{ selectedItemId?: string | 
                   onClick={() => setRouteFilter(kind)}
                   className={`rounded-lg border px-2.5 py-1 text-[11px] font-medium cursor-pointer ${
                     routeFilter === kind
-                      ? 'border-cyan-400/60 bg-cyan-500/15 text-cyan-200'
+                      ? 'border-cyan-400/60 bg-cyan-500/15 text-cyan-800 dark:text-cyan-200'
                       : 'border-border bg-[var(--surface-card-muted)] text-muted-foreground hover:text-foreground'
                   }`}
                 >
@@ -168,7 +168,7 @@ export const FrontendBootstrapRoutingView: React.FC<{ selectedItemId?: string | 
                 onClick={() => setSelectedRouteId(route.id)}
                 className={`rounded-lg border px-2.5 py-1.5 font-mono text-xs cursor-pointer ${
                   active
-                    ? 'border-cyan-400/60 bg-cyan-500/15 text-cyan-200 font-semibold'
+                    ? 'border-cyan-400/60 bg-cyan-500/15 text-cyan-800 dark:text-cyan-200 font-semibold'
                     : 'border-border/80 bg-[var(--surface-card-muted)] text-muted-foreground hover:text-foreground'
                 }`}
               >
@@ -181,7 +181,7 @@ export const FrontendBootstrapRoutingView: React.FC<{ selectedItemId?: string | 
         <div className="rounded-lg border border-border/80 bg-[var(--surface-card-muted)] p-4 space-y-2.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <span className="font-mono text-sm font-semibold text-cyan-300">{selectedRoute.path}</span>
+              <span className="font-mono text-sm font-semibold text-cyan-700 dark:text-cyan-300">{selectedRoute.path}</span>
               <span className="ml-2 text-xs text-muted-foreground">→ {selectedRoute.targetComponent}</span>
             </div>
             <EvidenceBadge status={selectedRoute.evidenceStatus} />

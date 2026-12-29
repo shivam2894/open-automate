@@ -254,4 +254,16 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
     sortOrder: 17,
     plannedCapabilities: ['5 Interactive Diagrams', '16 Developer Workflows', 'State, Auth & Realtime'],
   },
+  {
+    id: 'local-agent-desktop-architecture',
+    title: 'Local Agent, Desktop GUI & Local IPC',
+    description:
+      'Personal Agent ("My Local PC") architecture: bundled Java 21 Spring Boot daemon, Electron + React 7-screen desktop GUI, zero-TCP Unix socket & Windows Named Pipe IPC, OS credential stores, 10 diagrams, and cross-platform packaging.',
+    category: 'platform',
+    learningLevel: 'explore',
+    status: 'available',
+    icon: 'cpu',
+    sortOrder: 18,
+    plannedCapabilities: ['10 Source-Grounded Diagrams', '3 Execution Targets', 'Local IPC & Packaging Matrix'],
+  },
 ] as const;

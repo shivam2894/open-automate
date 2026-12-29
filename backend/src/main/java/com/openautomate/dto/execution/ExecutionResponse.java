@@ -77,6 +77,12 @@ public class ExecutionResponse {
         resp.setResumedAt(result.getResumedAt() != null ? result.getResumedAt().toString() : null);
         resp.setBrowser(result.getBrowser());
         resp.setDistributed(result.isDistributed());
+        resp.setExecutionTarget(result.getExecutionTarget());
+        resp.setTargetWorkerId(result.getTargetWorkerId());
+        resp.setAgentDisplayName(result.getAgentDisplayName());
+        resp.setAgentOs(result.getAgentOs());
+        resp.setAgentVersion(result.getAgentVersion());
+        resp.setBrowserVersion(result.getBrowserVersion());
         resp.setParentExecutionId(result.getParentExecutionId());
         resp.setDataIterationIndex(result.getDataIterationIndex());
         resp.setTotalIterations(result.getTotalIterations());
@@ -492,5 +498,60 @@ public class ExecutionResponse {
 
     public void setDatasetSha256(String datasetSha256) {
         this.datasetSha256 = datasetSha256;
+    }
+
+    private com.openautomate.model.execution.ExecutionTarget executionTarget;
+    private String targetWorkerId;
+    private String agentDisplayName;
+    private String agentOs;
+    private String agentVersion;
+    private String browserVersion;
+
+    public com.openautomate.model.execution.ExecutionTarget getExecutionTarget() {
+        return executionTarget;
+    }
+
+    public void setExecutionTarget(com.openautomate.model.execution.ExecutionTarget executionTarget) {
+        this.executionTarget = executionTarget;
+    }
+
+    public String getTargetWorkerId() {
+        return targetWorkerId;
+    }
+
+    public void setTargetWorkerId(String targetWorkerId) {
+        this.targetWorkerId = targetWorkerId;
+    }
+
+    public String getAgentDisplayName() {
+        return agentDisplayName;
+    }
+
+    public void setAgentDisplayName(String agentDisplayName) {
+        this.agentDisplayName = agentDisplayName;
+    }
+
+    public String getAgentOs() {
+        return agentOs;
+    }
+
+    public void setAgentOs(String agentOs) {
+        this.agentOs = agentOs;
+    }
+
+    public String getAgentVersion() {
+        return agentVersion;
+    }
+
+    public void setAgentVersion(String agentVersion) {
+        this.agentVersion = agentVersion;
+    }
+
+    public String getBrowserVersion() {
+        return browserVersion;
+    }
+
+    public void setBrowserVersion(String browserVersion) {
+        this.browserVersion = browserVersion;
     }
 }

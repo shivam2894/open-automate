@@ -61,14 +61,14 @@ export const ControlFlowExplorer: React.FC<ControlFlowExplorerProps> = ({
                 <span
                   className={`rounded px-2 py-0.5 text-[10px] font-mono ${
                     cf.capabilityStatus === 'IMPLEMENTED_AND_VERIFIED'
-                      ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/40'
-                      : 'bg-amber-500/15 text-amber-300 border border-amber-500/40'
+                      ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/40'
+                      : 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/40'
                   }`}
                 >
                   {cf.capabilityStatus}
                 </span>
               </div>
-              <div className="font-mono text-[11px] text-sky-300">{cf.nodeTypeOrOrchestrator}</div>
+              <div className="font-mono text-[11px] text-sky-700 dark:text-sky-300">{cf.nodeTypeOrOrchestrator}</div>
               <p className="text-foreground/90">{cf.executionMechanism}</p>
               <div className="text-[11px] text-muted-foreground">
                 Limits: {cf.knownLimitations}
@@ -202,7 +202,7 @@ export const ControlFlowExplorer: React.FC<ControlFlowExplorerProps> = ({
             <div className="font-semibold text-foreground">
               Local Scope Variables (Iteration {loopIdx}):
             </div>
-            <div className="font-mono text-sky-300">
+            <div className="font-mono text-sky-700 dark:text-sky-300">
               item = "{BOUNDED_ITEMS[loopIdx]}" | index = "{loopIdx}"
             </div>
             <div className="text-[11px] text-muted-foreground">

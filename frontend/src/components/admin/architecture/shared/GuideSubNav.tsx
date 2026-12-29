@@ -43,7 +43,7 @@ export const GuideSubNav: React.FC<GuideSubNavProps> = ({
                 aria-current={isActive ? 'page' : undefined}
                 className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 cursor-pointer ${
                   isActive
-                    ? 'border-cyan-400/60 bg-cyan-500/15 text-cyan-200 font-semibold shadow-xs'
+                    ? 'border-cyan-400/60 bg-cyan-500/15 text-cyan-800 dark:text-cyan-200 font-semibold shadow-xs'
                     : 'border-transparent bg-transparent text-muted-foreground hover:border-border/80 hover:bg-muted/40 hover:text-foreground'
                 }`}
               >

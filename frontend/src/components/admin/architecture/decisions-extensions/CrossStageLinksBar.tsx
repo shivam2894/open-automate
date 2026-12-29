@@ -95,7 +95,7 @@ export const CrossStageLinksBar: React.FC<CrossStageLinksBarProps> = ({
         const label = maps.s2.get(id);
         if (!label) {
           return (
-            <span key={`s2-${id}`} className="rounded border border-amber-500/40 px-2 py-0.5 font-mono text-amber-300">
+            <span key={`s2-${id}`} className="rounded border border-amber-500/40 px-2 py-0.5 font-mono text-amber-700 dark:text-amber-300">
               Unavailable Stage 2 ref: {id}
             </span>
           );
@@ -117,7 +117,7 @@ export const CrossStageLinksBar: React.FC<CrossStageLinksBarProps> = ({
         const item = maps.s6.get(id);
         if (!item) {
           return (
-            <span key={`s6-${id}`} className="rounded border border-amber-500/40 px-2 py-0.5 font-mono text-amber-300">
+            <span key={`s6-${id}`} className="rounded border border-amber-500/40 px-2 py-0.5 font-mono text-amber-700 dark:text-amber-300">
               Unavailable Stage 6 ref: {id}
             </span>
           );
@@ -139,7 +139,7 @@ export const CrossStageLinksBar: React.FC<CrossStageLinksBarProps> = ({
         const item = maps.s7.get(id);
         if (!item) {
           return (
-            <span key={`s7-${id}`} className="rounded border border-amber-500/40 px-2 py-0.5 font-mono text-amber-300">
+            <span key={`s7-${id}`} className="rounded border border-amber-500/40 px-2 py-0.5 font-mono text-amber-700 dark:text-amber-300">
               Unavailable Stage 7 ref: {id}
             </span>
           );
@@ -149,7 +149,7 @@ export const CrossStageLinksBar: React.FC<CrossStageLinksBarProps> = ({
             key={`s7-${id}`}
             type="button"
             onClick={() => onOpenStage?.('security', item.sub, id)}
-            className="inline-flex items-center gap-1 rounded-md border border-rose-500/35 bg-rose-500/10 px-2 py-0.5 font-mono text-rose-300 hover:border-rose-400 cursor-pointer"
+            className="inline-flex items-center gap-1 rounded-md border border-rose-500/35 bg-rose-500/10 px-2 py-0.5 font-mono text-rose-700 dark:text-rose-300 hover:border-rose-400 cursor-pointer"
           >
             <Shield className="w-3 h-3" aria-hidden="true" />
             <span>{item.label}</span>
@@ -161,7 +161,7 @@ export const CrossStageLinksBar: React.FC<CrossStageLinksBarProps> = ({
         const label = maps.s8.get(id);
         if (!label) {
           return (
-            <span key={`s8-${id}`} className="rounded border border-amber-500/40 px-2 py-0.5 font-mono text-amber-300">
+            <span key={`s8-${id}`} className="rounded border border-amber-500/40 px-2 py-0.5 font-mono text-amber-700 dark:text-amber-300">
               Unavailable Stage 8 ref: {id}
             </span>
           );
@@ -183,7 +183,7 @@ export const CrossStageLinksBar: React.FC<CrossStageLinksBarProps> = ({
         const item = maps.s9.get(id);
         if (!item) {
           return (
-            <span key={`s9-${id}`} className="rounded border border-amber-500/40 px-2 py-0.5 font-mono text-amber-300">
+            <span key={`s9-${id}`} className="rounded border border-amber-500/40 px-2 py-0.5 font-mono text-amber-700 dark:text-amber-300">
               Unavailable Stage 9 ref: {id}
             </span>
           );
@@ -193,7 +193,7 @@ export const CrossStageLinksBar: React.FC<CrossStageLinksBarProps> = ({
             key={`s9-${id}`}
             type="button"
             onClick={() => onOpenStage?.('observability', item.sub, id)}
-            className="inline-flex items-center gap-1 rounded-md border border-emerald-500/35 bg-emerald-500/10 px-2 py-0.5 font-mono text-emerald-300 hover:border-emerald-400 cursor-pointer"
+            className="inline-flex items-center gap-1 rounded-md border border-emerald-500/35 bg-emerald-500/10 px-2 py-0.5 font-mono text-emerald-700 dark:text-emerald-300 hover:border-emerald-400 cursor-pointer"
           >
             <Activity className="w-3 h-3" aria-hidden="true" />
             <span>{item.label}</span>
@@ -205,7 +205,7 @@ export const CrossStageLinksBar: React.FC<CrossStageLinksBarProps> = ({
         const item = maps.s10.get(id);
         if (!item) {
           return (
-            <span key={`s10-${id}`} className="rounded border border-amber-500/40 px-2 py-0.5 font-mono text-amber-300">
+            <span key={`s10-${id}`} className="rounded border border-amber-500/40 px-2 py-0.5 font-mono text-amber-700 dark:text-amber-300">
               Unavailable Stage 10 ref: {id}
             </span>
           );
@@ -224,7 +224,7 @@ export const CrossStageLinksBar: React.FC<CrossStageLinksBarProps> = ({
       })}
 
       {(links.unavailableRefs ?? []).map((ref) => (
-        <span key={`unavail-${ref}`} className="rounded border border-amber-500/40 px-2 py-0.5 font-mono text-amber-300">
+        <span key={`unavail-${ref}`} className="rounded border border-amber-500/40 px-2 py-0.5 font-mono text-amber-700 dark:text-amber-300">
           Unavailable ref: {ref}
         </span>
       ))}

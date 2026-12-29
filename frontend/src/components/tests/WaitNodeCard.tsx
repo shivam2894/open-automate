@@ -84,10 +84,10 @@ export const WaitNodeCard: React.FC<WaitNodeCardProps> = ({
           ? 'bg-cyan-950/40 border-cyan-400 ring-2 ring-cyan-500/30'
           : errors.length > 0
           ? 'bg-red-950/20 border-red-500/80 shadow-[0_0_15px_rgba(239,68,68,0.15)]'
-          : 'bg-slate-800/80 border-cyan-500/40 hover:border-cyan-400/70'
+          : 'bg-surface-raised/80 border-cyan-500/40 hover:border-cyan-400/70'
       }`}
     >
-      <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-700/60">
+      <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-border">
         <div className="flex items-center gap-2.5 flex-wrap">
           <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-cyan-500/20 text-cyan-300 border border-cyan-500/30">
             <Clock className="w-3 h-3" />
@@ -99,7 +99,7 @@ export const WaitNodeCard: React.FC<WaitNodeCardProps> = ({
             value={node.name || ''}
             onChange={(e) => updateWait({ name: e.target.value })}
             placeholder="Wait step name..."
-            className="px-2.5 py-1 bg-slate-900/60 border border-slate-700/60 rounded-md text-xs text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400 font-medium w-48"
+            className="px-2.5 py-1 bg-card/85 border border-border rounded-md text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-cyan-400 font-medium w-48"
           />
           {errors.length > 0 && (
             <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold bg-red-500/20 text-red-300 border border-red-500/30">
@@ -122,7 +122,7 @@ export const WaitNodeCard: React.FC<WaitNodeCardProps> = ({
                   bKey === '__ROOT__' ? null : bKey
                 );
               }}
-              className="px-2 py-1 bg-slate-900 border border-slate-700 rounded text-[11px] text-slate-300 focus:outline-none focus:border-cyan-400 max-w-[170px]"
+              className="px-2 py-1 bg-card border border-border rounded text-[11px] text-foreground/85 focus:outline-none focus:border-cyan-400 max-w-[170px]"
             >
               {moveOptions.map((opt) => {
                 const val = `${opt.parentCondId ?? '__ROOT__'}::${opt.branchKey ?? '__ROOT__'}`;
@@ -138,7 +138,7 @@ export const WaitNodeCard: React.FC<WaitNodeCardProps> = ({
             type="button"
             onClick={() => onReorderNode(parentCondId, branchKey, siblingIndex, 'up')}
             disabled={siblingIndex === 0}
-            className="p-1 rounded text-slate-400 hover:text-white hover:bg-slate-700/60 disabled:opacity-20"
+            className="p-1 rounded text-muted-foreground hover:text-foreground hover:bg-surface-raised disabled:opacity-20"
             title="Move up"
           >
             <ChevronUp className="w-4 h-4" />
@@ -147,7 +147,7 @@ export const WaitNodeCard: React.FC<WaitNodeCardProps> = ({
             type="button"
             onClick={() => onReorderNode(parentCondId, branchKey, siblingIndex, 'down')}
             disabled={siblingIndex === siblingCount - 1}
-            className="p-1 rounded text-slate-400 hover:text-white hover:bg-slate-700/60 disabled:opacity-20"
+            className="p-1 rounded text-muted-foreground hover:text-foreground hover:bg-surface-raised disabled:opacity-20"
             title="Move down"
           >
             <ChevronDown className="w-4 h-4" />
@@ -155,7 +155,7 @@ export const WaitNodeCard: React.FC<WaitNodeCardProps> = ({
           <button
             type="button"
             onClick={() => onDeleteNode(node.id)}
-            className="p-1 rounded text-slate-400 hover:text-red-400 hover:bg-red-500/10 ml-1"
+            className="p-1 rounded text-muted-foreground hover:text-red-400 hover:bg-red-500/10 ml-1"
             title="Delete wait step"
             aria-label={`Delete wait ${node.name || node.id}`}
           >
@@ -167,7 +167,7 @@ export const WaitNodeCard: React.FC<WaitNodeCardProps> = ({
       <div className="mt-3 space-y-3">
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
-            <label className="block text-[10px] font-semibold uppercase tracking-wider text-slate-400 mb-1">
+            <label className="block text-[10px] font-semibold uppercase tracking-wider text-muted-foreground mb-1">
               Timeout (ms)
             </label>
             <input
@@ -177,11 +177,11 @@ export const WaitNodeCard: React.FC<WaitNodeCardProps> = ({
               onChange={(e) => updateWait({ timeoutMs: Number(e.target.value) })}
               min={1}
               max={300000}
-              className="w-full px-2.5 py-1.5 bg-slate-900 border border-slate-700 rounded-lg text-xs text-white focus:outline-none focus:border-cyan-400"
+              className="w-full px-2.5 py-1.5 bg-card border border-border rounded-lg text-xs text-foreground focus:outline-none focus:border-cyan-400"
             />
           </div>
           <div>
-            <label className="block text-[10px] font-semibold uppercase tracking-wider text-slate-400 mb-1">
+            <label className="block text-[10px] font-semibold uppercase tracking-wider text-muted-foreground mb-1">
               Poll Interval (ms)
             </label>
             <input
@@ -191,7 +191,7 @@ export const WaitNodeCard: React.FC<WaitNodeCardProps> = ({
               onChange={(e) => updateWait({ pollIntervalMs: Number(e.target.value) })}
               min={50}
               max={5000}
-              className="w-full px-2.5 py-1.5 bg-slate-900 border border-slate-700 rounded-lg text-xs text-white focus:outline-none focus:border-cyan-400"
+              className="w-full px-2.5 py-1.5 bg-card border border-border rounded-lg text-xs text-foreground focus:outline-none focus:border-cyan-400"
             />
           </div>
         </div>
@@ -204,7 +204,7 @@ export const WaitNodeCard: React.FC<WaitNodeCardProps> = ({
       </div>
 
       {issues.length > 0 && (
-        <div className="mt-3 pt-2 border-t border-slate-700/60 space-y-1">
+        <div className="mt-3 pt-2 border-t border-border space-y-1">
           {issues.map((issue, idx) => (
             <div
               key={idx}

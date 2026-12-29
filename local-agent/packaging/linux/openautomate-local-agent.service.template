@@ -1,0 +1,15 @@
+[Unit]
+Description=OpenAutomate Personal Local Agent
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+ExecStart=__AGENT_BIN__ start
+Restart=on-failure
+RestartSec=10
+StandardOutput=append:__STATE_DIR__/logs/agent.out.log
+StandardError=append:__STATE_DIR__/logs/agent.err.log
+
+[Install]
+WantedBy=default.target

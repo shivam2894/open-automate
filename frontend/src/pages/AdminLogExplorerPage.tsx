@@ -256,7 +256,7 @@ export const AdminLogExplorerPage: React.FC = () => {
   };
 
   return (
-    <div className="flex-1 flex flex-col min-h-0 bg-slate-900 overflow-hidden select-text text-left">
+    <div className="flex-1 flex flex-col min-h-0 bg-card overflow-hidden select-text text-left">
       {/* Header with View Switcher */}
       <LogExplorerHeader
         selectedSource={selectedSource}
@@ -348,7 +348,7 @@ export const AdminLogExplorerPage: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setError(null)}
-                    className="text-red-400 hover:text-white text-xs underline"
+                    className="text-red-400 hover:text-foreground text-xs underline"
                   >
                     Dismiss
                   </button>

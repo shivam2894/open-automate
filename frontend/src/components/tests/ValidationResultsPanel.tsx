@@ -37,10 +37,10 @@ export const ValidationResultsPanel: React.FC<ValidationResultsPanelProps> = ({
             <AlertCircle className="w-5 h-5 text-red-400 flex-shrink-0" />
           )}
           <div>
-            <h4 className="text-sm font-bold text-white">
+            <h4 className="text-sm font-bold text-foreground">
               {result.valid ? 'Validation Passed' : 'Validation Issues Detected'}
             </h4>
-            <p className="text-xs text-slate-300">
+            <p className="text-xs text-foreground/85">
               {result.valid
                 ? 'All action parameters, step structures, and Object Repository references are valid.'
                 : `${result.errorCount} error${result.errorCount === 1 ? '' : 's'} and ${
@@ -53,7 +53,7 @@ export const ValidationResultsPanel: React.FC<ValidationResultsPanelProps> = ({
         {onClose && (
           <button
             onClick={onClose}
-            className="p-1 rounded-lg text-slate-400 hover:text-white hover:bg-white/10 transition-colors"
+            className="p-1 rounded-lg text-muted-foreground hover:text-foreground hover:bg-white/10 transition-colors"
             title="Dismiss validation report"
           >
             <X className="w-4 h-4" />
@@ -97,20 +97,20 @@ export const ValidationResultsPanel: React.FC<ValidationResultsPanelProps> = ({
                       </span>
                     )}
                     {issue.nodePath && (
-                      <span className="px-1.5 py-0.5 rounded bg-slate-900/70 text-slate-300 border border-white/10">
+                      <span className="px-1.5 py-0.5 rounded bg-card/85 text-foreground/85 border border-white/10">
                         {issue.nodePath}
                       </span>
                     )}
                     {issue.field && (
-                      <span className="text-slate-300 font-semibold">{issue.field}:</span>
+                      <span className="text-foreground/85 font-semibold">{issue.field}:</span>
                     )}
                   </div>
-                  <p className="text-xs text-white/90">{issue.message}</p>
+                  <p className="text-xs text-foreground/90">{issue.message}</p>
                 </div>
 
                 {isNavigable && (
-                  <span className="text-[10px] text-slate-400 flex items-center gap-1 self-center bg-black/30 px-2 py-0.5 rounded">
-                    <Target className="w-3 h-3 text-slate-400" />
+                  <span className="text-[10px] text-muted-foreground flex items-center gap-1 self-center bg-black/30 px-2 py-0.5 rounded">
+                    <Target className="w-3 h-3 text-muted-foreground" />
                     <span>Focus</span>
                   </span>
                 )}

@@ -75,7 +75,7 @@ export const AdrExplorer: React.FC<AdrExplorerProps> = ({
   const renderStatusBadge = (status: AdrCodeReconciliationStatus) => {
     if (status === 'verified-implemented') {
       return (
-        <span className="inline-flex items-center gap-1 rounded border border-emerald-500/40 bg-emerald-500/15 px-2 py-0.5 text-[10px] font-mono text-emerald-300">
+        <span className="inline-flex items-center gap-1 rounded border border-emerald-500/40 bg-emerald-500/15 px-2 py-0.5 text-[10px] font-mono text-emerald-700 dark:text-emerald-300">
           <CheckCircle2 className="w-3 h-3" aria-hidden="true" />
           <span>verified-implemented</span>
         </span>
@@ -83,14 +83,14 @@ export const AdrExplorer: React.FC<AdrExplorerProps> = ({
     }
     if (status === 'superseded-in-code') {
       return (
-        <span className="inline-flex items-center gap-1 rounded border border-rose-500/40 bg-rose-500/15 px-2 py-0.5 text-[10px] font-mono text-rose-300">
+        <span className="inline-flex items-center gap-1 rounded border border-rose-500/40 bg-rose-500/15 px-2 py-0.5 text-[10px] font-mono text-rose-700 dark:text-rose-300">
           <AlertTriangle className="w-3 h-3" aria-hidden="true" />
           <span>superseded-in-code</span>
         </span>
       );
     }
     return (
-      <span className="inline-flex items-center gap-1 rounded border border-amber-500/40 bg-amber-500/15 px-2 py-0.5 text-[10px] font-mono text-amber-300">
+      <span className="inline-flex items-center gap-1 rounded border border-amber-500/40 bg-amber-500/15 px-2 py-0.5 text-[10px] font-mono text-amber-700 dark:text-amber-300">
         <HelpCircle className="w-3 h-3" aria-hidden="true" />
         <span>{status}</span>
       </span>
@@ -105,15 +105,15 @@ export const AdrExplorer: React.FC<AdrExplorerProps> = ({
           <div className="text-lg font-bold font-mono text-foreground mt-0.5">{counts.adrs}</div>
         </div>
         <div className="rounded-xl border border-border/80 bg-card/80 p-3">
-          <div className="text-[10px] font-mono uppercase text-emerald-300">Verified</div>
+          <div className="text-[10px] font-mono uppercase text-emerald-700 dark:text-emerald-300">Verified</div>
           <div className="text-lg font-bold font-mono text-foreground mt-0.5">{counts.verifiedImplementedAdrs}</div>
         </div>
         <div className="rounded-xl border border-border/80 bg-card/80 p-3">
-          <div className="text-[10px] font-mono uppercase text-rose-300">Superseded</div>
+          <div className="text-[10px] font-mono uppercase text-rose-700 dark:text-rose-300">Superseded</div>
           <div className="text-lg font-bold font-mono text-foreground mt-0.5">{counts.supersededAdrs}</div>
         </div>
         <div className="rounded-xl border border-border/80 bg-card/80 p-3">
-          <div className="text-[10px] font-mono uppercase text-amber-300">Partial</div>
+          <div className="text-[10px] font-mono uppercase text-amber-700 dark:text-amber-300">Partial</div>
           <div className="text-lg font-bold font-mono text-foreground mt-0.5">{counts.partiallyImplementedAdrs}</div>
         </div>
         <div className="rounded-xl border border-border/80 bg-card/80 p-3">
@@ -125,7 +125,7 @@ export const AdrExplorer: React.FC<AdrExplorerProps> = ({
           <div className="text-lg font-bold font-mono text-foreground mt-0.5">{counts.unknownRationaleAdrs}</div>
         </div>
         <div className="rounded-xl border border-border/80 bg-card/80 p-3">
-          <div className="text-[10px] font-mono uppercase text-amber-300">Duplicate #s</div>
+          <div className="text-[10px] font-mono uppercase text-amber-700 dark:text-amber-300">Duplicate #s</div>
           <div className="text-lg font-bold font-mono text-foreground mt-0.5">{counts.duplicateAdrNumbers}</div>
         </div>
       </div>
@@ -162,7 +162,7 @@ export const AdrExplorer: React.FC<AdrExplorerProps> = ({
               aria-pressed={duplicatesOnly}
               className={`rounded-lg border px-2.5 py-1 text-[11px] font-mono cursor-pointer ${
                 duplicatesOnly
-                  ? 'border-amber-400 bg-amber-500/15 text-amber-300 font-semibold'
+                  ? 'border-amber-400 bg-amber-500/15 text-amber-700 dark:text-amber-300 font-semibold'
                   : 'border-border/80 bg-surface text-muted-foreground hover:text-foreground'
               }`}
             >
@@ -220,11 +220,11 @@ export const AdrExplorer: React.FC<AdrExplorerProps> = ({
                   </div>
                   <div className="text-xs font-semibold text-foreground mt-1">{adr.title}</div>
                   <div className="flex flex-wrap items-center gap-2 mt-1 text-[10px] font-mono">
-                    <span className={adr.rationaleKnown ? 'text-emerald-300' : 'text-amber-300'}>
+                    <span className={adr.rationaleKnown ? 'text-emerald-700 dark:text-emerald-300' : 'text-amber-700 dark:text-amber-300'}>
                       Rationale: {adr.rationaleKnown ? 'Known' : 'Unknown'}
                     </span>
                     {adr.duplicateNumberWarning && (
-                      <span className="text-amber-300">· Duplicate # Warning</span>
+                      <span className="text-amber-700 dark:text-amber-300">· Duplicate # Warning</span>
                     )}
                   </div>
                 </button>
@@ -250,7 +250,7 @@ export const AdrExplorer: React.FC<AdrExplorerProps> = ({
           {activeAdr.duplicateNumberWarning && (
             <div
               role="note"
-              className="rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2.5 text-xs text-amber-200 flex items-start gap-2"
+              className="rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2.5 text-xs text-amber-800 dark:text-amber-200 flex items-start gap-2"
             >
               <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" aria-hidden="true" />
               <span>{activeAdr.duplicateNumberWarning}</span>
@@ -322,7 +322,7 @@ export const AdrExplorer: React.FC<AdrExplorerProps> = ({
                       key={termId}
                       type="button"
                       onClick={() => onOpenGlossaryTerm(termId)}
-                      className="rounded-md border border-emerald-500/35 bg-emerald-500/10 px-2 py-0.5 font-mono text-emerald-300 hover:border-emerald-400 cursor-pointer"
+                      className="rounded-md border border-emerald-500/35 bg-emerald-500/10 px-2 py-0.5 font-mono text-emerald-700 dark:text-emerald-300 hover:border-emerald-400 cursor-pointer"
                     >
                       {term ? term.term : termId}
                     </button>

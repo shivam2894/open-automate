@@ -109,10 +109,10 @@ export const VariableNodeCard: React.FC<VariableNodeCardProps> = ({
           ? 'bg-teal-950/40 border-teal-400 ring-2 ring-teal-500/30'
           : errors.length > 0
           ? 'bg-red-950/20 border-red-500/80 shadow-[0_0_15px_rgba(239,68,68,0.15)]'
-          : 'bg-slate-800/80 border-teal-500/40 hover:border-teal-400/70'
+          : 'bg-surface-raised/80 border-teal-500/40 hover:border-teal-400/70'
       }`}
     >
-      <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-700/60">
+      <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-border">
         <div className="flex items-center gap-2.5 flex-wrap">
           <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-teal-500/20 text-teal-300 border border-teal-500/30">
             <Variable className="w-3 h-3" />
@@ -124,7 +124,7 @@ export const VariableNodeCard: React.FC<VariableNodeCardProps> = ({
             value={node.name || ''}
             onChange={(e) => updateVar({ name: e.target.value })}
             placeholder="Variable step name..."
-            className="px-2.5 py-1 bg-slate-900/60 border border-slate-700/60 rounded-md text-xs text-white placeholder-slate-500 focus:outline-none focus:border-teal-400 font-medium w-48"
+            className="px-2.5 py-1 bg-card/85 border border-border rounded-md text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-teal-400 font-medium w-48"
           />
           {errors.length > 0 && (
             <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold bg-red-500/20 text-red-300 border border-red-500/30">
@@ -147,7 +147,7 @@ export const VariableNodeCard: React.FC<VariableNodeCardProps> = ({
                   bKey === '__ROOT__' ? null : bKey
                 );
               }}
-              className="px-2 py-1 bg-slate-900 border border-slate-700 rounded text-[11px] text-slate-300 focus:outline-none focus:border-teal-400 max-w-[170px]"
+              className="px-2 py-1 bg-card border border-border rounded text-[11px] text-foreground/85 focus:outline-none focus:border-teal-400 max-w-[170px]"
             >
               {moveOptions.map((opt) => {
                 const val = `${opt.parentCondId ?? '__ROOT__'}::${opt.branchKey ?? '__ROOT__'}`;
@@ -163,7 +163,7 @@ export const VariableNodeCard: React.FC<VariableNodeCardProps> = ({
             type="button"
             onClick={() => onReorderNode(parentCondId, branchKey, siblingIndex, 'up')}
             disabled={siblingIndex === 0}
-            className="p-1 rounded text-slate-400 hover:text-white hover:bg-slate-700/60 disabled:opacity-20"
+            className="p-1 rounded text-muted-foreground hover:text-foreground hover:bg-surface-raised disabled:opacity-20"
             title="Move up"
           >
             <ChevronUp className="w-4 h-4" />
@@ -172,7 +172,7 @@ export const VariableNodeCard: React.FC<VariableNodeCardProps> = ({
             type="button"
             onClick={() => onReorderNode(parentCondId, branchKey, siblingIndex, 'down')}
             disabled={siblingIndex === siblingCount - 1}
-            className="p-1 rounded text-slate-400 hover:text-white hover:bg-slate-700/60 disabled:opacity-20"
+            className="p-1 rounded text-muted-foreground hover:text-foreground hover:bg-surface-raised disabled:opacity-20"
             title="Move down"
           >
             <ChevronDown className="w-4 h-4" />
@@ -180,7 +180,7 @@ export const VariableNodeCard: React.FC<VariableNodeCardProps> = ({
           <button
             type="button"
             onClick={() => onDeleteNode(node.id)}
-            className="p-1 rounded text-slate-400 hover:text-red-400 hover:bg-red-500/10 ml-1"
+            className="p-1 rounded text-muted-foreground hover:text-red-400 hover:bg-red-500/10 ml-1"
             title="Delete variable step"
             aria-label={`Delete variable ${node.name || node.id}`}
           >
@@ -191,7 +191,7 @@ export const VariableNodeCard: React.FC<VariableNodeCardProps> = ({
 
       <div className="mt-3 grid grid-cols-1 md:grid-cols-4 gap-3">
         <div>
-          <label className="block text-[10px] font-semibold uppercase tracking-wider text-slate-400 mb-1">
+          <label className="block text-[10px] font-semibold uppercase tracking-wider text-muted-foreground mb-1">
             Operation
           </label>
           <select
@@ -209,7 +209,7 @@ export const VariableNodeCard: React.FC<VariableNodeCardProps> = ({
                 value: nextDef?.requiresValue ? node.value ?? '' : undefined,
               });
             }}
-            className="w-full px-2.5 py-1.5 bg-slate-900 border border-slate-700 rounded-lg text-xs text-white focus:outline-none focus:border-teal-400"
+            className="w-full px-2.5 py-1.5 bg-card border border-border rounded-lg text-xs text-foreground focus:outline-none focus:border-teal-400"
           >
             {VARIABLE_OPERATIONS.map((o) => (
               <option key={o.value} value={o.value}>
@@ -220,7 +220,7 @@ export const VariableNodeCard: React.FC<VariableNodeCardProps> = ({
         </div>
 
         <div>
-          <label className="block text-[10px] font-semibold uppercase tracking-wider text-slate-400 mb-1">
+          <label className="block text-[10px] font-semibold uppercase tracking-wider text-muted-foreground mb-1">
             Variable Name
           </label>
           <input
@@ -229,13 +229,13 @@ export const VariableNodeCard: React.FC<VariableNodeCardProps> = ({
             value={node.variableName || ''}
             onChange={(e) => updateVar({ variableName: e.target.value })}
             placeholder="e.g. orderStatus"
-            className="w-full px-2.5 py-1.5 bg-slate-900 border border-slate-700 rounded-lg text-xs text-white placeholder-slate-500 focus:outline-none focus:border-teal-400"
+            className="w-full px-2.5 py-1.5 bg-card border border-border rounded-lg text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-teal-400"
           />
         </div>
 
         {opDef.requiresValue && (
           <div>
-            <label className="block text-[10px] font-semibold uppercase tracking-wider text-slate-400 mb-1">
+            <label className="block text-[10px] font-semibold uppercase tracking-wider text-muted-foreground mb-1">
               Value
             </label>
             <input
@@ -244,21 +244,21 @@ export const VariableNodeCard: React.FC<VariableNodeCardProps> = ({
               value={node.value ?? ''}
               onChange={(e) => updateVar({ value: e.target.value })}
               placeholder="Literal or ${data.col}..."
-              className="w-full px-2.5 py-1.5 bg-slate-900 border border-slate-700 rounded-lg text-xs text-white placeholder-slate-500 focus:outline-none focus:border-teal-400"
+              className="w-full px-2.5 py-1.5 bg-card border border-border rounded-lg text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-teal-400"
             />
           </div>
         )}
 
         {opDef.requiresObject && (
           <div>
-            <label className="block text-[10px] font-semibold uppercase tracking-wider text-slate-400 mb-1">
+            <label className="block text-[10px] font-semibold uppercase tracking-wider text-muted-foreground mb-1">
               Target Object
             </label>
             <select
               aria-label="Variable Target Object"
               value={node.objectId || ''}
               onChange={(e) => updateVar({ objectId: e.target.value })}
-              className="w-full px-2.5 py-1.5 bg-slate-900 border border-slate-700 rounded-lg text-xs text-white focus:outline-none focus:border-teal-400"
+              className="w-full px-2.5 py-1.5 bg-card border border-border rounded-lg text-xs text-foreground focus:outline-none focus:border-teal-400"
             >
               <option value="">-- Select Object --</option>
               {availableObjects.map((obj) => (
@@ -272,7 +272,7 @@ export const VariableNodeCard: React.FC<VariableNodeCardProps> = ({
 
         {opDef.requiresAttribute && (
           <div>
-            <label className="block text-[10px] font-semibold uppercase tracking-wider text-slate-400 mb-1">
+            <label className="block text-[10px] font-semibold uppercase tracking-wider text-muted-foreground mb-1">
               Attribute Name
             </label>
             <input
@@ -281,13 +281,13 @@ export const VariableNodeCard: React.FC<VariableNodeCardProps> = ({
               value={node.attributeName || ''}
               onChange={(e) => updateVar({ attributeName: e.target.value })}
               placeholder="e.g. data-status, href"
-              className="w-full px-2.5 py-1.5 bg-slate-900 border border-slate-700 rounded-lg text-xs text-white placeholder-slate-500 focus:outline-none focus:border-teal-400"
+              className="w-full px-2.5 py-1.5 bg-card border border-border rounded-lg text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-teal-400"
             />
           </div>
         )}
 
         <div>
-          <label className="block text-[10px] font-semibold uppercase tracking-wider text-slate-400 mb-1">
+          <label className="block text-[10px] font-semibold uppercase tracking-wider text-muted-foreground mb-1">
             Scope &amp; Sensitivity
           </label>
           <div className="flex items-center gap-2">
@@ -295,20 +295,20 @@ export const VariableNodeCard: React.FC<VariableNodeCardProps> = ({
               aria-label="Variable Scope"
               value={node.scope || 'FLOW'}
               onChange={(e) => updateVar({ scope: e.target.value as VariableNode['scope'] })}
-              className="px-2 py-1.5 bg-slate-900 border border-slate-700 rounded-lg text-xs text-white focus:outline-none focus:border-teal-400"
+              className="px-2 py-1.5 bg-card border border-border rounded-lg text-xs text-foreground focus:outline-none focus:border-teal-400"
             >
               <option value="FLOW">FLOW</option>
               <option value="LOCAL">LOCAL</option>
               <option value="ITERATION">ITERATION</option>
             </select>
 
-            <label className="inline-flex items-center gap-1 text-[11px] text-slate-300 cursor-pointer">
+            <label className="inline-flex items-center gap-1 text-[11px] text-foreground/85 cursor-pointer">
               <input
                 type="checkbox"
                 aria-label="Sensitive Variable"
                 checked={Boolean(node.sensitive)}
                 onChange={(e) => updateVar({ sensitive: e.target.checked })}
-                className="rounded border-slate-600 bg-slate-900 text-teal-500"
+                className="rounded border-border bg-card text-teal-500"
               />
               <Lock className="w-3 h-3 text-amber-400" />
               <span>Mask</span>
@@ -318,7 +318,7 @@ export const VariableNodeCard: React.FC<VariableNodeCardProps> = ({
       </div>
 
       {issues.length > 0 && (
-        <div className="mt-3 pt-2 border-t border-slate-700/60 space-y-1">
+        <div className="mt-3 pt-2 border-t border-border space-y-1">
           {issues.map((issue, idx) => (
             <div
               key={idx}

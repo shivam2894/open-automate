@@ -664,6 +664,32 @@ export interface RenameTraceRequest {
 
 export type BrowserEngine = 'CHROMIUM' | 'FIREFOX' | 'WEBKIT' | 'chromium' | 'firefox' | 'webkit';
 
+export type ExecutionTarget = 'LOCAL_ENGINE' | 'DISTRIBUTED_GRID' | 'PERSONAL_AGENT';
+
+export interface LocalAgentBrowserCapability {
+  browserEngine: string;
+  browserVersion?: string;
+}
+
+export interface LocalAgentSummary {
+  workerId: string;
+  displayName: string;
+  status: string;
+  os?: string;
+  arch?: string;
+  agentVersion?: string;
+  browserCapabilities?: LocalAgentBrowserCapability[];
+  lastHeartbeatAt?: string;
+  pairedAt?: string;
+  serverTime?: string;
+}
+
+export interface PairingTokenResponse {
+  pairingCode: string;
+  expiresAt: string;
+  ttlSeconds: number;
+}
+
 export interface ExecutionResult {
   executionId: string;
   projectId: string;
@@ -671,6 +697,7 @@ export interface ExecutionResult {
   testCaseName: string;
   status: ExecutionStatus;
   browser?: BrowserEngine;
+  headless?: boolean;
   startTime?: string;
   endTime?: string;
   durationMs: number;
@@ -712,10 +739,15 @@ export interface ExecutionResult {
   iterationDataSummary?: string;
   datasetPath?: string;
   datasetSha256?: string;
+  executionTarget?: ExecutionTarget | null;
+  targetWorkerId?: string | null;
+  targetAgentName?: string | null;
+  targetAgentOs?: string | null;
+  distributed?: boolean;
+  failureCategory?: string | null;
   iterationVariables?: Record<string, string>;
   parentExecutionId?: string;
   suiteExecutionId?: string;
-  distributed?: boolean;
 }
 
 export interface ExecutionSummary {
@@ -741,6 +773,9 @@ export interface ExecutionSummary {
   dataIterationIndex?: number;
   totalIterations?: number;
   datasetPath?: string;
+  executionTarget?: ExecutionTarget | null;
+  distributed?: boolean;
+  targetAgentName?: string | null;
 }
 
 export interface ExecutionStepSyncResponse {
@@ -798,6 +833,8 @@ export interface ExecutionRequest {
   traceRecordingMode?: TraceRecordingMode;
   gitRevision?: string;
   distributed?: boolean;
+  executionTarget?: ExecutionTarget;
+  targetWorkerId?: string;
   dataIterationIndex?: number;
   totalIterations?: number;
   iterationDataSummary?: string;
@@ -1140,6 +1177,8 @@ export interface StartSuiteExecutionPayload {
   captureFullPageScreenshots?: boolean;
   traceRecordingMode?: TraceRecordingMode;
   gitRevision?: string;
+  executionTarget?: ExecutionTarget;
+  targetWorkerId?: string;
   recordVideo?: boolean;
   captureConsoleLogs?: boolean;
 }
@@ -1201,6 +1240,8 @@ export interface SuiteExecutionResult {
   dataDriven?: boolean;
   isDataDriven?: boolean;
   gitCommitSha?: string;
+  executionTarget?: ExecutionTarget | null;
+  targetWorkerId?: string | null;
   testCaseGroups?: TestCaseGroupSummary[];
 }
 

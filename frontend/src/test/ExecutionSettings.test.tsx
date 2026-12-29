@@ -43,12 +43,16 @@ describe('ExecutionSettings', () => {
         distributed: false,
         recordVideo: true,
         captureConsoleLogs: true,
+        slowMoMs: 500,
       };
       saveExecutionSettings(custom);
       const loaded = loadExecutionSettings();
       expect(loaded).toEqual({
         ...custom,
         gitRevision: undefined,
+        executionTarget: 'LOCAL_ENGINE',
+        targetWorkerId: undefined,
+        headless: true,
       });
     });
 

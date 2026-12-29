@@ -32,6 +32,7 @@ import type { Stage13ApiSubSectionId } from '../../components/admin/architecture
 import type { Stage14TestingSubSectionId } from '../../components/admin/architecture/testing/TestingExplorerSection';
 import type { Stage15PerformanceSubSectionId } from '../../components/admin/architecture/performance/PerformanceExplorerSection';
 import type { Stage16FrontendSubSectionId } from '../../components/admin/architecture/frontend/FrontendExplorerSection';
+import type { LocalAgentSubSectionId } from '../../data/architecture-guide/local-agent/localAgentArchitectureCatalog';
 
 const featureCatalogLazy = createRetryableLazy(
   () => import('../../components/admin/architecture/FeatureCatalogSection')
@@ -108,6 +109,11 @@ const frontendExplorerSectionLazy = createRetryableLazy(
 );
 const FrontendExplorerSection = frontendExplorerSectionLazy.Component;
 
+const localAgentSectionLazy = createRetryableLazy(
+  () => import('../../components/admin/architecture/local-agent/LocalAgentArchitectureSection')
+);
+const LocalAgentArchitectureSection = localAgentSectionLazy.Component;
+
 type GuideTab =
   | 'home'
   | 'overview'
@@ -127,7 +133,8 @@ type GuideTab =
   | 'apis'
   | 'testing'
   | 'performance'
-  | 'frontend';
+  | 'frontend'
+  | 'local-agent';
 
 const VALID_TABS = new Set<GuideTab>([
   'home',
@@ -149,6 +156,15 @@ const VALID_TABS = new Set<GuideTab>([
   'testing',
   'performance',
   'frontend',
+  'local-agent',
+]);
+const VALID_LOCAL_AGENT_SUBS = new Set<LocalAgentSubSectionId>([
+  'overview',
+  'execution-targets',
+  'ipc-security',
+  'lifecycle-credentials',
+  'packaging-distribution',
+  'diagrams-verification',
 ]);
 const VALID_STAGE13_SUBS = new Set<Stage13ApiSubSectionId>([
   'overview',
@@ -291,6 +307,7 @@ const GUIDE_TABS: ReadonlyArray<{
   { id: 'testing', label: 'Testing & Quality', group: 'Engineering & Scale', Icon: FlaskConical },
   { id: 'performance', label: 'Performance & Scale', group: 'Engineering & Scale', Icon: Gauge },
   { id: 'frontend', label: 'Frontend Architecture', group: 'Engineering & Scale', Icon: Code2 },
+  { id: 'local-agent', label: 'Local Agent & Desktop', group: 'Runtime & Data', Icon: Cpu },
 ];
 
 const GUIDE_NAV_GROUPS = ['Foundations', 'Runtime & Data', 'Security & Ops', 'Engineering & Scale'] as const;
@@ -747,6 +764,8 @@ export const ArchitectureGuidePage: React.FC = () => {
       navigateToPerformance('overview');
     } else if (sectionId === 'frontend-architecture-explorer') {
       navigateToFrontend('overview');
+    } else if (sectionId === 'local-agent-desktop-architecture') {
+      navigateToTab('local-agent');
     }
   };
 
@@ -1313,6 +1332,35 @@ export const ArchitectureGuidePage: React.FC = () => {
                     else next.delete('sub');
                     if (itemId) next.set('item', itemId);
                     else next.delete('item');
+                    setSearchParams(next);
+                  }}
+                />
+              </Suspense>
+            </ChunkErrorBoundary>
+          )}
+
+          {activeTab === 'local-agent' && (
+            <ChunkErrorBoundary
+              sectionLabel="Local Agent, Desktop GUI & Local IPC"
+              onRetry={localAgentSectionLazy.reset}
+            >
+              <Suspense
+                fallback={
+                  <div className="rounded-xl border border-border/70 bg-surface/60 p-8 text-center text-xs font-mono text-muted-foreground">
+                    Loading Local Agent &amp; Desktop Architecture...
+                  </div>
+                }
+              >
+                <LocalAgentArchitectureSection
+                  activeSubSection={
+                    rawSub && VALID_LOCAL_AGENT_SUBS.has(rawSub as LocalAgentSubSectionId)
+                      ? (rawSub as LocalAgentSubSectionId)
+                      : 'overview'
+                  }
+                  onSelectSubSection={(sub) => {
+                    const next = new URLSearchParams(searchParams);
+                    next.set('tab', 'local-agent');
+                    next.set('sub', sub);
                     setSearchParams(next);
                   }}
                 />

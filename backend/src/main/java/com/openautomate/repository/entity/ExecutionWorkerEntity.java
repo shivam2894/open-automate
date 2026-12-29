@@ -94,6 +94,12 @@ public class ExecutionWorkerEntity {
     @Column(name = "terminated_at")
     private Instant terminatedAt;
 
+    @Column(name = "owner_user_id")
+    private java.util.UUID ownerUserId;
+
+    @Column(name = "worker_scope", length = 32, nullable = false)
+    private String workerScope = "SHARED_GRID";
+
     @JdbcTypeCode(SqlTypes.JSON)
     @Column(name = "metadata", columnDefinition = "jsonb")
     private String metadata;
@@ -116,6 +122,22 @@ public class ExecutionWorkerEntity {
 
     public void setWorkerId(String workerId) {
         this.workerId = workerId;
+    }
+
+    public java.util.UUID getOwnerUserId() {
+        return ownerUserId;
+    }
+
+    public void setOwnerUserId(java.util.UUID ownerUserId) {
+        this.ownerUserId = ownerUserId;
+    }
+
+    public String getWorkerScope() {
+        return workerScope;
+    }
+
+    public void setWorkerScope(String workerScope) {
+        this.workerScope = workerScope != null ? workerScope : "SHARED_GRID";
     }
 
     public String getWorkerIncarnationId() {

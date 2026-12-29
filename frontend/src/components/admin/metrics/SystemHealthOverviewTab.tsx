@@ -196,11 +196,11 @@ export const SystemHealthOverviewTab: React.FC<SystemHealthOverviewTabProps> = (
       {/* Subsystem Health Matrix Grid */}
       <div>
         <div className="flex items-center justify-between mb-3.5">
-          <h4 className="text-xs font-semibold text-slate-300 uppercase tracking-wider flex items-center gap-1.5">
-            <Sparkles className="w-3.5 h-3.5 text-purple-400" />
+          <h4 className="text-xs font-semibold text-foreground/85 uppercase tracking-wider flex items-center gap-1.5">
+            <Sparkles className="w-3.5 h-3.5 text-purple-600 dark:text-purple-400" />
             Subsystem Health Status Matrix
           </h4>
-          <span className="text-xs text-slate-400 font-mono">
+          <span className="text-xs text-muted-foreground font-mono">
             {telemetry.subsystems?.length || 0} Subsystems Monitored via Spring Actuator Probes
           </span>
         </div>
@@ -215,25 +215,25 @@ export const SystemHealthOverviewTab: React.FC<SystemHealthOverviewTabProps> = (
             const isUp = sub.status === 'UP';
             const isDegraded = sub.status === 'DEGRADED';
             const statusBadgeClass = isUp
-              ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30'
+              ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/30'
               : isDegraded
-              ? 'bg-amber-500/10 text-amber-400 border-amber-500/30'
-              : 'bg-rose-500/10 text-rose-400 border-rose-500/30';
+              ? 'bg-amber-500/10 text-amber-700 dark:text-amber-400 border-amber-500/30'
+              : 'bg-rose-500/10 text-rose-700 dark:text-rose-400 border-rose-500/30';
 
             return (
               <motion.div
                 key={idx}
                 variants={itemVariants}
-                className="group relative bg-slate-900/60 backdrop-blur-md border border-slate-800/80 hover:border-purple-500/30 hover:shadow-lg hover:shadow-purple-500/5 rounded-2xl p-4 space-y-3 transition-all duration-300"
+                className="group relative bg-card/85 backdrop-blur-md border border-border hover:border-purple-500/30 hover:shadow-lg hover:shadow-purple-500/5 rounded-2xl p-4 space-y-3 transition-all duration-300"
               >
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2.5">
-                    <div className="p-2 rounded-xl bg-slate-950 border border-slate-800 group-hover:scale-105 transition-transform duration-300">
+                    <div className="p-2 rounded-xl bg-surface border border-border group-hover:scale-105 transition-transform duration-300">
                       {getSubsystemIcon(sub.name)}
                     </div>
                     <div>
-                      <h5 className="text-xs font-semibold text-slate-200">{sub.name}</h5>
-                      <span className="text-[10px] text-slate-500 font-mono">Spring Health Probe</span>
+                      <h5 className="text-xs font-semibold text-foreground">{sub.name}</h5>
+                      <span className="text-[10px] text-muted-foreground font-mono">Spring Health Probe</span>
                     </div>
                   </div>
 
@@ -251,23 +251,23 @@ export const SystemHealthOverviewTab: React.FC<SystemHealthOverviewTabProps> = (
                   </span>
                 </div>
 
-                <p className="text-xs text-slate-400 line-clamp-2 min-h-[32px] leading-relaxed">
+                <p className="text-xs text-muted-foreground line-clamp-2 min-h-[32px] leading-relaxed">
                   {sub.description}
                 </p>
 
                 {/* Subsystem Details & Micro Latency */}
-                <div className="pt-2 border-t border-slate-800/60 flex items-center justify-between text-[11px] font-mono">
+                <div className="pt-2 border-t border-border/60 flex items-center justify-between text-[11px] font-mono">
                   {sub.latencyMs !== null && sub.latencyMs !== undefined ? (
-                    <div className="flex items-center gap-1.5 text-sky-400">
+                    <div className="flex items-center gap-1.5 text-sky-600 dark:text-sky-400">
                       <Wifi className="w-3 h-3" />
                       <span>{sub.latencyMs} ms latency</span>
                     </div>
                   ) : (
-                    <span className="text-slate-500">Autonomous</span>
+                    <span className="text-muted-foreground">Autonomous</span>
                   )}
 
                   {sub.details && Object.keys(sub.details).length > 0 && (
-                    <div className="text-slate-400 truncate max-w-[170px]" title={JSON.stringify(sub.details)}>
+                    <div className="text-muted-foreground truncate max-w-[170px]" title={JSON.stringify(sub.details)}>
                       {Object.entries(sub.details)
                         .slice(0, 2)
                         .map(([k, v]) => `${k}: ${v}`)
