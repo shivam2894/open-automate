@@ -816,6 +816,7 @@ export interface DatasetPreviewResponse {
 export interface ExecutionRequest {
   headless?: boolean;
   timeoutMs?: number;
+  executionTimeoutMs?: number;
   slowMoMs?: number;
   browser?: BrowserEngine;
   browserEngine?: BrowserEngine;
@@ -1149,6 +1150,7 @@ export interface StartSuiteExecutionPayload {
   headless?: boolean;
   slowMoMs?: number;
   timeoutMs?: number;
+  executionTimeoutMs?: number;
   browserMode?: SuiteBrowserMode;
   browser?: BrowserEngine;
   browserEngine?: BrowserEngine;

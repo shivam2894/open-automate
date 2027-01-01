@@ -15,6 +15,7 @@ export interface ExecutionSettings {
   recordVideo?: boolean;
   captureConsoleLogs?: boolean;
   slowMoMs?: number;
+  executionTimeoutMs?: number;
 }
 
 export const DEFAULT_EXECUTION_SETTINGS: ExecutionSettings = {
@@ -32,6 +33,7 @@ export const DEFAULT_EXECUTION_SETTINGS: ExecutionSettings = {
   recordVideo: false,
   captureConsoleLogs: false,
   slowMoMs: 0,
+  executionTimeoutMs: undefined,
 };
 
 export function resolveEffectiveExecutionTarget(settings: ExecutionSettings): ExecutionTarget {
@@ -125,6 +127,10 @@ export function loadExecutionSettings(): ExecutionSettings {
         typeof parsed.slowMoMs === 'number' && Number.isFinite(parsed.slowMoMs)
           ? Math.max(0, Math.min(5000, Math.round(parsed.slowMoMs)))
           : DEFAULT_EXECUTION_SETTINGS.slowMoMs,
+      executionTimeoutMs:
+        typeof parsed.executionTimeoutMs === 'number' && Number.isFinite(parsed.executionTimeoutMs) && parsed.executionTimeoutMs > 0
+          ? Math.max(1000, Math.min(7200000, Math.round(parsed.executionTimeoutMs)))
+          : undefined,
     };
   } catch {
     return { ...DEFAULT_EXECUTION_SETTINGS };
@@ -174,6 +180,10 @@ export function saveExecutionSettings(settings: ExecutionSettings): void {
         typeof settings.slowMoMs === 'number' && Number.isFinite(settings.slowMoMs)
           ? Math.max(0, Math.min(5000, Math.round(settings.slowMoMs)))
           : 0,
+      executionTimeoutMs:
+        typeof settings.executionTimeoutMs === 'number' && Number.isFinite(settings.executionTimeoutMs) && settings.executionTimeoutMs > 0
+          ? Math.max(1000, Math.min(7200000, Math.round(settings.executionTimeoutMs)))
+          : undefined,
     };
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(safePayload));
   } catch (err) {
@@ -220,6 +230,10 @@ export function toExecutionRequestPayload(
       typeof settings.slowMoMs === 'number' && Number.isFinite(settings.slowMoMs)
         ? Math.max(0, Math.min(5000, Math.round(settings.slowMoMs)))
         : 0,
+    executionTimeoutMs:
+      typeof settings.executionTimeoutMs === 'number' && Number.isFinite(settings.executionTimeoutMs) && settings.executionTimeoutMs > 0
+        ? Math.max(1000, Math.min(7200000, Math.round(settings.executionTimeoutMs)))
+        : undefined,
     ...overrides,
   };
 }
@@ -262,6 +276,10 @@ export function toSuiteExecutionPayload(
       typeof settings.slowMoMs === 'number' && Number.isFinite(settings.slowMoMs)
         ? Math.max(0, Math.min(5000, Math.round(settings.slowMoMs)))
         : 0,
+    executionTimeoutMs:
+      typeof settings.executionTimeoutMs === 'number' && Number.isFinite(settings.executionTimeoutMs) && settings.executionTimeoutMs > 0
+        ? Math.max(1000, Math.min(7200000, Math.round(settings.executionTimeoutMs)))
+        : undefined,
     ...overrides,
   };
 }

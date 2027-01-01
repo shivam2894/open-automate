@@ -9,6 +9,7 @@ public class StartSuiteExecutionRequest {
     private Boolean headless = true;
     private Integer slowMoMs = 0;
     private Integer timeoutMs = 30000;
+    private Integer executionTimeoutMs;
     private SuiteBrowserMode browserMode;
     private Integer parallelWorkers;
 
@@ -101,6 +102,14 @@ public class StartSuiteExecutionRequest {
 
     public void setTimeoutMs(Integer timeoutMs) {
         this.timeoutMs = timeoutMs != null ? timeoutMs : 30000;
+    }
+
+    public Integer getExecutionTimeoutMs() {
+        return executionTimeoutMs != null && executionTimeoutMs > 0 ? executionTimeoutMs : null;
+    }
+
+    public void setExecutionTimeoutMs(Integer executionTimeoutMs) {
+        this.executionTimeoutMs = executionTimeoutMs;
     }
 
     public SuiteBrowserMode getBrowserMode() {

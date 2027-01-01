@@ -554,9 +554,13 @@ public class RemoteExecutionRunner {
             try (BrowserSessionContext sessionContext = new BrowserSessionContext(browserContext, page,
                     assignmentDownloadsDir, executionId, recordVideo)) {
                 activeSessionContextRef.set(sessionContext);
-                long overallTestCaseTimeoutMs = Math.min(
-                        Math.max((long) timeoutMs * Math.max(flowNodes.size(), 10), 300_000L),
-                        3_600_000L);
+                long overallTestCaseTimeoutMs = com.openautomate.service.execution.flow.ExecutionTimeoutCalculator
+                        .computeOverallTestCaseTimeoutMs(
+                                pkg.getExecutionConfiguration() != null
+                                        ? pkg.getExecutionConfiguration().getExecutionTimeoutMs()
+                                        : null,
+                                timeoutMs,
+                                flowNodes);
                 long testCaseDeadlineNano = System.nanoTime() + (overallTestCaseTimeoutMs * 1_000_000L);
                 sessionContext.setTestCaseDeadlineNano(testCaseDeadlineNano);
                 sessionContext.setPauseCheckpointHandler((stepIndex, instruction, outputVariable, pauseTimeoutSecs) -> {

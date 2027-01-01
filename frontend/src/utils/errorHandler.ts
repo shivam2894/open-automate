@@ -97,6 +97,7 @@ function selectUserMessage(
   fallbackMessage: string,
   status?: number,
   name?: string,
+  context?: string,
 ): string {
   const lower = rawMessage.toLowerCase();
 
@@ -119,6 +120,17 @@ function selectUserMessage(
 
   // HTTP status-specific handling
   if (status === 401) {
+    if (context === 'LoginPage.login') {
+      if (
+        rawMessage &&
+        !isRawTechnicalMessage(rawMessage) &&
+        lower !== 'unauthorized' &&
+        lower !== 'authentication failed'
+      ) {
+        return rawMessage;
+      }
+      return 'Incorrect email or password. Please try again.';
+    }
     return 'Your session has expired. Please sign in again.';
   }
   if (status === 403) {
@@ -161,7 +173,7 @@ export function getUserFriendlyError(
   context?: string,
 ): string {
   const { rawMessage, status, errorCode, name } = extractRawDetails(error);
-  const userMessage = selectUserMessage(rawMessage, fallbackMessage, status, name);
+  const userMessage = selectUserMessage(rawMessage, fallbackMessage, status, name, context);
 
   console.error(`[UI Error] ${userMessage}`, {
     userMessage,

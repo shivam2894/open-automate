@@ -1103,6 +1103,7 @@ public class SuiteExecutionService {
                 initReq.setHeadless(request.getHeadless());
                 initReq.setSlowMoMs(request.getSlowMoMs());
                 initReq.setTimeoutMs(request.getTimeoutMs());
+                initReq.setExecutionTimeoutMs(request.getExecutionTimeoutMs());
                 initReq.setScreenshotOnFailure(request.getScreenshotOnFailure());
                 initReq.setScreenshotBeforeStep(request.getScreenshotBeforeStep());
                 initReq.setScreenshotAfterStep(request.getScreenshotAfterStep());
@@ -1153,6 +1154,7 @@ public class SuiteExecutionService {
                 tcExecReq.setHeadless(request.getHeadless());
                 tcExecReq.setSlowMoMs(request.getSlowMoMs());
                 tcExecReq.setTimeoutMs(request.getTimeoutMs());
+                tcExecReq.setExecutionTimeoutMs(request.getExecutionTimeoutMs());
                 tcExecReq.setScreenshotOnFailure(request.getScreenshotOnFailure());
                 tcExecReq.setScreenshotBeforeStep(request.getScreenshotBeforeStep());
                 tcExecReq.setScreenshotAfterStep(request.getScreenshotAfterStep());
@@ -1473,6 +1475,7 @@ public class SuiteExecutionService {
                         tcExecReq.setHeadless(request.getHeadless());
                         tcExecReq.setSlowMoMs(request.getSlowMoMs());
                         tcExecReq.setTimeoutMs(request.getTimeoutMs());
+                        tcExecReq.setExecutionTimeoutMs(request.getExecutionTimeoutMs());
                         tcExecReq.setScreenshotOnFailure(request.getScreenshotOnFailure());
                         tcExecReq.setScreenshotBeforeStep(request.getScreenshotBeforeStep());
                         tcExecReq.setScreenshotAfterStep(request.getScreenshotAfterStep());

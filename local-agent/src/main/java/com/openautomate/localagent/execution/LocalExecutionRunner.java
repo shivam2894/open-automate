@@ -195,6 +195,12 @@ public class LocalExecutionRunner {
             }
 
             BrowserSessionContext sessionContext = new BrowserSessionContext(browserContext, page);
+            long overallTestCaseTimeoutMs = com.openautomate.service.execution.flow.ExecutionTimeoutCalculator
+                    .computeOverallTestCaseTimeoutMs(
+                            cfg != null ? cfg.getExecutionTimeoutMs() : null,
+                            timeoutMs,
+                            flowNodes);
+            sessionContext.setTestCaseDeadlineNano(System.nanoTime() + (overallTestCaseTimeoutMs * 1_000_000L));
             sessionCtxRef.set(sessionContext);
             final BrowserContext activeCtx = browserContext;
             context.setCancelHook(() -> {

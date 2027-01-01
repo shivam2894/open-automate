@@ -16,7 +16,7 @@ import java.util.UUID;
 public class WaitNodeExecutor implements NodeExecutor {
 
     public static final int DEFAULT_TIMEOUT_MS = 10_000;
-    public static final int MAX_TIMEOUT_MS = 300_000;
+    public static final int MAX_TIMEOUT_MS = 3_600_000;
     public static final int DEFAULT_POLL_INTERVAL_MS = 250;
     public static final int MIN_POLL_INTERVAL_MS = 50;
     public static final int MAX_POLL_INTERVAL_MS = 5_000;

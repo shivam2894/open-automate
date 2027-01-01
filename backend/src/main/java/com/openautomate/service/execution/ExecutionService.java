@@ -538,6 +538,7 @@ public class ExecutionService {
             configDto.setBrowserChannel(result.getBrowser().name().toLowerCase());
             configDto.setHeadless(execRequest.getHeadless());
             configDto.setTimeoutMs(execRequest.getTimeoutMs());
+            configDto.setExecutionTimeoutMs(execRequest.getExecutionTimeoutMs());
             configDto.setSlowMoMs(execRequest.getSlowMoMs());
             configDto.setTraceMode(execRequest.getTraceMode() != null ? execRequest.getTraceMode().name() : "OFF");
             configDto.setScreenshotOnFailure(execRequest.getScreenshotOnFailure());
@@ -846,6 +847,7 @@ public class ExecutionService {
         req.setParentExecutionId(parentExecId);
         req.setHeadless(parentReq.getHeadless());
         req.setTimeoutMs(parentReq.getTimeoutMs());
+        req.setExecutionTimeoutMs(parentReq.getExecutionTimeoutMs());
         req.setSlowMoMs(parentReq.getSlowMoMs());
         req.setScreenshotOnFailure(parentReq.getScreenshotOnFailure());
         req.setScreenshotBeforeStep(parentReq.getScreenshotBeforeStep());
@@ -2232,9 +2234,8 @@ public class ExecutionService {
             if (activeContext != null) {
                 activeContext.setSessionContext(sessionContext);
             }
-            long overallTestCaseTimeoutMs = Math.min(
-                    Math.max((long) timeoutMs * Math.max(nodes.size(), 10), 300_000L),
-                    3_600_000L);
+            long overallTestCaseTimeoutMs = com.openautomate.service.execution.flow.ExecutionTimeoutCalculator
+                    .computeOverallTestCaseTimeoutMs(request.getExecutionTimeoutMs(), timeoutMs, nodes);
             long testCaseDeadlineNano = System.nanoTime() + (overallTestCaseTimeoutMs * 1_000_000L);
             sessionContext.setTestCaseDeadlineNano(testCaseDeadlineNano);
 

@@ -464,6 +464,79 @@ export const ExecutionSettingsModal: React.FC<ExecutionSettingsModalProps> = ({
                 </span>
               </div>
             </div>
+
+            {/* executionTimeoutMs (Global Execution Timeout) */}
+            <div className="p-3 rounded-xl bg-surface border border-border space-y-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <div>
+                  <div className="text-xs font-semibold text-foreground">Global Execution Timeout</div>
+                  <p className="text-[11px] text-muted-foreground leading-snug">
+                    Maximum total duration allowed for a single test case run before it times out.
+                  </p>
+                </div>
+                <span className="px-2 py-0.5 rounded bg-background border border-border text-[11px] font-mono text-emerald-700 dark:text-emerald-300 shrink-0">
+                  {settings.executionTimeoutMs && settings.executionTimeoutMs > 0
+                    ? `${Math.round(settings.executionTimeoutMs / 60000)} min (${settings.executionTimeoutMs} ms)`
+                    : 'Auto (5–60 min)'}
+                </span>
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {[
+                  { label: 'Auto (Default)', value: undefined },
+                  { label: '5 min', value: 300000 },
+                  { label: '10 min', value: 600000 },
+                  { label: '15 min', value: 900000 },
+                  { label: '30 min', value: 1800000 },
+                  { label: '60 min', value: 3600000 },
+                ].map((preset) => {
+                  const active = (settings.executionTimeoutMs ?? undefined) === preset.value;
+                  return (
+                    <button
+                      key={preset.label}
+                      type="button"
+                      onClick={() => onSettingsChange({ ...settings, executionTimeoutMs: preset.value })}
+                      className={`px-2.5 py-1 rounded-lg text-[11px] font-medium border transition-colors ${
+                        active
+                          ? 'bg-emerald-500/15 text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-200 border-emerald-500/60'
+                          : 'bg-background text-muted-foreground border-border hover:text-foreground'
+                      }`}
+                    >
+                      {preset.label}
+                    </button>
+                  );
+                })}
+              </div>
+              <div className="flex items-center gap-2">
+                <label className="text-[11px] text-muted-foreground shrink-0">Custom (ms):</label>
+                <input
+                  type="number"
+                  aria-label="Global Execution Timeout (ms)"
+                  min={1000}
+                  max={7200000}
+                  step={30000}
+                  placeholder="Auto (300000+ ms)"
+                  value={settings.executionTimeoutMs ?? ''}
+                  onChange={(e) => {
+                    const raw = e.target.value.trim();
+                    if (!raw) {
+                      onSettingsChange({ ...settings, executionTimeoutMs: undefined });
+                      return;
+                    }
+                    const parsed = Number(raw);
+                    if (Number.isFinite(parsed) && parsed > 0) {
+                      onSettingsChange({
+                        ...settings,
+                        executionTimeoutMs: Math.max(1000, Math.min(7200000, Math.round(parsed))),
+                      });
+                    }
+                  }}
+                  className="w-44 px-2.5 py-1 rounded-lg bg-background border border-border text-xs font-mono text-foreground focus:outline-none focus:border-emerald-500"
+                />
+              </div>
+              <p className="text-[11px] text-amber-800 dark:text-amber-300 bg-amber-500/10 border border-amber-500/25 rounded-lg px-2.5 py-1.5 leading-snug">
+                Note: If any Wait Until block or Wait step in a test case has a timeout greater than this Global Execution Timeout, that wait step&apos;s timeout overrides the global limit for that execution.
+              </p>
+            </div>
           </div>
 
           {/* Effective Configuration Summary Preview */}
@@ -526,6 +599,11 @@ export const ExecutionSettingsModal: React.FC<ExecutionSettingsModalProps> = ({
               {(settings.slowMoMs ?? 0) > 0 && (
                 <span className="px-2 py-0.5 rounded bg-sky-500/15 text-sky-700 dark:text-sky-300 border border-sky-500/30 font-mono">
                   SlowMo: {settings.slowMoMs}ms
+                </span>
+              )}
+              {settings.executionTimeoutMs && settings.executionTimeoutMs > 0 && (
+                <span className="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 font-mono">
+                  Timeout: {Math.round(settings.executionTimeoutMs / 60000)}m
                 </span>
               )}
               <span

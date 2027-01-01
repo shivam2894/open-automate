@@ -176,7 +176,7 @@ export const WaitNodeCard: React.FC<WaitNodeCardProps> = ({
               value={node.timeoutMs ?? 10000}
               onChange={(e) => updateWait({ timeoutMs: Number(e.target.value) })}
               min={1}
-              max={300000}
+              max={3600000}
               className="w-full px-2.5 py-1.5 bg-card border border-border rounded-lg text-xs text-foreground focus:outline-none focus:border-cyan-400"
             />
           </div>

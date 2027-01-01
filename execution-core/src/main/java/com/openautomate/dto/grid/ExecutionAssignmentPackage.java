@@ -207,6 +207,7 @@ public class ExecutionAssignmentPackage {
         private String browserChannel = "chromium";
         private boolean headless = true;
         private int timeoutMs = 30000;
+        private Integer executionTimeoutMs;
         private int slowMoMs = 0;
         private String traceMode = "ON_FAILURE";
         private boolean screenshotOnFailure = true;
@@ -230,6 +231,9 @@ public class ExecutionAssignmentPackage {
 
         public int getTimeoutMs() { return timeoutMs; }
         public void setTimeoutMs(int timeoutMs) { this.timeoutMs = timeoutMs; }
+
+        public Integer getExecutionTimeoutMs() { return executionTimeoutMs; }
+        public void setExecutionTimeoutMs(Integer executionTimeoutMs) { this.executionTimeoutMs = executionTimeoutMs; }
 
         public int getSlowMoMs() { return slowMoMs; }
         public void setSlowMoMs(int slowMoMs) { this.slowMoMs = slowMoMs; }

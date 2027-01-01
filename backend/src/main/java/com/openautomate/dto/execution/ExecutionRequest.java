@@ -7,6 +7,7 @@ public class ExecutionRequest {
 
     private Boolean headless = true;
     private Integer timeoutMs = 15000;
+    private Integer executionTimeoutMs;
     private Integer slowMoMs = 0;
 
     private Boolean screenshotOnFailure = true;
@@ -99,6 +100,14 @@ public class ExecutionRequest {
 
     public void setTimeoutMs(Integer timeoutMs) {
         this.timeoutMs = timeoutMs;
+    }
+
+    public Integer getExecutionTimeoutMs() {
+        return executionTimeoutMs != null && executionTimeoutMs > 0 ? executionTimeoutMs : null;
+    }
+
+    public void setExecutionTimeoutMs(Integer executionTimeoutMs) {
+        this.executionTimeoutMs = executionTimeoutMs;
     }
 
     public Integer getSlowMoMs() {
